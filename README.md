@@ -72,6 +72,16 @@ RPG Engine is at its first versions, and it grows with the games played on it. T
 
 RPG Engine takes no pull requests: we write its code with our AI, from your reports. To add something to the game, make a package of your own, a [game system](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md) or an [extension](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/extensions.md), in a repository of yours.
 
+## Make a theme
+
+A theme changes how the dashboard looks: its colours, and, if you want, its faces, pictures and a style sheet of its own. It is a folder of data, with no code.
+
+1. In a terminal, from the folder where you want it: `rpg package new "My theme"`. It makes the folder `my-theme` there, with a `theme.yaml` to fill in, and links it to the dashboard.
+2. Open any campaign and choose it in **Settings › Dashboard › Theme**.
+3. Change its files: the page shows each change as you save it. While a change fails a check, such as two colours that do not read on each other, the page goes back to its own look, and `rpg package list` says what is wrong.
+
+To work on a theme that exists, clone it and write `rpg package install <its folder> --link`. What each value changes is in [game-systems.md](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md#theme); to share yours, put it in a GitHub repository with the topic `rpg-engine-theme`, and the Packages page finds it.
+
 ## How it works
 
 RPG Engine is an MCP server and a command line, `rpg`, made from the same commands. `rpg init` writes into the campaign folder the few files that tell your AI app where RPG Engine is, and that keep the app's own memory off: the campaign lives in its files, and only there, so that going back to a save really goes back.
