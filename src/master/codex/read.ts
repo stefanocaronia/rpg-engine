@@ -82,7 +82,7 @@ function readDelta(state: State, params: Message): void
 {
     const turn = playing(state);
 
-    if (turn === undefined || typeof params.itemId !== "string" || typeof params.delta !== "string" || params.delta === "") {
+    if (turn === undefined || typeof params.itemId !== "string" || typeof params.delta !== "string" || params.delta === "" || turn.notes.has(params.itemId)) {
         return;
     }
 
@@ -102,7 +102,10 @@ function readItem(state: State, item: unknown, completed: boolean, own = true): 
     }
 
     if (item.type === "agentMessage") {
-        if (own && completed && typeof item.text === "string" && item.text !== "" && !turn.told.has(item.id)) {
+        // Its notes between tools, as "I read the rules first", in any language and telling what the player must not know, are Codex's own (2026-11-28).
+        if (item.phase === "commentary") {
+            turn.notes.add(item.id);
+        } else if (own && completed && typeof item.text === "string" && item.text !== "" && !turn.told.has(item.id)) {
             tellText(state, turn, item.id, item.text);
         }
 

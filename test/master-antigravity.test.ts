@@ -224,6 +224,12 @@ describe("the master in Antigravity", () => {
             expect((await waited("schedule", { DurationSeconds: 10, Prompt: "Check again.", Recurring: true })).ends).toEqual(stopped("schedule"));
             expect((await waited("schedule", { DurationSeconds: "10", Prompt: "Check again." })).ends).toEqual(stopped("schedule"));
             expect((await waited("manage_task", { Action: "cancel", TaskId: `${session}/task-40` })).ends).toEqual(stopped("manage_task"));
+            expect((await waited("manage_task", { Action: "kill", TaskId: "another-session/task-40" })).ends).toEqual(stopped("manage_task"));
+            expect((await waited("manage_task", { Action: "kill" })).ends).toEqual(stopped("manage_task"));
+        });
+
+        it("lets the master end a task of its own chat, as its timer once the subagent answered (agy, 2026-11-28)", async () => {
+            expect((await waited("manage_task", { Action: "kill", TaskId: `${session}/task-4` })).ends).toEqual([{ type: "turnEnd", reason: "done" }]);
         });
 
         it("holds what is not the chat's own to the table's limits: another chat's answers, another subagent, another server, another action", async () => {

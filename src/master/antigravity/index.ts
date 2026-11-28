@@ -25,9 +25,11 @@ const inputTools = ["call_mcp_tool", "invoke_subagent", "manage_subagents", "man
 const allowedAgents = ["rpg-character", "image-generator"];
 const agentActions = ["list", "kill"];
 // How the master waits for a subagent it started, as agy 1.5.17 was seen to: a timer that wakes it once, its fields those alone (one that repeats would
-// spend the player's quota by itself); and a look at a subagent's task, by the actions seen, which change nothing.
+// spend the player's quota by itself); a look at a subagent's task, which changes nothing; and the end of a task of its own chat, as of its timer once the
+// subagent answered (agy, 2026-11-28).
 const timerFields = ["DurationSeconds", "Prompt"];
 const taskActions = ["status"];
+const ownTaskActions = ["kill"];
 
 // The description of an rpg tool, which Antigravity keeps in its own folder and reads before it calls one: as its hook reads it (src/server/approver.ts).
 const rpgDescription = /[\\/]antigravity-cli[\\/]mcp[\\/]rpg[\\/][\w-]+\.(?:json|md)$/i;
@@ -109,7 +111,7 @@ function toolOf(call: Record<string, unknown>, session: string | undefined): { n
 /**
  * A call of Antigravity's own read from its input, by the fields agy 1.5.17 gives: a tool of the rpg server is rpg's, any other server's of kind other;
  * reading a tool's description, or what a tool of this chat answered, which Antigravity keeps in its own folder, is rpg's; the subagents the table
- * allows, listing or stopping them, a timer that wakes the master once and a look at a subagent's task, are the agent's. Where its input names them
+ * allows, listing or stopping them, a timer that wakes the master once, a look at a subagent's task and the end of a task of its own chat, are the agent's. Where its input names them
  * otherwise, the call is of kind other, never allowed.
  */
 function toolOfInput(name: string, call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; }
@@ -134,8 +136,13 @@ function toolOfInput(name: string, call: Record<string, unknown>, session: strin
         return { name, kind: once ? "agent" : "other" };
     }
 
-    const actions = name === "manage_task" ? taskActions : agentActions;
-    return { name, kind: typeof input.Action === "string" && actions.includes(input.Action) ? "agent" : "other" };
+    if (name === "manage_task") {
+        const own = session !== undefined && typeof input.TaskId === "string" && input.TaskId.startsWith(`${session}/`);
+        const actions = own ? [...taskActions, ...ownTaskActions] : taskActions;
+        return { name, kind: typeof input.Action === "string" && actions.includes(input.Action) ? "agent" : "other" };
+    }
+
+    return { name, kind: typeof input.Action === "string" && agentActions.includes(input.Action) ? "agent" : "other" };
 }
 
 /** Whether a path is where Antigravity keeps what a tool of the chat's session answered: .gemini/antigravity-cli/brain/<session>/.system_generated/steps/<n>/output.txt. */

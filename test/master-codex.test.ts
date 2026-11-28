@@ -302,6 +302,31 @@ describe("the master in Codex", () => {
             ]);
         });
 
+        it("never tells the notes Codex marks as its commentary, in pieces or whole: only the master's answer (2026-11-28)", async () => {
+            const note = (id: string, text: string) => [
+                item("started", { type: "agentMessage", id, text: "", phase: "commentary" }),
+                delta(text, id),
+                item("completed", { type: "agentMessage", id, text, phase: "commentary" }),
+            ];
+            const flow = [
+                ...begin(),
+                ...threadStart(),
+                ...turn(
+                    "Hello",
+                    ...note("n1", "I read the rules first, without telling the stakes."),
+                    item("started", { type: "agentMessage", id: "n2", text: "", phase: "commentary" }),
+                    item("completed", { type: "agentMessage", id: "n2", text: "The quest status shows the inn.", phase: "commentary" }),
+                    item("started", { type: "agentMessage", id: "m1", text: "", phase: "final_answer" }),
+                    delta("The door gives way.", "m1"),
+                    item("completed", { type: "agentMessage", id: "m1", text: "The door gives way.", phase: "final_answer" }),
+                ),
+            ];
+            const { chat, events, until } = play(flow);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(events.filter((event) => event.type === "text")).toEqual([{ type: "text", block: 0, text: "The door gives way." }]);
+        });
+
         it("fails a turn Codex fails, with its words", async () => {
             const { chat, events, until } = play([...begin(), ...threadStart(), ...turn("Hello", { status: "failed", error: { message: "You've hit your usage limit." } })]);
             chat.send("Hello");
