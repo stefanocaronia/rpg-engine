@@ -9,6 +9,9 @@ import type { Context } from "../src/core/context.ts";
 import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
 import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
+// The variables Codex passes to the rpg server, as its settings list them.
+const codexServerEnvironment = '"CODEX_HOME", "RPG_TABLE_MASTER", "SSH_AUTH_SOCK", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy"';
+
 // The settings the setup asks of a new campaign without a written world, after the system and the language (MOD-3), and the call that moves on (MOD-7).
 const asked =
     "mentor (ask how well the player knows the game: never played, tutorial; a little, hints; well, off), premise (the genre, the tone, a few elements of the world and what the player enjoys most in a game, such as fights, mysteries, talk or exploring, in the player's words), preparation (on the fly: the world made just before it is needed; all at the start), length (how long it plays: one evening; a few sessions; open, one adventure after another), "
@@ -580,6 +583,30 @@ ${playLine}`);
         expect(JSON.parse(readFileSync(join(folder, "mia", ".agents", "hooks.json"), "utf8"))).toEqual({ rpg: antigravityHooks, mio: { PreToolUse: [] } });
     });
 
+    it("adds to Codex's rpg server of a campaign made before the table the variables it lacks, keeping the player's own and the rest of the file", async () => {
+        await runCommandLine(["init", "prima"], context);
+        const root = join(folder, "prima");
+        const config = join(root, ".codex", "config.toml");
+        const table = codexServerEnvironment;
+        const old = (envVars: string) => `hide_agent_reasoning = true\n\n[mcp_servers.rpg]\ncommand = "rpg"\nargs = ["mcp"]\n${envVars}\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n\n[mio]\nchiave = 1\n`;
+
+        writeFileSync(config, old('env_vars = ["CODEX_HOME", "MIA"]'));
+        refreshHostFiles(root, hostInstructions(), "linux");
+        expect(readFileSync(config, "utf8")).toBe(old(`env_vars = ["CODEX_HOME", "MIA", ${table.replace('"CODEX_HOME", ', "")}]`));
+
+        // A table with no env_vars gets the whole list after its last key.
+        writeFileSync(config, old("tool_timeout_sec = 1800"));
+        refreshHostFiles(root, hostInstructions(), "linux");
+        expect(readFileSync(config, "utf8")).toBe(old(`tool_timeout_sec = 1800\nenv_vars = [${table}]`));
+        expect(hostFileChanges(root, hostInstructions(), "linux")).toEqual([]);
+
+        // An env_vars written over several lines is the player's, and stays as it is.
+        const several = old('env_vars = [\n  "CODEX_HOME",\n]');
+        writeFileSync(config, several);
+        refreshHostFiles(root, hostInstructions(), "linux");
+        expect(readFileSync(config, "utf8")).toBe(several);
+    });
+
     it("gives a campaign made before the doorbell of Antigravity and OpenCode as the MCP server starts, and keeps OpenCode's other settings (D-578)", async () => {
         await runCommandLine(["init", "vecchia"], context);
         const root = join(folder, "vecchia");
@@ -619,7 +646,7 @@ ${playLine}`);
         writeFileSync(join(folder, "mia", ".codex", "config.toml"), 'model = "gpt-5"\n\n[mcp_servers.rpg]\ncommand = "rpg-dev"\n');
         await runCommandLine(["init", "mia"], context);
         expect(readFileSync(join(folder, "mia", ".codex", "config.toml"), "utf8")).toBe(
-            'hide_agent_reasoning = true\nmodel = "gpt-5"\n\n[mcp_servers.rpg]\ncommand = "rpg-dev"\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n',
+            `hide_agent_reasoning = true\nmodel = "gpt-5"\n\n[mcp_servers.rpg]\ncommand = "rpg-dev"\nenv_vars = [${codexServerEnvironment}]\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n`,
         );
 
         // Gemini CLI's settings of an older campaign stay as they are, broken ones too (D-493).
@@ -733,7 +760,7 @@ describe("rpg config", () => {
         writeFileSync(join(folder, ".codex", "config.toml"), '﻿"model_reasoning_effort" = "xhigh"\nnotify = [\n  ["a", "b"],\n]\n\n[mcp_servers.rpg] # mine\ncommand = "rpg"\n');
         await runCommandLine(["config", "effort", "low"], { ...context, terminal: true });
         expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toBe(
-            'model_reasoning_effort = "low"\nhide_agent_reasoning = true\nnotify = [\n  ["a", "b"],\n]\n\n[mcp_servers.rpg] # mine\ncommand = "rpg"\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n',
+            `model_reasoning_effort = "low"\nhide_agent_reasoning = true\nnotify = [\n  ["a", "b"],\n]\n\n[mcp_servers.rpg] # mine\ncommand = "rpg"\nenv_vars = [${codexServerEnvironment}]\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n`,
         );
     });
 
