@@ -97,6 +97,8 @@ export interface Context
     home?: string;
     /** The user's own home on this computer, where an AI app keeps its settings for every folder, as Antigravity's (D-578); missing in tests. */
     userHome?: string;
+    /** Where Codex keeps its settings on this computer, CODEX_HOME or .codex in the user's home, which trust a campaign's hook (T-256); missing in tests. */
+    codexHome?: string;
     /** The folder of the dashboard's built page, whose i18n/ lists every phrase it has (D-423). */
     pageFolder?: string;
     /** Codex and Claude Code on this computer, installed and signed in with the player's yes (D-424); missing outside the MCP server, as in tests. */
@@ -241,6 +243,13 @@ export interface ChatState
 {
     calls: number;
     thread?: string;
+    /**
+     * Whether the fence of Codex's character agent was looked at under the folder Codex keeps of this chat's thread, which its calls name, how many calls
+     * looked for that folder, and whether Codex skips the fence there (T-256): the agent's role then stays away while the chat's process lives.
+     */
+    fenceLooked?: boolean;
+    fenceTries?: number;
+    unfenced?: boolean;
     /** The host's own id of the chat, as Claude Code gives it to its servers, for the doorbell's hook to find its server (D-495). */
     session?: string;
     beforeCall?: () => void;
@@ -451,6 +460,7 @@ export function defaultContext(folder = process.cwd()): Context
         unpacked: join(packagesFolder(), "unpacked"),
         home: userDataFolder(),
         userHome: homedir(),
+        codexHome: process.env.CODEX_HOME || join(homedir(), ".codex"),
         bookIndex: join(dirname(packagesFolder()), "library"),
         // The built page is in dist/dashboard, two levels up from src/core/ and from dist/core/ alike.
         pageFolder: fileURLToPath(new URL("../../dist/dashboard/", import.meta.url)),

@@ -1,6 +1,8 @@
 // A character's subagent in Codex and Antigravity (D-580): known by the metadata of its calls, it may only look, and takes none of the master's lines.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
@@ -105,6 +107,58 @@ describe("the server with a character's subagent (D-580)", () => {
             expect((await runCommandLine(["show", "Mira"], testContext(folder))).output).not.toContain("Altro.");
         } finally {
             await host.close();
+        }
+    });
+
+    it("looks at Codex's fence under the folder Codex keeps of the master's thread, and takes the role away where Codex started the chat without it (T-256)", async () => {
+        const userHome = makeTempFolder();
+        const places = { userHome, codexHome: join(userHome, ".codex"), home: join(userHome, "rpg") };
+        const role = join(folder, ".codex", "agents", "rpg-character.toml");
+        mkdirSync(places.codexHome);
+        await runCommandLine(["init"], { ...testContext(folder), ...places });
+        await new Promise((done) => setTimeout(done, 5));
+        // A thread's id as Codex makes it, a UUID of version 7 that carries when it was born, and the first line of its session, which Codex writes at its
+        // first turn.
+        const thread = (born: number): string => born.toString(16).padStart(12, "0").replace(/^(.{8})(.{4})$/, "$1-$2") + "-7000-8000-000000000000";
+
+        const session = (id: string, born: number): void => {
+            const day = new Date(born);
+            const sessions = join(places.codexHome, "sessions", String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
+            mkdirSync(sessions, { recursive: true });
+            writeFileSync(join(sessions, `rollout-${id}.jsonl`), `${JSON.stringify({ type: "session_meta", payload: { cwd: folder } })}\n`);
+        };
+
+        const served = async (id: string): Promise<{ chat: NonNullable<Context["chat"]>; context: Context; }> => {
+            const own = { calls: 0 };
+            const context = { ...testContext(folder), ...places, chat: own, characterAgents: { claudeCode: true, codex: true, antigravity: true, opencode: false } };
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await createMcpServer(context, {}).connect(serverTransport);
+            const host = new Client({ name: "codex-mcp-client", version: "1.0.0" });
+            await host.connect(clientTransport);
+            await host.callTool({ name: "roll", arguments: { dice: "1d6" }, _meta: { threadId: id } });
+            await host.close();
+            return { chat: own, context };
+        };
+
+        try {
+            // A chat born after rpg trusted the fence runs it: the role stays.
+            const fenced = Date.now();
+            session(thread(fenced), fenced);
+            const first = await served(thread(fenced));
+            expect([first.chat.fenceLooked, first.chat.unfenced, first.context.characterAgents?.codex, existsSync(role)]).toEqual([true, undefined, true, true]);
+
+            // One whose session Codex has not written yet is looked at again at its next call.
+            const late = Date.now();
+            const waiting = await served(thread(late));
+            expect([waiting.chat.fenceLooked, waiting.chat.fenceTries]).toEqual([false, 1]);
+
+            // One born before the trust, as the first chat after an update, started without the fence: the master voices everyone, and the role goes.
+            const before = fenced - 60_000;
+            session(thread(before), before);
+            const unfenced = await served(thread(before));
+            expect([unfenced.chat.fenceLooked, unfenced.chat.unfenced, unfenced.context.characterAgents?.codex, existsSync(role)]).toEqual([true, true, false, false]);
+        } finally {
+            removeFolder(userHome);
         }
     });
 

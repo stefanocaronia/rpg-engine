@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { chatFolders, keepChats } from "../src/chats/index.ts";
+import { chatFolders, codexThreadBirth, codexThreadFolder, keepChats } from "../src/chats/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { copyChats } from "../src/commands/shared/campaign/chats.ts";
 import type { ChatFolders, Context } from "../src/core/context.ts";
@@ -157,6 +157,23 @@ describe("the chats copied into the campaign (T-225)", () => {
         keep();
         await settle();
         expect(readFileSync(join(target, "2026-11-19 claude-code 7dfe1e5a.md"), "utf8")).toContain("Più tardi.");
+    });
+
+    it("finds the folder a Codex thread started in as Codex was given it, in the folder of the day it was born or a day beside it (T-256)", () => {
+        const sessions = makeTempFolder();
+        const now = new Date(2026, 10, 28, 0, 30);
+        const thread = "01a22330-5688-7de2-9489-fcf5a32e4618";
+        // A thread's id, a UUID of version 7, carries when it was born.
+        expect(codexThreadBirth(thread)).toBe(0x01a223305688);
+        expect(codexThreadBirth("01a22330-5688-4de2-9489-fcf5a32e4618")).toBeUndefined();
+        expect(codexThreadBirth("chat")).toBeUndefined();
+        const yesterday = join(sessions, "2026", "11", "27");
+        mkdirSync(yesterday, { recursive: true });
+        const meta = { type: "session_meta", payload: { cwd: "F:\\SVILUPPO\\campagna" } };
+        writeFileSync(join(yesterday, `rollout-2026-11-27T23-59-00-${thread}.jsonl`), `${JSON.stringify(meta)}\n`);
+        expect(codexThreadFolder(sessions, thread, now)).toBe("F:\\SVILUPPO\\campagna");
+        expect(codexThreadFolder(sessions, "01a22330-0000-0000-0000-000000000000", now)).toBeUndefined();
+        expect(codexThreadFolder(join(sessions, "none"), thread, now)).toBeUndefined();
     });
 
     it("finds the hosts' folders in the player's home, or where the environment moves them", () => {

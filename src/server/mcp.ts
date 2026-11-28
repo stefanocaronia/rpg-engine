@@ -3,9 +3,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { RequestHandlerExtra } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, ClientCapabilities, ServerNotification, ServerRequest } from "@modelcontextprotocol/sdk/types.js";
+import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { z } from "zod";
-import { findCampaign, hasCharacterAgent, readTextSetting, refreshHostFiles, refreshUserHostFiles } from "../campaign/index.ts";
+import { codexChatFenced, codexChatStarts, codexPlaces, findCampaign, hasCharacterAgent, readTextSetting, refreshHostFiles, refreshUserHostFiles } from "../campaign/index.ts";
+import { codexThreadBirth, codexThreadFolder } from "../chats/index.ts";
 import { commands } from "../commands/index.ts";
 import { installCampaignSystem } from "../commands/package/install.ts";
 import { pagePhrase } from "../commands/shared/books/words.ts";
@@ -17,6 +19,7 @@ import { campaignExamples } from "../commands/shared/examples.ts";
 import { packageCommands } from "../commands/shared/packages/code.ts";
 import { type Context, defaultContext, type LaterLines, type Player, playerWait } from "../core/context.ts";
 import { type Examples, neutralExamples, withExamples } from "../core/examples.ts";
+import { hostOfClient } from "../core/hosts.ts";
 import type { Command } from "../core/registry.ts";
 import { SessionStore } from "../core/session-store.ts";
 import { FileStore, withFiles } from "../core/store.ts";
@@ -44,6 +47,9 @@ const entryPointsWithoutForms = ["claude-desktop"];
 
 // Hosts ask for the tools tens of milliseconds after initialized: the world, which takes a second or more to read in a large campaign, is read after that.
 const preloadAfter = 250;
+
+// The calls of a chat of Codex that look for its thread's folder: Codex writes it within a moment of the first turn, before the master's first call (T-256).
+const fenceTries = 5;
 
 /** The line that closes every answer of a tool, a phrase of the page's, so that its languages have it. */
 export const masterScreenLine = "The text above lies behind the master's screen, forbidden to the players' eyes.";
@@ -74,8 +80,13 @@ export function createMcpServer(context: Context = defaultContext(), environment
     // The campaign's game system, one of ours, installed by itself when it is not on this computer, and said once (SYS-10).
     const installer = systemInstaller(context);
 
+    // The campaign read as the chat starts, once: a call that comes before it waits for it, as it says which character agents the chat has (T-256).
+    let preloaded: Promise<boolean> | undefined;
+    let startPreload: (() => Promise<boolean>) | undefined;
+
     // Before each call, once the files are read again: the dashboard opens, and its page asks the player too, so the asking tools are there, forms or not (ASK-1, D-279).
     const prepare = async (): Promise<void> => {
+        await startPreload?.();
         // The campaign's game system first, when it is one of ours missing here, so that the dashboard reads it with its code (SYS-10).
         await installer.install();
         await beforeCall?.();
@@ -140,17 +151,18 @@ export function createMcpServer(context: Context = defaultContext(), environment
             // The campaign's page too, as the chat starts, never waiting for the player's first words (D-577). A chat that left a table meanwhile, whose
             // context the table gave the next one, starts nothing.
             const chat = context.chat;
-            setTimeout(() => {
-                if (context.chat !== chat) {
-                    return;
+            startPreload = () => (preloaded ??= preload(context, context.files as SessionStore, chat).then((done) => {
+                if (done) {
+                    void beforeCall?.().catch(() => undefined);
+                    installing();
                 }
 
-                void preload(context, context.files as SessionStore, chat).then((preloaded) => {
-                    if (preloaded) {
-                        void beforeCall?.().catch(() => undefined);
-                        installing();
-                    }
-                });
+                return done;
+            }));
+            setTimeout(() => {
+                if (context.chat === chat) {
+                    void startPreload?.();
+                }
             }, preloadAfter);
         } else {
             installing();
@@ -219,12 +231,26 @@ async function preload(context: Context, session: SessionStore, chat: Context["c
 
             if (root !== undefined) {
                 session.track(root);
-                // An agent written now reaches only the chats after this one (D-490).
-                context.characterAgents = hasCharacterAgent(root);
-                refreshHostFiles(root, hostInstructions(), context.platform);
+                const codex = codexPlaces(context);
+                // A chat of Codex that starts without the fence trusted keeps Codex's character agent away while its process lives (T-256).
+                const unfenced = chat?.unfenced === true || (codex !== undefined && !codexChatStarts(root, context.platform, codex, hostOfClient(context.host?.())));
+
+                if (unfenced && chat !== undefined) {
+                    chat.unfenced = true;
+                }
+
+                // An agent written now reaches only the chats after this one (D-490); one taken away now is missing in this one too.
+                const before = hasCharacterAgent(root, context.platform, context.codexHome);
+                refreshHostFiles(root, hostInstructions(), context.platform, codex);
+                context.characterAgents = { ...before, codex: before.codex && !unfenced && hasCharacterAgent(root, context.platform, context.codexHome).codex };
 
                 if (context.userHome !== undefined) {
-                    refreshUserHostFiles(context.userHome, context.platform);
+                    const problem = refreshUserHostFiles(context.userHome, context.platform, { root, codex });
+
+                    // The host keeps it in its log; rpg init in the campaign says it to the player.
+                    if (problem !== undefined) {
+                        console.error(`rpg mcp: ${problem}`);
+                    }
                 }
 
                 campaignWorld(root, context);
@@ -237,6 +263,40 @@ async function preload(context: Context, session: SessionStore, chat: Context["c
     }
 
     return true;
+}
+
+/**
+ * Codex's character agent in this chat only where Codex runs its fence here, looked at under the folder Codex keeps of the chat's thread, from the files as
+ * they are now: where it does not, the master voices everyone and the agent's role goes, so that it fails to start, while the chat's process lives (T-256).
+ * Whether it was looked at: not while Codex has not yet written the thread's folder, which the next calls look for again.
+ */
+function lookAtCodexFence(context: Context, chat: NonNullable<Context["chat"]>, thread: string): boolean
+{
+    try {
+        const codex = codexPlaces(context);
+        const root = findCampaign(context.folder);
+
+        if (codex === undefined || root === undefined) {
+            return true;
+        }
+
+        const born = codexThreadBirth(thread) ?? context.now().getTime();
+        const given = codexThreadFolder(join(codex.codexHome, "sessions"), thread, new Date(born));
+
+        if (given === undefined) {
+            return false;
+        }
+
+        if (!withFiles(new FileStore(), () => codexChatFenced(root, context.platform, codex, given, born))) {
+            chat.unfenced = true;
+            context.characterAgents = { ...context.characterAgents, codex: false };
+        }
+
+        return true;
+    } catch {
+        // A folder that cannot be read leaves the chat as its start found it.
+        return true;
+    }
 }
 
 // The first loading of each server's extension tools, which the server started for a host waits for.
@@ -432,6 +492,13 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
         chat.calls++;
         chat.thread = typeof thread === "string" && thread !== "" ? thread : chat.thread;
         chat.beforeCall?.();
+
+        // The master's calls name its thread, whose folder Codex keeps as it was given and keys the fence's trust by (T-256); looked for at a few calls, as
+        // Codex writes it a moment after the first turn starts.
+        if (chat.thread !== undefined && chat.fenceLooked !== true && (chat.fenceTries ?? 0) < fenceTries) {
+            chat.fenceTries = (chat.fenceTries ?? 0) + 1;
+            chat.fenceLooked = lookAtCodexFence(context, chat, chat.thread);
+        }
     }
 
     try {

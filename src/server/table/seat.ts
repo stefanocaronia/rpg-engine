@@ -4,7 +4,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { Socket } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { PassThrough } from "node:stream";
+import { findCampaign, releaseUnfenced } from "../../campaign/index.ts";
 import { type ChatFolders, type Context, forgetChat } from "../../core/context.ts";
 import type { Dashboard } from "../dashboard/index.ts";
 import { createMcpServer, serveOver } from "../mcp.ts";
@@ -45,6 +48,8 @@ export function tableSeat(context: Context, dashboard: Dashboard, chatFolders: (
 {
     let chat: SeatedChat | undefined;
     let leaving: Promise<void> | undefined;
+    // Where the table's Codex keeps its settings, and the chat's in its place while it sits: its fence is trusted there (T-256).
+    const tableCodexHome = context.codexHome;
 
     // The seat is free only once what was the chat's is forgotten.
     const leave = (socket: Socket): Promise<void> => {
@@ -58,6 +63,9 @@ export function tableSeat(context: Context, dashboard: Dashboard, chatFolders: (
             // Its other servers go with it; its calls still running are stopped, as when a host goes.
             going.others.forEach((other) => other.destroy());
             await going.server?.close().catch(() => undefined);
+            // A chat of Codex that sat without its fence keeps Codex's character agent away no longer than it sits (T-256).
+            leftUnfenced(context);
+            context.codexHome = tableCodexHome;
             forgetChat(context);
             dashboard.chatEnded();
             chat = undefined;
@@ -80,6 +88,8 @@ export function tableSeat(context: Context, dashboard: Dashboard, chatFolders: (
 
             const failed = await servedUntilClosed(socket, rest, () => {
                 context.chatFolders = chatFolders(environment);
+                // A chat whose Codex had no CODEX_HOME keeps its settings in the user's home, whatever the table's own.
+                context.codexHome = tableCodexHome === undefined ? undefined : environment.CODEX_HOME || join(context.userHome ?? homedir(), ".codex");
                 seated.server = createMcpServer(context, environment);
                 return seated.server;
             });
@@ -117,6 +127,19 @@ export function tableSeat(context: Context, dashboard: Dashboard, chatFolders: (
             }
         },
     };
+}
+
+function leftUnfenced(context: Context): void
+{
+    try {
+        const root = context.chat?.unfenced === true && context.home !== undefined ? findCampaign(context.folder) : undefined;
+
+        if (root !== undefined && context.home !== undefined) {
+            releaseUnfenced(context.home, root);
+        }
+    } catch {
+        // A mark that stays goes with the table's process.
+    }
 }
 
 /** Serves the server `made` gives over the socket after `rest`, until the socket closes: what went wrong, if anything, the socket closed for it. */

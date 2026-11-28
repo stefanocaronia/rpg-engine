@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { type MasterChat, masterDriver, type MasterEvent, type MasterOptions, openMaster, proposedModel } from "../src/master/index.ts";
+import { hiddenValue, withoutSecrets } from "../src/master/trace.ts";
 import { fakeAgent, promptWords } from "./master/fake-agent.ts";
 import { fakeCodex, isTurnStart, threadOfFlow, turnWords } from "./master/fake-codex.ts";
 import { type FakeHost, fakeHost, type FlowEntry, listen, loadFlow, manualClock, playerWords, ticksUntil, turnEnds } from "./master/fake-host.ts";
@@ -582,6 +583,19 @@ describe("a trace of the host's lines", () => {
         second.chat.send(playerWords(flow)[0]);
         await second.until((all) => turnEnds(all).length === 1);
         expect(readFileSync(trace, "utf8").split("\n").filter((line) => line.includes('"warning"'))).toHaveLength(1);
+    });
+
+    it("hides the values of every env, an object's or ACP's list of name and value, and the account's email and ids; any other line kept as it is", () => {
+        const acp = { id: 3, method: "session/new", params: { cwd: folder, mcpServers: [{ name: "notes", command: "notes-mcp", args: [], env: [{ name: "NOTES_TOKEN", value: "token-secret" }] }] } };
+        expect(JSON.parse(withoutSecrets(JSON.stringify(acp)))).toEqual({ ...acp, params: { ...acp.params, mcpServers: [{ ...acp.params.mcpServers[0], env: [{ name: "NOTES_TOKEN", value: hiddenValue }] }] } });
+        const codexConfig = { id: 3, result: { config: { mcp_servers: { notes: { command: "notes-mcp", env: { NOTES_TOKEN: "token-secret" } } } } } };
+        expect(JSON.parse(withoutSecrets(JSON.stringify(codexConfig)))).toEqual({ id: 3, result: { config: { mcp_servers: { notes: { command: "notes-mcp", env: { NOTES_TOKEN: hiddenValue } } } } } });
+        const account = { id: 2, result: { account: { email: "player@example.com", planType: "plus" }, userId: null, workspaceRouting: { chatgptAccountId: "account-secret" } } };
+        expect(JSON.parse(withoutSecrets(JSON.stringify(account)))).toEqual({ id: 2, result: { account: { email: hiddenValue, planType: "plus" }, userId: null, workspaceRouting: { chatgptAccountId: hiddenValue } } });
+
+        for (const line of ['{ "id": 4, "result": {} }', 'not JSON "env" "email"', "a line on stderr"]) {
+            expect(withoutSecrets(line)).toBe(line);
+        }
     });
 
     it("never stops the chat where its file cannot be written", async () => {

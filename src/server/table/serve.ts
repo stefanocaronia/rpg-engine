@@ -3,7 +3,7 @@
 // and when `rpg table --stop` asks it to.
 import { createServer, type Server, type Socket } from "node:net";
 import { homedir } from "node:os";
-import { findCampaign, refreshHostFiles } from "../../campaign/index.ts";
+import { codexPlaces, findCampaign, refreshHostFiles, refreshUserHostFiles } from "../../campaign/index.ts";
 import { chatFolders as hostChatFolders } from "../../chats/index.ts";
 import { type ChatFolders, type Context, forgetChat, userDataFolder } from "../../core/context.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
@@ -240,7 +240,16 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     // As no chat has sat yet: each chat's server makes its own.
     forgetChat(context);
     // The hosts' files as this engine writes them, before a chat opens: a host reads them as it starts, and a campaign an older engine made lacks what the table needs.
-    withFiles(session, () => refreshHostFiles(root, hostInstructions(), context.platform));
+    // Codex's trust in the campaign's fence comes first, then its character agent where Codex trusts it (T-256).
+    withFiles(session, () => {
+        const codex = codexPlaces(context);
+        refreshHostFiles(root, hostInstructions(), context.platform, codex);
+        const problem = context.userHome === undefined ? undefined : refreshUserHostFiles(context.userHome, context.platform, { root, codex, character: hostInstructions().character });
+
+        if (problem !== undefined) {
+            options.log?.(`The table could not set up Codex or Antigravity: ${problem}`);
+        }
+    });
     const environment = options.master?.environment ?? process.env;
     const chat: TableChat = tableChat({
         root,

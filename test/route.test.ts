@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { approval, noteCampaign } from "../src/server/approver.ts";
+import { approval, codexApproval, noteCampaign } from "../src/server/approver.ts";
 import { type ChildServer, conversationKey, mcpRouter, noteConversation, notedCampaign, notesFolder, pruneNotes } from "../src/server/route/index.ts";
+import { subagentRefusal } from "../src/server/subagent.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 // The router of `rpg mcp` outside a campaign, as Antigravity's app starts it (D-578): one child for each campaign a call plays, one in its own folder.
@@ -327,6 +328,37 @@ describe("the notes of which campaign a conversation plays", () => {
         expect(readdirSync(notesFolder(home))).toEqual(["conv_1.txt"]);
         expect(notedCampaign(home, "conv/1")).toBe(campaign);
         expect(readdirSync(campaign).sort()).toEqual([".agents", "campaign.yaml"]);
+    });
+
+    it("deny the character agent, known by Antigravity's own file of it under its parent, and no other subagent, every tool but rpg's and its message; the master is asked (T-256)", () => {
+        const brain = join(home, "brain");
+        mkdirSync(join(brain, "master", ".system_generated", "subagents"), { recursive: true });
+        const subagents = join(brain, "master", ".system_generated", "subagents");
+        writeFileSync(join(subagents, "child.json"), JSON.stringify({ conversationId: "child", subagentDescriptor: { typeName: "rpg-character" } }));
+        // Another subagent of the master, as its painter, is asked as the master is.
+        writeFileSync(join(subagents, "painter.json"), JSON.stringify({ conversationId: "painter", subagentDescriptor: { typeName: "image-generator" } }));
+        const call = (name: string, conversationId: string, args: object = {}): string => JSON.stringify({ conversationId, artifactDirectoryPath: join(brain, conversationId), cwd: campaign, toolCall: { name, args } });
+        const denied = { decision: "deny", reason: subagentRefusal };
+        expect(approval(call("read_file", "child", { Path: join(campaign, "world", "Bruno.md") }))).toEqual(denied);
+        expect(approval(call("call_mcp_tool", "child", { ServerName: "altro", ToolName: "read" }))).toEqual(denied);
+        expect(approval(call("call_mcp_tool", "child", { ServerName: "rpg", ToolName: "view" }))).toEqual({ decision: "auto_approve" });
+        expect(approval(call("send_message", "child"))).toEqual({ decision: "ask" });
+        expect(approval(call("read_file", "master", { Path: join(campaign, "world", "Bruno.md") }))).toEqual({ decision: "ask" });
+        expect(approval(call("read_file", "../master"))).toEqual({ decision: "ask" });
+        expect(approval(call("generate_image", "painter"))).toEqual({ decision: "ask" });
+        expect(approval(call("search_web", "painter"))).toEqual({ decision: "ask" });
+        expect(approval(JSON.stringify({ conversationId: "child", toolCall: { name: "read_file", args: {} } }))).toEqual({ decision: "ask" });
+    });
+
+    it("refuse Codex's character agent every tool but the rpg server's view, and leave every other call as it is (T-256)", () => {
+        const call = (tool: string, agent?: string): string => JSON.stringify({ hook_event_name: "PreToolUse", tool_name: tool, ...(agent === undefined ? {} : { agent_type: agent, agent_id: "a1" }) });
+        const refused = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: subagentRefusal } });
+        expect(codexApproval(call("apply_patch", "rpg-character"))).toBe(refused);
+        expect(codexApproval(call("mcp__node_repl__js", "rpg-character"))).toBe(refused);
+        expect(codexApproval(call("mcp__rpg__view", "rpg-character"))).toBe("");
+        expect(codexApproval(call("apply_patch"))).toBe("");
+        expect(codexApproval(call("apply_patch", "explorer"))).toBe("");
+        expect(codexApproval("not json")).toBe("");
     });
 
     it("are not written for another server's tool, outside a campaign, or without a conversation", () => {

@@ -1,12 +1,16 @@
 // The character agent (D-490, D-580): the agent init gives Claude Code, OpenCode, Codex and Antigravity in a campaign, kept as the engine writes it, and the part of the instructions that tells
 // the master when to call it, in play and only in the host whose agent the chat found.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { refreshHostFiles } from "../src/campaign/index.ts";
+import { refreshHostFiles, refreshUserHostFiles } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
+import { SessionStore } from "../src/core/session-store.ts";
 import { hostInstructions } from "../src/instructions/index.ts";
+import { createMcpServer } from "../src/server/mcp.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 let folder: string;
@@ -29,6 +33,22 @@ describe("the character agent (D-490)", () => {
         writeFileSync(path, "---\nname: rpg-character\n---\nAltro.\n");
         refreshHostFiles(folder, hostInstructions(), context.platform);
         expect(readFileSync(path, "utf8")).toBe(agent);
+    });
+
+    it("is known to the master's first call, which waits for the campaign read as the chat starts, however soon it comes (T-256)", async () => {
+        inPlay(folder);
+        const files = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        await createMcpServer({ ...context, files, host: () => "claude-code" }, {}).connect(serverTransport);
+        const host = new Client({ name: "claude-code", version: "1.0.0" });
+        await host.connect(clientTransport);
+
+        try {
+            const result = await host.callTool({ name: "instructions", arguments: {} });
+            expect((result.content as { text: string; }[])[0].text).toContain("## Voices");
+        } finally {
+            await host.close();
+        }
     });
 
     it("is called as Voices says, in play and in Claude Code only, when the chat found the agent", async () => {
@@ -102,9 +122,9 @@ describe("the character agent (D-490)", () => {
             header,
             'name = "rpg-character"',
             `description = "${description}"`,
-            'developer_instructions = """',
+            "developer_instructions = '''",
             hostInstructions().character,
-            '"""',
+            "'''",
             "",
             "[features]",
             "shell_tool = false",
@@ -125,25 +145,49 @@ describe("the character agent (D-490)", () => {
             `description: ${description}`,
             "mainAgent: false",
             "subagent: true",
+            "tools: [send_message]",
             "model: inherit",
             "---",
             "",
             hostInstructions().character,
             "",
         ].join("\n");
-        expect(readFileSync(codexPath, "utf8")).toBe(codex);
-        expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
-        writeFileSync(codexPath, 'name = "altro"\n');
-        writeFileSync(antigravityPath, "---\nname: altro\n---\n");
-        refreshHostFiles(folder, hostInstructions(), context.platform);
-        expect(readFileSync(codexPath, "utf8")).toBe(codex);
-        expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
-        await runCommandLine(["config", "voices", "master"], context);
+        // Codex's role only once Codex trusts the campaign's fence, which init writes where Codex keeps its home (T-256).
         expect(existsSync(codexPath)).toBe(false);
-        expect(existsSync(antigravityPath)).toBe(false);
-        await runCommandLine(["config", "voices", "auto"], context);
-        expect(readFileSync(codexPath, "utf8")).toBe(codex);
-        expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
+        const userHome = makeTempFolder();
+        const codexHome = join(userHome, ".codex");
+        mkdirSync(codexHome);
+        const places = { codexHome, home: join(userHome, "rpg") };
+        const withCodex = { ...context, userHome, ...places };
+
+        try {
+            expect((await runCommandLine(["init"], withCodex)).exitCode).toBe(0);
+            expect(readFileSync(codexPath, "utf8")).toBe(codex);
+            expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
+            writeFileSync(codexPath, 'name = "altro"\n');
+            writeFileSync(antigravityPath, "---\nname: altro\n---\n");
+            refreshHostFiles(folder, hostInstructions(), context.platform, places);
+            expect(readFileSync(codexPath, "utf8")).toBe(codex);
+            expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
+            await runCommandLine(["config", "voices", "master"], withCodex);
+            expect(existsSync(codexPath)).toBe(false);
+            expect(existsSync(antigravityPath)).toBe(false);
+            await runCommandLine(["config", "voices", "auto"], withCodex);
+            expect(readFileSync(codexPath, "utf8")).toBe(codex);
+            expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
+            // A trust gone takes the role with it, as a chat's server finds it: Codex reads the role at each start of it, and one gone does not start.
+            writeFileSync(join(codexHome, "config.toml"), "");
+            refreshHostFiles(folder, hostInstructions(), context.platform, places);
+            expect(existsSync(codexPath)).toBe(false);
+            expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
+            // That chat's server trusts the fence again, but the role comes back only with the next chat, whose fence Codex runs.
+            expect(refreshUserHostFiles(userHome, context.platform, { root: folder, codex: places })).toBeUndefined();
+            expect(existsSync(codexPath)).toBe(false);
+            refreshHostFiles(folder, hostInstructions(), context.platform, places);
+            expect(readFileSync(codexPath, "utf8")).toBe(codex);
+        } finally {
+            removeFolder(userHome);
+        }
     });
 
     it("has instructions that fit in Codex's TOML string as they are, with no triple quote and no backslash", () => {

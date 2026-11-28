@@ -1,12 +1,16 @@
 // What an AI host reads in a campaign besides .mcp.json: AGENTS.md, opening with the start lines (D-97); CLAUDE.md, which imports it; Claude Code's settings,
 // with its auto memory off, so that the master keeps nothing outside the campaign (D-242), the rpg server approved with its tools allowed (D-412) and no tasks in
 // the background, so that the character agent answers within the master's turn (D-490), and the doorbell of the player's sentences (D-495); Codex's, with
-// the rpg server and its memories off (D-362); the character agent, the agent the master calls to voice a character, in each host that has agents (D-490,
-// D-580); Antigravity's and OpenCode's, each with the rpg server and the doorbell (D-578). Gemini CLI is no longer set up (D-493): a campaign's .gemini/ stays as it is.
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+// the rpg server and its memories off (D-362), and its hook that fences the character agent, trusted in Codex's own settings (T-256); the character agent, the
+// agent the master calls to voice a character, in each host that has agents (D-490, D-580); Antigravity's and OpenCode's, each with the rpg server and the
+// doorbell (D-578). Gemini CLI is no longer set up (D-493): a campaign's .gemini/ stays as it is.
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { type HostId, hostIds } from "../core/hosts.ts";
+import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
+import { holdUnfenced, noteTrusted, trustedAt, unfencedChatOpen } from "./codex.ts";
 import { refuseCampaignLinks } from "./find-campaign.ts";
 import { efforts, readTextSetting } from "./settings.ts";
 
@@ -48,17 +52,21 @@ export function rpgServer(platform: string): { command: string; args: string[]; 
     return platform === "win32" ? { command: "cmd", args: ["/c", "rpg", "mcp"] } : { command: "rpg", args: ["mcp"] };
 }
 
-/** The host files of a campaign that are missing or out of date, with the engine's texts given; a broken settings file of a host stops it with how to fix it. */
-export function hostFileChanges(root: string, instructions: HostInstructions, platform: string): HostFile[]
+/**
+ * The host files of a campaign that are missing or out of date, with the engine's texts given; a broken settings file of a host stops it with how to fix it.
+ * Codex's character agent only with Codex's places given, where Codex trusts the campaign's fence.
+ */
+export function hostFileChanges(root: string, instructions: HostInstructions, platform: string, codex?: CodexPlaces): HostFile[]
 {
-    return hostFiles(root, instructions, platform).map((file) => file()).filter((file) => file !== undefined);
+    return hostFiles(root, instructions, platform, codex).map((file) => file()).filter((file) => file !== undefined);
 }
 
 /**
  * Brings the host files of a campaign up to date, as the MCP server starts: a file that cannot be read or written stays as it is, and none is written while a
- * folder they go in is a link, which the first command refuses with how to fix it.
+ * folder they go in is a link, which the first command refuses with how to fix it. Codex's character agent only with Codex's places given, where Codex
+ * trusts the campaign's fence and no chat runs without it, and taken away where not.
  */
-export function refreshHostFiles(root: string, instructions: HostInstructions, platform: string): void
+export function refreshHostFiles(root: string, instructions: HostInstructions, platform: string, codex?: CodexPlaces): void
 {
     try {
         refuseCampaignLinks(root);
@@ -66,7 +74,7 @@ export function refreshHostFiles(root: string, instructions: HostInstructions, p
         return;
     }
 
-    for (const change of hostFiles(root, instructions, platform)) {
+    for (const change of hostFiles(root, instructions, platform, codex)) {
         try {
             const file = change();
 
@@ -76,6 +84,20 @@ export function refreshHostFiles(root: string, instructions: HostInstructions, p
         } catch {
             // The game goes on with the file as it is.
         }
+    }
+
+    withdrawnRole(root, codex);
+}
+
+// Codex's role taken away again where a chat without the fence began while it was written, as another process's chat may (T-256).
+function withdrawnRole(root: string, codex: CodexPlaces | undefined): void
+{
+    try {
+        if (codex !== undefined && unfencedChatOpen(codex.home, root)) {
+            files().remove(characterAgentPath(root, "codex"));
+        }
+    } catch {
+        // The chat's own server took it away as it began.
     }
 }
 
@@ -103,21 +125,24 @@ export function writeEffortFiles(root: string, platform: string, cleared = false
 
 /**
  * Whether the campaign has the character agent in each host that has agents (D-490, D-580): looked at as the MCP server starts, before it writes its host
- * files, it says whether the chat found the agent, as the hosts read their agents only when a chat starts.
+ * files, it says whether the chat found the agent, as the hosts read their agents only when a chat starts. Codex's counts only with its fence trusted in
+ * Codex's home as the chat started (T-256): without it, as in the first chat after an update, the agent would have every tool of the chat.
  */
-export function hasCharacterAgent(root: string): Record<HostId, boolean>
+export function hasCharacterAgent(root: string, platform: string, codexHome?: string): Record<HostId, boolean>
 {
-    return Object.fromEntries(hostIds.map((host) => [host, files().fresh(characterAgentPath(root, host)) !== undefined])) as Record<HostId, boolean>;
+    const found = (host: HostId): boolean => files().fresh(characterAgentPath(root, host)) !== undefined && (host !== "codex" || codexFenceTrusted(root, platform, codexHome));
+    return Object.fromEntries(hostIds.map((host) => [host, found(host)])) as Record<HostId, boolean>;
 }
 
-function hostFiles(root: string, instructions: HostInstructions, platform: string): (() => HostFile | undefined)[]
+function hostFiles(root: string, instructions: HostInstructions, platform: string, codex: CodexPlaces | undefined): (() => HostFile | undefined)[]
 {
     return [
         () => agentsFile(root, instructions.start),
         () => claudeFile(root),
         () => claudeSettingsFile(root),
-        ...hostIds.map((host) => () => characterAgentFile(root, host, instructions.character)),
+        ...hostIds.map((host) => () => (host === "codex" ? codexRoleFile(root, platform, codex, instructions.character) : characterAgentFile(root, host, instructions.character))),
         () => codexConfigFile(root, platform),
+        () => codexHooksFile(root, platform),
         () => antigravityServerFile(root, platform),
         () => antigravityHooksFile(root),
         () => openCodeConfigFile(root, platform),
@@ -193,22 +218,328 @@ function openCodePluginFile(root: string): HostFile | undefined
 let openCodePlugin: string | undefined;
 
 /**
- * Brings up to date the engine's files outside any campaign, in the player's home: Antigravity's own servers, which its app reads for every folder (D-578),
- * when Antigravity is installed. What could not be written, with how to fix it; undefined when all is in order.
+ * Codex's hooks for the campaign: before each tool that is not the rpg server's, rpg --approve codex refuses the character agent, which Codex starts with
+ * every tool of the chat (T-256); the rpg server's own tools the server lets it only look with (D-580). Written again whenever it differs; the player's own
+ * hooks stay beside it, and a PreToolUse of theirs that is no list stays theirs.
  */
-export function refreshUserHostFiles(userHome: string, platform: string): string | undefined
+function codexHooksFile(root: string, platform: string): HostFile | undefined
 {
-    try {
-        const file = antigravityInstalled(userHome, platform) ? antigravityAppFile(userHome, platform) : undefined;
+    const path = codexHooksPath(root);
+    const text = files().fresh(path);
+    const config = text === undefined ? {} : jsonObject(path, text, "Codex cannot be set up for the game in it");
+    const hooks = isObject(config.hooks) ? config.hooks : {};
 
-        if (file !== undefined) {
-            writeHostFile(file);
+    if (hooks.PreToolUse !== undefined && !Array.isArray(hooks.PreToolUse)) {
+        return undefined;
+    }
+
+    const groups = (hooks.PreToolUse ?? []) as unknown[];
+    const at = groups.findIndex(isCodexFence);
+    const fence = codexFence(platform);
+    const fenced = at === -1 ? [...groups, fence] : groups.map((group, index) => (index === at ? fence : group));
+    const wanted = { ...config, hooks: { ...hooks, PreToolUse: fenced } };
+    return text !== undefined && JSON.stringify(wanted) === JSON.stringify(config) ? undefined : { path, text: settingsText(wanted) };
+}
+
+// The names of Codex's tools that are not the rpg server's, those that do not begin with mcp__rpg__, without the look-ahead Codex's expressions lack: the rpg
+// server's own calls of the master pass with no hook, which costs some tenths of a second at each call.
+const notRpgTool = "^(?:[^m]|m[^c]|mc[^p]|mcp[^_]|mcp_[^_]|mcp__[^r]|mcp__r[^p]|mcp__rp[^g]|mcp__rpg[^_]|mcp__rpg_[^_]|.{0,9}$)";
+
+/** Codex's hook that refuses the character agent its tools, as Codex reads it in .codex/hooks.json; on Windows through cmd, as Codex runs a hook in PowerShell, which may refuse rpg's own script. */
+export function codexFence(platform: string): { matcher: string; hooks: { type: string; command: string; timeout: number; }[]; }
+{
+    // A hook that fails or times out lets the call through: a minute leaves room for a slow first start, as with an antivirus scanning it.
+    return { matcher: notRpgTool, hooks: [{ type: "command", command: `${platform === "win32" ? "cmd /c " : ""}${codexFenceCommand}`, timeout: 60 }] };
+}
+
+const codexFenceCommand = "rpg --approve codex";
+
+function codexHooksPath(root: string): string
+{
+    return join(root, ".codex", "hooks.json");
+}
+
+function isCodexFence(group: unknown): boolean
+{
+    return isObject(group) && Array.isArray(group.hooks) && group.hooks.some((hook) => isObject(hook) && typeof hook.command === "string" && hook.command.endsWith(codexFenceCommand));
+}
+
+/**
+ * Codex's hash of a PreToolUse hook, by which its settings trust it: SHA-256 of the hook's identity as JSON with its keys sorted, the handler's async false and
+ * its other unset fields left out, as Codex works it out (hook_hash in codex-rs/hooks).
+ */
+export function codexHookHash(group: { matcher: string; hooks: { type: string; command: string; timeout: number; }[]; }): string
+{
+    const [handler] = group.hooks;
+    const identity = { event_name: "pre_tool_use", hooks: [{ async: false, command: handler.command, timeout: handler.timeout, type: handler.type }], matcher: group.matcher };
+    return `sha256:${createHash("sha256").update(JSON.stringify(identity)).digest("hex")}`;
+}
+
+/** Where Codex keeps its settings, and the engine's data folder, where rpg notes when it trusted Codex's fence and the chats of Codex without it (T-256). */
+export interface CodexPlaces
+{
+    codexHome: string;
+    home: string;
+}
+
+/** Codex's places as a context has them; none where it lacks either, as in the tests. */
+export function codexPlaces(where: { codexHome?: string; home?: string; }): CodexPlaces | undefined
+{
+    return where.codexHome === undefined || where.home === undefined ? undefined : { codexHome: where.codexHome, home: where.home };
+}
+
+/**
+ * Codex's trust in the campaign's hook (T-256), without which Codex skips it without a word: its hash in Codex's own settings, under the keys of `forms`, as
+ * its /hooks screen writes it, and when rpg wrote each, noted; only where Codex keeps its home, so that a player without Codex gets no file of it.
+ */
+function writeCodexTrust(root: string, codex: CodexPlaces, platform: string, forms = rootForms(root, platform)): void
+{
+    const at = existsSync(codex.codexHome) ? codexFenceFound(root)?.at : undefined;
+
+    if (at === undefined) {
+        return;
+    }
+
+    const path = join(codex.codexHome, "config.toml");
+    const stats = lstatSync(path, { throwIfNoEntry: false });
+
+    // A link, as of the player's dotfiles, stays theirs: a copy of its own in its place would part it from them.
+    if (stats !== undefined && (stats.isSymbolicLink() || stats.nlink > 1)) {
+        throw new Error(`${path} is a link to a file somewhere else, which rpg does not write, so the game's hook in Codex is not trusted: trust it in Codex's /hooks screen.`);
+    }
+
+    const before = files().fresh(path) ?? "";
+    const hash = codexHookHash(codexFence(platform));
+    const written: string[] = [];
+    const after = [...new Set(forms)].map((form) => fenceKey(form, at)).reduce((text, key) => {
+        const next = withHookTrust(path, text, key, hash);
+
+        if (next !== text) {
+            written.push(key);
         }
 
-        return undefined;
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
+        return next;
+    }, before);
+
+    if (after !== before) {
+        files().write(path, after);
+        noteTrusted(codex.home, written, Date.now());
     }
+}
+
+/** The campaign's fence in .codex/hooks.json, by its place among the hooks, which Codex's key of its trust names; undefined where it is not there. */
+function codexFenceFound(root: string): { at: number; fence: unknown; } | undefined
+{
+    const hooksPath = codexHooksPath(root);
+    const text = files().fresh(hooksPath);
+    const hooks = text === undefined ? undefined : jsonObject(hooksPath, text, "Codex cannot be set up for the game in it", "run rpg init in the campaign again").hooks;
+    const groups = isObject(hooks) && Array.isArray(hooks.PreToolUse) ? hooks.PreToolUse as unknown[] : [];
+    const at = groups.findIndex(isCodexFence);
+    return at === -1 ? undefined : { at, fence: groups[at] };
+}
+
+// Codex's key of its trust in the fence of the campaign opened as `form`: the folder as Codex was given it, its capitals as they were.
+function fenceKey(form: string, at: number): string
+{
+    return `${codexHooksPath(form)}:pre_tool_use:${at}:0`;
+}
+
+/**
+ * Whether a chat of Codex that starts now runs the campaign's fence, as far as the server can tell as it starts: trusted under every form of the folder it
+ * knows (T-256). Where it does not, its process is noted as serving a chat without the fence, which keeps Codex's character agent away while it lives.
+ */
+export function codexChatStarts(root: string, platform: string, codex: CodexPlaces, host: HostId | undefined): boolean
+{
+    if (host !== "codex" || codexFenceTrusted(root, platform, codex.codexHome)) {
+        return true;
+    }
+
+    holdUnfenced(codex.home, root, characterAgentPath(root, "codex"));
+    return false;
+}
+
+/**
+ * Whether Codex runs the campaign's fence in a chat started at `born` in the folder `given`, as Codex keeps it and keys its trust by (T-256): trusted under
+ * that form before the chat started, as Codex reads its trust only then. Where it does not, as in a folder written with other capitals or the first chat after
+ * an update, the process is noted as serving a chat without the fence, Codex's character agent goes, which then fails to start in it, and the trust is written
+ * for the chats after.
+ */
+export function codexChatFenced(root: string, platform: string, codex: CodexPlaces, given: string, born: number): boolean
+{
+    const form = givenRoot(root, given);
+    const at = form === undefined ? undefined : codexFenceAt(root);
+
+    if (form !== undefined && at !== undefined && (trustedAt(codex.home, fenceKey(form, at)) ?? 0) < born && codexFenceTrusted(root, platform, codex.codexHome, [form])) {
+        return true;
+    }
+
+    // A folder that is the campaign's by no form rpg can tell, as one the chat started elsewhere, is taken as unfenced: its trust is not known.
+    const role = characterAgentPath(root, "codex");
+    const trust = (): void => (form === undefined ? undefined : writeCodexTrust(root, codex, platform, [...rootForms(root, platform), form]));
+
+    for (const change of [() => holdUnfenced(codex.home, root, role), () => files().remove(role), trust]) {
+        try {
+            change();
+        } catch {
+            // The role goes all the same; the next start of the server says what the trust lacks.
+        }
+    }
+
+    return false;
+}
+
+function codexFenceAt(root: string): number | undefined
+{
+    try {
+        return codexFenceFound(root)?.at;
+    } catch {
+        return undefined;
+    }
+}
+
+// The campaign's folder as `given` writes it, `given` being the folder or one inside it, by its name or as it is on disk, through a junction or a short name;
+// undefined where it is neither.
+function givenRoot(root: string, given: string): string | undefined
+{
+    const real = onDisk(root);
+
+    for (let folder = given;; folder = dirname(folder)) {
+        if (samePath(folder, root) || samePath(onDisk(folder), real)) {
+            return folder;
+        }
+
+        if (dirname(folder) === folder) {
+            return undefined;
+        }
+    }
+}
+
+// The forms of a campaign's folder Codex may be opened with: as found, as it is on disk, and on Windows each with its drive's letter in either case.
+function rootForms(root: string, platform: string): string[]
+{
+    const forms = [root, onDisk(root)];
+    const drive = (form: string): string[] => (/^[a-z]:/i.test(form) ? [form[0].toUpperCase() + form.slice(1), form[0].toLowerCase() + form.slice(1)] : [form]);
+    return platform === "win32" ? forms.flatMap(drive) : forms;
+}
+
+function onDisk(path: string): string
+{
+    try {
+        return realpathSync.native(path);
+    } catch {
+        return path;
+    }
+}
+
+/**
+ * Whether Codex's home trusts the campaign's fence as it is now: the engine's own fence in .codex/hooks.json, and its hash in Codex's settings under the key of
+ * each of `forms`, the folder as Codex may be opened with it.
+ */
+function codexFenceTrusted(root: string, platform: string, codexHome: string | undefined, forms = rootForms(root, platform)): boolean
+{
+    try {
+        const found = codexHome === undefined ? undefined : codexFenceFound(root);
+        const settings = codexHome === undefined ? undefined : files().fresh(join(codexHome, "config.toml"));
+        const fence = codexFence(platform);
+        return found !== undefined && settings !== undefined && JSON.stringify(found.fence) === JSON.stringify(fence)
+            && forms.every((form) => withHookTrust("", settings, fenceKey(form, found.at), codexHookHash(fence)) === settings);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * A TOML text with Codex's trust of a hook, as Codex writes it, [hooks.state.'<key>'] with trusted_hash, in place of the one there. Refused, with what to do,
+ * where the text holds the hooks' state another way, as a second table would break the file.
+ */
+function withHookTrust(path: string, text: string, key: string, hash: string): string
+{
+    const headers = [`[hooks.state.'${key}']`, `[hooks.state.${JSON.stringify(key)}]`];
+    const lines = text.replace(/\r\n/g, "\n").split("\n");
+    const at = lines.findIndex((line) => headers.some((header) => line.trim() === header || line.trim().startsWith(`${header} #`)));
+    const trusted = `trusted_hash = ${JSON.stringify(hash)}`;
+    const refused = new Error(`${path} holds the state of Codex's hooks in a form rpg does not change, so the game's hook in Codex is not trusted: trust it in Codex's /hooks screen.`);
+    let updated: string;
+
+    if (at !== -1) {
+        const end = lines.findIndex((line, index) => index > at && line.trim().startsWith("["));
+        const block = lines.slice(at + 1, end === -1 ? lines.length : end);
+
+        // A multi-line string may hold a line that looks like a table's header, and the table would seem to end there.
+        if (block.some((line) => line.includes('"""') || line.includes("'''"))) {
+            throw refused;
+        }
+
+        const hashLine = block.findIndex((line) => /^\s*["']?trusted_hash["']?\s*=/.test(line));
+        lines.splice(hashLine === -1 ? at + 1 : at + 1 + hashLine, hashLine === -1 ? 0 : 1, trusted);
+        updated = lines.join("\n");
+    } else if (holdsHookState(lines, key)) {
+        throw refused;
+    } else {
+        updated = [lines.join("\n").trimEnd(), `${key.includes("'") ? headers[1] : headers[0]}\n${trusted}\n`].filter((part) => part !== "").join("\n\n");
+    }
+
+    return updated === text.replace(/\r\n/g, "\n") ? text : text.includes("\r\n") ? updated.replace(/\n/g, "\r\n") : updated;
+}
+
+// Whether the lines, comments left out, hold the hooks' state or this hook's key in another form than the table of their own: the hooks or their state as
+// a value, a state under [hooks], or the key anywhere.
+function holdsHookState(lines: string[], key: string): boolean
+{
+    const live = lines.filter((line) => !line.trim().startsWith("#"));
+    const hooksTable = live.findIndex((line) => line.replace(/#.*$/, "").trim() === "[hooks]");
+    const hooksEnd = live.findIndex((line, index) => index > hooksTable && line.trim().startsWith("["));
+    const underHooks = hooksTable === -1 ? [] : live.slice(hooksTable + 1, hooksEnd === -1 ? live.length : hooksEnd);
+    return live.some((line) => /^\s*hooks\s*(?:\.\s*state\s*)?=/.test(line) || line.includes(key) || line.includes(JSON.stringify(key).slice(1, -1)))
+        || underHooks.some((line) => /^\s*state\s*=/.test(line));
+}
+
+/**
+ * Brings up to date the engine's files outside any campaign, in the player's home: Antigravity's own servers, which its app reads for every folder (D-578),
+ * when Antigravity is installed; and, given a campaign and Codex's home, Codex's trust in the campaign's hook (T-256), then, given the character agent's
+ * instructions, Codex's character agent where Codex trusts it: never while a chat of Codex runs, which may have started with the fence skipped and would find the
+ * agent. What could not be written, with how to fix it; undefined when all is in order.
+ */
+export function refreshUserHostFiles(userHome: string, platform: string, campaign?: { root: string; codex?: CodexPlaces; character?: string; }): string | undefined
+{
+    const changes = [
+        () => (antigravityInstalled(userHome, platform) ? antigravityAppFile(userHome, platform) : undefined),
+        () => {
+            if (campaign?.codex !== undefined) {
+                writeCodexTrust(campaign.root, campaign.codex, platform);
+            }
+
+            return undefined;
+        },
+        () => {
+            if (campaign?.codex === undefined || campaign.character === undefined) {
+                return undefined;
+            }
+
+            // Never through a folder of the campaign that is a link, which would write it somewhere else.
+            refuseCampaignLinks(campaign.root);
+            return codexRoleFile(campaign.root, platform, campaign.codex, campaign.character);
+        },
+    ];
+    const problems = changes.flatMap((change) => {
+        try {
+            const file = change();
+
+            if (file !== undefined) {
+                writeHostFile(file);
+            }
+
+            return [];
+        } catch (error) {
+            return [error instanceof Error ? error.message : String(error)];
+        }
+    });
+
+    if (campaign?.character !== undefined) {
+        withdrawnRole(campaign.root, campaign.codex);
+    }
+
+    return problems.length === 0 ? undefined : problems.join("\n");
 }
 
 /** Whether Antigravity is installed for the player: its app's folder or its command line's in the home, or its program. */
@@ -319,9 +650,10 @@ const characterAgents: Record<HostId, { path: string[]; text: (instructions: str
                 agentHeader,
                 'name = "rpg-character"',
                 `description = "${agentDescription}"`,
-                'developer_instructions = """',
+                // A literal string, so that a backslash in the instructions stays as written.
+                "developer_instructions = '''",
                 instructions,
-                '"""',
+                "'''",
                 "",
                 "[features]",
                 "shell_tool = false",
@@ -336,7 +668,8 @@ const characterAgents: Record<HostId, { path: string[]; text: (instructions: str
                 "",
             ].join("\n"),
     },
-    // Antigravity's subagent, which the player cannot pick as the main agent; the server lets it only look (D-580).
+    // Antigravity's subagent, which the player cannot pick as the main agent: of its own tools only the message to the master, so no file; MCP tools it keeps,
+    // and the server lets it only look (D-580), while rpg --approve refuses it any other (T-256).
     antigravity: {
         path: [".agents", "agents", "rpg-character.md"],
         text: (instructions) =>
@@ -347,6 +680,7 @@ const characterAgents: Record<HostId, { path: string[]; text: (instructions: str
                 `description: ${agentDescription}`,
                 "mainAgent: false",
                 "subagent: true",
+                "tools: [send_message]",
                 "model: inherit",
                 "---",
                 "",
@@ -372,6 +706,21 @@ function characterAgentFile(root: string, host: HostId, instructions: string): H
 
     const text = characterAgents[host].text(instructions);
     return files().fresh(path)?.replace(/\r\n/g, "\n") === text ? undefined : { path, text };
+}
+
+/**
+ * Codex's character agent, only while Codex trusts the campaign's fence and no chat of the campaign runs without it (T-256): Codex starts it with every tool
+ * of the chat, and reads its file at each start of it, so that one taken away fails to start in a chat whose fence Codex skips.
+ */
+function codexRoleFile(root: string, platform: string, codex: CodexPlaces | undefined, instructions: string): HostFile | undefined
+{
+    const path = characterAgentPath(root, "codex");
+
+    if (codex === undefined || !codexFenceTrusted(root, platform, codex.codexHome) || unfencedChatOpen(codex.home, root)) {
+        return files().fresh(path) === undefined ? undefined : { path };
+    }
+
+    return characterAgentFile(root, "codex", instructions);
 }
 
 /** CLAUDE.md, which Claude Code reads, importing AGENTS.md: added first to one that does not. */

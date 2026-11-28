@@ -22,6 +22,8 @@ export interface State extends ChatState<Turn>
 export interface Turn extends SharedTurn
 {
     id?: string;
+    /** Whether Codex said the turn started: before, it refuses to stop it. */
+    started: boolean;
     message?: string;
     toolSince: boolean;
     /** The messages whose text was told, the tools started, those ended, and those the table allowed when Codex asked. */
@@ -35,13 +37,24 @@ export interface Turn extends SharedTurn
 
 export function newTurn(): Turn
 {
-    return { block: -1, filled: false, toolSince: false, told: new Set(), tools: new Map(), ended: new Set(), approved: new Set(), interrupted: false, interruptSent: false };
+    return {
+        block: -1,
+        filled: false,
+        started: false,
+        toolSince: false,
+        told: new Set(),
+        tools: new Map(),
+        ended: new Set(),
+        approved: new Set(),
+        interrupted: false,
+        interruptSent: false,
+    };
 }
 
-/** Tells Codex to stop a turn asked to stop, once it knows the turn's id. */
+/** Tells Codex to stop a turn asked to stop, once it said the turn started: a stop sent before is refused, and the turn runs on. */
 export function sendInterrupt(state: State, turn: Turn): void
 {
-    if (turn.interrupted && !turn.interruptSent && turn.id !== undefined) {
+    if (turn.interrupted && !turn.interruptSent && turn.id !== undefined && turn.started) {
         turn.interruptSent = true;
         state.requests.ask("turn/interrupt", { threadId: state.thread, turnId: turn.id }, () => undefined);
     }

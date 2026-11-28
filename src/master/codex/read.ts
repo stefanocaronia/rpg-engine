@@ -188,14 +188,15 @@ function toolEnded(state: State, turn: Turn, id: string, tool: CodexTool, ran: b
     }
 }
 
-/** Codex names the turn as it starts it: a stop asked before is told now. */
+/** Codex names the turn as it starts it: a stop asked before is told now, as Codex refuses one sent before. */
 function readTurnStarted(state: State, params: Message): void
 {
     const turn = state.turn;
     const started = isObject(params.turn) ? params.turn.id : undefined;
 
-    if (turn !== undefined && turn.held === undefined && turn.id === undefined && typeof started === "string") {
+    if (turn !== undefined && turn.held === undefined && typeof started === "string" && (turn.id === undefined || turn.id === started)) {
         turn.id = started;
+        turn.started = true;
         sendInterrupt(state, turn);
     }
 }

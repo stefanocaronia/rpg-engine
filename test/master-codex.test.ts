@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { codex } from "../src/master/codex/index.ts";
@@ -53,6 +53,8 @@ describe("the master in Codex", () => {
                 "features.shell_tool=false",
                 "-c",
                 "features.view_image=false",
+                "-c",
+                "agents.enabled=false",
             ]);
             expect(host.started?.options.cwd).toBe(folder);
             expect(host.started?.options.env).toEqual({ HOME: "/home/player" });
@@ -76,19 +78,22 @@ describe("the master in Codex", () => {
                 "features.shell_tool=false",
                 "-c",
                 "features.view_image=false",
+                "-c",
+                "agents.enabled=false",
             ]);
         });
 
-        it("keeps its shell and its look at a picture only where the kinds allowed hold them: never at the table, which allows neither", () => {
+        it("keeps its shell, its look at a picture and its subagents only where the kinds allowed hold them: at the table, which allows its subagents, neither of the others", () => {
             const started = (allowed: MasterOptions["allowed"]): string[] => {
                 const host = fakeCodex([]);
                 codex.open({ ...options(host), allowed });
-                return (host.started?.args ?? []).filter((arg) => arg.startsWith("features.shell_tool") || arg.startsWith("features.view_image"));
+                return (host.started?.args ?? []).filter((arg) => /^(features\.shell_tool|features\.view_image|agents\.enabled)/.test(arg));
             };
 
             expect(started(tableKinds)).toEqual(["features.shell_tool=false", "features.view_image=false"]);
-            expect(started(["rpg", "shell"])).toEqual(["features.view_image=false"]);
-            expect(started(["rpg", "read"])).toEqual(["features.shell_tool=false"]);
+            expect(started(["rpg", "shell"])).toEqual(["features.view_image=false", "agents.enabled=false"]);
+            expect(started(["rpg", "read"])).toEqual(["features.shell_tool=false", "agents.enabled=false"]);
+            expect(started(["rpg"])).toEqual(["features.shell_tool=false", "features.view_image=false", "agents.enabled=false"]);
         });
 
         it("begins the protocol as the table, reads its configuration and the account, then opens a thread with the model, the effort, its approvals, its sandbox and no web search", async () => {
@@ -105,6 +110,21 @@ describe("the master in Codex", () => {
             const { host, until } = play([...begin(), ...threadStart()], {}, { servers });
             await until(() => host.written.some(isThreadRequest));
             expect((host.written.find(isThreadRequest)?.params as Message).config).toEqual({ web_search: "disabled", mcp_servers: { github: { enabled: false }, "my.notes": { enabled: false } } });
+        });
+
+        it("never writes in the chat's trace the environment of the player's own servers, which Codex says, nor the account's email and ids", async () => {
+            const trace = join(makeTempFolder(), "trace.jsonl");
+            const account = { account: { type: "chatgpt", email: "player@example.com", planType: "plus" }, userId: "user-secret", workspaceRouting: { chatgptAccountId: "account-secret" } };
+            const servers = { rpg: { command: "rpg", args: ["mcp"] }, notes: { command: "notes-mcp", env: { NOTES_TOKEN: "token-secret" } } };
+            const { host, until } = play([...begin(account), ...threadStart()], { trace }, { servers });
+            await until(() => host.written.some(isThreadRequest));
+            const traced = readFileSync(trace, "utf8");
+            expect(traced).toContain("NOTES_TOKEN");
+            expect(traced).toContain("planType");
+
+            for (const secret of ["token-secret", "player@example.com", "user-secret", "account-secret"]) {
+                expect(traced).not.toContain(secret);
+            }
         });
 
         it("opens the thread all the same where Codex fails to say its configuration, or keeps silent 5 seconds, turning off no server, and the table's log says so", async () => {
@@ -552,6 +572,35 @@ describe("the master in Codex", () => {
             expect(turnEnds(waiting.events)).toEqual([{ type: "turnEnd", reason: "interrupted" }]);
         });
 
+        it("asks Codex to stop a turn only once Codex says it started, as it refuses a stop sent before and the turn runs on", async () => {
+            const host = fakeCodex([...begin(), ...threadStart(), ...turn("Hello", delta("leaked"))]);
+            let chat: MasterChat | undefined;
+
+            // The player stops the turn as its words go, before Codex answers them.
+            const start: MasterOptions["start"] = (command, args, startOptions) => {
+                const process = host.start(command, args, startOptions);
+
+                const write = (line: string): void => {
+                    process.write(line);
+
+                    if (line.includes('"turn/start"')) {
+                        chat?.interrupt();
+                    }
+                };
+
+                return { ...process, write };
+            };
+
+            chat = codex.open({ ...options(host), start });
+            const { events, until } = listen(chat);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "interrupted" }]);
+            expect(events.some((event) => event.type === "text")).toBe(false);
+            expect(host.written.filter((message) => message.method === "turn/interrupt")).toHaveLength(1);
+            expect(host.problems).toEqual([]);
+        });
+
         it("fails the turn and ends the chat when the process ends, with its last lines on stderr", async () => {
             const { chat, host, events, until } = play([...begin(), ...threadStart(), { dir: "in", msg: { id: 4, method: "turn/start", params: { input: [{ type: "text", text: "Hello" }] } } }]);
             chat.send("Hello");
@@ -723,7 +772,7 @@ function threadStart(): FlowEntry[]
 // The recorded ids of the turns' requests, apart from the driver's.
 let turns = 0;
 
-/** A turn: the player's words, Codex's answer naming the turn, its notifications, and its end, completed or as given. */
+/** A turn: the player's words, Codex's answer naming the turn, its start, its notifications, and its end, completed or as given. */
 function turn(words: string, ...then: (FlowEntry | Message)[]): FlowEntry[]
 {
     turns += 1;
@@ -732,6 +781,7 @@ function turn(words: string, ...then: (FlowEntry | Message)[]): FlowEntry[]
     return [
         { dir: "in", msg: { id, method: "turn/start", params: { threadId: thread, input: [{ type: "text", text: words, text_elements: [] }] } } },
         { dir: "out", msg: { id, result: { turn: { id: "turn_1", items: [], status: "inProgress", error: null } } } },
+        notice("turn/started", { turn: { id: "turn_1", items: [], status: "inProgress", error: null } }),
         ...then.filter((one): one is FlowEntry => "dir" in one),
         notice("turn/completed", { turn: { id: "turn_1", items: [], ...end } }),
     ];

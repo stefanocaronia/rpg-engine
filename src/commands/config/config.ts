@@ -8,6 +8,7 @@ import {
     changeSetting,
     checkSettingName,
     clearSetting,
+    codexPlaces,
     customLevel,
     customSettings,
     entrySettingNames,
@@ -296,7 +297,7 @@ function configure(input: ConfigInput, context: Context): ConfigResult
 
     // The character agent written or taken away at once, not when the server starts again (D-490).
     if (input.setting?.trim() === "voices" && input.value !== undefined) {
-        refreshHostFiles(root, hostInstructions(), context.platform);
+        refreshHostFiles(root, hostInstructions(), context.platform, codexPlaces(context));
         replaced = [...replaced, "An AI app with subagents finds the character agent, or finds it gone, from the next chat."];
     }
 

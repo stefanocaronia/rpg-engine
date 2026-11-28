@@ -135,10 +135,11 @@ export function antigravityPainter(program = "agy", home = homedir()): PictureMa
     };
 }
 
-/** The painter's settings: its working folder trusted, the player's model, and every command, MCP tool and URL denied. */
-export function painterSettings(work: string, model: string | undefined): AgySettings
+/** The painter's settings: its working folder trusted, the player's model, and every command, MCP tool, URL and file of the computer's `roots` denied; its image tool saves all the same (T-256). */
+export function painterSettings(work: string, model: string | undefined, roots = computerRoots()): AgySettings
 {
-    return { trustedWorkspaces: [work], ...modelOf(model), permissions: { deny: ["command(*)", "mcp(*)", "read_url(*)", "execute_url(*)", "download_url(*)"] } };
+    const files = roots.flatMap((root) => [`read_file(${root})`, `write_file(${root})`]);
+    return { trustedWorkspaces: [work], ...modelOf(model), permissions: { deny: ["command(*)", "mcp(*)", "read_url(*)", "execute_url(*)", "download_url(*)", ...files] } };
 }
 
 // The tools the painter calls, as the real run of 22 November did: its image tool, and the subagent and message it uses to reach it.

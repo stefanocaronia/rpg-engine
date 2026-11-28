@@ -1,6 +1,6 @@
 import { basename, resolve } from "node:path";
 import { z } from "zod";
-import { createCampaign, difficulties, findCampaign, lethalities, refreshUserHostFiles, rememberChoice, updateHostFiles } from "../campaign/index.ts";
+import { codexPlaces, createCampaign, difficulties, findCampaign, lethalities, refreshUserHostFiles, rememberChoice, updateHostFiles } from "../campaign/index.ts";
 import { type Context } from "../core/context.ts";
 import { appendLogEntry, newLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
@@ -35,7 +35,7 @@ export const init = defineCommand({
         // A campaign that exists keeps its settings: only the files through which the hosts find it are brought up to date.
         if (findCampaign(folder) === folder) {
             updateHostFiles(folder, context.platform, hostInstructions());
-            return { root: folder, name: "", note: "", already: true, app: refreshUserFiles(context) };
+            return { root: folder, name: "", note: "", already: true, app: refreshUserFiles(context, folder) };
         }
 
         // Only an installed system (D-167), as it is installed.
@@ -44,7 +44,7 @@ export const init = defineCommand({
         const root = createCampaign(folder, settings, context.platform, hostInstructions());
         createWorld(root);
         appendLogEntry(root, newLogEntry(context, "campaign-created", "public", settings));
-        const app = refreshUserFiles(context);
+        const app = refreshUserFiles(context, root);
         // What the next campaign's setup suggests (T-134).
         rememberChoice(context.home, root, "difficulty", settings.difficulty);
         rememberChoice(context.home, root, "lethality", settings.lethality);
@@ -71,8 +71,13 @@ export const init = defineCommand({
     },
 });
 
-/** The engine's files in the player's home, as Antigravity's app reads them (D-578), and what could not be written; none where the context has no home, as in the tests. */
-function refreshUserFiles(context: Context): string | undefined
+/**
+ * The engine's files in the player's home, as Antigravity's app reads them (D-578) and Codex trusts the campaign's hook (T-256), and what could not be written;
+ * none where the context has no home, as in the tests.
+ */
+function refreshUserFiles(context: Context, root: string): string | undefined
 {
-    return context.userHome === undefined ? undefined : refreshUserHostFiles(context.userHome, context.platform);
+    // Codex's character agent comes with its trust, where no chat of the campaign runs without the fence.
+    const campaign = { root, codex: codexPlaces(context), character: hostInstructions().character };
+    return context.userHome === undefined ? undefined : refreshUserHostFiles(context.userHome, context.platform, campaign);
 }

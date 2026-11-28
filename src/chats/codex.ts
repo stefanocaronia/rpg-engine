@@ -1,5 +1,5 @@
 // Codex's chats (T-225): a .jsonl for each, in folders by the day it started, its first line saying the folder it started in.
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { type Chat, type ChatMessage, type ChatSource, joinedMessages } from "./chat.ts";
 import { chatFiles, firstJsonLine, jsonLines } from "./read.ts";
 
@@ -10,6 +10,31 @@ export function codexChats(sessions: string, root: string, platform: string): Ch
         const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i.exec(path)?.[1];
         return id === undefined ? [] : [{ host: "codex", id, path, read: () => codexChat(path, id, root, platform) }];
     });
+}
+
+/**
+ * The folder a thread of Codex started in, as Codex was given it, which its session's first line keeps from the thread's first turn; looked for in the
+ * folders of the day the thread was born, as Codex names them, and the days beside it; undefined where it is not there.
+ */
+export function codexThreadFolder(sessions: string, thread: string, born: Date): string | undefined
+{
+    for (const day of [0, -1, 1].map((days) => new Date(born.getTime() + days * 86_400_000))) {
+        const folder = join(sessions, String(day.getFullYear()), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0"));
+        const path = chatFiles(folder, false).find((file) => file.endsWith(`-${thread}.jsonl`));
+        const meta = path === undefined ? undefined : firstJsonLine(path) as { type?: unknown; payload?: { cwd?: unknown; }; } | undefined;
+
+        if (meta?.type === "session_meta" && typeof meta.payload?.cwd === "string") {
+            return meta.payload.cwd;
+        }
+    }
+
+    return undefined;
+}
+
+/** When a thread of Codex was born, in milliseconds, as its id, a UUID of version 7, carries it; undefined for an id of another kind. */
+export function codexThreadBirth(thread: string): number | undefined
+{
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(thread) ? parseInt(thread.replace(/-/g, "").slice(0, 12), 16) : undefined;
 }
 
 function codexChat(path: string, id: string, root: string, platform: string): Chat | undefined

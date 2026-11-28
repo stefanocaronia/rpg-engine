@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 import { hosts } from "../core/hosts.ts";
-import { runCommandLine } from "./command-line.ts";
 
 const args = process.argv.slice(2);
 
 // "rpg mcp" turns the process into a server for an AI host, or, where its campaign's table is on, a pipe to it; "rpg table" is that table, which serves
 // the campaign's page with no chat open and runs its chats' commands (D-582), "rpg table --stop" asks it to end; "rpg --read-library" reads the player's books apart, as rules starts it (LIB-3);
 // "rpg --listen" is the doorbell for the player's sentences on the dashboard (D-495), Claude Code's, or with its host's name another's (D-578);
-// "rpg --approve" is Antigravity's hook that lets the rpg tools run, "rpg --fence" the hook that fences Antigravity's importer; everything else is a command.
+// "rpg --approve" is Antigravity's hook that lets the rpg tools run, "rpg --approve codex" Codex's that fences the character agent (T-256), "rpg --fence" the hook that fences Antigravity's importer; everything else is a command.
 if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     // A run of the engine's helper gets no rpg server, not even one with no tools, which would empty its host's tool cache (D-579 (1)).
     console.error("rpg mcp: not started, this is a run of RPG Engine's own helper (RPG_HELPER=1)");
@@ -72,15 +71,17 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     } else {
         await listen(host);
     }
-} else if (args.length === 1 && args[0] === "--approve") {
+} else if (args[0] === "--approve" && (args.length === 1 || (args.length === 2 && args[1] === hosts.codex.hook))) {
     const { approveHere } = await import("../server/approver.ts");
-    await approveHere();
+    await approveHere(args.length === 2);
 } else if (args.length === 2 && args[0] === "--fence") {
     const { fenceHere } = await import("../server/fence.ts");
     await fenceHere(args[1]);
 } else {
     const { endProgramsAtInterrupt } = await import("../core/process.ts");
     endProgramsAtInterrupt();
+    // The commands load only here: the hooks above answer at each tool call of a chat, and start faster without them.
+    const { runCommandLine } = await import("./command-line.ts");
     const { output, exitCode } = await runCommandLine(args);
 
     if (exitCode === 0) {

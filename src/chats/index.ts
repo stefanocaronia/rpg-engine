@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ChatFolders } from "../core/context.ts";
 
 export { type Chat, type ChatMessage, chatText, undoneAt, type UndoneStretch } from "./chat.ts";
+export { codexThreadBirth, codexThreadFolder } from "./codex.ts";
 export { keepChats, keptChats } from "./keep.ts";
 
 /** Where Claude Code and Codex keep their chats, in the player's home unless the environment moves them. */

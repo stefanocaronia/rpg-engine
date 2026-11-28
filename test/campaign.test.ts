@@ -1,7 +1,9 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { holdUnfenced, unfencedChatOpen } from "../src/campaign/codex.ts";
+import { codexChatFenced, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
+import { releaseUnfenced } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
@@ -69,6 +71,16 @@ const antigravityHooks = {
     PreToolUse: [{ matcher: ".*", hooks: [{ type: "command", command: "rpg --approve", timeout: 10 }] }],
     Stop: [{ type: "command", command: "rpg --listen antigravity", timeout: 86_400 }],
 };
+
+// Codex's hook that fences the character agent, before every tool that is not the rpg server's (T-256); on Windows through cmd, as PowerShell may refuse rpg's script.
+function codexFence(platform: string): { matcher: string; hooks: { type: string; command: string; timeout: number; }[]; }
+{
+    return {
+        matcher: "^(?:[^m]|m[^c]|mc[^p]|mcp[^_]|mcp_[^_]|mcp__[^r]|mcp__r[^p]|mcp__rp[^g]|mcp__rpg[^_]|mcp__rpg_[^_]|.{0,9}$)",
+        hooks: [{ type: "command", command: platform === "win32" ? "cmd /c rpg --approve codex" : "rpg --approve codex", timeout: 60 }],
+    };
+}
+
 // OpenCode's plugin as the package ships it.
 const openCodePlugin = readFileSync(new URL("../plugins/opencode.js", import.meta.url), "utf8");
 
@@ -165,7 +177,8 @@ ${playLine}`);
             // The character agent's folders too (D-580).
             for (const name of [".opencode", ".agents", join(".codex", "agents"), join(".agents", "agents")]) {
                 expect((await runCommandLine(["init", "linked"], context)).exitCode).toBe(0);
-                rmSync(join(root, name), { recursive: true });
+                // Codex's role folder is there only once Codex trusts the campaign's fence (T-256).
+                rmSync(join(root, name), { recursive: true, force: true });
                 link(elsewhere, join(root, name));
                 const again = await runCommandLine(["init", "linked"], context);
                 expect(again.exitCode).toBe(1);
@@ -293,6 +306,7 @@ ${playLine}`);
                 rpg.args.map((arg) => `"${arg}"`).join(", ")
             }]\ntool_timeout_sec = 1800\ndefault_tools_approval_mode = "approve"\nenv_vars = ["CODEX_HOME", "RPG_TABLE_MASTER", "SSH_AUTH_SOCK", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy"]\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n`,
         );
+        expect(JSON.parse(readFileSync(join(folder, "nuova", ".codex", "hooks.json"), "utf8"))).toEqual({ hooks: { PreToolUse: [codexFence(context.platform)] } });
         expect(existsSync(join(folder, "nuova", ".gemini"))).toBe(false);
         // Antigravity: the rpg server, the hook that lets its tools run without asking, and the doorbell.
         expect(JSON.parse(readFileSync(join(folder, "nuova", ".agents", "mcp_config.json"), "utf8"))).toEqual({ mcpServers: { rpg } });
@@ -301,6 +315,259 @@ ${playLine}`);
         // OpenCode's agent writes and edits no file by itself: the master writes the campaign through the rpg tools (D-362).
         expect(JSON.parse(readFileSync(join(folder, "nuova", "opencode.json"), "utf8"))).toEqual({ permission: { edit: "deny", shell: "ask" }, mcp: { servers: { rpg: { type: "local", command: [rpg.command, ...rpg.args] } } } });
         expect(readFileSync(join(folder, "nuova", ".opencode", "plugins", "rpg.js"), "utf8")).toBe(openCodePlugin);
+    });
+
+    it("fences Codex's character agent with a hook beside the player's own, which Codex's settings trust where Codex keeps its home (T-256)", async () => {
+        const home = makeTempFolder();
+        const codexHome = join(home, ".codex");
+        const config = join(codexHome, "config.toml");
+        const root = join(folder, "codex");
+        const hooksPath = join(root, ".codex", "hooks.json");
+        const header = `[hooks.state.'${hooksPath}:pre_tool_use:1:0']`;
+        const trusted = `trusted_hash = "${codexHookHash(codexFence(context.platform))}"`;
+        const init = (): Promise<{ output: string; exitCode: number; }> => runCommandLine(["init", "codex"], { ...context, userHome: home, codexHome, home: join(home, "rpg") });
+
+        try {
+            // Without Codex's home, nothing is written there, and Codex's character agent does not count: it would have every tool of the chat.
+            await init();
+            expect(existsSync(codexHome)).toBe(false);
+            const agents = (): Record<string, boolean> => hasCharacterAgent(root, context.platform, codexHome);
+            expect(agents()).toMatchObject({ claudeCode: true, codex: false });
+
+            // The player's hook stays first, the engine's goes after it, and Codex's settings trust it under the key Codex gives it.
+            const own = { matcher: "Bash", hooks: [{ type: "command", command: "mio" }] };
+            writeFileSync(hooksPath, JSON.stringify({ hooks: { PreToolUse: [own], Stop: [] } }));
+            mkdirSync(codexHome);
+            writeFileSync(config, 'model = "gpt-5"\n');
+            // As the first chat after an update finds it: the fence not yet in its place, nor trusted.
+            expect(agents().codex).toBe(false);
+            expect((await init()).exitCode).toBe(0);
+            expect(JSON.parse(readFileSync(hooksPath, "utf8"))).toEqual({ hooks: { PreToolUse: [own, codexFence(context.platform)], Stop: [] } });
+            expect(readFileSync(config, "utf8")).toBe(`model = "gpt-5"\n\n${header}\n${trusted}\n`);
+            expect(agents().codex).toBe(true);
+            // Nor with a fence of another engine, whose hash Codex's settings do not hold, nor without the agent's role.
+            writeFileSync(hooksPath, JSON.stringify({ hooks: { PreToolUse: [own, { ...codexFence(context.platform), matcher: ".*" }] } }));
+            expect(agents().codex).toBe(false);
+            await init();
+            rmSync(join(root, ".codex", "agents", "rpg-character.toml"));
+            expect(agents().codex).toBe(false);
+            await init();
+            expect(agents().codex).toBe(true);
+
+            // A trust of an older hook is replaced in its place, and nothing changes once it is right.
+            writeFileSync(config, `model = "gpt-5"\n\n${header}\ntrusted_hash = "sha256:old"\n\n[altro]\nx = 1\n`);
+            await init();
+            expect(readFileSync(config, "utf8")).toBe(`model = "gpt-5"\n\n${header}\n${trusted}\n\n[altro]\nx = 1\n`);
+            await init();
+            expect(readFileSync(config, "utf8")).toBe(`model = "gpt-5"\n\n${header}\n${trusted}\n\n[altro]\nx = 1\n`);
+
+            // Hooks' state held another way stays as it is, which a second table would break, and init says what to do.
+            writeFileSync(config, "[hooks]\nstate = {}\n");
+            expect((await init()).output).toContain(`${config} holds the state of Codex's hooks in a form rpg does not change, so the game's hook in Codex is not trusted: trust it in Codex's /hooks screen.`);
+            expect(readFileSync(config, "utf8")).toBe("[hooks]\nstate = {}\n");
+
+            // A quoted key of the hash is replaced, never doubled; a multi-line string in the table is refused, as it may hide a header.
+            writeFileSync(config, `${header}\n'trusted_hash' = "sha256:old"\n`);
+            await init();
+            expect(readFileSync(config, "utf8")).toBe(`${header}\n${trusted}\n`);
+            const multiLine = `${header}\nnote = """\n[not a table]\n"""\ntrusted_hash = "sha256:old"\n`;
+            writeFileSync(config, multiLine);
+            expect((await init()).output).toContain("in a form rpg does not change");
+            expect(readFileSync(config, "utf8")).toBe(multiLine);
+
+            // A state of another table, and a header in a comment, are no state of the hooks.
+            writeFileSync(config, `[tui]\nstate = "x"\n# ${header}\n`);
+            await init();
+            expect(readFileSync(config, "utf8")).toBe(`[tui]\nstate = "x"\n# ${header}\n\n${header}\n${trusted}\n`);
+
+            // A link, as of the player's dotfiles, stays as it is, and init says what to do.
+            const target = join(home, "dotfiles.toml");
+            writeFileSync(target, "");
+            rmSync(config);
+            // A hard link, which Windows makes without rights, as a link to a file does not.
+            linkSync(target, config);
+            expect((await init()).output).toContain(`${config} is a link to a file somewhere else, which rpg does not write, so the game's hook in Codex is not trusted: trust it in Codex's /hooks screen.`);
+            expect(readFileSync(target, "utf8")).toBe("");
+        } finally {
+            removeFolder(home);
+        }
+    });
+
+    it.runIf(process.platform === "win32")("trusts Codex's fence under the folder's every form Codex keys it by, its drive's letter in either case (T-256)", async () => {
+        const home = makeTempFolder();
+        const codexHome = join(home, ".codex");
+        const config = join(codexHome, "config.toml");
+        const root = join(folder, "forme");
+        mkdirSync(codexHome);
+        const windows = { ...context, platform: "win32", userHome: home, codexHome, home: join(home, "rpg") };
+
+        try {
+            await runCommandLine(["init", "forme"], windows);
+            const text = readFileSync(config, "utf8");
+            const key = (form: string): string => `[hooks.state.'${join(form, ".codex", "hooks.json")}:pre_tool_use:0:0']`;
+            const upper = root[0].toUpperCase() + root.slice(1);
+            const lower = root[0].toLowerCase() + root.slice(1);
+            expect(text).toContain(key(upper));
+            expect(text).toContain(key(lower));
+            expect(hasCharacterAgent(root, "win32", codexHome).codex).toBe(true);
+            // A form no longer trusted, as after the player took it away in Codex, leaves the agent out until rpg trusts it again.
+            writeFileSync(config, text.replace(key(lower), "[altro]"));
+            expect(hasCharacterAgent(root, "win32", codexHome).codex).toBe(false);
+        } finally {
+            removeFolder(home);
+        }
+    });
+
+    it("looks at Codex's fence under the folder a chat of Codex was given, and takes the role away where Codex skips it there (T-256)", async () => {
+        const home = makeTempFolder();
+        const codexHome = join(home, ".codex");
+        const root = join(folder, "Maiuscole");
+        const role = join(root, ".codex", "agents", "rpg-character.toml");
+        const codex = { codexHome, home: join(home, "rpg") };
+
+        const later = async (): Promise<number> => {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return Date.now();
+        };
+
+        mkdirSync(codexHome);
+        await runCommandLine(["init", "Maiuscole"], { ...context, userHome: home, ...codex });
+
+        try {
+            expect(existsSync(role)).toBe(true);
+            // The folder as found is trusted, and so is a folder inside it, written the same way, by a chat born after the trust.
+            const born = await later();
+            expect(codexChatFenced(root, context.platform, codex, root, born)).toBe(true);
+            expect(codexChatFenced(root, context.platform, codex, join(root, "world"), born)).toBe(true);
+            expect(existsSync(role)).toBe(true);
+            // A chat born before rpg trusted the fence, as the first after an update, started without it.
+            expect(codexChatFenced(root, context.platform, codex, root, born - 60_000)).toBe(false);
+            expect(existsSync(role)).toBe(false);
+            // Its process keeps the role away while it lives, whatever refreshes the campaign's files; once it ends, the role comes back.
+            refreshHostFiles(root, hostInstructions(), context.platform, codex);
+            expect(existsSync(role)).toBe(false);
+            rmSync(join(codex.home, "codex", "unfenced"), { recursive: true, force: true });
+            refreshHostFiles(root, hostInstructions(), context.platform, codex);
+            expect(existsSync(role)).toBe(true);
+
+            // Written with other capitals, as a player may type it, where they matter for Codex alone: the role goes for this chat, the trust comes for the
+            // next, never for this one, which Codex started without it.
+            if (process.platform !== "linux") {
+                const other = root.replace("Maiuscole", "MAIUSCOLE");
+                const first = await later();
+                expect(codexChatFenced(root, context.platform, codex, other, first)).toBe(false);
+                expect(existsSync(role)).toBe(false);
+                expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain(`[hooks.state.'${join(other, ".codex", "hooks.json")}:pre_tool_use:0:0']`);
+                expect(codexChatFenced(root, context.platform, codex, other, first)).toBe(false);
+                expect(codexChatFenced(root, context.platform, codex, other, await later())).toBe(true);
+                rmSync(join(codex.home, "codex", "unfenced"), { recursive: true, force: true });
+            }
+
+            // The campaign reached through a junction is the campaign: its trust is looked at under that form, which the chat after finds trusted.
+            if (process.platform === "win32") {
+                const junction = join(home, "giunzione");
+                symlinkSync(root, junction, "junction");
+                expect(codexChatFenced(root, context.platform, codex, junction, await later())).toBe(false);
+                expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain(`[hooks.state.'${join(junction, ".codex", "hooks.json")}:pre_tool_use:0:0']`);
+                expect(codexChatFenced(root, context.platform, codex, join(junction, "world"), await later())).toBe(true);
+                releaseUnfenced(codex.home, root);
+            }
+
+            // A chat in a folder that is the campaign's by no form rpg can tell has a trust rpg does not know: the role goes while it lives.
+            refreshHostFiles(root, hostInstructions(), context.platform, codex);
+            expect(existsSync(role)).toBe(true);
+            expect(codexChatFenced(root, context.platform, codex, home, await later())).toBe(false);
+            expect(existsSync(role)).toBe(false);
+            // Once its chat leaves, as at a table that goes on, the role comes back.
+            releaseUnfenced(codex.home, root);
+            refreshHostFiles(root, hostInstructions(), context.platform, codex);
+            expect(existsSync(role)).toBe(true);
+        } finally {
+            removeFolder(home);
+        }
+    });
+
+    it("counts a chat of Codex without the fence open while its process lives and renews its mark, never by a mark left long ago (T-256)", () => {
+        const home = makeTempFolder();
+        const root = join(folder, "segni");
+        const role = join(root, ".codex", "agents", "rpg-character.toml");
+
+        try {
+            holdUnfenced(home, root, role);
+            expect(unfencedChatOpen(home, root)).toBe(true);
+            expect(unfencedChatOpen(home, join(folder, "altra"))).toBe(false);
+            // A mark not renewed for long, as of a process Codex ended from outside whose number Windows gave another, counts no longer, and goes.
+            const mark = join(home, "codex", "unfenced", readdirSync(join(home, "codex", "unfenced"))[0]);
+            const old = new Date(Date.now() - 11 * 60 * 1000);
+            utimesSync(mark, old, old);
+            expect(unfencedChatOpen(home, root)).toBe(false);
+            expect(existsSync(mark)).toBe(false);
+        } finally {
+            releaseUnfenced(home, root);
+            removeFolder(home);
+        }
+    });
+
+    it("renews the mark of a chat of Codex without the fence while its process lives, taking the role away again each time, until the chat leaves (T-256)", () => {
+        const home = makeTempFolder();
+        const root = join(folder, "rinnovo");
+        const role = join(home, "rpg-character.toml");
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+
+        try {
+            holdUnfenced(home, root, role);
+            const mark = join(home, "codex", "unfenced", readdirSync(join(home, "codex", "unfenced"))[0]);
+            const old = new Date(Date.now() - 11 * 60 * 1000);
+            utimesSync(mark, old, old);
+            writeFileSync(role, "");
+            vi.advanceTimersByTime(2 * 60 * 1000);
+            expect(unfencedChatOpen(home, root)).toBe(true);
+            expect(existsSync(role)).toBe(false);
+            releaseUnfenced(home, root);
+            writeFileSync(role, "");
+            vi.advanceTimersByTime(4 * 60 * 1000);
+            expect([existsSync(mark), existsSync(role)]).toEqual([false, true]);
+        } finally {
+            vi.useRealTimers();
+            releaseUnfenced(home, root);
+            removeFolder(home);
+        }
+    });
+
+    it("never writes Codex's role through a .codex of the campaign that is a link to somewhere else (T-256)", async () => {
+        const home = makeTempFolder();
+        const codex = { codexHome: join(home, ".codex"), home: join(home, "rpg") };
+        const root = join(folder, "collegata");
+        const outside = join(home, "fuori");
+        mkdirSync(codex.codexHome);
+        await runCommandLine(["init", "collegata"], { ...context, userHome: home, ...codex });
+        mkdirSync(outside);
+        rmSync(join(root, ".codex"), { recursive: true, force: true });
+        symlinkSync(outside, join(root, ".codex"), "junction");
+
+        try {
+            const problem = refreshUserHostFiles(home, context.platform, { root, codex, character: hostInstructions().character });
+            expect(problem).toBeDefined();
+            expect(existsSync(join(outside, "agents"))).toBe(false);
+        } finally {
+            unlinkSync(join(root, ".codex"));
+            removeFolder(home);
+        }
+    });
+
+    it("works out Codex's hash of a hook as Codex does, and lets the rpg server's tools pass the fence (T-256)", () => {
+        // The hash Codex 0.172's hooks/list gave for this hook.
+        const listed = { matcher: ".*", hooks: [{ type: "command", command: "node F:/sviluppo/runs/rpg-engine/2026-11-28/elena-t256/deny-hook.mjs", timeout: 10 }] };
+        expect(codexHookHash(listed)).toBe("sha256:ad3dc2cd145b08b6917dc7cf4503559f2ff3472d7e8b85a6e66e0b0e98f01641");
+        const fenced = new RegExp(codexFence("linux").matcher);
+
+        for (const tool of ["exec", "apply_patch", "view_image", "read_mcp_resource", "mcp__node_repl__js", "mcp__rpgx__read", "mcp__rpg_x", "mcp", "m"]) {
+            expect(fenced.test(tool), tool).toBe(true);
+        }
+
+        for (const tool of ["mcp__rpg__view", "mcp__rpg__write", "mcp__rpg__"]) {
+            expect(fenced.test(tool), tool).toBe(false);
+        }
     });
 
     it("keeps the player's own servers and hooks of Antigravity, and their rpg server, and writes the engine's hooks again (D-578)", async () => {

@@ -1068,6 +1068,19 @@ describe("the table's own chat with the master", () => {
         expect((await openChat(table)).status).toBe(200);
     });
 
+    it("looks at Codex's fence of a chat in the Codex settings of its own environment, and the table's again once it leaves (T-256)", async () => {
+        const table = await open({}, { codexHome: join(home, "table-codex"), userHome: home });
+        const chat = await sit(table.place, { CODEX_HOME: join(home, "chat-codex") });
+        expect(contexts[0].codexHome).toBe(join(home, "chat-codex"));
+        await chat.leave();
+        await until(() => chats[0].host() === undefined, "the seat empty");
+        expect(contexts[0].codexHome).toBe(join(home, "table-codex"));
+        // A chat whose Codex had no CODEX_HOME: Codex's own folder in the user's home, not the table's.
+        const plain = await sit(table.place);
+        expect(contexts[0].codexHome).toBe(join(home, ".codex"));
+        await plain.leave();
+    });
+
     it("never takes its own server, still seated once its chat closed or ended, for a chat opened by hand: the seat is cleared at once", async () => {
         const table = await open(withMaster());
         await openChat(table);

@@ -66,6 +66,8 @@ describe("architecture", () => {
             "campaign/host-files.ts",
             // Antigravity's own history and log, outside the campaign, which tell the doorbell the player wrote in the chat (D-578).
             "server/bell/antigravity.ts",
+            // Antigravity's own record of its subagents, outside the campaign, which tells the approval hook a call is the character agent's (T-256).
+            "server/approver.ts",
             // The fence of Antigravity's importer, a file of the engine's outside the campaign (D-579 (1)).
             "server/fence.ts",
             // Which campaign each conversation of Antigravity's app plays, in the player's data folder, for the router (D-578).
@@ -93,6 +95,8 @@ describe("architecture", () => {
             "master/trace.ts",
             // The player's last choices, in their data folder: what a new campaign's setup suggests (T-134).
             "campaign/last-choices.ts",
+            // When rpg trusted Codex's fence, and the chats of Codex that run without it, in the player's data folder (T-256).
+            "campaign/codex.ts",
             // Codex's own folders where a picture is made, and the engine's folder of programs (D-308, D-425).
             // Antigravity's writer in a folder of its own, with its settings beside it (D-579 (1)).
             "helpers/antigravity.ts",

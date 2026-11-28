@@ -187,6 +187,12 @@ describe("Antigravity's writer (D-406, D-579 (1))", () => {
         expect(sealedSettings("work", "a-model").permissions.deny).toContain(process.platform === "win32" ? `read_file(${process.cwd().slice(0, 3).toUpperCase()})` : "read_file(/)");
     });
 
+    it("denies the painter every root of the computer too, to read and to write, beside commands, MCP tools and URLs (T-256)", () => {
+        expect(painterSettings("work", undefined, ["C:\\", "F:\\"]).permissions.deny).toEqual(
+            ["command(*)", "mcp(*)", "read_url(*)", "execute_url(*)", "download_url(*)", "read_file(C:\\)", "write_file(C:\\)", "read_file(F:\\)", "write_file(F:\\)"],
+        );
+    });
+
     it("is marked as the engine's helper, and gets nothing of the chat that names the campaign", async () => {
         const line = fakeAgy({});
         const saved = { host: process.env.RPG_HOST, place: process.env.AGY_TEST_PLACE };

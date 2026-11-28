@@ -100,7 +100,9 @@ export const write = defineCommand({
     description: "Create or change a page of the world. "
         + "Pages are written only with this command: use it as soon as something becomes true in the story, such as a new character, place or item, or a change. "
         + "The introduction and sections are what the player reads once their character knows the page: what the character has not found out goes in a secret. "
-        + 'A list field changes one item at a time with add and remove; a place\'s environment one line at a time, such as add environment="light: dark". '
+        + 'A list field changes one item at a time with add and remove; a place\'s environment one line at a time, such as add environment="luce: fioca" in an Italian game: '
+        + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
+        + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
         + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
         + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
         + "a passage between maps is a road with kind=portal. Moving someone or something goes with move, what a character learns with reveal, conditions and forms with effect. "
