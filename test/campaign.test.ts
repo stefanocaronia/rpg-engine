@@ -607,6 +607,33 @@ ${playLine}`);
         expect(readFileSync(config, "utf8")).toBe(several);
     });
 
+    it("writes the rpg server again where it names a file that is gone, in .mcp.json, Antigravity's and Codex's, keeping one that starts (D-596)", async () => {
+        await runCommandLine(["init", "spostata"], context);
+        const root = join(folder, "spostata");
+        const gone = join(folder, "sparita", "dist", "cli", "cli.js").replaceAll("\\", "/");
+        const there = join(root, "campaign.yaml").replaceAll("\\", "/");
+        const claude = join(root, ".mcp.json");
+        const antigravity = join(root, ".agents", "mcp_config.json");
+        const codex = join(root, ".codex", "config.toml");
+        const servers = (rpg: object) => JSON.stringify({ mcpServers: { mappe: { command: "mappe" }, rpg } });
+        const codexText = (command: string, args: string) =>
+            `hide_agent_reasoning = true\n\n[mcp_servers.rpg]\ncommand = ${command}\nargs = ${args}\nenv_vars = [${codexServerEnvironment}]\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n`;
+
+        writeFileSync(claude, servers({ command: "node", args: [gone, "mcp"], env: { MIO: "1" } }));
+        writeFileSync(antigravity, servers({ command: "node", args: [gone, "mcp"] }));
+        writeFileSync(codex, codexText('"node"', `["${gone}", "mcp"]`));
+        refreshHostFiles(root, hostInstructions(), "linux");
+        expect(JSON.parse(readFileSync(claude, "utf8")).mcpServers).toEqual({ mappe: { command: "mappe" }, rpg: { command: "rpg", args: ["mcp"], env: { MIO: "1" } } });
+        expect(JSON.parse(readFileSync(antigravity, "utf8")).mcpServers).toEqual({ mappe: { command: "mappe" }, rpg: { command: "rpg", args: ["mcp"] } });
+        expect(readFileSync(codex, "utf8")).toBe(codexText('"rpg"', '["mcp"]'));
+
+        // One that names files that are there is the player's, and stays: "/c" is cmd's switch, no path.
+        writeFileSync(claude, servers({ command: "node", args: [there, "mcp"] }));
+        writeFileSync(antigravity, servers({ command: "cmd", args: ["/c", "rpg", "mcp"] }));
+        writeFileSync(codex, codexText('"node"', `["${there}", "mcp"]`));
+        expect(hostFileChanges(root, hostInstructions(), "linux")).toEqual([]);
+    });
+
     it("gives a campaign made before the doorbell of Antigravity and OpenCode as the MCP server starts, and keeps OpenCode's other settings (D-578)", async () => {
         await runCommandLine(["init", "vecchia"], context);
         const root = join(folder, "vecchia");

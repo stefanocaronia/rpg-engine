@@ -14,6 +14,13 @@ export const failures: Phrases = {
     "chat-not-opened": (values) => withSaid(t("{host} did not open the chat.", values), values),
     "chat-not-resumed": (values) => withSaid(t("{host} did not take up the chat again.", values), values),
     "no-resume": (values) => t("{host} cannot take up a chat again. Open a new one.", values),
+    "server-failed": (values) => {
+        const failed = named(values.command)
+            ? t("{host} could not start the game's server with {command}, as the campaign's {file} tells it to.", values)
+            : t("{host} could not start the game's server as the campaign's {file} tells it to.", values);
+        const remedy = t("Remove the rpg server from {file}, or the whole file if it names no other server; then open a terminal in the campaign's folder, type rpg init, and open the chat again.", values);
+        return withSaid(`${failed} ${remedy}`, values);
+    },
     // The model and the level of thinking asked.
     "model-not-taken": (values) => withSaid(t("{host} did not take the model {model}.", values), values),
     "model-not-confirmed": (values) => t("{host} did not confirm the model {model} within {seconds} seconds.", values),

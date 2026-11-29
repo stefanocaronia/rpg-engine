@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { PackageKind, PackageWork } from "../api.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
+import { OutLink } from "../parts/out-link.tsx";
 import { Command } from "../settings/settings.tsx";
 import { pageLocale, t } from "../text.ts";
 
@@ -123,9 +124,9 @@ export function ReportLink({ issues, name, after }: { issues: string | undefined
     return (
         <>
             {after && <span class="package-report-gap">{" · "}</span>}
-            <a class="package-report" href={issues} target="_blank" rel="noreferrer" aria-label={t("Report a problem with {name}", { name })}>
+            <OutLink class="out-link package-report" href={issues} label={t("Report a problem with {name}", { name })}>
                 {t("Report a problem")}
-            </a>
+            </OutLink>
         </>
     );
 }

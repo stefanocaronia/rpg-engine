@@ -715,8 +715,9 @@ export async function changeMaster(wish: MasterWish): Promise<{ shown?: MasterNo
 }
 
 /**
- * The way in for the player's phone on the home network (T-317), as this page may see it: whether this page is the phone's, whether it is open, whether the
- * computer is on no home network, and, to the computer alone while it is open, the address the phone opens, which its code gives.
+ * The way in for the player's phone on the home network (T-317, D-597), as this page may see it: whether this page is a paired device's, whether it is open,
+ * whether the computer is on no home network, and, to the computer alone, the devices paired and, while it is open, the address that pairs one, which its
+ * code gives, the door's own, which a paired device keeps, and whether it is at another port this time.
  */
 export interface PhoneNow
 {
@@ -724,6 +725,9 @@ export interface PhoneNow
     open: boolean;
     offline?: true;
     link?: string;
+    address?: string;
+    moved?: true;
+    devices?: { name: string; paired: string; seen: string; }[];
 }
 
 /** The way in for the phone as it is now; undefined where the dashboard does not tell of it. */
@@ -738,10 +742,22 @@ export async function readPhone(): Promise<PhoneNow | undefined>
 }
 
 /** Opens or closes the way in for the phone: how it is after, as when the computer turned out to be on no home network, or what went wrong. */
-export async function changePhone(open: boolean): Promise<{ shown: PhoneNow; } | { problem: string; }>
+export function changePhone(open: boolean): Promise<{ shown: PhoneNow; } | { problem: string; }>
+{
+    return askPhone({ open });
+}
+
+/** Forgets the devices paired (D-597): how the way in is after, or what went wrong. */
+export function forgetPhones(): Promise<{ shown: PhoneNow; } | { problem: string; }>
+{
+    return askPhone({ forget: true });
+}
+
+/** What the computer asks of the way in for the phone, and how it is after. */
+async function askPhone(change: { open: boolean; } | { forget: true; }): Promise<{ shown: PhoneNow; } | { problem: string; }>
 {
     try {
-        const response = await fetch("/api/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ open }) });
+        const response = await fetch("/api/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
         const body = await response.json().catch(() => ({})) as Partial<PhoneNow> & Refused;
 
         if (response.ok) {

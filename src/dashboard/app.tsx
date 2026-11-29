@@ -48,7 +48,6 @@ import { SetupView, useSetup } from "./settings/setup.tsx";
 import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
 import { PageFoot } from "./shell/footer.tsx";
-import { fullScreenOnTouch } from "./shell/full-screen.ts";
 import { useHome } from "./shell/home.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
 import { About } from "./shell/pages.tsx";
@@ -1096,7 +1095,6 @@ function App()
 fitOpenedWindow("campaign");
 restoreTheme();
 startTooltips();
-fullScreenOnTouch();
 noMenuOnHeldLinks();
 
 const root = document.getElementById("app");

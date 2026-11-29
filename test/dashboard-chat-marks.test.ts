@@ -2,7 +2,7 @@
 // they stand; brackets of the master's own left as written; the rolls the story tells, whose own line goes; and a roll of the engine's as a line of the chat.
 import { describe, expect, it } from "vitest";
 import { rollLine } from "../src/dashboard/chat/chat.ts";
-import { masterMarks, rollsTold } from "../src/dashboard/chat/marks.ts";
+import { drawnMarks, masterMarks, rollsTold } from "../src/dashboard/chat/marks.ts";
 import type { ChatMessage, ShownRoll } from "../src/dashboard/data.ts";
 
 const roll = (id: string): { kind: "roll"; id: string; } => ({ kind: "roll", id });
@@ -70,6 +70,15 @@ describe("the engine's marks in the chat", () => {
                 expect(masterMarks(`Run. ${written.slice(0, length)}`), written.slice(0, length)).toEqual(["Run. "]);
             }
         }
+    });
+
+    it("draws each mark as asked, and a mark that draws nothing takes the space before it along, never the words' after it", () => {
+        const draw = (mark: { kind: string; }): string | undefined => (mark.kind === "turns" ? "TURNS" : undefined);
+        expect(drawnMarks("Nobody watches the ford [clock Mist].", draw)).toEqual(["Nobody watches the ford", "."]);
+        expect(drawnMarks("A roll [roll 0badf00d] and the order [turns].", draw)).toEqual(["A roll", " and the order ", { drawn: "TURNS" }, "."]);
+        // Alone in its words, or first in them, a mark that draws nothing leaves nothing, and the words after it as they are.
+        expect(drawnMarks("[clock Mist]", draw)).toEqual([]);
+        expect(drawnMarks("[clock Mist] rises.", draw)).toEqual([" rises."]);
     });
 
     it("tells which rolls the master's words tell: those marked in a message of the master's after them", () => {

@@ -2,6 +2,10 @@
 import { join } from "node:path";
 import { fileOnPath } from "../program.ts";
 
+/** The campaign's file that tells Claude Code how to start the game's server, and the server's name in it. */
+export const serverFile = ".mcp.json";
+export const serverName = "rpg";
+
 /** The arguments that make the program speak stream-json by lines, without a terminal. */
 export const streamArguments = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
 

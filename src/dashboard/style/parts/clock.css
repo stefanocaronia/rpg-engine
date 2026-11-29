@@ -1,0 +1,17 @@
+/* A clock as a game draws one (parts/clock.tsx): a circle in slices, those filled in the robot's gold, wherever the page shows a clock. */
+@layer parts {
+    .clock-face {
+        flex: none;
+    }
+
+    .clock-slice {
+        fill: var(--panel-2);
+        stroke: var(--rule);
+        stroke-width: 1;
+    }
+
+    .clock-slice.filled {
+        fill: var(--gold);
+        stroke: color-mix(in srgb, var(--gold), var(--ink) 30%);
+    }
+}

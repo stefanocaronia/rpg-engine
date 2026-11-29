@@ -1,11 +1,18 @@
 // The chat's state as Claude Code's driver keeps it, beside what every driver keeps: the model asked and confirmed, the requests' ids, the turn.
 import type { Failure, ToolKind } from "../chat.ts";
-import { modelNotConfirmed } from "../failures.ts";
+import { modelNotConfirmed, serverFailed } from "../failures.ts";
+import { isObject, type Message } from "../lines.ts";
 import { chatReady, type ChatState, modelChanged, refused, tell, type Turn as SharedTurn, write } from "../state.ts";
+import { serverFile, serverName } from "./program.ts";
 import { controlRequest, userMessage } from "./protocol.ts";
 
 // How long the host may take to confirm the model.
 const modelWait = 30_000;
+
+// As the chat opens, how often the host is asked how the game's server stands while it is starting, how many times at most, and how long an answer may take.
+const serverAsk = 500;
+const serverAsks = 60;
+const serverAnswerWait = 5_000;
 
 export interface State extends ChatState<Turn>
 {
@@ -17,6 +24,8 @@ export interface State extends ChatState<Turn>
     model: { asked: string; request: string; confirmed?: string; effort?: string; effortRequest?: string; before?: Running; };
     /** The effort the host runs, as the table set it: none, the host's own. */
     effort?: string;
+    /** The game's server as the chat opens: the request that asks how it stands, how many times it was asked, and the command the host starts it with. */
+    server?: { request: string; asks: number; command?: string; };
 }
 
 /** The model the host ran before another was asked in the open chat: as the table named it, as the host did, and its effort. */
@@ -67,15 +76,47 @@ export function modelConfirmed(state: State, model: string): void
     write(state, controlRequest(state.model.effortRequest, { subtype: "apply_flag_settings", settings: { effortLevel: effort } }));
 }
 
-/** The host took the effort asked with another model: the chat is ready. */
+/** The host took the model, and the effort asked with it: the chat is ready, once the game's server started as it opens. */
 export function modelReady(state: State): void
 {
     const changed = state.model.before !== undefined;
     state.model.effortRequest = undefined;
     state.model.before = undefined;
     state.effort = state.model.effort ?? state.effort;
-    chatReady(state);
+
+    if (changed || state.server !== undefined) {
+        chatReady(state);
+    } else {
+        askServer(state);
+    }
+
     modelChanged(state, state.model.confirmed ?? state.model.asked, undefined, changed ? state.model.asked : undefined);
+}
+
+/**
+ * The host answered how the game's server stands: one that failed to start keeps the chat from opening, saying the command and why; one still starting is
+ * asked again; connected, or anything else, as an answer of a host that does not know the question, and the chat is ready.
+ */
+export function serverAnswered(state: State, response: Message): void
+{
+    const server = state.server;
+
+    if (server === undefined || state.ready) {
+        return;
+    }
+
+    const answer = isObject(response.response) && Array.isArray(response.response.mcpServers) ? response.response.mcpServers.filter(isObject) : [];
+    const rpg = response.subtype === "success" ? answer.find((one) => one.name === serverName) : undefined;
+    server.command ??= commandOf(rpg?.config);
+
+    if (rpg?.status === "failed") {
+        refused(state, serverFailed(serverFile, server.command, typeof rpg.error === "string" && rpg.error !== "" ? rpg.error : undefined));
+    } else if (rpg?.status === "pending" && server.asks < serverAsks) {
+        state.cancelReadyWait?.();
+        state.cancelReadyWait = state.later(serverAsk, () => askServer(state));
+    } else {
+        chatReady(state);
+    }
 }
 
 /** Another model asked in an open chat, and the effort where given: the player's next words wait until the host confirms them. */
@@ -139,6 +180,27 @@ export function writeWords(state: State, turn: Turn, text: string): void
 export function writeStop(state: State): void
 {
     write(state, controlRequest(nextRequest(state), { subtype: "interrupt" }));
+}
+
+/** Asks the host how the game's server stands; a host that does not answer is waited for a while, then the chat is ready. */
+function askServer(state: State): void
+{
+    const asks = (state.server?.asks ?? 0) + 1;
+    state.server = { request: nextRequest(state), asks, ...(state.server?.command === undefined ? {} : { command: state.server.command }) };
+    write(state, controlRequest(state.server.request, { subtype: "mcp_status" }));
+    state.cancelReadyWait?.();
+    state.cancelReadyWait = state.later(serverAnswerWait, () => chatReady(state));
+}
+
+/** The command a server's settings start it with, in one line; none where they name none. */
+function commandOf(config: unknown): string | undefined
+{
+    if (!isObject(config) || typeof config.command !== "string") {
+        return undefined;
+    }
+
+    const args = Array.isArray(config.args) ? config.args.filter((arg) => typeof arg === "string") : [];
+    return [config.command, ...args].join(" ");
 }
 
 /** Request ids unique in the chat. */

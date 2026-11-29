@@ -24,10 +24,10 @@ import { choicesNews } from "./choices.ts";
 import type { EngineAsked } from "./engine.ts";
 import { type PageMaster, rollTeller } from "./master.ts";
 import { callBegins, deliverActs, pageNews } from "./news.ts";
-import { closeDoor, homeAddresses, type PhoneDoor } from "./phone.ts";
+import { closeDoor, homeAddresses, openKeptPhone, type PhoneDoor, type PhoneKeeper, phoneKeeper } from "./phone/index.ts";
 import { type Asked, pagePlayer, type ShownCard } from "./player.ts";
 import { campaignPorts, type DashboardAt, dashboardAt } from "./ports.ts";
-import { answer } from "./routes.ts";
+import { admittedBy, answer } from "./routes.ts";
 import type { PackageAction, PackagePhase } from "./writes.ts";
 
 export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks } from "./master.ts";
@@ -83,6 +83,10 @@ export interface DashboardOptions
     launcher?: LauncherWay;
     /** The computer's addresses on the home network, where the door to the phone opens (T-317): the system's, else the tests'. */
     homeAddresses?: () => string[];
+    /** A campaign's table: the door to the phone opens by itself as it starts, where the player left it on (D-597). */
+    opensPhone?: boolean;
+    /** The ports the door to the phone tries the first time, before it keeps one: the campaign's own, else the tests'. */
+    phonePorts?: number[];
     /** The tests' look at the state the page is served with. */
     served?: (served: Served) => void;
     /** A chat's own server: what it does as the campaign's table asks for the page, which it gives once this answer is sent. */
@@ -206,12 +210,20 @@ export async function startDashboard(context: Context, session: SessionStore, op
                 queue: options.queue ?? codexQueue(),
                 heldFor: options.heldFor ?? heldFor,
                 homeAddresses: options.homeAddresses ?? homeAddresses,
+                phoneKeeper: phoneKeeper(context.home),
+                ...(options.phonePorts === undefined ? {} : { phonePorts: options.phonePorts }),
                 ...(options.master === undefined ? {} : { master: options.master }),
                 ...(options.launcher === undefined ? {} : { launcher: options.launcher }),
                 ...(options.giveWay === undefined ? {} : { giveWay: options.giveWay }),
             };
             options.served?.(served);
-            return serve(server, served);
+            const dashboard = serve(server, served);
+
+            if (options.opensPhone === true) {
+                await openKeptPhone(served, admittedBy(served)).catch(() => undefined);
+            }
+
+            return dashboard;
         }
     }
 
@@ -345,8 +357,12 @@ export interface Served
     tellRolls(): Promise<void>;
     /** At a campaign's table: the way back to the launcher. */
     launcher?: LauncherWay;
-    /** The door to the player's phone on the home network, while the player keeps it open (T-317). */
+    /** The door to the player's phone on the home network, while it is open (T-317). */
     phone?: PhoneDoor;
+    /** What the door to the phone remembers: whether the player keeps it on, each campaign's port, the devices paired (D-597). */
+    phoneKeeper: PhoneKeeper;
+    /** The ports the door tries the first time, the tests' own. */
+    phonePorts?: number[];
     /** The computer's addresses on the home network now. */
     homeAddresses(): string[];
     /** A chat's own server: how it gives the page to the campaign's table, once. */

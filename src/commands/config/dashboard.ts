@@ -116,10 +116,14 @@ export function shownPlayerSettings(root: string, context: Context): PlayerSetti
     });
 }
 
-// What went wrong the last time git ran (D-576), told until it goes right.
+// What went wrong the last time git ran (D-576), told until it goes right; a push by what kept it back, where git's words say (D-598). Git is the engine's,
+// never the master's (D-589 (5)).
 const gitFailed = {
-    commit: "The last commit failed; the game goes on all the same. Ask the master to look at it. ({why})",
-    push: "The last push failed: the campaign is safe on this computer, only its copy online is behind. Ask the master to look at it. ({why})",
+    commit: "The last commit failed; the game goes on all the same. ({why})",
+    push: "The last push failed: the campaign is safe on this computer, only its copy online is behind. ({why})",
+    network: "The last push did not reach the remote: the campaign is safe on this computer, and goes online at the next commit, once the network is back.",
+    access: "The remote no longer accepts this computer's sign-in: the campaign is safe here, only its copy online is behind.",
+    refused: "The remote refused the last push: the campaign is safe on this computer, only its copy online is behind. ({why})",
 };
 
 /** Every note the setting of git may have, which the dashboard writes in its language (D-394). */
@@ -129,7 +133,13 @@ export const gitNotes = Object.values(gitFailed);
 function gitNote(root: string): Pick<PlayerSetting, "note">
 {
     const problem = gitProblem(root);
-    return problem === undefined ? {} : { note: { text: gitFailed[problem.act], values: { why: problem.why } } };
+
+    if (problem === undefined) {
+        return {};
+    }
+
+    const text = problem.act === "push" && problem.kind !== undefined ? gitFailed[problem.kind] : gitFailed[problem.act];
+    return { note: { text, ...(text.includes("{why}") ? { values: { why: problem.why } } : {}) } };
 }
 
 /** The player's settings with their values, then those the game system adds (D-341). */

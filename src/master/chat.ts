@@ -18,6 +18,7 @@ export type EndCode =
     | "chat-not-opened"
     | "chat-not-resumed"
     | "no-resume"
+    | "server-failed"
     // The model and the effort asked.
     | "model-not-taken"
     | "model-not-confirmed"

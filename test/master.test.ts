@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { hostIds } from "../src/core/hosts.ts";
 import { isHostName, type MasterChat, masterDriver, type MasterEvent, masterHosts, type MasterOptions, openMaster, type ToolKind } from "../src/master/index.ts";
 import { checklist, type Scenario } from "./master/checklist.ts";
-import { type FakeHost, fakeHost, type FakeOptions, type FlowEntry, isModelRequest, isPlayerWords, listen, loadFlow, manualClock, playerWords, sessionOf, ticksUntil, turnEnds, wholeTexts } from "./master/fake-host.ts";
+import { type FakeHost, fakeHost, type FakeOptions, type FlowEntry, isModelRequest, isPlayerWords, isServerRequest, listen, loadFlow, manualClock, playerWords, sessionOf, ticksUntil, turnEnds, wholeTexts } from "./master/fake-host.ts";
 import { makeTempFolder } from "./support.ts";
 
 type Message = Record<string, unknown>;
@@ -111,7 +111,7 @@ describe("the master in Claude Code", () => {
             expect(chat.send("Hello")).toBe(true);
             expect(host.written.map(kindOf)).toEqual(["set_model"]);
             await until((all) => turnEnds(all).length === 1);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "user"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user"]);
             expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
             expect(host.problems).toEqual([]);
         });
@@ -181,7 +181,7 @@ describe("the master in Claude Code", () => {
             expect(events).toEqual([
                 { type: "turnEnd", reason: "failed", why: "the host runs the model claude-sonnet-5 instead of claude-haiku-5-5", code: "model-switched", values: { model: "claude-sonnet-5", asked: "claude-haiku-5-5" } },
             ]);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "user", "interrupt"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
             chat.send("Again");
             await until((all) => turnEnds(all).length === 2);
             expect(events.slice(1)).toEqual([session("session-1"), { type: "text", block: 0, text: "Fine" }, { type: "turnEnd", reason: "done" }]);
@@ -208,6 +208,112 @@ describe("the master in Claude Code", () => {
             }
 
             expect(events.filter((event) => event.type === "session")).toEqual([session("session-1"), session("session-2")]);
+        });
+    });
+
+    describe("the game's server (T-311)", () => {
+        // As Claude Code 2.1.332 said it of a .mcp.json whose rpg server named a folder that was gone (2026-11-28/t311, r1 and r2).
+        const command = "node /gone/rpg-engine/dist/cli/cli.js mcp";
+        const failed = {
+            why: `the host could not start the game's server with ${command}, as the campaign's .mcp.json tells it to: Connection closed`,
+            code: "server-failed",
+            values: { file: ".mcp.json", command, why: "Connection closed" },
+        };
+
+        it("ends the chat as it opens when the host says the server failed to start, with the command and why, the player's words never written", async () => {
+            const { chat, host, clock, events, until } = play(loadFlow("claude-code/server-failed"));
+            expect(chat.send("Hello")).toBe(true);
+            // Still starting at the first answer: asked again half a second later.
+            await ticksUntil(() => host.written.filter(isServerRequest).length === 1);
+            await ticks(10);
+            expect(events).toEqual([]);
+            clock.advance(499);
+            expect(host.written.filter(isServerRequest)).toHaveLength(1);
+            clock.advance(1);
+            await until((all) => all.some((event) => event.type === "ended"));
+            expect(events).toEqual([{ type: "turnEnd", reason: "failed", ...failed }, { type: "ended", ...failed }]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "mcp_status"]);
+            // Let go to end by itself, as a chat that cannot play.
+            expect(host.inputClosed).toBe(true);
+            expect(host.stops).toBe(0);
+            expect(chat.send("Again")).toBe(false);
+            expect(host.problems).toEqual([]);
+        });
+
+        it("ends the chat with no turn when no words came before", async () => {
+            const { clock, events, until } = play(loadFlow("claude-code/server-failed"));
+            await ticks(10);
+            clock.advance(500);
+            await until((all) => all.length > 0);
+            expect(events).toEqual([{ type: "ended", ...failed }]);
+        });
+
+        it("ends the chat, the turn stopped and none of its words told, when a turn's start says the server failed, without the command it never gave", async () => {
+            const flow = loadFlow("claude-code/server-failed-turn");
+            const { chat, host, events, until } = play(flow);
+            const failure = { why: "the host could not start the game's server, as the campaign's .mcp.json tells it to", code: "server-failed", values: { file: ".mcp.json" } };
+            chat.send(playerWords(flow)[0]);
+            await until((all) => all.some((event) => event.type === "ended"));
+            expect(events).toEqual([{ type: "turnEnd", reason: "failed", ...failure }, { type: "ended", ...failure }]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
+            expect(host.inputClosed).toBe(true);
+            expect(host.problems).toEqual([]);
+        });
+
+        it("writes the words once the server started, asked again while it is starting", async () => {
+            const { chat, host, clock, until } = play([...serverAnswers("pending", "pending", "connected"), ...turn("Hello", delta("Hi"))]);
+            chat.send("Hello");
+
+            for (const asked of [1, 2]) {
+                await ticksUntil(() => host.written.filter(isServerRequest).length === asked);
+                await ticks(10);
+                clock.advance(500);
+            }
+
+            await until((all) => turnEnds(all).length === 1);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "mcp_status", "mcp_status", "user"]);
+            expect(host.problems).toEqual([]);
+        });
+
+        it("writes the words where the host answers the question with an error, does not answer it within 5 seconds, or says the server is starting for 30", async () => {
+            const refused = out({ type: "control_response", response: { subtype: "error", request_id: "s1", error: "Unsupported control request subtype: mcp_status" } });
+            const errored = play([{ dir: "in", msg: { type: "control_request", request_id: "s1", request: { subtype: "mcp_status" } } }, refused, ...turn("Hello")]);
+            errored.chat.send("Hello");
+            await errored.until((all) => turnEnds(all).length === 1);
+            expect(errored.host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user"]);
+
+            const silent = play(turn("Hello"), {}, { ignore: ["mcp_status"] });
+            silent.chat.send("Hello");
+            await ticksUntil(() => silent.host.written.some(isServerRequest));
+            silent.clock.advance(4_999);
+            expect(silent.host.written.filter(isPlayerWords)).toEqual([]);
+            silent.clock.advance(1);
+            await silent.until((all) => turnEnds(all).length === 1);
+
+            const slow = play([...serverAnswers(...Array<string>(60).fill("pending")), ...turn("Hello")]);
+            slow.chat.send("Hello");
+
+            for (let asked = 1; asked < 60; asked++) {
+                await ticksUntil(() => slow.host.written.filter(isServerRequest).length === asked);
+                await ticks(10);
+                slow.clock.advance(500);
+            }
+
+            await slow.until((all) => turnEnds(all).length === 1);
+            expect(slow.host.written.filter(isServerRequest)).toHaveLength(60);
+            expect(slow.events.filter((event) => event.type === "ended")).toEqual([]);
+        });
+
+        it("asks only as the chat opens, never after another model", async () => {
+            const { chat, host, until } = play([...turn("One"), ...turn("Two")]);
+            chat.send("One");
+            await until((all) => turnEnds(all).length === 1);
+            chat.setModel?.("sonnet");
+            await ticksUntil(() => host.written.filter(isModelRequest).length === 2);
+            await ticks(10);
+            chat.send("Two");
+            await until((all) => turnEnds(all).length === 2);
+            expect(host.written.filter(isServerRequest)).toHaveLength(1);
         });
     });
 
@@ -390,8 +496,8 @@ describe("the master in Claude Code", () => {
 
         it("refuses with an error any other request of the host, between turns too", async () => {
             const { chat, host, until } = play([out({ type: "control_request", request_id: "h1", request: { subtype: "hook_callback" } }), answered("h1"), ...turn("Hello")]);
-            await ticksUntil(() => host.written.length === 2);
-            expect(host.written[1]).toEqual({ type: "control_response", response: { subtype: "error", request_id: "h1", error: "The table does not handle hook_callback." } });
+            await ticksUntil(() => host.written.some((line) => line.type === "control_response"));
+            expect(host.written.filter((line) => line.type === "control_response")).toEqual([{ type: "control_response", response: { subtype: "error", request_id: "h1", error: "The table does not handle hook_callback." } }]);
             chat.send("Hello");
             await until((all) => turnEnds(all).length === 1);
             expect(host.problems).toEqual([]);
@@ -456,7 +562,7 @@ describe("the master in Claude Code", () => {
             await until((all) => all.some((event) => event.type === "text"));
             chat.interrupt();
             chat.interrupt();
-            expect(host.written.map(kindOf)).toEqual(["set_model", "user", "interrupt"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
             clock.advance(9_999);
             expect(host.stopped).toBe(false);
             clock.advance(1);
@@ -491,7 +597,7 @@ describe("the master in Claude Code", () => {
             }
 
             expect(turnEnds(events).map((event) => event.type === "turnEnd" && event.reason)).toEqual(["interrupted", "interrupted"]);
-            expect(host.written.filter((line) => line.type === "control_request").map((line) => line.request_id)).toEqual(["table-1", "table-2", "table-3"]);
+            expect(host.written.filter((line) => line.type === "control_request").map((line) => line.request_id)).toEqual(["table-1", "table-2", "table-3", "table-4"]);
         });
     });
 
@@ -816,6 +922,15 @@ function session(id: string): MasterEvent
 }
 
 // The lines of hand-written flows.
+
+/** The host's answers, in order, to the questions how the game's server stands: each with its request, as a recorded flow has them. */
+function serverAnswers(...statuses: string[]): FlowEntry[]
+{
+    return statuses.flatMap((status, index): FlowEntry[] => [
+        { dir: "in", msg: { type: "control_request", request_id: `s${String(index)}`, request: { subtype: "mcp_status" } } },
+        out({ type: "control_response", response: { subtype: "success", request_id: `s${String(index)}`, response: { mcpServers: [{ name: "rpg", status }] } } }),
+    ]);
+}
 
 function said(words: string): FlowEntry
 {

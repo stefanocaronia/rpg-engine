@@ -1,0 +1,71 @@
+/* The page's links of words: to a page the character knows (`.md-link`), and out to the web (`.out-link`, with the arrow out after its words). */
+@layer parts {
+    /* A link in a text: the accent, underlined thin and faint, the line full under a pointer; an address breaks where it must, never widens its card. */
+    :is(.md-link, .out-link) {
+        color: var(--accent);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+        text-underline-offset: 2px;
+        border-radius: var(--radius-xs);
+    }
+
+    .out-link {
+        overflow-wrap: anywhere;
+    }
+
+    @media (hover: hover) {
+        :is(.md-link, .out-link):hover {
+            text-decoration-color: currentColor;
+        }
+    }
+
+    /* A site's own mark before the words, as GitHub's: the size of the text; on one line with the site's name where the link is an address (`.out-site`). */
+    .out-site {
+        white-space: nowrap;
+    }
+
+    :is(.out-link, .out-site) > svg.icon {
+        width: 1.1em;
+        height: 1.1em;
+        margin-inline-end: 0.25em;
+        vertical-align: -0.2em;
+    }
+
+    /* The arrow out, after the last word and never apart from it, in the link's colour; in a button or a chip it is one of its pictures, a little smaller. */
+    .out-mark {
+        white-space: nowrap;
+    }
+
+    .out-mark > svg.icon {
+        width: 0.85em;
+        height: 0.85em;
+        margin-inline-start: 0.2em;
+        vertical-align: -0.05em;
+        stroke-width: 2.25;
+        transition: translate var(--quick) var(--ease);
+    }
+
+    :is(.button, .about-link) .out-mark > svg.icon {
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        opacity: 0.8;
+    }
+
+    /* An address is written left to right in every language (`dir="ltr"`): its arrow too, unturned. */
+    [dir="rtl"] a[dir="ltr"] > .out-mark > svg.icon {
+        scale: none;
+    }
+
+    /* Under a pointer the arrow leans out a pixel, the way it points. */
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        a:hover > .out-mark > svg.icon {
+            translate: 1px -1px;
+        }
+
+        [dir="rtl"] a:not([dir="ltr"]):hover > .out-mark > svg.icon {
+            translate: -1px -1px;
+        }
+    }
+}

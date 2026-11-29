@@ -278,7 +278,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     // The way back to the campaigns: the launcher, started from the page where none answers.
     const launcher = options.launcher === undefined ? {} : { launcher: options.launcher };
     // The page a chat of the campaign serves is asked for, and served here.
-    dashboard = await startDashboard(context, session, { ...launcher, ...options.dashboard, master: chat, takeOver: true });
+    dashboard = await startDashboard(context, session, { ...launcher, ...options.dashboard, master: chat, takeOver: true, opensPhone: true });
 
     if (dashboard === undefined) {
         session.close();

@@ -5,7 +5,7 @@ import { type Failure, isHostName, type MasterChat, type MasterDriver, type Mast
 import { lackingServerFile } from "../program.ts";
 import { heldChat, startHost } from "../state.ts";
 import { claudeModels } from "./models.ts";
-import { agentArguments, claudeEnvironment, claudeProgram, settingArguments, streamArguments } from "./program.ts";
+import { agentArguments, claudeEnvironment, claudeProgram, serverFile, settingArguments, streamArguments } from "./program.ts";
 import { builtInTools, subagentKinds, subagentTool } from "./protocol.ts";
 import { readMessage } from "./read.ts";
 import { askModel, changeModel, newTurn, type State, writeStop, writeWords } from "./state.ts";
@@ -25,7 +25,7 @@ export const claudeCode: MasterDriver = {
 /** What a campaign lacks for Claude Code: the file that names the game's server. */
 function lacking(folder: string): Failure | undefined
 {
-    return lackingServerFile(folder, ".mcp.json", hosts.claudeCode.name);
+    return lackingServerFile(folder, serverFile, hosts.claudeCode.name);
 }
 
 /** Opens a chat with the master in Claude Code, or takes one up again by its session. */
@@ -73,7 +73,7 @@ function programArguments(options: MasterOptions): string[]
         ...(options.effort === undefined ? [] : ["--effort", options.effort]),
         ...settingArguments,
         "--mcp-config",
-        join(options.folder, ".mcp.json"),
+        join(options.folder, serverFile),
         "--disable-slash-commands",
         "--tools",
         tools.join(","),

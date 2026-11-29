@@ -287,14 +287,10 @@
         height: 14px;
     }
 
-    /* Where a package's problems are reported: a link of words in its meta, never broken in two. */
+    /* Where a package's problems are reported: a link out of words in its meta (`.out-link`), never broken in two. */
     .package-report {
-        color: var(--accent);
         font-weight: 600;
         white-space: nowrap;
-        text-decoration: underline;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 2px;
     }
 
     /* On a phone the meta wraps: the link goes under it, never a dot left at a line's end. */

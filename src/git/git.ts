@@ -1,11 +1,12 @@
-// Git in a folder, through the git of this computer: whether the folder is in a repository, a commit of its changes, a push. It never asks anything: a git
-// that would ask for a password or a passphrase fails instead, and says why.
+// Git in a folder, through the git of this computer: whether the folder is in a repository, a commit of its changes, a push, its remotes, and a sign-in given
+// to git's own credential helper (D-598). It never asks anything: a git that would ask for a password or a passphrase fails instead, and says why.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { stopTree } from "../core/process.ts";
+import { Refusal } from "../core/refusal.ts";
 
 /** Whether `folder` is inside a git repository: it, or a folder above it, holds a .git. Git itself need not be installed. */
 export function isRepository(folder: string): boolean
@@ -68,6 +69,92 @@ export async function push(folder: string): Promise<void>
     await git(folder, ["-c", "push.autoSetupRemote=true", "push", "--quiet"], await sshVariables(folder));
 }
 
+/** What failed in git, as the dashboard tells it (D-598): the network, a sign-in GitHub no longer takes, or a remote that refused the push. */
+export type GitFailureKind = "network" | "access" | "refused";
+
+/** A failure of git: its words, with our fix where we know one, and its kind where it is one the dashboard tells apart. */
+export class GitError extends Error
+{
+    readonly kind: GitFailureKind | undefined;
+
+    constructor(message: string, kind?: GitFailureKind)
+    {
+        super(message);
+        this.kind = kind;
+    }
+}
+
+/** Whether git is on this computer: it answers. */
+export async function hasGit(): Promise<boolean>
+{
+    try {
+        await git(tmpdir(), ["--version"]);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** The remotes of the repository of `folder`, each by its name with the address it pushes to. It throws with git's words. */
+export async function remotes(folder: string): Promise<{ name: string; url: string; }[]>
+{
+    const listed = await git(folder, ["remote", "-v"]);
+    return [...listed.matchAll(/^(\S+)\t(.+) \(push\)$/gm)].map(([, name, url]) => ({ name, url }));
+}
+
+/** Makes `folder` a repository of its own, its first branch main. */
+export async function makeRepository(folder: string): Promise<void>
+{
+    await git(folder, ["init", "--quiet", "--initial-branch=main"]);
+}
+
+/** Sets the remote `name` of the repository of `folder` to `url`: added where it has none of that name, else changed. */
+export async function setRemote(folder: string, name: string, url: string): Promise<void>
+{
+    const known = (await remotes(folder)).some((remote) => remote.name === name);
+    await git(folder, known ? ["remote", "set-url", name, url] : ["remote", "add", name, url]);
+}
+
+/** Gives the repository of `folder` who commits where git knows no one, in its own settings: the player's global ones, where they are, stay as they are. */
+export async function giveIdentity(folder: string, name: string, email: string): Promise<void>
+{
+    for (const [key, value] of [["user.name", name], ["user.email", email]]) {
+        if (await configValue(folder, key) === undefined) {
+            await git(folder, ["config", key, value]);
+        }
+    }
+}
+
+/**
+ * Whether git keeps passwords on this computer for `url` (D-598): a credential helper it asks there, as Git Credential Manager or the system's keychain;
+ * not store, which writes them in clear in a file, nor cache, which forgets them in minutes.
+ */
+export async function keepsCredentials(folder: string, url: string): Promise<boolean>
+{
+    const helper = await configValue(folder, "credential.helper", url);
+    return helper !== undefined && !/^(store|cache)(\s|$)/.test(helper);
+}
+
+/**
+ * Gives git's credential helper the sign-in for the site of `url`, `login` with `token`, then asks for it back: it throws where the helper did not keep it.
+ * The token goes only through git's input, never on a command line, and the engine keeps nothing of it.
+ */
+export async function keepCredential(folder: string, url: string, login: string, token: string): Promise<void>
+{
+    if (!/^[\w-]+$/.test(login) || !/^[\w-]+$/.test(token)) {
+        throw new Refusal("The sign-in GitHub gave is not one git can keep: connect GitHub again.", "git-not-kept");
+    }
+
+    const site = new URL(url);
+    const asked = `protocol=${site.protocol.replace(/:$/, "")}\nhost=${site.host}\nusername=${login}\n`;
+    await git(folder, ["credential", "approve"], {}, `${asked}password=${token}\n\n`);
+    const given = await git(folder, ["credential", "fill"], {}, `${asked}\n`).catch(() => "");
+
+    if (!given.split(/\r?\n/).includes(`password=${token}`)) {
+        throw new Refusal("git's credential helper did not keep the sign-in: install Git Credential Manager, or set credential.helper to your system's keychain, then connect GitHub again.", "git-not-kept");
+    }
+}
+
 /** The ssh of the player, as GIT_SSH_COMMAND, GIT_SSH or core.sshCommand say, else ssh that never asks for a passphrase. */
 async function sshVariables(folder: string): Promise<NodeJS.ProcessEnv>
 {
@@ -75,18 +162,26 @@ async function sshVariables(folder: string): Promise<NodeJS.ProcessEnv>
         return {};
     }
 
-    try {
-        const own = (await git(folder, ["config", "--get", "core.sshCommand"])).trim();
+    const own = await configValue(folder, "core.sshCommand");
 
-        if (own !== "") {
-            // Their command kept; BatchMode only where it is OpenSSH's.
-            return { GIT_SSH_COMMAND: /(^|[\\/])ssh(\.exe)?"?(\s|$)/i.test(own) ? `${own} -o BatchMode=yes` : own };
-        }
-    } catch {
-        // Unset: git says so with a failure.
+    if (own !== undefined) {
+        // Their command kept; BatchMode only where it is OpenSSH's.
+        return { GIT_SSH_COMMAND: /(^|[\\/])ssh(\.exe)?"?(\s|$)/i.test(own) ? `${own} -o BatchMode=yes` : own };
     }
 
     return { GIT_SSH_COMMAND: "ssh -o BatchMode=yes" };
+}
+
+/** A setting of git as it holds in `folder`, for the address `url` where given; undefined where it is unset or empty. */
+async function configValue(folder: string, key: string, url?: string): Promise<string | undefined>
+{
+    try {
+        const value = (await git(folder, ["config", ...(url === undefined ? ["--get", key] : ["--get-urlmatch", key, url])])).trim();
+        return value === "" ? undefined : value;
+    } catch {
+        // Unset: git says so with a failure.
+        return undefined;
+    }
 }
 
 /** Stages every change under `folder`, `left` taken out, on the index `variables` name, or the repository's. */
@@ -115,26 +210,37 @@ const longest = 120_000;
 // What a git that another git holds says: tried once more a moment later.
 const heldByAnother = /index\.lock|cannot lock ref/i;
 
-/** What git printed, or an error with what it said and how to fix it when it failed, could not start or took too long; once again when another git held it. */
-async function git(folder: string, args: string[], variables: NodeJS.ProcessEnv = {}): Promise<string>
+/**
+ * What git printed, given `input` where it reads one, or an error with what it said and how to fix it when it failed, could not start or took too long;
+ * once again when another git held it.
+ */
+async function git(folder: string, args: string[], variables: NodeJS.ProcessEnv = {}, input?: string): Promise<string>
 {
     try {
-        return await gitOnce(folder, args, variables);
+        return await gitOnce(folder, args, variables, input);
     } catch (error) {
         if (!(error instanceof Error) || !heldByAnother.test(error.message)) {
             throw error;
         }
 
         await new Promise((done) => setTimeout(done, 500));
-        return gitOnce(folder, args, variables);
+        return gitOnce(folder, args, variables, input);
     }
 }
 
-function gitOnce(folder: string, args: string[], variables: NodeJS.ProcessEnv): Promise<string>
+function gitOnce(folder: string, args: string[], variables: NodeJS.ProcessEnv, input: string | undefined): Promise<string>
 {
     return new Promise((done, fail) => {
         // core.askPass emptied too: an askpass is a program that asks.
-        const child = spawn("git", ["-c", "core.askPass=", ...args], { cwd: folder, env: { ...quietEnvironment(), ...variables }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        const child = spawn("git", ["-c", "core.askPass=", ...args], {
+            cwd: folder,
+            env: { ...quietEnvironment(), ...variables },
+            windowsHide: true,
+            stdio: ["pipe", "pipe", "pipe"],
+        });
+        // Its input, empty where it reads none. A git that never reads it, or one that could not start, closes it early: that is said by its end, never by the pipe.
+        child.stdin.on("error", () => undefined);
+        child.stdin.end(input ?? "");
         let out = "";
         let said = "";
         let settled = false;
@@ -157,32 +263,62 @@ function gitOnce(folder: string, args: string[], variables: NodeJS.ProcessEnv): 
         child.stdout.on("data", (chunk: Buffer) => (out += chunk.toString("utf8")));
         child.stderr.on("data", (chunk: Buffer) => (said += chunk.toString("utf8")));
         child.on("error", (error) => settle(() => fail(new Error(`git could not start (${error.message}): install git, or turn git off in the settings.`))));
-        child.on("close", (code) => settle(() => (code === 0 ? done(out) : fail(new Error(gitFailure(said || out, args[0]))))));
+        child.on("close", (code) => settle(() => (code === 0 ? done(out) : fail(gitFailure(said || out, args[0])))));
     });
 }
 
-/** What git said when it failed, its errors and hints, with our own fix for the failures a player meets most. */
-function gitFailure(said: string, command: string): string
+/**
+ * What git said when it failed, its errors and hints, with our own fix for the failures a player meets most, and the kind the dashboard tells apart (D-598):
+ * the network, a sign-in the remote no longer takes, or a remote that refused the push.
+ */
+function gitFailure(said: string, command: string): GitError
 {
+    const lines = said.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "");
+    const told = lines.filter((line) => /^(fatal|error|hint|remote|!):?/i.test(line) && !/^remote: (counting|compressing|enumerating|total)/i.test(line));
+    const gitSaid = (told.length > 0 ? told : lines.slice(0, 6)).join(" ") || `git ${command} stopped`;
+
     if (/please tell me who you are|author identity unknown/i.test(said)) {
-        return 'git does not know who commits: run git config user.name "Your Name" and git config user.email "you@example.com" in the campaign\'s folder.';
+        return new GitError('git does not know who commits: run git config user.name "Your Name" and git config user.email "you@example.com" in the campaign\'s folder.');
     }
 
-    if (/could not read (username|password)|cannot prompt|terminal prompts disabled|permission denied \(publickey|authentication failed/i.test(said)) {
-        return "git has no credentials for the remote: run git push once from a terminal in the campaign's folder and sign in; then the engine pushes with what git keeps.";
+    if (/could not resolve host|failed to connect|couldn't connect|could not connect to server|connection (timed out|refused|reset)|network is unreachable|operation timed out|recv failure/i.test(said)) {
+        return new GitError(`git could not reach the remote (${firstFatal(lines) ?? gitSaid}): the campaign is safe on this computer; the engine pushes again at its next commit, once the network is back.`, "network");
+    }
+
+    if (/permission denied \(publickey/i.test(said)) {
+        return new GitError("the remote does not accept this computer's SSH key: add the key to your account there; the engine never asks for its passphrase.");
+    }
+
+    if (/could not read (username|password)|cannot prompt|terminal prompts disabled|authentication failed|invalid username or (password|token)|returned error: 401/i.test(said)) {
+        return new GitError("the remote no longer accepts this computer's sign-in, as when its access was taken away: for GitHub, sign in again from the dashboard's Settings, Campaign, Git.", "access");
+    }
+
+    if (/\[rejected\]|non-fast-forward|fetch first|updates were rejected/i.test(said)) {
+        return new GitError(
+            "the remote has commits this campaign lacks, made from another computer or on its site: the engine never merges or overwrites them; bring them in with git pull in the campaign's folder, and the next push goes.",
+            "refused",
+        );
+    }
+
+    if (/\[remote rejected\]|repository not found|permission to .* denied|returned error: 403|hook declined|protected branch/i.test(said)) {
+        return new GitError(`the remote refused the push: ${gitSaid}`, "refused");
     }
 
     if (/has no upstream branch/i.test(said)) {
-        return "the branch has no upstream yet: run git push -u origin with the branch's name once in the campaign's folder.";
+        return new GitError("the branch has no upstream yet: run git push -u origin with the branch's name once in the campaign's folder.");
     }
 
     if (/no configured push destination|does not appear to be a git repository/i.test(said)) {
-        return "the repository has no remote to push to: add one with git remote add origin and its address, or choose commit alone in the settings.";
+        return new GitError("the repository has no remote to push to: connect GitHub in the dashboard's Settings, Campaign, Git, or choose commit alone there.");
     }
 
-    const lines = said.split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "");
-    const told = lines.filter((line) => /^(fatal|error|hint):/i.test(line));
-    return (told.length > 0 ? told : lines.slice(0, 6)).join(" ") || `git ${command} stopped`;
+    return new GitError(gitSaid);
+}
+
+/** The first line git began with fatal, without the word. */
+function firstFatal(lines: string[]): string | undefined
+{
+    return lines.find((line) => /^fatal:/i.test(line))?.replace(/^fatal:\s*/i, "");
 }
 
 /** The environment of git: the one of this process, with every question it could ask turned into a failure. */

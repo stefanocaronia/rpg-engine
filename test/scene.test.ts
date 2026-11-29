@@ -8,6 +8,8 @@ import { fightGuidance, inPlay, makeTempFolder, playerStop, playerTurn, quietTur
 
 let folder: string;
 let context: Context;
+// What the first order of a fight says of its end (T-319).
+const fightEnd = "When the fight ends, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
 
 beforeEach(async () => {
     folder = makeTempFolder();
@@ -83,7 +85,7 @@ describe("rpg scene", () => {
     it("runs the turns, changes a copy's counters with change, and closes with a summary that keeps the enemies' numbers hidden", async () => {
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=2");
         expect(await ok("scene", "order", "--order", "lena", "--order", "Annegato 1", "--order", "[[Ennio]]", "--order", "Annegato 2")).toBe(
-            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn}`,
+            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn}\n${fightEnd}`,
         );
         expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${quietTurn}`);
         await ok("scene", "next");
@@ -128,7 +130,7 @@ describe("rpg scene", () => {
         const mark = "In the story write [turns] where the order matters: the page draws the order there, with who acts now, so never list it yourself.";
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1");
         expect(await table("scene", "order", "--order", "Lena", "--order", "Annegato 1", "--order", "Ennio")).toBe(
-            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${quietTurn}`,
+            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${quietTurn}\n${fightEnd}`,
         );
         expect(await table("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${mark}\n${quietTurn}`);
         expect(await ok("scene", "next")).not.toContain("[turns]");
@@ -197,7 +199,7 @@ describe("rpg scene", () => {
         const opened = await scene.run(scene.input.parse({ action: "open", title: "Ossario", type: "combat", with: "Lena", creatures: { Lupo: 2 } }), context);
         expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${fightGuidance}`);
         expect(scene.format(await scene.run(scene.input.parse({ action: "order", order: "Lena" }), context))).toBe(
-            `Order: Lena. No turn: Lupo 1, Lupo 2.\nRound 1 · now Lena.\n${quietTurn}`,
+            `Order: Lena. No turn: Lupo 1, Lupo 2.\nRound 1 · now Lena.\n${quietTurn}\n${fightEnd}`,
         );
         expect(scene.format(await scene.run(scene.input.parse({ action: "close", summary: "Fuggono.", creatures: {}, with: [] }), context))).toContain("Scene closed after 1 round: Ossario.");
     });
@@ -301,6 +303,15 @@ describe("rpg scene", () => {
 });
 
 describe("a fight that breaks out in a scene of another type (D-593)", () => {
+    it("says how to end the turns and go on when the last foe leaves with turns on (T-319)", async () => {
+        await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
+        await ok("scene", "hostile", "--who", "Lupo 1");
+        await ok("scene", "order", "--order", "Lupo 1", "--order", "Ennio");
+        expect(await ok("scene", "leave", "--who", "Lupo 1")).toBe(
+            "Lupo 1 (grit 11/11) left the scene.\nNo one is hostile now. If the fight is over, end its turns with `scene order` naming no one: the scene goes on.",
+        );
+    });
+
     it("marks who is hostile, gives how a fight is told at the first order, and ends the turns with the scene still open", async () => {
         await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
         expect(await ok("scene", "hostile", "--who", "Lupo 1")).toBe("Marked hostile: Lupo 1. Hostile now: Lupo 1.");
@@ -312,6 +323,11 @@ describe("a fight that breaks out in a scene of another type (D-593)", () => {
         expect(await ok("scene", "order", "--order", "Ennio", "--order", "Lupo 1")).not.toContain(fightGuidance);
         await ok("scene", "next");
         await ok("scene", "use", "--who", "Ennio", "--uses", "deed");
+        // With turns on and no one hostile, calm says how to end them and go on (T-319); the mark goes back for the turns' end below.
+        expect(await ok("scene", "calm", "--who", "Lupo 1")).toBe(
+            "Calm: Lupo 1. No one is hostile now. If the fight is over, end its turns with `scene order` naming no one: the scene goes on.",
+        );
+        await ok("scene", "hostile", "--who", "Lupo 1");
         expect(await ok("scene", "order")).toBe(
             "Turns ended in Cena da Bertoldo: the scene goes on, until its question is settled or the story cuts to another place or time. "
                 + "Still hostile: Lupo 1, until calm takes the mark off.\nEnded: Benedizione on Ennio.",
@@ -343,7 +359,7 @@ describe("rpg scene now (SCN-11, D-310)", () => {
         expect(JSON.parse(await ok("view", "--json")).openScene.now).toBe("Gli annegati escono dall'acqua");
         // Who is in it, and a scene the story has left to close (playtest 19).
         const told = await ok("scene", "now", "--now", "  Lena è a terra  ");
-        expect(told).toMatch(/^Nell'ossario, with .*Annegato 1: the player's dashboard now shows "Lena è a terra"\. If the story has moved elsewhere or to other people/);
+        expect(told).toMatch(/^Nell'ossario, with .*Annegato 1: the player's dashboard now shows "Lena è a terra"\. If the story has cut to another place or time, close this scene and open the next; a fight breaking out here stays in it/);
         expect(JSON.parse(await ok("view", "--json")).openScene.now).toBe("Lena è a terra");
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "scene-now", visibility: "public", data: { title: "Nell'ossario", now: "Lena è a terra" } });
         expect(JSON.parse(await ok("view", "--json")).diary.join(" ")).not.toContain("Lena è a terra");

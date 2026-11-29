@@ -6,7 +6,7 @@
 // doorbell (D-578). Gemini CLI is no longer set up (D-493): a campaign's .gemini/ stays as it is.
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { type HostId, hostIds } from "../core/hosts.ts";
 import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
@@ -138,6 +138,7 @@ function hostFiles(root: string, instructions: HostInstructions, platform: strin
 {
     return [
         () => agentsFile(root, instructions.start),
+        () => claudeServerFile(root, platform),
         () => claudeFile(root),
         () => claudeSettingsFile(root),
         ...hostIds.map((host) => () => (host === "codex" ? codexRoleFile(root, platform, codex, instructions.character) : characterAgentFile(root, host, instructions.character))),
@@ -150,14 +151,55 @@ function hostFiles(root: string, instructions: HostInstructions, platform: strin
     ];
 }
 
-/** Antigravity's servers for the campaign, in the format of .mcp.json: the rpg server added when missing; the player's own servers, and their rpg, stay. */
+/**
+ * Whether a host's rpg server, as a file of the campaign gives it, cannot start: its command or an argument names by a path a file that is not there, as the
+ * folder of an engine moved or removed (D-596). The engine's own, rpg by name, never does.
+ */
+export function brokenServer(root: string, server: unknown): boolean
+{
+    if (!isObject(server)) {
+        return false;
+    }
+
+    const command = Array.isArray(server.command) ? server.command : [server.command];
+    const args = Array.isArray(server.args) ? server.args : [];
+    return [...command, ...args].some((value) => typeof value === "string" && missingPath(root, value));
+}
+
+/** .mcp.json, where Claude Code finds the rpg server: added when missing, written again where it cannot start (D-596); the player's other servers stay. */
+function claudeServerFile(root: string, platform: string): HostFile | undefined
+{
+    return serverFile(join(root, ".mcp.json"), root, platform, "Claude Code cannot be set up for the game in it");
+}
+
+/** Antigravity's servers for the campaign, in the format of .mcp.json, as Claude Code's. */
 function antigravityServerFile(root: string, platform: string): HostFile | undefined
 {
-    const path = join(root, ".agents", "mcp_config.json");
+    return serverFile(join(root, ".agents", "mcp_config.json"), root, platform, "Antigravity cannot be set up for the game in it");
+}
+
+/**
+ * A file of servers in the format of .mcp.json: the rpg server added when missing, and written again where it cannot start (D-596), keeping what else the
+ * player set on it, as its environment; the player's own servers, and an rpg that starts, stay.
+ */
+function serverFile(path: string, root: string, platform: string, cannot: string): HostFile | undefined
+{
     const text = files().fresh(path);
-    const config = text === undefined ? {} : jsonObject(path, text, "Antigravity cannot be set up for the game in it");
+    const config = text === undefined ? {} : jsonObject(path, text, cannot);
     const servers = isObject(config.mcpServers) ? config.mcpServers : {};
-    return servers.rpg !== undefined ? undefined : { path, text: settingsText({ ...config, mcpServers: { ...servers, rpg: rpgServer(platform) } }) };
+
+    if (servers.rpg !== undefined && !brokenServer(root, servers.rpg)) {
+        return undefined;
+    }
+
+    const rpg = { ...(isObject(servers.rpg) ? servers.rpg : {}), ...rpgServer(platform) };
+    return { path, text: settingsText({ ...config, mcpServers: { ...servers, rpg } }) };
+}
+
+// Whether a command's word is a path to a file that is not there: a path has a separator past its first character, which "/c" or "rpg" has not.
+function missingPath(root: string, value: string): boolean
+{
+    return /[\\/]/.test(value.slice(1)) && !existsSync(resolve(root, value));
 }
 
 /**
@@ -788,7 +830,7 @@ function codexConfigFile(root: string, platform: string, effort = chosenEffort(r
     // The master's reasoning stays out of the player's sight (T-176); a value of the player's own stays.
     const hidden = /^\s*"?hide_agent_reasoning"?\s*=/m.test(before) ? before : withTopKey(before, "hide_agent_reasoning", "true");
     const text = effort === undefined ? hidden : withTopKey(hidden, "model_reasoning_effort", effort === "app" ? undefined : JSON.stringify(effort));
-    const passed = withServerEnvironment(text);
+    const passed = withServerEnvironment(withServerCommand(text, root, platform));
     const server = rpgServer(platform);
     const tables: [string, string][] = [
         [
@@ -807,6 +849,32 @@ function codexConfigFile(root: string, platform: string, effort = chosenEffort(r
 
 // The variables Codex passes to the rpg server: its home, the table's mark of its own chat, and what reaching the network needs.
 const serverEnvironment = ["CODEX_HOME", "RPG_TABLE_MASTER", "SSH_AUTH_SOCK", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy"];
+
+/**
+ * The rpg server's table with the engine's command and arguments in place of those that cannot start it (D-596), each on a line of its own; as it is when
+ * they start it, or are written over several lines.
+ */
+function withServerCommand(text: string, root: string, platform: string): string
+{
+    const lines = text.split("\n");
+    const start = lines.findIndex((line) => line.replace(/#.*$/, "").trim() === "[mcp_servers.rpg]");
+    const next = lines.findIndex((line, index) => index > start && /^\s*\[/.test(line));
+    const end = next === -1 ? lines.length : next;
+    const keyAt = (key: string): number => lines.findIndex((line, index) => start !== -1 && index > start && index < end && new RegExp(`^\\s*${key}\\s*=`).test(line));
+    const commandAt = keyAt("command");
+    const argsAt = keyAt("args");
+    const strings = (at: number): string[] => (at === -1 ? [] : [...lines[at]!.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g)].map((match) => (match[1] === undefined ? match[2] ?? "" : JSON.parse(`"${match[1]}"`) as string)));
+    const oneLine = (at: number): boolean => at === -1 || /^\s*args\s*=\s*\[.*\]\s*(#.*)?\r?$/.test(lines[at]!);
+
+    if (commandAt === -1 || !oneLine(argsAt) || !brokenServer(root, { command: strings(commandAt)[0], args: strings(argsAt) })) {
+        return text;
+    }
+
+    const server = rpgServer(platform);
+    const ending = lines[commandAt]!.endsWith("\r") ? "\r" : "";
+    const written = [`command = ${JSON.stringify(server.command)}${ending}`, `args = [${server.args.map((arg) => JSON.stringify(arg)).join(", ")}]${ending}`];
+    return lines.flatMap((line, index) => (index === commandAt ? written : index === argsAt ? [] : [line])).join("\n");
+}
 
 /**
  * The rpg server's table of a campaign written before some of these variables, with those it lacks added to its env_vars, the player's own kept: without

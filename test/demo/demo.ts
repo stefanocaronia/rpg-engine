@@ -232,8 +232,10 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     // The marks of the master's words resolved as the table resolves them, from the demo's campaign.
     const marks = (text: string): ResolvedMarks => withFiles(session, () => storyMarks(folder, { ...context, files: session }, text));
     const master = chat !== false || fake !== undefined ? demoMaster({ hosts: apps, takes, marks }) : undefined;
+    // As a table, the door to the phone opens by itself where the demo's player left it on, kept in the demo's own data folder (D-597).
     const dashboard = await startDashboard({ ...context, files: session }, session, {
         ports,
+        opensPhone: true,
         ...(page === undefined ? {} : { page }),
         ...(master === undefined ? {} : { master }),
         ...(fake === undefined ? {} : { launcher: { find: () => Promise.resolve({ url: fake.url }), reach: () => Promise.resolve({ url: fake.url }), open: () => Promise.resolve(false) } }),

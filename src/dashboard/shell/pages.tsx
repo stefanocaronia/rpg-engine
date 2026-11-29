@@ -5,6 +5,7 @@ import { sectionLabel } from "../address.ts";
 import { CardHeader } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { systemNameLabel, systemTitleLabel } from "../parts/labels.ts";
+import { OutLink } from "../parts/out-link.tsx";
 import { t } from "../text.ts";
 import { footLinks } from "./footer.tsx";
 
@@ -36,18 +37,18 @@ export function About({ product, system }: { product: string; system?: { name: s
                     <h3>{product}</h3>
                     <p>{t("Play a role-playing game with an AI as your game master")}</p>
                     <p class="about-links">
-                        <a class="about-link" href={footLinks.github} target="_blank" rel="noreferrer">
+                        <OutLink class="about-link" href={footLinks.github}>
                             <Icon name="github" />
                             GitHub
-                        </a>
-                        <a class="about-link" href={footLinks.npm} target="_blank" rel="noreferrer">
+                        </OutLink>
+                        <OutLink class="about-link" href={footLinks.npm}>
                             <Icon name="npm" />
                             npm
-                        </a>
-                        <a class="about-link" href={footLinks.support} target="_blank" rel="noreferrer">
+                        </OutLink>
+                        <OutLink class="about-link" href={footLinks.support}>
                             <Icon name="heart" />
                             {t("Support {product}", { product })}
-                        </a>
+                        </OutLink>
                     </p>
                 </div>
             </article>
@@ -79,10 +80,10 @@ export function About({ product, system }: { product: string; system?: { name: s
                     <div>
                         <h4>{product}</h4>
                         <p>{t("Open source, under the MIT licence.")}</p>
-                        <a class="about-link" href={mitLicence} target="_blank" rel="noreferrer">
+                        <OutLink class="about-link" href={mitLicence}>
                             <Icon name="licence" />
                             {t("Read the MIT licence")}
-                        </a>
+                        </OutLink>
                     </div>
                 </div>
                 {system?.attribution && (
@@ -117,5 +118,5 @@ const mitLicence = "https://opensource.org/license/mit";
 /** A credit's text with its addresses as links, the full stop after one left out of it. */
 function withLinks(text: string)
 {
-    return text.split(/(https?:\/\/[^\s]*[^\s.,;)])/).map((part, index) => (index % 2 === 1 ? <a key={index} href={part} target="_blank" rel="noreferrer">{part}</a> : part));
+    return text.split(/(https?:\/\/[^\s]*[^\s.,;)])/).map((part, index) => (index % 2 === 1 ? <OutLink key={index} href={part}>{part}</OutLink> : part));
 }

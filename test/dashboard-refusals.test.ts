@@ -34,6 +34,7 @@ const endCodes: Record<EndCode, string> = {
     "chat-not-opened": "why?",
     "chat-not-resumed": "why?",
     "no-resume": "",
+    "server-failed": "file command? why?",
     "model-not-taken": "model why?",
     "model-not-confirmed": "model seconds",
     "model-stayed": "asked model",
@@ -273,6 +274,16 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         // The app by the id the chat has, where the page does not know it; a code it does not know, in the table's words.
         expect(endedWords(ended({ host: "other", code: "no-resume" }))).toBe("La chat si è chiusa: other non sa riprendere una chat. Aprine una nuova.");
         expect(endedWords(ended({ code: "tomorrow's" }))).toBe("La chat si è chiusa: the host's program ended (exit code 1)");
+        // The game's server that did not start (T-311): the command and the remedy, then what the app said; without the command where the app did not give it.
+        expect(endedWords(ended({ code: "server-failed", values: { file: ".mcp.json", command: "node /gone/cli.js mcp", why: "Connection closed" } }))).toBe(
+            "La chat si è chiusa: Claude Code non è riuscito ad avviare il server del gioco con node /gone/cli.js mcp, come gli dice il file .mcp.json della campagna. "
+                + "Togli il server rpg da .mcp.json, o tutto il file se non nomina altri server; poi apri un terminale nella cartella della campagna, scrivi rpg init e riapri la chat. "
+                + "Claude Code ha detto: Connection closed",
+        );
+        expect(endedWords(ended({ code: "server-failed", values: { file: ".mcp.json" } }))).toBe(
+            "La chat si è chiusa: Claude Code non è riuscito ad avviare il server del gioco come gli dice il file .mcp.json della campagna. "
+                + "Togli il server rpg da .mcp.json, o tutto il file se non nomina altri server; poi apri un terminale nella cartella della campagna, scrivi rpg init e riapri la chat.",
+        );
         // The log's file with a chat that ended by something that went wrong; never with one that is open, nor where the sign-in ran out.
         const log = "C:\\Users\\ada\\AppData\\Roaming\\rpg-engine\\tables\\9f2c.log";
         expect(endedLog(ended({ code: "program-ended" }, log))).toBe(log);

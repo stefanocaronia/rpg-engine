@@ -480,21 +480,6 @@
         font-size: 0.85rem;
     }
 
-    .clock-face {
-        flex: none;
-    }
-
-    .clock-slice {
-        fill: var(--panel-2);
-        stroke: var(--rule);
-        stroke-width: 1;
-    }
-
-    .clock-slice.filled {
-        fill: var(--gold);
-        stroke: color-mix(in srgb, var(--gold), var(--ink) 30%);
-    }
-
     .quest-deadline {
         display: inline-flex;
         align-items: center;

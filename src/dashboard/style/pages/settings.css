@@ -284,7 +284,59 @@
     }
 
     .phone-here {
+        display: grid;
+        gap: 4px;
         margin: 12px 0 8px;
+    }
+
+    .phone-here p {
+        margin: 0;
+    }
+
+    /* The devices paired (D-597), under the way in, across the row: an eyebrow, a line for each, its icon and its browser's name in the ink, when it was
+       paired in --muted; the address they open, and the quiet button that forgets them all. */
+    .phone-devices {
+        display: grid;
+        grid-column: 1 / -1;
+        gap: 6px;
+    }
+
+    .phone-devices > * {
+        margin: 0;
+    }
+
+    .phone-devices ul {
+        display: grid;
+        gap: 4px;
+        padding: 0;
+        list-style: none;
+    }
+
+    .phone-devices li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+    }
+
+    .phone-devices li > svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--muted);
+    }
+
+    .phone-device-name {
+        font-weight: 600;
+    }
+
+    .phone-device-when {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    .phone-devices .button {
+        margin-inline-start: -10px;
     }
 
     @media (max-width: 600px) {

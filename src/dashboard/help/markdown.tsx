@@ -2,6 +2,7 @@
 // to a heading by its anchor. A game's pages have their own, markdown.tsx, which shows links as names.
 import type { ComponentChildren } from "preact";
 import { sectionAddress } from "../address.ts";
+import { OutLink } from "../parts/out-link.tsx";
 import type { Block } from "./blocks.ts";
 
 /** Blocks drawn as the page's elements: headings one level under the card's, each with the anchor given by its place among them; a link to an anchor calls go. */
@@ -121,6 +122,7 @@ function LinkView({ label, target, go }: { label: string; target: string; go: (a
     if (target.startsWith("#")) {
         return (
             <a
+                class="md-link"
                 href={sectionAddress("help", target.slice(1))}
                 onClick={(event) => {
                     event.preventDefault();
@@ -138,8 +140,8 @@ function LinkView({ label, target, go }: { label: string; target: string; go: (a
     }
 
     return (
-        <a href={target} target="_blank" rel="noreferrer">
+        <OutLink href={target}>
             <Inline text={label} go={go} />
-        </a>
+        </OutLink>
     );
 }

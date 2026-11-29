@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readAddress, sectionAddress } from "../address.ts";
 import { CardHead, CardHeader } from "../parts/card.tsx";
 import { Icon, type IconName, iconPath, isIconName } from "../parts/icons.tsx";
+import { OutLink } from "../parts/out-link.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { pageLanguageOf, t } from "../text.ts";
 import { anchorOf, type Block, markdownBlocks, previewOf } from "./blocks.ts";
@@ -128,10 +129,10 @@ export function ReportCard()
                 <p>{t("Something doesn't work, confuses you or could be better? Tell us what you did, what you expected and what happened: every report helps.")}</p>
                 <p class="help-report-note">{t("GitHub is the site where RPG Engine is made: you write there with a free account, as in a forum, and anyone can read it.")}</p>
                 <p class="help-report-note">{t("A question or an idea goes in the Discussions, from the same page. Leave out personal data and your campaign's secrets.")}</p>
-                <a class="about-link" href={issuesLink} target="_blank" rel="noreferrer">
+                <OutLink class="about-link" href={issuesLink}>
                     <Icon name="github" />
                     {t("Open a report on GitHub")}
-                </a>
+                </OutLink>
             </div>
         </section>
     );

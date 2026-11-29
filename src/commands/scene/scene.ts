@@ -141,24 +141,30 @@ export const scene = defineCommand({
             }
 
             case "leave": {
-                const turns = result.turns === undefined ? (result.noTurns ? "\nNo one takes turns now." : "") : `\n${turnText(result.turns)}`;
+                const turns = result.fightOver === true
+                    ? `\nNo one is hostile now.${fightOverText}`
+                    : result.turns === undefined
+                    ? (result.noTurns ? "\nNo one takes turns now." : "")
+                    : `\n${turnText(result.turns)}`;
                 const left = result.left.map((member) => (Object.keys(member.counters).length === 0 ? member.name : `${member.name} (${countersText(member.counters)})`));
-                return `${left.join(", ")} left the scene.${turns}${actingText(result.acting)}${endedText(result.ended)}`;
+                const acting = result.fightOver === true ? "" : actingText(result.acting);
+                return `${left.join(", ")} left the scene.${turns}${acting}${endedText(result.ended)}`;
             }
 
             case "order": {
                 const noTurn = result.noTurn.length === 0 ? "" : ` No turn: ${result.noTurn.join(", ")}.`;
-                return `Order: ${result.order.join(" · ")}.${noTurn}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${lineOf(result.part)}`;
+                const fightEnd = result.started === true ? `\n${fightEndText}` : "";
+                return `Order: ${result.order.join(" · ")}.${noTurn}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${lineOf(result.part)}`;
             }
 
             case "order-ended":
                 return turnsEndedText(result);
             case "next":
                 return `${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
-            // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or other people make a new one.
+            // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or time makes a new one, a fight breaking out does not (T-319).
             case "now":
                 return `${result.title}, with ${result.members.length === 0 ? "no one" : result.members.join(", ")}: the player's dashboard now shows "${result.now}". `
-                    + "If the story has moved elsewhere or to other people, close this scene and open the next.";
+                    + "If the story has cut to another place or time, close this scene and open the next; a fight breaking out here stays in it, with turns by `scene order`.";
             case "use":
                 return result.line;
             case "hostile":
@@ -241,13 +247,21 @@ function markHostile(root: string, who: string[], hostile: boolean, context: Con
     const now = hostile ? [...before, ...marked.filter((name) => !before.includes(name))] : before.filter((name) => !marked.includes(name));
     updateScene(root, [[["hostile"], now.length === 0 ? undefined : now]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, [hostile ? "hostile" : "calm"]: marked }));
-    return { action: hostile ? "hostile" : "calm", title: current.title, marked, hostile: now };
+    const turns = (current.order ?? []).length > 0;
+    return { action: hostile ? "hostile" : "calm", title: current.title, marked, hostile: now, ...(turns ? { turns: true as const } : {}) };
 }
 
-/** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415). */
-function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; }): string
+// As turns start: how the fight ends, the scene open (D-593, T-319).
+const fightEndText = "When the fight ends, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
+
+// With turns on and no one hostile left: how to end the turns and go on in the scene (D-593, T-319).
+const fightOverText = " If the fight is over, end its turns with `scene order` naming no one: the scene goes on.";
+
+/** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415); with turns on and no one hostile, how to end them and go on (D-593, T-319). */
+function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; }): string
 {
-    const now = result.hostile.length === 0 ? "No one is hostile now." : `Hostile now: ${result.hostile.join(", ")}.`;
+    const fightOver = result.turns === true ? fightOverText : "";
+    const now = result.hostile.length === 0 ? `No one is hostile now.${fightOver}` : `Hostile now: ${result.hostile.join(", ")}.`;
     return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}`;
 }
 

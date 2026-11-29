@@ -40,7 +40,7 @@ export interface FakeOptions
     /** The model the host names for each asked; by default haiku's. */
     models?: Record<string, string>;
     /** Requests the host never answers. */
-    ignore?: ("set_model" | "interrupt" | "apply_flag_settings")[];
+    ignore?: ("set_model" | "interrupt" | "apply_flag_settings" | "mcp_status")[];
     /** The error the host answers an effort set with, where it refuses it. */
     effortError?: string;
     /** The error the host answers a model with, by the model asked, where it refuses it; or the model it says it runs instead. */
@@ -51,11 +51,15 @@ export interface FakeOptions
 // How many of the host's lines it writes in a tick, so that the driver reads them as a stream.
 const linesPerTick = 3;
 
+// How the game's server stands where a flow did not record it: started, as Claude Code 2.1.332 answers it (2026-11-28/t311, status-ok).
+const serverConnected: Message = { type: "control_response", response: { subtype: "success", request_id: "", response: { mcpServers: [{ name: "rpg", status: "connected" }] } } };
+
 /** Plays a flow as the host's process. */
 export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
 {
     const entries = [...flow];
-    const modelAnswers = takeModelAnswers(entries);
+    const modelAnswers = takeAnswers(entries, isModelRequest);
+    const serverAnswers = takeAnswers(entries, isServerRequest);
     const models = options.models ?? { haiku: "claude-haiku-5-5" };
     let position = 0;
     let scheduled = false;
@@ -90,9 +94,13 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
         }
     };
 
-    const answerModel = (message: Message): void => {
+    const answerModel = (message: Message, model = true): void => {
         const entry: FlowEntry = { dir: "out", msg: message };
-        modelAnswer.add(entry);
+
+        if (model) {
+            modelAnswer.add(entry);
+        }
+
         entries.splice(position, 0, entry);
         schedule();
     };
@@ -130,6 +138,8 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
             // As Claude Code 2.1.332 answers it (2026-11-25/43, cc2).
             const answer = options.effortError === undefined ? { subtype: "success", request_id: message.request_id } : { subtype: "error", request_id: message.request_id, error: options.effortError };
             answerModel({ type: "control_response", response: answer });
+        } else if (message.type === "control_request" && request?.subtype === "mcp_status") {
+            answerModel(withRequest(serverAnswers.shift() ?? serverConnected, message.request_id), false);
         } else if (message.type === "control_request" && request?.subtype === "interrupt") {
             interrupted(message.request_id);
         } else {
@@ -272,6 +282,13 @@ export function isModelRequest(message: unknown): boolean
     return (message as Message).type === "control_request" && request?.subtype === "set_model";
 }
 
+/** A request that asks how the game's server stands. */
+export function isServerRequest(message: unknown): boolean
+{
+    const request = (message as Message).request as Message | undefined;
+    return (message as Message).type === "control_request" && request?.subtype === "mcp_status";
+}
+
 export function isPlayerWords(message: unknown): boolean
 {
     return (message as Message).type === "user";
@@ -330,11 +347,12 @@ export function turnEnds(events: MasterEvent[]): MasterEvent[]
     return events.filter((event) => event.type === "turnEnd");
 }
 
-function takeModelAnswers(entries: FlowEntry[]): Message[]
+/** Takes out of a flow the requests of a kind the driver wrote, and the host's answers to them, which the fake gives in their order to the driver's own. */
+function takeAnswers(entries: FlowEntry[], isRequest: (message: unknown) => boolean): Message[]
 {
     const answers: Message[] = [];
 
-    for (const request of entries.filter((entry) => entry.dir === "in" && isModelRequest(entry.msg))) {
+    for (const request of entries.filter((entry) => entry.dir === "in" && isRequest(entry.msg))) {
         const reply = entries.find((entry) => entry.dir === "out" && entry.msg.type === "control_response" && (entry.msg.response as Message).request_id === request.msg.request_id);
         entries.splice(entries.indexOf(request), 1);
 

@@ -100,7 +100,7 @@ export const fightGuidance = "As the fight starts, give the place two or three t
     + "- When the player uses what they found out, such as a scout's word, a legend or a foe's tell, let it change the fight plainly: the ambush falls on empty ground, the wounds stop closing.\n"
     + "- A lone foe against a party falls fast: give it help, ground that shields it, or a change as it is hurt, such as calling the guards or taking to the air.\n"
     + "- When the party may lose, keep a way to lose short of death, such as retreat, surrender, capture or a deal; foes take it when their motives allow, and the loss moves the story on.\n\n"
-    + "Tell the turns in order, as story; once the threat is in sight, show their order, with the mark a result gives you for it or, in a chat where none does, in brackets; "
+    + "Set the fight's turns with `scene order` as it starts, rolling for them first if the game does. Tell the turns in order, as story; once the threat is in sight, show their order, with the mark a result gives you for it or, in a chat where none does, in brackets; "
     + "stop wherever the player can decide: their character's turn, a reaction they can take, a choice. The foes' numbers are yours: the player hears how hurt "
     + "and how strong they look, never as a number, in brackets or in a question either, unless the table agreed otherwise. A fall or a death is a moment of its own, told in the story, never a line in brackets. "
     + "A companion's turn takes one sentence with its roll; the long telling is the player's character's. When the outcome is no longer in doubt and the player's choice repeats, "

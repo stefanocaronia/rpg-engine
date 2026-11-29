@@ -464,22 +464,46 @@
         font-weight: 700;
     }
 
-    /* The turns where the master's words tell them, in the same pill: the round, then who acts in order, whoever acts now in the accent. A clock's pill is
-       the roll's, with its name and how full it is as the total. */
+    /* A clock on the table: the pill of a roll with the clock drawn small, as the Journal draws a quest's, its slices filled in gold, in place of the die. */
+    .chat-clock .clock-face {
+        margin-inline-start: -1px;
+    }
+
+    /* The turns where the master's words tell them, in the same pill, which wraps with the words, its edge on each line, the stop after it kept on its
+       last: the round, apart by a rule, then who acts in order, each name whole with the dot after it, whoever acts now lit as the player's turn is, in a
+       tone of the gold under the ink, never the gold alone. */
     .chat-turns {
         display: inline;
+        padding-block: 1px;
         box-decoration-break: clone;
     }
 
-    .chat-turns > span + span::before {
-        content: "·";
-        margin-inline: 6px;
+    .chat-turns-round {
+        padding-inline-end: 6px;
+        border-inline-end: 1px solid var(--rule);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .chat-turns-one {
+        white-space: nowrap;
+    }
+
+    .chat-turns-name {
         color: var(--muted);
     }
 
-    .chat-turns > .chat-turns-name.now {
-        color: var(--accent);
+    .chat-turns-name.now {
+        padding-inline: 3px;
+        border-radius: var(--radius-xs);
+        background: color-mix(in srgb, var(--gold) 32%, transparent);
+        color: var(--ink);
         font-weight: 700;
+    }
+
+    .chat-turns-then {
+        margin-inline-start: 5px;
+        color: var(--muted);
     }
 
     /* Words out of the game, the master's and the player's: apart from the story's by their look, smaller, dimmed and in italics in a dashed edge, without
@@ -1725,7 +1749,7 @@
         gap: 8px;
     }
 
-    .chat-need-buttons .button svg.icon {
+    .chat-need-buttons .button > svg.icon {
         width: 16px;
         height: 16px;
     }
@@ -1876,13 +1900,6 @@
     .chat-app-act .chat-hint,
     .chat-app-act .chat-need-said {
         font-size: 0.8rem;
-    }
-
-    .chat-hint a,
-    .chat-app-needs a {
-        color: inherit;
-        text-decoration: underline;
-        text-underline-offset: 2px;
     }
 
     /* Once, under the apps, small: that the project is no maker's. */

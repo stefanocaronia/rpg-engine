@@ -74,7 +74,9 @@ export function leave(root: string, world: World, who: string[], context: Contex
     const keptByGone = (effect: Effect): boolean => Object.keys(copies).some((name) => keptBy(effect, name));
     const byTurn = (effect: Effect): boolean => turns !== undefined && endedByTurn(effect, turns.round, turns.turn, turns.order);
     const ended = endEffects(root, context, world, remaining, (effect) => keptByGone(effect) || byTurn(effect), (effect) => (keptByGone(effect) ? "who kept it left" : "turn"));
-    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended };
+    // The last foe gone with turns still on: the fight may be over, and its turns with it (T-319).
+    const fightOver = turns !== undefined && (current.hostile ?? []).length > 0 && (hostile ?? []).length === 0;
+    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended, ...(fightOver ? { fightOver: true as const } : {}) };
 }
 
 /**
@@ -112,7 +114,9 @@ export function setOrder(root: string, world: World, order: string[], context: C
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, named), "turn");
     const part = current.order === undefined && current.type !== "combat" ? situationPart("combat", context, campaignSystem(root, context)) : "";
     const result = { action: "order" as const, order: named, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: members.filter((name) => !named.includes(name)), ended };
-    return part === "" ? result : { ...result, part };
+    // Turns that start: how the fight ends, before the master decides it (T-319).
+    const started = current.order === undefined ? { started: true as const } : {};
+    return part === "" ? { ...result, ...started } : { ...result, ...started, part };
 }
 
 /** No more turns, the scene open (D-593): the order, round, turn and what was counted of them go, and the effects counted in rounds end, as they would at close. */

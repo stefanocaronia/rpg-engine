@@ -1,0 +1,6 @@
+{"t":0,"dir":"in","msg":{"type":"control_request","request_id":"table-1","request":{"subtype":"set_model","model":"haiku"}}}
+{"t":437,"dir":"out","msg":{"type":"control_response","response":{"subtype":"success","request_id":"table-1","response":{"model":"claude-haiku-5-5"}}}}
+{"t":438,"dir":"in","msg":{"type":"control_request","request_id":"table-2","request":{"subtype":"mcp_status"}}}
+{"t":440,"dir":"out","msg":{"type":"control_response","response":{"subtype":"success","request_id":"table-2","response":{"mcpServers":[{"name":"rpg","status":"pending","config":{"type":"stdio","command":"node","args":["/gone/rpg-engine/dist/cli/cli.js","mcp"]},"transport":"stdio","scope":"dynamic","source":"dynamic"}]}}}}
+{"t":946,"dir":"in","msg":{"type":"control_request","request_id":"table-3","request":{"subtype":"mcp_status"}}}
+{"t":947,"dir":"out","msg":{"type":"control_response","response":{"subtype":"success","request_id":"table-3","response":{"mcpServers":[{"name":"rpg","status":"failed","error":"Connection closed","config":{"type":"stdio","command":"node","args":["/gone/rpg-engine/dist/cli/cli.js","mcp"]},"transport":"stdio","scope":"dynamic","source":"dynamic"}]}}}}

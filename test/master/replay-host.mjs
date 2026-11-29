@@ -30,6 +30,11 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         return;
     }
 
+    if (message.type === "control_request" && request.subtype === "mcp_status") {
+        say({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: { mcpServers: [{ name: "rpg", status: "connected" }] } } });
+        return;
+    }
+
     if (process.env.COMPLAIN !== undefined && message.type === "user") {
         process.stderr.write(`${process.env.COMPLAIN.split("|").join(end)}${end}`, () => process.exit(1));
         return;

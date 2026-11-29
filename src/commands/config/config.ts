@@ -157,7 +157,7 @@ function withGitState(result: ConfigResult, input: ConfigInput, context: Context
     const root = requireCampaign(context.folder);
     const problem = gitProblem(root);
     const lines = [
-        isCampaignRepository(root) ? "" : "This folder is not a git repository yet: nothing is committed until it is.",
+        isCampaignRepository(root) ? "" : "This folder is not a git repository yet: nothing is committed until it is. The engine makes it when the player clicks Connect GitHub in the dashboard's Settings, Campaign, Git.",
         problem === undefined ? "" : `The last ${problem.act} failed: ${problem.why}`,
     ].filter((line) => line !== "");
     return lines.length === 0 ? result : { ...result, note: [result.note, ...lines].filter((line) => line !== "").join("\n") };

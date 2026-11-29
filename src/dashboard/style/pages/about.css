@@ -50,7 +50,7 @@
         text-decoration: none;
     }
 
-    .about-link svg.icon {
+    .about-link > svg.icon {
         width: 18px;
         height: 18px;
         color: var(--accent);
@@ -106,12 +106,6 @@
         line-height: 1.5;
     }
 
-    .about-credits a {
-        color: var(--accent);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        overflow-wrap: anywhere;
-    }
 
     .about-system .system-chip {
         margin-inline: 0 8px;

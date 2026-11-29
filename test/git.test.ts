@@ -128,7 +128,7 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         await commitCampaign(root, "rpg: no remote");
         expect(gitProblem(root)?.act).toBe("push");
         expect(shownPlayerSettings(root, context).find((setting) => setting.name === "git")?.note?.text).toBe(
-            "The last push failed: the campaign is safe on this computer, only its copy online is behind. Ask the master to look at it. ({why})",
+            "The last push failed: the campaign is safe on this computer, only its copy online is behind. ({why})",
         );
         // The master reads it too, where the player sends them.
         expect((await runCommandLine(["config", "git"], context)).output).toContain("The last push failed: ");
@@ -199,7 +199,7 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         const { root, context } = await repository();
         await runCommandLine(["config", "git", "push"], context);
         await commitCampaign(root, "rpg: first");
-        expect(gitProblem(root)?.why).toContain("git remote add origin");
+        expect(gitProblem(root)?.why).toContain("connect GitHub in the dashboard's Settings");
         // No identity of its own, and none guessed: the global one of this computer kept out.
         const global = process.env.GIT_CONFIG_GLOBAL;
         process.env.GIT_CONFIG_GLOBAL = join(root, "no-global-config");

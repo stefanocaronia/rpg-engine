@@ -5,6 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import type { ChatHost } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
+import { OutLink } from "../parts/out-link.tsx";
 import { installWhy, signInWhy } from "../parts/refusals.ts";
 import { t, tParts } from "../text.ts";
 import { hostFacts, type HostState, hostState, hostStateWords, installSiteWords } from "./chat.ts";
@@ -27,7 +28,7 @@ export function HostNeed({ host, onWish, row = false }: { host: ChatHost; onWish
             <>
                 <Waiting words={row ? t("Waiting for the browser…") : t("Waiting for you to sign in to {name}, in the browser…", { name })} />
                 <div class="chat-need-buttons">
-                    {!row && host.signInLink !== undefined && <a class="button quiet" href={host.signInLink} target="_blank" rel="noopener noreferrer">{t("Open the sign-in page again")}</a>}
+                    {!row && host.signInLink !== undefined && <OutLink class="button quiet" href={host.signInLink}>{t("Open the sign-in page again")}</OutLink>}
                     <button type="button" class="button quiet" onClick={() => onWish({ signIn: { host: host.id, cancel: true } })}>{t("Cancel")}</button>
                 </div>
             </>
@@ -140,7 +141,7 @@ export function HostNeeds({ id }: { id: string; })
     const facts = hostFacts(id);
     return facts === undefined ? null : (
         <span class="chat-app-needs">
-            {facts.needs} <a href={facts.plans} target="_blank" rel="noopener noreferrer">{t("Plans and prices")}</a>
+            {facts.needs} <OutLink href={facts.plans}>{t("Plans and prices")}</OutLink>
             {facts.trial !== undefined && <span class="chat-app-trial">{facts.trial}</span>}
         </span>
     );
@@ -199,9 +200,9 @@ function Install({ host, row, onWish }: { host: ChatHost; row: boolean; onWish(w
             {!row && <p class="chat-need-what">{t("{name} is not on this computer.", { name })}</p>}
             {page !== undefined && (
                 <div class="chat-need-buttons">
-                    <a class={row ? "button" : "button gold"} href={page} target="_blank" rel="noopener noreferrer" aria-describedby={`install-site-${host.id}`}>
+                    <OutLink class={row ? "button" : "button gold"} href={page} describedBy={`install-site-${host.id}`}>
                         {row ? t("Get it") : t("Get {name}", { name })}
-                    </a>
+                    </OutLink>
                     {!row && <LookAgain onWish={onWish} />}
                 </div>
             )}
@@ -254,7 +255,7 @@ function Terms({ host, row }: { host: ChatHost; row: boolean; })
         const terms = t("{maker}'s terms", { maker });
         return (
             <p class="chat-hint chat-terms">
-                {tParts("By using it you accept {terms}.", { terms: facts?.terms === undefined ? terms : <a href={facts.terms} target="_blank" rel="noopener noreferrer">{terms}</a> })}
+                {tParts("By using it you accept {terms}.", { terms: facts?.terms === undefined ? terms : <OutLink href={facts.terms}>{terms}</OutLink> })}
             </p>
         );
     }
@@ -262,7 +263,7 @@ function Terms({ host, row }: { host: ChatHost; row: boolean; })
     return (
         <p class="chat-hint chat-terms">
             {t("{name} is made by {maker}, not by RPG Engine: we download it from npm into RPG Engine's folder on this computer.", { name: host.name, maker })}{" "}
-            {facts?.terms === undefined ? t("By using it you accept {maker}'s terms.", { maker }) : <a href={facts.terms} target="_blank" rel="noopener noreferrer">{t("By using it you accept {maker}'s terms.", { maker })}</a>}
+            {facts?.terms === undefined ? t("By using it you accept {maker}'s terms.", { maker }) : <OutLink href={facts.terms}>{t("By using it you accept {maker}'s terms.", { maker })}</OutLink>}
         </p>
     );
 }

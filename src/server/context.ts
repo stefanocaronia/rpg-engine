@@ -10,6 +10,7 @@ import { type Context, defaultContext, packagesFolder } from "../core/context.ts
 import { downloadBytes } from "../core/download.ts";
 import { SessionStore } from "../core/session-store.ts";
 import { systemPageReader } from "../documents/index.ts";
+import { gitHub } from "../git/index.ts";
 import { computerHelpers, hostPictures, hostReader, hostWriter } from "../helpers/index.ts";
 import { npmEngine, npmPackages } from "../packages/index.ts";
 import { loadSystemCode } from "../systems/index.ts";
@@ -42,6 +43,7 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
         ocr: systemPageReader(process.platform, process.env),
         readLibrary: libraryRunner(),
         download: downloadBytes,
+        github: gitHub,
         host: chat.host,
         chat: { calls: 0 },
         chatFolders: chatFolders(chat.environment(), homedir()),

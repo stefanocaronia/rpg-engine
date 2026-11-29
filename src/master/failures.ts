@@ -49,6 +49,15 @@ export function asNotSignedIn(told: Failure, host: string, said: string): Failur
     return failure("signin", told.why, { host, why: said });
 }
 
+/**
+ * The game's server, which the campaign's file tells the host how to start, did not start: the command the file gives, and why, in the host's words, where
+ * the host said them.
+ */
+export function serverFailed(file: string, command: string | undefined, why: string | undefined): Failure
+{
+    return failure("server-failed", `the host could not start the game's server${command === undefined ? "" : ` with ${command}`}, as the campaign's ${file} tells it to${why === undefined ? "" : `: ${why}`}`, { file, command, why });
+}
+
 // The model and the effort asked.
 
 export function modelNotTaken(model: string, why: string | undefined): Failure

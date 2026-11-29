@@ -22,6 +22,7 @@
 @import "parts/token.css";
 @import "parts/values.css";
 @import "parts/markdown.css";
+@import "parts/links.css";
 @import "parts/asked.css";
 @import "parts/person-panel.css";
 @import "parts/rolls.css";
@@ -31,6 +32,7 @@
 @import "parts/documents.css";
 @import "parts/calendar.css";
 @import "parts/changed.css";
+@import "parts/clock.css";
 @import "parts/picture.css";
 @import "pages/settings.css";
 @import "pages/saves.css";

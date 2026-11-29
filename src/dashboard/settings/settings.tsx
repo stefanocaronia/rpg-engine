@@ -21,6 +21,7 @@ import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
 import { t } from "../text.ts";
 import { Command } from "./command.tsx";
+import { GitHubSetting } from "./git.tsx";
 import { LanguageChoice, languageLine } from "./language-choice.tsx";
 import { PhoneSetting, usePhone } from "./phone.tsx";
 import { type SettingsTab, settingsTab, settingsTabLabel, settingsTabs } from "./tabs.ts";
@@ -38,7 +39,7 @@ const groups: { tab: SettingsTab; key: string; icon(): string; names: string[]; 
     { tab: "master", key: "limits", icon: () => iconPath("hand"), names: ["lines", "veils"] },
     { tab: "master", key: "companions", icon: () => cardIcons.here, names: ["orders"] },
     { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by", "language"] },
-    // Only where the campaign's folder is a git repository (D-576).
+    // Its settings only where the campaign's folder is a git repository (D-576); GitHub, to make one, always (D-598).
     // What a public repository would show of the player (D-576).
     {
         tab: "campaign",
@@ -105,7 +106,7 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
                         ...(group.system ? settings.filter((setting) => !known.has(setting.name)) : []),
                     ];
 
-                    if (shown.length === 0) {
+                    if (shown.length === 0 && (group.key !== "git" || shownTab !== "campaign")) {
                         return null;
                     }
 
@@ -117,6 +118,7 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
                                     <p>{group.note()}</p>
                                 </div>
                             )}
+                            {group.key === "git" && <GitHubSetting version={version} onDone={read} />}
                             {shown.map((setting) => (
                                 <SettingRow
                                     key={setting.name}

@@ -16,10 +16,18 @@ export const dashboardPorts = [...[4747, 5747, 6747, 7747, 8747].flatMap((first)
 export function campaignPorts(root: string): number[]
 {
     const saved = savedPort(root);
-    const offset = [...root.replaceAll("\\", "/").toLowerCase()].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 100003, 0) % 10;
-    const derived = [4747, 5747, 6747, 7747, 8747].map((first) => first + offset);
+    const derived = [4747, 5747, 6747, 7747, 8747].map((first) => first + campaignOffset(root));
     const own = saved === undefined ? derived : [saved, ...derived.filter((port) => port !== saved)];
     return [...own, ...dashboardPorts.filter((port) => !own.includes(port))];
+}
+
+/**
+ * The ports the door to the phone tries for a campaign the first time, the first free one kept from then on (D-597): its own in each range, worked out from
+ * its folder as its dashboard's, then any free port.
+ */
+export function phonePorts(root: string): number[]
+{
+    return [...[4777, 5777, 6777, 7777, 8777].map((first) => first + campaignOffset(root)), 0];
 }
 
 /**
@@ -74,4 +82,10 @@ export function askDashboard(port: number, path: string, wait?: number): Promise
 
         request.on("error", () => done(undefined));
     });
+}
+
+/** A campaign's own place in each range of ports, 0 to 9, from its folder. */
+function campaignOffset(root: string): number
+{
+    return [...root.replaceAll("\\", "/").toLowerCase()].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 100003, 0) % 10;
 }

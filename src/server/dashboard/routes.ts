@@ -13,11 +13,12 @@ import { notationParts } from "../../dice/index.ts";
 import { fromOwnPage, pageFile, pageHtml, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
 import { choicesRequest } from "./choices.ts";
 import { packagePageFile, pageModulesOf, pageWords, sendImage, sendInstalledThemeFile, sendPacked, sendThemeFile, themeAddress, themeNow, themesAddress } from "./files.ts";
+import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
 import { homeNow, startHome } from "./home.ts";
 import type { Served } from "./index.ts";
 import { changeMaster, masterNow } from "./master.ts";
 import { act, keepProblems, listenForBell, notes, setupWord, story } from "./news.ts";
-import { changePhone, fromPhone, phoneNow, sendPhoneCode } from "./phone.ts";
+import { type Admit, changePhone, fromPhone, phoneNow, sendPhoneCode } from "./phone/index.ts";
 import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
 import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, runForPlayer, takeLayerOff } from "./writes.ts";
@@ -36,6 +37,12 @@ export async function answer(request: IncomingMessage, response: ServerResponse,
     }
 
     await answerAdmitted(request, response, served);
+}
+
+/** What answers a request the door to the phone let in, as the computer's gate would have. */
+export function admittedBy(served: Served): Admit
+{
+    return (request, response) => answerAdmitted(request, response, served);
 }
 
 /** Answers a request the gate let in, at the computer's own address or at the door to the phone (T-317): the page's API, else the page's files. */
@@ -124,12 +131,15 @@ const routes: Record<string, Route> = {
     "/api/modules": { get: ({ response, served }) => modulesNow(response, served) },
     "/api/widgets": { get: ({ response, served }) => widgetsNow(response, served) },
     "/api/widget": { get: ({ response, served, url }) => widgetForCard(response, served, url.searchParams) },
-    // The door to the player's phone on the home network (T-317): opened and closed from the computer's page alone.
+    // The door to the player's phone on the home network (T-317, D-597): opened and closed, and its devices forgotten, from the computer's page alone.
     "/api/phone": {
         get: ({ request, response, served }) => sendJson(response, 200, phoneNow(request, served)),
-        post: ({ request, response, served }) => changePhone(request, response, served, (admitted, answered) => answerAdmitted(admitted, answered, served)),
+        post: ({ request, response, served }) => changePhone(request, response, served, admittedBy(served)),
     },
     "/api/phone/code": { get: ({ request, response, served }) => sendPhoneCode(request, response, served) },
+    // GitHub connected from the page alone (D-598): the device flow, the private repository and its remote; the code drawn as a QR code.
+    "/api/git": { get: ({ response, served }) => gitNow(response, served), post: ({ request, response, served }) => changeGit(request, response, served) },
+    "/api/git/code": { get: ({ response, served }) => sendGitHubCode(response, served) },
     "/api/catalog": { get: ({ response, served, url }) => catalogNow(response, served, url.searchParams.get("fresh") === "true") },
     // The campaign's table asks a chat's own server for the page, from this computer: one page for each campaign.
     "/api/yield": { post: ({ request, response, served }) => yieldPage(request, response, served) },

@@ -1,2 +1,3 @@
-export { commitFolder, isRepository, push, repositoryRoot } from "./git.ts";
+export { commitFolder, GitError, type GitFailureKind, giveIdentity, hasGit, isRepository, keepCredential, keepsCredentials, makeRepository, push, remotes, repositoryRoot, setRemote } from "./git.ts";
+export { askDeviceCode, askToken, type DeviceCode, gitHub, type GitHubAccount, gitHubAccount, type MadeRepository, makeGitHubRepository, repositoryName, type TokenAnswer } from "./github.ts";
 export { withIgnoreBlock } from "./ignore.ts";

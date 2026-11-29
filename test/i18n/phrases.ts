@@ -8,7 +8,7 @@ import { runCommandLine } from "../../src/cli/command-line.ts";
 import { gitNotes, gitQuestions, picturesNotes } from "../../src/commands/config/dashboard.ts";
 import { playerSettingNames } from "../../src/commands/config/words.ts";
 import type { PlayerSetting } from "../../src/dashboard/data.ts";
-import { doorPhrases } from "../../src/server/dashboard/phone.ts";
+import { doorPhrases } from "../../src/server/dashboard/phone/index.ts";
 import { masterScreenLine } from "../../src/server/mcp.ts";
 import { makeTempFolder, testContext } from "../support.ts";
 

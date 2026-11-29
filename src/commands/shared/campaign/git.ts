@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { hostFileNames, inboxFolderName, portFileName, readSettings, sessionsFolderName } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { files } from "../../../core/store.ts";
-import { commitFolder, isRepository, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
+import { commitFolder, GitError, type GitFailureKind, isRepository, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
 import { importsFolderName } from "../../../importer/index.ts";
 import { installMarkName } from "../books/adventures.ts";
 import { copyChats } from "./chats.ts";
@@ -14,6 +14,8 @@ export interface GitProblem
 {
     act: "commit" | "push";
     why: string;
+    /** The network, a sign-in the remote no longer takes, or a remote that refused the push, where git's words say which (D-598). */
+    kind?: GitFailureKind;
 }
 
 /** Whether the campaign's folder is in a git repository: only then the settings of git count, and the dashboard shows them. */
@@ -120,7 +122,8 @@ async function commitNow(root: string, message: string): Promise<void>
 
         problems.delete(root);
     } catch (error) {
-        problems.set(root, { act, why: error instanceof Error ? error.message : String(error) });
+        const kind = error instanceof GitError ? error.kind : undefined;
+        problems.set(root, { act, why: error instanceof Error ? error.message : String(error), ...(kind === undefined ? {} : { kind }) });
     }
 }
 

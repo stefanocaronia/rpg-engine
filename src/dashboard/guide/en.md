@@ -189,7 +189,9 @@ The window where you see your game. It shows only what your character knows.
 
 If the page says it is not connected, press **Reopen the campaign**.
 
-To play from your phone, at home: in **Settings**, **Dashboard**, turn on **Phone access** and frame the code with the phone, on the same Wi-Fi as the computer. Windows may ask whether Node.js can use the network: allow it on private networks, and set the Wi-Fi as a private network. The game travels unencrypted: use it only on a network you trust, as your home's; never on a public, hotel or office Wi-Fi. Turn it off when you are done: the game ends with the computer's last window.
+To play from your phone, a tablet or another computer, at home: in **Settings**, **Dashboard**, turn on **Phone access** and frame the code with the device, on the same Wi-Fi as the computer. You do it once: the device stays paired, and you can keep the page among its bookmarks. From then on the access opens by itself at every game, until you turn it off; **Forget the devices** unpairs them all. Windows may ask whether Node.js can use the network: allow it on private networks, and set the Wi-Fi as a private network. The game travels unencrypted: use it only on a network you trust, as your home's; never on a public, hotel or office Wi-Fi. The game ends with the computer's last window. If the router gives the computer another address, the bookmark no longer opens the game: frame the code again.
+
+A **theme** changes how the page looks. Add one in **Packages**, then choose it in **Settings**, **Dashboard**, **Theme**. To make your own, write `rpg package new "My theme"` in a terminal, from the folder where you want it: it makes the theme's folder, with a page that says the rest, and the dashboard shows each change as you save it.
 
 If a theme makes the page hard to read, add `#/settings/page` at the end of its address, and turn off **Theme's own style**.
 

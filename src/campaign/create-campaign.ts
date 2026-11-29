@@ -36,20 +36,14 @@ export function createCampaign(folder: string, settings: CampaignSettings, platf
 
 /**
  * Brings the files through which the AI hosts find the game up to date in a campaign that exists, as init does when given its folder again: the rpg server
- * in .mcp.json when missing, and the host files. A broken settings file of a host, or a link among the folders written, stops it with how to fix it.
+ * in .mcp.json when missing or unable to start (D-596), and the host files. A broken settings file of a host, or a link among the folders written, stops it with how to fix it.
  */
 export function updateHostFiles(root: string, platform: string, instructions: HostInstructions): void
 {
     refuseCampaignLinks(root);
-    const again = "run rpg init in this folder again";
-    const before = mcpConfig(root, again);
-    const hostFiles = hostFileChanges(root, instructions, platform);
-
-    if (before.mcpServers?.rpg === undefined) {
-        files().write(join(root, ".mcp.json"), JSON.stringify(mcpConfigWithRpg(root, platform, again), null, 2) + "\n");
-    }
-
-    hostFiles.forEach(writeHostFile);
+    // A .mcp.json that cannot hold the rpg server stops it, with how to fix it; the host files add the server, or write it again where it cannot start (D-596).
+    mcpConfig(root, "run rpg init in this folder again");
+    hostFileChanges(root, instructions, platform).forEach(writeHostFile);
 }
 
 /** The folder's .mcp.json with the rpg server added; other servers already listed stay. On Windows a host must start rpg through cmd. */

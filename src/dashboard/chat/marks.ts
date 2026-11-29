@@ -68,6 +68,30 @@ export function masterMarks(words: string): (string | EngineMark)[]
     return parts;
 }
 
+/**
+ * A line of the master's words with its marks drawn: the words as they are, each mark as `draw` draws it. A mark that draws nothing takes the space before
+ * it along, so that no space is left before the stop after it; the words after it keep theirs.
+ */
+export function drawnMarks<Drawn>(words: string, draw: (mark: EngineMark) => Drawn | undefined): (string | { drawn: Drawn; })[]
+{
+    const pieces: (string | { drawn: Drawn; })[] = [];
+
+    for (const part of masterMarks(words)) {
+        const drawn = typeof part === "string" ? undefined : draw(part);
+        const before = pieces.at(-1);
+
+        if (typeof part === "string") {
+            pieces.push(part);
+        } else if (drawn !== undefined) {
+            pieces.push({ drawn });
+        } else if (typeof before === "string") {
+            pieces[pieces.length - 1] = before.trimEnd();
+        }
+    }
+
+    return pieces.filter((piece) => piece !== "");
+}
+
 /** A page's name as two marks of the same clock compare it: any case, any spaces. */
 export function samePage(one: string, other: string): boolean
 {

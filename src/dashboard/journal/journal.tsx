@@ -8,6 +8,7 @@ import { type JournalView as Journal, pictureAddress, readJournal } from "../api
 import type { JournalFact, ShownChapter, ShownQuest, ShownThought } from "../data.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
+import { ClockFace, clockLabel } from "../parts/clock.tsx";
 import { byDateLabel, factLabel, gameDateLabel } from "../parts/game-words.ts";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { fieldLabel, phraseLabel, sceneTypeLabel } from "../parts/labels.ts";
@@ -261,7 +262,7 @@ function ClockTip({ clock }: { clock: NonNullable<ShownQuest["clock"]>; })
     const label = clockLabel(clock);
     return (
         <span class="clock-tip" role="img" aria-label={label} data-tip={label}>
-            <ClockFace clock={clock} small hidden />
+            <ClockFace clock={clock} size={22} hidden />
         </span>
     );
 }
@@ -280,7 +281,7 @@ function FollowedStrip({ quest, onUnfollow }: { quest: ShownQuest; onUnfollow():
                 <span class="followed-name">{quest.name}</span>
                 {next !== undefined && <span class="followed-next" dir="auto" title={plainText(next.text)}>{plainText(next.text)}</span>}
             </a>
-            {quest.clock !== undefined && <ClockFace clock={quest.clock} small />}
+            {quest.clock !== undefined && <ClockFace clock={quest.clock} size={22} />}
             {quest.deadline !== undefined && <Deadline deadline={quest.deadline} />}
         </div>
     );
@@ -444,36 +445,6 @@ function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
             </span>
             <span class="quest-bar-value" aria-hidden="true">{counter.value}/{counter.max}</span>
         </span>
-    );
-}
-
-/** A clock as a game draws one: a circle in as many slices as it has, those filled in gold; hidden from a screen reader where its words say it. */
-function ClockFace({ clock, small = false, hidden = false }: { clock: NonNullable<ShownQuest["clock"]>; small?: boolean; hidden?: boolean; })
-{
-    const slices = Math.max(1, Math.min(clock.max, 24));
-    const filled = Math.max(0, Math.min(clock.value, slices));
-    const size = small ? 22 : 34;
-    const radius = size / 2 - 1.5;
-    const centre = size / 2;
-
-    const point = (index: number): string => {
-        const angle = (index / slices) * 2 * Math.PI - Math.PI / 2;
-        return `${centre + radius * Math.cos(angle)} ${centre + radius * Math.sin(angle)}`;
-    };
-
-    const label = clockLabel(clock);
-    return (
-        <svg class="clock-face" width={size} height={size} viewBox={`0 0 ${size} ${size}`} {...(hidden ? { "aria-hidden": "true" } : { role: "img", "aria-label": label })}>
-            {Array.from({ length: slices }, (_, index) => (
-                <path
-                    key={index}
-                    class={index < filled ? "clock-slice filled" : "clock-slice"}
-                    d={slices === 1
-                        ? `M ${centre} ${centre - radius} A ${radius} ${radius} 0 1 1 ${centre - 0.01} ${centre - radius} Z`
-                        : `M ${centre} ${centre} L ${point(index)} A ${radius} ${radius} 0 0 1 ${point(index + 1)} Z`}
-                />
-            ))}
-        </svg>
     );
 }
 
@@ -735,12 +706,6 @@ function useFollowed(campaign: string | undefined, quests: ShownQuest[] | undefi
     const [kept, keep] = useKeptText(`rpg-engine.followed-quest.${campaign ?? ""}`);
     const followed = followedQuests(kept, quests ?? []);
     return [followed, (name, follow) => keep(keptFollowed(followed, name, follow))];
-}
-
-/** A clock's name and count, as a screen reader and a tooltip say it. */
-function clockLabel(clock: NonNullable<ShownQuest["clock"]>): string
-{
-    return `${clock.name ?? t("Clock")}: ${t("{value} of {max}", { value: clock.value, max: clock.max })}`;
 }
 
 /** "1d 12h", "3h 20m", "45m": time in the game's days, hours and minutes. */

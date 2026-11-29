@@ -4,6 +4,7 @@
 import { appRefusals, installReasons, signInReasons } from "./refusals/apps.ts";
 import { chatRefusals, tableLines } from "./refusals/chat.ts";
 import { gameRefusals } from "./refusals/game.ts";
+import { gitRefusals } from "./refusals/git.ts";
 import { campaignReasons, launcherRefusals } from "./refusals/launcher.ts";
 import { failures } from "./refusals/master.ts";
 import { packageRefusals } from "./refusals/packages.ts";
@@ -18,7 +19,7 @@ export interface Refused
 }
 
 /** What the page was refused, whoever refused it: each code is of one part alone. */
-const refusals: Phrases = { ...packageRefusals, ...gameRefusals, ...chatRefusals, ...appRefusals, ...launcherRefusals };
+const refusals: Phrases = { ...packageRefusals, ...gameRefusals, ...chatRefusals, ...appRefusals, ...launcherRefusals, ...gitRefusals };
 
 /** A refusal in the page's words by its code and values; the engine's words for a code the page does not know, or `otherwise` without any. */
 export function refusalText(refused: Refused, otherwise: string): string

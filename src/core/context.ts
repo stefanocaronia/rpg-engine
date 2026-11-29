@@ -57,6 +57,8 @@ export interface Context
     confirm?: Confirm;
     /** Downloads a file over https, at most `most` bytes (ADV-1); missing where nothing reaches the web, as in the tests. */
     download?(url: string, most: number, signal?: AbortSignal): Promise<Uint8Array>;
+    /** GitHub, where the player connects the campaign's repository from the page (D-598); missing where nothing reaches the web, and a server of their own in tests. */
+    github?: GitHubServer;
     /** The files as the MCP server keeps them for a whole session (D-137, D-193); without it, each call reads them afresh. */
     files?: FileStore;
     /** The parts of the instructions already given in this chat, which the MCP server keeps until instructions starts over (D-97); without it, every call gives them. */
@@ -125,6 +127,14 @@ export function forgetChat(context: Context): void
     context.chat = { calls: 0 };
     context.characterAgents = undefined;
     context.chatFolders = undefined;
+}
+
+/** GitHub as the engine reaches it (D-598): its site, where the player signs in and git pushes, its API, and the client id of the engine's OAuth app there. */
+export interface GitHubServer
+{
+    site: string;
+    api: string;
+    app: string;
 }
 
 /** The folders where Claude Code and Codex keep their chats, each in its own way (T-225). */

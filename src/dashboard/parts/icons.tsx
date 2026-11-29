@@ -43,6 +43,8 @@ const iconPaths = {
     // The doorbell that called the master for the player's sentence (D-495).
     bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0",
     copy: "M9 9h10.5v11.5H9Z M15 9V3.5H4.5V15H9",
+    // After the words of a link that leaves the page, in a new tab: an arrow out of its box.
+    external: "M18.5 13.5v5.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5h5.5 M14.5 3.5h6v6 M20.5 3.5l-9 9",
     // The page's foot: the code, the package, a heart for support.
     github:
         "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4 M9 18c-4.51 2-5-2-7-2",
@@ -163,7 +165,7 @@ export const cardIcons = {
 export type IconName = keyof typeof iconPaths;
 
 // The icons that point a way, which turn in a language written from right to left.
-const turning = new Set<IconName>(["send", "undo", "aside", "fold", "sideColumn"]);
+const turning = new Set<IconName>(["send", "undo", "aside", "fold", "sideColumn", "external"]);
 
 /** A die's picture, by its sides; nothing for a die the page does not draw. */
 export function DieIcon({ sides, faded }: { sides: number | "F"; faded?: boolean; })
