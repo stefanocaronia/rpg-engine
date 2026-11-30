@@ -7,7 +7,8 @@ import { comparableText, valueNamed, withArticle } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { formatAmount, payCoins, readAmount, totalOf } from "../../../money/index.ts";
 import { baseChain, heldStacksOfKind, kindNamed, locate, type Page, type World, writePage } from "../../../pages/index.ts";
-import type { GameSystem, Lifestyle } from "../../../systems/index.ts";
+import type { Expense, GameSystem, Lifestyle } from "../../../systems/index.ts";
+import { calendarDay } from "../../../time/index.ts";
 import { campaignCoins } from "../campaign/money.ts";
 import { playedRigor } from "../campaign/offers.ts";
 import { firstInChat } from "../campaign/parts.ts";
@@ -17,7 +18,7 @@ import { formulaValue } from "../sheet/formula-scope.ts";
 import { writeStacks } from "../sheet/stacks.ts";
 import { hasSheet } from "../sheet/system-fields.ts";
 import { partyPages } from "./recipes.ts";
-import { newDatedLogEntry } from "./time.ts";
+import { campaignCalendar, newDatedLogEntry } from "./time.ts";
 
 // Where a day's meals come from the lifestyle, not from what one carries: a place of these kinds, or one inside it (UPK-1).
 const settlementKinds = ["city", "town", "village", "inn"];
@@ -46,6 +47,36 @@ export function dailyUpkeep(root: string, context: Context, system: GameSystem |
 
     // Water once, however many midnights passed outside a settlement.
     return [...alikeOnce(lines), ...(thirsty && upkeep.water !== undefined ? [`Water: ${upkeep.water}. Read ${upkeep.rules}.`] : [])];
+}
+
+/**
+ * What the party members who keep a sheet pay of the system's expenses at each midnight passed, from the day after `fromDay` to `toDay` (UPK-4): one paid every
+ * day, in a settlement; one paid every month, at the first midnight of each month of the campaign's calendar, anywhere, for what its field names then.
+ */
+export function recurringExpenses(root: string, context: Context, system: GameSystem | undefined, fromDay: number, toDay: number): string[]
+{
+    const expenses = system?.expenses ?? [];
+
+    if (expenses.length === 0 || toDay <= fromDay) {
+        return [];
+    }
+
+    const { calendar, start } = campaignCalendar(root, context);
+    // A story that counts only its days begins on the first day of the calendar's first month.
+    const firstOfMonth = (day: number): boolean => calendarDay(calendar, start ?? { day: 1, month: 0 }, day).day === 1;
+    const lines = { day: [] as string[], month: [] as string[] };
+
+    for (let day = fromDay + 1; day <= toDay; day++) {
+        const due = expenses.filter((expense) => expense.every === "day" || firstOfMonth(day));
+
+        for (const expense of due) {
+            const world = campaignWorld(root, context);
+            const members = partyPages(world).filter((page) => hasSheet(world, page) && (expense.every === "month" || inSettlement(world, page)));
+            lines[expense.every].push(...members.map((member) => expensePaid(root, context, world, member, expense)).filter((line) => line !== ""));
+        }
+    }
+
+    return [...alikeOnce(lines.day), ...alikeOnce(lines.month, "months")];
 }
 
 /**
@@ -107,7 +138,7 @@ export function burnOne(root: string, context: Context, holderName: string, kind
  * The days' lines with those alike said once, the last of them, which holds the counts as they are now, and how many days said it: a long advance is a few
  * lines for each member, never one a day; each day's writes and log lines stay as they were.
  */
-function alikeOnce(lines: string[]): string[]
+function alikeOnce(lines: string[], unit = "days"): string[]
 {
     const alike = new Map<string, { line: string; days: number; }>();
 
@@ -116,7 +147,7 @@ function alikeOnce(lines: string[]): string[]
         alike.set(shape, { line, days: (alike.get(shape)?.days ?? 0) + 1 });
     }
 
-    return [...alike.values()].map(({ line, days }) => (days === 1 ? line : `${line} (${days} days alike; the last shown)`));
+    return [...alike.values()].map(({ line, days }) => (days === 1 ? line : `${line} (${days} ${unit} alike; the last shown)`));
 }
 
 /** One member's day, which never stops the time that has passed: a page that cannot be written becomes a line with what to do (UPK-1). */
@@ -217,6 +248,45 @@ function lifestylePaid(root: string, context: Context, world: World, member: Pag
     // Once in a chat, what a lifestyle is, as the 5e's rule of play left the instructions for it (D-532).
     const meaning = firstInChat(context, "lifestyle") ? ` ${lifestyleMeaning(lifestyle.field)}` : "";
     return `${member.name} pays ${withArticle(named)} day: money ${before} → ${after}.${meaning}`;
+}
+
+/**
+ * A day or a month of an expense paid from the purse (UPK-4), by what its field names: the line that says it, or what to do when it names nothing priced or the
+ * purse is short; never anything more, as a debt, which the master judges.
+ */
+function expensePaid(root: string, context: Context, world: World, member: Page, expense: Expense): string
+{
+    const chosen = valueNamed(effectiveFields(world, member), expense.field);
+    const written = typeof chosen === "string" ? chosen.trim() : "";
+    const named = Object.keys(expense.costs).find((name) => comparableText(name) === comparableText(written));
+    const read = expense.rules === undefined ? "" : ` Read ${expense.rules}.`;
+    const choices = Object.keys(expense.costs).join(", ");
+    const { coins } = campaignCoins(root, context);
+
+    if (named === undefined) {
+        return written === ""
+            ? `${member.name} has no ${expense.field}: nothing paid for the ${expense.every}; set ${expense.field} to one of ${choices} when it has one.${read}`
+            : `${member.name}'s ${expense.field} ${written} has no price here: charge the ${expense.every} with change ${member.name} money, or set one of ${choices}.${read}`;
+    }
+
+    const price = coins === undefined ? undefined : readAmount(expense.costs[named], coins);
+
+    if (coins === undefined || price === undefined || totalOf(price, coins) === 0) {
+        return "";
+    }
+
+    const purse = readAmount(valueNamed(member.fields, "money") ?? "", coins) ?? {};
+    const payment = payCoins(purse, price, coins);
+    const before = formatAmount(purse, coins);
+
+    if (payment === undefined) {
+        return `${member.name} cannot pay the ${expense.every} of ${expense.field} ${named}, ${expense.costs[named]}, with money ${before}: nothing paid.${read}`;
+    }
+
+    const after = formatAmount(payment.purse, coins);
+    writePage(world, member.name, undefined, { set: { money: after } });
+    appendLogEntry(root, newDatedLogEntry(root, context, "counter-changed", "public", { page: member.name, field: "money", before, after, why: `a ${expense.every} of ${named}`, upkeep: true }));
+    return `${member.name} pays the ${expense.every} of ${expense.field} ${named}: money ${before} → ${after}.`;
 }
 
 /** What a lifestyle paid by the day stands for, by the system's field. */

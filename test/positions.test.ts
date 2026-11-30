@@ -358,6 +358,23 @@ describe("the maps (POS-8, ROA-8, D-320)", () => {
         );
     });
 
+    it("POS-4, POS-8: inside a map of its own a place takes no position from the places that hold the map; off the roads it is refused, and the trail keeps no point of another map", async () => {
+        await placeTheMap();
+        await ok("write", "Nave", "--type", "place", "--set", "map=own");
+        await ok("write", "Ponte", "--type", "place");
+        await ok("write", "Nave", "--add", "contains=[[Ponte]]");
+        await ok("write", "Rocca", "--add", "contains=[[Nave]]");
+        await ok("move", "Ettore", "Lena", "--to", "Ponte");
+        expect(await refused("travel", "--toward", "east", "--distance", "2 km")).toBe(
+            'Ettore is where the map has no position: give one to the place they are in, such as write Ponte, set position="12 km NE of [[<a place of the map of Nave>]]". Nothing changed.',
+        );
+        expect(state()).not.toContain("journey");
+        await ok("reveal", "Nave", "Ponte", "Rocca");
+        const map = JSON.parse(await ok("view", "--map", "--json"));
+        expect(map.trail).toEqual([{ x: 0, y: 0 }]);
+        expect(map.party).toBeUndefined();
+    });
+
     it("ROA-8: a passage joins two maps, the journey says it goes through it; another road between maps is a problem", async () => {
         await underground();
         await ok("write", "Scala del Drago", "--type", "place", "--set", "kind=portal", "--set", "stops=[[Guadoscuro]], 500 m, [[Città]]");

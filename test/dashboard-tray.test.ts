@@ -1,7 +1,8 @@
 // The dice the tray throws by itself (D-284, D-337): which of a kind count, as a notation and as the chat writes them, and the checks they answer (D-330).
 import { describe, expect, it } from "vitest";
+import type { NotationPart } from "../src/dashboard/data.ts";
 import { coinPictures } from "../src/dashboard/dice/coin-pictures.ts";
-import { diceText, doubled, droppedBy, flies, keptOf, keptTotal, notation, trayCoin, trayThrows, withAdded, withDropped } from "../src/dashboard/dice/pool.ts";
+import { diceText, doubled, droppedBy, flies, handDice, handMore, keptOf, keptTotal, notation, sheetDice, trayCoin, trayThrows, withAdded, withDropped } from "../src/dashboard/dice/pool.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinOf, coinPref, diceLook, diceSets, mastersDice, masterSet } from "../src/dashboard/dice/sets.ts";
 import { sameDice } from "../src/dashboard/parts/labels.ts";
 import { type PageRoll, readFree, withFree } from "../src/dashboard/play/free-rolls.ts";
@@ -51,6 +52,37 @@ describe("a number of the sheet rolled for fun, and the dice doubled", () => {
         expect([total("2d20dl1+3"), total("2d20dh1+3")]).toEqual([20, 7]);
         const four = [{ sides: 6, value: 5 }, { sides: 6, value: 1 }, { sides: 6, value: 6 }, { sides: 6, value: 3 }];
         expect([total("4d6kh3", four, 0), total("4d6dl1", four, 0), total("4d6kl2", four, 0), total("4d6dh2", four, 0)]).toEqual([14, 14, 4, 4]);
+    });
+
+    it("throws a die that explodes or implodes once one more time alone, adding or taking away its face, as the engine does (1d10!oio)", () => {
+        const once: NotationPart = { dice: "1d10", explode: { condition: { operator: "=", value: 10 }, compound: true, once: true }, implodeOnce: { operator: "=", value: 1 } };
+        const faces = (...given: number[]) => () => given.shift() ?? 99;
+        const roll = { notation: "1d10!oio+4", dice: [10], words: [once, { add: "+4" }] };
+        expect(sheetDice(roll, faces(10, 10, 10))).toEqual([{ sides: 10, value: 20, faces: [10, 10] }]);
+        expect(sheetDice(roll, faces(1, 7))).toEqual([{ sides: 10, value: -6, faces: [1, 7], imploded: true }]);
+        expect(sheetDice(roll, faces(5))).toEqual([{ sides: 10, value: 5 }]);
+        expect(keptTotal(sheetDice(roll, faces(1, 7)), 4)).toBe(-2);
+        // Of two kept the highest, after each has exploded or imploded: an imploded -6 is the lowest.
+        const better = { notation: "2d10!oiokh1+4", dice: [10, 10], words: [{ ...once, dice: "2d10", keep: { which: "highest" as const, count: 1 } }, { add: "+4" }] };
+        expect(sheetDice(better, faces(1, 7, 6))).toEqual([{ sides: 10, value: -6, faces: [1, 7], imploded: true, dropped: true }, { sides: 10, value: 6 }]);
+        // Dice that are only dice, and a reroll and an explosion that goes on, as the engine throws them.
+        expect(sheetDice({ notation: "2d20kl1", dice: [20, 20] }, faces(4, 17))).toEqual([{ sides: 20, value: 4 }, { sides: 20, value: 17, dropped: true }]);
+        const rerolled: NotationPart = { dice: "1d6", rerollOnce: { operator: "<=", value: 2 }, explode: { condition: { operator: "=", value: 6 }, compound: false } };
+        expect(sheetDice({ notation: "1d6ro<=2!", dice: [6], words: [rerolled] }, faces(1, 6, 6, 3))).toEqual([{ sides: 6, value: 6, rerolledFrom: 1 }, { sides: 6, value: 6 }, { sides: 6, value: 3 }]);
+    });
+
+    it("writes an exploded die's faces added and an imploded one's taken away, as the chat does", () => {
+        expect(diceText([{ sides: 10, value: 17, faces: [10, 7] }, { sides: 10, value: -6, faces: [1, 7], imploded: true }], 3)).toBe("[10+7, 1−7] + 3");
+    });
+
+    it("asks the player's own dice in the engine's order, one more on a face that adds or takes away once", () => {
+        const [die] = handDice("1d10!oio+4");
+        expect(die).toEqual({ sides: 10, adds: { operator: "=", value: 10 }, takes: { operator: "=", value: 1 } });
+        expect([handMore(die, 10), handMore(die, 1), handMore(die, 5)]).toEqual(["adds", "takes", undefined]);
+        expect(handDice("2d10!o>=9kh1 + 1d6 - 1").map((one) => [one.sides, one.adds?.value, one.takes])).toEqual([[10, 9, undefined], [10, 9, undefined], [6, undefined, undefined]]);
+        // A notation in the order it is written, never by kind.
+        expect(handDice("1d6+1d10+1d6").map((one) => one.sides)).toEqual([6, 10, 6]);
+        expect(handDice("4dF").map((one) => one.sides)).toEqual(["F", "F", "F", "F"]);
     });
 
     it("doubles the dice, never the number added, as a critical hit's damage", () => {

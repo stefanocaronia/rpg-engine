@@ -16,6 +16,9 @@ const shortText = 40;
 // More numbers than this in a group read better as rows, such as the skills.
 const mostTiles = 8;
 
+// A label longer than this, in characters, is wider than a tile in its small capitals.
+const longLabel = 12;
+
 // The rolls the page shows at first: those of the last half hour (D-302).
 const halfHour = 30 * 60 * 1000;
 
@@ -41,25 +44,32 @@ export function widgetOf(value: SheetValue): Widget
     return value.text.length > shortText ? "text" : "number";
 }
 
-export function groupLayout(group: SheetGroup): GroupLayout
+/**
+ * How a group is laid out, by its values and their labels as the page writes them (`label`, by field): a few short numbers with short labels as tiles, as
+ * the abilities; numbers whose labels are mostly long, as skills of several words, as rows, where a label has the card's width.
+ */
+export function groupLayout(group: SheetGroup, label: (field: string) => string = (field) => field): GroupLayout
 {
     if (group.items !== undefined) {
         return "table";
     }
 
     // Words the system declares as text, as the eyes or the hair, are rows even when short: a tile is drawn for a number.
-    return group.values.length <= mostTiles && group.values.every((value) => widgetOf(value) === "number" && value.kind !== "text") ? "tiles" : "rows";
+    const numbers = group.values.length <= mostTiles && group.values.every((value) => widgetOf(value) === "number" && value.kind !== "text");
+    // A long label or two among short ones, as a proficiency bonus beside the abilities, still lie in tiles; more, and the tile cuts them.
+    const long = group.values.filter((value) => [...label(value.field)].length > longLabel).length;
+    return numbers && long * 4 <= group.values.length ? "tiles" : "rows";
 }
 
 /**
  * The groups of a sheet as the page lays them out (D-295): in the rail, those the system puts there, in its order, or else those of a few short numbers; the
- * others in the system's order of cards, those it does not name after them as the sheet has them.
+ * others in the system's order of cards, those it does not name after them as the sheet has them. `labels` writes the fields of a group as the page does.
  */
-export function arrangedGroups(groups: SheetGroup[], cards?: SheetCards): { rail: SheetGroup[]; others: SheetGroup[]; }
+export function arrangedGroups(groups: SheetGroup[], cards?: SheetCards, labels?: (group: SheetGroup) => (field: string) => string): { rail: SheetGroup[]; others: SheetGroup[]; }
 {
     const at = (names: string[], group: SheetGroup): number => names.findIndex((name) => name.toLowerCase() === group.name.toLowerCase());
     const placed = cards !== undefined && cards.rail.length > 0;
-    const inRail = (group: SheetGroup): boolean => (placed ? at(cards.rail, group) >= 0 : groupLayout(group) === "tiles");
+    const inRail = (group: SheetGroup): boolean => (placed ? at(cards.rail, group) >= 0 : groupLayout(group, labels?.(group)) === "tiles");
 
     const rank = (group: SheetGroup): number => {
         const place = cards === undefined ? -1 : at(cards.order, group);

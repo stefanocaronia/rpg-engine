@@ -128,11 +128,21 @@
         gap: 12px 32px;
     }
 
-    /* A package's figure over the word, as the 5e's line of the heart: a band the width of the middle and as tall as a line; short in a row of the turns. */
+    /* A figure needs a width to be drawn in, which a middle the size of its word would not give it: the whole panel when the middle is alone, a
+       third of it at least beside one side. */
+    .person-panel.one-side.figured:not(.compact) > .person-middle {
+        flex: 0 1 max(33%, 140px);
+    }
+
+    .person-panel.one-side.figured:not(.compact) > .person-middle:only-child {
+        flex-basis: 100%;
+    }
+
+    /* A package's figure over the word, as the 5e's line of the heart: at the size its package gives it, narrower when the middle is, never out of its
+       proportions; short in a row of the turns. */
     .person-panel .ext-figure {
-        width: 100%;
-        height: 34px;
-        aspect-ratio: auto;
+        width: min(100%, var(--figure-width, 100%));
+        height: auto;
     }
 
     .person-panel.compact .ext-figure {

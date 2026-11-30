@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { conditionMark } from "../src/commands/shared/scene/effects.ts";
+import { parseFormula } from "../src/core/formula.ts";
 import { findSystem, installedSystems, rollName } from "../src/systems/index.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
@@ -108,7 +109,18 @@ describe("what a fight follows on the dashboard (D-314)", () => {
             down: { field: "pf", value: 0 },
         });
         system(near, "nostro", `${base}combat: {track: pf}\n`);
-        expect(installedSystems([near])[0].combat).toEqual({ track: "pf", inWords: [], inactive: [] });
+        expect(installedSystems([near])[0].combat).toEqual({ track: "pf", inWords: [], inWordsFor: [], inactive: [] });
+    });
+
+    it("reads other words for the kinds a formula picks, with their down mark's drawing, and refuses a formula that does not read", () => {
+        const kinds = 'in-words-for: [{when: "has(categoria, Costrutto)", in-words: [integro, crepato, rotto], down-icon: M4 12h16}, {when: 1, in-words: [vivo, morto]}]';
+        system(near, "nostro", `${base}combat: {track: pf, ${kinds}}\n`);
+        const read = installedSystems([near])[0].combat;
+        expect(read?.inWordsFor.map((kind) => [kind.words, kind.downIcon])).toEqual([[["integro", "crepato", "rotto"], "M4 12h16"], [["vivo", "morto"], undefined]]);
+        system(near, "nostro", `${base}combat: {track: pf, in-words-for: [{when: "has(categoria", in-words: [integro, rotto]}]}\n`);
+        expect(() => installedSystems([near])).toThrow("combat.in-words-for.1.when");
+        system(near, "nostro", `${base}combat: {track: pf, in-words-for: [{when: "1", in-words: [solo]}]}\n`);
+        expect(() => installedSystems([near])).toThrow("give the words a foe's counter is heard in");
     });
 
     it("refuses a track or a counter of the down point that is no counter, and a condition it does not have", () => {
@@ -129,13 +141,25 @@ describe("what a fight follows on the dashboard (D-314)", () => {
 
     it("reads the state checks, and refuses one that compares a field it does not declare, a comparison written wrong, or a line that names neither (CHK-2)", () => {
         system(near, "nostro", `${base}checks: [{when: Prono, needs: pf <= 0, say: "{page} prono con {pf}"}]\n`);
-        expect(installedSystems([near])[0].checks).toEqual([{ when: { effect: "Prono" }, needs: { field: "pf", op: "<=", value: 0 }, say: "{page} prono con {pf}" }]);
+        expect(installedSystems([near])[0].checks).toEqual([
+            { when: { effect: "Prono" }, needs: { text: "pf <= 0", left: parseFormula("pf"), op: "<=", right: parseFormula("0") }, say: "{page} prono con {pf}" },
+        ]);
         system(near, "nostro", `${base}checks: [{when: Prono, needs: vita <= 0, say: "{page}"}]\n`);
-        expect(() => installedSystems([near])).toThrow("checks: vita is not declared in fields");
+        expect(() => installedSystems([near])).toThrow("checks: vita is not declared in fields nor computed");
         system(near, "nostro", `${base}checks: [{when: Prono, needs: pf =< 0, say: "{page}"}]\n`);
-        expect(() => installedSystems([near])).toThrow('checks: "pf =< 0" is no comparison');
+        expect(() => installedSystems([near])).toThrow('checks: "pf =< 0" does not read');
         system(near, "nostro", `${base}checks: [{when: Prono, needs: pf <= 0, say: "{page} con {pff}"}]\n`);
-        expect(() => installedSystems([near])).toThrow("checks: {pff} in say is neither {page} nor a field declared in fields");
+        expect(() => installedSystems([near])).toThrow("checks: {pff} in say is neither {page} nor a field declared in fields or computed");
+    });
+
+    it("reads a check's formulas on both sides, with a comparison inside a function's brackets, and computed fields; refuses a formula with no comparison (CHK-2)", () => {
+        const computed = `${base}computed: {tetto: pf * 2}\n`;
+        system(near, "nostro", `${computed}checks: [{when: "pf + pf > tetto", needs: "count(pf, a = b) >= 0", say: "{page} con {tetto}"}]\n`);
+        const [check] = installedSystems([near])[0].checks;
+        expect(check.when).toEqual({ text: "pf + pf > tetto", left: parseFormula("pf + pf"), op: ">", right: parseFormula("tetto") });
+        expect(check.needs).toMatchObject({ left: parseFormula("count(pf, a = b)"), op: ">=" });
+        system(near, "nostro", `${base}checks: [{when: Prono, needs: "max(pf, 1)", say: "{page}"}]\n`);
+        expect(() => installedSystems([near])).toThrow('checks: "max(pf, 1)" is neither a comparison nor an effect\'s name: write a formula');
     });
 
     it("reads the drawing of an effect, and marks an effect named as one of its conditions, whatever its case, with its drawing when it has one (D-419, D-516)", () => {
@@ -164,6 +188,11 @@ describe("the map of a place (GRD-4)", () => {
     it("reads the square in metres, the costs, the fields of the speed and the size, the footprints and the rule of leaving one's side", () => {
         system(near, "nostro", `${base}grid: {square: 2 m, diagonal: 1.5, difficult: 2, speed: velocita, size: taglia, footprints: {Grande: 2}, leaving: Attacchi di opportunità}\n`);
         expect(installedSystems([near])[0].grid).toEqual({ square: 2, diagonal: 1.5, difficult: 2, speed: "velocita", size: "taglia", footprints: { Grande: 2 }, leaving: "Attacchi di opportunità" });
+    });
+
+    it("counts every square alike in a game without difficult ground", () => {
+        system(near, "nostro", `${base}grid: {square: 2 m, diagonal: 1, speed: velocita}\n`);
+        expect(installedSystems([near])[0].grid).toEqual({ square: 2, diagonal: 1, difficult: 1, speed: "velocita", footprints: {} });
     });
 
     it("refuses a field of the speed or the size it does not declare, and a square not in metric", () => {
@@ -203,10 +232,51 @@ describe("the sheet of a system (DAT-2, SYS-8)", () => {
         expect(() => findSystem([near], "prova")).toThrow("sheet-dice.1d20: agilita is not declared in fields.");
         system(near, "prova", `${declared}sheet-dice: { 1d20: [forza], 1d6: [Forza] }\n`);
         expect(() => findSystem([near], "prova")).toThrow("sheet-dice: Forza is listed twice; give each field one set of dice.");
+        system(near, "prova", `${declared}sheet-dice: { 1d10!oio: [forza], 2d20kh1+1d4ro=1: [vigore] }\n`);
+        expect(findSystem([near], "prova")?.sheetDice).toEqual({ "forza": "1d10!oio", "vigore": "2d20kh1+1d4ro=1" });
         system(near, "prova", `${declared}sheet-dice: { 1d20+5: [forza] }\n`);
-        expect(() => findSystem([near], "prova")).toThrow("sheet-dice.1d20+5: write it as dice alone, as 1d20 or 2d6+1d4, and the fields of the sheet rolled with them");
+        expect(() => findSystem([near], "prova")).toThrow(
+            "sheet-dice.1d20+5: write it as dice alone, with what they do past rolling, as 1d20, 2d6+1d4 or 1d10!oio, and the fields of the sheet rolled with them",
+        );
+        system(near, "prova", `${declared}sheet-dice: { 1d10!x: [forza] }\n`);
+        expect(() => findSystem([near], "prova")).toThrow("sheet-dice.1d10!x: write it as dice alone");
         system(far, "altro", declared);
         expect(findSystem([far], "altro")?.sheetDice).toEqual({});
+    });
+
+    it("reads a threshold at a number, at what a formula gives, or at every change, and refuses a formula that does not read (DAT-3)", () => {
+        system(near, "prova", `${declared}thresholds: { vigore 0: Caduto, vigore ceil(forza / 2): Ferito, vigore: Fiato }\n`);
+        expect(findSystem([near], "prova")?.thresholds).toEqual([
+            { field: "vigore", value: 0, rule: "Caduto" },
+            { field: "vigore", at: { text: "ceil(forza / 2)", formula: parseFormula("ceil(forza / 2)") }, rule: "Ferito" },
+            { field: "vigore", rule: "Fiato" },
+        ]);
+        system(near, "prova", `${declared}thresholds: { vigore forza +: Ferito }\n`);
+        expect(() => findSystem([near], "prova")).toThrow('thresholds.vigore forza +: "forza +" is not a formula');
+    });
+
+    it("reads the formula each entry of a list without pages gives, and refuses one for a field that is no list, or that does not read (PRO-8)", () => {
+        system(
+            near,
+            "prova",
+            `${declared}entry-formulas: { doti: forza + doti }
+`,
+        );
+        expect(findSystem([near], "prova")?.entryFormulas.doti).toEqual(parseFormula("forza + doti"));
+        system(
+            near,
+            "prova",
+            `${declared}entry-formulas: { forza: forza + 1 }
+`,
+        );
+        expect(() => findSystem([near], "prova")).toThrow("entry-formulas: forza is not declared as a list in fields.");
+        system(
+            near,
+            "prova",
+            `${declared}entry-formulas: { doti: forza + }
+`,
+        );
+        expect(() => findSystem([near], "prova")).toThrow('entry-formulas.doti: "forza +" is not a formula');
     });
 
     it("reads the fields the player acts with on the dashboard, with the engine's verbs, and refuses another verb or a field the sheet lacks (D-495)", () => {

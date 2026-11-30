@@ -26,13 +26,27 @@ export function shownRoll(
     seen: Record<string, string> | undefined,
 ): ShownRoll
 {
-    const data = entry.data as { who?: unknown; check?: unknown; notation?: unknown; total?: unknown; result?: unknown; says?: unknown; tones?: unknown; toss?: unknown; tray?: unknown; dice?: unknown; physical?: unknown; };
+    const data = entry.data as {
+        who?: unknown;
+        check?: unknown;
+        notation?: unknown;
+        total?: unknown;
+        result?: unknown;
+        target?: unknown;
+        says?: unknown;
+        tones?: unknown;
+        toss?: unknown;
+        tray?: unknown;
+        dice?: unknown;
+        physical?: unknown;
+    };
     const known = data.who === undefined ? undefined : named(data.who);
     const who = data.who === undefined ? undefined : known ?? strangerOfRoll(world, data.who, named, seen);
     // A stranger the scene of the roll never named shows no face: it would tell who acted out of sight (D-421).
     const image = data.who === undefined || who === "someone" ? undefined : picture(data.who);
     const words = notationParts(String(data.notation ?? ""));
     const toss = Array.isArray(data.toss) ? data.toss.filter((side): side is CoinSide => (coinSides as readonly unknown[]).includes(side)) : undefined;
+    const target = shownTarget(data.target);
     return {
         id: entry.id,
         ...(entry.date === undefined ? {} : { date: entry.date }),
@@ -46,6 +60,7 @@ export function shownRoll(
         notation: String(data.notation ?? ""),
         ...(words === undefined ? {} : { words }),
         total: Number(data.total ?? 0),
+        ...(target === undefined ? {} : { target }),
         ...(typeof data.says === "string" && data.says.trim() !== "" ? { says: data.says } : {}),
         ...(Array.isArray(data.tones) ? { tones: data.tones.map((tone) => (tone === "good" || tone === "bad" ? tone : null)) } : {}),
         ...(toss === undefined ? {} : { toss }),
@@ -276,4 +291,33 @@ function seenEffectOf(world: World, line: string, named: (name: unknown) => stri
     const seen = end !== undefined && "turn" in end ? { ...end, turn: named(end.turn) ?? (isCopyName(world, end.turn) ? "creature" : "someone") } : end;
     const told = seen !== undefined && "turn" in seen ? { ...seen, turn: nameText(seen.turn) } : seen;
     return { name: read.effect.name, ...(seen === undefined ? {} : { end: seen }), text: effectShown(world, { ...read.effect, values: [], end: told }) };
+}
+
+/**
+ * A roll's target as the player may see it (ASK-16): behind the screen only whether it was met and the natural face that decided, never the number (D-287);
+ * nothing for one a hand wrote wrong.
+ */
+function shownTarget(given: unknown): ShownRoll["target"]
+{
+    const target = given as { operator?: unknown; value?: unknown; faces?: unknown; met?: unknown; natural?: unknown; field?: unknown; screened?: unknown; } | null | undefined;
+
+    if (target === null || target === undefined || typeof target.met !== "boolean") {
+        return undefined;
+    }
+
+    const outcome = { met: target.met, ...(typeof target.natural === "number" ? { natural: target.natural } : {}) };
+
+    if (target.screened === true) {
+        return { ...outcome, screened: true };
+    }
+
+    const operator = ([">=", ">", "<", "<="] as const).find((one) => one === target.operator);
+
+    if (operator === undefined || typeof target.value !== "number") {
+        return undefined;
+    }
+
+    const faces = (Array.isArray(target.faces) ? target.faces : []).filter((face): face is { face: number; succeeds: boolean; } => typeof face?.face === "number" && typeof face?.succeeds === "boolean");
+    const field = typeof target.field === "string" ? { field: target.field } : {};
+    return { ...outcome, operator, value: target.value, faces: faces.map(({ face, succeeds }) => ({ face, succeeds })), ...field };
 }

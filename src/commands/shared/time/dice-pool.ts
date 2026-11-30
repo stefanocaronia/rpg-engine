@@ -120,7 +120,7 @@ export function spendDice(
 
     const max = (counter: { max?: number; }): string => (counter.max === undefined ? "" : `/${counter.max}`);
     const notes = isPartyMember(page)
-        ? [[field, dice.value, dice.value - count], [rule.gives, target.value, after]].flatMap(([changed, before, now]) => thresholdNotes(root, system, String(changed), { before, after: now, amount: {} }))
+        ? [[field, dice.value, dice.value - count], [rule.gives, target.value, after]].flatMap(([changed, before, now]) => thresholdNotes(root, system, String(changed), { before, after: now, amount: {} }, undefined, { world, fields }))
         : [];
     // What the counter regained sets off in the packages' code, as a game's down point (D-448).
     const hooked = allSaid(packagesCounterChanged(root, context, { page: page.name, field: rule.gives, before: target.value, after, lost: 0, ...(target.max === undefined ? {} : { max: target.max }) }));

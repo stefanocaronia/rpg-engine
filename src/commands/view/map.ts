@@ -10,7 +10,7 @@ import { shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { moversMap, moversNamed, moversPosition, readJourney } from "../shared/places/journey.ts";
-import { placedPosition, positionOf, regionsOf } from "../shared/places/positions.ts";
+import { chainOnMap, placedPosition, positionOf, regionsOf } from "../shared/places/positions.ts";
 import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
 import type { PlaceSight } from "./place.ts";
 
@@ -330,7 +330,7 @@ function trailOf(sight: PlaceSight, roads: Roads): { at: Point; page: Page; }[]
  */
 function trailPoint(world: World, page: Page, regions: Set<Page>): Point | undefined
 {
-    for (const holder of [page, ...locate(world, page).chain]) {
+    for (const holder of chainOnMap(world, page)) {
         if (regions.has(holder)) {
             return undefined;
         }

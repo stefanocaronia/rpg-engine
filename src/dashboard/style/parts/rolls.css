@@ -273,6 +273,27 @@
         font-size: 0.85rem;
     }
 
+    /* The target the roll had to reach, as ≥ 15, after its check, quiet (ASK-16). */
+    .roll-target {
+        margin-inline-start: 6px;
+        color: var(--muted);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Its outcome under the total, which then takes the two lines above. */
+    .roll:has(> .roll-outcome) .roll-total {
+        grid-row: 1 / span 2;
+    }
+
+    .roll-outcome {
+        grid-row: 3;
+        grid-column: 3;
+        justify-self: end;
+        margin-top: 4px;
+        font-size: 0.75rem;
+    }
+
     .roll-total {
         grid-row: 1 / span 3;
         grid-column: 3;

@@ -1,13 +1,13 @@
 // What the party uses up (D-435, D-447; UPK-1–UPK-4), on the fake system: a day's hardtack outside a settlement under the rigor «rules», the days hungry and the
 // resolve lost past them, a night's lodging in a settlement, what burns spent as it is lit, one night's sleep in 20 hours and the stamina dice of a breather.
 // The 5e's exhaustion is in the 5e's repository.
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { change } from "../src/commands/change/change.ts";
 import type { Context } from "../src/core/context.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, removeFolder, testContext, useSystem } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -286,4 +286,49 @@ describe("many midnights at once (UPK-1)", () => {
         expect(eats[0]).toContain(`(${days} days alike; the last shown)`);
         expect(readFileSync(join(own, "world", "characters", "Ettore.md"), "utf8")).toContain(`[[Hardtack]] ${40 - days}`);
     }, 60_000);
+});
+
+describe("what is paid again and again (UPK-4)", () => {
+    it("pays each month at its first midnight, anywhere, what the field names then, and each day only in a settlement, in a game without food", async () => {
+        const systems = join(folder, "..", `${basename(folder)}-systems`);
+        mkdirSync(join(systems, "prova"), { recursive: true });
+        writeFileSync(
+            join(systems, "prova", "system.yaml"),
+            [
+                "title: a test system",
+                "language: en",
+                "coins: ed 1",
+                "fields: {housing: text, lifestyle: text}",
+                "expenses:",
+                "  housing: {costs: {Container: 100 ed, Loft: 1000 ed}, every: month, rules: Housing}",
+                "  lifestyle: {costs: {Kibble: 3 ed}}",
+                "",
+            ].join("\n"),
+        );
+
+        try {
+            context = { ...context, systemFolders: [systems] };
+            useSystem(folder, "prova");
+            // Day 1 is 30 January: day 3 is 1 February, day 31 1 March, day 62 1 April.
+            await ok("config", "calendar-start", "30 January");
+            await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container", "--set", "lifestyle=Kibble");
+            const first = await ok("advance", "--by", "1d");
+            expect(first).not.toContain("pays");
+            expect(first).not.toContain("food");
+            // Changed in the middle of the month, it pays nothing and gives nothing back: the month after pays it.
+            await ok("write", "Ettore", "--set", "housing=Loft");
+            expect(await ok("advance", "--by", "1d")).toContain("Ettore cannot pay the month of housing Loft, 1000 ed, with money 250 ed: nothing paid. Read Housing.");
+            expect(page("characters/Ettore.md")).toContain("money: 250 ed");
+            await ok("write", "Ettore", "--set", "housing=Container");
+            const months = await ok("advance", "--by", "59d");
+            expect(months).toContain("Ettore pays the month of housing Container: money 150 ed → 50 ed. (2 months alike; the last shown)");
+            expect(page("characters/Ettore.md")).toContain("money: 50 ed");
+            await ok("move", "Ettore", "--to", "Locanda");
+            expect(await ok("advance", "--by", "1d")).toContain("Ettore pays the day of lifestyle Kibble: money 50 ed → 47 ed.");
+            await ok("write", "Ettore", "--unset", "housing");
+            expect(await ok("advance", "--by", "30d")).toContain("Ettore has no housing: nothing paid for the month; set housing to one of Container, Loft when it has one. Read Housing.");
+        } finally {
+            removeFolder(systems);
+        }
+    });
 });

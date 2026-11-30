@@ -25,7 +25,7 @@ import { AskCard } from "./packages/ask-card.tsx";
 import { inCard, nextPackCard, type PackCard } from "./packages/card.ts";
 import { useEngineNotice } from "./packages/engine.tsx";
 import { PackagesPage } from "./packages/packages.tsx";
-import { codeOfModule, ModulesContext, ownKey, preloadModules, systemPageStyle, useNavPages } from "./packages/page-code.tsx";
+import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, systemPageStyle, useNavPages } from "./packages/page-code.tsx";
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
 import { WidgetCards, WidgetsContext } from "./packages/widgets.tsx";
@@ -35,7 +35,7 @@ import { Icon } from "./parts/icons.tsx";
 import { checkOf, systemNameLabel } from "./parts/labels.ts";
 import { AskedDice } from "./play/asked-dice.tsx";
 import { AskedBanner } from "./play/asked.tsx";
-import { choicesOf, ChoicesPage, waits } from "./play/choices.tsx";
+import { choicesOf, ChoicesPage, choicesWho, waits } from "./play/choices.tsx";
 import { type PageRoll, readFree, withFree, writeFree } from "./play/free-rolls.ts";
 import { rollReaction } from "./play/reactions.ts";
 import { requestedOf, RequestedRoll } from "./play/requested.ts";
@@ -280,7 +280,9 @@ function App()
                 const packRolled = packNow.current?.sent !== undefined;
                 const next = askedNow === undefined ? packNow.current : packOf(askedNow);
                 // The roll that answers a card is its last, for its drawing to tell (D-510).
-                const pack = packRolled && asking !== undefined && next !== undefined ? { ...next, rolled: { total: asking.total, faces: asking.dice.map((die) => die.value) } } : next;
+                const pack = packRolled && asking !== undefined && next !== undefined
+                    ? { ...next, rolled: { total: asking.total, faces: asking.dice.map((die) => die.value), ...(asking.target === undefined ? {} : { target: asking.target }) } }
+                    : next;
                 packNow.current = pack;
 
                 // A die of a rest's card whose roll came with none to wait for, as with no dice to throw: its buttons free at once.
@@ -596,6 +598,8 @@ function App()
 
     // A number of a sheet thrown for fun, each a throw of its own (D-280).
     const throwFromSheet: FreeRoll = (roll, label, who) => setSheetThrow((before) => ({ number: (before?.number ?? 0) + 1, roll, label, ...(who === undefined ? {} : { who }) }));
+    // The packages' page code throws a number of the sheet as a click on it does (D-280).
+    setSheetThrower(throwFromSheet);
 
     // A check answered from its row of the sheet or the tray's dice (D-330): as its button, the engine rolls it; the banner folds away meanwhile.
     const answerFrom = async (index: number): Promise<void> => {
@@ -983,10 +987,10 @@ function App()
                                                     {address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
                                                     {address.section === "choices" && (
                                                         <ChoicesPage
-                                                            who={address.tab}
+                                                            who={choicesWho(address.tab, shown.choices, shown.party)}
                                                             open={address.name}
                                                             choices={shown.choices}
-                                                            member={shown.party.find((one) => one.name === address.tab)}
+                                                            member={shown.party.find((one) => one.name === choicesWho(address.tab, shown.choices, shown.party))}
                                                             version={shown.version}
                                                             flying={thrown !== undefined && thrown.id !== landed ? thrown : undefined}
                                                             onChanged={(choices) => setShown((before) => ({ ...before, choices }))}

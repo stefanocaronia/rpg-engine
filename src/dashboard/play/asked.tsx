@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Asked, Member, ShownGrid } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
+import { AskedTargetLine } from "../parts/target.tsx";
 import { MapSheet } from "../place/sheet.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { t } from "../text.ts";
@@ -411,6 +412,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
                     {who !== undefined && <span class="visually-hidden">{`${who.name}: `}</span>}
                     {asked.question}
                 </p>
+                {asked.target !== undefined && <AskedTargetLine target={asked.target} />}
                 {byHand && <HandNote asked={asked} who={who} />}
                 <div class="asked-buttons">
                     {/* Where to go is chosen on the map, over the whole page (ASK-11). */}

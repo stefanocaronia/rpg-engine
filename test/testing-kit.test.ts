@@ -100,6 +100,10 @@ describe("testCampaign for a game system's own tests", () => {
         campaign.context = { ...campaign.context, page: { choose: async (_question, _title, labels) => (shown.push(labels), 1) } };
         expect(await campaign.ask({ question: "Which way?", options: ["Left", "Right"] })).toEqual({ exitCode: 0, output: "The player chose: Right." });
         expect(shown).toEqual([["Left", "Right"]]);
+        // A roll with what it must reach, as the MCP tool takes it (ASK-16).
+        await campaign.ok("write", "Kira", "--type", "character", "--set", "role=pc");
+        campaign.context = { ...campaign.context, page: { choose: async () => 0 } };
+        expect((await campaign.ask({ question: "Climb?", options: ["Climb 2d6"], target: ">= 9" })).output).toContain("target >= 9: failed");
     });
 
     it("tells the start of a turn with a die the test gives as without it (T-144)", async () => {

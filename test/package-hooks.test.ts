@@ -5,6 +5,7 @@ import { request } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { ask } from "../src/commands/ask.ts";
 import { change } from "../src/commands/change/change.ts";
 import { packageCommand } from "../src/commands/package/package.ts";
 import { campaignPageModules } from "../src/commands/shared/packages/extensions.ts";
@@ -75,6 +76,35 @@ describe("the hooks of a package (D-514)", () => {
         await ok("scene", "open", "--title", "The causeway", "--type", "combat", "--with", "Tamsin", "--creatures", "Bog Hound=1");
         await ok("scene", "order", "--order", "Bog Hound 1", "--order", "Tamsin");
         expect(await ok("scene", "next")).toMatch(/Mark with scene use what Tamsin uses of the turn[^\n]*The wind howls around Tamsin\./);
+    });
+
+    it("give rolled the check, the why and the target with how it went, and asked only to the package whose game.ask asked it (ASK-16, T-348)", async () => {
+        const hook = (name: string): string => `    rolled: (roll) => ['${name} ' + JSON.stringify({ check: roll.check, why: roll.why, target: roll.target, asked: roll.asked })],`;
+        extension("teller", [
+            "export default ({ z }) => ({",
+            '    commands: [{ name: "teller", description: "Asks a vigor roll.", input: z.object({}), needsPlayer: true,',
+            '        run: async (input, game) => JSON.stringify(await game.ask({ question: "Hold on", check: "Vigor", notation: "1d6+2", target: ">= 5" })) }],',
+            hook("teller"),
+            "});",
+        ]);
+        extension("listener", ["export default () => ({", hook("listener"), "});"]);
+        const heard = (output: string, name: string): unknown => JSON.parse(new RegExp(`^${name} (.*)$`, "m").exec(output)?.[1] ?? "null");
+        const target = { operator: ">=", value: 5, faces: [], met: true, screened: true };
+
+        context = { ...context, page: { choose: async () => 0 } };
+        // What the hooks said of a roll game.ask asked follows the command's text, once, in the order the core's ask gives it.
+        const own = await ok("teller");
+        expect(own.split("\n").slice(1).map((line) => line.split(" ")[0])).toEqual(["teller", "listener"]);
+        expect(heard(own, "teller")).toEqual({ check: "Vigor", why: "Hold on", target, asked: { check: "Vigor" } });
+        expect(heard(own, "listener")).toEqual({ check: "Vigor", why: "Hold on", target });
+
+        // The master's own ask, with the same check and dice: no package gets asked.
+        const masters = ask.format(await ask.run(ask.input.parse({ question: "Hold on", options: ["Vigor 1d6+2"], who: "Tamsin", target: ">= 5" }), context));
+        expect(heard(masters, "teller")).toEqual({ check: "Vigor", why: "Hold on", target });
+
+        const rolled = await ok("roll", "1d20", "--who", "Tamsin", "--check", "Lift", "--why", "lift the gate", "--target", ">= 10, natural 1 fails");
+        expect(heard(rolled, "listener")).toEqual({ check: "Lift", why: "lift the gate", target: { operator: ">=", value: 10, faces: [{ face: 1, succeeds: false }], met: false, screened: true } });
+        expect(heard(await ok("roll", "2d6", "--who", "Tamsin"), "listener")).toEqual({});
     });
 
     it("are cut at five lines and 600 characters for a package, with a line that says so", async () => {

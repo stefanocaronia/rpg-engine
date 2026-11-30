@@ -102,6 +102,7 @@ describe("the player's sentence (D-495)", () => {
             actSentence("use", "Corda"),
             systemNameLabel("free"),
             systemNameLabel("5e"),
+            systemNameLabel("iron-road_rules"),
         ]).toEqual([
             "Provo con Leggere le persone su Bertoldo.",
             "Provo con Navigare.",
@@ -111,6 +112,7 @@ describe("the player's sentence (D-495)", () => {
             "Uso Corda.",
             "libero",
             "5e",
+            "Iron Road Rules",
         ]);
         setSystemVerbs(undefined);
         setSystemWords(undefined);

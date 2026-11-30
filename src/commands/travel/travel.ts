@@ -422,7 +422,10 @@ function openPlan(setting: Setting, input: { to?: string; across?: boolean; towa
     }
 
     if (from === undefined) {
-        throw new Error(`${movers[0].name} is where the map has no position: give one to the place they are in, such as write <place>, set position="12 km NE of [[<a place with one>]]". Nothing changed.`);
+        const place = locate(world, movers[0]).chain.find((holder) => holder.type === "place");
+        const root = mapOf(world, movers[0]).root;
+        const reference = root === undefined ? "a place with one" : `a place of the map of ${root.name}`;
+        throw new Error(`${movers[0].name} is where the map has no position: give one to the place they are in, such as write ${place?.name ?? "<place>"}, set position="12 km NE of [[<${reference}>]]". Nothing changed.`);
     }
 
     const pace = paceOf(system, input.pace ?? journey?.pace, undefined) as NonNullable<Going["pace"]>;

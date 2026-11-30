@@ -119,13 +119,45 @@ const longAnswer = [
     "Hai ancora una torcia accesa e la notte davanti.\n\nChe cosa fai?",
 ];
 
-// The flow of a chat cut as the game was closed, as the campaign kept it: the story so far, a roll, and a question that was waiting, left.
+// The flow of a chat cut as the game was closed, as the campaign kept it: the story so far, a roll against a target, and a question that was waiting, left.
 const flowBefore: (Omit<Words, "id"> | Omit<AskedMessage, "id"> | Omit<Extract<Message, { from: "roll"; }>, "id">)[] = [
     { from: "player", text: "Entro nella locanda." },
     { from: "master", text: answer.slice(0, 2).join("\n\n") },
-    { from: "roll", text: "Lupa: 1d6 = 5 [5]", roll: { id: "0ddba11d", at: "2026-11-25T18:00:00.000Z", by: "master", who: "Lupa", check: "Fiuto", notation: "1d6", total: 5, text: "1d6 = 5 [5]", dice: [{ sides: 6, value: 5 }] } },
+    {
+        from: "roll",
+        text: "Lupa: 1d6 = 5 [5]",
+        roll: {
+            id: "0ddba11d",
+            at: "2026-11-25T18:00:00.000Z",
+            by: "master",
+            who: "Lupa",
+            check: "Fiuto",
+            notation: "1d6",
+            total: 5,
+            text: "1d6 = 5 [5]",
+            dice: [{ sides: 6, value: 5 }],
+            target: { operator: ">=", value: 4, faces: [], met: true },
+        },
+    },
     { from: "master", text: answer.slice(2).join("\n\n").replaceAll("{roll}", "0ddba11d") },
     { from: "player", text: "Mi avvicino al banco e poso il sigillo spezzato davanti all'oste." },
+    // A roll no words mark, in a line of its own, which missed its target.
+    {
+        from: "roll",
+        text: "Ettore: 1d20+2 = 7 [5] + 2",
+        roll: {
+            id: "0ddba12e",
+            at: "2026-11-25T18:01:00.000Z",
+            by: "player",
+            who: "Ettore",
+            check: "Intuizione",
+            notation: "1d20+2",
+            total: 7,
+            text: "1d20+2 = 7 [5] + 2",
+            dice: [{ sides: 20, value: 5 }],
+            target: { operator: ">=", value: 12, faces: [], met: false },
+        },
+    },
     { from: "master", text: "L'oste guarda la cera rossa, poi te. Posa il boccale.\n\n«Dove l'hai trovato?»" },
     { from: "asked", text: "L'oste aspetta una risposta: che cosa gli dici?", title: "Scelta", options: ["La verità", "Una mezza verità", "Niente"], state: "left" },
 ];

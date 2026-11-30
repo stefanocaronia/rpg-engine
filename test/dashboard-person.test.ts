@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 
 type Shows = { chip?: string; icon?: string; dead?: true; parts?: unknown[]; };
 type Widget = { id: string; place: string; order: number; own?: { place: string; order: number; }; icon?: string; people?: Record<string, Shows>; };
-type Status = { party?: boolean; down?: boolean; dead?: boolean; effects?: { name: string; text: string; condition?: true; }[]; person?: { word: string; icon?: string; tone?: string; dead?: true; }; };
+type Status = {
+    party?: boolean;
+    down?: boolean;
+    dead?: boolean;
+    effects?: { name: string; text: string; condition?: true; }[];
+    person?: { word: string; icon?: string; tone?: string; dead?: true; };
+    downMark?: { word: string; icon?: string; };
+};
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
 const { personState, statusMarks, downTint } = await import(new URL("../src/dashboard/parts/status.tsx", import.meta.url).href) as {
@@ -66,6 +73,19 @@ describe("the word of the state of one of the party", () => {
         const labels = (word: string) => statusMarks({ party: true, down: true, effects, person: { word, tone: "good" } }, true).map((mark) => mark.label);
         expect(labels("Stable")).toEqual(["Stable", "Unconscious"]);
         expect(labels("Dying")).toEqual(["Dying", "Unconscious", "Stable"]);
+    });
+});
+
+describe("the down mark of one the system hears in other words (combat in-words-for)", () => {
+    it("is their kind's last word and drawing in place of the fall to the ground; a widget on one of the party still says theirs", () => {
+        const broken = { word: "broken", icon: fade };
+        const [foe] = statusMarks({ down: true, downMark: broken });
+        expect([foe.label, foe.icon === fade, foe.tone]).toEqual(["Broken", true, "down"]);
+        // Without a drawing, the fall's.
+        expect(statusMarks({ down: true, downMark: { word: "broken" } })[0].icon).toBe(statusMarks({ down: true })[0].icon);
+        expect(statusMarks({ party: true, down: true, downMark: broken, person: { word: "Down", tone: "bad" } })[0].label).toBe("Down");
+        // Not down, no mark.
+        expect(statusMarks({ downMark: broken })).toEqual([]);
     });
 });
 

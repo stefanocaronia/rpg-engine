@@ -249,6 +249,105 @@
         font-weight: 700;
     }
 
+    /* A table wider than its card scrolls sideways in its frame, with no bar drawn, as every part of the page. */
+    .items-frame {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    /* More than three columns are set closer, so that a weapon's attack, damage, rounds and rate of fire fit a card of the columns. */
+    .items.dense :is(th, td) {
+        padding-inline: 3px;
+    }
+
+    /* The name, on the card's own edge, takes what the numbers leave it and wraps in lines of a like length, never a word a line. */
+    .items.dense tbody th {
+        padding-inline-start: 0;
+        text-wrap: balance;
+    }
+
+    .items.dense thead th {
+        font-size: 0.66rem;
+        letter-spacing: 0.01em;
+    }
+
+    .items.dense .item-roll {
+        margin-inline-start: -4px;
+        padding-inline: 4px;
+    }
+
+    /* A cell the thing has no value for: a quiet dash, read as none, so that the row does not look unfinished. */
+    .items td.item-none {
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    /* A number the system rolls, as an attack: the cell's button, its die before the number, quiet until pointed at, as the sheet's numbers. */
+    .items .item-roll {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        margin-block: -4px;
+        margin-inline-start: -6px;
+        padding: 2px 6px;
+        border: 0;
+        border-radius: var(--radius-xs);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .items .item-roll .roll-mark {
+        margin-inline-end: 4px;
+    }
+
+    .items .item-roll:focus-visible .roll-mark {
+        color: var(--accent);
+        opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .items .item-roll:hover {
+            background: color-mix(in srgb, var(--ink) 8%, transparent);
+        }
+
+        .items .item-roll:hover .roll-mark {
+            color: var(--accent);
+            opacity: 1;
+        }
+    }
+
+    /* A counter of the thing, as a magazine's rounds: what is left in full, its most quiet after it, a thin gauge under them. */
+    .items .item-count-value {
+        white-space: nowrap;
+    }
+
+    .items .item-count-most {
+        color: var(--muted);
+        font-weight: 500;
+    }
+
+    .items .item-gauge {
+        position: relative;
+        display: block;
+        width: 100%;
+        min-width: 2.5em;
+        height: 3px;
+        margin-top: 3px;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--ink) 18%, transparent);
+        overflow: hidden;
+    }
+
+    .items .item-gauge .fill {
+        position: absolute;
+        inset-block: 0;
+        inset-inline: 0 auto;
+        width: calc(var(--fill) * 100%);
+        background: var(--ink);
+    }
+
     /* What is inside another thing (D-431): a step in for each level, a lighter weight, no rule between it and its container, which opens and closes it with
        its chevron where the picture of a thing at its level stands, its own picture after it; so what is inside stands under its container's picture. */
     .items tbody th {

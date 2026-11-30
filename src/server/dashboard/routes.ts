@@ -218,6 +218,7 @@ function askedNow(response: ServerResponse, served: Served): void
                 ...(asked.rows?.toss === true ? { toss: true } : {}),
                 ...(asked.rows?.buttons === undefined ? {} : { buttons: asked.rows.buttons }),
                 ...(asked.rows?.rule === undefined ? {} : { rule: asked.rows.rule }),
+                ...(asked.rows?.target === undefined ? {} : { target: asked.rows.target }),
                 // Its card, or that one comes, until its widget answers: the page waits for it rather than show the question twice (D-507).
                 ...(asked.card !== undefined ? { card: asked.card } : asked.rows?.card === undefined ? {} : { card: { widget: asked.rows.card.widget, key: asked.rows.card.key, coming: true } }),
                 ...(asked.square ? { square: true } : {}),

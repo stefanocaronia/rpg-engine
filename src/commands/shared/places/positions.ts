@@ -35,11 +35,12 @@ const relationHelp = "a distance, a direction and a place with a position, such 
 
 /**
  * Where a page is on the map (POS-4): the first of its chain, itself first, with a position: its own; for a stop, on the line between the nearest stops of its
- * road that have one, by the lengths; undefined when none has one. A character or an item is where the place that holds it is.
+ * road that have one, by the lengths; undefined when none has one. A character or an item is where the place that holds it is. Only holders with the page's
+ * coordinates count (POS-8): a place inside a map of its own is not where the places that hold that map are.
  */
 export function positionOf(world: World, page: Page): Position | undefined
 {
-    for (const holder of [page, ...locate(world, page).chain]) {
+    for (const holder of chainOnMap(world, page)) {
         const position = placedPosition(world, holder);
 
         if (position !== undefined) {
@@ -48,6 +49,14 @@ export function positionOf(world: World, page: Page): Position | undefined
     }
 
     return undefined;
+}
+
+/** A page and the holders of its chain, nearest first, that share its coordinates (POS-8): past them, a position belongs to another map. */
+export function chainOnMap(world: World, page: Page): Page[]
+{
+    const chain = [page, ...locate(world, page).chain];
+    const other = chain.findIndex((holder) => !sameFrame(world, holder, page));
+    return other === -1 ? chain : chain.slice(0, other);
 }
 
 /** A place's own position, or the one its roads give it, rather than its container's: the places that show on the map. */

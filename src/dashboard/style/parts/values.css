@@ -346,6 +346,22 @@
         margin-top: calc(var(--gap) * 0.75);
     }
 
+    /* A list the system works out entry by entry: its name as a list's, close over its lines, each entry's written number quiet after its name; the entries
+       with no number under them as chips. */
+    .rows > .entries-head + .row-number {
+        margin-top: 6px;
+    }
+
+    .rows > .entries-rest {
+        margin-top: 8px;
+    }
+
+    .entry-number {
+        margin-inline-start: 8px;
+        color: var(--muted);
+        letter-spacing: 0;
+    }
+
     :is(.row-list, .row-text) > .label,
     .always-from {
         color: var(--muted);
@@ -514,6 +530,33 @@
         background: var(--accent);
     }
 
+    /* Where a threshold of the system starts on the counter a fight follows: a notch across the bar, in ink on the fill and on the empty track alike. */
+    .bar-notch {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--at) * 100% - 1px);
+        width: 2px;
+        background: var(--ink);
+    }
+
+    /* Its state in the system's words once it is no longer full, as hurt: quiet, in the danger's colour past their half. */
+    /* Where the line has no room for it, as on a phone, it goes under the bar. */
+    .bar-line:has(> .bar-state) {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+
+    .bar-state {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .bar-state:is(.low, .down) {
+        color: var(--low);
+    }
+
     .progress-line {
         display: grid;
         gap: 5px;
@@ -568,11 +611,22 @@
         height: 18px;
     }
 
+    /* In the bottom corner, beside the little tab, where it leaves the label its whole width. */
     .tile .roll-mark {
         position: absolute;
-        top: 6px;
+        bottom: 6px;
         inset-inline-end: 6px;
         margin: 0;
+    }
+
+    /* The tile lying down has its die after its number, in the line. */
+    .rail .tiles .tile:last-child:nth-child(odd):has(> .roll-mark) {
+        grid-template-columns: 1fr auto auto;
+    }
+
+    .rail .tiles .tile:last-child:nth-child(odd) > .roll-mark {
+        position: static;
+        margin-inline-start: 8px;
     }
 
     .tile .roll-mark svg.die {

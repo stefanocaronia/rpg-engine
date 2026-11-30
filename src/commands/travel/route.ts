@@ -83,12 +83,12 @@ export const route = defineCommand({
             return { kind: "none", text: lost };
         }
 
-        if (onRoad === undefined && departure === undefined) {
-            return { kind: "none", text: `${offRoadText(world, origin)}${acrossHint(world, origin, destination, measures)}` };
+        if (arrival === undefined) {
+            return { kind: "none", text: `${offRoadText(world, destination, "to")}${acrossHint(world, origin, destination, measures)}` };
         }
 
-        if (arrival === undefined) {
-            return { kind: "none", text: `${offRoadText(world, destination)}${acrossHint(world, origin, destination, measures)}` };
+        if (onRoad === undefined && departure === undefined) {
+            return { kind: "none", text: `${offRoadText(world, origin, "from")}${acrossHint(world, origin, destination, measures)}` };
         }
 
         const spot = onRoad === undefined && departure !== undefined ? sameSpot(world, departure, arrival) : undefined;
@@ -158,9 +158,10 @@ function placeNamed(world: World, name: string, role: string, characterToo = fal
     return page;
 }
 
-/** Why a place has no road (ROA-5): no place of its chain is a stop. */
-function offRoadText(world: World, page: Page): string
+/** Why a journey has no road at one end (ROA-5): no place of its chain is a stop; where it starts, said of where the one who leaves is. */
+function offRoadText(world: World, page: Page, end: "from" | "to"): string
 {
     const chain = [page, ...locate(world, page).chain].filter((holder) => holder.type === "place").map((holder) => holder.name);
-    return `No road reaches ${page.name}: none of ${chain.join(" › ")} is a stop of a road. Write one, a place with stops, such as write "Strada del passo", type place, set stops=[[A]], 8 km, [[${chain.at(-1) ?? page.name}]].`;
+    const head = end === "to" ? `No road reaches ${page.name}` : page.type === "place" ? `No road leaves from ${page.name}` : `No road leaves from where ${page.name} is`;
+    return `${head}: none of ${chain.join(" › ")} is a stop of a road. Write one, a place with stops, such as write "Strada del passo", type place, set stops=[[A]], 8 km, [[${chain.at(-1) ?? page.name}]].`;
 }

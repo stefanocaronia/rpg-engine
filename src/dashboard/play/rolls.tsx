@@ -12,6 +12,7 @@ import { gameDateLabel, notationLabel } from "../parts/game-words.ts";
 import { cardIcons, Icon } from "../parts/icons.tsx";
 import { rollModifier, rollText, strangerLabel } from "../parts/labels.ts";
 import { rollWindow } from "../parts/layout.ts";
+import { OutcomeMark, outcomeWords, seenTarget, targetSigns, targetWords } from "../parts/target.tsx";
 import { Token, type Tokened } from "../sheet/party.tsx";
 import { capitalized, pageLocale, t } from "../text.ts";
 import type { PageRoll } from "./free-rolls.ts";
@@ -83,7 +84,9 @@ export function RollLog(
                 <CardHeader
                     icon={cardIcons.rolls}
                     title={<h2 id="rolls-title" class="rolls-title">{t("Rolls")}</h2>}
-                    preview={newest === undefined ? undefined : `${[nameOf(newest, of), newest.check].filter((part) => part !== undefined && part !== "").join(" · ")} · ${saysOf(newest) ?? newest.total}`}
+                    preview={newest === undefined
+                        ? undefined
+                        : [nameOf(newest, of), newest.check, saysOf(newest) ?? String(newest.total), newest.target === undefined ? undefined : outcomeWords(newest.target)].filter((part) => part !== undefined && part !== "").join(" · ")}
                     open={open}
                     onToggle={toggle}
                 />
@@ -166,7 +169,17 @@ function RollRow({ roll, name, token, coins, fresh, greeted, several }: {
     const free = "free" in roll;
     // The whole roll, which the lines may cut: whom and what, the dice as the chat writes them, the notation in words, and when (D-299); a toss's coins in words.
     const toss = roll.toss === undefined ? undefined : tossWords(roll.toss);
-    const said = [roll.check === undefined ? name : `${name} · ${roll.check}`, toss ?? rollText(roll.text), toss === undefined ? notationLabel(roll.words) : undefined, rolledWhen(roll), free ? t("Free roll · not logged") : undefined]
+    // How it went against its target (ASK-16): its outcome, and the target in words when the player may see its number.
+    const seen = seenTarget(roll.target);
+    const reached = roll.target === undefined ? undefined : [outcomeWords(roll.target), seen === undefined ? undefined : targetWords(seen)].filter((part) => part !== undefined).join(", ");
+    const said = [
+        roll.check === undefined ? name : `${name} · ${roll.check}`,
+        toss ?? rollText(roll.text),
+        reached,
+        toss === undefined ? notationLabel(roll.words) : undefined,
+        rolledWhen(roll),
+        free ? t("Free roll · not logged") : undefined,
+    ]
         .filter((line) => line !== undefined && line !== "")
         .join("\n");
     return (
@@ -185,19 +198,27 @@ function RollRow({ roll, name, token, coins, fresh, greeted, several }: {
                 <span class="visually-hidden">{`${marked ? t("New.") + " " : ""}${free ? t("Your free roll, not logged:") : player ? (several ? t("The players' roll:") : t("Your roll:")) : t("The master's roll:")} `}</span>
                 {name}
             </span>
-            {roll.check && <span class="roll-check" dir="auto">{roll.check}</span>}
+            {(roll.check !== undefined && roll.check !== "") || seen !== undefined
+                ? (
+                    <span class="roll-check" dir="auto">
+                        {roll.check !== undefined && roll.check !== "" && <bdi>{roll.check}</bdi>}
+                        {seen !== undefined && <span class="roll-target" dir="ltr">{targetSigns(seen)}</span>}
+                    </span>
+                )
+                : null}
             {/* A toss's coins as pictures where the total stands, their words on the line of the dice, which has the row's width. */}
             {roll.toss !== undefined
                 ? <CoinFaces toss={roll.toss} className="roll-total roll-coins" {...(coins === undefined ? {} : { look: coins })} />
                 : roll.says === undefined
                 ? <span class="roll-total num">{roll.total}</span>
                 : <span class="roll-total roll-says">{roll.says}</span>}
+            {roll.target !== undefined && <OutcomeMark target={roll.target} className="outcome roll-outcome" />}
             <span class="roll-dice">
                 {toss === undefined
                     ? (
                         <>
-                            <DiceFaces dice={roll.dice} modifier={rollModifier(roll)} tones={roll.tones} />
-                            <span class="visually-hidden">{rollText(roll.text)}</span>
+                            <DiceFaces dice={roll.dice} modifier={rollModifier(roll)} tones={roll.tones} target={roll.target} />
+                            <span class="visually-hidden">{[rollText(roll.text), reached].filter((part) => part !== undefined).join(", ")}</span>
                         </>
                     )
                     : <span class="roll-toss">{capitalized(toss)}</span>}

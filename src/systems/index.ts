@@ -7,6 +7,7 @@ export {
     type CheckAtom,
     type CheckOperator,
     type DamageRule,
+    type Expense,
     type GameSystem,
     type GridRules,
     type Lifestyle,

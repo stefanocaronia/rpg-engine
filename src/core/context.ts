@@ -389,7 +389,12 @@ export interface Rows
     forced?: true;
     /** The roll is a toss of coins (ASK-15): its button shows them, and the tray's coins answer it. */
     toss?: true;
+    /** What the roll must reach (ASK-16): behind the screen only that there is one, unless the number is a field of who rolls (D-287). */
+    target?: AskedTarget;
 }
+
+/** A target as the page may see it before the roll (ASK-16): screened, or its comparison, number, natural faces and the field it was read from. */
+export type AskedTarget = { screened: true; } | { operator: ">=" | ">" | "<" | "<="; value: number; faces: { face: number; succeeds: boolean; }[]; field?: string; };
 
 /**
  * The card of a package's widget a question is asked in (D-507): the widget, by its package's name and its own, as lockpicking.lock, and which attempt it is;

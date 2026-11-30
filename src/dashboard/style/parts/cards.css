@@ -69,6 +69,13 @@
         }
     }
 
+    /* A title too wide for its card even in the text's face wraps on a wide screen too, never past the card's edge. */
+    summary :is(h3, .rolls-title).title-too-wide,
+    .table-card > summary h2.title-too-wide {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
     /* A card of the table: no padding of its own, so its header runs to its edges, and its list touches the header's rule. */
     .table-card > summary {
         margin: 0;

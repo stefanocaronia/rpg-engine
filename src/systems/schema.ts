@@ -10,17 +10,17 @@ import { actVerbs, rulesetSetting } from "./game-system.ts";
 // An entry of the sheet: a field, ? when it is written only when it applies, and a field shown beside it in parentheses.
 export const sheetEntryPattern = /^([^\s()?]+)(\?)?(?: \(([^\s()?]+)\))?$/;
 
-// The dice a number of the sheet is rolled with: dice alone, as 1d20 or 2d6+1d4 (D-280).
-const sheetDicePattern = /^\d*d\d+(?:\+\d*d\d+)*$/;
+// The dice a number of the sheet is rolled with: dice alone, with what they do past rolling, as 1d20, 2d6+1d4, 2d20kh1 or 1d10!oio (D-280).
+const diceCondition = String.raw`(?:[<>]=?|=)\d+`;
+const diceModifier = String.raw`(?:ro(?:[<>]=?|=)?\d+|!o(?:${diceCondition})?|io(?:${diceCondition})?|!!?(?:${diceCondition})?|k[hl]?\d*|d[hl]\d*|${diceCondition})`;
+const sheetDiceTerm = String.raw`\d*d\d+${diceModifier}*`;
+const sheetDicePattern = new RegExp(String.raw`^${sheetDiceTerm}(?:\+${sheetDiceTerm})*$`, "i");
 
 // A roll the game has a name for: dice of one kind, with the highest or the lowest kept or dropped, as 2d20kh1 (D-399).
 const rollNamePattern = /^\d*d(?:\d+|%)(?:[kd][hl]\d*)?$/i;
 
 // A group's icon on the dashboard: the d of an SVG path, its letters and numbers alone (D-284).
 const iconPattern = /^[Mm][MmLlHhVvCcSsQqTtAaZz\d.,\s+-]*$/;
-
-// What a state check reads (CHK-2): an effect by its name, or a field against a number, as hp <= 0.
-export const checkFieldPattern = /^([\p{L}][\p{L}\p{M}\p{N}_-]*)\s*(<=|>=|!=|=|<|>)\s*(-?\d+)$/u;
 
 /** A sentence of a system's verb, with the {names} the page fills (D-514). */
 function phraseWith(names: string[])
@@ -50,11 +50,22 @@ const factorSchema = z.union([z.number().positive(), z.string().regex(/^\d+\/[1-
 
 const hoursSchema = z.number().positive().max(24);
 
-const checkAtomSchema = z.string().trim().min(1, "give an effect's name, or a field against a number, such as hp <= 0");
+const checkAtomSchema = z.string().trim().min(1, "give an effect's name, or a formula against another, such as hp <= 0");
 
 const inWordsHelp = "give the words a foe's counter is heard in, from full to 0, such as [unhurt, hurt, badly hurt, down]";
 
 const inWordsSchema = z.array(z.string().min(1), { error: inWordsHelp }).min(2, inWordsHelp);
+
+const inWordsForSchema = z.array(
+    z.object({
+        when: z.union([z.string().min(1), z.number()]),
+        "in-words": inWordsSchema,
+        "down-icon": z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16").optional(),
+    }, {
+        error: 'write each as a formula that picks whom, the words they are heard in, and the drawing of their down mark if any, such as {when: "has(tags, Construct)", in-words: [intact, '
+            + "dented, cracked, broken], down-icon: M4 12h16}",
+    }).strict(),
+);
 
 export const travelSchema = z.object({
     paces: z.record(z.string().min(1), speedSchema).optional(),
@@ -83,13 +94,13 @@ export const travelSchema = z.object({
 export const gridSchema = z.object({
     square: lengthSchema,
     diagonal: z.number().positive(),
-    difficult: z.number().positive(),
+    difficult: z.number().positive().optional(),
     speed: z.string().min(1),
     walking: z.string().min(1).optional(),
     size: z.string().min(1).optional(),
     footprints: z.record(z.string().min(1), z.number().int().min(1)).optional(),
     leaving: z.string().min(1).optional(),
-}, { error: "write it as a square's length, a diagonal step's cost in squares, the factor of difficult ground and the field of the speed, such as {square: 1.5 m, diagonal: 1, difficult: 2, speed: speed}" }).strict();
+}, { error: "write it as a square's length, a diagonal step's cost in squares, the factor of difficult ground, if the game has it, and the field of the speed, such as {square: 1.5 m, diagonal: 1, difficult: 2, speed: speed}" }).strict();
 
 // A setting the setup asks (DAT-10), or the versions of the rules (VER-1): what it is to the player, then its values, each with what it means: a setting at
 // least two, the versions at least one.
@@ -181,12 +192,12 @@ export const systemSchema = z.object({
         icons: z.record(z.string().min(1), z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16")),
     }).strict().optional(),
     "sheet-dice": z.record(z.string().regex(sheetDicePattern), z.array(z.string().min(1)).min(1), {
-        error: "write it as dice alone, as 1d20 or 2d6+1d4, and the fields of the sheet rolled with them, such as 1d20: [athletics, stealth]",
+        error: "write it as dice alone, with what they do past rolling, as 1d20, 2d6+1d4 or 1d10!oio, and the fields of the sheet rolled with them, such as 1d20: [athletics, stealth]",
     }).optional(),
     "sheet-knowledge": z.array(z.string().min(1)).min(1).optional(),
     "sheet-odds": z.object({
-        better: z.string().regex(rollNamePattern),
-        worse: z.string().regex(rollNamePattern),
+        better: z.string().regex(sheetDicePattern),
+        worse: z.string().regex(sheetDicePattern),
         when: z.array(
             z.object({ fields: z.array(z.string().min(1)).min(1), better: z.string().min(1).optional(), worse: z.string().min(1).optional(), why: z.string().min(1).optional() }).strict(),
         ),
@@ -201,7 +212,7 @@ export const systemSchema = z.object({
     "sheet-values": z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).optional(),
     marks: z.array(z.string().min(1)).optional(),
     "status-line": z.array(z.string().min(1)).optional(),
-    thresholds: z.record(z.string().regex(/^[^\s]+( -?\d+)?$/, 'write it as "hp 0", or the field alone'), z.string().min(1)).optional(),
+    thresholds: z.record(z.string().regex(/^[^\s]+( \S.*)?$/, 'write it as "hp 0", a field and a formula, as "hp seriously-wounded", or the field alone'), z.string().min(1)).optional(),
     recipes: z.record(z.string(), recipeSchema).optional(),
     conditions: z.array(z.string().min(1)).optional(),
     "condition-icons": z.record(z.string().min(1), z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16")).optional(),
@@ -218,6 +229,14 @@ export const systemSchema = z.object({
             + "a word on water, what a day in a settlement costs by the lifestyle chosen, and the rules, such as {daily: Rations, short: days-without-food, grace: 3 + con-mod, "
             + "worsens: exhaustion, lifestyle: {field: lifestyle, costs: {modest: 1 gp}, rules: Lifestyle Expenses}, rules: Food and Water}",
     }).strict().optional(),
+    expenses: z.record(
+        z.string().min(1),
+        z.object({ costs: z.record(z.string().min(1), z.string().min(1)), every: z.enum(["day", "month"]).optional(), rules: z.string().min(1).optional() }).strict(),
+        {
+            error: "write it as the fields of the sheet that name what is paid, each with the coins of each choice, every day or month, and the rules to read, "
+                + "such as housing: {costs: {Cargo Container: 1000 ed}, every: month, rules: Housing}",
+        },
+    ).optional(),
     burning: z.record(z.string().min(1), z.object({ lasts: z.string().min(1), spends: z.string().min(1).optional() }).strict(), {
         error: "write each thing that burns with how long it lasts, and what it spends when not itself, such as Lamp: {lasts: 6 hours, spends: Oil}",
     }).optional(),
@@ -250,9 +269,10 @@ export const systemSchema = z.object({
     keeping: z.object({ counter: z.string().min(1), conditions: z.array(z.string().min(1)).optional(), rules: z.string().min(1) }, {
         error: "write it as what can break what someone keeps alive, such as {counter: hp, conditions: [Unconscious], rules: Concentration}",
     }).strict().optional(),
-    combat: z.object({ track: z.string().min(1), "in-words": inWordsSchema.optional(), inactive: z.array(z.string().min(1)).optional() }, {
-        error: "write it as the counter a fight follows, the words the player hears a foe's in, from full to 0, and the conditions that keep from acting, "
-            + "such as {track: hp, in-words: [unhurt, hurt, badly hurt, down], inactive: [Stunned]}",
+    combat: z.object({ track: z.string().min(1), "in-words": inWordsSchema.optional(), "in-words-for": inWordsForSchema.optional(), inactive: z.array(z.string().min(1)).optional() }, {
+        error: "write it as the counter a fight follows, the words the player hears a foe's in, from full to 0, other words for some kinds, and the conditions that "
+            + 'keep from acting, such as {track: hp, in-words: [unhurt, hurt, badly hurt, down], in-words-for: [{when: "has(tags, Construct)", in-words: [intact, dented, '
+            + "cracked, broken]}], inactive: [Stunned]}",
     }).strict().optional(),
     down: z.object({ at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"') }, {
         error: "write it as when one of the party is down, such as {at: hp 0}; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
@@ -278,6 +298,12 @@ export const systemSchema = z.object({
     "engine-settings": engineSettingsSchema.optional(),
     rewards: z.record(z.string().min(1), z.object({ from: z.string().min(1), overcome: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"') }).strict()).optional(),
     "item-formulas": z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).optional(),
+    "item-columns": z.record(z.string().min(1), z.array(z.string().min(1)).min(1), {
+        error: "write it as lists of item-formulas, each with the fields of the items' own pages the sheet shows beside what they give, such as equipped: [magazine, rate-of-fire]",
+    }).optional(),
+    "entry-formulas": z.record(z.string().min(1), z.string().min(1), {
+        error: "write it as lists of entries without pages, each with the formula every entry gives, where the list's name reads as the entry's number, such as languages: int + languages",
+    }).optional(),
     "always-in": z.record(z.string().min(1), z.array(z.string().min(1)).min(1), { error: "write it as lists, each with the names of the pages in it, such as equipped: [Unarmed Strike]" }).optional(),
     computed: z.record(z.string(), z.union([z.number(), z.string().min(1), z.array(z.union([z.number(), z.string().min(1)]))])).optional(),
     counters: z.record(

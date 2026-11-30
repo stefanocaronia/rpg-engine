@@ -1,13 +1,13 @@
 // The state checks (D-467, D-473, CHK-1–CHK-4): what cannot be true together, said once in a chat while it lasts and again when it comes back; every one in
 // status and validate; never a change; silent after any run of legal commands.
 import fc from "fast-check";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { allStateChecks } from "../src/commands/shared/campaign/checks.ts";
 import type { Context } from "../src/core/context.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, removeFolder, testContext, useSystem } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -84,6 +84,39 @@ describe("the system's checks (CHK-2)", () => {
         await ok("effect", "end", "Ettore", "Steadied");
         await ok("effect", "add", "Ettore", "Steadied");
         expect(allStateChecks(folder, context).map((found) => found.line)).toEqual(["Ettore is Steadied with grit 20/20: Steadied holds only at 0 grit; effect end Ettore Steadied."]);
+    });
+});
+
+describe("a cap on a sum of fields, for who has a role (CHK-2)", () => {
+    it("compares formulas on what the system works out, fills its line from it, and stays silent where a formula has no value (FOR-4)", async () => {
+        const systems = join(folder, "..", `${basename(folder)}-systems`);
+        mkdirSync(join(systems, "prova"), { recursive: true });
+        writeFileSync(
+            join(systems, "prova", "system.yaml"),
+            [
+                "title: a test system",
+                "language: en",
+                "fields: {roles: list, threat: number, spot: number, awareness: number, spent: number, grit: counter}",
+                "computed:",
+                "  awareness: item(roles, Solo) / has(roles, Solo)",
+                "  spent: threat + spot",
+                "checks:",
+                '  - {when: "threat + spot > 0", needs: "spent <= awareness", say: "{page} spends {spent} of {awareness}: lower threat or spot."}',
+                "",
+            ].join("\n"),
+        );
+
+        try {
+            context = { ...context, systemFolders: [systems] };
+            useSystem(folder, "prova");
+            await ok("write", "Ettore", "--set", "roles=[Solo 2]", "--set", "threat=2", "--set", "spot=1");
+            await ok("write", "Lena", "--set", "roles=[Tech 1]", "--set", "threat=5");
+            expect(allStateChecks(folder, context).map((found) => found.line)).toEqual(["Ettore spends spent 3 of awareness 2: lower threat or spot."]);
+            await ok("write", "Ettore", "--set", "spot=0");
+            expect(allStateChecks(folder, context)).toEqual([]);
+        } finally {
+            removeFolder(systems);
+        }
     });
 });
 

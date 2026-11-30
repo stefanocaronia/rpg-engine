@@ -113,6 +113,13 @@ describe("rpg route (TRV-4, TRV-5)", () => {
         expect(await ok("route", "Cappella")).toBe("Ettore and Cappella are one spot for a journey, in Guadoscuro: no road to travel, move is enough.");
         await ok("write", "Torre", "--type", "place");
         expect(await ok("route", "Torre")).toContain("No road reaches Torre: none of Torre is a stop of a road. Write one, a place with stops");
+        // From a place no road reaches: the destination without a road first; else where they start, never the character as a place.
+        await ok("write", "Eremo", "--type", "place");
+        await ok("move", "Ettore", "--to", "Eremo");
+        expect(await ok("route", "Torre")).toContain("No road reaches Torre: none of Torre is a stop of a road.");
+        expect(await ok("route", "Rocca")).toContain(
+            'No road leaves from where Ettore is: none of Eremo is a stop of a road. Write one, a place with stops, such as write "Strada del passo", type place, set stops=[[A]], 8 km, [[Eremo]].',
+        );
     });
 
     it("TRV-4: a way only by river says so, on foot", async () => {

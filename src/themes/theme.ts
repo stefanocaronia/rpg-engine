@@ -21,8 +21,11 @@ export type ThemeModeName = (typeof themeModes)[number];
 /** The colours each mode must give: the page's ground, the cards', lines, text, softer text, the accent, the strong colour and its text, friends and danger. */
 const requiredColours = ["paper", "panel", "rule", "ink", "muted", "accent", "gold", "on-gold", "ally", "low"] as const;
 
-/** The colours a mode may give, else the page derives them from the others. */
-const optionalColours = ["panel-2", "float", "gold-ink", "warn", "on-low"] as const;
+/**
+ * The colours a mode may give, else the page derives them from the others: the main action's button and the player's dice, with their words, are the strong
+ * colour's unless a theme gives them apart.
+ */
+const optionalColours = ["panel-2", "float", "gold-ink", "warn", "on-low", "action", "on-action", "dice", "on-dice"] as const;
 
 type ColourName = (typeof requiredColours)[number] | (typeof optionalColours)[number];
 
@@ -205,7 +208,7 @@ export function readTheme(folder: string): ThemeReading
         problems.push(...styleProblems(folder, style));
     }
 
-    const hooks: Hooks = { tabs: given.tabs?.shape ?? "underline", grain: cardTexture !== undefined, frame: (given.portraits?.frame ?? "none") !== "none" };
+    const hooks: Hooks = { tabs: given.tabs?.shape ?? "underline", grain: cardTexture !== undefined, frame: (given.portraits?.frame ?? "none") !== "none", action: false, dice: false };
     const modes = {} as Record<ThemeModeName, ThemeMode>;
 
     for (const mode of themeModes) {
@@ -224,7 +227,9 @@ export function readTheme(folder: string): ThemeReading
             ...optional("shadow", asked.shadow),
             portraitFrame: asked["portrait-frame"] ?? colours.gold,
         };
-        problems.push(...legibilityProblems(mode, modes[mode], hooks));
+        // The main action's words on its button and a die's numbers on it, measured when the theme gives either apart from the strong colour.
+        const apartFromGold = { action: asked.action !== undefined || asked["on-action"] !== undefined, dice: asked.dice !== undefined || asked["on-dice"] !== undefined };
+        problems.push(...legibilityProblems(mode, modes[mode], { ...hooks, ...apartFromGold }));
     }
 
     problems.push(...paperProblems(given.papers ?? {}));
@@ -492,13 +497,17 @@ const pairs: Pair[] = [
 const tabPairs: Pair[] = [{ ink: "accent", ground: "tab", least: 4.5, change: "accent" }];
 const grainPairs: Pair[] = ["ink", "muted", "accent", "gold-ink", "ally", "low", "warn"].map((ink) => ({ ink, ground: "grain", least: 4.5, change: "card-grain" }));
 
+// The words of the main action on its button and the numbers on the player's dice, when a theme gives them apart from the strong colour.
+const actionPairs: Pair[] = [{ ink: "on-action", ground: "action", least: 4.5, change: "on-action" }];
+const dicePairs: Pair[] = [{ ink: "on-dice", ground: "dice", least: 4.5, change: "on-dice" }];
+
 // The chat's words on its own ground, which is the chat's panel too: the paper with a little gold in the light mode, near black in the dark one (chat.css).
 const chatPairs: Pair[] = ["ink", "muted", "accent", "gold-ink", "ally", "low", "warn"].map((ink) => ({ ink, ground: "chat", least: 4.5, change: ink }));
 
 /** The pairs a theme's colours must pass, with those of the hooks it uses. */
 function pairsOf(hooks: Hooks): Pair[]
 {
-    return [...pairs, ...chatPairs, ...(hooks.tabs === "underline" ? [] : tabPairs), ...(hooks.grain ? grainPairs : [])];
+    return [...pairs, ...chatPairs, ...(hooks.tabs === "underline" ? [] : tabPairs), ...(hooks.grain ? grainPairs : []), ...(hooks.action ? actionPairs : []), ...(hooks.dice ? dicePairs : [])];
 }
 
 /**
@@ -531,12 +540,14 @@ function legibilityProblems(mode: ThemeModeName, given: ThemeMode, hooks: Hooks)
     return problems;
 }
 
-/** The hooks of a theme that add pairs to check: the chosen tab's shape, a texture under the cards, a frame round the portraits. */
+/** The hooks of a theme that add pairs to check: the chosen tab's shape, a texture under the cards, a frame round the portraits, the action and dice of its own. */
 interface Hooks
 {
     tabs: string;
     grain: boolean;
     frame: boolean;
+    action: boolean;
+    dice: boolean;
 }
 
 interface Pair
@@ -656,6 +667,10 @@ function derived(given: z.infer<typeof modeSchema>): Record<ColourName, string>
         "gold-ink": given["gold-ink"] ?? (goldReads ? given.gold : given.accent),
         warn: given.warn ?? given["gold-ink"] ?? (goldReads ? given.gold : given.accent),
         "on-low": given["on-low"] ?? wordsOn(given.low, ["#ffffff", given["on-gold"], given.ink, given.paper]),
+        action: given.action ?? given.gold,
+        "on-action": given["on-action"] ?? (given.action === undefined ? given["on-gold"] : wordsOn(given.action, [given["on-gold"], given.ink, given.paper, "#ffffff"])),
+        dice: given.dice ?? given.gold,
+        "on-dice": given["on-dice"] ?? (given.dice === undefined ? given["on-gold"] : wordsOn(given.dice, [given["on-gold"], given.ink, given.paper, "#ffffff"])),
     };
 }
 

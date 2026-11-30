@@ -1,6 +1,6 @@
 // A package's card for its questions (D-507): what the page keeps of it from one reading to the next, how its widget's parts stand on it, and what changed
 // on it between two looks, for its marks to move.
-import type { Asked, AskedNow, WidgetPart, WidgetShows, WidgetText, WidgetTrack } from "../data.ts";
+import type { Asked, AskedNow, ShownRoll, WidgetPart, WidgetShows, WidgetText, WidgetTrack } from "../data.ts";
 
 /**
  * The card as the page shows it: its widget and attempt and what it shows; the attempt's question the page saw first, its title; the question asked now;
@@ -18,11 +18,12 @@ export interface PackCard
     ended?: true;
 }
 
-/** A roll made from a card: its total and its faces. */
+/** A roll made from a card: its total and its faces, and whether it reached its target, as the roll's line shows it (ASK-16). */
 export interface CardRoll
 {
     total: number;
     faces: number[];
+    target?: ShownRoll["target"];
 }
 
 /** The card after a reading; and an attempt whose card goes without a button of it pressed, which no card that ends it brings back. */

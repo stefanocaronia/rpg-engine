@@ -501,6 +501,13 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder).at(-1)).toMatchObject({ visibility: "public" });
     });
 
+    it("ask a roll with a target, and give the package whether it was met, the player only that behind the screen (ASK-16, D-287)", async () => {
+        await warded();
+        context = { ...context, page: { choose: async () => 0 } };
+        expect(JSON.parse((await rpg("wards-ask", "--question", "Raise the ward", "--target", "> 6")).output.split("\n")[0])).toEqual({ rolled: expect.objectContaining({ total: 6, met: false }) });
+        expect(readLogFile(folder).filter((entry) => entry.type === "roll").at(-1)?.data.target).toMatchObject({ operator: ">", value: 6, met: false, screened: true });
+    });
+
     it("ask in the card of a widget, read before the dice and once the call ends, with their buttons' words, their rule, and no button to turn down a forced roll (D-507)", async () => {
         await warded();
         const asked: { labels: string[]; rows?: Rows; before?: unknown; }[] = [];
@@ -513,7 +520,7 @@ describe("the API 3 of an extension's code (D-505)", () => {
                 cardEnded: (card) => void card.shows().then((shows) => ended.push({ widget: card.widget, key: card.key, shows })),
             },
         };
-        expect(JSON.parse((await rpg("wards-ask", "--question", "Raise the ward", "--card")).output)).toMatchObject({ rolled: { total: 6 } });
+        expect(JSON.parse((await rpg("wards-ask", "--question", "Raise the ward", "--card")).output.split("\n")[0])).toMatchObject({ rolled: { total: 6 } });
         expect(asked[0]).toMatchObject({
             labels: ["Roll: Ward (1d6+2)", "Change my mind"],
             rows: { who: "Kira", buttons: [{ name: "Raise it", note: "now" }, null], rule: "A 1 breaks the ward", card: { widget: "wards.ward", key: "ward-1" } },
@@ -560,7 +567,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const answering = (answer: Awaited<ReturnType<NonNullable<Context["page"]>["choose"]>>): Context["page"] => ({ choose: async () => answer });
 
-        expect(JSON.parse((await asked(answering(0))).output)).toEqual({ rolled: { id: expect.any(String), total: 6, faces: [4], text: "1d6+2 = 6 [4] + 2" } });
+        // After the package's text, what the core's ask would tell the master of the roll, once: here that wit is knowledge (sheet-knowledge).
+        const [text, ...after] = (await asked(answering(0))).output.split("\n");
+        expect(JSON.parse(text)).toEqual({ rolled: { id: expect.any(String), total: 6, faces: [4], text: "1d6+2 = 6 [4] + 2" } });
+        expect(after).toEqual([expect.stringMatching(/^What it reveals is what the world shows or their trade knows, said as knowledge/)]);
         expect(readLogFile(folder).slice(-3)).toMatchObject([
             { type: "roll", by: "player", visibility: "public", data: { who: "Kira", check: "Ward", why: "Ward: Raise the ward before they come" } },
             { type: "page-updated", data: { page: "Kira", set: { "ward-strength": 6 } } },
@@ -868,7 +878,7 @@ describe("a campaign's extensions through MCP", () => {
             await vi.advanceTimersByTimeAsync(20_000);
             await vi.waitFor(() => expect(heard).toEqual(["waiting for the player"]));
             click(0);
-            expect(JSON.parse(((await call).content as { text: string; }[])[0].text)).toMatchObject({ rolled: { total: 6 } });
+            expect(JSON.parse(((await call).content as { text: string; }[])[0].text.split("\n")[0])).toMatchObject({ rolled: { total: 6 } });
 
             heard.length = 0;
             const read = client.callTool({ name: "wards", arguments: { page: "Kira" } }, undefined, { onprogress: (progress) => heard.push(progress.message ?? "") });

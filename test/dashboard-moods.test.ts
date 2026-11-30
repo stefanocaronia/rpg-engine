@@ -33,6 +33,8 @@ describe("the moods on the dashboard", () => {
         expect(rollReach([{ sides: 6, value: 1 }, { sides: 6, value: 1 }])).toBe("bottom");
         expect(rollReach([{ sides: "F", value: 1 }, { sides: "F", value: 1 }, { sides: "F", value: 1 }, { sides: "F", value: 1 }])).toBe("top");
         expect(rollReach([{ sides: 6, value: 9, faces: [6, 3] }])).toBe("top");
+        // An imploded die can go under the bottom, as 1−7 on a d10.
+        expect(rollReach([{ sides: 10, value: -6, faces: [1, 7], imploded: true }])).toBe("bottom");
         expect(rollReach([])).toBeUndefined();
         expect(rollReach([d20(20, true)])).toBeUndefined();
     });

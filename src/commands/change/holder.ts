@@ -153,7 +153,7 @@ export function applyStep(
     const levels = changed && party && after !== undefined ? newLevelNotes(page, levelBefore, levelAfter, companion, levelUp, levelWay(root, context, holder.page.name)) : [];
     // The player character's own counter, never a form's, falling to the system's down value: what lethality makes of it (D-530).
     const fall = changed && holder.kind === "page" && layer === undefined && isPlayerCharacter(holder.page) ? fallNotes(root, system, page, field, step) : [];
-    const thresholds = [...(touched && party ? thresholdNotes(root, system, field, step, layer?.name) : []), ...fall, ...levels];
+    const thresholds = [...(touched && party ? thresholdNotes(root, system, field, step, layer?.name, { world: updated, fields: effectiveFields(updated, after ?? holder.page) }) : []), ...fall, ...levels];
     // What the loss may break that someone keeps alive, on anyone, and what shields the counter that went down (EFF-14, DAT-14).
     const lost = touched ? lostBy(step) : 0;
     // What goes past 0 in an effect that gives the counter, as a beast form, may carry over to the page's own (D-454).

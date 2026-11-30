@@ -244,10 +244,10 @@ export function notationLabel(parts: NotationPart[] | undefined): string | undef
     return parts?.map((part) => ("add" in part ? part.add : [part.dice, ...diceRuleLabels(part)].join(", "))).join(", ");
 }
 
-/** What dice do past rolling them, in the page's language: keep, drop, reroll, explode, count successes. */
+/** What dice do past rolling them, in the page's language: keep, drop, reroll, explode, implode, count successes. */
 function diceRuleLabels(part: Exclude<NotationPart, { add: string; }>): string[]
 {
-    const { keep, drop, rerollOnce, explode, success } = part;
+    const { keep, drop, rerollOnce, explode, implodeOnce, success } = part;
     return [
         keep === undefined
             ? undefined
@@ -266,9 +266,12 @@ function diceRuleLabels(part: Exclude<NotationPart, { add: string; }>): string[]
         rerollOnce === undefined ? undefined : t("reroll once {condition}", { condition: conditionLabel(rerollOnce) }),
         explode === undefined
             ? undefined
+            : explode.once === true
+            ? t("add one more die, once, {condition}", { condition: conditionLabel(explode.condition) })
             : explode.compound
             ? t("add a die to the die {condition}", { condition: conditionLabel(explode.condition) })
             : t("roll one more {condition}", { condition: conditionLabel(explode.condition) }),
+        implodeOnce === undefined ? undefined : t("take away one more die, once, {condition}", { condition: conditionLabel(implodeOnce) }),
         success === undefined ? undefined : t("count the dice {condition}", { condition: conditionLabel(success) }),
     ].filter((rule) => rule !== undefined);
 }

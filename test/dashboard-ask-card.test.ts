@@ -3,10 +3,11 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeCard } from "../src/dashboard/api.ts";
-import type { Asked, AskedCard, WidgetShows, WidgetTrack } from "../src/dashboard/data.ts";
+import type { Asked, AskedCard, SheetGroup, SheetRoll, WidgetShows, WidgetTrack } from "../src/dashboard/data.ts";
 import { cardLayout, inCard, nextPackCard, type PackCard, trackChanges } from "../src/dashboard/packages/card.ts";
 // The page's .tsx modules are typed by the page's own tsconfig: loaded by their address, with their functions' types.
-const { cardsIn, ownPageIn, ownPageMissing, navPagesOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
+const { cardsIn, ownPageIn, ownPageMissing, navPagesOf, sheetRollOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
+    sheetRollOf: (sheet: SheetGroup[], field: string) => { roll: SheetRoll; label: string; } | undefined;
     cardsIn: (loaded: object | Error | undefined, page: string) => [string, { page: string; order?: number; }][] | Error;
     ownPageIn: (loaded: object | Error | undefined, page: string) => object | Error | undefined;
     ownPageMissing: (page: string | undefined, modulesRead: boolean, module: object | undefined, loaded: object | Error | undefined) => boolean;
@@ -135,6 +136,30 @@ describe("the kit of rpg-engine/page (D-510)", () => {
         expect(list("src/dashboard/settings/settings.tsx", /const widgetPages: WidgetPage\[\] = \[([^\]]*)\]/)).toEqual(declared);
         const union = /export type WidgetPage = ([^;]+);/.exec(readFileSync("src/dashboard/data.ts", "utf8"))?.[1] ?? "";
         expect(union.split("|").map((page) => page.trim().replace(/"/g, "")).sort()).toEqual(declared);
+    });
+});
+
+describe("a number of the sheet the packages' page code throws (D-280)", () => {
+    const roll = (notation: string): SheetRoll => ({ notation, dice: [10], modifier: 0 });
+    const sheet: SheetGroup[] = [
+        { name: "Stats", values: [{ field: "dex", text: "6", marks: 0, roll: roll("1d10+6") }, { field: "str", text: "14", marks: 0, beside: "+2", besideField: "str-mod", roll: roll("1d20+2") }] },
+        { name: "Skills", values: [{ field: "languages", text: "Italian 2", marks: 0, entries: [{ item: "Italian", number: 2, value: 6, text: "6", from: [], roll: roll("1d10+6") }] }, { field: "luck", text: "3", marks: 0 }] },
+    ];
+
+    it("finds the roll of a field, of the one beside it, and of an entry of a list as list/entry, case aside; none for a number the system does not roll", () => {
+        expect(sheetRollOf(sheet, "DEX")?.roll.notation).toBe("1d10+6");
+        expect(sheetRollOf(sheet, "str-mod")?.roll.notation).toBe("1d20+2");
+        expect(sheetRollOf(sheet, "languages/italian")).toEqual({ roll: roll("1d10+6"), label: "Italian" });
+        expect([sheetRollOf(sheet, "luck"), sheetRollOf(sheet, "languages/French"), sheetRollOf(sheet, "wit")]).toEqual([undefined, undefined, undefined]);
+    });
+});
+
+describe("a group of the sheet the game system draws (D-510)", () => {
+    it("finds its component by the group's name, case aside, and none where the module draws no such group", async () => {
+        const { ownDrawing } = await import(new URL("../src/dashboard/sheet/own-group.tsx", import.meta.url).href) as { ownDrawing: (module: object, name: string) => unknown; };
+        const stats = () => null;
+        expect(ownDrawing({ groups: { stats } }, "Stats")).toBe(stats);
+        expect([ownDrawing({ groups: { stats } }, "Skills"), ownDrawing({}, "Stats")]).toEqual([undefined, undefined]);
     });
 });
 

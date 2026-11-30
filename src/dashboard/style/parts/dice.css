@@ -207,6 +207,15 @@
         font-weight: 600;
     }
 
+    /* An imploded die's face taken away, 1−7: in the low's colour, on the low's own chip in the chip's. */
+    .die-taken {
+        color: var(--low);
+    }
+
+    .die-chip:is(.rare-lowest, .rare-highest, .dropped) .die-taken {
+        color: inherit;
+    }
+
     .die-chip.rare-highest {
         background: var(--gold);
         color: var(--on-gold);
@@ -328,6 +337,62 @@
         letter-spacing: 0.1em;
         text-align: center;
         text-transform: uppercase;
+    }
+
+    /* The outcome of a roll against its target (ASK-16), wherever a roll is said: a tick and Success in the party's colour, a cross and Failure in the
+       danger's. */
+    .outcome {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .outcome.met {
+        color: var(--ally);
+    }
+
+    .outcome.missed {
+        color: var(--low);
+    }
+
+    .outcome svg.icon {
+        width: 1.1em;
+        height: 1.1em;
+        stroke-width: 3;
+    }
+
+    /* How a roll went against its target (ASK-16), where a rare face's words are: its mark, the face that decided alone, the target's signs when the player
+       may see the number; on a tint of the party's colour for a success, of the danger's for a failure, the mark's sign and word saying it too. */
+    .plate-outcome {
+        grid-area: rare;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 14px;
+        margin: 2px -20px -16px;
+        padding: 8px 20px;
+        background: color-mix(in srgb, var(--ally) 14%, var(--float));
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .plate-outcome.missed {
+        background: color-mix(in srgb, var(--low) 14%, var(--float));
+    }
+
+    .plate-outcome .outcome {
+        font-size: 0.95rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .plate-natural,
+    .plate-target {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
     }
 
     /* A rare face (D-281): gold for the highest, red for the lowest, and its words, so that the colour is not all that says it. */
@@ -493,8 +558,9 @@
         padding: 0 14px;
         border: 0;
         border-radius: var(--radius-xl);
-        background: var(--gold);
-        color: var(--on-gold);
+        /* The main action's colour, as every button that does what the player does next. */
+        background: var(--action);
+        color: var(--on-action);
         box-shadow: var(--overlay);
         font-weight: 700;
         cursor: pointer;
@@ -506,7 +572,7 @@
     }
 
     .dice-button.extended {
-        --die-ground: var(--gold);
+        --die-ground: var(--action);
         padding-block: 0;
         padding-inline: 16px 22px;
     }

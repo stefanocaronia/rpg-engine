@@ -1,7 +1,7 @@
 // The dice as the page throws them (D-278): each die's shape for the physics and its values, from dice.json, which make-dice.py writes with the dice; and the
 // turn that makes a die land on the number decided before the throw. A die lands as the physics wants; the page then shows it turned by one of its symmetries,
 // a turn that leaves its shape where it is and brings the wanted face where the landed one is, so that the dice are real dice, with their numbers in place.
-import type { ThrownDie } from "../data.ts";
+import type { RollTarget, ThrownDie } from "../data.ts";
 
 /** A direction, or a point: x, y, z, with y up. */
 export type Vector = [number, number, number];
@@ -41,11 +41,17 @@ export interface DieThrow
     kind: string;
     values: number[];
     dropped: boolean;
-    /** A rare face it shows, which the page celebrates (D-281). */
+    /** A rare face it shows, which the page celebrates (D-281), as it lands: at the throw given, by default its last. */
     rare?: RareFace;
+    rareAt?: number;
+    /** Its last throw is taken away from the one before, as a die that implodes: the page marks it so once it lands. */
+    subtracts?: true;
 }
 
-/** A face as rare as one throw in ten or rarer: the highest or the lowest of a die that counts, as a natural 20 or a natural 1 (D-281). */
+/**
+ * A face as rare as one throw in ten or rarer: the highest or the lowest of a die that counts, as a natural 20 or a natural 1 (D-281). With a target, the
+ * outcome's: highest for a roll that succeeded, lowest for one that failed, whatever the face (ASK-16).
+ */
 export type RareFace = "highest" | "lowest";
 
 /** The coin's kind among the dice's (D-524 (1)): a d2 whose 1 is heads and 2 tails, thrown only for a toss (COIN-3). */
@@ -60,19 +66,27 @@ export function coinsToThrow(toss: readonly ("heads" | "tails")[]): DieThrow[]
     return toss.map((side) => ({ kind: coinKind, values: [side === "heads" ? 1 : 2], dropped: false }));
 }
 
-/** The dice to throw for the dice of a roll: a d% as its tens and its units, a d10's 10 as its 0; dice with no model, as a d3 or dF, are left out. */
-export function diceToThrow(dice: ThrownDie[], kinds: ReadonlySet<string>): DieThrow[]
+/**
+ * The dice to throw for the dice of a roll: a d% as its tens and its units, a d10's 10 as its 0; dice with no model, as a d3 or dF, are left out. With its
+ * target, a rare face is celebrated as the outcome went (rareFace).
+ */
+export function diceToThrow(dice: ThrownDie[], kinds: ReadonlySet<string>, target?: RollTarget): DieThrow[]
 {
     return dice.flatMap((die): DieThrow[] => {
-        // The face before a reroll, then the faces it showed after, more than one when it exploded.
+        // The face before a reroll, then the faces it showed after, more than one when it exploded or imploded.
         const values = [...(die.rerolledFrom === undefined ? [] : [die.rerolledFrom]), ...(die.faces ?? [die.value])];
         const dropped = die.dropped === true;
-        // A d% is celebrated on its tens.
-        const rare = rareFace(die);
-        const marked = rare === undefined ? {} : { rare };
+        // A d% is celebrated on its tens; a die that explodes or implodes on its rare face, as that face lands, before the die thrown more.
+        const rare = rareFace(die, target);
+        const before = (die.faces?.length ?? 1) > 1 ? { rareAt: die.rerolledFrom === undefined ? 0 : 1 } : {};
+        const subtracts = die.imploded === true ? { subtracts: true as const } : {};
+        const marked = { ...(rare === undefined ? {} : { rare, ...before }), ...subtracts };
 
         if (die.sides === 100) {
-            return [{ kind: "d100", values: values.map((value) => Math.floor((value % 100) / 10) * 10), dropped, ...marked }, { kind: "d10", values: values.map((value) => value % 10), dropped }];
+            return [
+                { kind: "d100", values: values.map((value) => Math.floor((value % 100) / 10) * 10), dropped, ...marked },
+                { kind: "d10", values: values.map((value) => value % 10), dropped, ...subtracts },
+            ];
         }
 
         const kind = `d${die.sides}`;
@@ -80,14 +94,27 @@ export function diceToThrow(dice: ThrownDie[], kinds: ReadonlySet<string>): DieT
     });
 }
 
-/** The rare face a die shows: its highest or its lowest, on a die of ten faces or more that counts; none for a dropped die, or one that exploded. */
-export function rareFace(die: ThrownDie): RareFace | undefined
+/**
+ * The rare face a die shows: its highest or its lowest, on a die of ten faces or more that counts; for a die that exploded or imploded, its first face, the one
+ * that made it throw again, as 10 in 10+7 or 1 in 1−7; none for a dropped die. With the roll's target (ASK-16) the outcome decides, not the face: the face that
+ * decided alone is celebrated as the roll went, a 1 that saves as a success and a 10 that kills as a failure, on a die of any sides; else a rare face only
+ * when the outcome agrees, never a 1 that still succeeded.
+ */
+export function rareFace(die: ThrownDie, target?: RollTarget): RareFace | undefined
 {
-    if (typeof die.sides !== "number" || die.sides < 10 || die.dropped === true || (die.faces?.length ?? 1) > 1) {
+    if (typeof die.sides !== "number" || die.dropped === true) {
         return undefined;
     }
 
-    return die.value === die.sides ? "highest" : die.value === 1 ? "lowest" : undefined;
+    const face = die.faces?.[0] ?? die.value;
+    const outcome = target === undefined ? undefined : target.met ? "highest" : "lowest";
+
+    if (target?.natural !== undefined) {
+        return face === target.natural ? outcome : undefined;
+    }
+
+    const rare = die.sides < 10 ? undefined : face === die.sides ? "highest" : face === 1 ? "lowest" : undefined;
+    return outcome === undefined || rare === outcome ? rare : undefined;
 }
 
 /** The turns that leave a shape where it is: its symmetries, the identity among them. */

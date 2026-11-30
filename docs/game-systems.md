@@ -67,7 +67,7 @@ style: style.css              # a style sheet of its own, added over the page's 
 icons: {party: icons/party.svg, scene: icons/scene.svg}  # party, scene, combat, journal, world, saves, help, settings, about, packages, menu
 light:
   paper: "#ebe0cc"            # required: paper, panel, rule, ink, muted, accent, gold, on-gold, ally, low
-  panel: "#f7efe1"            # optional, else derived: panel-2, float, gold-ink, warn, on-low
+  panel: "#f7efe1"            # optional, else derived: panel-2, float, gold-ink, warn, on-low; action, on-action, dice, on-dice, else gold's
   # ...
   card-edge: "#b39478"        # and title-glow, bar-edge: a colour or none
   page-texture: {picture: images/vellum.svg, fit: tile}   # and bar-texture; tile or cover
@@ -79,7 +79,7 @@ dark:
   # the same keys, the dark page's colours
 ```
 
-Both modes are required. Every file is one of the theme's folder, written from it, never an address of the web: faces as woff2, woff, ttf or otf, each naming in `license` the file of its license, .txt or .md, in the folder; pictures as svg, png, webp or jpg; icons as SVGs of paths alone on a grid of 24; the cards' texture as an SVG that paints in currentColor alone, with no style, picture, filter or animation; each file at most 1000 KB, its name written with the capitals it has on the disk; the dashboard serves them itself. The engine measures the contrast of the pairs of colours the page sets one on the other, text 4.5:1 (the danger's button, `on-low` on `low`, too) and the focus ring 3:1 on the page, and that friends and foes do not look alike; with the hooks that change a ground, the words of a card on its texture where it is thickest, the chosen tab's accent on its tint, the documents' and the maps' inks, marks and names on their paper, and a portrait's frame apart from `low`.
+Both modes are required. Every file is one of the theme's folder, written from it, never an address of the web: faces as woff2, woff, ttf or otf, each naming in `license` the file of its license, .txt or .md, in the folder; pictures as svg, png, webp or jpg; icons as SVGs of paths alone on a grid of 24; the cards' texture as an SVG that paints in currentColor alone, with no style, picture, filter or animation; each file at most 1000 KB, its name written with the capitals it has on the disk; the dashboard serves them itself. The engine measures the contrast of the pairs of colours the page sets one on the other, text 4.5:1 (the danger's button, `on-low` on `low`, too; the main action's words on its button, `on-action` on `action`, and the numbers on the player's dice, `on-dice` on `dice`, when a mode gives either apart from `gold`) and the focus ring 3:1 on the page, and that friends and foes do not look alike; with the hooks that change a ground, the words of a card on its texture where it is thickest, the chosen tab's accent on its tint, the documents' and the maps' inks, marks and names on their paper, and a portrait's frame apart from `low`.
 
 `style` names a CSS file of the folder: the page adds it after its own rules and the theme's values, in a layer of its own, `theme-style`, so that it wins over them but never over the focus ring and the tooltips. Its `url()` name pictures of the theme's folder, written from the sheet, or an element of the page, as `url(#glow)`; it never uses `@import`, nor a face (faces go in `fonts`, with their license). The engine checks those, not what its rules do; the check helps its author, while what keeps the sheet from reaching the web or a `data:` picture is the page's content security policy. A theme that passes its checks is legible without its style sheet, and Settings lets the player turn the sheet off, keeping the rest of the theme; Settings themselves never show it. A theme that fails a check is not used: the dashboard keeps its own look, `status` counts it among the campaign's problems, and `validate` and `systemChecks` say what to change, with the nearest colour that reads and leaves the rest reading, or, when there is none, which colour under it to change.
 
@@ -145,7 +145,7 @@ Paces per hour, the hours of a day's travel and the rule past them, what terrain
 grid: {square: 1.5 m, diagonal: 1, difficult: 2, speed: speed, walking: walking, size: size, footprints: {Large: 2, Huge: 3}, leaving: Opportunity Attacks}
 ```
 
-How the map of a place counts: a square's size, a diagonal's cost, difficult ground, the fields of speed and size, and the rule for leaving someone's side. `walking` names the computed speed a move counts with, in the unit of `speed`; where it has no value, the written `speed`.
+How the map of a place counts: a square's size, a diagonal's cost, difficult ground (optional, for games without it), the fields of speed and size, and the rule for leaving someone's side. `walking` names the computed speed a move counts with, in the unit of `speed`; where it has no value, the written `speed`.
 
 ### settings
 
@@ -214,9 +214,9 @@ marks: [save-proficiencies, skill-proficiencies, expertise]
 - `sheet-cards`: where the dashboard puts the groups.
 - `sheet-actions`: the fields whose items the player acts with on the dashboard, each with its verbs, the engine's (`attack`, `use`, `equip`, `unequip`) or the system's own, the first the one a click says. The page makes it the player's own sentence to the master, who rules it; it checks nothing. Without it, the sheet only shows.
 - `sheet-verbs`: the system's own verbs, each with its `label`, its `title` with `{item}` and the sentence it `says`; `says-on` (`{target}`), `says-at` (`{square}`) and `says-self` together let the player choose on whom. In the system's language; its `words` translate them.
-- `sheet-dice`: the dice of the dashboard's free roll for each number. `sheet-odds`: the dice of a better and a worse free roll, and `when`, fields with the formulas that make them `better` or `worse` above 0; both cancel out, and `why`, a word of the system the dashboard shows beside the roll, as `{better: 2d20kh1, worse: 2d20kl1, when: [{fields: [stealth], worse: "count(equipped, stealth-disadvantage = true)", why: Armor}]}`.
+- `sheet-dice`: the dice of the dashboard's free roll for each number, with what they do past rolling, as `2d20kh1` or `1d10!oio`, exploding and imploding once. `sheet-odds`: the dice of a better and a worse free roll, and `when`, fields with the formulas that make them `better` or `worse` above 0; both cancel out, and `why`, a word of the system the dashboard shows beside the roll, as `{better: 2d20kh1, worse: 2d20kl1, when: [{fields: [stealth], worse: "count(equipped, stealth-disadvantage = true)", why: Armor}]}`.
 - `sheet-knowledge`: the fields whose checks recall what a character knows, as `[arcana, history, medicine, nature, religion]`. When `roll` or `ask` rolls one for the player character, the output tells the master to say what it reveals as knowledge, never as an episode of the character's past the player has not told.
-- `status-line`: the character's line in `status`; `?` hides a field at zero.
+- `status-line`: the character's line in `status`; `?` hides a field at zero. `roll` reminds the master of a `?` field not at zero that may change the roll, unless it is a pool (a counter with a `max`, a `refill` or `shields`) or the roll read it, in its notation or through a computed field it names.
 - `values`: the names a closed list or text takes, such as the skills or the alignments, written in the system's language and shown in the campaign's. `sheet-values`: the same, only on a page that keeps the sheet, as the languages, while a creature's stat block keeps its own words. `marks`: lists that mark the numbers reading them (`stealth +7 ●●`).
 
 ### roll-names
@@ -245,10 +245,10 @@ recipes:
 ```
 
 - `rewards`: what the creatures overcome in a scene give the party, which `scene close` proposes.
-- `thresholds`: the rule a counter touches at a value, or at every change.
+- `thresholds`: the rule a counter touches at a value, at what a formula gives on the page (`hp seriously-wounded: Seriously Wounded`), or at every change. On the bar of the counter `combat` follows, the dashboard marks each threshold, its rule in the tooltip.
 - `recipes`: what a rest does: counters `set`, partly `regain`ed or `lower`ed by an amount or a formula, never below 0 (`lower: {exhaustion: 1}`), dice one may `spend`, each rolled with what it `adds` and the total given to a counter (`spend: {hit-dice-*: {gives: hp, adds: con-mod}}`, used as `change Bruna hit-dice-d8 --spend 2 --recipe "short rest"`, with `--values 6,1` for physical dice, or by the player one die at a time on the dashboard, through `ask` with the recipe), the counter it `needs` above 0 to give anything (`needs: hp`), how often it gives anything (`once-per: 24h`, counted from the last time it gave a page something, applied once the hours it `lasts` have passed), the occasions it `ends`, the rules it leaves to the master.
 
-### upkeep, burning
+### upkeep, expenses, burning
 
 ```yaml
 upkeep:
@@ -259,10 +259,11 @@ upkeep:
   water: "a gallon each"
   lifestyle: {field: lifestyle, costs: {Poor: 2 sp, Modest: 1 gp}, rules: Lifestyle Expenses}
   rules: Food and Water
+expenses: {housing: {costs: {Cargo Container: 1000 ed}, every: month, rules: Housing}}
 burning: {Torch: {lasts: 1h}, Lamp: {lasts: 6h, spends: Oil}}
 ```
 
-Under the rigor rules or simulation (under a custom one, its item food), each midnight `advance` passes, a party member with a sheet outside a settlement (a place of kind city, town, village or inn, or one inside it) spends a piece of `daily`; without one it counts a day in `short`, and past the days `grace` gives raises `worsens` by one; `water` is said, never counted. In a settlement, a member pays from `money` a day of the `lifestyle` it keeps, at its `costs`; without one, or without the coins, the line says what to do. An effect named after something in `burning` spends one of it, or of what it `spends`, from what the holder carries, and lasts as long as it burns.
+Under the rigor rules or simulation (under a custom one, its item food), each midnight `advance` passes, a party member with a sheet outside a settlement (a place of kind city, town, village or inn, or one inside it) spends a piece of `daily`; without one it counts a day in `short`, and past the days `grace` gives raises `worsens` by one; `water` is said, never counted. In a settlement, a member pays from `money` a day of the `lifestyle` it keeps, at its `costs`; without one, or without the coins, the line says what to do. `expenses` are paid apart from the food and under any rigor, each by the field of the sheet it is named after: `every: day`, the default, in a settlement at each midnight; `every: month`, anywhere, at the first midnight of each month of the campaign's calendar, for what the field names then, every month passed; without the coins, nothing is paid and the line names its `rules`. An effect named after something in `burning` spends one of it, or of what it `spends`, from what the holder carries, and lasts as long as it burns.
 
 ### bonds
 
@@ -307,7 +308,12 @@ damage: {counter: hp, halves: damage-resistances, ignores: damage-immunities, do
 conditions: [Blinded, Charmed, Poisoned, Prone]
 condition-icons: {Prone: "M4 18h16M7 14l5-4 5 4"}
 keeping: {counter: hp, conditions: [Incapacitated, Unconscious], rules: Concentration}
-combat: {track: hp, in-words: [unhurt, hurt, bloodied, down], inactive: [Incapacitated, Stunned, Unconscious]}
+combat:
+  track: hp
+  in-words: [unhurt, hurt, bloodied, down]
+  in-words-for:
+    - {when: "has(category, construct)", in-words: [intact, dented, cracked, broken], down-icon: "M5 5l14 14M19 5L5 19"}
+  inactive: [Incapacitated, Stunned, Unconscious]
 down: {at: hp 0}
 immune: condition-immunities
 checks:
@@ -316,10 +322,10 @@ checks:
 
 - `conditions`: effects with these names show their rule; `condition-icons` draws them, and any other effect by its name, as a spell's: on the tokens, in the turns and in the effect's chip. Here and in `keeping`, `combat`, `immune` and `checks`, an effect named with the system's word in the campaign's language, from `words`, counts as its English name, and is the same effect: `Prono` is `Prone`.
 - `keeping`: what can break what someone keeps alive, as concentration; the output names the rule, the engine ends nothing.
-- `combat`: the counter the dashboard's Combat follows; `in-words`, the words a foe's is heard in, the first at full, the last at 0, those between at equal shares, translated by the system's `words`; who cannot act.
+- `combat`: the counter the dashboard's Combat follows; `in-words`, the words a foe's is heard in, the first at full, the last at 0, those between at equal shares, translated by the system's `words`, which also say how the party's own stands on their bar below full; `in-words-for`, other words for those whom a formula picks, the first whose `when` gives more than 0 on their page, as a construct or a program, a foe or one of the party alike, with `down-icon`, the drawing of their down mark, which the view gives with the last word as `downMark` when they are down (a copy reads its creature's fields, never its `tags`, which nothing inherits); who cannot act.
 - `down`: when one of the party is down, `at` a counter's value or under it, which Combat and the tokens read. What being down does, and how the dashboard draws it, are the system's code and widgets (see [Code](#code)): the 5e's death saves are its widget in place `person`, a panel under the name, and the card of its widget in place `card` a death save is asked in. Without them the dashboard says down and leaves the counters in the line of values.
 - `immune`: the list of a page whose conditions `effect add` refuses.
-- `checks`: what cannot be true together, which the engine tells the master at `scene next` and `advance`, once in a chat while it lasts, and in `status` and `validate` every time; it never changes anything. `when` and `needs` are an effect's name, which counts only without an end or a keeper, or a field against a number; `say` fills `{page}` and each `{field}` with the page's own values. A check that needs more is the system's code. The engine checks two things itself, from the data above: who keeps an effect alive while a condition of `keeping` is on them, and one of the party at the value of `down`, not marked dead, with no condition of `combat.inactive`. It checks the party, alive or dead, and the characters of the open scene, never copies.
+- `checks`: what cannot be true together, which the engine tells the master at `scene next` and `advance`, once in a chat while it lasts, and in `status` and `validate` every time; it never changes anything. `when` and `needs` are an effect's name, which counts only without an end or a keeper, or a formula against another, as `threat + spot <= awareness` or `has(roles, Solo) = 1`, read on the page's effective values, its effects and the computed fields included; `say` fills `{page}` and each `{field}` from the same values. Where a formula has no value, as a computed field for one without the role it reads, the check stays silent: so a check holds only for whom it is meant. An atom that does not read, or names a field neither declared nor computed, keeps the system from loading. A check that needs more is the system's code. The engine checks two things itself, from the data above: who keeps an effect alive while a condition of `keeping` is on them, and one of the party at the value of `down`, not marked dead, with no condition of `combat.inactive`. It checks the party, alive or dead, and the characters of the open scene, never copies.
 
 ### tables, computed, counters
 
@@ -354,16 +360,20 @@ progression:
 
 Items of `list` such as `[[Barbarian]] 3` read the row of their page's level table: its columns become fields (but those in `skip`), its `features` column the features gained. `parts` are pages that add features by their class's level, as subclasses. Features written by hand on the character, as a feat gives one, join those gained: the sheet shows them all, and formulas read them all. `experience` gives the points each level needs. `level` names the field of a level written on a page: a companion with it, or with items of `list`, keeps the sheet.
 
-### item-formulas, always-in
+### item-formulas, item-columns, entry-formulas, always-in
 
 ```yaml
 item-formulas:
   classes: [spell-save-dc, max-prepared]
   equipped: [armor-class, attack, damage-roll]
+item-columns: {equipped: [magazine, rate-of-fire]}
+entry-formulas: {languages: int + languages}
 always-in: {equipped: [Unarmed Strike]}
 ```
 
-- `item-formulas`: fields whose formula each item's page gives, worked out on the character once per item: a weapon's `attack: "str-mod + proficiency + bonus"`. A formula of an item may begin with dice and end with words: `"1d8 + str-mod slashing"`, or `dice(1d6, martial-arts)` for the largest of several.
+- `item-formulas`: fields whose formula each item's page gives, worked out on the character once per item: a weapon's `attack: "str-mod + proficiency + bonus"`. A formula of an item may begin with dice and end with words: `"1d8 + str-mod slashing"`, or `dice(1d6, martial-arts)` for the largest of several. A field that has a free roll of its own rolls from the item's row too, with the item's number.
+- `item-columns`: for a list of `item-formulas`, fields of each item's own page that its row of the sheet shows after what it gives, as read on the item, a counter as its value and most: a weapon's rounds, `magazine: 8/12`, and its rate of fire beside its attack. An item that has none leaves the cell empty; one that gives no formula of the list has no row. Spent with `change` on the item's page.
+- `entry-formulas`: for a list of entries without pages, as `languages: [Common 2, Elvish 4]`, the formula each entry gives, where the list's name reads as the entry's number: the sheet shows each entry with its value, what it comes from and its free roll, with the dice `sheet-dice` gives the list.
 - `always-in`: pages every character with a sheet has in a list without writing them.
 - `bonus-lists`: lists whose pages give their `bonus` fields to who lists them, added up as effects are, as `bonus-lists: [attuned, feats]` with a Ring of Protection's `bonus-ac: 1`, and raise their `at-least` fields, as Gauntlets of Ogre Power's `str: 19`.
 
@@ -379,6 +389,7 @@ always-in: {equipped: [Unarmed Strike]}
 | `count(list)`, `count(list, field = value)` | how many items |
 | `item(list, Name)` | the number after Name |
 | `sum(list)`, `sum(list, field = value)` | the total of the numbers after the items |
+| `highest(list, field)`, `lowest(list, field)` | the highest or lowest number of the field on the items' pages; none when no page gives it |
 
 - Names are ASCII letters, digits and single hyphens: `level-1` is a field; write `level - 1`.
 - A list item is a name with an optional number: `"[[Fighter]] 3"`, `Perception +3`.
@@ -442,13 +453,14 @@ const system: PackageEntry = ({ z }) => ({
     turnStarted: ({ who }, game) => [],     // as someone's turn starts in a scene
     rolled: (roll, game) => [],             // after a roll for someone, never a hidden one
     effectAdded: ({ page, effect }, game) => [],
-    asking: ({ who, checks, notations, recipe }, game) => undefined, // how the core's ask asks this roll, or a rest's dice; it only reads
+    asking: ({ who, checks, notations, recipe, target }, game) => undefined, // how the core's ask asks this roll, or a rest's dice; it only reads
 });
 export default system;
 ```
 
 - A system's commands are named as the system, or start with its name and a hyphen, as the campaign plays it: `5e`, `5e-spells`.
-- `asking` gives, before the core's `ask` shows its buttons, what an extension gives `game.ask`: the roll's button, `decline: false` for a forced roll, a `rule`, and `card: {widget, key}`, one of the package's widgets to ask in, its hook given the key and whose roll it is; `undefined` asks as always. With `recipe`, it is asked for the dice of a rest, which the page then spends in that card, its page module's body drawing them. The system is asked first. A package's own `game.ask` is not given to it.
+- `asking` gives, before the core's `ask` shows its buttons, what an extension gives `game.ask`: the roll's button, `decline: false` for a forced roll, a `rule`, and `card: {widget, key}`, one of the package's widgets to ask in, its hook given the key and whose roll it is; `undefined` asks as always. With `target`, what the roll must reach as the master gave it, its `field` when the number is one of who rolls, `screened` when the player may not see the number: nothing the package gives the page then names it. With `recipe`, it is asked for the dice of a rest, which the page then spends in that card, its page module's body drawing them. The system is asked first. A package's own `game.ask` is not given to it.
+- Its page module may give `groups`, by the name of a group of `sheet`, the component that draws the inside of that group's card, as the stats drawn as a dial: it gets the group's values as the dashboard has them, what is beside each, their free rolls, the master's check one answers and how each is made ([extensions.md](extensions.md#code-in-the-dashboards-page)). The dashboard keeps the card, and draws its own group while the module comes, where it gives none or once it breaks.
 - The engine loads the code once, as the command line, the MCP server or the dashboard starts: a system changed since needs the server started again. A system made for an API the engine does not read brings no code, and says why.
 - In the hooks, `game` is a package's (see extensions.md): `set` writes as `write --set`, `change` changes a counter as the `change` command, the way for hit points and any counter the rules watch, and calls no hook from inside one; `addEffect` and `endEffect`. A roll for anyone outside the party is hidden while the campaign's `master-rolls` setting keeps it behind the screen. Each write has its line in the log, public or hidden as the engine shows that page; a write calls no hook. Its state is kept in `extensions/<name>/state.yaml`, as an extension's.
 - A hook that fails, or code that cannot load, is a line for the master, with what to do: the command's change stands.

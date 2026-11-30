@@ -199,7 +199,13 @@ immune: immune-to
 oracle: {yes: high}
 damage: {counter: grit, halves: tough-against, ignores: immune-against, doubles: weak-against, rules: Harm}
 keeping: {counter: grit, conditions: [Asleep, Pinned, Down], rules: Holding}
-combat: {track: grit, in-words: [steady, shaken, reeling, down], inactive: [Asleep, Down]}
+# A made thing is heard in its own words, with its own down mark (combat in-words-for).
+combat:
+  track: grit
+  in-words: [steady, shaken, reeling, down]
+  in-words-for:
+    - {when: "has(category, Construct)", in-words: [humming, sparking, broken], down-icon: M4 12h16}
+  inactive: [Asleep, Down]
 # The down point, at 0 grit; it counts only one side, fading, up to three, and then they are gone: the fake's code marks them, and its widget down draws
 # them (src/index.ts).
 down: {at: grit 0}

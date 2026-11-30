@@ -538,6 +538,37 @@
         flex-basis: 100%;
     }
 
+    /* A face that asks one more die keeps it beside it, joined by its sign: added, or taken away in the low's colour; the words say why under the field. */
+    .hand-die {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .hand-sign {
+        font-weight: 700;
+    }
+
+    .hand-die.takes .hand-sign {
+        color: var(--low);
+    }
+
+    .hand-die.takes input:last-child {
+        border-color: color-mix(in srgb, var(--low) 60%, var(--rule));
+    }
+
+    .hand-told {
+        flex-basis: 100%;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    /* Empty, it keeps its place for a screen reader without a gap of its own. */
+    .hand-told:empty {
+        margin-top: -6px;
+    }
+
     /* The chosen ones of a long list, over its search: each a chip to take off. */
     .choice-chosen {
         display: flex;

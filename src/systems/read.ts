@@ -1,7 +1,7 @@
 // Reads and checks a system.yaml, with its version and layers, into a frozen GameSystem
 import { join } from "node:path";
 import type { z } from "zod";
-import { type Formula, type FormulaData, formulaOf, readFormulas, type SystemFormulas } from "../core/formula.ts";
+import { fieldsRead, type Formula, type FormulaData, formulaOf, readFormulas, type SystemFormulas } from "../core/formula.ts";
 import { frozen } from "../core/frozen.ts";
 import { readParts } from "../core/instruction-parts.ts";
 import { readLength, readSpeed } from "../core/length.ts";
@@ -13,7 +13,7 @@ import { type SystemLayer, withCampaignData } from "./campaign-data.ts";
 import { systemApiProblem, systemHasCode } from "./code.ts";
 import { actVerbs, type CheckAtom, type CheckOperator, type Down, type GameSystem, type GridRules, plainRoll, rulesetSetting, type SheetGroup, type SheetVerb, systemFileName, type Travel } from "./game-system.ts";
 import { isMap } from "./maps.ts";
-import { checkFieldPattern, type gridSchema, sheetEntryPattern, systemSchema, type travelSchema } from "./schema.ts";
+import { type gridSchema, sheetEntryPattern, systemSchema, type travelSchema } from "./schema.ts";
 import { chosenVersion, withVersion } from "./versions.ts";
 
 export function readSystem(folder: string, name: string, layers: SystemLayer[] = [], ruleset?: string): GameSystem
@@ -105,19 +105,18 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${counted.where}: ${counted.field} is not declared as a counter in fields.`);
     }
 
-    // A state check compares a field the system declares, written as one, and its line names only the page and such fields (CHK-2).
+    // A state check compares formulas of the fields the system declares, or names an effect, and its line names only the page and such fields (CHK-2).
     const checks = data.checks ?? [];
     const atoms = checks.flatMap((check) => [check.when, check.needs]);
-    const miswritten = atoms.find((atom) => /[<>=!]/.test(atom) && !checkFieldPattern.test(atom.trim()));
-    const checkField = atoms.map(checkAtom).find((atom) => "field" in atom && kindOf(atom.field) === undefined);
-    const placeholder = checks.flatMap((check) => [...check.say.matchAll(/\{([^{}]+)\}/g)].map((found) => found[1])).find((named) => named !== "page" && kindOf(named) === undefined);
-    const checkProblem = miswritten !== undefined
-        ? `"${miswritten}" is no comparison: write a field, one of < <= = != >= >, and a whole number, such as hp <= 0`
-        : checkField !== undefined && "field" in checkField
-        ? `${checkField.field} is not declared in fields`
+    const atomProblem = atoms.map(checkAtomProblem).find((problem) => problem !== undefined);
+    const readable = (field: string): boolean => kindOf(field) !== undefined || Object.keys(data.computed ?? {}).some((name) => comparableText(name) === comparableText(field)) || formulaNames.includes(comparableText(field));
+    const checkField = atomProblem !== undefined ? undefined : atoms.map(checkAtom).flatMap((atom) => ("effect" in atom ? [] : [...fieldsRead(atom.left), ...fieldsRead(atom.right)])).find((field) => !readable(field));
+    const placeholder = checks.flatMap((check) => [...check.say.matchAll(/\{([^{}]+)\}/g)].map((found) => found[1])).find((named) => named !== "page" && !readable(named));
+    const checkProblem = atomProblem ?? (checkField !== undefined
+        ? `${checkField} is not declared in fields nor computed: declare it, or write the name of one that is`
         : placeholder === undefined
         ? undefined
-        : `{${placeholder}} in say is neither {page} nor a field declared in fields`;
+        : `{${placeholder}} in say is neither {page} nor a field declared in fields or computed`);
 
     if (checkProblem !== undefined) {
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: checks: ${checkProblem}.`);
@@ -143,6 +142,30 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
 
     if (notMarking !== undefined) {
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${notMarking} is not declared as a list in fields, as marks and progression need.`);
+    }
+
+    const unpaid = Object.keys(data.expenses ?? {}).find((field) => kindOf(field) === undefined);
+
+    if (unpaid !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: expenses: ${unpaid} is not declared in fields.`);
+    }
+
+    const unlisted = Object.keys(data["entry-formulas"] ?? {}).find((list) => kindOf(list) !== "list");
+
+    if (unlisted !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: entry-formulas: ${unlisted} is not declared as a list in fields.`);
+    }
+
+    // The items' own columns stand beside what a list of item-formulas gives, each a field the system declares.
+    const columnList = Object.keys(data["item-columns"] ?? {}).find((list) => !Object.keys(data["item-formulas"] ?? {}).some((other) => comparableText(other) === comparableText(list)));
+    const column = Object.values(data["item-columns"] ?? {}).flat().find((field) => kindOf(field) === undefined);
+
+    if (columnList !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: item-columns: ${columnList} is no list of item-formulas; give the columns of a list whose items the sheet shows one by one.`);
+    }
+
+    if (column !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: item-columns: ${column} is not declared in fields.`);
     }
 
     // Each number rolled with dice is a declared field, and has one set of dice (D-280).
@@ -284,8 +307,9 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         marks: data.marks ?? [],
         statusLine: (data["status-line"] ?? []).map((entry) => ({ field: entry.replace(/\?$/, ""), whenSet: entry.endsWith("?") })),
         thresholds: Object.entries(data.thresholds ?? {}).map(([key, rule]) => {
-            const [field, value] = key.split(" ");
-            return { field, value: value === undefined ? undefined : Number(value), rule };
+            const [field, ...rest] = key.split(" ");
+            const at = rest.join(" ");
+            return at === "" ? { field, rule } : /^-?\d+$/.test(at) ? { field, value: Number(at), rule } : { field, at: { text: at, formula: formulaAt(at, `thresholds.${key}`, name, path) }, rule };
         }),
         recipes: Object.entries(data.recipes ?? {}).map(([recipe, value]) => ({
             name: recipe,
@@ -306,6 +330,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         figures: data.figures ?? {},
         bonds: data.bonds ?? {},
         ...(data.upkeep === undefined ? {} : { upkeep: data.upkeep }),
+        expenses: Object.entries(data.expenses ?? {}).map(([field, expense]) => ({ field, costs: expense.costs, every: expense.every ?? "day", ...(expense.rules === undefined ? {} : { rules: expense.rules }) })),
         burning: data.burning ?? {},
         ...(data.immune === undefined ? {} : { immune: data.immune }),
         ...(data.oracle === undefined ? {} : { oracleYes: data.oracle.yes }),
@@ -323,13 +348,26 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         atMost: Object.fromEntries(Object.entries(data["at-most"] ?? {}).map(([field, most]) => [field, formulaAt(String(most), `at-most.${field}`, name, path)])),
         ...(data.damage === undefined ? {} : { damage: data.damage }),
         ...(data.keeping === undefined ? {} : { keeping: { counter: data.keeping.counter, conditions: data.keeping.conditions ?? [], rules: data.keeping.rules } }),
-        ...(data.combat === undefined ? {} : { combat: { track: data.combat.track, inWords: data.combat["in-words"] ?? [], inactive: data.combat.inactive ?? [] } }),
+        ...(data.combat === undefined ? {} : {
+            combat: {
+                track: data.combat.track,
+                inWords: data.combat["in-words"] ?? [],
+                inWordsFor: (data.combat["in-words-for"] ?? []).map((kind, index) => ({
+                    when: formulaAt(kind.when, `combat.in-words-for.${index + 1}.when`, name, path),
+                    words: kind["in-words"],
+                    ...(kind["down-icon"] === undefined ? {} : { downIcon: kind["down-icon"] }),
+                })),
+                inactive: data.combat.inactive ?? [],
+            },
+        }),
         ...(data.down === undefined ? {} : { down: downRule(data.down.at) }),
         checks: (data.checks ?? []).map((check) => ({ when: checkAtom(check.when), needs: checkAtom(check.needs), say: check.say })),
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
         formulas,
         ...(data.progression === undefined ? {} : { progression: progressionRule(data.progression) }),
         itemFormulas: data["item-formulas"] ?? {},
+        itemColumns: data["item-columns"] ?? {},
+        entryFormulas: Object.fromEntries(Object.entries(data["entry-formulas"] ?? {}).map(([list, formula]) => [list, formulaAt(formula, `entry-formulas.${list}`, name, path)])),
         alwaysIn: data["always-in"] ?? {},
         uses: usesOf(data),
         // The versions first, as the setup asks them before what they may change; one alone is no choice, and no setting (VER-1).
@@ -479,8 +517,9 @@ function sheetVerbOf(words: { label: string; title: string; says: string; "says-
 /** How the system's map of a place counts, as the engine reads it (GRD-4): the square in metres. */
 function gridOf(data: z.infer<typeof gridSchema>): GridRules
 {
-    const { square, size, footprints, leaving, ...rest } = data;
-    return { ...rest, square: readLength(square) ?? 0, ...(size === undefined ? {} : { size }), footprints: footprints ?? {}, ...(leaving === undefined ? {} : { leaving }) };
+    const { square, size, footprints, leaving, difficult, ...rest } = data;
+    // A game without difficult ground counts every square alike.
+    return { ...rest, difficult: difficult ?? 1, square: readLength(square) ?? 0, ...(size === undefined ? {} : { size }), footprints: footprints ?? {}, ...(leaving === undefined ? {} : { leaving }) };
 }
 
 /** The system's travel as the engine reads it (TRV-1–TRV-3): speeds in metres an hour, factors as numbers. */
@@ -554,11 +593,58 @@ function systemFormulas(data: FormulaData, name: string, path: string): SystemFo
     }
 }
 
-/** What a state check reads, as written (CHK-2): "hp <= 0" a field against a number, anything else an effect's name. */
+// What a formula reads besides the fields (FOR-2): the effects, the rigor, the load and its limit.
+const formulaNames = ["effects", "rigor", "load", "load-limit"];
+const checkForm = "write a formula, one of < <= = != >= >, and another, such as hp <= 0, spent > combat-awareness or has(roles, Solo) = 1; or an effect's name, such as Stable";
+
+/** What a state check reads, as written (CHK-2): "hp <= 0" a formula against another, compared outside any brackets; anything else an effect's name. */
 function checkAtom(text: string): CheckAtom
 {
-    const field = checkFieldPattern.exec(text.trim());
-    return field === null ? { effect: text.trim() } : { field: field[1], op: field[2] as CheckOperator, value: Number(field[3]) };
+    const trimmed = text.trim();
+    const found = comparisonIn(trimmed);
+
+    if (found === undefined) {
+        return { effect: trimmed };
+    }
+
+    const left = trimmed.slice(0, found.at).trim();
+    const right = trimmed.slice(found.at + found.op.length).trim();
+    return { text: trimmed, left: formulaOf(/^-?\d+$/.test(left) ? Number(left) : left), op: found.op, right: formulaOf(/^-?\d+$/.test(right) ? Number(right) : right) };
+}
+
+/** Why a state check's atom does not read (CHK-2): a side that is no formula, or a formula with no comparison, which an effect's name never is. */
+function checkAtomProblem(text: string): string | undefined
+{
+    const trimmed = text.trim();
+
+    if (comparisonIn(trimmed) === undefined) {
+        return /[()*/+<>=!]/.test(trimmed) ? `"${trimmed}" is neither a comparison nor an effect's name: ${checkForm}` : undefined;
+    }
+
+    try {
+        checkAtom(trimmed);
+        return undefined;
+    } catch (error) {
+        return `"${trimmed}" does not read, ${error instanceof Error ? error.message.replace(/\.$/, "") : String(error)}: ${checkForm}`;
+    }
+}
+
+/** Where the comparison of a check stands, outside any brackets, as the = of count(classes, spellcasting = full) is not; undefined without one. */
+function comparisonIn(text: string): { at: number; op: CheckOperator; } | undefined
+{
+    let depth = 0;
+
+    for (let index = 0; index < text.length; index++) {
+        const char = text[index];
+        depth += char === "(" ? 1 : char === ")" ? -1 : 0;
+
+        if (depth === 0 && "<>=!".includes(char)) {
+            const op = (["<=", ">=", "!=", "<", ">", "="] as const).find((candidate) => text.startsWith(candidate, index));
+            return op === undefined ? undefined : { at: index, op };
+        }
+    }
+
+    return undefined;
 }
 
 /** When one is down as the system writes it: "hp 0" read as a field and a number. */

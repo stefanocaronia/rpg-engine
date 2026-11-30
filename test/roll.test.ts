@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -195,5 +195,63 @@ describe("rpg roll at the table's own chat", () => {
         expect(coins.output).toMatch(/^(\S+) .*\nIn the story write \[roll \1\] where it decides/);
         expect((await runCommandLine(["roll", "1d20", "--why", "notice", "--hidden"], atTable())).output).not.toContain("[roll ");
         expect((await runCommandLine(["roll", "2d6", "--why", "damage", "--who", "Lena"], context)).output).not.toContain("[roll ");
+    });
+});
+
+describe("a roll against a target (ASK-16)", () => {
+    it("says whether it succeeded, in the output and in the log, and behind the screen that the player sees no number; a roll without one stays as it was", async () => {
+        const met = await runCommandLine(["roll", "1d20+5", "--why", "the wall", "--target", ">= 9"], context);
+        expect(met.output).toBe("id1 the wall: 1d20+5 = 9 [4] + 5; target >= 9: succeeded (the player sees only that it succeeded, never the number)");
+        expect(loggedEvents()[0].data.target).toEqual({ operator: ">=", value: 9, faces: [], met: true, screened: true });
+        const missed = await runCommandLine(["roll", "1d20+5", "--target", "> 9"], context);
+        expect(missed.output).toBe("id2 1d20+5 = 9 [4] + 5; target > 9: failed (the player sees only that it failed, never the number)");
+        const natural = await runCommandLine(["roll", "1d20+30", "--values", "1", "--target", ">= 10, natural 1 fails"], context);
+        expect(natural.output).toContain("id3 1d20+30 = 31 [1] + 30 (physical dice); target >= 10, natural 1 fails: failed, on a natural 1 (the player sees");
+        expect(loggedEvents()[2].data.target).toEqual({ operator: ">=", value: 10, faces: [{ face: 1, succeeds: false }], met: false, natural: 1, screened: true });
+        const hidden = await runCommandLine(["roll", "1d20", "--hidden", "--target", "<= 4"], context);
+        expect(hidden.output).toContain("only for the master: 1d20 = 4 [4]; target <= 4: succeeded");
+        expect((await runCommandLine(["roll", "1d20"], context)).output).toBe("id5 1d20 = 4 [4]");
+        expect(loggedEvents()[4].data).not.toHaveProperty("target");
+        writeFileSync(join(folder, "campaign.yaml"), "name: Test\nmaster-rolls: in view\n");
+        expect((await runCommandLine(["roll", "1d20+5", "--target", ">= 9"], context)).output).toBe("id6 1d20+5 = 9 [4] + 5; target >= 9: succeeded");
+        expect(loggedEvents()[5].data.target).toEqual({ operator: ">=", value: 9, faces: [], met: true });
+    });
+
+    it("gives the page the outcome, the number only in view or from the sheet of who rolls, and nothing for a target a hand wrote wrong in the log (D-287)", async () => {
+        mkdirSync(join(folder, "world", "characters"), { recursive: true });
+        writeFileSync(join(folder, "world", "characters", "Lena.md"), "---\nrole: pc\nbody: 6\n---\n");
+        // Behind the screen, as when master-rolls is not set: the outcome and the natural face that decided, never the number.
+        await runCommandLine(["roll", "1d20", "--values", "1", "--who", "Lena", "--target", ">= 37, natural 1 fails"], context);
+        await runCommandLine(["roll", "1d20", "--who", "Lena", "--target", "< 37"], context);
+        // A number of Lena's own sheet is hers to see.
+        expect((await runCommandLine(["roll", "1d20", "--who", "Lena", "--target", "< body"], context)).output).toBe("id3 Lena: 1d20 = 4 [4]; target < body (6): succeeded");
+        writeFileSync(join(folder, "campaign.yaml"), "name: Test\nmaster-rolls: in view\n");
+        await runCommandLine(["roll", "1d20", "--who", "Lena", "--target", "< 5"], context);
+        const log = join(folder, "log.jsonl");
+        const lines = readFileSync(log, "utf8").trim().split("\n");
+        writeFileSync(log, [...lines, lines[3].replace('"id4"', '"id5"').replace('"operator":"<"', '"operator":"="')].join("\n") + "\n");
+        const view = (await runCommandLine(["view", "--json"], context)).output;
+        expect(view).not.toContain("37");
+        expect((JSON.parse(view) as { rolls: Record<string, unknown>[]; }).rolls.map((roll) => roll.target)).toEqual([
+            { met: false, natural: 1, screened: true },
+            { met: true, screened: true },
+            { met: true, operator: "<", value: 6, faces: [], field: "body" },
+            { met: true, operator: "<", value: 5, faces: [] },
+            undefined,
+        ]);
+    });
+
+    it("refuses a target it cannot read, natural faces of several dice, a field without who, and a target for a table, the oracle or coins, rolling nothing", async () => {
+        const refused = async (...args: string[]): Promise<string> => {
+            const result = await runCommandLine(["roll", ...args], context);
+            expect(result.exitCode, result.output).toBe(1);
+            return result.output;
+        };
+
+        expect(await refused("1d20", "--target", "15")).toContain('"15" is no target: give target as a comparison and a number');
+        expect(await refused("3d6", "--target", "<= 10, natural 18 fails")).toContain("3d6 keeps 3: leave out the natural faces, and say them in the story. Nothing rolled.");
+        expect(await refused("1d20", "--target", "<= dex")).toBe('target "<= dex" names dex: give who rolls, whose sheet holds it, or the number. Nothing rolled.');
+        expect(await refused("--toss", "1", "--why", "the rope", "--target", ">= 1")).toContain("target goes with dice to roll, not with a table, the oracle or coins");
+        expect(existsSync(join(folder, "log.jsonl"))).toBe(false);
     });
 });

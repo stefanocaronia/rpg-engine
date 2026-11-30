@@ -10,7 +10,7 @@ export type Formula =
     | { kind: "operation"; operator: "+" | "-" | "*" | "/"; left: Formula; right: Formula; }
     | { kind: "math"; name: MathName; operands: Formula[]; }
     | { kind: "table"; table: string; key: Formula; }
-    | { kind: "list"; name: ListName; list: string; item?: string; where?: { field: string; value: string; }; }
+    | { kind: "list"; name: ListName; list: string; item?: string; where?: { field: string; value: string; }; of?: string; }
     | { kind: "first"; options: Formula[]; };
 
 /** A table read by value: by number, the highest row not above the key; by name, the row with that name (FOR-2). */
@@ -104,10 +104,10 @@ export function readFormulas(data: FormulaData): SystemFormulas
 }
 
 type MathName = "floor" | "ceil" | "min" | "max" | "best";
-type ListName = "has" | "count" | "item" | "sum";
+type ListName = "has" | "count" | "item" | "sum" | "highest" | "lowest";
 
 const mathNames: MathName[] = ["floor", "ceil", "min", "max", "best"];
-const listNames: ListName[] = ["has", "count", "item", "sum"];
+const listNames: ListName[] = ["has", "count", "item", "sum", "highest", "lowest"];
 const namePattern = /[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/y;
 const numberPattern = /\d+(?:\.\d+)?/y;
 // "[[Cleric]] 3", "Perception +3": a name in a list, and the number after it.
@@ -554,6 +554,10 @@ function listValue(formula: Extract<Formula, { kind: "list"; }>, scope: FormulaS
 {
     const raw = scope.field(formula.list);
 
+    if (formula.of !== undefined) {
+        return extremeValue(formula, formula.of, raw, scope, reads);
+    }
+
     // Only sum needs the list: has, count and item read a missing one as empty (FOR-4).
     if (formula.name === "sum" && raw === undefined) {
         return undefined;
@@ -579,6 +583,29 @@ function listValue(formula: Extract<Formula, { kind: "list"; }>, scope: FormulaS
     const counted = formula.name === "count" ? { count: true as const } : {};
     reads.push(formula.item === undefined ? { list: formula.list, value, ...filter, ...counted } : { list: formula.list, item: formula.item, value });
     return value;
+}
+
+/**
+ * highest(equipped, armor) and lowest(…): the number a field has on the pages of the items of a list, the highest or the lowest, the first of those alike, with the
+ * item it comes from; no value when no item's page gives one (FOR-4).
+ */
+function extremeValue(formula: Extract<Formula, { kind: "list"; }>, field: string, raw: unknown, scope: FormulaScope, reads: FormulaRead[]): number | undefined
+{
+    const valued = listItems(raw).flatMap((item) => {
+        const fields = scope.page?.(item.name);
+        const value = fields === undefined ? undefined : numberOf(valueNamed(fields, field));
+        return value === undefined ? [] : [{ item: item.name, value }];
+    });
+    const chosen = valued.reduce<{ item: string; value: number; } | undefined>(
+        (best, candidate) => (best === undefined || (formula.name === "lowest" ? candidate.value < best.value : candidate.value > best.value) ? candidate : best),
+        undefined,
+    );
+
+    if (chosen !== undefined) {
+        reads.push({ list: formula.list, item: chosen.item, value: chosen.value });
+    }
+
+    return chosen?.value;
 }
 
 function unique(names: string[]): string[]
@@ -754,6 +781,14 @@ class FormulaReader
                 }
 
                 return { kind: "list", name: lower, list, where: { field, value } };
+            }
+
+            // highest(equipped, armor): a field of the items' pages, the highest or the lowest of them.
+            if (lower === "highest" || lower === "lowest") {
+                this.expect(",");
+                const of = this.name("a field of the items' pages, such as highest(equipped, armor)");
+                this.expect(")");
+                return { kind: "list", name: lower, list, of };
             }
 
             if (lower === "count" || lower === "sum") {

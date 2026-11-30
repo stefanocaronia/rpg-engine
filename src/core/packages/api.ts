@@ -32,8 +32,8 @@ export interface PackageCode
     counterChanged?(change: CounterChange, game: Game): string[];
     /** As someone's turn starts in a scene. */
     turnStarted?(turn: { who: string; }, game: Game): string[];
-    /** After a roll for someone was logged, never a hidden one. */
-    rolled?(roll: Rolled & { who: string; }, game: Game): string[];
+    /** After a roll for someone was logged, never a hidden one: with the check and the target it was asked with, and asked when this package's ask asked it. */
+    rolled?(roll: RolledFor, game: Game): string[];
     /** After an effect was added to a page, never to a copy. */
     effectAdded?(added: { page: string; effect: string; }, game: Game): string[];
     /**
@@ -45,7 +45,7 @@ export interface PackageCode
 
 /**
  * What the core's ask asks, as asking gets it: whose roll, the checks' names and their dice, in order; for the dice of a rest, the recipe, the checks being the
- * counters of dice and the notations a die of each, as 1d8.
+ * counters of dice and the notations a die of each, as 1d8; what the roll must reach, when the master gives it (ASK-16).
  */
 export interface AskingQuestion
 {
@@ -53,6 +53,20 @@ export interface AskingQuestion
     checks: string[];
     notations: string[];
     recipe?: string;
+    target?: RollTarget;
+}
+
+/**
+ * What a roll must reach (ASK-16): the comparison and the number, the natural faces that decide alone, the field of who rolls it was read from, as dex in
+ * "<= dex"; screened when the player may not see the number, which nothing a widget gives the page then shows.
+ */
+export interface RollTarget
+{
+    operator: ">=" | ">" | "<" | "<=";
+    value: number;
+    faces: { face: number; succeeds: boolean; }[];
+    field?: string;
+    screened?: true;
 }
 
 /** A command of a package: its name is the package's, or starts with it and a hyphen, as weather or weather-set (D-63). */
@@ -187,7 +201,8 @@ export interface Game extends GameView
     /** Ends an effect; whether the page had it. */
     endEffect(page: string, name: string, why: string): boolean;
     /**
-     * Asks the player for a roll of their character, with the buttons of ask (D-505): the roll, logged as theirs; declined, when they change their mind; said, their
+     * Asks the player for a roll of their character, with the buttons of ask (D-505): the roll, logged as theirs, what ask would add after it, as the hooks'
+     * lines, following the command's text; declined, when they change their mind; said, their
      * own words in place of a button; in words, the question to ask them in the chat where no buttons show: with physical dice they tell the faces,
      * else once they go ahead the code rolls them with roll and who, as the core's ask leaves to the master's roll.
      */
@@ -229,6 +244,8 @@ export interface AskedRoll extends Asking
     question: WidgetText;
     check: string;
     notation: string;
+    /** What the roll must reach, as the core's ask takes it: ">= 15", "<= dex", ">= 15, natural 1 fails" (ASK-16). */
+    target?: string;
 }
 
 /**
@@ -264,9 +281,29 @@ export interface Rolled
     hidden?: boolean;
 }
 
+/**
+ * A roll for someone, as the rolled hook gets it: the check's name as the log has it, and why, roll's own or ask's question; its target with how it went
+ * (ASK-16), its number there even when screened from the player; and asked, only for the package whose game.ask asked it, its check as its code wrote it.
+ */
+export interface RolledFor extends Rolled
+{
+    who: string;
+    check?: string;
+    why?: string;
+    target?: RolledTarget;
+    asked?: { check: string; };
+}
+
+/** A target and how a roll went against it: met or not, and the natural face that decided alone, when one did (ASK-16). */
+export interface RolledTarget extends RollTarget
+{
+    met: boolean;
+    natural?: number;
+}
+
 /** What the player answered when asked for a roll (D-505). */
 export type Asked =
-    | { rolled: { id: string; total: number; faces: number[]; text: string; }; }
+    | { rolled: { id: string; total: number; faces: number[]; text: string; met?: boolean; natural?: number; }; }
     | { declined: true; }
     | { said: string; }
     | { inWords: string; physical: boolean; };

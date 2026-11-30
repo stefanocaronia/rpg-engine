@@ -26,6 +26,8 @@ const plateOnPhone = 220;
 const dimmedInk = 0.55;
 // The fire the highest face's numbers light with, on every set and theme: a gold ink lights brighter, a dark one turns gold.
 const branding = "#ffbf45";
+// The red the numbers of a die taken away turn, on every set and theme: on a light die and on a dark one.
+const taking = "#e8402c";
 // What draws a surface's depth alone, unseen: behind it nothing of the same thing is drawn.
 const nearestOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
 
@@ -51,6 +53,8 @@ export interface Stage
     /** Sets a die that does not count aside: gone out a moment, darker, then burnt away, or faded at once when shown instant (D-358). */
     dim(die: number, instant: boolean): void;
     celebrate(die: number, rare: RareFace, showing: Showing): void;
+    /** Marks a die whose last throw is taken away, as one that implodes: its numbers turned red and lit, and kept so until the dice go. */
+    subtract(die: number, instant: boolean): void;
     hide(): void;
     resize(): void;
 }
@@ -398,6 +402,21 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
                 } else {
                     effects.push(crack(shown.materials, showing.instant));
                 }
+
+                if (!moving) {
+                    moving = true;
+                    requestAnimationFrame(draw);
+                }
+            }
+        },
+        subtract(die, instant)
+        {
+            const shown = dice[die];
+
+            if (shown !== undefined) {
+                const inks = shown.materials.filter((material) => material.name === "ink");
+                inks.forEach((ink) => ink.color.set(taking));
+                effects.push(lightInk(inks, taking, instant, true));
 
                 if (!moving) {
                     moving = true;

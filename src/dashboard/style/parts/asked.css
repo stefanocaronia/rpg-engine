@@ -21,6 +21,11 @@
         box-shadow: inset 0 0 0 1px var(--accent), var(--overlay);
     }
 
+    /* What takes the focus scrolls clear of the top and of the question that stays over the page (--asked-space, as tall as it is while it sticks). */
+    html {
+        scroll-padding-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         .asked {
             animation: asked-in var(--medium) var(--ease-bounce);
@@ -260,12 +265,12 @@
     }
 
     .asked-buttons .asked-check {
-        /* The die in front hides the lines of the one behind it with the button's gold. */
-        --die-ground: var(--gold);
+        /* The die in front hides the lines of the one behind it with the button's colour, the main action's. */
+        --die-ground: var(--action);
         padding-inline-start: 12px;
         border-color: transparent;
-        background: var(--gold);
-        color: var(--on-gold);
+        background: var(--action);
+        color: var(--on-action);
         font-weight: 600;
         box-shadow: var(--raise);
     }
@@ -520,8 +525,8 @@
     }
 
     .ask-roll {
-        /* The die in front hides the lines of the one behind it with the button's gold, as a check's button. */
-        --die-ground: var(--gold);
+        /* The die in front hides the lines of the one behind it with the button's colour, as a check's button. */
+        --die-ground: var(--action);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -532,8 +537,8 @@
         border: 0;
         border-radius: var(--button-radius, var(--radius-m));
         corner-shape: var(--button-corner, round);
-        background: var(--gold);
-        color: var(--on-gold);
+        background: var(--action);
+        color: var(--on-action);
         font: inherit;
         font-weight: 650;
         box-shadow: var(--raise);
@@ -818,6 +823,50 @@
     }
 
     /* By hand (D-330 (2)): where the checks are rolled, and the switch beside the player's words. */
+    /* What the roll asked must reach (ASK-16), under the question: its signs large enough to read at a glance, the field it reads, the faces that decide
+       alone in the outcome's colour; behind the screen, that the master keeps it, quiet. */
+    .asked-target {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .asked-target > span:not(.visually-hidden) {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 12px;
+    }
+
+    .asked-target svg.icon {
+        flex: none;
+        width: 18px;
+        height: 18px;
+    }
+
+    .asked-target .target-signs {
+        color: var(--ink);
+        font-size: 1.05rem;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .asked-target .target-field {
+        margin-inline-start: -6px;
+    }
+
+    .asked-target .target-face.met {
+        color: var(--ally);
+    }
+
+    .asked-target .target-face.missed {
+        color: var(--low);
+    }
+
     .asked-hand-note {
         display: flex;
         align-items: center;

@@ -371,7 +371,7 @@ function CatalogRow(
                 ? (
                     <span class="package-here">
                         <Icon name="lock" />
-                        {t("for {system}: this campaign plays {campaign}", { system: entry.system ?? "", campaign: view.system === null ? "" : systemNameLabel(view.system.name) })}
+                        {t("for {system}: this campaign plays {campaign}", { system: entry.system === undefined ? "" : systemNameLabel(entry.system), campaign: view.system === null ? "" : systemNameLabel(view.system.name) })}
                     </span>
                 )
                 : entry.kind === "system" && here === "none"

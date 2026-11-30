@@ -396,7 +396,7 @@ export interface SearchedSystem
     folder: string;
     version?: { folder: string; };
     language: string;
-    combat?: { inWords: string[]; };
+    combat?: { inWords: string[]; inWordsFor?: { words: string[]; }[]; };
 }
 
 /**
@@ -412,7 +412,7 @@ export function systemWordsNamed(system: SearchedSystem, language: string, text:
 
     try {
         const words = layeredSystemWords(systemContentFolders(system), language);
-        const heard = (system.combat?.inWords ?? []).map(comparableText);
+        const heard = [...(system.combat?.inWords ?? []), ...(system.combat?.inWordsFor ?? []).flatMap((kind) => kind.words)].map(comparableText);
         // Not the names, which are of fields by their ids, as cha or str-save.
         const pairs = Object.entries({ ...words?.groups, ...words?.words }).filter(([own]) => !heard.includes(comparableText(own)));
         const found = pairs.map(([own, translated]) => (intoSystem ? [translated, own] : [own, translated])).filter(([searched]) => /\p{L}{4}/u.test(searched) && hasAllWords(text, searched));

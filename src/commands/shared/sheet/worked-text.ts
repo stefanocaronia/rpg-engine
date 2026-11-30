@@ -45,6 +45,12 @@ export function workedLine(world: World, worked: WorkedField): string
 /** "wis-mod +3, proficiency +2, Insight in skill-proficiencies": the values a result came from, leaving out what adds nothing (FOR-8). */
 export function workedParts(world: World, reads: FormulaRead[]): string
 {
+    return workedPartList(world, reads).join(", ");
+}
+
+/** The values a result came from, one by one, as workedParts says them: [wis-mod +3, proficiency +2]. */
+export function workedPartList(world: World, reads: FormulaRead[]): string[]
+{
     const parts = reads.flatMap((read): string[] => {
         if ("table" in read) {
             // A key the explanation does not already give, as text: "ranks dangerous: 8".
@@ -76,5 +82,5 @@ export function workedParts(world: World, reads: FormulaRead[]): string
     });
     // "Perception in skills" says nothing more beside "Perception 3 in skills".
     const named = (part: string): boolean => parts.some((other) => other !== part && other.startsWith(part.replace(/ in [^ ]+$/, " ")) && other.endsWith(part.slice(part.lastIndexOf(" in "))));
-    return parts.filter((part, index) => parts.indexOf(part) === index && !named(part)).join(", ");
+    return parts.filter((part, index) => parts.indexOf(part) === index && !named(part));
 }

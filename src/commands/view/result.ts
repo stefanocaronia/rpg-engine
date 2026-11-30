@@ -158,6 +158,15 @@ export interface PartyMember
     down?: true;
 }
 
+/**
+ * How a roll went against its target (ASK-16): met, and natural, the face that decided alone, when one did. Behind the screen (D-287) only that, marked
+ * screened; else the total against value, at least, more than, less than or at most, the natural faces that decide alone, and the field of the sheet the
+ * number came from, which is always shown.
+ */
+export type ShownTarget =
+    | { met: boolean; natural?: number; screened: true; }
+    | { met: boolean; natural?: number; operator: ">=" | ">" | "<" | "<="; value: number; faces: { face: number; succeeds: boolean; }[]; field?: string; };
+
 /** A roll the player may see (D-279): theirs, or one the master showed; never a hidden one. */
 export interface ShownRoll
 {
@@ -180,6 +189,8 @@ export interface ShownRoll
     words?: NotationPart[];
     notation: string;
     total: number;
+    /** Whether the roll reached what it had to (ASK-16), and against what when the player may see it. */
+    target?: ShownTarget;
     /** What the faces mean, in place of the total, when an extension's roll says it: 4 pins, no 1 (D-505). */
     says?: string;
     /** How each die turned out, by its face in order, when an extension's roll says it: good, bad or none (D-507). */

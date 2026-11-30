@@ -3,6 +3,7 @@
 // has a place of its own on the page, as the dice of a rest, is said here with the way to it. Once it ended it stays, with what was answered, or left.
 import type { Asked, ChatAsked, Member } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
+import { AskedTargetLine } from "../parts/target.tsx";
 import { asksRoll } from "../play/answering.ts";
 import { AnswerButtons, AnswerLabel, HandNote, HandSwitch, useAnswering, useByHand } from "../play/answers.tsx";
 import { t } from "../text.ts";
@@ -77,6 +78,7 @@ function WaitingQuestion({ asking }: { asking: ChatAsking; })
             <p class="eyebrow chat-question-title">{who === undefined ? asked.title : `${asked.title} · ${t("For {name}", { name: who.name })}`}</p>
             {/* Said to a screen reader as it comes, as the question over the page is. */}
             <p class="asked-question" dir="auto" role="alert">{asked.question}</p>
+            {asked.target !== undefined && <AskedTargetLine target={asked.target} />}
             {byHand && <HandNote asked={asked} who={who} />}
             <div class="asked-buttons">
                 <AnswerButtons asked={asked} answering={answering} byHand={byHand} />

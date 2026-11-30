@@ -1,12 +1,28 @@
 import { z } from "zod";
 import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
-import { numberOf } from "../../core/formula.ts";
+import { fieldsRead, numberOf } from "../../core/formula.ts";
 import { appendLogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText, sameName, valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";
-import { askOracle, DiceError, type DiceRoll, type FaceSource, type OracleYes, rollDice, sha256, type ThrownDie, tossCoins } from "../../dice/index.ts";
+import {
+    askOracle,
+    checkTargetDice,
+    DiceError,
+    type DiceRoll,
+    type FaceSource,
+    type OracleYes,
+    outcomeText,
+    readTarget,
+    rollDice,
+    sha256,
+    type Target,
+    type TargetOutcome,
+    targetOutcome,
+    type ThrownDie,
+    tossCoins,
+} from "../../dice/index.ts";
 import { declaredKind, findPage, isPlayerCharacter, type Page, pagesWithName, type World, writePage } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { firstInChat } from "../shared/campaign/parts.ts";
@@ -34,12 +50,18 @@ export const faceValues = z.preprocess(
 const namePattern = /(^|[+-])(\s*)(\p{L}[\p{L}0-9]*(?:-[\p{L}0-9]+)*)/gu;
 const diePattern = /^\d*d(\d+|%|F)/i;
 
+/** What target takes, in roll and in ask (ASK-16). */
+export const targetDescription = 'what the roll must reach to succeed: ">= 10" at least, "> 10" more than, "< 10" less than, "<= 10" at most; a field of who rolls in place of the number; '
+    + 'after a comma, a natural face of the one die that decides alone, such as ">= 10, natural 1 fails"; the engine says whether it succeeded';
+
 type RollOutput =
     | {
         kind: "roll";
         id: string;
         text: string;
         total: number;
+        /** How the roll went against the target given (ASK-16). */
+        target?: LoggedTarget;
         why?: string;
         who?: string;
         check?: string;
@@ -62,16 +84,18 @@ export const roll = defineCommand({
         + "Give why and, if it belongs to someone, who; for a roll the player sees, check names it for them, while why stays yours. "
         + "With physical dice, pass the player's faces as values. hidden when the player must not see the result; left out, master-rolls decides for who is outside the party. "
         + "Instead of a notation: table, oracle or toss, in any game; keep stores dice for later, use spends one. "
-        + 'Example: notation {{roll}}, why "notice the trap", who Lena; table "Colli di Vallerana#Incontri", why "a night on the hills"; oracle likely, why "is the ferryman awake?"; '
+        + "Give target when the roll succeeds or fails against a number: the engine says which. "
+        + 'Example: notation {{roll}}, why "notice the trap", who Lena, target ">= 10"; table "Colli di Vallerana#Incontri", why "a night on the hills"; oracle likely, why "is the ferryman awake?"; '
         + 'toss 2, why "does the rope hold?", who Lena.',
     group: "game",
     positionals: ["notation"],
     input: z.object({
         notation: z.string().optional().describe(
-            "dice to roll: 1d20+5, 2d20kh1 (keep the highest), 4d6dl1 (drop the lowest), 2d6ro<=2 (reroll once), 1d6! (exploding), 6d10>=8 (count successes), 4dF, d%; "
+            "dice to roll: 1d20+5, 2d20kh1 (keep the highest), 4d6dl1 (drop the lowest), 2d6ro<=2 (reroll once), 1d6! (exploding), 1d10!oio (explode and implode once), 6d10>=8 (count successes), 4dF, d%; "
                 + "with who, a field of their sheet stands for its value, such as {{roll}}",
         ),
         why: z.string().optional().describe("what the roll is for"),
+        target: z.string().optional().describe(targetDescription),
         check: z.string().optional().describe("what the roll is, as the player sees it in the dashboard's rolls, such as Bite or Stealth: never what only you know"),
         who: z.string().optional().describe("character the roll belongs to, or a copy in the open scene, the damage and heals they deal too, never who takes them; leave it out only for a roll that is no one's, such as an oracle"),
         values: faceValues.optional().describe("faces rolled by the player with physical dice, separated by commas; on the command line write --values=-1,0,1 for negative faces"),
@@ -122,6 +146,10 @@ export const roll = defineCommand({
         }
 
         if (input.notation === undefined) {
+            if (input.target !== undefined) {
+                throw new Error("target goes with dice to roll, not with a table, the oracle or coins: their row, answer or faces are yours to read. Nothing rolled.");
+            }
+
             return answerRoll(input, root, context);
         }
 
@@ -134,13 +162,15 @@ export const roll = defineCommand({
         const screened = input.hidden === undefined && !physical && input.use === undefined && behindTheScreen(root, context, input.who);
         const hidden = input.hidden === true || screened;
         const system = campaignSystem(root, context);
-        const roller = rollerOf(root, context, input.who, hasNames(input.notation));
+        const roller = rollerOf(root, context, input.who, hasNames(input.notation) || targetNames(input.target));
         // The notation as it is rolled, twice the dice for a critical hit (D-449).
         const rolled = input.double === true ? doubledDice(input.notation) : input.notation;
         const named = withSheetValues(rolled, roller, input.who, system);
+        const target = input.target === undefined ? undefined : targetOf(input.target, named.notation, roller, input.who, system);
         const keeper = input.keep === undefined ? undefined : keptField(root, context, input.who, input.keep);
         const used = input.use === undefined ? undefined : keptRoll(root, context, input.from ?? input.who, input.use);
         const diceRoll = rollWith(named.notation, used, input.values ? { values: input.values } : { random: context.random });
+        const outcome = target === undefined ? undefined : targetOutcome(target, diceRoll);
         // The notation as it was given, with the values its names took from the sheet (DAT-8).
         const taken = Object.entries(named.taken).map(([field, value]) => `${field} ${roller === undefined ? value : signedText(roller.world, field, value)}`);
         const text = taken.length === 0 ? diceRoll.text : `${rolled}${diceRoll.text.slice(diceRoll.notation.length)} (${taken.join(", ")})`;
@@ -148,7 +178,8 @@ export const roll = defineCommand({
         const keeping = keeper === undefined ? {} : { kept: { field: keeper.field, values: diceRoll.faces } };
         const using = used === undefined ? {} : { used: { from: used.page.name, field: used.field, value: used.value } };
         const checked = input.check === undefined ? {} : { check: input.check };
-        const data = { notation: input.notation, total: diceRoll.total, result: text, ...sheet, why: input.why, who: input.who, ...checked, physical, ...keeping, ...using, ...trayOf(input), dice: diceRoll.dice };
+        const reached = outcome === undefined ? {} : { target: loggedTarget(root, outcome) };
+        const data = { notation: input.notation, total: diceRoll.total, result: text, ...reached, ...sheet, why: input.why, who: input.who, ...checked, physical, ...keeping, ...using, ...trayOf(input), dice: diceRoll.dice };
         const entry = newDatedLogEntry(root, context, "roll", hidden ? "hidden" : "public", data);
         const shownFingerprint = hidden ? sealHiddenRoll(entry, text, context) : undefined;
 
@@ -159,13 +190,24 @@ export const roll = defineCommand({
         // A hidden roll writes nothing the player would see (review of 17 October).
         const said = input.who === undefined || hidden
             ? { lines: [], added: [] }
-            : packagesRolled(root, context, { who: input.who, notation: diceRoll.notation, total: diceRoll.total, faces: diceRoll.faces, dice: diceRoll.dice, text, id: entry.id });
-        const own = said.lines.length > 0 ? said.lines.join("\n") : roller === undefined ? undefined : rollerNote(roller.world, system, roller.page, campaignSystemWords(root, context));
+            : packagesRolled(root, context, {
+                who: input.who,
+                notation: diceRoll.notation,
+                total: diceRoll.total,
+                faces: diceRoll.faces,
+                dice: diceRoll.dice,
+                text,
+                id: entry.id,
+                ...checked,
+                ...(input.why === undefined ? {} : { why: input.why }),
+                ...reached,
+            });
+        const own = said.lines.length > 0 ? said.lines.join("\n") : roller === undefined ? undefined : rollerNote(roller.world, system, roller.page, campaignSystemWords(root, context), Object.keys(named.taken));
         // The system's lines take the place of the engine's note, as a death save does; the extensions' come after it (D-514).
         // A check of what the player character knows is told as knowledge (sheet-knowledge).
         const knowledge = roller !== undefined && isPlayerCharacter(roller.page) ? knowledgeNote(system, Object.keys(named.taken)) : undefined;
         const note = [own, knowledge, ...said.added, said.problem].filter((line) => line !== undefined && line !== "").join("\n") || undefined;
-        const shown = { kind: "roll" as const, id: entry.id, text, total: diceRoll.total, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint, note, kept };
+        const shown = { kind: "roll" as const, id: entry.id, text, total: diceRoll.total, ...reached, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint, note, kept };
         // A who of no page may be a party member named wrongly: the master is told how to undo the screen (review of 25 October).
         const stranger = screened && input.who !== undefined && namesNoOne(root, context, input.who) ? { stranger: true as const } : {};
         return withRealNote(context, screened ? { ...shown, screened: true, ...stranger } : shown);
@@ -179,18 +221,19 @@ export const roll = defineCommand({
         }
 
         const note = [output.kept, output.note, output.real].filter((line) => line !== undefined).map((line) => `\n${line}`).join("");
+        const reached = output.target === undefined ? "" : `; ${targetLine(output.target)}`;
 
         if (output.hidden) {
             const screen = output.screened === true ? `. ${screenNote}` : "";
             const stranger = output.stranger === true
                 ? `\n${output.who} names no page nor copy in the scene: hidden as a stranger's. If ${output.who} is of the party, roll --reveal ${output.id}, and give who as their page's name.`
                 : "";
-            return `Hidden roll ${output.id}, only for the master: ${output.text}${screen}${stranger}\nIts fingerprint, only if the player asks for it: ${output.fingerprint}${note}`;
+            return `Hidden roll ${output.id}, only for the master: ${output.text}${reached}${screen}${stranger}\nIts fingerprint, only if the player asks for it: ${output.fingerprint}${note}`;
         }
 
         const label = [output.who, output.check, output.why].filter(Boolean).join(", ");
         const mark = output.atTable === true ? `\n${rollMarkNote(output.id)}` : "";
-        return `${output.id} ${label ? label + ": " : ""}${output.text}${output.physical ? " (physical dice)" : ""}${mark}${note}`;
+        return `${output.id} ${label ? label + ": " : ""}${output.text}${output.physical ? " (physical dice)" : ""}${reached}${mark}${note}`;
     },
 });
 
@@ -262,6 +305,53 @@ export function withSheetValues(notation: string, roller: { world: World; page: 
         return `${negative ? "-" : sign === "" ? "" : "+"}${Math.abs(value)}`;
     });
     return { notation: replaced, taken };
+}
+
+/** How a roll went against its target, as the log keeps it: screened when the player may see the outcome but not the number (ASK-16, D-287). */
+export type LoggedTarget = TargetOutcome & { screened?: true; };
+
+/** The outcome to log: its number behind the screen unless master-rolls says in view, or it is a number of who rolls' own sheet (ASK-16, D-287). */
+export function loggedTarget(root: string, outcome: TargetOutcome): LoggedTarget
+{
+    return screenUp(root) && outcome.field === undefined ? { ...outcome, screened: true } : outcome;
+}
+
+/** A target as the page may see it before the roll: only that there is one behind the screen, as loggedTarget decides (ASK-16, D-287). */
+export function targetBeforeRoll(root: string, target: Target): { screened: true; } | Target
+{
+    return screenUp(root) && target.field === undefined ? { screened: true } : target;
+}
+
+/** "target >= 15: failed (the player sees only that it failed)": how a roll went, for the master, with what the player sees of it. */
+export function targetLine(target: LoggedTarget): string
+{
+    return `${outcomeText(target)}${target.screened === true ? ` (the player sees only that it ${target.met ? "succeeded" : "failed"}, never the number)` : ""}`;
+}
+
+/** Whether a target names a field of who rolls in place of its number, as "<= dex". */
+export function targetNames(target: string | undefined): boolean
+{
+    return target !== undefined && /\p{L}/u.test(target.split(",")[0]);
+}
+
+/** The target a roll must reach (ASK-16): its number, or a field of who rolls read as the notation reads one; refused with how to write it. Nothing rolled yet. */
+export function targetOf(text: string, notation: string, roller: { world: World; page: Page; } | undefined, who: string | undefined, system: GameSystem | undefined): Target
+{
+    const valueOf = (name: string): number => {
+        if (roller === undefined) {
+            throw new Error(`target "${text}" names ${name}: give who rolls, whose sheet holds it, or the number. Nothing rolled.`);
+        }
+
+        return sheetValue(roller, effectiveFields(roller.world, roller.page), name, who, false, system);
+    };
+
+    try {
+        const target = readTarget(text, valueOf);
+        checkTargetDice(target, notation);
+        return target;
+    } catch (error) {
+        throw error instanceof DiceError ? new Error(`${error.message} Nothing rolled.`) : error;
+    }
 }
 
 /**
@@ -584,14 +674,17 @@ function sheetValue(roller: { world: World; page: Page; } | undefined, fields: R
 
 /**
  * "Lena has Poisoned, Bless, exhaustion 1: see whether they change this roll.": the effects on who rolls that are not already in their numbers, being no more
- * than a name, and the conditions, maybe in the campaign's language (DAT-6, D-403); then the fields of their line written with ?, when they are not at zero (DAT-8).
+ * than a name, and the conditions, maybe in the campaign's language (DAT-6, D-403); then the fields of their line written with ?, when they are not at zero,
+ * but pools and what the roll read (DAT-8).
  */
-function rollerNote(world: World, system: GameSystem | undefined, page: Page, words: Record<string, string> | undefined): string | undefined
+function rollerNote(world: World, system: GameSystem | undefined, page: Page, words: Record<string, string> | undefined, taken: string[]): string | undefined
 {
     const fields = effectiveFields(world, page);
     const effects = effectsOf(page).filter((effect) => effect.values.length === 0 || systemNamed(system?.conditions ?? [], effect.name, words) !== undefined);
-    // Kept rolls are no number that changes a roll: use takes them.
-    const marked = (system?.statusLine ?? []).filter((entry) => entry.whenSet && declaredKind(world, entry.field) !== "rolls").flatMap((entry) => {
+    const read = readByRoll(system, taken);
+    // Kept rolls are no number that changes a roll: use takes them; nor is a pool, as armor points, nor what the roll already holds.
+    const changesRolls = (field: string): boolean => declaredKind(world, field) !== "rolls" && !isPool(system, field) && !read.has(comparableText(field));
+    const marked = (system?.statusLine ?? []).filter((entry) => entry.whenSet && changesRolls(entry.field)).flatMap((entry) => {
         const value = valueNamed(fields, entry.field);
         const number = readCounter(value)?.value ?? numberOf(value);
         return number === undefined || number === 0 ? [] : [`${entry.field} ${number}`];
@@ -600,6 +693,36 @@ function rollerNote(world: World, system: GameSystem | undefined, page: Page, wo
     return all.length === 0
         ? undefined
         : `${page.name} has ${all.join(", ")}: if they change this roll, complete it: roll only what they add, such as one more die, and keep this one; never roll it again; a reroll of one die rolls that die alone and keeps the rest.`;
+}
+
+/** Whether a counter is a pool spent and filled again, as armor points or temporary hit points: one with a maximum, a refill or a counter it shields. */
+function isPool(system: GameSystem | undefined, field: string): boolean
+{
+    const limits = Object.entries(system?.formulas.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field))?.[1];
+    const shields = Object.keys(system?.shields ?? {}).some((name) => comparableText(name) === comparableText(field));
+    return shields || limits?.max !== undefined || limits?.refill !== undefined;
+}
+
+/** The fields a roll read, in its notation and through the formulas of the computed fields it named, each once, as comparable text. */
+function readByRoll(system: GameSystem | undefined, taken: string[]): Set<string>
+{
+    const computed = new Map((system?.formulas.computed ?? []).map(([name, formula]) => [comparableText(name), formula]));
+    const read = new Set<string>();
+    const queue = taken.map(comparableText);
+
+    while (queue.length > 0) {
+        const field = queue.pop() as string;
+
+        if (read.has(field)) {
+            continue;
+        }
+
+        read.add(field);
+        const formula = computed.get(field);
+        queue.push(...(formula === undefined ? [] : fieldsRead(formula).map(comparableText)));
+    }
+
+    return read;
 }
 
 function revealHiddenRoll(rollId: string, root: string, context: Context): RollOutput

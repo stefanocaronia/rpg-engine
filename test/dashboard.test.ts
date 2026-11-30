@@ -11,7 +11,7 @@ import { savedPort, savePort } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { ask } from "../src/commands/ask.ts";
 import type { ViewResult } from "../src/commands/view/result.ts";
-import type { Context, PicturesReady, Player } from "../src/core/context.ts";
+import type { Context, PicturesReady, Player, Rows } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { SessionStore, type WatchFolder } from "../src/core/session-store.ts";
 import { choicesAddress, readAddress, sectionAddress } from "../src/dashboard/address.ts";
@@ -117,7 +117,16 @@ describe("view as data (VIEW-1, D-272)", () => {
             place: ["Locanda"],
             effects: [{ name: "Benedizione", end: { date: "day 1, 19:00" }, text: "Benedizione until day 1, 19:00" }],
         });
-        expect(data.party[0].counters).toContainEqual({ field: "grit", kind: "counter", text: "14/16", counter: { value: 14, max: 16 }, marks: 0 });
+        // The track the fight reads gets its thresholds, with their rules, and its state in words, as the system names them (T-340).
+        expect(data.party[0].counters).toContainEqual({
+            field: "grit",
+            kind: "counter",
+            text: "14/16",
+            counter: { value: 14, max: 16 },
+            marks: 0,
+            thresholds: [{ rule: "Falling", value: 0 }],
+            state: { word: "shaken" },
+        });
         // The engine gives places, ends and the levels as data, which the page writes in its language (D-403); English here, as no language is set.
         expect([memberPlaceLabel(data.party[0].place), effectLabel(data.party[0].effects[0])]).toEqual(["Locanda", "Benedizione until day 1, 19:00"]);
         const renown = data.party[0].counters.find((value: SheetValue) => value.field === "renown");
@@ -1286,6 +1295,9 @@ describe("the page's reading of a sheet (D-273)", () => {
         expect(trackPlaces({ value: 2, min: -6, max: 10 })).toEqual({ zero: 0.375, value: 0.5 });
         expect(groupLayout({ name: "Stats", values: [value(undefined), value(undefined)] })).toBe("tiles");
         expect(groupLayout({ name: "Combat", values: [value(undefined), value({ value: 20, max: 24 })] })).toBe("rows");
+        // Numbers whose labels are long read as rows, a name beside each: tiles only while at most one in four is long (T-340).
+        const long = (field: string): string => (field === "any" ? "Knowledge of the old roads" : field);
+        expect(groupLayout({ name: "Skills", values: [value(undefined), value(undefined)] }, long)).toBe("rows");
         expect(orderedValues([{ ...value(undefined), items: [] }, value({ value: 1, max: 2 }), value(undefined)]).map(widgetOf)).toEqual(["number", "pips", "list"]);
     });
 
@@ -1920,6 +1932,27 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         expect((await send("POST", "/api/saves", { action: "load", save: "last" })).status).toBe(400);
         expect((await send("POST", "/api/saves", { action: "reset" })).status).toBe(400);
         expect((await send("POST", "/api/saves", { action: "delete" })).status).toBe(400);
+    });
+
+    it("gives the page the target of a roll asked as ask gives it, screened or with its number (ASK-16)", async () => {
+        const page = await openPage();
+
+        const seen = async (target: Rows["target"]): Promise<unknown> => {
+            const choosing = dashboard.player.choose("Q", "Roll", ["Roll: Athletics (1d20+5)"], undefined, { who: "Ettore", fields: [null], ...(target === undefined ? {} : { target }) });
+            const asked = await waitAsked();
+            const shown = (JSON.parse((await send("GET", "/api/asked")).body) as { asked: { target?: unknown; }; }).asked.target;
+            expect((await send("POST", "/api/answer", { asked: asked.id, choice: 0 })).status).toBe(202);
+            await choosing;
+            return shown;
+        };
+
+        try {
+            expect(await seen({ screened: true })).toEqual({ screened: true });
+            expect(await seen({ operator: "<=", value: 13, faces: [], field: "dex" })).toEqual({ operator: "<=", value: 13, faces: [], field: "dex" });
+            expect(await seen(undefined)).toBeUndefined();
+        } finally {
+            page.close();
+        }
     });
 
     it("keeps a package's card as its call left it until another question comes or the player closes it, never one read too late (D-507)", async () => {

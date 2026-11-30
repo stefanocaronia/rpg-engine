@@ -26,8 +26,8 @@
 
     .button.gold {
         border-color: transparent;
-        background: var(--gold);
-        color: var(--on-gold);
+        background: var(--action);
+        color: var(--on-action);
     }
 
     .button.quiet {

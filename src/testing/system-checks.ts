@@ -6,6 +6,7 @@ import { closedSettings } from "../campaign/index.ts";
 import { parseRollFormula } from "../core/formula.ts";
 import { FileStore, withFiles } from "../core/store.ts";
 import { comparableText } from "../core/text.ts";
+import { diceProblem } from "../dice/index.ts";
 import { findImage, imageFileName, imagesFolderName } from "../images/index.ts";
 import { coinsProblem, readCoins } from "../money/index.ts";
 import { checkWorld, isStandardField, listFieldNames, loadWorld } from "../pages/index.ts";
@@ -109,7 +110,7 @@ function namesTwice(names: string[]): string[]
     return [...twice.map((name) => `${name}: twice`), ...names.filter((name) => /[‘’]/.test(name)).map((name) => `${name}: a curly apostrophe`)];
 }
 
-/** What system.yaml declares that does not read: its coins, the fields its sheet, dice, line and values name, its thresholds, recipes and conditions. */
+/** What system.yaml declares that does not read: its coins, the fields its sheet, dice, line and values name, the dice it rolls, its thresholds, recipes and conditions. */
 function declarationProblems(system: GameSystem, pageNames: string[], book: RuleBook): string[]
 {
     const hasRule = (title: string): boolean => book.some((section) => isTitled(section, title));
@@ -121,9 +122,11 @@ function declarationProblems(system: GameSystem, pageNames: string[], book: Rule
     // What every character with a sheet has in a list (D-235): a list of the system or of the core, and pages the system has.
     const lists = Object.keys(system.alwaysIn).filter((list) => system.fields[list] !== "list" && !(isStandardField("character", list) && listFieldNames.includes(list)));
     const always = Object.values(system.alwaysIn).flat().filter((name) => !pageNames.some((page) => comparableText(page) === comparableText(name)));
+    const dice = [...new Set([...Object.values(system.sheetDice), ...(system.sheetOdds === undefined ? [] : [system.sheetOdds.better, system.sheetOdds.worse])])];
     return [
         ...(coins === undefined ? [] : [`coins: ${coins}`]),
         ...named.filter((field) => !declared(field)).map((field) => `${field}: named, not declared in fields`),
+        ...dice.flatMap((notation) => diceProblem(notation) ?? []).map((problem) => `dice: ${problem}`),
         ...system.thresholds.filter((threshold) => system.fields[threshold.field] !== "counter" || !hasRule(threshold.rule)).map((threshold) => `threshold ${threshold.field}: no counter, or no rule ${threshold.rule}`),
         ...system.recipes.flatMap((recipe) => [
             ...Object.keys(recipe.set).filter((field) => !declared(field)).map((field) => `recipe ${recipe.name}: ${field} not declared`),

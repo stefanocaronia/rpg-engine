@@ -1,6 +1,7 @@
 // The state checks (D-467, D-473, CHK-1–CHK-4): what the party and the open scene hold that cannot be true together, said to the master with how to fix it;
 // never a change. The core's rules read the system's own data; a system adds its own with checks.
 import type { Context } from "../../../core/context.ts";
+import { type FormulaScope, workOut } from "../../../core/formula.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, sameWord, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
@@ -10,7 +11,8 @@ import type { Scene } from "../../../scene/index.ts";
 import type { CheckAtom, CheckOperator, GameSystem, SystemCheck } from "../../../systems/index.ts";
 import { keptEffects, systemNamed } from "../scene/effects.ts";
 import { readOpenScene } from "../scene/scene.ts";
-import { effectsOf } from "../sheet/effect-layer.ts";
+import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
+import { formulaScope } from "../sheet/formula-scope.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "./world.ts";
 
 /** A contradiction in the state: the rule that found it, the page it is on, and the line for the master. */
@@ -136,12 +138,15 @@ function awakeWhenDown(world: World, system: GameSystem, page: Page, words: Word
         + `give it one of them back, or write status=dead.${read}`;
 }
 
-/** A check of the system (CHK-2): its line when `when` holds and `needs` does not; nothing when a field it reads is not on the page. */
+/**
+ * A check of the system (CHK-2): its line when `when` holds and `needs` does not, on the page's effective values, what the system works out included; nothing
+ * when a formula has no value on the page (FOR-4), as a field it lacks.
+ */
 function systemCheck(world: World, check: SystemCheck, page: Page, words: Words): string | undefined
 {
-    const fields = inheritedFields(world, page);
-    const when = holds(page, fields, check.when, words);
-    const needs = holds(page, fields, check.needs, words);
+    const scope = formulaScope(world, effectiveFields(world, page));
+    const when = holds(page, scope, check.when, words);
+    const needs = holds(page, scope, check.needs, words);
 
     if (when !== true || needs !== false) {
         return undefined;
@@ -152,20 +157,20 @@ function systemCheck(world: World, check: SystemCheck, page: Page, words: Words)
             return page.name;
         }
 
-        const value = valueNamed(fields, name);
-        return value === undefined ? whole : `${name} ${String(value)}`;
+        const value = scope.field(name);
+        return value === undefined || value === null || typeof value === "object" ? whole : `${name} ${String(value)}`;
     });
 }
 
-/** Whether an atom holds on a page: an effect without end or keeper on it, or a field against a number; undefined when the field is not there. */
-function holds(page: Page, fields: Record<string, unknown>, atom: CheckAtom, words: Words): boolean | undefined
+/** Whether an atom holds on a page: an effect without end or keeper on it, or a formula against another; undefined when either has no value. */
+function holds(page: Page, scope: FormulaScope, atom: CheckAtom, words: Words): boolean | undefined
 {
     if ("effect" in atom) {
         return effectsOf(page).some((effect) => sameWord(atom.effect, effect.name, words) && effect.end === undefined && keeperOf(effect) === undefined);
     }
 
-    const value = readCounter(valueNamed(fields, atom.field))?.value;
-    return value === undefined ? undefined : compare(value, atom.op, atom.value);
+    const [left, right] = [workOut(atom.left, scope).value, workOut(atom.right, scope).value];
+    return left === undefined || right === undefined ? undefined : compare(left, atom.op, right);
 }
 
 function compare(value: number, op: CheckOperator, against: number): boolean

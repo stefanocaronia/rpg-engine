@@ -72,6 +72,18 @@ export interface TurnUse
     noteWhen?: Formula;
 }
 
+/**
+ * What is paid again and again (UPK-4): the field of the sheet that names what is chosen, the coins of each choice, every day, in a settlement, or every month,
+ * anywhere, and the rules to read.
+ */
+export interface Expense
+{
+    field: string;
+    costs: Record<string, string>;
+    every: "day" | "month";
+    rules?: string;
+}
+
 /** What a day in a settlement costs under the rigor «rules» (UPK-4): the field of the lifestyle chosen, the coins of each, and the rules to read. */
 export interface Lifestyle
 {
@@ -104,13 +116,26 @@ export interface CombatData
     track: string;
     /** The words a foe's counter is heard in, from full to 0, the others between at equal shares (D-314); none when the player hears the numbers. */
     inWords: string[];
+    /** Other words for those a formula picks, as a construct or a program, the first that holds; each with the drawing of their down mark, if any. */
+    inWordsFor: CombatWords[];
     inactive: string[];
 }
 
-/** What a state check reads (CHK-2): an effect a page has, with no end and no keeper, or one of its fields against a number. */
-export type CheckAtom = { effect: string; } | { field: string; op: CheckOperator; value: number; };
+/** The words a counter in a fight is heard in for those `when` picks, when it gives more than 0, as has(tags, Construct); the drawing of their down mark. */
+export interface CombatWords
+{
+    when: Formula;
+    words: string[];
+    downIcon?: string;
+}
 
-/** How a state check compares a field with a number. */
+/**
+ * What a state check reads (CHK-2): an effect a page has, with no end and no keeper, or a formula against another on its effective values, as hp <= 0 or
+ * spent-points > combat-awareness, with the text as written.
+ */
+export type CheckAtom = { effect: string; } | { text: string; left: Formula; op: CheckOperator; right: Formula; };
+
+/** How a state check compares two formulas. */
 export type CheckOperator = "<" | "<=" | "=" | "!=" | ">=" | ">";
 
 /** A state check of the system (CHK-2): when `when` holds, `needs` must hold too, else the master reads `say`, with {page} and each {field} filled in. */
@@ -128,11 +153,16 @@ export interface Down
     value: number;
 }
 
-/** A threshold (D-184, DAT-3): a field, the value at which it matters, or none for every change, and the title of the rule to read. */
+/**
+ * A threshold (D-184, DAT-3): a field, the value at which it matters, or a formula worked out on the page that gives it, or neither for every change, and the
+ * title of the rule to read.
+ */
 export interface Threshold
 {
     field: string;
     value?: number;
+    /** The formula that gives the value, as written, such as seriously-wounded. */
+    at?: { text: string; formula: Formula; };
     rule: string;
 }
 
@@ -314,6 +344,8 @@ export interface GameSystem
     /** By bonus list, the list its pages must be in too to give their bonuses, as an attuned ring worn (BND-4). */
     bonusWhile: Record<string, string>;
     /** What each party member uses up a day under the rigor «rules» (UPK-1, UPK-2). */
+    /** What the party pays again and again, apart from the food (UPK-4). */
+    expenses: Expense[];
     upkeep?: { daily: string; short: string; grace: string; worsens: string; water?: string; lifestyle?: Lifestyle; rules: string; };
     /** What burns, by the effect named after it: how long it lasts, and the kind it spends when not itself, such as Oil (UPK-3). */
     burning: Record<string, { lasts: string; spends?: string; }>;
@@ -343,6 +375,10 @@ export interface GameSystem
     progression?: ProgressionRule;
     /** By list, the fields whose value on the page of each item is a formula worked out on who lists it, as a class's spell-save-dc or an armor's armor-class (PRO-5). */
     itemFormulas: Record<string, string[]>;
+    /** By list of item-formulas, the fields of each item's own page its row of the sheet shows too, as a magazine's rounds or a rate of fire. */
+    itemColumns: Record<string, string[]>;
+    /** By list of entries without pages, as languages [Streetslang 2], the formula each entry gives, where the list's name reads as the entry's number. */
+    entryFormulas: Record<string, Formula>;
     /** By list, the pages every character who keeps the sheet has in it without writing them, as the unarmed strike in equipped (DAT-13, D-235). */
     alwaysIn: Record<string, string[]>;
     /** The counters that come back with a rest, by name or by a name ending in *: a character has them full until it spends them (DAT-9). */

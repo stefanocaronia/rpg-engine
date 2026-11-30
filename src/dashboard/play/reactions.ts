@@ -39,7 +39,7 @@ export function rollReach(dice: ThrownDie[]): RollReach | undefined
         return undefined;
     }
 
-    // An exploded die can go past the top.
+    // An exploded die can go past the top, an imploded one under the bottom.
     const share = (total - least) / (most - least);
     return share >= 1 ? "top" : share <= 0 ? "bottom" : share >= 1 - near ? "high" : share <= near ? "low" : undefined;
 }

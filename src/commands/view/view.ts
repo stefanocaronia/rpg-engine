@@ -7,7 +7,7 @@ import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
 import { isPartyMember, isPlayerCharacter, locate, type Page, parsePageReference, playerCharacters, secretNames, type World } from "../../pages/index.ts";
-import type { SystemWords } from "../../systems/index.ts";
+import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
 import { type PlayerSetting, setupQuestions, shownPlayerSettings } from "../config/dashboard.ts";
@@ -26,8 +26,9 @@ import { readJourney } from "../shared/places/journey.ts";
 import { measuresOf } from "../shared/places/roads.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";
-import { effectsOf } from "../shared/sheet/effect-layer.ts";
-import { sheetGroup, sheetHeadline, sheetText, tokenIcon } from "../shared/sheet/sheet.ts";
+import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
+import { sheetGroup, sheetHeadline, sheetText, type SheetValue, tokenIcon } from "../shared/sheet/sheet.ts";
+import { thresholdValue } from "../shared/sheet/thresholds.ts";
 import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
 import { questText, shownJournal } from "./journal.ts";
@@ -35,7 +36,7 @@ import { shownLayers } from "./layers.ts";
 import { mapText, shownMap } from "./map.ts";
 import { characterNamed, memoryOf, memoryText } from "./memory.ts";
 import { knownNamedPage, knownPage, lineValues, placeLook, shownName, shownPage, valueCoins } from "./page.ts";
-import { isDown, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, strangerImage } from "./place.ts";
+import { combatWords, healthInWords, isDown, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, strangerImage } from "./place.ts";
 import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";
@@ -246,7 +247,7 @@ export const view = defineCommand({
                 ...(image === undefined ? {} : { image }),
                 ...(icon === undefined ? {} : { icon }),
                 ...(place === undefined ? {} : { place }),
-                counters: lineValues(world, page, lineCounters(world, page, coins, system)).map((value) => valueCoins(value, coins, system)),
+                counters: lineValues(world, page, lineCounters(world, page, coins, system)).map((value) => fightMarks(world, system, page, valueCoins(value, coins, system))),
                 effects: effectsOf(page).map((effect) => {
                     const burns = fuelLeft(system, world, page, effect.name);
                     return { ...seenEffect(sight, effect), ...(burns === undefined ? {} : { burns }) };
@@ -470,4 +471,29 @@ function memberLine(member: PartyMember, players: boolean): string
 function settingText(setting: PlayerSetting): string
 {
     return setting.items === undefined ? (setting.value ?? "(not chosen)") : setting.items.length === 0 ? "(none)" : setting.items.join(", ");
+}
+
+/**
+ * The counter a fight follows on one of the party's line (D-314): the values where the system's thresholds start on it, as the formula on the page gives them,
+ * each with its rule, and how it stands in the system's words, when it has words; any other value as it is.
+ */
+function fightMarks(world: World, system: GameSystem | undefined, page: Page, value: SheetValue): SheetValue
+{
+    const track = system?.combat?.track;
+
+    if (system === undefined || track === undefined || comparableText(track) !== comparableText(value.field) || value.counter === undefined) {
+        return value;
+    }
+
+    const fields = effectiveFields(world, page);
+    const thresholds = system.thresholds.filter((threshold) => comparableText(threshold.field) === comparableText(track)).flatMap((threshold) => {
+        const at = thresholdValue(threshold, { world, fields });
+        return at === undefined ? [] : [{ value: at, rule: threshold.rule }];
+    });
+    const words = combatWords(world, system, page).words;
+    return {
+        ...value,
+        ...(thresholds.length === 0 ? {} : { thresholds }),
+        ...(words.length === 0 ? {} : { state: healthInWords(words, value.counter.value, value.counter.max) }),
+    };
 }

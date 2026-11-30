@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { write } from "../src/commands/write/write.ts";
 import type { Context } from "../src/core/context.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, useSystem } from "./support.ts";
+import { findSystem } from "../src/systems/index.ts";
+import { inPlay, madeSystem, makeTempFolder, readLogFile, removeFolder, testContext, useSystem } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -199,7 +200,78 @@ describe("rolls from the sheet (DAT-8)", () => {
         await ok("effect", "add", "Ettore", "Benedizione", "--for", "1m");
         await ok("effect", "add", "Ettore", "Dazed", "--for", "1h");
         await ok("write", "Ettore", "--set", "ward=2");
-        expect(await ok("roll", "2d6", "--who", "Ettore")).toContain("\nEttore has Benedizione, Dazed, ward 2: if they change this roll, complete it:");
+        await ok("write", "Ettore", "--set", "fading=1");
+        // ward shields grit: a pool, which changes no roll by being there (DAT-8).
+        expect(await ok("roll", "2d6", "--who", "Ettore")).toContain("\nEttore has Benedizione, Dazed, fading 1: if they change this roll, complete it:");
+        expect(await ok("roll", "2d6-fading", "--who", "Ettore")).toContain("\nEttore has Benedizione, Dazed: if they change this roll");
+    });
+
+    it("says no field of the line that is a pool with a maximum, nor one the roll read, by name or through a formula (DAT-8)", async () => {
+        const yaml = [
+            "title: a test system of the line a roll reads",
+            "language: en",
+            "fields: {hp: counter, armor: counter, weary: counter, wound-penalty: modifier, dex: number, aim: number}",
+            "computed: {aim: dex + wound-penalty}",
+            "counters: {hp: {max: 10}, armor: {max: 4}}",
+            "status-line: [hp, armor?, weary?, wound-penalty?]",
+            "",
+        ].join("\n");
+        context = { ...context, systemFolders: [madeSystem("linea", { "system.yaml": yaml })] };
+        useSystem(folder, "linea");
+        await ok("write", "Kira", "--type", "character", "--set", "role=pc", "--set", "hp=10/10", "--set", "armor=3/4", "--set", "weary=1", "--set", "wound-penalty=-2", "--set", "dex=3");
+        expect(await ok("roll", "2d6", "--who", "Kira")).toContain("\nKira has weary 1, wound-penalty -2: if they change this roll");
+        expect(await ok("roll", "2d6+aim", "--who", "Kira")).toContain("\nKira has weary 1: if they change this roll");
+        expect(await ok("roll", "2d6+wound-penalty", "--who", "Kira")).toContain("\nKira has weary 1: if they change this roll");
+        await ok("change", "Kira", "weary", "--to", "0");
+        expect(await ok("roll", "2d6+aim", "--who", "Kira")).not.toContain("if they change this roll");
+    });
+});
+
+describe("the columns of an item's own page beside what it gives (PRO-5, T-346)", () => {
+    const yaml = [
+        "title: a test system of the columns of the items",
+        "language: en",
+        "fields: {dex: number, attack: number, damage: text, magazine: counter, rate: number, weapons: list}",
+        "sheet:",
+        "  Stats: [dex]",
+        "  Attacks: [attack, damage]",
+        "item-formulas:",
+        "  weapons: [attack, damage]",
+        "item-columns:",
+        "  weapons: [magazine, rate]",
+        "",
+    ].join("\n");
+
+    it("shows a counter and a field of each item's page in its row, in show, in its group and to the page, an item without them an empty cell", async () => {
+        context = { ...context, systemFolders: [madeSystem("colonne", { "system.yaml": yaml })] };
+        useSystem(folder, "colonne");
+        await ok("write", "Pistol", "--type", "item", "--set", "attack=dex + 2", "--set", "damage=2d6", "--set", "magazine=8/12", "--set", "rate=2");
+        await ok("write", "Knife", "--type", "item", "--set", "attack=dex", "--set", "damage=1d4");
+        await ok("write", "Kira", "--type", "character", "--set", "role=pc", "--set", "dex=3", "--set", "weapons=[[Pistol]], [[Knife]]");
+        expect(await ok("show", "Kira")).toContain("Attacks: Pistol 5, 2d6, 8/12, 2 · Knife 3, 1d4");
+        expect(await ok("show", "Kira#Attacks")).toContain("Pistol: attack 5: dex 3; damage 2d6; magazine 8/12; rate 2\nKnife: attack 3: dex 3; damage 1d4");
+        const sheet = (JSON.parse(await ok("view", "Kira", "--json")) as { sheet: { name: string; items?: { item: string; values: { field: string; text: string; counter?: unknown; }[]; }[]; }[]; }).sheet;
+        const attacks = sheet.find((group) => group.name === "Attacks")?.items ?? [];
+        expect(attacks.map((item) => [item.item, item.values.map((value) => value.field)])).toEqual([["Pistol", ["attack", "damage", "magazine", "rate"]], ["Knife", ["attack", "damage"]]]);
+        expect(attacks[0].values[2]).toMatchObject({ field: "magazine", text: "8/12", counter: { value: 8, max: 12 } });
+        // Spent on the item's page, the row reads it again.
+        await ok("change", "Pistol", "magazine", "--by=-1");
+        expect(await ok("show", "Kira")).toContain("Attacks: Pistol 5, 2d6, 7/12, 2");
+    });
+
+    it("refuses columns of a list no item-formulas give, and a field the system does not declare", () => {
+        const read = (columns: string): string => {
+            try {
+                findSystem([madeSystem("colonne", { "system.yaml": yaml.replace("  weapons: [magazine, rate]", columns) })], "colonne");
+                return "";
+            } catch (error) {
+                return error instanceof Error ? error.message : String(error);
+            }
+        };
+
+        expect(read("  gear: [magazine]")).toContain("is not valid: item-columns: gear is no list of item-formulas; give the columns of a list whose items the sheet shows one by one.");
+        expect(read("  weapons: [ammo]")).toContain("is not valid: item-columns: ammo is not declared in fields.");
+        expect(read("  weapons: [magazine, rate]")).toBe("");
     });
 });
 
@@ -244,6 +316,139 @@ describe("better and worse together (D-445)", () => {
             expect(await roll()).toBe("2d20kl1+2");
         } finally {
             // The test system goes even when the test fails.
+            removeFolder(systems);
+        }
+    });
+
+    it("keep what the dice do past rolling, as exploding and imploding once, and give it to the page in words", async () => {
+        const systems = join(folder, "..", `${folder.split(/[\\/]/).at(-1)}-systems`);
+        mkdirSync(join(systems, "prova"), { recursive: true });
+        writeFileSync(
+            join(systems, "prova", "system.yaml"),
+            [
+                "title: a test system",
+                "language: en",
+                "fields: {mira: modifier}",
+                "sheet:",
+                "  Prove: [mira]",
+                "sheet-dice: {1d10!oio: [mira]}",
+                "sheet-odds:",
+                "  better: 2d10!oiokh1",
+                "  worse: 2d10!oiokl1",
+                "  when:",
+                '    - {fields: [mira], better: "has(effects, Aiuto)"}',
+                "",
+            ].join("\n"),
+        );
+
+        try {
+            context = { ...context, systemFolders: [systems] };
+            useSystem(folder, "prova");
+            await ok("write", "Ettore", "--set", "mira=-3");
+
+            const roll = async (): Promise<unknown> => {
+                const sheet = JSON.parse(await ok("view", "Ettore", "--json")).sheet as { values: { field: string; roll?: unknown; }[]; }[];
+                return sheet.flatMap((group) => group.values).find((value) => value.field === "mira")?.roll;
+            };
+
+            const once = { explode: { condition: { operator: "=", value: 10 }, compound: true, once: true }, implodeOnce: { operator: "=", value: 1 } };
+
+            expect(await roll()).toEqual({ notation: "1d10!oio-3", dice: [10], modifier: -3, words: [{ dice: "1d10", ...once }, { add: "−3" }] });
+            expect(JSON.parse(await ok("view", "Ettore", "--json")).sheet[0].values[0].roll.words[0].implodeOnce).toEqual({ operator: "=", value: 1 });
+            await ok("effect", "add", "Ettore", "Aiuto");
+            expect(await roll()).toEqual({
+                notation: "2d10!oiokh1-3",
+                dice: [10, 10],
+                modifier: -3,
+                words: [{ dice: "2d10", ...once, keep: { which: "highest", count: 1 } }, { add: "−3" }],
+            });
+        } finally {
+            removeFolder(systems);
+        }
+    });
+});
+
+describe("a list whose entries the system works out (PRO-8)", () => {
+    it("shows each entry with its number, the value its formula gives and its free roll, and says what each comes from", async () => {
+        const systems = join(folder, "..", `${folder.split(/[\\/]/).at(-1)}-systems`);
+        mkdirSync(join(systems, "prova"), { recursive: true });
+        writeFileSync(
+            join(systems, "prova", "system.yaml"),
+            [
+                "title: a test system",
+                "language: en",
+                "fields: {mente: number, lingue: list}",
+                "sheet:",
+                "  Prove: [mente, lingue]",
+                "sheet-dice: {1d10!oio: [lingue]}",
+                "entry-formulas: {lingue: mente + lingue}",
+                "",
+            ].join("\n"),
+        );
+
+        try {
+            context = { ...context, systemFolders: [systems] };
+            useSystem(folder, "prova");
+            await ok("write", "Ettore", "--set", "mente=5", "--set", 'lingue=[Gergo 2, "[[Latino]] 4", Muto]');
+            const sheet = JSON.parse(await ok("view", "Ettore", "--json")).sheet as { values: { field: string; text: string; entries?: unknown; }[]; }[];
+            const lingue = sheet.flatMap((group) => group.values).find((value) => value.field === "lingue");
+            const roll = (modifier: number) => ({ notation: `1d10!oio+${modifier}`, dice: [10], modifier, words: [expect.objectContaining({ dice: "1d10" }), { add: `+${modifier}` }] });
+            expect(lingue?.text).toBe("Gergo 2 (7), Latino 4 (9), Muto");
+            expect(lingue?.entries).toEqual([{ item: "Gergo", number: 2, value: 7, text: "7", from: ["mente 5", "Gergo 2 in lingue"], roll: roll(7) }, {
+                item: "Latino",
+                number: 4,
+                value: 9,
+                text: "9",
+                from: ["mente 5", "Latino 4 in lingue"],
+                roll: roll(9),
+            }]);
+            expect(await ok("show", "Ettore#Prove")).toContain("lingue Gergo 7: mente 5, Gergo 2 in lingue\nlingue Latino 9: mente 5, Latino 4 in lingue");
+            // A list of one, written as its entry alone.
+            writeFileSync(join(folder, "world", "characters", "Ettore.md"), readFileSync(join(folder, "world", "characters", "Ettore.md"), "utf8").replace(/lingue:[^\n]*(\n\s+- [^\n]*)*/, "lingue: Gergo 2"));
+            const alone = (JSON.parse(await ok("view", "Ettore", "--json")).sheet as { values: { field: string; text: string; }[]; }[]).flatMap((group) => group.values).find((value) => value.field === "lingue");
+            expect(alone?.text).toBe("Gergo 2 (7)");
+        } finally {
+            removeFolder(systems);
+        }
+    });
+});
+
+describe("a threshold a formula gives (DAT-3)", () => {
+    it("names the rule when a counter goes past, reaches or leaves the value its formula works out on the page, and says nothing where it has none", async () => {
+        const systems = join(folder, "..", `${folder.split(/[\\/]/).at(-1)}-systems`);
+        mkdirSync(join(systems, "prova"), { recursive: true });
+        writeFileSync(
+            join(systems, "prova", "system.yaml"),
+            [
+                "title: a test system",
+                "language: en",
+                "fields: {vigore: counter, tempra: number, vigore-max: number, ferito: number}",
+                "computed:",
+                "  vigore-max: 10 + tempra",
+                "  ferito: ceil(vigore-max / 2)",
+                "counters:",
+                "  vigore: {max: vigore-max}",
+                "thresholds:",
+                "  vigore ferito: Ferito",
+                "  vigore 0: Caduto",
+                "",
+            ].join("\n"),
+        );
+
+        try {
+            context = { ...context, systemFolders: [systems] };
+            useSystem(folder, "prova");
+            await ok("write", "Ettore", "--set", "tempra=4", "--set", "vigore=14/14");
+            expect(await ok("change", "Ettore", "vigore", "--by=-8")).toContain('vigore went past 7 (ferito), from 14 to 6: read rules "Ferito".');
+            expect(await ok("change", "Ettore", "vigore", "--to", "7")).toContain('vigore is at 7 (ferito): read rules "Ferito".');
+            expect(await ok("change", "Ettore", "vigore", "--to", "10")).toContain('vigore is no longer at 7 (ferito): read rules "Ferito".');
+            // A formula with no value on the page, as without tempra, sets off nothing; the written value still does.
+            await ok("write", "Ettore", "--unset", "tempra");
+            await ok("change", "Ettore", "vigore", "--to", "9/14");
+            const output = await ok("change", "Ettore", "vigore", "--to", "0");
+            expect(output).not.toContain("Ferito");
+            expect(output).toContain('vigore is at 0: read rules "Caduto".');
+        } finally {
             removeFolder(systems);
         }
     });

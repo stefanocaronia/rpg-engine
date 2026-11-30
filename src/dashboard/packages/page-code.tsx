@@ -4,9 +4,9 @@
 // portraits. When it breaks, its place says the error and whose it is, for whoever fixes it. The shapes are rpg-engine/page's, which src/page.ts declares.
 import { Component, type ComponentChildren, type ComponentType, createContext, render, type VNode } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { readWidgetData, runCommand } from "../api.ts";
-import type { FigureSize, PackageCode, RestDice, ShownModule, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
-import { fieldLabel } from "../parts/labels.ts";
+import { readView, readWidgetData, runCommand } from "../api.ts";
+import type { AskedTarget, FigureSize, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
+import { fieldLabel, rollLabel } from "../parts/labels.ts";
 import { shownTheme } from "../shell/theme.ts";
 import { isolated, numberText, pageDirection, pageLocale } from "../text.ts";
 import { PeopleContext } from "./people.ts";
@@ -29,6 +29,10 @@ export interface PageProps
     run(command: string, input?: Record<string, unknown>): Promise<string>;
     /** A field of the game system's sheet as the page names it, as PF for hp in Italian. */
     field(name: string): string;
+    /** The same field's name in full, as a roll and the screen reader say it, as Punti ferita for hp in Italian. */
+    fieldName(name: string): string;
+    /** Throws a number of someone's sheet for fun, as a click on it does (D-280): whether the sheet rolls it. */
+    freeRoll(field: string, who?: string): Promise<boolean>;
 }
 
 /** What the component of a figure gets (D-510). */
@@ -170,17 +174,34 @@ export interface BodyProps extends FigureProps
     parts: unknown[];
     /** The dice of a rest the card asks, as they stand: its buttons are a die of each counter, in their order, then the one that ends it (ASK-14). */
     rest?: RestDice;
-    /** The last roll made from it, once its dice landed. */
-    rolled?: { total: number; faces: number[]; };
+    /** The last roll made from it, once its dice landed, and whether it reached its target (ASK-16). */
+    rolled?: { total: number; faces: number[]; target?: ShownRoll["target"]; };
     buttons: CardButton[];
     /** The question a die asks over the buttons, as "A 1 came up: reroll?", when it is not the card's title. */
     prompt?: string;
     rule?: string;
+    /** What the roll asked must reach (ASK-16): behind the screen only that there is one. */
+    target?: AskedTarget;
     /** The button pressed, while its answer goes. */
     sent?: number;
     /** The call that asked in it is over: no buttons, its outcome. */
     ended: boolean;
     answer(button: number): void;
+}
+
+/** What a game system's drawing of a group of the sheet gets: whose sheet, the group's name and title, its values as the page has them, and their rolls. */
+export interface GroupProps extends PageProps
+{
+    name: string;
+    title: string;
+    who: string;
+    values: SheetValue[];
+    /** Throws one of its numbers for fun, as a click on it does (D-280): the field, the one beside it or list/entry; whether it rolls. */
+    roll(field: string): boolean;
+    /** The check the master asks now that one of its numbers answers, with what answers it (ASK-12); undefined when none asks it. */
+    asked(field: string): { check: string; dice: string; answer(): void; } | undefined;
+    /** How each of its numbers is made, by field, in the page's words (FOR-8), read when asked. */
+    explain(): Promise<Record<string, string[]>>;
 }
 
 /** A button of a question: its name, the note after it, its dice when it rolls; danger when what it does loses something, as "it resets". */
@@ -199,6 +220,8 @@ export interface PageModule
     bodies?: Record<string, ComponentType<BodyProps>>;
     cards?: Record<string, PageCard>;
     pages?: Record<string, OwnPage>;
+    /** A game system's alone: by a group's name in its sheet, the inside of that group's card, the page's own group where it is missing or breaks. */
+    groups?: Record<string, ComponentType<GroupProps>>;
     /** Its own style sheet, which each of its drawings takes after the page's: its layout and motion, with the page's tokens. */
     style?: string;
     /**
@@ -300,7 +323,51 @@ export function pagePropsOf(owner: PackageCode): PageProps
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         run: runCommand,
         field: (name) => fieldLabel(name),
+        fieldName: (name) => rollLabel(name),
+        freeRoll: throwField,
     };
+}
+
+/** What throws a number of the sheet for fun, the page's tray (D-280), once the page draws. */
+let sheetThrower: ((roll: SheetRoll, label: string, who?: string) => void) | undefined;
+
+/** Gives the packages' drawings the page's own free roll of a number of the sheet. */
+export function setSheetThrower(thrower: (roll: SheetRoll, label: string, who?: string) => void): void
+{
+    sheetThrower = thrower;
+}
+
+/**
+ * The free roll of a number of a sheet and its label: the value of the field, or the one beside it, as str-mod by str; an entry of a list worked out entry by
+ * entry as list/entry, as languages/Italian. Names compared without case; undefined when the sheet does not roll it.
+ */
+export function sheetRollOf(sheet: SheetGroup[], field: string): { roll: SheetRoll; label: string; } | undefined
+{
+    const wanted = field.trim().toLowerCase();
+    const values = sheet.flatMap((group) => group.values);
+    const value = values.find((one) => one.roll !== undefined && (one.field.toLowerCase() === wanted || one.besideField?.toLowerCase() === wanted));
+
+    if (value?.roll !== undefined) {
+        return { roll: value.roll, label: rollLabel(value.field) };
+    }
+
+    const entry = values.flatMap((one) => (one.entries ?? []).map((item) => ({ key: `${one.field}/${item.item}`.toLowerCase(), item }))).find((one) => one.key === wanted);
+    return entry?.item.roll === undefined ? undefined : { roll: entry.item.roll, label: entry.item.item };
+}
+
+/** Throws a number of someone's sheet, the player character's when no one is named, as the sheet throws it; whether there was one to throw. */
+async function throwField(field: string, who?: string): Promise<boolean>
+{
+    const named = who ?? (await readView().then((view) => (view.kind === "overview" ? view.party.find((member) => member.role === "pc")?.name : undefined), () => undefined));
+    const view = named === undefined ? undefined : await readView(named).catch(() => undefined);
+    const found = view?.kind === "page" ? sheetRollOf(view.sheet, field) : undefined;
+
+    if (found === undefined || sheetThrower === undefined) {
+        return false;
+    }
+
+    sheetThrower(found.roll, found.label, named);
+    return true;
 }
 
 /** The room of a figure its extension declares, or the room it is given when it declares none. */
@@ -313,11 +380,13 @@ export function figureSize(owner: PackageCode, name: string): FigureSize
  * The place of an extension's drawing: an element of the page with a shadow root, the page's style sheet in it, where the drawing renders with the page's
  * Preact; the room of a figure kept while its module comes. A drawing that throws, or a module that does not load, leaves the error and whose it is.
  */
-export function ExtensionRoot({ widget, loaded, kind, size, draw }: {
+export function ExtensionRoot({ widget, loaded, kind, size, draw, onBroken }: {
     widget: PackageCode;
     loaded: LoadedModule;
     kind: string;
     size?: FigureSize | undefined;
+    /** What breaks goes here in place of its error in the place, for the page to draw its own instead. */
+    onBroken?: ((error: Error) => void) | undefined;
     /** The drawing, once its module came; what it throws is caught as its components' errors are. */
     draw(module: PageModule): VNode | null;
 })
@@ -348,7 +417,7 @@ export function ExtensionRoot({ widget, loaded, kind, size, draw }: {
             : loaded instanceof Error
             ? <Broken owner={owner} error={loaded} />
             : (
-                <Boundary owner={owner}>
+                <Boundary owner={owner} onBroken={onBroken}>
                     <Drawing draw={draw} module={loaded} />
                 </Boundary>
             );
@@ -508,16 +577,30 @@ function Drawing({ draw, module }: { draw(module: PageModule): VNode | null; mod
 }
 
 /** A drawing that threw: the error in its place, and whose code it is, from then on (D-510 (5)). */
-class Boundary extends Component<{ owner: string; children: ComponentChildren; }, { error?: Error; }>
+class Boundary extends Component<{ owner: string; onBroken?: ((error: Error) => void) | undefined; children: ComponentChildren; }, { error?: Error; }>
 {
     static getDerivedStateFromError(error: unknown): { error: Error; }
     {
         return { error: error instanceof Error ? error : new Error(String(error)) };
     }
 
+    // One that gives way to the page's own says why in the console, for whoever fixes it.
+    componentDidCatch(error: unknown): void
+    {
+        if (this.props.onBroken !== undefined) {
+            const broken = error instanceof Error ? error : new Error(String(error));
+            console.warn(`${this.props.owner}: its page code broke, and the page draws its own in its place. ${broken.name}: ${broken.message}`);
+            this.props.onBroken(broken);
+        }
+    }
+
     render()
     {
-        return this.state.error === undefined ? this.props.children : <Broken owner={this.props.owner} error={this.state.error} />;
+        if (this.state.error !== undefined) {
+            return this.props.onBroken === undefined ? <Broken owner={this.props.owner} error={this.state.error} /> : null;
+        }
+
+        return this.props.children;
     }
 }
 

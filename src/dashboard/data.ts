@@ -25,6 +25,8 @@ export interface SheetValue
     besideField?: string;
     /** The free roll its explanation offers (D-280). */
     roll?: SheetRoll;
+    /** For a list the system works out entry by entry, as languages: each entry with its number, its value, what it comes from, as [int 5, Streetslang 2 in languages], and its free roll. */
+    entries?: { item: string; number?: number; value: number; text: string; from: string[]; roll?: SheetRoll; }[];
     /** Where it is between two marks, as the experience between its level and the next. */
     progress?: { value: number; from: number; to: number; };
     /** Beside the points, what they say of the levels (PRO-6): how many the next level needs, the level that is due, or the least the level needs. */
@@ -33,6 +35,10 @@ export interface SheetValue
     most?: number;
     /** For the load, what is carried and its limit, in the unit its text shows, and the heaviest of the system's stages it reaches, in the system's words, such as Encumbered. */
     load?: { value: number; limit?: number; stage?: string; };
+    /** For the counter a fight follows, of one of the party: where the system's thresholds start on it, each with its rule, as 13 Seriously Wounded. */
+    thresholds?: { value: number; rule: string; }[];
+    /** For the counter a fight follows, of one of the party: how it stands in the system's words, as hurt; low past their half, down at the last. */
+    state?: { word: string; wound?: "low" | "down"; };
 }
 
 /** A free roll of a number of the sheet: the dice, by their sides, the number added, and both as a notation, such as 1d20+5. */
@@ -43,6 +49,8 @@ export interface SheetRoll
     modifier: number;
     /** Why it is better or worse, in the system's words, as Poisoned, even when the two cancel out. */
     odds?: { better: string[]; worse: string[]; };
+    /** What its dice do past rolling, as keep the highest or explode once; none for dice that are only dice. */
+    words?: NotationPart[];
 }
 
 /**
@@ -293,7 +301,16 @@ export interface ShownPerson
     inactive?: true;
     /** At 0, as Combat tells it: the party at the down point, a foe down. */
     down?: true;
+    /** When down, for one the system hears in other words (combat in-words-for), as a construct: their down mark's word and drawing. */
+    downMark?: DownMark;
     dead?: true;
+}
+
+/** The down mark of one the system hears in other words than its own: the last of them, as broken, and its drawing if the system gives one. */
+export interface DownMark
+{
+    word: string;
+    icon?: string;
 }
 
 /** Where the player character is, as it knows it (VIEW-6): the places that hold it, the outermost first; what holds there; its text; who is there. */
@@ -350,6 +367,8 @@ export interface Fighter
     keeps?: string[];
     /** One of the party at the system's down point (D-516). */
     down?: true;
+    /** When down, for one the system hears in other words, as a construct: their down mark's word and drawing. */
+    downMark?: DownMark;
 }
 
 /** The open scene as the player sees it (VIEW-6). */
@@ -416,7 +435,8 @@ export type NotationPart = {
     keep?: { which: "highest" | "lowest"; count: number; };
     drop?: { which: "highest" | "lowest"; count: number; };
     rerollOnce?: DiceCondition;
-    explode?: { condition: DiceCondition; compound: boolean; };
+    explode?: { condition: DiceCondition; compound: boolean; once?: true; };
+    implodeOnce?: DiceCondition;
     success?: DiceCondition;
 } | { add: string; };
 
@@ -434,9 +454,17 @@ export interface ThrownDie
     value: number;
     faces?: number[];
     rerolledFrom?: number;
+    /** Its second face is subtracted from the first. */
+    imploded?: true;
     dropped?: boolean;
     success?: boolean;
 }
+
+/** A target as the page sees it before the roll (ASK-16): screened, or its comparison, number, natural faces and the field it was read from. */
+export type AskedTarget = { screened: true; } | { operator: ">=" | ">" | "<" | "<="; value: number; faces: { face: number; succeeds: boolean; }[]; field?: string; };
+
+/** How a roll went against its target, as a roll the player may see has it (ASK-16). */
+export type RollTarget = NonNullable<ShownRoll["target"]>;
 
 /** A roll the player may see (D-279): theirs, or one the master showed; never a hidden one, never the master's why. */
 export interface ShownRoll
@@ -459,6 +487,13 @@ export interface ShownRoll
     words?: NotationPart[];
     notation: string;
     total: number;
+    /**
+     * Whether the roll reached what it had to: met, and natural, the face that decided alone. Behind the screen only that, with screened; else the total against
+     * value, the natural faces that decide alone, and the field of the sheet the number came from.
+     */
+    target?:
+        | { met: boolean; natural?: number; screened: true; }
+        | { met: boolean; natural?: number; operator: ">=" | ">" | "<" | "<="; value: number; faces: { face: number; succeeds: boolean; }[]; field?: string; };
     /** What the faces mean, in place of the total, when an extension's roll says it, in the campaign's language. */
     says?: string;
     /** How each die turned out, by its face in order, when an extension's roll says it: good, bad or none, for the page to colour it (D-507). */
@@ -513,6 +548,8 @@ export interface Asked
     buttons?: ({ name: string; note?: string; } | null)[];
     /** The rule under the buttons, in a line, as "A 1 resets the lock". */
     rule?: string;
+    /** What the roll must reach (ASK-16): behind the screen only that there is one, unless the number is a field of who rolls (D-287). */
+    target?: AskedTarget;
     /** The card of a package's widget it is asked in, as it shows before the dice; it comes a moment after the question, once the widget answers (D-507). */
     card?: AskedCard;
 }

@@ -3,9 +3,10 @@
 // asks for, and the rule; once the dice have spoken, the outcome where the buttons were. Its extension's page code may draw the middle's figure, or the
 // whole inside, the frame staying the page's (D-510). What the dice changed moves once they land; the card stays until the player closes it.
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Asked, RestDice, ShownWidget, WidgetShows } from "../data.ts";
+import type { Asked, AskedTarget, RestDice, ShownWidget, WidgetShows } from "../data.ts";
 import { Icon, NotationIcons } from "../parts/icons.tsx";
 import { checkOf, fieldLabel } from "../parts/labels.ts";
+import { AskedTargetLine } from "../parts/target.tsx";
 import { turnWords } from "../play/turns.tsx";
 import { t } from "../text.ts";
 import { cardLayout, type CardRoll, labelKey, type PackCard, type TrackChange, trackChanges } from "./card.ts";
@@ -212,6 +213,8 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
                 )}
                 <p class="eyebrow asked-turn">{rest !== undefined ? card.asked?.title : check === undefined ? widget?.title ?? turnWords(name) : `${turnWords(name)} · ${check.check}`}</p>
                 <p id={`ask-${id}`} class="asked-question" role={asked !== undefined && prompt === undefined ? "alert" : undefined}>{question ?? widget?.title}</p>
+                {/* What the roll must reach (ASK-16), unless the package's own drawing of the inside says it. */}
+                {(body === undefined || widget === undefined) && asked?.target !== undefined && <AskedTargetLine target={asked.target} />}
                 {body !== undefined && widget !== undefined
                     ? (
                         <ExtensionRoot
@@ -309,7 +312,7 @@ export function cardAskedOf(asked: Asked, prompt?: string): CardAsked
         // A choice that says what it costs, as "it resets", in the red of what is lost.
         return { name: own?.name ?? roll?.check ?? label, ...note, ...(roll === undefined ? (own?.note === undefined ? {} : { danger: true }) : { dice: roll.dice }) };
     });
-    return { buttons, ...(prompt === undefined ? {} : { prompt }), ...(asked.rule === undefined ? {} : { rule: asked.rule }) };
+    return { buttons, ...(prompt === undefined ? {} : { prompt }), ...(asked.rule === undefined ? {} : { rule: asked.rule }), ...(asked.target === undefined ? {} : { target: asked.target }) };
 }
 
 // How many characters the player's own words may have, as the server takes them.
@@ -350,6 +353,7 @@ function OwnBody({ module, name, widget, shows, before, rest, rolled, asked, sen
             buttons={asked?.buttons ?? []}
             {...(asked?.prompt === undefined ? {} : { prompt: asked.prompt })}
             {...(asked?.rule === undefined ? {} : { rule: asked.rule })}
+            {...(asked?.target === undefined ? {} : { target: asked.target })}
             {...(sent === undefined ? {} : { sent })}
             ended={ended}
             answer={answer}
@@ -363,6 +367,7 @@ interface CardAsked
     prompt?: string;
     buttons: CardButton[];
     rule?: string;
+    target?: AskedTarget;
 }
 
 /** The element with the focus, inside an extension's drawing too. */

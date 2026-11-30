@@ -137,10 +137,11 @@ describe("what ask refuses (ASK-1, ASK-2)", () => {
         expect(await refused({ ...wall, options: ["Danni 1d8 radianti"] })).toBe(
             '"Danni 1d8 radianti" alone is no choice: a roll ends with its dice, such as Danni radianti 1d8; a choice gives two answers or more.',
         );
-        // What the roll is against goes in the question, never after the dice (D-518).
+        // What the roll is against goes in target, never after the dice (D-518, ASK-16); words in brackets, in the question.
         expect(await refused({ ...wall, options: ["Atletica 1d20+2 (CD 13)"] })).toBe(
-            '"Atletica 1d20+2 (CD 13)" alone is no choice: a roll ends with its dice, such as Atletica 1d20+2, and (CD 13) goes in the question; a choice gives two answers or more.',
+            '"Atletica 1d20+2 (CD 13)" alone is no choice: a roll ends with its dice, such as Atletica 1d20+2, and what it must reach goes in target, such as target ">= 13"; a choice gives two answers or more.',
         );
+        expect(await refused({ ...wall, options: ["Atletica 1d20+2 (di corsa)"] })).toContain("such as Atletica 1d20+2, and (di corsa) goes in the question;");
         expect(await refused({ ...wall, options: ["Corri via"] })).toBe('"Corri via" alone is no choice: a roll ends with its dice, such as Danni 1d8; a choice gives two answers or more.');
         expect(await refused({ ...wall, options: ["Sì", "sì"] })).toBe("sì is given twice: each button needs its own words.");
         expect(await refused({ ...wall, options: ["a", "b", "c", "d", "e"] })).toBe("Give from 1 to 4 options; 5 were given.");
@@ -498,5 +499,71 @@ describe("at the table's own chat, the player's roll told with its mark before t
         const rest = { question: "Riposo breve sotto il mulino: quanti dadi vita spendi?", recipe: "breather", who: "Bruna" };
         expect(ask.format(await ask.run(ask.input.parse(rest), { ...atTable(), page: resting }))).toContain("The player spent 1 of Bruna's dice");
         expect(owed).toHaveLength(2);
+    });
+});
+
+describe("a roll against a target (ASK-16)", () => {
+    const targetsSeen = async (): Promise<unknown[]> => (JSON.parse((await rpg("view", "--json")).output) as { rolls: { target?: unknown; }[]; }).rolls.map((roll) => roll.target);
+
+    it("tells the master and the log whether the chosen check reached it, and the player only that behind the screen (D-287); a roll without one stays as it was", async () => {
+        expect(await asked({ ...wall, target: ">= 9" }, 0)).toBe(
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player; target >= 9: succeeded (the player sees only that it succeeded, never the number). Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
+        );
+        expect(readLogFile(folder).at(-1)?.data.target).toEqual({ operator: ">=", value: 9, faces: [], met: true, screened: true });
+        expect(await asked({ ...wall, target: "> 9, natural 4 fails" }, 1)).toContain("Acrobazia: 1d20+3 = 7 [4] + 3, rolled by the player; target > 9, natural 4 fails: failed, on a natural 4 (the player");
+        expect(await asked(wall, 0)).toContain("rolled by the player. Tell");
+        expect(readLogFile(folder).at(-1)?.data).not.toHaveProperty("target");
+        await rpg("config", "master-rolls", "in view");
+        expect(await asked({ ...wall, target: ">= 9" }, 0)).toContain("rolled by the player; target >= 9: succeeded. Tell");
+        expect(await targetsSeen()).toEqual([
+            { met: true, screened: true },
+            { met: false, natural: 4, screened: true },
+            undefined,
+            { met: true, operator: ">=", value: 9, faces: [] },
+        ]);
+    });
+
+    it("reads a field of who rolls in place of the number, as a roll under a trait, which the player sees behind the screen too", async () => {
+        await rpg("write", "Bruna", "--set", "might=7");
+        expect(await asked({ question: "Sollevare la grata", options: "Forza 2d6", target: "<= might" }, 0)).toContain("Forza: 2d6 = 8 [4, 4], rolled by the player; target <= might (7): failed. Tell");
+        expect(await targetsSeen()).toEqual([{ met: false, operator: "<=", value: 7, faces: [], field: "might" }]);
+    });
+
+    it("gives the page and the system's code the target before the dice: behind the screen only that there is one, unless it is a field of who rolls (D-287)", async () => {
+        const rowsSeen: (Rows | undefined)[] = [];
+        const page: Player = {
+            choose: async (...given: Parameters<Player["choose"]>) => {
+                rowsSeen.push(given[4]);
+                return 0;
+            },
+        };
+        const pageAsked = (args: Record<string, unknown>) => ask.run(ask.input.parse(args), { ...context, page });
+        await rpg("write", "Bruna", "--set", "might=7");
+        await pageAsked({ ...wall, target: ">= 9, natural 1 fails" });
+        await pageAsked({ question: "Sollevare la grata", options: "Forza 2d6", who: "Bruna", target: "<= might" });
+        await rpg("config", "master-rolls", "in view");
+        await pageAsked({ ...wall, target: ">= 9" });
+        await pageAsked(wall);
+        expect(rowsSeen.map((rows) => rows?.target)).toEqual([
+            { screened: true },
+            { operator: "<=", value: 7, faces: [], field: "might" },
+            { operator: ">=", value: 9, faces: [] },
+            undefined,
+        ]);
+        // The fake system's asking hook words the rule from the target it is given, the number only where the player may see it.
+        expect(rowsSeen.map((rows) => rows?.rule)).toEqual(["A number behind the screen", "<= 7", ">= 9", undefined]);
+    });
+
+    it("refuses a target without checks, and natural faces of dice that keep more than one, before the player sees a button; with physical dice, asks it in words", async () => {
+        expect(await refused({ question: "Il lupo fugge: attacco di opportunità?", options: ["Sì", "No"], target: ">= 10" })).toBe(
+            "Give target only with checks to roll, each ending with its dice: a choice reaches no number.",
+        );
+        expect(await refused({ question: "La corda regge?", toss: 1, target: ">= 1" })).toBe("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
+        expect(await refused({ ...wall, options: ["Atletica 1d20+5", "Forza 2d6+2"], target: ">= 10, natural 1 fails" })).toBe(
+            "A natural face decides only a roll that keeps one die, as 1d20 or 2d20kh1; 2d6+2 keeps 2: leave out the natural faces, and say them in the story. Nothing rolled.",
+        );
+        expect(shown).toHaveLength(0);
+        await rpg("config", "dice", "physical");
+        expect(await asked({ ...wall, target: ">= 12" }, 0)).toContain("(the checks: Atletica 1d20+5, Acrobazia 1d20+3; target >= 12, which roll takes too)");
     });
 });

@@ -69,7 +69,7 @@ describe("the installed game systems", () => {
         const systems = madeSystem("wrong", {
             "package.json": JSON.stringify({ name: "@test/system-crooked", version: "1.0.0" }),
             "system.yaml": "title: a system made wrong\nlanguage: en\nfields:\n  strength: number\n  shield: text\n  pain: counter\nthresholds:\n  pain 0: Fainting\nconditions: [Dizzy]\n"
-                + "sheet:\n  Body: [strength, nerve]\n",
+                + "sheet:\n  Body: [strength, nerve]\nsheet-dice: {2d6kh3: [strength]}\n",
             "rules/Loose.md": "Text before any heading.\n\n# Body\n\n## Pain / Hurt\n\nIt hurts.\n",
             "world/creatures/Wolf.md": '---\nstrength: twelve\nhowl: loud\nimage: "[[wolf.svg]]"\n---\n',
             "world/creatures/wolf’s Kin.md": '---\ncreature: "[[Bear]]"\nshield: +2\n---\n',
@@ -81,7 +81,7 @@ describe("the installed game systems", () => {
         expect(checks.names).toEqual(["WOLF: twice", "wolf’s Kin: a curly apostrophe"]);
         expect(checks.unquoted).toEqual(["wolf’s Kin"]);
         expect(checks.bases).toEqual(["wolf’s Kin"]);
-        expect(checks.declarations).toEqual(["nerve: named, not declared in fields", "threshold pain: no counter, or no rule Fainting", "condition Dizzy: no rule of that title"]);
+        expect(checks.declarations).toEqual(["nerve: named, not declared in fields", 'dice: "2d6kh3": keep between 1 and 2 dice.', "threshold pain: no counter, or no rule Fainting", "condition Dizzy: no rule of that title"]);
         expect(checks.rules).toEqual(["Loose: no chapter heading", "Loose › Body › Pain / Hurt"]);
         expect(checks.values).toEqual(['Wolf: strength "twelve"', "wolf’s Kin: shield 2"]);
         expect(checks.undeclared).toEqual(["Wolf: howl"]);

@@ -26,6 +26,14 @@ export interface PageProps
     run(command: string, input?: Record<string, unknown>): Promise<string>;
     /** A field of the game system's sheet as the dashboard names it in its language, as PF for hp in Italian. */
     field(name: string): string;
+    /** The same field's name in full, as a roll and the screen reader say it, as Punti ferita for hp in Italian; its short name where the system gives no other. */
+    fieldName(name: string): string;
+    /**
+     * Throws a number of someone's sheet for fun, as a click on it does: the same dice and rules, in the dashboard's tray, never logged, "Free roll · not logged".
+     * The field, or the one shown beside it, as dex-mod by dex; an entry of a list worked out entry by entry as list/entry, as languages/Italian. Who is the
+     * player character when not named. Whether the sheet rolls that number.
+     */
+    freeRoll(field: string, who?: string): Promise<boolean>;
 }
 
 /** What the component of a figure gets (D-510). */
@@ -100,20 +108,69 @@ export interface BodyProps extends FigureProps
     parts: unknown[];
     /** The dice of a rest the card asks (ASK-14), as they stand: its buttons are then a die of each counter, in their order, and last the one that ends it. */
     rest?: RestDice;
-    /** The last roll made from it, once its dice landed: its total and its faces. */
-    rolled?: { total: number; faces: number[]; };
+    /** The last roll made from it, once its dice landed: its total, its faces, and how it went against its target, when the roll had one (ASK-16). */
+    rolled?: { total: number; faces: number[]; target?: RolledTarget; };
     /** The question's buttons, as the kit's Choices draws them. */
     buttons: CardButton[];
     /** The question a die asks over the buttons, as "A 1 came up: reroll?", when it is not the card's title. */
     prompt?: string;
     /** The rule under the buttons, in a line. */
     rule?: string;
+    /** What the roll asked must reach, before the dice (ASK-16). */
+    target?: AskedTarget;
     /** The button pressed, while its answer goes: the others wait. */
     sent?: number;
     /** The call that asked in it is over: no buttons, and its outcome. */
     ended: boolean;
     /** Answers the question with one of its buttons, by its place among them. */
     answer(button: number): void;
+}
+
+/**
+ * What a roll must reach, as the dashboard may show it before the dice (ASK-16): behind the screen only that there is one, `screened`; else its comparison,
+ * its number, the natural faces that decide alone, and the field of who rolls the number was read from, which is always shown.
+ */
+export type AskedTarget = { screened: true; } | { operator: ">=" | ">" | "<" | "<="; value: number; faces: { face: number; succeeds: boolean; }[]; field?: string; };
+
+/**
+ * How a roll went against its target (ASK-16): `met`, whether it reached it, and `natural`, the face that decided alone; behind the screen only these, with
+ * `screened`; else the target too.
+ */
+export type RolledTarget = { met: boolean; natural?: number; screened: true; } | ({ met: boolean; natural?: number; } & Exclude<AskedTarget, { screened: true; }>);
+
+/** What the component of a group of the sheet gets: the group's name in system.yaml and its title in the dashboard's language, whose sheet it is, and its values. */
+export interface GroupProps extends PageProps
+{
+    name: string;
+    title: string;
+    who: string;
+    /** Its values as the dashboard has them, in the order of the sheet: each field, its text, a counter's value, what is beside it, its roll. */
+    values: SheetNumber[];
+    /** Throws one of its numbers for fun, as a click on it does: by its field, the one beside it, or list/entry; whether the sheet rolls it. */
+    roll(field: string): boolean;
+    /** The check the master asks now that one of its numbers answers, as the dashboard lights it, and what answers it; undefined when none asks it. */
+    asked(field: string): { check: string; dice: string; answer(): void; } | undefined;
+    /** How each of its numbers is made, by field, in the dashboard's words, as the tooltips say: "dex 6", "Brawling 4 in skills". */
+    explain(): Promise<Record<string, string[]>>;
+}
+
+/**
+ * A value of the sheet as the dashboard has it: its field and kind, its text as the chat gives it, a counter with its limits, a list's names, what is shown
+ * beside it and its field, as dex-now by dex, its marks; the free roll the sheet offers; for a list worked out entry by entry, each entry with its number,
+ * value, text, what it comes from and its roll. The shape the dashboard reads; fields it does not name here may come and go.
+ */
+export interface SheetNumber
+{
+    field: string;
+    kind?: string;
+    text: string;
+    counter?: { value: number; max?: number; min?: number; };
+    items?: string[];
+    beside?: string;
+    besideField?: string;
+    marks: number;
+    roll?: { notation: string; dice: number[]; modifier: number; odds?: { better: string[]; worse: string[]; }; };
+    entries?: { item: string; number?: number; value: number; text: string; from: string[]; roll?: SheetNumber["roll"]; }[];
 }
 
 /**
@@ -147,6 +204,12 @@ export interface PageModule
     bodies?: Record<string, ComponentType<BodyProps>>;
     cards?: Record<string, PageCard>;
     pages?: Record<string, OwnPage>;
+    /**
+     * A game system's alone: by the name of a group of its sheet in system.yaml, as Stats, the component that draws the inside of that group's card, the
+     * dashboard keeping the card, its title and icon, and opening and closing it. While the module comes, where it gives none, or once it breaks, the
+     * dashboard's own group stands there; what broke is in the console.
+     */
+    groups?: Record<string, ComponentType<GroupProps>>;
     /** Its own style sheet, which each of its drawings takes after the dashboard's: the layout and motion of its own parts, with the dashboard's tokens. */
     style?: string;
     /**

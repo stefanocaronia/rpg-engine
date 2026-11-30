@@ -14,7 +14,7 @@ import { readOpenScene } from "../scene/scene.ts";
 import { dawnLines } from "./dawn.ts";
 import { clocksToMove, type DatedEvent, dueAdvice, dueEvents, dueText, isDated, plannedEvents, plannedText } from "./events.ts";
 import { calendarDayOf, newDatedLogEntry } from "./time.ts";
-import { dailyUpkeep } from "./upkeep.ts";
+import { dailyUpkeep, recurringExpenses } from "./upkeep.ts";
 
 /** What time passing did, as outputs tell it. */
 export interface TimePassed
@@ -96,7 +96,7 @@ export function passTime(root: string, context: Context, world: World, now: Game
     const around = passed >= sceneReminderMinutes ? aroundLead(ended.length === 0 ? world : campaignWorld(root, context)) : undefined;
     // A new day with clocks to move is the world's turn: its part of the instructions says how (EVT-8, D-134).
     const newDayPart = result.clocks.length === 0 ? "" : situationPart("new-day", context, campaignSystem(root, context));
-    const upkeep = passed > 0 ? dailyUpkeep(root, context, campaignSystem(root, context), result.newDays) : [];
+    const upkeep = passed > 0 ? [...dailyUpkeep(root, context, campaignSystem(root, context), result.newDays), ...recurringExpenses(root, context, campaignSystem(root, context), now.day, reached.day)] : [];
     const diary = result.newDays > 0 ? diaryDueLine(root, context, world) : "";
     const dawn = passed > 0 ? dawnLines(root, world, campaignSystem(root, context), now, reached) : [];
     return { ...result, ended, around, newDayPart, ...(upkeep.length === 0 ? {} : { upkeep }), ...(dawn.length === 0 ? {} : { dawn }), ...(diary === "" ? {} : { diary }) };

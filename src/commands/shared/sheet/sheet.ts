@@ -1,9 +1,10 @@
 // The character sheet of the game system (D-204, D-207, DAT-2): its groups as show gives them, the fields a character still lacks, and the names a list takes (SYS-8).
 import type { Context } from "../../../core/context.ts";
-import { type Formula, listItemNames, numberOf } from "../../../core/formula.ts";
+import { type Formula, listItemNames, listItems, numberOf } from "../../../core/formula.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type Counter, readCounter } from "../../../counters/index.ts";
+import { DiceError, type NotationPart, notationParts, parseNotation } from "../../../dice/index.ts";
 import {
     baseChain,
     carriedWeight,
@@ -33,8 +34,8 @@ import { experienceOf, experienceText, type LevelNeed, levelNeed } from "./exper
 import { formulaValue } from "./formula-scope.ts";
 import { givenItems, progressionOf } from "./progression.ts";
 import { hasSheet, isUse, itemList } from "./system-fields.ts";
-import { counterLimits, itemLines, workedFields, workedMaximum } from "./worked-out.ts";
-import { signedText, workedLine, workedParts } from "./worked-text.ts";
+import { counterLimits, entryLines, itemLines, workedFields, workedMaximum } from "./worked-out.ts";
+import { signedText, workedLine, workedPartList, workedParts } from "./worked-text.ts";
 
 /** What status says of the sheet before there is a player character (DAT-2): what is written, what only when it applies, what the system works out, and the lists it names. */
 export interface SheetSummary
@@ -118,6 +119,11 @@ export interface SheetValue
     counter?: Counter;
     /** The names of a list, links read as their names. */
     items?: string[];
+    /**
+     * For a list the system works out entry by entry, as languages [Streetslang 2] (PRO-8): each entry with its number, the value its formula gives, what that
+     * value comes from (FOR-8), as [int 5, Streetslang 2 in languages], and its free roll.
+     */
+    entries?: { item: string; number?: number; value: number; text: string; from: string[]; roll?: SheetRoll; }[];
     /** What the parts of the character add to a list, apart and not counted with it, such as a domain's spells (PRO-7). */
     always?: { from: string[]; items: string[]; };
     /** How many marks it earns: one for each list of the system's marks it reads, as a proficiency (D-217). */
@@ -138,6 +144,10 @@ export interface SheetValue
     most?: number;
     /** For the load, what is carried and its limit, in the system's unit, and the heaviest of the system's stages it reaches, such as Encumbered (LOAD-2). */
     load?: { value: number; limit?: number; stage?: string; };
+    /** For the counter a fight follows, of one of the party: the values where a rule of the system's thresholds starts, with its rule, as 13 Seriously Wounded (DAT-3). */
+    thresholds?: { value: number; rule: string; }[];
+    /** For the counter a fight follows, of one of the party: how it stands in the system's words (combat in-words), as hurt; low past their half, down at the last. */
+    state?: { word: string; wound?: "low" | "down"; };
 }
 
 /** A number between two marks: where it is, where it started from, where it goes. */
@@ -156,6 +166,8 @@ export interface SheetRoll
     modifier: number;
     /** Why the system makes it better or worse, in its words, as Poisoned, even when the two cancel out (D-445). */
     odds?: { better: string[]; worse: string[]; };
+    /** What its dice do past rolling, as keep the highest or explode once, for the page that throws them (D-292); none for dice that are only dice. */
+    words?: NotationPart[];
 }
 
 /**
@@ -222,9 +234,17 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
 
         // A group of what the items of one list give is shown item by item, as the attacks of the weapons equipped (PRO-5).
         if (list !== undefined) {
+            // The columns of the items' own pages after what they give, as a magazine's rounds, each read as its page has it. What an item gives that the system
+            // rolls, as an attack, has its free roll (D-280).
             const items = itemLines(world, fields, list, entryFields(group.entries)).map((item) => ({
                 item: item.item,
-                values: item.values.map((value) => sheetValue(world, fields, value.field, value.value)),
+                values: [
+                    ...item.values.map((value) => {
+                        const roll = rollWith(world, system, fields, value.field, numberOf(value.value));
+                        return { ...sheetValue(world, fields, value.field, value.value), ...(roll === undefined ? {} : { roll }) };
+                    }),
+                    ...item.columns.map((column) => sheetValue(world, column.fields, column.field, column.value)),
+                ],
             }));
             return items.length === 0 ? [] : [{ name: group.name, ...iconOf(group), values: [], items }];
         }
@@ -242,8 +262,10 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
             const roll = sheetRoll(world, system, fields, entry);
             const progress = experienceProgress(world, fields, entry.field);
             const need = experienceNeed(world, fields, entry.field);
+            const entries = isEmptyField(value) ? undefined : entriesOf(world, system, fields, entry.field, value);
             return isEmptyField(value) ? [] : [{
                 ...sheetValue(world, fields, entry.field, value),
+                ...entries,
                 marks: marks.get(comparableText(entry.field)) ?? 0,
                 ...(beside === undefined ? {} : { beside }),
                 ...(beside === undefined || entry.beside === undefined ? {} : { besideField: entry.beside }),
@@ -406,7 +428,7 @@ export function sheetGroup(world: World, system: GameSystem | undefined, page: P
 
     if (list !== undefined) {
         const items = itemLines(world, fields, list, entryFields(group.entries), true);
-        const lines = items.map((item) => `${item.item}: ${item.values.map((value) => workedLine(world, value)).join("; ")}`);
+        const lines = items.map((item) => `${item.item}: ${[...item.values.map((value) => workedLine(world, value)), ...item.columns.map((column) => `${column.field} ${valueText(world, column.field, column.value)}`)].join("; ")}`);
         const empty = `${page.name} has nothing in ${group.name} yet: the pages of the items in its ${list} give it, as ${entryFields(group.entries).join(" and ")}.`;
         return { name: group.name, lines: lines.length === 0 ? [empty] : lines };
     }
@@ -428,6 +450,13 @@ export function sheetGroup(world: World, system: GameSystem | undefined, page: P
 
         if (isEmptyField(value)) {
             return [];
+        }
+
+        // "languages Streetslang 9: int +5, Streetslang 2 in languages; Italian 11: …": each entry the system works out, with what it comes from.
+        const entries = entryLines(world, fields, entry.field, true);
+
+        if (entries.length > 0) {
+            return entries.map(({ item, worked }) => `${entry.field} ${item} ${signedText(world, entry.field, worked.value)}: ${workedParts(world, worked.reads)}`);
         }
 
         const maximum = readCounter(value) === undefined ? undefined : workedMaximum(world, fields, entry.field);
@@ -819,25 +848,73 @@ function sheetValue(world: World, fields: Record<string, unknown>, field: string
 function sheetRoll(world: World, system: GameSystem, fields: Record<string, unknown>, entry: SheetEntry): SheetRoll | undefined
 {
     for (const field of [entry.field, entry.beside].filter((candidate) => candidate !== undefined)) {
-        const usual = Object.entries(system.sheetDice).find(([listed]) => comparableText(listed) === comparableText(field))?.[1];
-        const odds = usual === undefined ? undefined : oddsOf(world, system, fields, field);
-        const better = (odds?.better.length ?? 0) > 0;
-        const worse = (odds?.worse.length ?? 0) > 0;
-        const dice = better === worse ? usual : better ? system.sheetOdds?.better : system.sheetOdds?.worse;
-        const number = dice === undefined ? undefined : numberOf(valueNamed(fields, field));
+        const roll = rollWith(world, system, fields, field, numberOf(valueNamed(fields, field)));
 
-        if (dice !== undefined && number !== undefined) {
-            const sides = dice.split("+").flatMap((term) => {
-                const [count, faces] = term.split("d");
-                return Array.from({ length: count === "" ? 1 : Number(count) }, () => Number.parseInt(faces, 10));
-            });
-            const why = odds === undefined ? undefined : { better: odds.better.flatMap((entry) => entry.why ?? []), worse: odds.worse.flatMap((entry) => entry.why ?? []) };
-            const shownWhy = why === undefined || why.better.length + why.worse.length === 0 ? {} : { odds: { better: [...new Set(why.better)], worse: [...new Set(why.worse)] } };
-            return { notation: number === 0 ? dice : `${dice}${number > 0 ? "+" : "-"}${Math.abs(number)}`, dice: sides, modifier: number, ...shownWhy };
+        if (roll !== undefined) {
+            return roll;
         }
     }
 
     return undefined;
+}
+
+/** The free roll of a number with the dice the system rolls a field with, as each entry of languages with the dice of languages; none without dice or number. */
+function rollWith(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, number: number | undefined): SheetRoll | undefined
+{
+    const usual = Object.entries(system.sheetDice).find(([listed]) => comparableText(listed) === comparableText(field))?.[1];
+    const odds = usual === undefined ? undefined : oddsOf(world, system, fields, field);
+    const better = (odds?.better.length ?? 0) > 0;
+    const worse = (odds?.worse.length ?? 0) > 0;
+    const dice = better === worse ? usual : better ? system.sheetOdds?.better : system.sheetOdds?.worse;
+    const sides = dice === undefined ? undefined : diceSides(dice);
+
+    if (dice === undefined || sides === undefined || number === undefined) {
+        return undefined;
+    }
+
+    const why = odds === undefined ? undefined : { better: odds.better.flatMap((entry) => entry.why ?? []), worse: odds.worse.flatMap((entry) => entry.why ?? []) };
+    const shownWhy = why === undefined || why.better.length + why.worse.length === 0 ? {} : { odds: { better: [...new Set(why.better)], worse: [...new Set(why.worse)] } };
+    const notation = number === 0 ? dice : `${dice}${number > 0 ? "+" : "-"}${Math.abs(number)}`;
+    const words = notationParts(notation);
+    return { notation, dice: sides, modifier: number, ...shownWhy, ...(words === undefined ? {} : { words }) };
+}
+
+/** Each entry of a list the system works out entry by entry, with its value and its free roll; the list's text with each entry's value beside it. */
+function entriesOf(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, value: unknown): Pick<SheetValue, "entries" | "text"> | undefined
+{
+    const lines = entryLines(world, fields, field, true);
+
+    if (lines.length === 0) {
+        return undefined;
+    }
+
+    const entries = lines.flatMap(({ item, number, worked }) => {
+        const roll = typeof worked.value === "number" ? rollWith(world, system, fields, field, worked.value) : undefined;
+        return typeof worked.value === "number"
+            ? [{ item, ...(number === undefined ? {} : { number }), value: worked.value, text: signedText(world, field, worked.value), from: workedPartList(world, worked.reads), ...(roll === undefined ? {} : { roll }) }]
+            : [];
+    });
+    // A list of one may be written as its entry alone.
+    const texts = (Array.isArray(value) ? value : [value]).map((written) => {
+        const [item] = listItems(written);
+        const entry = entries.find((candidate) => item !== undefined && comparableText(candidate.item) === comparableText(item.name));
+        return `${linkText(String(written).trim())}${entry === undefined ? "" : ` (${entry.text})`}`;
+    });
+    return { entries, text: texts.join(texts.some((text) => text.includes(",")) ? "; " : ", ") };
+}
+
+/** The sides of each die a sheet's dice throw before rerolls and explosions, as 2d6+1d4 is 6, 6, 4; none for dice the system writes that do not read (its checks say why). */
+function diceSides(dice: string): number[] | undefined
+{
+    try {
+        return parseNotation(dice).flatMap((term) => (term.kind === "dice" ? Array.from({ length: term.count }, () => term.sides) : [])).filter((sides): sides is number => sides !== "F");
+    } catch (error) {
+        if (error instanceof DiceError) {
+            return undefined;
+        }
+
+        throw error;
+    }
 }
 
 /**

@@ -655,13 +655,13 @@
         border: 0;
         border-radius: var(--button-radius, var(--radius-m));
         corner-shape: var(--button-corner, round);
-        background: var(--gold);
-        color: var(--on-gold);
+        background: var(--action);
+        color: var(--on-action);
         font-weight: 700;
     }
 
     .map-sheet-go:disabled {
-        background: color-mix(in srgb, var(--gold) 35%, var(--panel));
+        background: color-mix(in srgb, var(--action) 35%, var(--panel));
         color: var(--muted);
     }
 

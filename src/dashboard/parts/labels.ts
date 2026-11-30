@@ -1,6 +1,6 @@
 // Labels from the names of the fields, in English (D-273): "hit-dice-d8" reads "hit dice d8", "str-save" "STR save"; names in the campaign's language come later.
 import type { ThrownDie } from "../data.ts";
-import { isolated, numberText, pageLocale, systemWord, systemWordAnyCase, t, timeText } from "../text.ts";
+import { capitalized, isolated, numberText, pageLocale, systemWord, systemWordAnyCase, t, timeText } from "../text.ts";
 
 // The dice the page has a picture of: the d% as 100, the coin as 2.
 const drawnDice = [2, 4, 6, 8, 10, 12, 20, 100];
@@ -350,10 +350,13 @@ export function leveledItemLabel(item: string): { name: string; about: string; }
     return labels[item];
 }
 
-/** A game system's name as the top of the page shows it, in its words when it gives one, as libero for free; else its name, as 5e (D-521). */
+/**
+ * A game system's name as the top of the page shows it, in its words when it gives one, as libero for free; else its name as words, never as an id: 5e,
+ * Iron Road for iron-road (D-521).
+ */
 export function systemNameLabel(name: string): string
 {
-    return systemWord("words", name) ?? name;
+    return systemWord("words", name) ?? name.split(/[-_\s]+/).filter((part) => part !== "").map((part) => (/^\p{Ll}+$/u.test(part) ? capitalized(part) : part)).join(" ");
 }
 
 /** What a game system is, as its system.yaml titles it, in its words when it has them: The fifth edition from the SRD 5.1. */

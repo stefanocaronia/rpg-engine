@@ -3,9 +3,10 @@ import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import type { Effect } from "../../../effects/index.ts";
 import { findPage, heldNames, isDeclaredUncounted, isInParty, locate, type Page, playerCharacters, type World } from "../../../pages/index.ts";
-import type { GameSystem, Recipe } from "../../../systems/index.ts";
+import type { GameSystem, Recipe, Threshold } from "../../../systems/index.ts";
 import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
 import { formulaValue } from "../sheet/formula-scope.ts";
+import { thresholdValue } from "../sheet/thresholds.ts";
 import { refillAmount } from "../sheet/worked-out.ts";
 
 /** The recipe of the game system with this name, with the system; refused, with those it has, when it has none. */
@@ -86,8 +87,10 @@ export function recipeChoices(world: World, recipe: Recipe, page: Page): string[
 export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe, page: Page): string[]
 {
     const atZero = (field: string): boolean => system.statusLine.some((entry) => entry.whenSet && comparableText(entry.field) === comparableText(field));
+    const valueless = (threshold: Threshold): boolean => threshold.value === undefined && threshold.at === undefined;
+    const fields = effectiveFields(world, page);
 
-    return Object.entries(effectiveFields(world, page)).flatMap(([field, value]) => {
+    return Object.entries(fields).flatMap(([field, value]) => {
         // What the recipe sets or lowers, or leaves to the player among what it regains, is not left to the master.
         const handled = targetOf(recipe, field) !== undefined || regainOf(recipe, field) !== undefined || Object.keys(recipe.lower).some((name) => matches(name, field));
         const counter = isDeclaredUncounted(world, field) || handled ? undefined : readCounter(value);
@@ -97,7 +100,7 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
         }
 
         // The rule of a threshold that holds at every value, or at this one.
-        const rule = system.thresholds.find((threshold) => comparableText(threshold.field) === comparableText(field) && (threshold.value === undefined || threshold.value === counter.value))?.rule;
+        const rule = system.thresholds.find((threshold) => comparableText(threshold.field) === comparableText(field) && (valueless(threshold) || thresholdValue(threshold, { world, fields }) === counter.value))?.rule;
         return [`${field} ${String(value).trim()}${rule === undefined ? "" : ` (rules "${rule}")`}`];
     });
 }

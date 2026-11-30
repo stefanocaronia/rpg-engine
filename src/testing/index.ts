@@ -67,6 +67,9 @@ export interface AskInput
     who?: string;
     square?: boolean;
     recipe?: string;
+    toss?: number;
+    /** What the roll must reach, as ">= 15, natural 1 fails" (ASK-16). */
+    target?: string;
 }
 
 /** A campaign's dashboard in a test: the player through its page, what it answers, and what it is sent. */

@@ -1,5 +1,6 @@
-// The dice the tray throws by itself (D-284, D-337): as a notation, which of a kind count, and as the chat writes them. Pure, for the tray and its tests.
-import type { ShownRoll, ThrownDie } from "../data.ts";
+// The dice the tray throws by itself (D-284, D-337): as a notation, which of a kind count, and as the chat writes them; the dice of the sheet's numbers, and
+// those the player rolls with their own. Pure, for the tray and its tests.
+import type { DiceCondition, NotationPart, SheetRoll, ShownRoll, ThrownDie } from "../data.ts";
 
 /** Which dice of a kind count (D-337, D-397): the highest one alone or the lowest one alone, however many were thrown, as advantage keeps one of two. */
 export type Keep = "highest" | "lowest";
@@ -95,6 +96,59 @@ export function droppedBy(dice: ThrownDie[], written: string): ThrownDie[]
     return dice.map((die, index) => (dropped.has(index) ? { ...die, dropped: true } : die));
 }
 
+/**
+ * The dice of a number of the sheet thrown by the page, as the engine throws them (D-280): each die its face, rerolled once, exploded or imploded as its words
+ * say, a die thrown more drawn with `face` each time; then those its notation does not count dropped. A die imploded keeps both faces, the second taken away.
+ */
+export function sheetDice(roll: Pick<SheetRoll, "dice" | "notation" | "words">, face: (sides: number) => number): ThrownDie[]
+{
+    if (roll.words === undefined) {
+        return droppedBy(roll.dice.map((sides) => ({ sides, value: face(sides) })), roll.notation);
+    }
+
+    // Each part of dice takes as many of the roll's dice as it counts, in their order, and keeps or drops among its own.
+    let next = 0;
+    return roll.words.flatMap((part) => {
+        if ("add" in part) {
+            return [];
+        }
+
+        const count = Number(/^−?(\d*)d/.exec(part.dice)?.[1] || 1);
+        const dice = roll.dice.slice(next, next + count).flatMap((sides) => thrownWith(sides, part, face));
+        next += count;
+        return keptBy(dice, part.keep ?? part.drop, part.keep === undefined ? "drop" : "keep");
+    });
+}
+
+/** A die the player rolls with their own dice, in the order the engine reads their faces: its sides, and the faces on which one more is added or taken away once. */
+export interface HandDie
+{
+    sides: number | "F";
+    adds?: DiceCondition;
+    takes?: DiceCondition;
+}
+
+/**
+ * The dice of a notation the player rolls with their own, each as many times as it counts, in the order of the notation, as the engine reads their faces:
+ * 1d10!oio+2 is a d10 that adds one more on 10 and takes one more away on 1. At most ten of each part.
+ */
+export function handDice(notation: string): HandDie[]
+{
+    return [...notation.replace(/\s+/g, "").matchAll(/(\d*)d(\d+|%|F)([^+\-−]*)/gi)].flatMap(([, count, written, rules]) => {
+        const sides = written === "%" ? 100 : written.toUpperCase() === "F" ? "F" : Number(written);
+        const adds = typeof sides === "number" ? onceRule(/!o(?:(<=|>=|<|>|=)(\d+))?/i.exec(rules), sides) : undefined;
+        const takes = typeof sides === "number" ? onceRule(/io(?:(<=|>=|<|>|=)(\d+))?/i.exec(rules), 1) : undefined;
+        const die: HandDie = { sides, ...(adds === undefined ? {} : { adds }), ...(takes === undefined ? {} : { takes }) };
+        return Array.from({ length: Math.min(count === "" ? 1 : Number(count), 10) }, () => die);
+    });
+}
+
+/** Whether the face a player rolled of a die asks one more, to add or to take away: "adds", "takes", or none. */
+export function handMore(die: HandDie, face: number): "adds" | "takes" | undefined
+{
+    return die.takes !== undefined && matches(die.takes, face) ? "takes" : die.adds !== undefined && matches(die.adds, face) ? "adds" : undefined;
+}
+
 /** The total of dice thrown: the faces that count, the dropped ones left out, and the number added. */
 export function keptTotal(dice: ThrownDie[], modifier: number): number
 {
@@ -107,10 +161,97 @@ export function doubled(pool: number[]): number[]
     return pool.flatMap((sides) => [sides, sides]);
 }
 
-/** The dice thrown as the chat writes them: each kind's faces in brackets, a dropped one in parentheses, the biggest first, then the modifier. */
+/**
+ * The dice thrown as the chat writes them: each kind's faces in brackets, a dropped one in parentheses, an exploded one's faces added and an imploded one's taken
+ * away, the biggest first, then the modifier.
+ */
 export function diceText(dice: ThrownDie[], modifier: number): string
 {
     const kinds = [...new Set(dice.map((die) => die.sides))].sort((first, second) => Number(second) - Number(first));
-    const faces = kinds.map((sides) => `[${dice.filter((die) => die.sides === sides).map((die) => (die.dropped === true ? `(${die.value})` : String(die.value))).join(", ")}]`).join(" + ");
+    const faces = kinds.map((sides) => `[${dice.filter((die) => die.sides === sides).map((die) => (die.dropped === true ? `(${dieText(die)})` : dieText(die))).join(", ")}]`).join(" + ");
     return modifier === 0 ? faces : `${faces} ${modifier > 0 ? "+" : "−"} ${Math.abs(modifier)}`;
+}
+
+/** A die as the chat writes it: its face; an exploded one's faces added, 10+7; an imploded one's second face taken away, 1−7. */
+export function dieText(die: ThrownDie): string
+{
+    const [first, second] = die.faces ?? [];
+    return die.imploded === true && first !== undefined && second !== undefined ? `${first}−${second}` : (die.faces?.length ?? 1) > 1 ? (die.faces ?? []).join("+") : String(die.value);
+}
+
+/** A rule of a die once, as !o or io read: on the face given, or on the one its own condition says; none when it is not written. */
+function onceRule(read: RegExpExecArray | null, face: number): DiceCondition | undefined
+{
+    return read === null ? undefined : read[1] === undefined ? { operator: "=", value: face } : { operator: read[1] as DiceCondition["operator"], value: Number(read[2]) };
+}
+
+// At most so many dice thrown more for a die that explodes, as the engine allows a roll.
+const mostExplosions = 100;
+
+/** The rules of a part of dice: rerolled, exploded or imploded on some faces. */
+type DiceRules = Pick<Extract<NotationPart, { dice: string; }>, "rerollOnce" | "explode" | "implodeOnce">;
+
+/** A die thrown with its rules, as the engine throws it: rerolled once, then imploded once, or exploded; a die thrown more is a die of its own unless it adds to the same. */
+function thrownWith(sides: number, rules: DiceRules, face: (sides: number) => number): ThrownDie[]
+{
+    const first = face(sides);
+    const rerolled = rules.rerollOnce !== undefined && matches(rules.rerollOnce, first);
+    const shown = rerolled ? face(sides) : first;
+    const die: ThrownDie = { sides, value: shown, ...(rerolled ? { rerolledFrom: first } : {}) };
+
+    if (rules.implodeOnce !== undefined && matches(rules.implodeOnce, shown)) {
+        const taken = face(sides);
+        return [{ ...die, value: shown - taken, faces: [shown, taken], imploded: true }];
+    }
+
+    const explode = rules.explode;
+
+    if (explode === undefined) {
+        return [die];
+    }
+
+    const faces = [shown];
+    const more: ThrownDie[] = [];
+    let last = shown;
+
+    while (matches(explode.condition, last) && faces.length + more.length <= mostExplosions) {
+        last = face(sides);
+
+        if (explode.compound) {
+            faces.push(last);
+        } else {
+            more.push({ sides, value: last });
+        }
+
+        if (explode.once === true) {
+            break;
+        }
+    }
+
+    return [faces.length > 1 ? { ...die, value: faces.reduce((sum, one) => sum + one, 0), faces } : die, ...more];
+}
+
+/** The dice of a part with those it does not count dropped, as the engine drops them: by their value, the first thrown first among equal ones. */
+function keptBy(dice: ThrownDie[], rule: { which: "highest" | "lowest"; count: number; } | undefined, mode: "keep" | "drop"): ThrownDie[]
+{
+    if (rule === undefined) {
+        return dice;
+    }
+
+    const byValue = dice.map((_, index) => index).sort((first, second) => dice[first].value - dice[second].value || first - second);
+    const count = Math.min(rule.count, dice.length);
+    const dropped = new Set(
+        mode === "keep"
+            ? rule.which === "highest" ? byValue.slice(0, dice.length - count) : byValue.slice(count)
+            : rule.which === "lowest"
+            ? byValue.slice(0, count)
+            : byValue.slice(dice.length - count),
+    );
+    return dice.map((die, index) => (dropped.has(index) ? { ...die, dropped: true } : die));
+}
+
+/** Whether a face is one a rule of the dice takes. */
+function matches({ operator, value }: DiceCondition, face: number): boolean
+{
+    return operator === "=" ? face === value : operator === "<" ? face < value : operator === "<=" ? face <= value : operator === ">" ? face > value : face >= value;
 }

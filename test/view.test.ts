@@ -601,6 +601,31 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect(await heard()).toEqual({ health: "down", wound: "down" });
     });
 
+    it("hears a kind the system picks by a formula in its own words, with its own down mark, a foe and one of the party alike (combat in-words-for, VIEW-6)", async () => {
+        await ok("write", "Golem", "--type", "creature", "--set", "creature=[[Reed Cutter]]", "--set", "category=Construct");
+        await ok("write", "Kira", "--set", "category=Construct");
+        await ok("scene", "open", "--title", "Officina", "--type", "combat", "--place", "Guado", "--with", "Kira", "--creatures", "Golem=1", "--creatures", "Lupo nero=1");
+        await ok("scene", "order", "--order", "Kira", "--order", "Golem 1", "--order", "Lupo nero 1");
+        const fighter = async (at: number): Promise<Record<string, unknown>> => JSON.parse(await ok("view", "--json")).openScene.fighters[at];
+        // Three words at the 7 grit: more than 0 sparking; the wolf in the system's own.
+        await ok("change", "Golem 1", "grit", "--by=-1");
+        expect(await fighter(1)).toMatchObject({ health: "sparking" });
+        expect((await fighter(1)).downMark).toBeUndefined();
+        await ok("change", "Golem 1", "grit", "--to=0");
+        await ok("change", "Lupo nero 1", "grit", "--to=0");
+        expect(await fighter(1)).toMatchObject({ health: "broken", wound: "down", downMark: { word: "broken", icon: "M4 12h16" } });
+        const wolf = await fighter(2);
+        expect(wolf).toMatchObject({ health: "down", wound: "down" });
+        expect(wolf.downMark).toBeUndefined();
+        // Kira at her down point: numbers in the order, her kind's word on her bar and her down mark.
+        await ok("write", "Kira", "--set", "grit=0/12");
+        const overview = JSON.parse(await ok("view", "--json"));
+        expect(overview.openScene.fighters[0]).toMatchObject({ health: "0/12", down: true, downMark: { word: "broken", icon: "M4 12h16" } });
+        expect(overview.openScene.who.find((one: { name: string; }) => one.name === "Kira")).toMatchObject({ down: true, downMark: { word: "broken" } });
+        const grit = overview.party[0].counters.find((value: { field: string; }) => value.field === "grit");
+        expect(grit.state).toEqual({ word: "broken", wound: "down" });
+    });
+
     it("gives the state of each one at the place, in the scene and on the map: the party's effects, of the others the conditions anyone sees; none for someone (D-419)", async () => {
         await ok("write", "Radura", "--type", "place", "--text", "```map\n#######\n#.....#\n#.....#\n#######\n```");
 

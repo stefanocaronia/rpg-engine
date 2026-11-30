@@ -225,10 +225,7 @@ function watchTitles(): void
     watching = true;
     new MutationObserver(fitTitles).observe(document.body, { subtree: true, childList: true });
     document.fonts.addEventListener("loadingdone", fitTitles);
-    window.addEventListener("resize", () => {
-        document.querySelectorAll(".title-too-wide").forEach((title) => title.classList.remove("title-too-wide"));
-        fitTitles();
-    });
+    window.addEventListener("resize", fitTitles);
 }
 
 /** Measures the titles at the next frame, once however often it is asked meanwhile. */
@@ -242,14 +239,18 @@ function fitTitles(): void
     requestAnimationFrame(() => {
         fitting = false;
 
-        for (const title of document.querySelectorAll<HTMLElement>(titles)) {
-            const head = title.closest<HTMLElement>("summary, .card-head") ?? title;
-            // The campaign's name is cut by its link, not by its title.
-            const cut = title.querySelector<HTMLElement>(":scope > .title-home") ?? title;
-
-            if (!title.classList.contains("title-too-wide") && (cut.scrollWidth > cut.clientWidth + 1 || head.scrollWidth > head.clientWidth + 1)) {
-                title.classList.add("title-too-wide");
-            }
-        }
+        // Each in the theme's face, all at once: a title cut while a face was still on its way fits again once the face has come.
+        const all = [...document.querySelectorAll<HTMLElement>(titles)];
+        all.forEach((title) => title.classList.remove("title-too-wide"));
+        all.filter(tooWide).forEach((title) => title.classList.add("title-too-wide"));
     });
+}
+
+/** Whether a title is wider than its card, or its head. */
+function tooWide(title: HTMLElement): boolean
+{
+    const head = title.closest<HTMLElement>("summary, .card-head") ?? title;
+    // The campaign's name is cut by its link, not by its title.
+    const cut = title.querySelector<HTMLElement>(":scope > .title-home") ?? title;
+    return cut.scrollWidth > cut.clientWidth + 1 || head.scrollWidth > head.clientWidth + 1;
 }

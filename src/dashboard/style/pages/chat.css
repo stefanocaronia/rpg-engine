@@ -380,7 +380,7 @@
 
     /* A roll the player may see, in one line: who rolled, small, the player's character by their portrait and the master by the robot; the die; for whom
        and what; and the result in a pill, the total in evidence. The player's at the end side, as their words; the master's at the start. No colour
-       of success or failure: the engine does not know it. */
+       of success or failure, but for a roll with a target (ASK-16): without one the engine does not know it. */
     .chat-message.from-roll {
         display: flex;
         align-items: center;
@@ -416,6 +416,21 @@
         font-weight: 600;
     }
 
+    /* With a target (ASK-16): its signs after the check, its outcome after the pill, in the outcome's colour. */
+    .chat-roll-target {
+        margin-inline-start: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chat-message.from-roll .outcome {
+        flex: none;
+        font-size: 0.8rem;
+    }
+
+    .chat-message.from-roll .outcome svg.icon {
+        color: inherit;
+    }
+
     .chat-roll-result {
         flex: none;
         min-width: 1.75rem;
@@ -430,7 +445,7 @@
     }
 
     /* A roll where the master's words tell it, by the engine's mark: a pill in the line, on a tone above the card, with the roll's die, what it is and
-       its total in evidence, in the accent. No token, which is its line's, and no colour of success or failure. */
+       its total in evidence, in the accent. No token, which is its line's; success or failure only against a target, by the outcome's mark. */
     .chat-mark {
         display: inline-flex;
         flex-wrap: wrap;
@@ -462,6 +477,17 @@
         color: var(--accent);
         font-variant-numeric: tabular-nums;
         font-weight: 700;
+    }
+
+    /* The outcome in the pill keeps its colours over the pill's muted words and icons. */
+    .chat-mark > .outcome.met,
+    .chat-mark > .outcome.met svg.icon {
+        color: var(--ally);
+    }
+
+    .chat-mark > .outcome.missed,
+    .chat-mark > .outcome.missed svg.icon {
+        color: var(--low);
     }
 
     /* A clock on the table: the pill of a roll with the clock drawn small, as the Journal draws a quest's, its slices filled in gold, in place of the die. */
@@ -907,10 +933,10 @@
         border-radius: var(--radius-l);
     }
 
-    /* What sends the words, in the gold of what the player does next; dimmed with nothing to send. What stops the master, on a tone above the field. */
+    /* What sends the words, in the main action's colour, what the player does next; dimmed with nothing to send. What stops the master, on a tone above the field. */
     .chat-send {
-        background: var(--gold);
-        color: var(--on-gold);
+        background: var(--action);
+        color: var(--on-action);
     }
 
     .chat-send[aria-disabled="true"] {

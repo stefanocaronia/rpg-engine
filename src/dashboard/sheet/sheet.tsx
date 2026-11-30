@@ -9,10 +9,11 @@ import { itemVerbs, thingKey, thingVerbs } from "../acts/acts.ts";
 import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import { readExplanations } from "../api.ts";
 import type { ActVerb, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
+import { ExtensionRoot } from "../packages/page-code.tsx";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
 import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
-import { besideLabel, memberPlaceLabel } from "../parts/game-words.ts";
+import { besideLabel, memberPlaceLabel, notationLabel } from "../parts/game-words.ts";
 import { cardIcons, DieIcon, Icon } from "../parts/icons.tsx";
 import { fieldLabel, groupLabels, itemLabel, phraseLabel, readableIds, rollLabel, shownNotation, shownText } from "../parts/labels.ts";
 import { arrangedGroups, equippedFirst, groupLayout, orderedValues, widgetOf } from "../parts/layout.ts";
@@ -20,11 +21,12 @@ import { knowersOf, Markdown, plainLine } from "../parts/markdown.tsx";
 import { MoodFace, moodLabel } from "../parts/mood.tsx";
 import { PictureSpot } from "../parts/picture.tsx";
 import { besideWord, memberStatus } from "../parts/status.tsx";
-import { Effects, ProgressBar, ValueDrawing } from "../parts/widgets.tsx";
+import { Chips, Effects, ProgressBar, ValueDrawing } from "../parts/widgets.tsx";
 import { ChoicesNotice } from "../play/choices.tsx";
 import { requestedRow, useRequested } from "../play/requested.ts";
 import { FixedColumns } from "../shell/columns.tsx";
-import { arrowStep, listText, systemWord, t } from "../text.ts";
+import { arrowStep, listText, numberText, systemWord, t } from "../text.ts";
+import { OwnGroup, useOwnGroup } from "./own-group.tsx";
 import { MemberToken } from "./party.tsx";
 import { PersonBoxes, personBoxes, personFields, PersonPanel, type PersonShown, personShown } from "./person-panel.tsx";
 import { StoryBox } from "./story.tsx";
@@ -56,8 +58,8 @@ export function MemberSheet(
     },
 )
 {
-    const { rail, others } = arrangedGroups(sheet, cards);
     const fields = sheetFields(member, sheet);
+    const { rail, others } = arrangedGroups(sheet, cards, (shown) => labelsOf(shown, fields));
     const group = (shown: SheetGroup) => <Group key={shown.name} member={member.name} group={shown} fields={fields} version={version} onRoll={onRoll} first={shown === others[0]} />;
     const widgets = useContext(WidgetsContext);
     const status = memberStatus(member, scene, widgets);
@@ -154,6 +156,23 @@ export function SheetAtHand({ member, sheet, names, version, onRoll }: { member:
     );
 }
 
+/**
+ * What is beside a number by its name, as "current EMP 3" beside EMP 6, for its tooltip and a screen reader: from the field shown beside it; none without
+ * that field, or with nothing beside.
+ */
+function besideLine(value: SheetValue, fields: ReadonlySet<string>): string | undefined
+{
+    const beside = besideLabel(value);
+    return value.besideField === undefined || beside === undefined || beside === "" ? undefined : `${phraseLabel(fieldLabel(value.besideField, fields))} ${shownText(beside)}`;
+}
+
+/** The labels of a group's fields, as its card writes them: shorter where they share words, as the saving throws. */
+function labelsOf(group: SheetGroup, fields: ReadonlySet<string>): (field: string) => string
+{
+    const labels = groupLabels(group.values.map((value) => value.field), fields);
+    return (field) => labels.get(field) ?? fieldLabel(field, fields);
+}
+
 /** What a row shows beside its value, when it says something more: a written speed equal to the one that counts now says nothing. */
 function shownBeside(value: SheetValue): string | undefined
 {
@@ -190,10 +209,12 @@ function Group({ member, group, fields, version, onRoll, first }: { member: stri
     // The reading asked last, and whether one is on its way: one from before a change is left out.
     const asked = useRef(0);
     const reading = useRef(false);
-    const layout = groupLayout(group);
-    const labels = groupLabels(group.values.map((value) => value.field), fields);
-    const label = (field: string): string => labels.get(field) ?? fieldLabel(field, fields);
+    const label = labelsOf(group, fields);
+    const layout = groupLayout(group, label);
     const values = layout === "rows" ? orderedValues(group.values) : group.values;
+    // The game system's own drawing of the group, inside its card; the page's own while it comes or once it broke.
+    const own = useOwnGroup(group.name);
+    const [ownBroken, setOwnBroken] = useState(false);
 
     // How the numbers are made is read again after a change.
     useEffect(() => {
@@ -220,12 +241,18 @@ function Group({ member, group, fields, version, onRoll, first }: { member: stri
         return requested === undefined || index === undefined || check === undefined ? undefined : { check: check.check, dice: check.dice, answer: () => requested.answer(index) };
     };
 
+    const entryFrom = new Map(values.flatMap((value) => (value.entries ?? []).map((entry) => [entryField(value, entry.item), entry.from] as const)));
+
     // A number's tooltip: the check it answers, how it is made, without its own name, and else its free roll when the system rolls it (D-280).
     const tip = (value: SheetValue): string | undefined => {
-        const parts = explanations?.get(value.field)?.map((part) => shownText(readableIds(part, fields)));
+        // An entry of a list worked out entry by entry says how it is made from the sheet's own data, never from the card's explanations.
+        const parts = (entryFrom.get(value.field) ?? explanations?.get(value.field))?.map((part) => shownText(readableIds(part, fields)));
         const answers = answersOf(value);
         const free = value.roll === undefined || answers !== undefined ? undefined : t("Free roll {dice} · not logged", { dice: shownNotation(value.roll.notation) });
-        const lines = [answers === undefined ? undefined : t("Answers the master: {check}", { check: answers.check }), stageLine(value), parts?.join(" · "), oddsLine(value.roll), free].filter((line) => line !== undefined);
+        // What its dice do past rolling, in words, as exploding once (D-292).
+        const words = free === undefined ? undefined : notationLabel(value.roll?.words);
+        const lines = [answers === undefined ? undefined : t("Answers the master: {check}", { check: answers.check }), besideLine(value, fields), stageLine(value), parts?.join(" · "), oddsLine(value.roll), free, words]
+            .filter((line) => line !== undefined);
         return lines.length === 0 ? undefined : lines.join("\n");
     };
 
@@ -243,7 +270,8 @@ function Group({ member, group, fields, version, onRoll, first }: { member: stri
         }
     };
 
-    const reachable = values.filter((value) => value.roll !== undefined || tip(value) !== undefined).map((value) => value.field);
+    // A list the system works out entry by entry is a line for each entry, each a stop of the keyboard as a number.
+    const reachable = values.flatMap((value) => entryValues(value) ?? [value]).filter((value) => value.roll !== undefined || tip(value) !== undefined).map((value) => value.field);
     const stop = (field: string): number | undefined => (!reachable.includes(field) ? undefined : reachable.indexOf(field) === Math.min(current, reachable.length - 1) ? 0 : -1);
     const throwOf: FreeRoll = (roll, shown) => onRoll(roll, shown, member);
     const line = (value: SheetValue): Line => ({ value, label: label(value.field), fields, tip: tip(value), tabIndex: stop(value.field), onRoll: throwOf, answers: answersOf(value) });
@@ -260,20 +288,42 @@ function Group({ member, group, fields, version, onRoll, first }: { member: stri
             held={lit}
             first={first}
         >
-            {layout === "table" && values.length > 0 && (
+            {own !== undefined && !ownBroken && (
+                <ExtensionRoot
+                    widget={own.owner}
+                    loaded={own.module}
+                    kind="ext-group"
+                    onBroken={() => setOwnBroken(true)}
+                    draw={() => (
+                        <OwnGroup
+                            owner={own.owner}
+                            module={own.module}
+                            group={group}
+                            who={member}
+                            fields={fields}
+                            onRoll={throwOf}
+                            answers={(field) => {
+                                const value = group.values.find((one) => [one.field, one.besideField].some((name) => name?.toLowerCase() === field.trim().toLowerCase()));
+                                return value === undefined ? undefined : answersOf(value);
+                            }}
+                        />
+                    )}
+                />
+            )}
+            {(own === undefined || ownBroken) && layout === "table" && values.length > 0 && (
                 <div class="rows" onKeyDown={onKeyDown}>
-                    {values.map((value) => <Row key={value.field} {...line(value)} />)}
+                    {values.map((value) => <ValueRows key={value.field} value={value} line={line} />)}
                 </div>
             )}
-            {layout === "table" && <ItemsTable group={group} fields={fields} />}
-            {layout === "tiles" && (
+            {(own === undefined || ownBroken) && layout === "table" && <ItemsTable group={group} fields={fields} onRoll={throwOf} />}
+            {(own === undefined || ownBroken) && layout === "tiles" && (
                 <div class="tiles" onKeyDown={onKeyDown}>
                     {values.map((value) => <Tile key={value.field} {...line(value)} />)}
                 </div>
             )}
-            {layout === "rows" && (
+            {(own === undefined || ownBroken) && layout === "rows" && (
                 <div class="rows" onKeyDown={onKeyDown}>
-                    {values.map((value) => <Row key={value.field} {...line(value)} />)}
+                    {values.map((value) => <ValueRows key={value.field} value={value} line={line} />)}
                 </div>
             )}
         </Card>
@@ -312,6 +362,8 @@ interface Line
 {
     value: SheetValue;
     label: string;
+    /** An entry of a list worked out entry by entry: the number written after its name, as 2 in Streetslang 2, and its name, which its roll says. */
+    entry?: { number?: number; name: string; };
     fields: ReadonlySet<string>;
     tip?: string;
     tabIndex?: number;
@@ -325,7 +377,7 @@ function Tile(props: Line)
     const { value, label } = props;
     const beside = besideLabel(value);
     return (
-        <NumberBox {...props} kind="tile" said={`${label} ${shownText(beside ?? value.text)}`}>
+        <NumberBox {...props} kind="tile" said={beside === undefined ? `${label} ${shownText(value.text, value.kind)}` : `${label} ${shownText(value.text, value.kind)}, ${besideLine(value, props.fields) ?? shownText(beside)}`}>
             <span class="label">{label}</span>
             <Changing text={beside ?? value.text}>
                 <span class="big num">{shownText(beside ?? value.text)}</span>
@@ -336,10 +388,62 @@ function Tile(props: Line)
     );
 }
 
+/**
+ * A value as the lines of its card: one line; a list the system works out entry by entry (entry-formulas) under its name, each entry a line as a number the
+ * system rolls, its written number after its name, then its entries with no number as a list's.
+ */
+function ValueRows({ value, line }: { value: SheetValue; line: (value: SheetValue) => Line; })
+{
+    const entries = entryValues(value);
+
+    if (entries === undefined) {
+        return <Row {...line(value)} />;
+    }
+
+    const head = line(value);
+    const rest = (value.items ?? []).filter((item) => !(value.entries ?? []).some((entry) => sameEntry(entry.item, item)));
+    return (
+        <>
+            <div class="row row-list entries-head">
+                <span class="label">{phraseLabel(head.label)}</span>
+            </div>
+            {entries.map((entry, index) => {
+                const { item, number } = value.entries?.[index] ?? { item: "" };
+                return <Row key={entry.field} {...line(entry)} label={item} entry={{ name: item, ...(number === undefined ? {} : { number }) }} />;
+            })}
+            {rest.length > 0 && (
+                <div class="row row-list entries-rest">
+                    <Chips value={{ ...value, items: rest }} fields={head.fields} />
+                </div>
+            )}
+        </>
+    );
+}
+
+/** The lines of a list the system works out entry by entry, each as a number of its own: its value and its roll; none for any other value. */
+function entryValues(value: SheetValue): SheetValue[] | undefined
+{
+    return value.entries === undefined || value.entries.length === 0
+        ? undefined
+        : value.entries.map((entry) => ({ field: entryField(value, entry.item), text: entry.text, marks: 0, ...(entry.roll === undefined ? {} : { roll: entry.roll }) }));
+}
+
+/** The key of an entry's line, apart from every field's: the list's field and the entry's name. */
+function entryField(value: SheetValue, item: string): string
+{
+    return `${value.field}/${item}`;
+}
+
+/** Whether a list's item is an entry, as Streetslang 2 or [[Streetslang]] 2 is Streetslang. */
+function sameEntry(entry: string, item: string): boolean
+{
+    return item.replace(/\[\[|\]\]/g, "").replace(/\s+[+−-]?\d+$/, "").trim().toLowerCase() === entry.trim().toLowerCase();
+}
+
 /** A value on a line: its marks, its label as a phrase, its drawing, what is beside it, and under a number's progress its bar; a counter that the band shows as a bar, as hit points, reads here as its number. */
 function Row(props: Line)
 {
-    const { value, label } = props;
+    const { value, label, entry } = props;
     const widget = widgetOf(value);
     const shownLabel = phraseLabel(label);
     const beside = shownBeside(value);
@@ -347,14 +451,17 @@ function Row(props: Line)
     // A list of bonds says how many it holds of the most it may, as 2/3; a load the stage it reaches, as Encumbered.
     const held = value.most === undefined ? undefined : { count: value.items?.length ?? 0, most: value.most };
     const stage = value.load?.stage === undefined ? undefined : systemText(value.load.stage);
-    const said = [shownLabel, held === undefined ? "" : t("{count} of {most}", held), shownText(value.text, value.kind), stage ?? "", beside === undefined ? "" : shownText(beside)]
+    const own = [entry?.number === undefined ? shownLabel : `${shownLabel} ${entry.number}:`, held === undefined ? "" : t("{count} of {most}", held), shownText(value.text, value.kind), stage ?? ""]
         .filter((part) => part !== "")
         .join(" ");
+    // What is beside it by its name, as "Speed 9 m" after "Walking 4.5 m"; by itself where the system names no field beside.
+    const said = beside === undefined ? own : besideLine(value, props.fields) === undefined ? `${own} ${shownText(beside)}` : `${own}, ${besideLine(value, props.fields)}`;
     return (
         <NumberBox {...props} label={shownLabel} kind={["row", `row-${widget}`, stage === undefined ? "" : "staged"].filter((name) => name !== "").join(" ")} said={said}>
             <span class="label">
                 {marks}
                 {shownLabel}
+                {entry?.number !== undefined && <span class="entry-number num">{numberText(entry.number)}</span>}
                 {held !== undefined && (
                     <span class={held.count > held.most ? "row-most over num" : "row-most num"}>
                         <span aria-hidden="true">{`${held.count}/${held.most}`}</span>
@@ -378,7 +485,7 @@ function Row(props: Line)
  * else, when it has a tooltip, a box the keyboard reaches. Its tooltip says how it is made (FOR-8), shown when pointed at or reached, and read to a screen
  * reader as its description.
  */
-function NumberBox({ value, label, fields, tip, tabIndex, onRoll, answers, kind, said, children }: Line & { kind: string; said: string; children: ComponentChildren; })
+function NumberBox({ value, label, entry, fields, tip, tabIndex, onRoll, answers, kind, said, children }: Line & { kind: string; said: string; children: ComponentChildren; })
 {
     const described = useId();
     const shared = {
@@ -402,7 +509,7 @@ function NumberBox({ value, label, fields, tip, tabIndex, onRoll, answers, kind,
                 type="button"
                 {...shared}
                 aria-label={answers === undefined ? said : t("{said}: answer the master", { said })}
-                onClick={() => (answers === undefined ? value.roll && onRoll(value.roll, rollLabel(value.field, fields)) : answers.answer())}
+                onClick={() => (answers === undefined ? value.roll && onRoll(value.roll, entry?.name ?? rollLabel(value.field, fields)) : answers.answer())}
             >
                 {children}
                 {description}
@@ -461,7 +568,7 @@ function systemText(word: string): string
  * A group the items of a list give, as the attacks: a head with the labels of their values, then an item a line, with its values. What is inside another
  * thing stands under it, a step in for each level, and its container opens and closes it, as a tree of files (D-431).
  */
-function ItemsTable({ group, fields }: { group: SheetGroup; fields: ReadonlySet<string>; })
+function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: ReadonlySet<string>; onRoll: FreeRoll; })
 {
     const acts = usePlayerActs();
     const verbsOf = useContext(ThingVerbsContext);
@@ -469,7 +576,8 @@ function ItemsTable({ group, fields }: { group: SheetGroup; fields: ReadonlySet<
     // What is equipped first, under its own heading, then a rule and the rest (D-581 (6)).
     const { equipped, rest } = equippedFirst(group.items ?? []);
     const items = [...equipped, ...rest];
-    const columns = items[0]?.values.map((value) => value.field) ?? [];
+    // Every item's fields, in the order they come: one an item lacks, as a knife's magazine, is an empty cell of its row.
+    const columns = [...new Set(items.flatMap((item) => item.values.map((value) => value.field)))];
     const labels = groupLabels(columns, fields);
     const depths = items.map((item) => item.depth ?? 0);
     const holds = (index: number): boolean => (depths[index + 1] ?? 0) > depths[index];
@@ -489,113 +597,166 @@ function ItemsTable({ group, fields }: { group: SheetGroup; fields: ReadonlySet<
     // The verbs of a thing, the same wherever the sheet has it (D-581 (D)).
     const verbsFor = (item: typeof items[number]): ActVerb[] => verbsOf?.get(thingKey(item.item)) ?? itemVerbs(acts?.actions, item) ?? [];
     return (
-        <table class={["items", marked ? "marked" : "", carried ? "carried" : ""].filter((name) => name !== "").join(" ")}>
-            <thead class={carried ? "visually-hidden" : undefined}>
-                <tr>
-                    <th scope="col">
-                        <span class="visually-hidden">{t("Name")}</span>
-                    </th>
-                    {!carried && columns.map((field) => <th key={field} scope="col">{phraseLabel(labels.get(field) ?? fieldLabel(field, fields))}</th>)}
-                </tr>
-            </thead>
-            <tbody>
-                {equipped.length > 0 && (
-                    <tr class="items-head">
-                        <th scope="colgroup" colSpan={span} class="eyebrow">{t("Equipped")}</th>
+        // More than three columns, as an attack's rounds and rate of fire beside it, are set closer; past the card's width the table scrolls in its frame.
+        <div class="items-frame">
+            <table class={["items", marked ? "marked" : "", carried ? "carried" : "", !carried && columns.length > 3 ? "dense" : ""].filter((name) => name !== "").join(" ")}>
+                <thead class={carried ? "visually-hidden" : undefined}>
+                    <tr>
+                        <th scope="col">
+                            <span class="visually-hidden">{t("Name")}</span>
+                        </th>
+                        {!carried && columns.map((field) => <th key={field} scope="col">{phraseLabel(labels.get(field) ?? fieldLabel(field, fields))}</th>)}
                     </tr>
-                )}
-                {items.map((item, index) => {
-                    if (!shown[index]) {
-                        return null;
-                    }
-
-                    const name = itemName(item.item);
-                    const bonds = (item.bonds ?? []).map((list) => fieldLabel(list, fields));
-                    const parts = [
-                        item.inside === undefined ? undefined : t("in {container}", { container: itemName(item.inside) }),
-                        item.equipped === true ? t("Equipped") : undefined,
-                        ...bonds,
-                    ].filter((part) => part !== undefined);
-                    const said = parts.map((part) => `, ${part}`).join("");
-                    // What the thing's card says under its name: how many, where it is, whether equipped.
-                    const facts = [...(count(item) === "" ? [] : [`×${count(item)}`]), ...parts];
-                    const words = (
-                        <>
-                            {/* The thing's own picture, in the colour of its words, else a thing's; in gold when it is equipped (D-431). */}
-                            {marked && <ItemPicture image={item.image} equipped={item.equipped === true} />}
-                            <span>{name}</span>
-                            {count(item) !== "" && <span class="item-count">{` (${count(item)})`}</span>}
-                            {/* In a list of bonds, as attuned: a mark after its name, the list's name in its tooltip. */}
-                            {bonds.length > 0 && (
-                                <span class="item-bond" data-tip={bonds.join(", ")} aria-hidden="true">
-                                    <Icon name="bond" />
-                                </span>
-                            )}
-                            {said !== "" && <span class="visually-hidden">{said}</span>}
-                        </>
-                    );
-                    // The campaign changed its page of the game system (D-564): an asterisk after its name, outside what acts.
-                    const changed = item.layered === true && <ChangedMark />;
-                    // The name opens the thing's card, with its verbs when the system names some; a container's opens and closes what it holds, and its info
-                    // icon opens its card (D-495, D-581).
-                    const about = t("About {item}", { item: name });
-                    const line = (
-                        <tr key={key(index)} class={item.depth === undefined ? undefined : "inside"}>
-                            <th scope="row" class={holds(index) ? "holds" : undefined} style={item.depth === undefined ? undefined : { "--depth": item.depth }}>
-                                {holds(index)
-                                    ? (
-                                        <>
-                                            <button type="button" class="fold" aria-expanded={!closed.has(key(index))} onClick={() => toggle(index)}>
-                                                <Icon name="fold" />
-                                                {words}
-                                            </button>
-                                            {acts !== undefined && (
-                                                <button
-                                                    type="button"
-                                                    class="icon-button item-info"
-                                                    aria-label={about}
-                                                    data-tip={about}
-                                                    onClick={(event) => acts.start({ verbs: verbsFor(item), item: name, page: item.item, facts }, event.currentTarget)}
-                                                >
-                                                    <Icon name="info" />
-                                                </button>
-                                            )}
-                                        </>
-                                    )
-                                    : acts === undefined
-                                    ? words
-                                    : (
-                                        <ActName
-                                            verbs={verbsFor(item)}
-                                            item={name}
-                                            page={item.item}
-                                            facts={facts}
-                                            {...(item.document === true ? { document: true as const } : {})}
-                                            said={`${count(item) === "" ? "" : ` (${count(item)})`}${said}`}
-                                        >
-                                            {words}
-                                        </ActName>
-                                    )}
-                                {changed}
-                            </th>
-                            {!carried && item.values.map((value) => <td key={value.field} class={widgetOf(value) === "text" ? undefined : "num"}>{shownText(value.text, value.kind)}</td>)}
+                </thead>
+                <tbody>
+                    {equipped.length > 0 && (
+                        <tr class="items-head">
+                            <th scope="colgroup" colSpan={span} class="eyebrow">{t("Equipped")}</th>
                         </tr>
-                    );
-                    // A rule between what is equipped and the rest, when both have lines.
-                    return index === equipped.length && index > 0
-                        ? (
-                            <Fragment key={key(index)}>
-                                <tr class="items-rule" aria-hidden="true">
-                                    <td colSpan={span} />
-                                </tr>
-                                {line}
-                            </Fragment>
-                        )
-                        : line;
-                })}
-            </tbody>
-        </table>
+                    )}
+                    {items.map((item, index) => {
+                        if (!shown[index]) {
+                            return null;
+                        }
+
+                        const name = itemName(item.item);
+                        const bonds = (item.bonds ?? []).map((list) => fieldLabel(list, fields));
+                        const parts = [
+                            item.inside === undefined ? undefined : t("in {container}", { container: itemName(item.inside) }),
+                            item.equipped === true ? t("Equipped") : undefined,
+                            ...bonds,
+                        ].filter((part) => part !== undefined);
+                        const said = parts.map((part) => `, ${part}`).join("");
+                        // What the thing's card says under its name: how many, where it is, whether equipped.
+                        const facts = [...(count(item) === "" ? [] : [`×${count(item)}`]), ...parts];
+                        const words = (
+                            <>
+                                {/* The thing's own picture, in the colour of its words, else a thing's; in gold when it is equipped (D-431). */}
+                                {marked && <ItemPicture image={item.image} equipped={item.equipped === true} />}
+                                <span>{name}</span>
+                                {count(item) !== "" && <span class="item-count">{` (${count(item)})`}</span>}
+                                {/* In a list of bonds, as attuned: a mark after its name, the list's name in its tooltip. */}
+                                {bonds.length > 0 && (
+                                    <span class="item-bond" data-tip={bonds.join(", ")} aria-hidden="true">
+                                        <Icon name="bond" />
+                                    </span>
+                                )}
+                                {said !== "" && <span class="visually-hidden">{said}</span>}
+                            </>
+                        );
+                        // The campaign changed its page of the game system (D-564): an asterisk after its name, outside what acts.
+                        const changed = item.layered === true && <ChangedMark />;
+                        // The name opens the thing's card, with its verbs when the system names some; a container's opens and closes what it holds, and its info
+                        // icon opens its card (D-495, D-581).
+                        const about = t("About {item}", { item: name });
+                        const line = (
+                            <tr key={key(index)} class={item.depth === undefined ? undefined : "inside"}>
+                                <th scope="row" class={holds(index) ? "holds" : undefined} style={item.depth === undefined ? undefined : { "--depth": item.depth }}>
+                                    {holds(index)
+                                        ? (
+                                            <>
+                                                <button type="button" class="fold" aria-expanded={!closed.has(key(index))} onClick={() => toggle(index)}>
+                                                    <Icon name="fold" />
+                                                    {words}
+                                                </button>
+                                                {acts !== undefined && (
+                                                    <button
+                                                        type="button"
+                                                        class="icon-button item-info"
+                                                        aria-label={about}
+                                                        data-tip={about}
+                                                        onClick={(event) => acts.start({ verbs: verbsFor(item), item: name, page: item.item, facts }, event.currentTarget)}
+                                                    >
+                                                        <Icon name="info" />
+                                                    </button>
+                                                )}
+                                            </>
+                                        )
+                                        : acts === undefined
+                                        ? words
+                                        : (
+                                            <ActName
+                                                verbs={verbsFor(item)}
+                                                item={name}
+                                                page={item.item}
+                                                facts={facts}
+                                                {...(item.document === true ? { document: true as const } : {})}
+                                                said={`${count(item) === "" ? "" : ` (${count(item)})`}${said}`}
+                                            >
+                                                {words}
+                                            </ActName>
+                                        )}
+                                    {changed}
+                                </th>
+                                {!carried && columns.map((field) => <ItemCell key={field} value={item.values.find((value) => value.field === field)} label={`${name} · ${rollLabel(field, fields)}`} onRoll={onRoll} />)}
+                            </tr>
+                        );
+                        // A rule between what is equipped and the rest, when both have lines.
+                        return index === equipped.length && index > 0
+                            ? (
+                                <Fragment key={key(index)}>
+                                    <tr class="items-rule" aria-hidden="true">
+                                        <td colSpan={span} />
+                                    </tr>
+                                    {line}
+                                </Fragment>
+                            )
+                            : line;
+                    })}
+                </tbody>
+            </table>
+        </div>
     );
+}
+
+/**
+ * A cell of a thing's row: its value as the sheet writes it; a number the system rolls, as an attack, a button that throws it for fun with its die (D-280),
+ * its roll in the tooltip; a counter, as a magazine's rounds, its value and its most apart, with a thin gauge; a dash, said as none, when the thing has none.
+ */
+function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; label: string; onRoll: FreeRoll; })
+{
+    if (value === undefined) {
+        return (
+            <td class="num item-none">
+                <span aria-hidden="true">—</span>
+                <span class="visually-hidden">{t("None")}</span>
+            </td>
+        );
+    }
+
+    const text = shownText(value.text, value.kind);
+    const counter = value.counter;
+
+    if (value.roll !== undefined) {
+        const { roll } = value;
+        const tip = [t("Free roll {dice} · not logged", { dice: shownNotation(roll.notation) }), oddsLine(roll), notationLabel(roll.words)].filter((line) => line !== undefined).join("\n");
+        return (
+            <td class="num">
+                <button type="button" class="item-roll tip-wide" data-tip={tip} aria-label={`${label} ${text}`} onClick={() => onRoll(roll, label)}>
+                    <RollMark roll={roll} />
+                    {text}
+                </button>
+            </td>
+        );
+    }
+
+    if (counter?.max !== undefined) {
+        const share = counter.max === 0 ? 0 : Math.min(1, Math.max(0, counter.value / counter.max));
+        return (
+            <td class="num item-counter">
+                <span class="item-count-value" aria-hidden="true">
+                    {numberText(counter.value)}
+                    <span class="item-count-most">{`/${numberText(counter.max)}`}</span>
+                </span>
+                <span class="item-gauge" aria-hidden="true">
+                    <span class="fill" style={{ "--fill": String(share) }} />
+                </span>
+                <span class="visually-hidden">{t("{value} of {max}", { value: counter.value, max: counter.max })}</span>
+            </td>
+        );
+    }
+
+    return <td class={widgetOf(value) === "text" ? undefined : "num"}>{text}</td>;
 }
 
 /** A thing's picture, one colour as the words beside it, gold when equipped: the game's drawing of its kind as a mask, or the page's own of any thing. */
@@ -681,6 +842,11 @@ function valueWords(value: SheetValue, fields: ReadonlySet<string>): string
 
     if (value.coins !== undefined && value.coins.length > 0) {
         return value.coins.map(({ coin, count }) => `${count} ${shownText(coin)}`).join(" ");
+    }
+
+    // A counter by what is left of it, as 3/5, never the field beside it, as the most it holds written there.
+    if (value.counter !== undefined) {
+        return shownText(value.text, value.kind);
     }
 
     return shownText(besideLabel(value) ?? value.text, value.kind);

@@ -275,6 +275,9 @@ function FighterRow({ fighter, member, place, acting, several }: { fighter: Figh
     const counter = member === undefined ? undefined : stripCounter(member);
     const widgets = useContext(WidgetsContext);
     const person = fighter.role === "other" ? [] : personShown(widgets, fighter.name);
+    // The word of their state once, as the package's panel under the bar says it, not the bar's too.
+    const worded = fighter.role !== "other" && personState(widgets, fighter.name) !== undefined;
+    const bar = counter === undefined || !worded ? counter : { ...counter, state: undefined };
     return (
         <li class={["turn-row", fighter.role, acting ? "now" : ""].filter((part) => part !== "").join(" ")} aria-current={acting ? "step" : undefined}>
             <span class="turn-place">{place}</span>
@@ -290,7 +293,7 @@ function FighterRow({ fighter, member, place, acting, several }: { fighter: Figh
                         )
                         : <TalkName name={shownName(fighter)}>{shownName(fighter)}</TalkName>}
                 </p>
-                {counter !== undefined && <Bar value={counter} label={fieldLabel(counter.field)} />}
+                {bar !== undefined && <Bar value={bar} label={fieldLabel(bar.field)} />}
                 <div class="turn-facts">
                     {counter === undefined && fighter.health
                         && (fighter.role === "other"
@@ -359,6 +362,7 @@ function fighterStatus(fighter: Fighter, widgets: ShownWidget[]): TokenStatus
         effects: fighter.effects,
         inactive: fighter.inactive === true,
         down: fighter.down === true || fighter.wound === "down",
+        ...(fighter.downMark === undefined ? {} : { downMark: fighter.downMark }),
         ...(person?.dead === true ? { dead: true } : {}),
         party: fighter.role !== "other",
     };

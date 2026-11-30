@@ -4,11 +4,11 @@ import { useContext } from "preact/hooks";
 import { thingKey } from "../acts/acts.ts";
 import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import type { Member, SheetValue } from "../data.ts";
-import { numberText, t } from "../text.ts";
+import { numberText, systemWord, t } from "../text.ts";
 import { ChangedMark, isChanged } from "./changed.tsx";
 import { Coins } from "./coins.tsx";
 import { besideLabel, burnsLabel, effectEndLabel, effectLabel, effectName } from "./game-words.ts";
-import { itemLabel, shownText } from "./labels.ts";
+import { itemLabel, phraseLabel, shownText } from "./labels.ts";
 import { progressShare, trackPlaces, widgetOf } from "./layout.ts";
 
 // Below this share of its maximum a bar is low: hatched, not only red.
@@ -47,16 +47,28 @@ export function Pips({ value, label }: { value: SheetValue; label: string; })
     );
 }
 
+/**
+ * A counter as a bar, its number after it. The counter a fight follows has a notch where each threshold of the system starts on it, with its rule in the
+ * tooltip, and once it is no longer full its state in the system's words, as hurt, in the danger's colour past their half.
+ */
 export function Bar({ value, label }: { value: SheetValue; label: string; })
 {
     const { value: current, max = 0 } = value.counter ?? { value: 0 };
     const share = max === 0 ? 0 : Math.min(1, Math.max(0, current / max));
+    // A threshold at an end of the bar, as 0, is no place on it: its rule is said all the same.
+    const thresholds = value.thresholds ?? [];
+    const notches = thresholds.filter((threshold) => threshold.value > 0 && threshold.value < max);
+    const rules = thresholds.map((threshold) => t("{rule} at {value}", { rule: systemWord("words", threshold.rule) ?? threshold.rule, value: numberText(threshold.value) }));
+    const state = value.state === undefined || current >= max ? undefined : { ...value.state, word: phraseLabel(itemLabel(value.state.word)) };
+    const spoken = [value.text, state?.word, ...rules].filter((part) => part !== undefined).join(", ");
     return (
-        <span class="bar-line">
-            <span class={share < low ? "bar low" : "bar"} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={current} aria-valuetext={value.text}>
+        <span class="bar-line" data-tip={rules.length === 0 ? undefined : rules.join("\n")}>
+            <span class={share < low ? "bar low" : "bar"} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={current} aria-valuetext={spoken}>
                 <span class="fill" style={{ "--fill": String(share) }} />
+                {notches.map((threshold) => <span key={threshold.rule} class="bar-notch" style={{ "--at": String(threshold.value / max) }} />)}
             </span>
             <span class="num">{shownText(value.text, value.kind)}</span>
+            {state !== undefined && <span class={state.wound === undefined ? "bar-state" : `bar-state ${state.wound}`} aria-hidden="true">{state.word}</span>}
         </span>
     );
 }

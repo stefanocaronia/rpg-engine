@@ -1,6 +1,6 @@
 // The engine's marks in the master's words, drawn (marks.ts reads them): a roll's mark is a pill in the line, with the roll as the engine told it, its
-// die, what it is and its total in evidence, the dice one by one in its tooltip and for a screen reader; no token, which is its line's, and no colour of
-// success or failure. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of who acts in order, each
+// die, what it is and its total in evidence, the dice one by one in its tooltip and for a screen reader; no token, which is its line's; success or failure only
+// for a roll against a target (ASK-16), by its mark after the total. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of who acts in order, each
 // name whole, whoever acts now lit in gold as the player's turn is, after the round. A mark the engine gave no data for draws nothing, nor the space before
 // it. And the die of a roll, for whoever draws a roll in a line.
 import { Fragment } from "preact";
@@ -10,6 +10,7 @@ import { tossWords } from "../parts/faces.tsx";
 import { DieIcon, Icon } from "../parts/icons.tsx";
 import { drawnDie } from "../parts/labels.ts";
 import type { OwnParts } from "../parts/markdown.tsx";
+import { OutcomeMark, outcomeWords, seenTarget, targetWords } from "../parts/target.tsx";
 import { capitalized, t } from "../text.ts";
 import { rollLine } from "./chat.ts";
 import { drawnMarks, type EngineMark, samePage } from "./marks.ts";
@@ -52,12 +53,16 @@ function RollPill({ roll }: { roll: ShownRoll; })
 {
     // What it is alone: the story around it says whose.
     const line = rollLine(roll, "", roll.toss === undefined ? undefined : capitalized(tossWords(roll.toss)));
+    const seen = seenTarget(roll.target);
+    const reached = roll.target === undefined ? [] : [outcomeWords(roll.target), ...(seen === undefined ? [] : [targetWords(seen)])];
+    const detail = [line.detail, ...reached].join(", ");
     return (
-        <span class="chat-mark" data-tip={line.detail}>
+        <span class="chat-mark" data-tip={detail}>
             {roll.toss === undefined && <FirstDie notation={roll.notation} />}
             {line.what !== "" && <span>{line.what}</span>}
             <b class="chat-mark-total">{line.result}</b>
-            <span class="visually-hidden">{line.detail}</span>
+            {roll.target !== undefined && <OutcomeMark target={roll.target} className="outcome chat-mark-outcome" />}
+            <span class="visually-hidden">{detail}</span>
         </span>
     );
 }

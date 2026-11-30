@@ -19,7 +19,7 @@ export interface DiceRoll
 
 /**
  * A die as it was thrown: its sides, the face it shows, the faces that add up on it with explosions, the face it showed before a reroll, and whether it was
- * dropped or is a success.
+ * dropped or is a success. An imploded die has two faces, the second subtracted from the first.
  */
 export interface ThrownDie
 {
@@ -27,6 +27,8 @@ export interface ThrownDie
     value: number;
     faces?: number[];
     rerolledFrom?: number;
+    /** Its second face, the die thrown after its lowest, is subtracted (`io`): value is the first face minus it. */
+    imploded?: true;
     dropped?: boolean;
     success?: boolean;
 }
@@ -78,6 +80,7 @@ function thrownDie(sides: number | "F", die: Die): ThrownDie
         value: die.value,
         ...(die.faces.length > 1 ? { faces: die.faces } : {}),
         ...(die.rerolledFrom === undefined ? {} : { rerolledFrom: die.rerolledFrom }),
+        ...(die.imploded === true ? { imploded: true as const } : {}),
         ...(die.dropped === true ? { dropped: true } : {}),
         ...(die.success === undefined ? {} : { success: die.success }),
     };

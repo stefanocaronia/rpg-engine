@@ -125,9 +125,7 @@ function useTableFit(track: HTMLElement | null): void
                 track.style.setProperty("--list-room", `${Math.ceil(mostRolls * first.offsetHeight + (mostRolls - 1) * gap)}px`);
             }
 
-            const style = getComputedStyle(stick);
-            const pixels = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
-            const stuckTop = pixels("--gap") + pixels("--top-space") + pixels("--asked-space");
+            const stuckTop = stuckTopOf(stick);
             const windowFoot = window.innerHeight - windowMargin;
 
             if (stick.offsetHeight > windowFoot - stuckTop) {
@@ -141,6 +139,31 @@ function useTableFit(track: HTMLElement | null): void
             asked ||= requestAnimationFrame(measure);
         };
 
+        // A stop of the Tab key in the table above the window, or under what stays on top, brings the page to where the table shows it: the browser's own
+        // scroll to the focus cannot move a table that sticks with its top past the window's.
+        const reveal = (event: FocusEvent): void => {
+            const target = event.target;
+
+            if (stick === null || !(target instanceof HTMLElement) || !target.matches(":focus-visible")) {
+                return;
+            }
+
+            // After the browser's own scroll; again while the table still sticks, as it comes down with the page only once it no longer does.
+            requestAnimationFrame(() => {
+                const wanted = stuckTopOf(stick);
+
+                for (let tries = 0; tries < 12; tries++) {
+                    const top = target.getBoundingClientRect().top;
+
+                    if (top >= wanted || window.scrollY === 0) {
+                        return;
+                    }
+
+                    window.scrollBy({ top: top - wanted, behavior: "instant" });
+                }
+            });
+        };
+
         // The table's height changes as cards open and close, fighters come and go and rolls come in.
         const sizes = new ResizeObserver(update);
 
@@ -152,6 +175,7 @@ function useTableFit(track: HTMLElement | null): void
         // The table's top changes as the page's top or what the master asks come and go; a roll has its height once it has opened.
         track.addEventListener("transitionend", update);
         track.addEventListener("animationend", update);
+        track.addEventListener("focusin", reveal);
         update();
 
         return () => {
@@ -160,10 +184,27 @@ function useTableFit(track: HTMLElement | null): void
             window.removeEventListener("resize", update);
             track.removeEventListener("transitionend", update);
             track.removeEventListener("animationend", update);
+            track.removeEventListener("focusin", reveal);
             track.style.removeProperty("--list-room");
             track.style.removeProperty("--table-top");
         };
     }, [track]);
+}
+
+/**
+ * How far from the window's top the table stays while it fits: under the page's top and what the master asks. Measured on a probe, as the top's room may be
+ * a calc(), as with the row of the world under it, which no parseFloat reads.
+ */
+function stuckTopOf(stick: HTMLElement): number
+{
+    const probe = document.createElement("div");
+    probe.style.setProperty("position", "absolute");
+    probe.style.setProperty("visibility", "hidden");
+    probe.style.setProperty("height", "calc(var(--gap) + var(--top-space) + var(--asked-space, 0px))");
+    stick.append(probe);
+    const height = probe.getBoundingClientRect().height;
+    probe.remove();
+    return height;
 }
 
 function readAway(): boolean

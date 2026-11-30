@@ -199,6 +199,19 @@ describe("a system's formulas that do not read (FOR-9)", () => {
         expect(workOut(count, { ...scope({ classes: ["[[Fighter]] 3", "[[Wizard]] 2", "[[Ranger]] 1"] }), page: (name) => pages[name] }).value).toBe(2);
     });
 
+    it("gives the highest and the lowest number of a field on the pages of a list's items, with the item it comes from, and none when no page gives it (FOR-2)", () => {
+        const pages: Record<string, Record<string, unknown>> = { Vest: { cover: 11 }, Helmet: { Cover: "+7" }, Jacket: { cover: 11 }, Hat: { cover: "soft" }, Knife: {} };
+        const worked = (text: string, equipped: unknown) => workOut(parseFormula(text), { ...scope({ equipped }), page: (name) => pages[name] });
+        const all = ["[[Helmet]]", "[[Vest]]", "Hat", "[[Jacket]]", "Knife", "Nothing"];
+        expect(worked("highest(equipped, cover)", all)).toEqual({ value: 11, reads: [{ list: "equipped", item: "Vest", value: 11 }] });
+        expect(worked("LOWEST(equipped, cover) + 1", all)).toEqual({ value: 8, reads: [{ list: "equipped", item: "Helmet", value: 7 }] });
+        expect(worked("highest(equipped, cover)", ["Hat", "Knife"]).value).toBeUndefined();
+        expect(worked("highest(equipped, cover)", undefined).value).toBeUndefined();
+        expect(worked("best(highest(equipped, cover), 0)", []).value).toBe(0);
+        expect(() => parseFormula("highest(equipped)")).toThrow('"highest(equipped)" is not a formula: "," was expected at ")"');
+        expect(() => parseFormula("lowest(equipped, 3)")).toThrow("a field of the items' pages, such as highest(equipped, armor) was expected");
+    });
+
     it("names the place, a table that is not there, and fields that read each other in a circle", () => {
         expect(() => readFormulas({ computed: { "str-mod": "floor((str - 10) /" } })).toThrow(/^computed\.str-mod: "floor\(\(str - 10\) \/" is not a formula/);
         expect(() => readFormulas({ computed: { proficiency: "table(proficiency-by-level, level)" } })).toThrow('computed.proficiency: there is no table "proficiency-by-level" in tables.');

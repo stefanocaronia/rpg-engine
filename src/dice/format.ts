@@ -1,6 +1,6 @@
 import type { Die, RollBreakdown } from "./evaluate.ts";
 
-/** One line such as `2d20kh1+5 = 19 [14, (7)] + 5`: dropped dice in parentheses, rerolls `1->6`, successes `8*`. */
+/** One line such as `2d20kh1+5 = 19 [14, (7)] + 5`: dropped dice in parentheses, rerolls `1->6`, implosions `1-7`, successes `8*`. */
 export function formatRoll(notation: string, breakdown: RollBreakdown): string
 {
     const termTexts = breakdown.terms.map((termResult, index) => {
@@ -20,6 +20,10 @@ export function formatRoll(notation: string, breakdown: RollBreakdown): string
 function formatDie(die: Die, isFudge: boolean): string
 {
     let dieText = isFudge ? fudgeSymbol(die.value) : die.faces.join("+");
+
+    if (die.imploded) {
+        dieText = `${die.faces[0]}-${die.faces[1]}`;
+    }
 
     if (die.rerolledFrom !== undefined) {
         dieText = `${isFudge ? fudgeSymbol(die.rerolledFrom) : die.rerolledFrom}->${dieText}`;

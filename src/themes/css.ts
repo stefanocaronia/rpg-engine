@@ -64,9 +64,9 @@ function modeValues(theme: Theme, mode: ThemeModeName, at: (file: string) => str
         ...Object.entries(given.colours).map(([name, value]) => `--${name}: ${value};`),
         `--cell: color-mix(in srgb, var(--ink) 6%, var(--panel));`,
         `--glow: color-mix(in srgb, ${given.colours.accent} ${mode === "light" ? 10 : 22}%, transparent);`,
-        // The dice and the coins of the set Theme: the strong colour, with its text for their numbers.
-        `--dice-body: ${given.colours.gold};`,
-        `--dice-ink: ${given.colours["on-gold"]};`,
+        // The dice and the coins of the set Theme: the theme's dice, the strong colour unless it gives them apart, with their words for the numbers.
+        `--dice-body: ${given.colours.dice};`,
+        `--dice-ink: ${given.colours["on-dice"]};`,
         `--card-edge: ${given.cardEdge};`,
         ...(given.titleGlow === undefined ? [] : [`--title-glow: 0 0 1px ${given.titleGlow}, 0 0 9px color-mix(in srgb, ${given.titleGlow} 70%, transparent);`]),
         ...(given.barEdge === undefined ? [] : [`--bar-edge: ${given.barEdge};`]),

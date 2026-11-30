@@ -1,15 +1,16 @@
 // The choices the master prepares for one of the party, as a new level (D-556): a notice on their sheet, a mark on their token and on the Party's tab, and their
 // page, #/choices/<who>, where the player picks when they like, reads beside the options the pages they name (#/choices/<who>/<page>), rolls where an option
 // rolls, and confirms; the master hears the answers and writes them. The words and pages are the master's, the parts the page's: nothing of one game.
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { choicesAddress } from "../address.ts";
 import { changeChoices, type ChoicesChange, readChoices, readView } from "../api.ts";
 import type { ChoicesNow, Member, OptionPage, ShownChoice, ShownChoices, ShownOption, ShownRoll } from "../data.ts";
+import { dieName, handDice, handMore } from "../dice/pool.ts";
 import { useMedia } from "../parts/card.tsx";
 import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
 import { Icon, NotationIcons } from "../parts/icons.tsx";
-import { diceIn, shownNotation } from "../parts/labels.ts";
+import { shownNotation } from "../parts/labels.ts";
 import { type LinkTo, Markdown } from "../parts/markdown.tsx";
 import { sheetAddress, sideOf, Token } from "../sheet/party.tsx";
 import { arrowStep, capitalized, foldedText, t } from "../text.ts";
@@ -25,6 +26,12 @@ const longestRoll = 12_000;
 export function choicesOf(choices: ChoicesNow | undefined, who: string | undefined): ShownChoices[]
 {
     return who === undefined ? [] : (choices?.sets ?? []).filter((set) => set.who === who);
+}
+
+/** Whose choices an address shows: the name it gives; without one, the first whose choices wait, else the player's own character. */
+export function choicesWho(named: string | undefined, choices: ChoicesNow | undefined, party: Member[]): string | undefined
+{
+    return named ?? choices?.sets.find(waits)?.who ?? party.find((member) => member.role === "pc")?.name;
 }
 
 /** Whether a set still waits for the player: not confirmed yet. */
@@ -611,50 +618,85 @@ function OptionCard({ id, option, role, checked, closed, tabIndex, read, href, t
     );
 }
 
-/** The field of a roll made with the player's own dice: a number for each die, as it landed, then Write. */
+/**
+ * The field of a roll made with the player's own dice: a number for each die, as it landed, then Write. A face on which a die adds one more or takes one
+ * away, as a 10 or a 1 of 1d10!oio, asks the die thrown more beside it, said in words, before Write (D-292).
+ */
 function HandDice({ notation, id, onWrite }: { notation: string; id: string; onWrite: (faces: number[]) => Promise<boolean>; })
 {
-    const dice = diceIn(notation).flatMap((kind) => Array.from({ length: Math.min(kind.count, 10) }, () => kind.sides));
+    const dice = handDice(notation);
     const [values, setValues] = useState<string[]>(() => dice.map(() => ""));
+    const [more, setMore] = useState<string[]>(() => dice.map(() => ""));
     const [wrong, setWrong] = useState(false);
     const [sending, setSending] = useState(false);
     const range = (sides: number | "F"): [number, number] => (sides === "F" ? [-1, 1] : [1, sides]);
+    const faceOf = (value: string): number => Number(value.trim().replace("−", "-"));
+    // The die thrown more each face asks, as the engine reads it right after its die.
+    const asked = dice.map((die, index) => (values[index].trim() === "" ? undefined : handMore(die, faceOf(values[index]))));
+    const fits = (value: string, sides: number | "F"): boolean => value.trim() !== "" && Number.isInteger(faceOf(value)) && faceOf(value) >= range(sides)[0] && faceOf(value) <= range(sides)[1];
+    const told = dice.flatMap((die, index) => {
+        const kind = asked[index];
+        const words = { face: values[index].trim(), die: dieName(Number(die.sides)) };
+        return kind === undefined ? [] : [kind === "adds" ? t("You rolled {face}: roll one more {die} and add it.", words) : t("You rolled {face}: roll one more {die} and take it away.", words)];
+    });
 
     const write = async (event: Event): Promise<void> => {
         event.preventDefault();
-        const faces = values.map((value) => Number(value.trim().replace("−", "-")));
-        const fits = faces.length > 0 && faces.every((face, index) => values[index].trim() !== "" && Number.isInteger(face) && face >= range(dice[index])[0] && face <= range(dice[index])[1]);
-        setWrong(!fits);
+        const whole = dice.length > 0 && dice.every((die, index) => fits(values[index], die.sides) && (asked[index] === undefined || fits(more[index], die.sides)));
+        setWrong(!whole);
 
-        if (fits && !sending) {
+        if (whole && !sending) {
             setSending(true);
-            await onWrite(faces);
+            await onWrite(dice.flatMap((_, index) => [faceOf(values[index]), ...(asked[index] === undefined ? [] : [faceOf(more[index])])]));
             setSending(false);
         }
+    };
+
+    // The die thrown more named by its die where there are several, as "Die 2 of 2: One more d10".
+    const moreLabel = (index: number): string => {
+        const more = t("One more {die}", { die: dieName(Number(dice[index].sides)) });
+        return dice.length > 1 ? `${t("Die {n} of {count}", { n: index + 1, count: dice.length })}: ${more}` : more;
+    };
+
+    const input = (index: number, extra: boolean): JSX.Element => {
+        const sides = dice[index].sides;
+        const set = extra ? setMore : setValues;
+        return (
+            <input
+                key={extra ? `more-${index}` : index}
+                id={`${id}-${extra ? "more" : "die"}-${index}`}
+                class="num"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder={`${range(sides)[0]}–${range(sides)[1]}`}
+                aria-label={extra ? moreLabel(index) : dice.length > 1 ? t("Die {n} of {count}", { n: index + 1, count: dice.length }) : undefined}
+                aria-invalid={wrong ? true : undefined}
+                aria-describedby={[extra ? `${id}-more` : "", wrong ? `${id}-wrong` : ""].filter((one) => one !== "").join(" ") || undefined}
+                value={(extra ? more : values)[index]}
+                onInput={(event) => {
+                    const value = event.currentTarget.value;
+                    set((before) => before.map((one, at) => (at === index ? value : one)));
+                }}
+            />
+        );
     };
 
     return (
         <form class="choice-hand" onSubmit={(event) => void write(event)}>
             <label for={`${id}-die-0`}>{t("With your own dice: what did you roll?")}</label>
-            {dice.map((sides, index) => (
-                <input
-                    key={index}
-                    id={`${id}-die-${index}`}
-                    class="num"
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder={`${range(sides)[0]}–${range(sides)[1]}`}
-                    aria-label={dice.length > 1 ? t("Die {n} of {count}", { n: index + 1, count: dice.length }) : undefined}
-                    aria-invalid={wrong ? true : undefined}
-                    aria-describedby={wrong ? `${id}-wrong` : undefined}
-                    value={values[index]}
-                    onInput={(event) => {
-                        const value = event.currentTarget.value;
-                        setValues((before) => before.map((one, at) => (at === index ? value : one)));
-                    }}
-                />
-            ))}
+            {/* Each die in a group of its own, its die thrown more coming beside it: the field typed in stays the same, with its focus. */}
+            {dice.map((_, index) => {
+                const kind = asked[index];
+                return (
+                    <span key={index} class={kind === undefined ? "hand-die" : `hand-die ${kind}`}>
+                        {input(index, false)}
+                        {kind !== undefined && <span class="hand-sign" aria-hidden="true">{kind === "adds" ? "+" : "−"}</span>}
+                        {kind !== undefined && input(index, true)}
+                    </span>
+                );
+            })}
             <button type="submit" class="button" aria-disabled={sending ? true : undefined}>{t("Write")}</button>
+            <p class="hand-told" id={`${id}-more`} role="status">{told.join(" ")}</p>
             {wrong && <p class="choices-problem" id={`${id}-wrong`} role="alert">{t("Write the number of each die, as it landed.")}</p>}
         </form>
     );

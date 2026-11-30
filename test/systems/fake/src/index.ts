@@ -25,13 +25,16 @@ const fake: PackageEntry = ({ z }) => ({
     turnStarted: ({ who }, game) => faded(who, game),
     rolled: (roll, game) => rallied(roll, game),
     effectAdded: ({ page, effect }, game) => (game.sameName(effect, steadied) ? cleared(page, game) : []),
-    // A rally of one Down is asked in the card of its widget, with no button to turn it down; the stamina dice of a breather with their rule.
-    asking: ({ who, notations, recipe }, game) =>
+    // A rally of one Down is asked in the card of its widget, with no button to turn it down; the stamina dice of a breather with their rule; a roll with a
+    // target says it under its buttons, its number only when the player may see it (ASK-16).
+    asking: ({ who, notations, recipe, target }, game) =>
         recipe === "breather"
             ? { rule: "Each die adds the might bonus" }
             : game.page(who)?.has(down) === true && notations.length > 0 && notations.every((notation) => notation.replace(/\s+/g, "") === rally)
             ? { card: { widget: "rally", key: who }, decline: false, rule: "10 or more rallies" }
-            : undefined,
+            : target === undefined
+            ? undefined
+            : { rule: target.screened === true ? "A number behind the screen" : `${target.operator} ${target.value}` },
 });
 
 export default fake;

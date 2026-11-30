@@ -161,14 +161,27 @@ describe("the dice of the dashboard (D-278)", () => {
     });
 
     it("marks a rare face, as one throw in ten or rarer, on a die that counts: the highest or the lowest of a d10 or bigger, a d% on its tens (D-281)", () => {
-        expect([{ sides: 20, value: 20 }, { sides: 20, value: 1 }, { sides: 20, value: 19 }].map(rareFace)).toEqual(["highest", "lowest", undefined]);
-        // A d8's 8 is one throw in eight: not rare. A dropped die, or one that exploded, counts for no celebration.
-        expect([{ sides: 8, value: 8 }, { sides: 20, value: 20, dropped: true }, { sides: 10, value: 13, faces: [10, 3] }, { sides: "F" as const, value: 1 }].map(rareFace)).toEqual([undefined, undefined, undefined, undefined]);
-        expect([{ sides: 10, value: 10 }, { sides: 12, value: 1 }].map(rareFace)).toEqual(["highest", "lowest"]);
+        expect([{ sides: 20, value: 20 }, { sides: 20, value: 1 }, { sides: 20, value: 19 }].map((die) => rareFace(die))).toEqual(["highest", "lowest", undefined]);
+        // A d8's 8 is one throw in eight: not rare. A dropped die counts for no celebration.
+        expect([{ sides: 8, value: 8 }, { sides: 20, value: 20, dropped: true }, { sides: 10, value: 3, faces: [3] }, { sides: "F" as const, value: 1 }].map((die) => rareFace(die))).toEqual([undefined, undefined, undefined, undefined]);
+        // A die that exploded or imploded is rare by its first face, the one that threw it again: 10 in 10+3, 1 in 1−7, under 0 as it is.
+        expect([{ sides: 10, value: 13, faces: [10, 3] }, { sides: 10, value: -6, faces: [1, 7], imploded: true as const }, { sides: 10, value: 9, faces: [6, 3] }].map((die) => rareFace(die))).toEqual(["highest", "lowest", undefined]);
+        expect([{ sides: 10, value: 10 }, { sides: 12, value: 1 }].map((die) => rareFace(die))).toEqual(["highest", "lowest"]);
         expect(diceToThrow([{ sides: 100, value: 100 }], new Set(Object.keys(models)))).toEqual([
             { kind: "d100", values: [0], dropped: false, rare: "highest" },
             { kind: "d10", values: [0], dropped: false },
         ]);
+    });
+
+    it("with a target, celebrates the outcome, not the face: the face that decides alone on any die, else a rare face only when it agrees (T-339)", () => {
+        const succeeds = { met: true, natural: 6, screened: true as const };
+        const fails = { met: false, natural: 1, screened: true as const };
+        // A d6's 6 that decides alone is the celebration, a d10's 1 that fails alone the cracks; the same faces without a deciding role are nothing.
+        expect([rareFace({ sides: 6, value: 6 }, succeeds), rareFace({ sides: 10, value: 1 }, fails), rareFace({ sides: 20, value: 20 }, succeeds)]).toEqual(["highest", "lowest", undefined]);
+        // Without a deciding face, a natural 20 that still fails is no celebration, and a 1 on a success no cracks.
+        const met = { met: true, screened: true as const };
+        const missed = { met: false, screened: true as const };
+        expect([rareFace({ sides: 20, value: 20 }, missed), rareFace({ sides: 20, value: 1 }, met), rareFace({ sides: 20, value: 20 }, met)]).toEqual([undefined, undefined, "highest"]);
     });
 
     it("throws a d% as its tens and its units, a d10's 10 as its 0, a reroll and an explosion in turn, and leaves out dice with no model", () => {
@@ -189,6 +202,17 @@ describe("the dice of the dashboard (D-278)", () => {
             { kind: "d6", values: [6, 3], dropped: false },
             { kind: "d6", values: [1, 6, 3], dropped: false },
         ]);
+    });
+
+    it("celebrates the rare face of a die thrown again as that face lands, and marks a die imploded as taken away", () => {
+        const kinds = new Set(Object.keys(models));
+        expect(diceToThrow([{ sides: 10, value: 17, faces: [10, 7] }, { sides: 10, value: -6, faces: [1, 7], imploded: true }, { sides: 10, value: -1, faces: [1, 2], rerolledFrom: 1, imploded: true }], kinds)).toEqual([
+            { kind: "d10", values: [0, 7], dropped: false, rare: "highest", rareAt: 0 },
+            { kind: "d10", values: [1, 7], dropped: false, rare: "lowest", rareAt: 0, subtracts: true },
+            { kind: "d10", values: [1, 1, 2], dropped: false, rare: "lowest", rareAt: 1, subtracts: true },
+        ]);
+        // An implosion on a face that is not rare takes away all the same.
+        expect(diceToThrow([{ sides: 6, value: -1, faces: [1, 2], imploded: true }], kinds)).toEqual([{ kind: "d6", values: [1, 2], dropped: false, subtracts: true }]);
     });
 });
 

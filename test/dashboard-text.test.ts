@@ -123,6 +123,8 @@ describe("the page's words (D-394)", () => {
         expect(fromLabel({ km: 12.4, direction: "north-east" }, (km) => lengthText(km, { name: "km", km: 1 }))).toBe("12,4 km a nord-est");
         expect(levelNeedLabel({ needs: 1200, level: 4 })).toBe("mancano 1200 al livello 4");
         expect(notationLabel([{ dice: "2d20", keep: { which: "highest", count: 1 } }, { add: "+5" }])).toBe("2d20, tieni il più alto, +5");
+        expect(notationLabel([{ dice: "1d10", explode: { condition: { operator: "=", value: 10 }, compound: true, once: true }, implodeOnce: { operator: "=", value: 1 } }]))
+            .toBe("1d10, somma un dado in più, una volta, con 10, togli un dado in più, una volta, con 1");
         // The sheet's measures: a decimal with the language's comma, a duration field in words, a length written by hand as 9m never read as minutes; dice and versions untouched.
         const duration = (text: string): string => shownText(text, "duration");
         expect([shownText("4.2 m"), duration("3m"), duration("1h 30m"), duration("30s"), shownText("9m", "length"), shownText("1d6+2"), shownText("SRD 5.1.2")]).toEqual([

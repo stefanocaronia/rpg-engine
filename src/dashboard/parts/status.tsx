@@ -1,13 +1,14 @@
 // Someone's state (D-419): on their token a small pip at the lower right, the mark that counts most (dead, at 0, kept from acting, then the last condition put
 // on), a second coin behind it when there are more, all of them in its tooltip; in Combat's order each mark as an icon. The conditions' drawings are the game
 // system's (`condition-icons`); one it does not draw, or a system without them, has a plain mark. The player chooses when the pips show (Settings).
-import type { Member, SeenEffect, ShownScene, ShownWidget, Tone } from "../data.ts";
+import type { DownMark, Member, SeenEffect, ShownScene, ShownWidget, Tone } from "../data.ts";
 import { textOf } from "../packages/widgets.tsx";
 import { saysState } from "../sheet/person-panel.tsx";
 import { conditionsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { effectLabel } from "./game-words.ts";
 import { statusIcons } from "./icons.tsx";
+import { itemLabel, phraseLabel } from "./labels.ts";
 
 /** What a token's pip reads of someone: what is on them, whether they act, are at 0 or dead. */
 export interface TokenStatus
@@ -20,6 +21,8 @@ export interface TokenStatus
     party?: boolean | undefined;
     /** What a package's widget on them says of their state (D-514), which names it in place of the page's own. */
     person?: PersonState | undefined;
+    /** At 0, the word and drawing the system gives to the kind they are (`combat.in-words-for`), as a construct broken, in place of the fall to the ground. */
+    downMark?: DownMark | undefined;
 }
 
 /** The word of someone's state a package's widget on them gives (D-514): its chip, its icon, its lead's tone; dead by the package's rules (D-516). */
@@ -76,11 +79,12 @@ export function statusMarks(status: TokenStatus, all = false): StatusMark[]
     // Never the effect the word of their state already says, as a widget's Down beside the condition Down, or the 5e's Stable (D-514, playtest 11).
     const effects = besideWord(status.effects ?? [], status.party === true ? status.person : undefined);
     // At 0 one of the party has the word a package's widget on them gives, its tone tinting it (D-514); anyone else, or one of the party with none, falls to
-    // the ground. The dead a red skull (D-461).
+    // the ground, or has the word and drawing the system gives its kind, as a construct broken. The dead a red skull (D-461).
     const person = status.party === true ? status.person : undefined;
+    const mark = status.downMark;
     const down: StatusMark = person !== undefined
         ? { icon: person.icon ?? statusIcons.fallen, label: person.word, kind: "state", tone: toneState(person.tone) }
-        : { icon: statusIcons.fallen, label: t("down"), kind: "state", tone: "down" };
+        : { icon: mark?.icon ?? statusIcons.fallen, label: mark === undefined ? t("down") : phraseLabel(itemLabel(mark.word)), kind: "state", tone: "down" };
     const states: StatusMark[] = status.dead === true
         ? [{ icon: statusIcons.dead, label: t("dead"), kind: "state", tone: "dead", filled: true }]
         : [

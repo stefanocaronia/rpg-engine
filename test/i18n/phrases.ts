@@ -53,9 +53,12 @@ export async function settingPhrases(): Promise<Set<string>>
 
     const own = new Set<string>([...playerSettingNames, "companions", "preparation", "length", "character", "name"]);
     const unplayed = [...await read("--settings"), ...await read("--setup")];
-    // How well the player knows the game, which the setup asks once the campaign has a system (T-211).
+    // How well the player knows the game, which the setup asks once the campaign has a system (T-211),
+    // by the name of its system, or of role-playing games in free play.
     await runCommandLine(["config", "system", "free"], context);
-    const settings = [...unplayed, ...await read("--setup")].filter((setting) => own.has(setting.name));
+    const free = await read("--setup");
+    await runCommandLine(["config", "system", "fake"], context);
+    const settings = [...unplayed, ...free, ...await read("--setup")].filter((setting) => own.has(setting.name));
     const words = settings.flatMap((setting) => [setting.about, setting.question, ...(setting.choices ?? []).flatMap((choice) => [choice.means, choice.label])]);
     return new Set([...words, ...picturesNotes, ...gitNotes, ...gitQuestions].filter((word) => word !== undefined));
 }

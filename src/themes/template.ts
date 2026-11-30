@@ -68,6 +68,10 @@ light:
   # gold-ink: "#7a4f12"          # gold as text on the cards; else gold, or the accent when gold does not read
   # warn: "#7a4f12"              # warnings; else gold-ink
   # on-low: "#ffffff"            # the words on the danger's button; else the first colour that reads
+  # action: "#7a4f12"            # the main action's button, apart from gold; else gold
+  # on-action: "#ffffff"         # the words on it; else on-gold, or the first colour that reads on action
+  # dice: "#7a4f12"              # the player's dice, apart from gold; else gold
+  # on-dice: "#ffffff"           # the numbers on them; else on-gold, or the first colour that reads on dice
   # title-glow: none             # a glow round the titles: a colour, or none
   # card-edge: "#d6d1c4"         # the cards' edge; else rule
   # bar-edge: none               # a line under the top: a colour, or none
@@ -95,6 +99,10 @@ dark:
   # gold-ink: "#e0b45c"
   # warn: "#e0b45c"
   # on-low: "#14171d"
+  # action: "#e0b45c"
+  # on-action: "#14171d"
+  # dice: "#e0b45c"
+  # on-dice: "#14171d"
   # title-glow: none
   # card-edge: "#343b47"
   # bar-edge: none

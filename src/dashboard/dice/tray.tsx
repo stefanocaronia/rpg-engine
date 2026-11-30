@@ -5,17 +5,18 @@
 // notation. The dice and their physics load at the first throw. Coins too, one to three, never with dice: a toss shown lands on its faces, and the player tosses
 // them as free dice (D-524 (1)).
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Member, SheetRoll, ShownRoll, ThrownDie, Tone } from "../data.ts";
+import type { Member, NotationPart, RollTarget, SheetRoll, ShownRoll, ThrownDie, Tone } from "../data.ts";
 import { CoinFace, CoinFaces, type CoinSide, DiceFaces, tossWords } from "../parts/faces.tsx";
 import { DieIcon, Icon } from "../parts/icons.tsx";
 import { rollModifier, rollText, shownText, signed } from "../parts/labels.ts";
+import { OutcomeMark, outcomeWords, seenTarget, targetSigns, targetWords } from "../parts/target.tsx";
 import type { PageRoll } from "../play/free-rolls.ts";
 import { trayCheck, useRequested } from "../play/requested.ts";
 import { Token } from "../sheet/party.tsx";
 import { soundPref, useChoice, usePref } from "../shell/prefs.ts";
 import { arrowStep, capitalized, t } from "../text.ts";
 import { coinsToThrow, diceToThrow, type RareFace, rareFace } from "./models.ts";
-import { diceText, dieName, doubled, droppedBy, type Keep, keptOf, keptTotal, mostCoins, notation, trayCoin, trayDice, withAdded, withDropped } from "./pool.ts";
+import { diceText, dieName, doubled, type Keep, keptOf, keptTotal, mostCoins, notation, sheetDice, trayCoin, trayDice, withAdded, withDropped } from "./pool.ts";
 import type { Roller } from "./roller.ts";
 import { coinDesignPref, coinOf, coinPref, diceEdgesPref, type DiceLook, diceSetPref, mastersDice } from "./sets.ts";
 import { wakeSound } from "./sounds.ts";
@@ -62,12 +63,16 @@ interface Plate
     member?: Member;
     /** The roll of the log it shows, whose line of the rolls it flies into. */
     roll?: string;
-    /** The rare face of a die that counts, and its words, as natural 20 (D-281). */
+    /** The rare face of a die that counts, and its words, as natural 20 (D-281); with a target, as the outcome went (ASK-16). */
     rare?: { face: RareFace; words: string; };
+    /** How a roll the master asked went against its target, the number when the player may see it (ASK-16). */
+    target?: RollTarget;
     /** Whose sheet a free roll of a number is from. */
     who?: string;
     /** The master's dice, for one of theirs, whose material their coins are too (D-526 (3)). */
     look?: DiceLook;
+    /** What a free roll's dice do past rolling, as exploding once, which its line of the rolls says in words (D-292). */
+    words?: NotationPart[];
 }
 
 export function DiceTray({ away = false, requested, sheetThrow, party, campaign, onLanded, onShown, onFree }: {
@@ -190,7 +195,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
 
     /** Throws these dice, each landing on its value, then shows the plate, and fades it all after a while; the plate alone when the dice cannot be thrown. */
     const throwAndShow = async (given: Omit<Plate, "shown" | "rare">, linger: number, look?: DiceLook): Promise<void> => {
-        const shown = { ...given, ...rareOf(given.dice), ...(look === undefined ? {} : { look }) };
+        const shown = { ...given, ...rareOf(given.dice, given.target), ...(look === undefined ? {} : { look }) };
         const number = ++throwing.current;
         const current = (): boolean => number === throwing.current;
         skipping.current = false;
@@ -211,7 +216,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
         }
 
         try {
-            const toThrow = loaded === undefined ? [] : given.toss === undefined ? diceToThrow(given.dice, loaded.kinds) : coinsToThrow(given.toss);
+            const toThrow = loaded === undefined ? [] : given.toss === undefined ? diceToThrow(given.dice, loaded.kinds, given.target) : coinsToThrow(given.toss);
 
             if (toThrow.length === 0) {
                 loaded?.hide();
@@ -300,6 +305,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
                     total: requested.total,
                     ...(requested.says === undefined ? {} : { says: requested.says }),
                     ...(requested.tones === undefined ? {} : { tones: requested.tones }),
+                    ...(requested.target === undefined ? {} : { target: requested.target }),
                     ...(toss === undefined ? {} : { toss, says: capitalized(tossWords(toss)) }),
                     text: toss === undefined ? rollText(requested.text) : tossWords(toss),
                     ...(member === undefined ? {} : { member }),
@@ -342,11 +348,21 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
     useEffect(() => {
         if (sheetThrow !== undefined) {
             const { roll, label, who } = sheetThrow;
-            // Of a roll better or worse, as 2d20kl1, only the die its notation keeps counts.
-            const dice = droppedBy(roll.dice.map((sides): ThrownDie => ({ sides, value: fairDie(sides) })), roll.notation);
+            // Of a roll better or worse, as 2d20kl1, only the die its notation keeps counts; a die that explodes or implodes once is thrown once more.
+            const dice = sheetDice(roll, fairDie);
             const total = keptTotal(dice, roll.modifier);
             void throwAndShow(
-                { free: true, title: label, notation: roll.notation, dice, modifier: roll.modifier, total, text: diceText(dice, roll.modifier), ...(who === undefined ? {} : { who }) },
+                {
+                    free: true,
+                    title: label,
+                    notation: roll.notation,
+                    dice,
+                    modifier: roll.modifier,
+                    total,
+                    text: diceText(dice, roll.modifier),
+                    ...(who === undefined ? {} : { who }),
+                    ...(roll.words === undefined ? {} : { words: roll.words }),
+                },
                 lingers.free,
             );
         }
@@ -608,9 +624,14 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
     );
 }
 
-/** What the plate says: whose roll and which, the dice one by one with the modifier, the total large, a rare face's words, and for a screen reader the chat's text. */
+/**
+ * What the plate says: whose roll and which, the dice one by one with the modifier, the total large, a rare face's words, and for a screen reader the chat's
+ * text. With a target (ASK-16), the outcome where a rare face's words were, the target's signs beside the total when the player may see the number.
+ */
 function PlateContent({ plate }: { plate: Plate; })
 {
+    const seen = seenTarget(plate.target);
+    const reached = plate.target === undefined ? undefined : [outcomeWords(plate.target), seen === undefined ? undefined : targetWords(seen)].filter((part) => part !== undefined).join(", ");
     return (
         <>
             <div class="plate-head">
@@ -626,13 +647,19 @@ function PlateContent({ plate }: { plate: Plate; })
                 </span>
             </div>
             {plate.toss === undefined
-                ? <DiceFaces dice={plate.dice} modifier={plate.modifier} className="plate-dice" tones={plate.tones} />
+                ? <DiceFaces dice={plate.dice} modifier={plate.modifier} className="plate-dice" tones={plate.tones} target={plate.target} />
                 : <CoinFaces toss={plate.toss} className="plate-dice" look={coinOf(plate.look).look} />}
             {plate.says === undefined
                 ? <span class="plate-total num">{shownText(String(plate.total))}</span>
                 : <span class={plate.toss === undefined ? "plate-total plate-says" : "plate-total plate-says plate-toss"}>{plate.says}</span>}
-            {plate.rare && <p class="plate-rare">{plate.rare.words}</p>}
-            <span class="visually-hidden">{plate.free ? t("{dice}, free roll, not logged", { dice: plate.text }) : plate.text}</span>
+            {plate.target === undefined ? plate.rare && <p class="plate-rare">{plate.rare.words}</p> : (
+                <p class={plate.target.met ? "plate-outcome met" : "plate-outcome missed"} aria-hidden="true">
+                    <OutcomeMark target={plate.target} />
+                    {plate.target.natural !== undefined && <span class="plate-natural">{t("natural {value}", { value: plate.target.natural })}</span>}
+                    {seen !== undefined && <span class="plate-target" dir="ltr">{targetSigns(seen)}</span>}
+                </p>
+            )}
+            <span class="visually-hidden">{[plate.free ? t("{dice}, free roll, not logged", { dice: plate.text }) : plate.text, reached].filter((part) => part !== undefined).join(". ")}</span>
         </>
     );
 }
@@ -649,18 +676,19 @@ function pageRoll(plate: Omit<Plate, "shown">, number: number): PageRoll
         notation: (plate.notation ?? plate.title).replaceAll("−", "-"),
         total: plate.total,
         ...(plate.toss === undefined ? {} : { toss: plate.toss }),
+        ...(plate.words === undefined ? {} : { words: plate.words }),
         text: plate.text,
         dice: plate.dice,
         free: true,
     };
 }
 
-/** The rare face of the dice that count, the highest first, with its words: natural 20, natural 1 (D-281). */
-function rareOf(dice: ThrownDie[]): Pick<Plate, "rare">
+/** The rare face of the dice that count, the highest first, with its words: natural 20, natural 1 (D-281); with a target, as the outcome went (ASK-16). */
+function rareOf(dice: ThrownDie[], target?: RollTarget): Pick<Plate, "rare">
 {
     const rare = dice.flatMap((die) => {
-        const face = rareFace(die);
-        return face === undefined ? [] : [{ face, words: t("natural {value}", { value: face === "highest" ? die.value : 1 }) }];
+        const face = rareFace(die, target);
+        return face === undefined ? [] : [{ face, words: t("natural {value}", { value: die.faces?.[0] ?? die.value }) }];
     }).sort((first, second) => (first.face === second.face ? 0 : first.face === "highest" ? -1 : 1))[0];
     return rare === undefined ? {} : { rare };
 }

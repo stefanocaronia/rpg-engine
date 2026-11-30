@@ -91,6 +91,6 @@ export function writtenThresholdNotes(root: string, system: GameSystem | undefin
     const is = effectiveFields(after, page);
     return Object.keys(set).flatMap((field) => {
         const [from, to] = [read(was, field), read(is, field)];
-        return String(from) === String(to) ? [] : thresholdNotes(root, system, field, { before: from, after: to, amount: {} });
+        return String(from) === String(to) ? [] : thresholdNotes(root, system, field, { before: from, after: to, amount: {} }, undefined, { world: after, fields: is });
     });
 }

@@ -87,6 +87,10 @@ export interface SystemInfo
     progression?: ProgressionRule;
     /** By list, the fields whose value on each item's page is a formula worked out on who lists it (PRO-5). */
     itemFormulas?: Record<string, string[]>;
+    /** By list of item-formulas, the fields of each item's own page its row of the sheet shows too. */
+    itemColumns?: Record<string, string[]>;
+    /** By list of entries without pages, the formula each entry gives, where the list's name reads as the entry's number. */
+    entryFormulas?: Record<string, Formula>;
     /** By list, the pages every character who keeps the sheet has in it without writing them, as the unarmed strike in equipped (DAT-13, D-235). */
     alwaysIn?: Record<string, string[]>;
     /** The counters that come back with a rest, by name or by a name ending in *: a page has them full until it spends them (DAT-9). */
@@ -166,14 +170,14 @@ export function loadWorld(
     // The campaign's layers last, over the version and the translations, and never kept in the maps of a process: they are the campaign's.
     const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields);
     const systemPages = layered ?? { ...shipped, stray: [] };
-    const { name, title, fields, formulas, progression, itemFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile } = system;
+    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile } = system;
     const problems = [...campaign.problems, ...systemPages.problems];
     return frozen({
         ...(systemPages.stray.length === 0 ? {} : { strayLayers: systemPages.stray }),
         root,
         pages: campaign.pages,
         problems,
-        system: { name, title, language: system.language, fields, formulas, progression, itemFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pages: systemPages.pages },
+        system: { name, title, language: system.language, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pages: systemPages.pages },
         language,
         ...(words === undefined ? {} : { words }),
         ...(rigor === undefined ? {} : { rigor }),

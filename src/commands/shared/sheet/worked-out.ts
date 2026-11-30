@@ -98,16 +98,59 @@ export function refillAmount(world: World, fields: Record<string, unknown>, fiel
 
 /**
  * Each item of a list with what the formulas of its page give, field by field, in the order of the list, for a sheet that shows them item by item, as the
- * attacks of the weapons a character has equipped (PRO-5).
+ * attacks of the weapons a character has equipped (PRO-5); after them the columns of its own page the system names for the list (item-columns), as the
+ * rounds in a magazine, each with the item's fields it reads from.
  */
-export function itemLines(world: World, fields: Record<string, unknown>, list: string, names: string[], explained = false): { item: string; values: WorkedField[]; }[]
+export function itemLines(world: World, fields: Record<string, unknown>, list: string, names: string[], explained = false): { item: string; values: WorkedField[]; columns: ItemColumn[]; }[]
 {
     const scope = formulaScope(world, fields);
     const items = listItems(scope.field(list)).map((item) => item.name);
     const byField = names.map((field) => ({ field, values: itemValues(world, scope, field, explained) }));
+    const columns = Object.entries(world.system?.itemColumns ?? {}).find(([name]) => comparableText(name) === comparableText(list))?.[1] ?? [];
     return items.flatMap((item) => {
         const values = byField.flatMap(({ field, values }) => values.filter((value) => value.name === item).map((value) => ({ field, value: value.value, reads: value.reads })));
-        return values.length === 0 ? [] : [{ item, values }];
+        const page = scope.page(item);
+        const own = page === undefined ? [] : columns.flatMap((field): ItemColumn[] => {
+            const value = page[keyOf(page, field) ?? field];
+            return typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? [{ field, value, fields: page }] : [];
+        });
+        return values.length === 0 ? [] : [{ item, values, columns: own }];
+    });
+}
+
+/** A column of an item's own page on the sheet (item-columns): its field, its value as the page writes it, and the page's fields, which its limits read. */
+export interface ItemColumn
+{
+    field: string;
+    value: number | string;
+    fields: Record<string, unknown>;
+}
+
+/**
+ * Each entry of a list without pages with what the system's formula for its entries gives, as Streetslang 2 in languages gives int + 2: the list's name reads
+ * as the entry's number, and the explanation names the entry. An entry the formula gives no value for is left out.
+ */
+export function entryLines(world: World, fields: Record<string, unknown>, list: string, explained = false): { item: string; number?: number; worked: WorkedField; }[]
+{
+    const formula = Object.entries(world.system?.entryFormulas ?? {}).find(([name]) => comparableText(name) === comparableText(list))?.[1];
+
+    if (formula === undefined) {
+        return [];
+    }
+
+    const scope = formulaScope(world, fields);
+    return listItems(scope.field(list)).flatMap((item) => {
+        const own: FormulaScope = { ...scope, field: (name) => (comparableText(name) === comparableText(list) ? item.number : scope.field(name)) };
+        const worked = workOut(formula, own);
+
+        if (worked.value === undefined) {
+            return [];
+        }
+
+        const reads = (explained ? contributingReads(formula, own, worked) : worked.reads).map((read): FormulaRead =>
+            "value" in read && "field" in read && comparableText(read.field) === comparableText(list) ? { list, item: item.name, value: read.value } : read
+        );
+        return [{ item: item.name, ...(item.number === undefined ? {} : { number: item.number }), worked: { field: list, value: worked.value, reads } }];
     });
 }
 

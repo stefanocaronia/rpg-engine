@@ -175,6 +175,22 @@ describe("a theme as the engine reads it", () => {
         }
     });
 
+    it("gives the main action and the player's dice the gold unless a mode gives them apart, and measures their words then (D-528)", () => {
+        const plain = readTheme(fakeTheme).theme!;
+        const css = (theme: typeof plain): string => themeCss(theme, "/theme");
+        // Left out, they are the gold and its words: a theme that does not give them looks as before.
+        expect(plain.modes.dark.colours).toMatchObject({ action: "#9fd3a8", "on-action": "#0f1410", dice: "#9fd3a8", "on-dice": "#0f1410" });
+        expect(css(plain)).toContain("--dice-body: #9fd3a8;\n        --dice-ink: #0f1410;");
+        const apart = readTheme(themeLike((yaml) => yaml.replace('low: "#a3331f"', 'low: "#a3331f"\n  action: "#1f3f6b"\n  dice: "#e8e2c8"')));
+        expect(apart.problems).toEqual([]);
+        // Their words, when not given, the first that reads on them.
+        expect(apart.theme!.modes.light.colours).toMatchObject({ action: "#1f3f6b", "on-action": "#ffffff", dice: "#e8e2c8", "on-dice": "#1f2a1f" });
+        expect(css(apart.theme!)).toContain("--action: #1f3f6b;");
+        expect(css(apart.theme!)).toContain("--dice-body: #e8e2c8;\n        --dice-ink: #1f2a1f;");
+        const unreadable = readTheme(themeLike((yaml) => yaml.replace('low: "#a3331f"', 'low: "#a3331f"\n  action: "#1f3f6b"\n  on-action: "#2d5a3a"\n  dice: "#e8e2c8"\n  on-dice: "#fbfaf4"')));
+        expect(unreadable.problems.map((problem) => problem.split(":1")[0])).toEqual(["light: on-action #2d5a3a does not read: on action #1f3f6b is 1.32", "light: on-dice #fbfaf4 does not read: on dice #e8e2c8 is 1.24"]);
+    });
+
     it("says to change a ground when no one colour reads on all it sits on", () => {
         const problems = readTheme(themeLike((yaml) => yaml.replace('panel: "#18201a"', 'panel: "#5ede61"'))).problems;
         expect(problems.find((problem) => problem.startsWith("dark: ink #eef0e6 does not read: on panel #5ede61"))).toMatch(/; no one colour reads on paper and panel and float as they are: change one of those$/);

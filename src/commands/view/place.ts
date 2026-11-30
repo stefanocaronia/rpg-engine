@@ -19,7 +19,8 @@ import { type Measures, measuresOf } from "../shared/places/roads.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
 import { copyPage, readOpenScene } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
-import { effectsOf } from "../shared/sheet/effect-layer.ts";
+import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
+import { formulaValue } from "../shared/sheet/formula-scope.ts";
 import { tokenIcon } from "../shared/sheet/sheet.ts";
 import { turnMarks } from "../shared/sheet/turn-uses.ts";
 
@@ -43,7 +44,16 @@ export interface ShownPerson
     inactive?: true;
     /** At 0, as Combat tells it (D-314): one of the party at the system's down point, another when a foe's counter in words says down. */
     down?: true;
+    /** When down, for one the system hears in other words (`combat.in-words-for`), as a construct: their down mark's word, the last of them, and its drawing. */
+    downMark?: DownMark;
     dead?: true;
+}
+
+/** The down mark of one the system hears in other words than its own (`combat.in-words-for`): the last of them, as broken, and its drawing if the system gives one. */
+export interface DownMark
+{
+    word: string;
+    icon?: string;
 }
 
 /** Where the player character is, as it knows it (VIEW-6). */
@@ -109,6 +119,8 @@ export interface Fighter
     keeps?: string[];
     /** One of the party at the system's down point (D-516). */
     down?: true;
+    /** When down, one of the party or a foe whose counter says down, for one the system hears in other words, as a construct: their down mark. */
+    downMark?: DownMark;
 }
 
 /** The open scene as the player sees it (VIEW-6): who is in it as in VIEW-4, and the order of the turns. */
@@ -447,6 +459,7 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
     const health = healthOf(sight.world, system, page, party);
     const keeps = party ? keptEffects(sight.world, readOpenScene(sight.root).scene, page.name) : [];
     const down = party && isDown(sight.world, system, page);
+    const mark = down || health?.wound === "down" ? downMarkOf(sight.world, system, page) : {};
     const icon = party ? tokenIcon(sight.world, system, page) : undefined;
     return {
         name: shown,
@@ -461,14 +474,22 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
         ...(keepsFromActing(system, effects, sight.words) ? { inactive: true as const } : {}),
         ...(keeps.length === 0 ? {} : { keeps }),
         ...(down ? { down: true as const } : {}),
+        ...mark,
     };
+}
+
+/** The down mark of one the system hears in other words (`combat.in-words-for`); none for one heard in its own. */
+function downMarkOf(world: World, system: GameSystem | undefined, page: Page): { downMark?: DownMark; }
+{
+    const kind = combatWords(world, system, page).kind;
+    return kind === undefined ? {} : { downMark: { word: kind.down, ...(kind.icon === undefined ? {} : { icon: kind.icon }) } };
 }
 
 /**
  * The state a token shows (D-419): what is on them, whether a condition keeps them from acting, whether they are at 0 as Combat tells it, or dead; the party in
  * full, the others by what anyone sees (D-314).
  */
-function stateOf(sight: PlaceSight, page: Page): Pick<ShownPerson, "effects" | "inactive" | "down" | "dead">
+function stateOf(sight: PlaceSight, page: Page): Pick<ShownPerson, "effects" | "inactive" | "down" | "downMark" | "dead">
 {
     const system = campaignSystem(sight.root, sight.context);
     const party = sight.party.includes(page);
@@ -478,13 +499,13 @@ function stateOf(sight: PlaceSight, page: Page): Pick<ShownPerson, "effects" | "
     return {
         ...(effects.length === 0 ? {} : { effects }),
         ...(keepsFromActing(system, effects, sight.words) ? { inactive: true as const } : {}),
-        ...(down ? { down: true as const } : {}),
+        ...(down ? { down: true as const, ...downMarkOf(sight.world, system, page) } : {}),
         ...(dead ? { dead: true as const } : {}),
     };
 }
 
 /** The state of a character in the scene the character does not know (D-419): as anyone sees it when the master said what it sees of them, none for someone. */
-function strangerState(sight: PlaceSight, scene: Pick<Scene, "seen"> | undefined, page: Page): Pick<ShownPerson, "effects" | "inactive" | "down" | "dead">
+function strangerState(sight: PlaceSight, scene: Pick<Scene, "seen"> | undefined, page: Page): Pick<ShownPerson, "effects" | "inactive" | "down" | "downMark" | "dead">
 {
     return scene === undefined || seenOf(scene, page.name) === undefined ? {} : stateOf(sight, page);
 }
@@ -511,7 +532,7 @@ function keepsFromActing(system: GameSystem | undefined, effects: SeenEffect[], 
 function healthOf(world: World, system: GameSystem | undefined, page: Page, party: boolean): { word: string; wound?: "low" | "down"; } | undefined
 {
     const track = system?.combat === undefined ? undefined : readCounter(pageCounters(world, page)[system.combat.track]);
-    const words = party ? [] : system?.combat?.inWords ?? [];
+    const words = party ? [] : combatWords(world, system, page).words;
 
     if (track === undefined) {
         return undefined;
@@ -521,7 +542,28 @@ function healthOf(world: World, system: GameSystem | undefined, page: Page, part
         return { word: `${track.value}${track.max === undefined ? "" : `/${track.max}`}` };
     }
 
-    const index = healthIndex(words.length, track.value, track.max);
+    return healthInWords(words, track.value, track.max);
+}
+
+/**
+ * The words someone's counter in a fight is heard in: those of the first of the system's `in-words-for` whose formula gives more than 0 on their page, as a
+ * construct's, with the drawing of their down mark; else its `in-words`, `kind` none.
+ */
+export function combatWords(world: World, system: GameSystem | undefined, page: Page): { words: string[]; kind?: { down: string; icon?: string; }; }
+{
+    const combat = system?.combat;
+    const kinds = combat?.inWordsFor ?? [];
+    const fields = kinds.length === 0 ? {} : effectiveFields(world, page);
+    const kind = kinds.find((one) => (formulaValue(world, fields, one.when) ?? 0) > 0);
+    return kind === undefined
+        ? { words: combat?.inWords ?? [] }
+        : { words: kind.words, kind: { down: kind.words[kind.words.length - 1], ...(kind.downIcon === undefined ? {} : { icon: kind.downIcon }) } };
+}
+
+/** A counter in a fight heard in the system's words (combat in-words): its word, low in the lower half of them, down at the last. */
+export function healthInWords(words: string[], value: number, most: number | undefined): { word: string; wound?: "low" | "down"; }
+{
+    const index = healthIndex(words.length, value, most);
     const wound = index === words.length - 1 ? "down" : index > 0 && index >= words.length / 2 ? "low" : undefined;
     return { word: words[index], ...(wound === undefined ? {} : { wound }) };
 }

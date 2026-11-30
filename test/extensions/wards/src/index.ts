@@ -41,7 +41,7 @@ const wards: PackageEntry = ({ z }) => ({
         {
             name: "wards-ask",
             description: "Ask the player to raise a ward, then mark its strength.",
-            input: z.object({ question: z.string(), notation: z.string().optional(), forced: z.boolean().optional(), card: z.boolean().optional(), widget: z.string().optional() }),
+            input: z.object({ question: z.string(), notation: z.string().optional(), forced: z.boolean().optional(), card: z.boolean().optional(), widget: z.string().optional(), target: z.string().optional() }),
             needsPlayer: true,
             run: async (input, game) => {
                 // Forced, it has no button to turn it down; in a card, the ward's, with a rule under the buttons and a roll's own words (D-507).
@@ -51,6 +51,7 @@ const wards: PackageEntry = ({ z }) => ({
                     check: "Ward",
                     notation: input.notation ?? "1d6+wit-bonus",
                     ...(input.forced === true ? { decline: false } : {}),
+                    ...(input.target === undefined ? {} : { target: input.target }),
                     ...card,
                     tones: (faces) => faces.map((face) => (face === 1 ? "bad" : undefined)),
                 });

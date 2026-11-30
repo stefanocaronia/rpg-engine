@@ -2,7 +2,7 @@
 // lists them, after the engine's own writes, each with its line in the log, given the game a package's code reaches. They are called at once: one that fails,
 // gives a promise, or whose code is not there, is a line for the master, and the change stands.
 import type { Context } from "../../../core/context.ts";
-import type { CounterChange, PackageCode, Rolled } from "../../../core/packages/api.ts";
+import type { AskingQuestion, CounterChange, PackageCode, RolledFor } from "../../../core/packages/api.ts";
 import type { CodePackage } from "../../../extensions/index.ts";
 import type { Told } from "../../ask.ts";
 import { campaignSystem } from "../campaign/world.ts";
@@ -38,10 +38,20 @@ export function packagesTurnStarted(root: string, context: Context, who: string)
     return called(root, context, "this turn began", (code, game) => code.turnStarted?.({ who }, game));
 }
 
-/** After a roll for someone was logged, never a hidden one: the packages' lines. */
-export function packagesRolled(root: string, context: Context, roll: Rolled & { who: string; }): PackagesSaid
+/** After a roll for someone was logged, never a hidden one: the packages' lines; the package whose game.ask asked it alone gets asked. */
+export function packagesRolled(root: string, context: Context, roll: Omit<RolledFor, "asked">, asker?: Asker): PackagesSaid
 {
-    return called(root, context, "this roll", (code, game) => code.rolled?.(roll, game));
+    return called(root, context, "this roll", (code, game, own) => {
+        const mine = asker !== undefined && asker.package === own.package ? { asked: { check: asker.check } } : {};
+        return code.rolled?.({ ...roll, ...mine }, game);
+    });
+}
+
+/** The package whose game.ask asked a roll, and its check as its code wrote it. */
+export interface Asker
+{
+    package: string;
+    check: string;
 }
 
 /** After an effect was added to a page, never to a copy: the packages' lines. */
@@ -54,7 +64,7 @@ export function packagesEffectAdded(root: string, context: Context, added: { pag
  * How the packages' code asks a roll of the core's ask, or the dice of a rest (D-507, D-514): in the words of the first that gives them, the system first,
  * maybe in the card of its widget. Nothing when none says anything, or one fails: ask asks as always.
  */
-export function packagesAsking(root: string, context: Context, question: { who: string; checks: string[]; notations: string[]; recipe?: string; }): Told | undefined
+export function packagesAsking(root: string, context: Context, question: AskingQuestion): Told | undefined
 {
     for (const { own, code } of hooked(root, context)) {
         const told = attempt(() => {
@@ -95,7 +105,7 @@ function attempt<Given>(call: () => Given | undefined): Given | undefined
  * A hook called with each package's game: the system's lines and the extensions', each cut at the most a package says; apart, a line for each that fails or
  * gives a promise, and for code that should run and is not there, said once for code that is refused.
  */
-function called(root: string, context: Context, after: string, call: (code: PackageCode, game: ReturnType<typeof gameOf>) => unknown): PackagesSaid
+function called(root: string, context: Context, after: string, call: (code: PackageCode, game: ReturnType<typeof gameOf>, own: CodePackage) => unknown): PackagesSaid
 {
     const said: PackagesSaid = { lines: [], added: [] };
     const problems: string[] = [];
@@ -124,7 +134,7 @@ function called(root: string, context: Context, after: string, call: (code: Pack
         calling += 1;
 
         try {
-            given = call(code ?? {}, gameOf(root, context, own, { hook: true }));
+            given = call(code ?? {}, gameOf(root, context, own, { hook: true }), own);
         } catch (error) {
             problems.push(`The ${name} failed after ${after}: ${firstLine(error)}. It is done all the same; ${byHand}.`);
             continue;

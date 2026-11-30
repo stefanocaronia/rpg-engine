@@ -14,8 +14,10 @@ export interface DiceTerm
     sides: number | "F";
     /** Reroll a die once when it matches (`ro<=2`). */
     rerollOnce?: Condition;
-    /** Roll an extra die when a die matches (`!`), or add it to the same die (`!!`). */
-    explode?: { condition: Condition; compound: boolean; };
+    /** Roll an extra die when a die matches (`!`), or add it to the same die (`!!`), or add one die to it once (`!o`, compound and once). */
+    explode?: { condition: Condition; compound: boolean; once?: true; };
+    /** Subtract one more die from a die once when it matches (`io`, on the lowest face unless a condition says otherwise). */
+    implodeOnce?: Condition;
     keep?: { which: "highest" | "lowest"; count: number; };
     drop?: { which: "highest" | "lowest"; count: number; };
     /** Count the dice that match instead of adding them up (`>=8`). */
@@ -40,7 +42,7 @@ const maxDice = 100;
 const maxSides = 1000;
 const maxConstant = 1_000_000;
 // What a notation that does not read is told, for any game: the shapes it takes.
-const notationForm = "write dice as 1d20+5, 2d20kh1, 4d6dl1, 2d6ro<=2, 1d6!, 6d10>=8, 4dF or d%";
+const notationForm = "write dice as 1d20+5, 2d20kh1, 4d6dl1, 2d6ro<=2, 1d6!, 1d10!oio, 6d10>=8, 4dF or d%";
 const conditionPattern = /^(<=|>=|<|>|=)(\d+)/;
 
 /** What keeps a text from reading as dice to roll, as parseNotation says it; a text of no dice, as a number alone, is no roll either. Undefined when it reads. */
@@ -57,7 +59,7 @@ export function diceProblem(text: string): string | undefined
     }
 }
 
-/** Reads a notation valid for any game, such as `1d20+5`, `2d20kh1`, `4d6dl1`, `2d6ro<=2`, `1d6!`, `6d10>=8`, `4dF`, `d%`. */
+/** Reads a notation valid for any game, such as `1d20+5`, `2d20kh1`, `4d6dl1`, `2d6ro<=2`, `1d6!`, `1d10!oio`, `6d10>=8`, `4dF`, `d%`. */
 export function parseNotation(notation: string): Term[]
 {
     const compact = notation.replace(/\s+/g, "");
@@ -158,6 +160,18 @@ function parseModifiers(modifiers: string, term: DiceTerm & { sides: number; }, 
             }
 
             term.rerollOnce = toCondition(match[1] ?? "=", match[2]);
+        } else if ((match = /^!o(?:(<=|>=|<|>|=)(\d+))?/i.exec(remaining))) {
+            if (term.explode) {
+                throw duplicateModifier(termText, "explosion");
+            }
+
+            term.explode = { condition: match[1] ? toCondition(match[1], match[2]) : { operator: "=", value: term.sides }, compound: true, once: true };
+        } else if ((match = /^io(?:(<=|>=|<|>|=)(\d+))?/i.exec(remaining))) {
+            if (term.implodeOnce) {
+                throw duplicateModifier(termText, "implosion");
+            }
+
+            term.implodeOnce = match[1] ? toCondition(match[1], match[2]) : { operator: "=", value: 1 };
         } else if ((match = /^(!!?)(?:(<=|>=|<|>|=)(\d+))?/.exec(remaining))) {
             if (term.explode) {
                 throw duplicateModifier(termText, "explosion");
@@ -202,6 +216,12 @@ function parseModifiers(modifiers: string, term: DiceTerm & { sides: number; }, 
 
         remaining = remaining.slice(match[0].length);
     }
+
+    const { explode, implodeOnce } = term;
+
+    if (explode && implodeOnce && someFaceMatchesBoth(explode.condition, implodeOnce, term.sides)) {
+        throw new DiceError(`"${termText}": a face cannot both explode and implode; give them faces apart, such as 1d10!oio.`);
+    }
 }
 
 function toCondition(operator: string, value: string): Condition
@@ -218,6 +238,17 @@ function everyFaceMatches(condition: Condition, sides: number): boolean
     }
 
     return true;
+}
+
+function someFaceMatchesBoth(first: Condition, second: Condition, sides: number): boolean
+{
+    for (let face = 1; face <= sides; face++) {
+        if (matches(first, face) && matches(second, face)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function duplicateModifier(termText: string, modifier: string): DiceError

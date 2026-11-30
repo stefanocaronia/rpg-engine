@@ -1,4 +1,4 @@
-// The dice thrown on the page (D-278): the models loaded once, the stage, and each throw: all the dice together, then again those rerolled or exploded, past
+// The dice thrown on the page (D-278): the models loaded once, the stage, and each throw: all the dice together, then again those rerolled, exploded or imploded, past
 // those that lie still; each shown turned by one of its symmetries so that it lands on its value, with its knocks. The tray loads it, with three.js and
 // Rapier, at its first throw.
 import { readChoice } from "../shell/prefs.ts";
@@ -9,8 +9,9 @@ import { knock } from "./sounds.ts";
 import { makeStage, type Pose } from "./stage.ts";
 import { type Frame, loadPhysics, type Lying, type Throw, throwDice } from "./throw.ts";
 
-// How long the face before a reroll stays in sight, in milliseconds.
+// How long the face before a reroll stays in sight, in milliseconds; longer when it is a rare face, celebrated before its die is thrown again.
 const beforeReroll = 300;
+const afterRare = 900;
 // How many frames late a knock may still sound.
 const lateKnock = 4;
 
@@ -57,6 +58,9 @@ export async function makeRoller(canvas: HTMLCanvasElement): Promise<Roller>
             const poses: (Pose | undefined)[] = dice.map(() => undefined);
             const lying: (Frame | undefined)[] = dice.map(() => undefined);
             const throws = Math.max(0, ...dice.map((die) => die.values.length));
+            // At most 80 sparks or puffs in all for the rare faces, fewer on a phone.
+            const rares = dice.filter((die) => die.rare !== undefined).length;
+            const particles = Math.min(matchMedia("(max-width: 600px)").matches ? 24 : 40, Math.floor(80 / Math.max(1, rares)));
 
             for (let round = 0; round < throws; round++) {
                 const rolling = dice.flatMap((die, index) => (die.values.length > round ? [index] : []));
@@ -83,19 +87,20 @@ export async function makeRoller(canvas: HTMLCanvasElement): Promise<Roller>
                     lying[index] = last[at];
                 });
 
+                // A rare face is celebrated as it lands, still when the throw was shown at once or cut short: a 10 that explodes before its die is thrown
+                // again, a 1 that implodes cracks it before (D-281).
+                const celebrated = rolling.filter((index) => dice[index].rare !== undefined && (dice[index].rareAt ?? dice[index].values.length - 1) === round);
+                celebrated.forEach((index) => stage.celebrate(index, dice[index].rare ?? "highest", { instant: showing.instant || showing.skipping(), particles }));
+
                 // The face before a reroll stays in sight a moment.
                 if (round + 1 < throws && !showing.instant && !showing.skipping()) {
-                    await new Promise((done) => setTimeout(done, beforeReroll));
+                    await new Promise((done) => setTimeout(done, celebrated.length > 0 ? afterRare : beforeReroll));
                 }
             }
 
-            const instant = showing.instant || showing.skipping();
-            // A die that does not count burns away, or fades with reduced motion (D-358).
+            // A die that does not count burns away, or fades with reduced motion (D-358); one taken away from the throw before keeps its numbers lit red.
             dice.forEach((die, index) => die.dropped && stage.dim(index, showing.instant));
-            // A rare face is celebrated, still when the throw was shown at once or cut short; at most 80 sparks or puffs in all, fewer on a phone.
-            const rares = dice.filter((die) => die.rare !== undefined).length;
-            const particles = Math.min(matchMedia("(max-width: 600px)").matches ? 24 : 40, Math.floor(80 / Math.max(1, rares)));
-            dice.forEach((die, index) => die.rare !== undefined && stage.celebrate(index, die.rare, { instant, particles }));
+            dice.forEach((die, index) => die.subtracts === true && !die.dropped && stage.subtract(index, showing.instant));
             return true;
         },
         cover: (foot, head, tight) => stage.cover(foot, head, tight),

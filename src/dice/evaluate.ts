@@ -4,8 +4,10 @@ export interface Die
 {
     /** Final value; with compounding explosions, the sum of its faces. */
     value: number;
-    /** Faces that make up the value: more than one only with compounding explosions. */
+    /** Faces that make up the value: more than one only with compounding explosions or an implosion. */
     faces: number[];
+    /** The last of its faces is subtracted from the first, not added (`io`). */
+    imploded?: true;
     /** The face this die showed before its reroll. */
     rerolledFrom?: number;
     dropped?: boolean;
@@ -51,7 +53,7 @@ export function physicalFaces(values: number[]): { nextFace: NextFace; unusedCou
         nextFace(sides)
         {
             if (usedCount >= values.length) {
-                throw new DiceError(`The roll needs one more ${dieName(sides)}, for a reroll or an explosion: ask the player to roll it.`);
+                throw new DiceError(`The roll needs one more ${dieName(sides)}, for a reroll, an explosion or an implosion: ask the player to roll it.`);
             }
 
             const value = values[usedCount++];
@@ -90,6 +92,14 @@ function rollDiceTerm(term: DiceTerm, nextFace: NextFace): TermResult
 
         dice.push(die);
 
+        if (term.implodeOnce && matches(term.implodeOnce, die.value)) {
+            const subtractedFace = nextFace(term.sides);
+            die.faces.push(subtractedFace);
+            die.value -= subtractedFace;
+            die.imploded = true;
+            continue;
+        }
+
         if (!term.explode) {
             continue;
         }
@@ -108,6 +118,10 @@ function rollDiceTerm(term: DiceTerm, nextFace: NextFace): TermResult
                 die.value += lastFace;
             } else {
                 dice.push({ value: lastFace, faces: [lastFace] });
+            }
+
+            if (term.explode.once) {
+                break;
             }
         }
     }

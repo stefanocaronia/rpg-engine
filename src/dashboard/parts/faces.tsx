@@ -1,8 +1,8 @@
 // The dice of a roll as chips (D-284, D-292): each with its picture and its face, a dropped one empty, a reroll's first face struck out, an explosion's faces
-// added, a dF as −, 0 or +, a rare face in its colour; then the number added. The plate shows them large, the rolls small. The coins of a toss as the coin
+// added, an implosion's second face taken away, a dF as −, 0 or +, a rare face in its colour; then the number added. The plate shows them large, the rolls small. The coins of a toss as the coin
 // shows them, in the design, the metal or the dice's material the player chose, or the master's dice's (D-524 (1), D-526).
 import { useId } from "preact/hooks";
-import type { ThrownDie, Tone } from "../data.ts";
+import type { RollTarget, ThrownDie, Tone } from "../data.ts";
 import { coinPictures } from "../dice/coin-pictures.ts";
 import { rareFace } from "../dice/models.ts";
 import { coinDesignPref, coinLook, type DiceLook, texturePath } from "../dice/sets.ts";
@@ -76,21 +76,32 @@ function darker(colour: string, share: number): string
     return `#${parts.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The dice as chips; with how each turned out, when a package's roll says it, a good one green and a bad one red (D-507). */
-export function DiceFaces({ dice, modifier, className, tones }: { dice: ThrownDie[]; modifier: number; className?: string; tones?: (Tone | null)[] | undefined; })
+/**
+ * The dice as chips; with how each turned out, when a package's roll says it, a good one green and a bad one red (D-507). With the roll's target, a rare face
+ * in the colour of the outcome, not of the face (ASK-16).
+ */
+export function DiceFaces({ dice, modifier, className, tones, target }: {
+    dice: ThrownDie[];
+    modifier: number;
+    className?: string;
+    tones?: (Tone | null)[] | undefined;
+    target?: RollTarget | undefined;
+})
 {
     const toned = tones !== undefined && tones.length === dice.length;
     return (
         <ol class={className === undefined ? "dice-faces" : `dice-faces ${className}`} aria-hidden="true">
-            {dice.map((die, index) => <DieChip key={index} die={die} tone={toned ? tones[index] ?? undefined : undefined} />)}
+            {dice.map((die, index) => <DieChip key={index} die={die} tone={toned ? tones[index] ?? undefined : undefined} target={target} />)}
             {modifier !== 0 && <li class="die-modifier">{signed(modifier)}</li>}
         </ol>
     );
 }
 
-function DieChip({ die, tone }: { die: ThrownDie; tone?: Tone | undefined; })
+function DieChip({ die, tone, target }: { die: ThrownDie; tone?: Tone | undefined; target?: RollTarget | undefined; })
 {
-    const rare = rareFace(die);
+    const rare = rareFace(die, target);
+    // An imploded die's second face is taken away from its first: 1−7, never 1+7.
+    const [first, taken] = die.imploded === true ? die.faces ?? [] : [];
     const faces = die.faces !== undefined && die.faces.length > 1 ? die.faces.map((value) => faceText(die.sides, value)).join("+") : faceText(die.sides, die.value);
     return (
         <li class={["die-chip", die.dropped === true ? "dropped" : "", rare === undefined ? "" : `rare-${rare}`, tone === undefined ? "" : `tone-${tone}`].filter((name) => name !== "").join(" ")}>
@@ -101,7 +112,14 @@ function DieChip({ die, tone }: { die: ThrownDie; tone?: Tone | undefined; })
                         <s>{faceText(die.sides, die.rerolledFrom)}</s>→
                     </>
                 )}
-                {faces}
+                {first !== undefined && taken !== undefined
+                    ? (
+                        <>
+                            {faceText(die.sides, first)}
+                            <span class="die-taken">−{faceText(die.sides, taken)}</span>
+                        </>
+                    )
+                    : faces}
             </span>
         </li>
     );

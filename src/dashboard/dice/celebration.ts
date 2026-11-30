@@ -106,8 +106,11 @@ const inkShine = 2.2;
 const emberCount = 16;
 const emberColours = ["#ff7a1a", "#ffa236", "#ffd27a"];
 
-/** Lights a die's numbers in this colour a moment, as its highest face lands: they flare, hold and go out; lit low and still with reduced motion. */
-export function lightInk(inks: THREE.MeshStandardMaterial[], colour: string, instant: boolean): Effect
+/**
+ * Lights a die's numbers in this colour a moment, as its highest face lands: they flare, hold and go out; lit low and still with reduced motion. `stays`, they
+ * rise to a glow and keep it until the dice go, as a die taken away keeps its numbers red.
+ */
+export function lightInk(inks: THREE.MeshStandardMaterial[], colour: string, instant: boolean, stays = false): Effect
 {
     const started = performance.now();
     inks.forEach((ink) => {
@@ -123,6 +126,14 @@ export function lightInk(inks: THREE.MeshStandardMaterial[], colour: string, ins
             }
 
             const elapsed = now - started;
+
+            if (stays) {
+                inks.forEach((ink) => {
+                    ink.emissiveIntensity = (inkShine / 3) * Math.min(1, elapsed / inkRise);
+                });
+                return elapsed < inkRise;
+            }
+
             const shine = elapsed < inkRise ? elapsed / inkRise : elapsed < inkRise + inkHold ? 1 : Math.max(0, 1 - (elapsed - inkRise - inkHold) / inkFall);
             inks.forEach((ink) => {
                 ink.emissiveIntensity = inkShine * shine;

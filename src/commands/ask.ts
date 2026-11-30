@@ -5,15 +5,15 @@ import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
 import { readCounter } from "../counters/index.ts";
-import { diceProblem, mostCoins, rollDice, tossCoins } from "../dice/index.ts";
+import { diceProblem, mostCoins, rollDice, type Target, targetOutcome, targetText, tossCoins } from "../dice/index.ts";
 import { closedSquare, readSquare } from "../grid/index.ts";
 import { findPage, loadWorld, locate, type Page, playerCharacters, type World } from "../pages/index.ts";
 import { rollName } from "../systems/index.ts";
 import { placeOnMap } from "./move.ts";
-import { hasNames, namesAsZero, rollerOf, sheetDiceOf, withSheetValues } from "./roll/roll.ts";
+import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
-import { allSaid, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
+import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
 import { placeGrid } from "./shared/places/grids.ts";
 import { effectiveFields } from "./shared/sheet/effect-layer.ts";
 import { knowledgeNote } from "./shared/sheet/sheet.ts";
@@ -65,7 +65,7 @@ type InWords = { kind: "unanswered" | "unavailable" | "absent" | "physical" | "d
 
 /** What the player answered, or the question to ask them in words. */
 export type AskResult =
-    | { kind: "roll"; id: string; who: string; check: string; text: string; total: number; faces: number[]; knowledge?: string; notes?: string[]; atTable?: true; }
+    | { kind: "roll"; id: string; who: string; check: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
     | { kind: "changed"; }
     | { kind: "chose"; answer: string; }
     | { kind: "said"; words: string; }
@@ -80,6 +80,7 @@ export const ask = defineCommand({
         + "The call returns when the player clicks: for a check, the engine rolls it, logs it as the player's roll, and gives you the result. "
         + "For a roll: the question says what is at stake either way, in about 100 characters (apps may cut it); give the checks that fit, each with its dice, "
         + "naming the sheet's numbers by their fields as roll does: the engine works them out, and only then the player's sheet lights that row; the player may also change their mind. "
+        + "With target, the number the roll must reach, the engine tells you and the player whether it succeeded. "
         + "In a fight, each roll the player's character makes is its own ask, in the order the game's rules give them. "
         + "For a choice the rules or the story force (a reaction, a fork): give the answers; never to offer actions, which are the player's to say. "
         + "square, without options, once the player says their character moves on the map of its place but not to which square: the engine moves them to the square the player touches and gives you the way. "
@@ -87,7 +88,7 @@ export const ask = defineCommand({
         + "toss, without options, for one to three coins the player tosses, as roll's toss: the engine tosses them at the click, logs them as the player's roll, and gives you the faces. "
         + "Before the call write only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
         + "and the story goes on after the click. "
-        + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna.',
+        + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
     group: "game",
     needsPlayer: true,
     input: z.object({
@@ -99,6 +100,7 @@ export const ask = defineCommand({
         toss: z.preprocess((value) => (typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : value), z.number().int()).optional().describe(
             "how many coins the player tosses, 1 to 3, each heads or tails; the question says what is at stake",
         ),
+        target: z.string().optional().describe(`for a roll, ${targetDescription}`),
     }),
 
     async run(input, context): Promise<AskResult>
@@ -117,6 +119,10 @@ export const ask = defineCommand({
         }
 
         refuseWhileUntold(context);
+
+        if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
+            throw new Error("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
+        }
 
         if (input.toss !== undefined) {
             if (input.options !== undefined || input.square === true || input.recipe !== undefined) {
@@ -151,6 +157,10 @@ export const ask = defineCommand({
         }
 
         if (checks.length === 0) {
+            if (input.target !== undefined) {
+                throw new Error("Give target only with checks to roll, each ending with its dice: a choice reaches no number.");
+            }
+
             return answer(root, context, question, options, words);
         }
 
@@ -162,14 +172,14 @@ export const ask = defineCommand({
             );
         }
 
-        return askedRoll(root, context, question, checks, input.who);
+        return askedRoll(root, context, question, checks, input.who, undefined, input.target);
     },
 
     format(result)
     {
         switch (result.kind) {
             case "roll":
-                return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player. ${tellRoll(result)}${
+                return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player${result.target === undefined ? "" : `; ${targetLine(result.target)}`}. ${tellRoll(result)}${
                     [result.knowledge, ...(result.notes ?? [])].filter((line) => line !== undefined).map((line) => `\n${line}`).join("")
                 }`;
             case "changed":
@@ -202,17 +212,34 @@ export const ask = defineCommand({
  * A roll of the player's character asked with buttons (ASK-3, ASK-8, ASK-12): for ask, and for an extension's code (D-505). With physical dice it is the question
  * to ask in words; a call stopped logs nothing (ASK-9).
  */
-export async function askedRoll(root: string, context: Context, question: string, checks: { label: string; notation?: string; }[], given: string | undefined, told?: Told): Promise<AskResult>
+export async function askedRoll(
+    root: string,
+    context: Context,
+    question: string,
+    checks: { label: string; notation?: string; }[],
+    given: string | undefined,
+    told?: Told,
+    targetGiven?: string,
+): Promise<AskResult>
 {
     const who = playerCharacter(loadWorld(root), given);
     const worked = sheetChecks(root, context, checks, who);
+    const target = targetGiven === undefined ? undefined : askedTarget(root, context, targetGiven, worked, who);
 
     // The player rolls their own dice: a roll is asked in words, and they tell the values (ASK-8).
     if (readSettings(root).dice === "physical") {
-        return { kind: "physical", asked: askedText(question, "checks", worked) };
+        return { kind: "physical", asked: askedText(question, "checks", worked, target) };
     }
 
-    return rollWorded(root, context, question, worked, who, told);
+    return rollWorded(root, context, question, worked, who, told, target);
+}
+
+/** The target of an asked roll (ASK-16), read once and checked against the dice of every check, before the player sees a button. */
+function askedTarget(root: string, context: Context, text: string, checks: Option[], who: string): Target
+{
+    const roller = targetNames(text) ? rollerOf(root, context, who, true) : undefined;
+    const system = campaignSystem(root, context);
+    return checks.map((check) => targetOf(text, check.notation ?? "", roller, who, system))[0];
 }
 
 /** What a package's roll asked tells in its own words (D-505, D-507): the button that turns it down, and what the faces mean, logged in place of the total. */
@@ -229,6 +256,8 @@ export interface Told
     says?: (faces: number[]) => string;
     /** How each die turned out, by its face in order: kept in the roll's line only when there is one for each, good, bad or none. */
     tones?: (faces: number[]) => unknown[];
+    /** The package whose game.ask asked it, for its rolled hook alone to know it. */
+    asker?: Asker;
 }
 
 /** A button's name, and the note under it. */
@@ -276,8 +305,8 @@ export function isCheckDice(text: string): boolean
 }
 
 /**
- * A label with its dice in the middle written as a check, for a refusal: words after the dice go before them, as Danni radianti 1d8; what is in brackets,
- * as (CD 13), goes in the question (D-518). A label without dice gets an example.
+ * A label with its dice in the middle written as a check, for a refusal: words after the dice go before them, as Danni radianti 1d8; a number in brackets, as
+ * (CD 13), goes in target, other words in brackets in the question (D-518, ASK-16). A label without dice gets an example.
  */
 function diceAtTheEnd(label: string): string
 {
@@ -289,7 +318,10 @@ function diceAtTheEnd(label: string): string
 
     const [, name, dice, after] = found;
     const named = (...parts: string[]): string => parts.filter((part) => part !== "").join(" ");
-    return after.startsWith("(") ? `${named(name, dice)}, and ${after} goes in the question` : named(name, after, dice);
+    // A number in brackets is what the roll must reach: target says it (ASK-16).
+    const number = /\d+/.exec(after)?.[0];
+    const bracket = number === undefined ? `${after} goes in the question` : `what it must reach goes in target, such as target ">= ${number}"`;
+    return after.startsWith("(") ? `${named(name, dice)}, and ${bracket}` : named(name, after, dice);
 }
 
 /** The words of the buttons in the campaign's language (ASK-7). */
@@ -302,12 +334,15 @@ function buttonWordsOf(root: string): typeof buttonWords.en
  * A roll asked in a package's words: a package's own ask in its own (D-505), the core's in the game system's, when its code words it (D-507, D-514); the
  * system's card as it is after the last dice, once the call ends, however it ends.
  */
-async function rollWorded(root: string, context: Context, question: string, checks: Option[], who: string, given: Told | undefined): Promise<AskResult>
+async function rollWorded(root: string, context: Context, question: string, checks: Option[], who: string, given: Told | undefined, target: Target | undefined): Promise<AskResult>
 {
-    const told = given ?? packagesAsking(root, context, { who, checks: checks.map((check) => check.label), notations: checks.map((check) => check.notation ?? "") }) ?? {};
+    // A package that words the roll knows its target, and whether the player may see its number (ASK-16).
+    const reach = target === undefined ? {} : { target: { ...target, ...("screened" in targetBeforeRoll(root, target) ? { screened: true as const } : {}) } };
+    const asking = { who, checks: checks.map((check) => check.label), notations: checks.map((check) => check.notation ?? ""), ...reach };
+    const told = given ?? packagesAsking(root, context, asking) ?? {};
 
     try {
-        return await rollChosen(root, context, question, checks, who, buttonWordsOf(root), told);
+        return await rollChosen(root, context, question, checks, who, buttonWordsOf(root), told, target);
     } finally {
         if (given === undefined && told.card !== undefined) {
             context.page?.cardEnded?.(told.card);
@@ -319,7 +354,7 @@ async function rollWorded(root: string, context: Context, question: string, chec
  * The buttons of a roll: the checks and a change of mind (ASK-3, ASK-4); a forced roll, as a death save, only its checks, as no one turns it down (D-460,
  * D-507). The chosen check is rolled with the engine's dice and logged as the player's roll.
  */
-async function rollChosen(root: string, context: Context, question: string, checks: Option[], who: string, words: typeof buttonWords.en, told: Told): Promise<AskResult>
+async function rollChosen(root: string, context: Context, question: string, checks: Option[], who: string, words: typeof buttonWords.en, told: Told, target: Target | undefined): Promise<AskResult>
 {
     const system = campaignSystem(root, context);
     const decline = told.decline === false ? undefined : told.decline?.name ?? words.change;
@@ -331,10 +366,11 @@ async function rollChosen(root: string, context: Context, question: string, chec
     // A package's words for its buttons, its rule and its card, for the page (D-507).
     const buttons = told.roll === undefined && typeof told.decline !== "object" ? {} : { buttons: [...checks.map(() => told.roll ?? null), ...change.map(() => (typeof told.decline === "object" ? told.decline : null))] };
     const own = { ...buttons, ...(told.rule === undefined ? {} : { rule: told.rule }), ...(told.card === undefined ? {} : { card: told.card }), ...(decline === undefined ? { forced: true as const } : {}) };
-    const rows = { who, fields: [...checks.map((check) => check.field ?? null), ...change.map(() => null)], ...own };
+    const reach = target === undefined ? {} : { target: targetBeforeRoll(root, target) };
+    const rows = { who, fields: [...checks.map((check) => check.field ?? null), ...change.map(() => null)], ...own, ...reach };
     const chosen = await chooseAnswer(context, question, words.roll, labels, rows, shown);
 
-    const asked = askedText(question, "checks", checks);
+    const asked = askedText(question, "checks", checks, target);
 
     // A call the user stopped logs nothing (ASK-9).
     if (chosen === "absent" || context.signal?.aborted === true) {
@@ -360,11 +396,13 @@ async function rollChosen(root: string, context: Context, question: string, chec
     const diceRoll = rollDice(check.notation, { random: context.random });
     const says = told.says === undefined ? {} : { says: told.says(diceRoll.faces) };
     const tones = tonesOf(told.tones?.(diceRoll.faces), diceRoll.faces);
-    const data = { notation: diceRoll.notation, total: diceRoll.total, result: diceRoll.text, ...says, ...tones, why: `${check.label}: ${question}`, check: check.label, who, physical: false, dice: diceRoll.dice };
+    const reached = target === undefined ? {} : { target: loggedTarget(root, targetOutcome(target, diceRoll)) };
+    const data = { notation: diceRoll.notation, total: diceRoll.total, result: diceRoll.text, ...reached, ...says, ...tones, why: `${check.label}: ${question}`, check: check.label, who, physical: false, dice: diceRoll.dice };
     const entry = newDatedLogEntry(root, { ...context, actor: "player" }, "roll", "public", data);
     appendLogEntry(root, entry);
     // What the packages' code makes of the roll, as the 5e's death save (D-448).
-    const notes = allSaid(packagesRolled(root, context, { who, notation: diceRoll.notation, total: diceRoll.total, faces: diceRoll.faces, dice: diceRoll.dice, text: diceRoll.text, id: entry.id }));
+    const rolled = { who, notation: diceRoll.notation, total: diceRoll.total, faces: diceRoll.faces, dice: diceRoll.dice, text: diceRoll.text, id: entry.id };
+    const notes = allSaid(packagesRolled(root, context, { ...rolled, check: check.label, why: question, ...reached }, told.asker));
     // A check of what the character knows is told as knowledge (sheet-knowledge).
     const knowledge = knowledgeNote(campaignSystem(root, context), check.field === undefined ? [] : [check.field]);
     return {
@@ -375,6 +413,7 @@ async function rollChosen(root: string, context: Context, question: string, chec
         text: diceRoll.text,
         total: diceRoll.total,
         faces: diceRoll.faces,
+        ...reached,
         ...(knowledge === undefined ? {} : { knowledge }),
         ...(notes.length === 0 ? {} : { notes }),
         ...atTable(context, entry.id),
@@ -693,10 +732,11 @@ function isSaid(chosen: unknown): chosen is Said
     return typeof chosen === "object" && chosen !== null && "said" in chosen;
 }
 
-/** "Scavalcare il muro… (the checks: Atletica 1d20+5, Acrobazia 1d20-1)": the call as the master gave it, to ask in words. */
-function askedText(question: string, what: "checks" | "answers", options: Option[]): string
+/** "Scavalcare il muro… (the checks: Atletica 1d20+5, Acrobazia 1d20-1; target >= 15)": the call as the master gave it, to ask in words. */
+function askedText(question: string, what: "checks" | "answers", options: Option[], target?: Target): string
 {
-    return `${question} (the ${what}: ${options.map((option) => (option.notation === undefined ? option.label : `${option.label} ${option.notation}`)).join(", ")})`;
+    const reach = target === undefined ? "" : `; target ${targetText(target)}, which roll takes too`;
+    return `${question} (the ${what}: ${options.map((option) => (option.notation === undefined ? option.label : `${option.label} ${option.notation}`)).join(", ")}${reach})`;
 }
 
 /**

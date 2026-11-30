@@ -273,7 +273,7 @@ export function cappedLines(code: CodePackage, lines: string[]): string[]
  * The game as a package's code reaches it (D-436, D-505, D-514): what a widget reads, the dice, asking the player, its own state, the fields it may write and
  * the log; nothing else is written. A command's or time's game writes nothing once the call is stopped (ASK-9); a hook's finishes what the engine began.
  */
-export function gameOf(root: string, context: Context, code: CodePackage, options: { asked?: { card?: CardAsked; }; hook?: boolean; } = {}): Game
+export function gameOf(root: string, context: Context, code: CodePackage, options: { asked?: AskedInCommand; hook?: boolean; } = {}): Game
 {
     const view = gameViewOf(root, context, code);
     const asked = options.asked ?? {};
@@ -327,10 +327,20 @@ export function gameOf(root: string, context: Context, code: CodePackage, option
 
             return (async () => {
                 live();
-                const { who, question, check, notation } = wanted;
+                const { who, question, check, notation, target } = wanted;
                 const told = toldOf(root, context, code, wanted, who);
                 asked.card = told.card ?? asked.card;
-                return askedOf(await askedRoll(root, context, askedQuestion(packageText(root, code, question), check, notation), [{ label: packageText(root, code, check.trim()), notation }], who, told));
+                const checks = [{ label: packageText(root, code, check.trim()), notation }];
+                // Its own rolled hook knows the roll by its check as written here (D-505).
+                const mine = { ...told, asker: { package: code.package, check } };
+                const result = await askedRoll(root, context, askedQuestion(packageText(root, code, question), check, notation), checks, who, mine, target);
+
+                // What the core's ask would tell the master after the roll, the hooks' lines too, for the command's text.
+                if (result.kind === "roll") {
+                    asked.notes = [...(asked.notes ?? []), ...[result.knowledge, ...(result.notes ?? [])].filter((line) => line !== undefined)];
+                }
+
+                return askedOf(result);
             })();
         },
         state: {
@@ -505,7 +515,7 @@ function asCommand(code: CodePackage, command: PackageCommand, taken: string[]):
         async run(input, called)
         {
             const campaign = requireCampaign(called.folder);
-            const asked: { card?: CardAsked; } = {};
+            const asked: AskedInCommand = {};
 
             try {
                 const text: unknown = await command.run(input, gameOf(campaign, called, code, { asked }));
@@ -514,7 +524,7 @@ function asCommand(code: CodePackage, command: PackageCommand, taken: string[]):
                     throw new Error(`The extension ${code.package}'s command ${name} gave no text: a command gives the master its answer as text. Tell its author.`);
                 }
 
-                return { text };
+                return { text: [text, ...(asked.notes ?? [])].join("\n") };
             } finally {
                 // The card of its last question, as it is after the dice, read once the call ends, however it ends (D-507).
                 if (asked.card !== undefined) {
@@ -524,6 +534,13 @@ function asCommand(code: CodePackage, command: PackageCommand, taken: string[]):
         },
         format: (result) => result.text,
     });
+}
+
+/** What a command's game.ask left for after it: the card of its last question, and the lines the core's ask would add after each roll. */
+export interface AskedInCommand
+{
+    card?: CardAsked;
+    notes?: string[];
 }
 
 /** A call the player stopped while a package's code had not answered. */
@@ -920,8 +937,12 @@ function askedQuestion(question: string, check: string, notation: string): strin
 function askedOf(result: AskResult): Asked
 {
     switch (result.kind) {
-        case "roll":
-            return { rolled: { id: result.id, total: result.total, faces: result.faces, text: result.text } };
+        case "roll": {
+            // How it went against the target given, when one was (ASK-16).
+            const reached = result.target === undefined ? {} : { met: result.target.met, ...(result.target.natural === undefined ? {} : { natural: result.target.natural }) };
+            return { rolled: { id: result.id, total: result.total, faces: result.faces, text: result.text, ...reached } };
+        }
+
         case "changed":
             return { declined: true };
         case "said":
