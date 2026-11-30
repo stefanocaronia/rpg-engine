@@ -11,6 +11,7 @@ import { LogFile } from "../parts/log-file.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { tableSection } from "../shell/table.tsx";
 import { t } from "../text.ts";
+import { dragsFiles, droppedFiles } from "./attach.ts";
 import { chatApp, chatNews, chatOffer, type ChatPlace, chatRoom, type ChatView, chatView, choiceLine, effortsOf, endedLog, endedWords, firstAnswerDue, proposedEffort, turnDoing, turnWords, waitingQuestion } from "./chat.ts";
 import { type ChatGame, ChatLog } from "./log.tsx";
 import { ModelPicker } from "./models.tsx";
@@ -50,6 +51,30 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     const phone = useMedia(tableSection);
     const [sheet, setSheet] = useState(false);
     useRoom(root, view === "open" && place !== "dock", place);
+    // Files dragged over the open chat, which a drop attaches to the player's words (D-589 (4)).
+    const [dropping, setDropping] = useState(false);
+    const dropTarget = {
+        onDragOver: (event: DragEvent) => {
+            if (dragsFiles(event.dataTransfer)) {
+                event.preventDefault();
+                setDropping(true);
+            }
+        },
+        onDragLeave: (event: DragEvent) => {
+            if (!(event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget))) {
+                setDropping(false);
+            }
+        },
+        onDrop: (event: DragEvent) => {
+            const dropped = droppedFiles(event.dataTransfer);
+            setDropping(false);
+
+            if (dropped.length > 0) {
+                event.preventDefault();
+                void chat.attach(dropped);
+            }
+        },
+    };
 
     // The open chat of the section fills the window from the page's top: reached from a section read far down, the page goes back there. Under the setup's
     // questions it takes the window once the player opens it, never by itself as the page is read.
@@ -158,7 +183,10 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {tools}
             </div>
             <p class="visually-hidden" role="status">{told}</p>
-            <div class="card chat-box">
+            <div
+                class={dropping ? "card chat-box dropping" : "card chat-box"}
+                {...(view === "open" ? dropTarget : {})}
+            >
                 {/* The messages are the open chat's alone: a chat closed, ended or played elsewhere shows none. */}
                 {some && view === "open" && <ChatLog messages={shown.messages} asking={asking} game={game} app={chatApp(shown)} foot={offering} />}
                 {!some && view === "open" && <div class="chat-empty">{offering}</div>}
@@ -194,8 +222,11 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         app={playing?.name}
                         model={switcher}
                         sheet={phone ? sheet : undefined}
+                        attached={chat.attached}
                         onSheet={setSheet}
                         onText={chat.setDraft}
+                        onAttach={(files) => void chat.attach(files)}
+                        onDetach={chat.detach}
                         onSend={async (words) => {
                             if (await chat.say(words)) {
                                 chat.setDraft("");

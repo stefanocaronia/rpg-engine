@@ -16,7 +16,7 @@ import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { close, closedText } from "./close.ts";
-import { memberNames, membersText } from "./members.ts";
+import { memberNames, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
 import { type Action, actions, type Brought, type SceneInput, type SceneResult } from "./result.ts";
 import { leave, passTurn, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
@@ -102,6 +102,11 @@ export const scene = defineCommand({
         if (current === undefined) {
             throw new Error("No scene is open: open one with scene open, giving its title and type.");
         }
+
+        // Names written as one text with commas, as "Bruno, Ottone", are the scene's members they name (T-357).
+        const members = memberNames(current);
+        input.who = input.who === undefined ? undefined : namedMembers(input.who, members);
+        input.order = input.order === undefined ? undefined : namedMembers(input.order, members);
 
         switch (input.action) {
             case "now":

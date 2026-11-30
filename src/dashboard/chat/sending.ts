@@ -1,9 +1,10 @@
 // The table's chat with the master as the page holds it (D-582): read again whenever the server says something changed, and what the player asks of it,
 // each answered with the chat as it is after; an answer that comes after a newer one is left out.
 import { useRef, useState } from "preact/hooks";
-import { changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
+import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
 import type { ChatChoice, MasterNow, MasterShown } from "../data.ts";
 import { t } from "../text.ts";
+import { attachable, type Attached, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
 
 /** The chat as the page shows it, and what the page does with it; its functions never change what they do, for a read() that lives as long as the page. */
@@ -20,11 +21,17 @@ export interface MasterChat
     /** The player's words as they write them, kept while the chat changes place in the page. */
     draft: string;
     setDraft(text: string): void;
+    /** The files the player attached to their words, kept as the words are, and sent with them (D-589 (4)). */
+    attached: Attached[];
+    /** Attaches the files the player chose, dropped or pasted; one the page refuses, or past the most, is said as what went wrong. */
+    attach(files: File[]): Promise<void>;
+    detach(id: number): void;
     read(): Promise<void>;
     /** Lets go of what went wrong, as when the chat has moved on. */
     forget(): void;
     /** Each true when the table took it. */
     open(choice: ChatChoice, fresh: boolean): Promise<boolean>;
+    /** The player's words, with the files attached: each sent to the campaign's inbox first, then the words that name them. */
     say(text: string): Promise<boolean>;
     stop(): Promise<boolean>;
     close(): Promise<boolean>;
@@ -40,6 +47,16 @@ export function useMasterChat(): MasterChat
     const [problem, setProblem] = useState<string>();
     const [sending, setSending] = useState(false);
     const [draft, setDraft] = useState("");
+    const [attached, setAttached] = useState<Attached[]>([]);
+    // The files as the last change left them, for what reads them between two drawings; and the id of the next one.
+    const files = useRef<Attached[]>([]);
+    const nextFile = useRef(0);
+
+    const keepFiles = (next: Attached[]): void => {
+        files.current = next;
+        setAttached(next);
+    };
+
     // The readings and the requests in the order they left: an answer older than the one shown says nothing new.
     const order = useRef({ asked: 0, shown: 0 });
 
@@ -75,7 +92,54 @@ export function useMasterChat(): MasterChat
         },
         forget: () => setProblem(undefined),
         open: (choice, fresh) => ask({ open: { ...choice, fresh } }),
-        say: (text) => ask({ say: text }),
+        attached,
+        attach: async (chosen) => {
+            setProblem(undefined);
+            const ready = await Promise.all(chosen.map((file) => attachable(file, ++nextFile.current)));
+            const taken = ready.filter((one) => typeof one !== "string");
+            const room = Math.max(0, mostAttached - files.current.length);
+            const refused = ready.find((one) => typeof one === "string");
+            keepFiles([...files.current, ...taken.slice(0, room)]);
+            setProblem(refused ?? (taken.length > room ? t("At most {count} files go with one message.", { count: String(mostAttached) }) : undefined));
+        },
+        detach: (id) => {
+            setProblem(undefined);
+            files.current.find((one) => one.id === id)?.thumb?.close();
+            keepFiles(files.current.filter((one) => one.id !== id));
+        },
+        say: async (text) => {
+            const going = files.current;
+
+            if (going.length === 0) {
+                return ask({ say: text });
+            }
+
+            setProblem(undefined);
+            setSending(true);
+            const names: string[] = [];
+
+            // One after the other, as a book takes time: the first refused stops them, nothing said, the files kept to send again.
+            for (const one of going) {
+                const sent = await attachFile(one.file, one.name);
+
+                if ("error" in sent) {
+                    setSending(false);
+                    setProblem(sent.error);
+                    return false;
+                }
+
+                names.push(sent.file);
+            }
+
+            const done = await ask({ say: text, files: names });
+
+            if (done) {
+                going.forEach((one) => one.thumb?.close());
+                keepFiles(files.current.filter((one) => !going.includes(one)));
+            }
+
+            return done;
+        },
         stop: () => ask({ stop: true }),
         close: () => ask({ close: true }),
         switchModel: (model, effort) => ask({ model: { model, ...(effort === undefined ? {} : { effort }) } }),

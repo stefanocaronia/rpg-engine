@@ -403,7 +403,7 @@ describe("pictures of places, quests, the party and those met made from words (D
         await ok("image", "Mulino", "--describe", "Un mulino");
         await new Promise((resolve) => setTimeout(resolve, 50));
         expect(later).toEqual([
-            "No picture of Mulino: the generator's safety check refused it. Give one with file, or ask the player for one of their own, given on the page in their dashboard or dropped in the campaign's inbox folder, or go on without.",
+            "No picture of Mulino: the generator's safety check refused it. Give one with file, or ask the player for one of their own, given on the page in their dashboard or attached in its chat, or go on without.",
         ]);
     });
 

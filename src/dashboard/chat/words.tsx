@@ -6,12 +6,15 @@
 // and nothing stands under it: one button at its start opens the chat's own sheet, with what it plays with and what closes it (T-321); on a phone's
 // keyboard Enter starts a new line and the button alone sends, and what is touched beside the field leaves the keyboard where it is. As the player types,
 // `<<`, `>>` and `--` become the signs of a story's dialogue, «, » and —, which a keyboard lacks; Backspace right after gives the two keys back (T-326).
+// Before the words, what attaches a file, a picture or a document, as a paste of one does; those attached stand over the box, and go with the words (D-589).
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
+import { type Attached, attachedAccept, droppedFiles } from "./attach.ts";
 import { sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
 import type { TypedSign } from "./chat.ts";
+import { AttachedFiles } from "./files.tsx";
 import { useShades } from "./shades.ts";
 import { ChatSheet } from "./sheet.tsx";
 
@@ -21,7 +24,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, plays, app, model, sheet, onSheet, onText, onSend, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, plays, app, model, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -34,14 +37,20 @@ export function ChatWords({ text, state, answers, sending, plays, app, model, sh
     model?: ComponentChildren;
     /** On a phone's width, where what stands under the box is in the chat's sheet, which a button of the box opens: whether the sheet is open. */
     sheet?: boolean | undefined;
+    /** The files attached to the words, which go with them. */
+    attached: Attached[];
     onSheet?(open: boolean): void;
     onText(text: string): void;
+    onAttach(files: File[]): void;
+    onDetach(id: number): void;
     onSend(words: string): void;
     onStop(): void;
     onClose(): void;
 })
 {
-    const words = sending ? undefined : wordsToSend(text, state, answers);
+    const words = sending ? undefined : wordsToSend(text, state, answers, attached.length);
+    // The file picker, which the button before the words opens.
+    const picker = useRef<HTMLInputElement>(null);
     const turn = state === "turn";
     // Past its eight lines the field scrolls, with no bar: its box's shades say where there is more.
     const field = useRef<HTMLTextAreaElement>(null);
@@ -97,12 +106,34 @@ export function ChatWords({ text, state, answers, sending, plays, app, model, sh
     return (
         <form class="chat-words" onSubmit={send}>
             <label for="chat-words" class="visually-hidden">{t("Your words to the master")}</label>
+            <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
             <div class={`chat-field-box ${shades}`}>
                 {phone && (
                     <button type="button" class="icon-button chat-tune" aria-label={t("The chat: model, close")} aria-haspopup="dialog" aria-expanded={sheet} onClick={() => onSheet?.(true)}>
                         <Icon name="tune" />
                     </button>
                 )}
+                <button type="button" class="icon-button chat-attach" aria-label={t("Attach a file")} data-tip={t("Attach a file")} onClick={() => picker.current?.click()}>
+                    <Icon name="attach" />
+                </button>
+                <input
+                    ref={picker}
+                    type="file"
+                    class="chat-picker"
+                    multiple
+                    accept={attachedAccept}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(event) => {
+                        const chosen = [...(event.currentTarget.files ?? [])];
+                        // Chosen again, the same file comes again.
+                        event.currentTarget.value = "";
+
+                        if (chosen.length > 0) {
+                            onAttach(chosen);
+                        }
+                    }}
+                />
                 <textarea
                     ref={field}
                     id="chat-words"
@@ -114,6 +145,15 @@ export function ChatWords({ text, state, answers, sending, plays, app, model, sh
                     value={text}
                     onInput={write}
                     onBeforeInput={erase}
+                    onPaste={(event) => {
+                        const pasted = droppedFiles(event.clipboardData);
+
+                        // A file pasted, as a picture copied: attached, in place of its name as words.
+                        if (pasted.length > 0) {
+                            event.preventDefault();
+                            onAttach(pasted);
+                        }
+                    }}
                     onKeyDown={(event) => {
                         if (sendsWords(event, matchMedia(touchPhone).matches)) {
                             send(event);

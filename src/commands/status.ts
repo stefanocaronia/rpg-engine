@@ -13,6 +13,7 @@ import { importLine } from "./import/import.ts";
 import { bookBehind } from "./shared/campaign/book.ts";
 import { allStateChecks, type Contradiction, markStateChecksTold } from "./shared/campaign/checks.ts";
 import { picturesNote } from "./shared/campaign/images.ts";
+import { inboxLine } from "./shared/campaign/inbox.ts";
 import { campaignMode, campaignNote } from "./shared/campaign/mode.ts";
 import { campaignCoins } from "./shared/campaign/money.ts";
 import { heldSystemSettings, isFixedSetting, playedEngineSetting, playedRigor } from "./shared/campaign/offers.ts";
@@ -196,6 +197,8 @@ export const status = defineCommand({
             pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(followed[0])),
             // The player's document being made an adventure, or ready to install (D-489).
             importing: importLine(root),
+            // The player's own files, attached in the chat or put in the inbox, for the master to look at (D-589 (4)).
+            inbox: inboxLine(root),
             // In the setup, the dashboard translated in the chat where nothing here does it in the background (D-423).
             translation: mode === "setup" ? translationOffer(root, context) : undefined,
             mood: masterMood(root),
@@ -272,6 +275,7 @@ export const status = defineCommand({
             result.dashboard === undefined || result.offerDashboard || result.dashboardHeld || result.atTable ? "" : `Dashboard: ${result.dashboard}.`,
             result.pictures ?? "",
             result.importing,
+            result.inbox ?? "",
             result.translation ?? "",
             result.mood === "neutral" ? "" : `Your mood is ${result.mood}: let your voice follow it.`,
             ...result.incompleteSheets,

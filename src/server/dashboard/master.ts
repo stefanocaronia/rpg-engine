@@ -2,16 +2,18 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
+import type { InboxFile } from "../../commands/shared/campaign/inbox.ts";
 import type { ShownRoll } from "../../commands/view/result.ts";
 import { rollLine } from "../../commands/view/story.ts";
 import { view } from "../../commands/view/view.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { readLog } from "../../core/log.ts";
-import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
+import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
 import type { HostAccess } from "../../helpers/index.ts";
 import { type EndCode, isHostName } from "../../master/index.ts";
 import { readBody, sendJson } from "../page/index.ts";
+import { attachedFiles, mostAttached, wordsWithFiles } from "./inbox.ts";
 import type { Served } from "./index.ts";
 
 /** What the page asks of an AI app: its sign-in started, or cancelled; its installation; a look again at each one's account. */
@@ -30,8 +32,11 @@ export interface PageMaster
     hostWish?(wish: HostWish): RefusalBody | undefined;
     /** Another model, and effort where given, for the open chat between two turns; why not. */
     changeModel?(model: string, effort?: string): RefusalBody | undefined;
-    /** The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it. */
-    say(text: string, shown?: string): "sent" | "busy" | "closed";
+    /**
+     * The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it, and the names of the `files` the
+     * player attached to it, in the campaign's inbox.
+     */
+    say(text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed";
     stop(): void;
     close(): void;
     active(): boolean;
@@ -108,7 +113,7 @@ export interface PageChat
  * how it ended; a roll the player may see.
  */
 export type PageMessage =
-    | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; } & LineMark)
+    | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; } & LineMark)
     | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
     | { id: number; from: "roll"; text: string; roll: ShownRoll; };
 
@@ -152,7 +157,9 @@ const hostAsked = z.enum(hostIds as [HostId, ...HostId[]]);
 const modelAsked = z.string().min(1).max(200).refine((model) => model.trim() === "" || isHostName(model));
 
 const asked = z.union([
-    z.object({ say: z.string().transform((text) => text.trim()).pipe(z.string().min(1).max(mostWords)) }).strict(),
+    // The player's words, which may be none where files go with them: the files' names in the campaign's inbox, as the page sent them there.
+    z.object({ say: z.string().transform((text) => text.trim()).pipe(z.string().max(mostWords)), files: z.array(z.string().min(1).max(300)).max(mostAttached).optional() }).strict()
+        .refine((wish) => wish.say !== "" || (wish.files ?? []).length > 0),
     z.object({ stop: z.literal(true) }).strict(),
     z.object({
         open: z.object({ host: hostAsked, model: modelAsked, effort: z.string().min(1).max(100).optional(), fresh: z.boolean().optional() }).strict(),
@@ -180,7 +187,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
 
     if (!parsed.success) {
         sendJson(response, 400, {
-            error: `Send { say } with the player's words, up to ${mostWords} characters, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, `
+            error: `Send { say, files? } with the player's words, up to ${mostWords} characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, `
                 + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
         });
         return;
@@ -196,7 +203,14 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
     const wish = parsed.data;
 
     if ("say" in wish) {
-        const said = master.say(wish.say);
+        const attached = attachedOf(served, wish.files ?? []);
+
+        if (!Array.isArray(attached)) {
+            sendJson(response, 409, { ...attached, ...shown(master) });
+            return;
+        }
+
+        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name));
         const refused = { busy: served.asked === undefined ? answering : questionWaits, closed: noChat };
         sendJson(response, said === "sent" ? 202 : 409, said === "sent" ? shown(master) : { ...refused[said], ...shown(master) });
     } else if ("open" in wish) {
@@ -241,6 +255,16 @@ export function rollTeller(served: Served): () => Promise<void>
 
         return looking;
     };
+}
+
+/** The files the player attached, as the inbox holds them; why not, where one is not there any more. */
+function attachedOf(served: Served, names: string[]): InboxFile[] | RefusalBody
+{
+    try {
+        return attachedFiles(served, names);
+    } catch (error) {
+        return refusalBody(error);
+    }
 }
 
 /** The chat as it is after a wish, or why the table refused it: the words, with their code and values, and the chat as it stands. */

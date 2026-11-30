@@ -28,6 +28,15 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     run(input: z.infer<Schema>, context: Context): Result | Promise<Result>;
     /** Plain-text rendering of the result. */
     format(result: Result): string;
+    /** Pictures for the AI to see beside the text, as the player's own it looks at: the MCP server sends them with it; the text names them. */
+    pictures?(result: Result): CommandPicture[];
+}
+
+/** A picture a command gives the AI to see: its bytes and their media type, as image/png. */
+export interface CommandPicture
+{
+    data: Uint8Array;
+    type: string;
 }
 
 export function defineCommand<Schema extends z.ZodObject, Result>(command: Command<Schema, Result>): Command<Schema, Result>

@@ -186,6 +186,8 @@ export interface ChatSaid
     dropped?: true;
     /** On a master's message once complete, what its marks of clocks and of the turns stood for then (D-586); a mark without data shows nothing. */
     marks?: StoryMarks;
+    /** On the player's words, the files they attached, by their names in the campaign's inbox, as inbox/map.png (D-589 (4)). */
+    files?: string[];
 }
 
 /** What the marks of a master's message stood for: each clock on the table, by the page as the mark names it, with the name written for the player; the turns. */

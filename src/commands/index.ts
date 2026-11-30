@@ -10,6 +10,7 @@ import { effect } from "./effect.ts";
 import { find } from "./find.ts";
 import { image } from "./image.ts";
 import { importCommand } from "./import/import.ts";
+import { inbox } from "./inbox.ts";
 import { init } from "./init.ts";
 import { install } from "./install.ts";
 import { instructions } from "./instructions.ts";
@@ -49,6 +50,7 @@ export const commands: Command<any, any>[] = [
     reveal,
     image,
     importCommand,
+    inbox,
     show,
     view,
     find,

@@ -289,13 +289,17 @@ function refuseWhileUntold(context: Context): void
 {
     const untold = context.page?.untold?.();
 
-    if (untold !== undefined) {
-        const what = untold.check === undefined ? "what their last roll decided" : `what ${untold.check} decided`;
-        throw new Error(
-            `Not asked. The player has read nothing of ${what}: what you think never reaches them, only what you write as your message. `
-                + `Write it in the story now, with [roll ${untold.id}] right after the moment it decides, then call ask again.`,
-        );
+    if (untold === undefined) {
+        return;
     }
+
+    const what = untold.check === undefined ? "what their last roll decided" : `what ${untold.check} decided`;
+    // Told without its mark, the player read it: only the mark is missing, never the story again (T-286).
+    throw new Error(
+        `Not asked. No message of yours holds [roll ${untold.id}] yet, and only what you write reaches the player. `
+            + `If you already told ${what}, write one short sentence of the story that holds [roll ${untold.id}], without telling it again; `
+            + `else tell it now, with [roll ${untold.id}] right after the moment it decides. Then call ask again.`,
+    );
 }
 
 /** Whether a text is the dice of a check, as 1d20+5 or 1d20+athletics (ASK-2, ASK-12). */

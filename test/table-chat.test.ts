@@ -317,6 +317,19 @@ describe("the table's chat with the master", () => {
         expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "I open the chest." }]);
     });
 
+    it("keeps the files the player attached with their words, in the chat and in its flow, which reads back only a list of names (D-589 (4))", () => {
+        const { chat, master } = opened();
+        const files = ["inbox/map.png", "inbox/sheet.pdf"];
+        expect(chat.say("Here.\n\nThe player attached: inbox/map.png, inbox/sheet.pdf.", "Here.", files)).toBe("sent");
+        expect(master.sent).toEqual(["Here.\n\nThe player attached: inbox/map.png, inbox/sheet.pdf."]);
+        expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "Here.", files }]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages).toEqual([{ id: 1, from: "player", text: "Here.", files }]);
+        const broken = [{ id: 2, from: "player", text: "A.", files: [1] }, { id: 3, from: "player", text: "B.", files: "inbox/x.png" }];
+        writeFileSync(join(root, "sessions", "table-chats", flow), broken.map((line) => `${JSON.stringify(line)}\n`).join(""));
+        expect(readFlow(root, flow, 50).messages).toEqual([{ id: 2, from: "player", text: "A." }, { id: 3, from: "player", text: "B." }]);
+    });
+
     it("logs what failed while it heard the master", () => {
         const { master } = opened();
         master.options.failed?.(new Error("the page's delivery broke"));

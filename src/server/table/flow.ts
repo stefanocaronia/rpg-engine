@@ -156,6 +156,11 @@ function flowMessage(line: string): PageMessage | undefined
         return marks === undefined ? { id, from, text } : { id, from, text, marks };
     }
 
+    if (from === "player") {
+        const files = parsed.files;
+        return Array.isArray(files) && files.length > 0 && files.every((file) => typeof file === "string") ? { id, from, text, files: [...files] as string[] } : { id, from, text };
+    }
+
     return from === "table" ? { id, from, text, ...lineMark(parsed) } : { id, from, text };
 }
 

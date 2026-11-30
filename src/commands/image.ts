@@ -46,10 +46,11 @@ export const image = defineCommand({
         + "It copies the file into the campaign and links it in the page's image field; a page without one shows the picture of the page it derives from, such as a wolf's icon. "
         + "Use it when the player gives you a picture, or after you made one with your own tools: its file, url with the https address your tool gives, which the engine downloads, "
         + "or svg with the code you drew. "
-        + "The player may drop pictures in the campaign's inbox folder: ask what each is for, give it, then delete it from the inbox. "
+        + "The player's own pictures come in the campaign's inbox, attached in the chat of their dashboard or put there: look at each with inbox, ask what it is for if they did not say, "
+        + "give it with file and its name, as file inbox/portrait.png, then remove it with inbox. "
         + "For a place, a quest, a character or a creature of the campaign, describe instead of file has the picture made on this computer, as the campaign's pictures setting allows: "
         + "for the player character or a companion only when the player asks; for a creature once for each kind, whose copies show it. "
-        + "Example: page Ettore, file C:\\Users\\me\\Pictures\\ettore.png.",
+        + "Example: page Ettore, file inbox/ettore.png.",
     group: "game",
     positionals: ["page", "file"],
     input: z.object({
@@ -204,7 +205,7 @@ export function placeImage(root: string, context: Context, world: World, page: P
 }
 
 // Where nothing makes the picture, the player may give one of their own (D-572 (3)).
-const playerGives = "ask the player for one of their own, given on the page in their dashboard or dropped in the campaign's inbox folder";
+const playerGives = "ask the player for one of their own, given on the page in their dashboard or attached in its chat";
 
 // How long a picture's download may take: a few megabytes come in seconds.
 const longestDownload = 60 * 1000;

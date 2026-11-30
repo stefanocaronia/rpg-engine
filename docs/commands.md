@@ -131,7 +131,7 @@ Read-only: no. Positional parameters: `page`.
 
 - `page` (`string | string[]`, required): what moves: one or more characters, items or places, such as [Ettore, Lena]
 - `to` (`string`, optional): where: a place; for characters and items also an item, such as a cart; for items also a character who carries them
-- `at` (`string`, optional): the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one page or one copy of the open scene
+- `at` (`string`, optional): the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one character, creature or copy of the open scene, never an item
 - `from` (`string`, optional): for a kind counted in stacks, such as Torch: the character, item or place it is taken from
 - `count` (`integer`, optional): for a kind: how many pieces move; without it, the whole stack
 
@@ -179,6 +179,16 @@ Read-only: no. Positional parameters: `document`.
 - `character` (`string`, optional): with start, the character of the document the player chose to play, by the name of their page
 - `start` (`integer`, optional): the starting point the player chose, by its number
 - `cancel` (`boolean`, optional): drop the import under way, and what it wrote; the player's document stays as it is
+
+### inbox
+
+The player's own files in the campaign's inbox, attached in the chat of their dashboard or put in the inbox folder: list them, look at one, or remove one.
+
+Read-only: no. Positional parameters: `file`.
+
+- `file` (`string`, optional): a file of the inbox by its name as inbox lists it, such as inbox/map.png; leave it out to list them
+- `piece` (`integer`, optional): of a long document, the piece to read, from 1, as the answer before says
+- `remove` (`boolean`, optional): take the file out of the inbox, for good, instead of looking at it
 
 ### show
 

@@ -635,11 +635,11 @@ export function takesSignBack(typed: TypedSign | undefined, text: string, caret:
 }
 
 /**
- * The player's words as they go: trimmed, none when they are empty or the master cannot take them now. In the master's turn they go only while they answer
- * the question that waits (`answers`).
+ * The player's words as they go: trimmed, none when they are empty, with no file attached (`files`), or the master cannot take them now. In the master's
+ * turn they go only while they answer the question that waits (`answers`).
  */
-export function wordsToSend(text: string, state: "idle" | "turn" | "ended" | undefined, answers = false): string | undefined
+export function wordsToSend(text: string, state: "idle" | "turn" | "ended" | undefined, answers = false, files = 0): string | undefined
 {
     const words = text.trim();
-    return words === "" || !(state === "idle" || (state === "turn" && answers)) ? undefined : words;
+    return (words === "" && files === 0) || !(state === "idle" || (state === "turn" && answers)) ? undefined : words;
 }

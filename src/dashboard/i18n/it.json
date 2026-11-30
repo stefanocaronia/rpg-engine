@@ -1684,5 +1684,12 @@
   "The campaign has the changes of its copy online.": "La campagna ha le modifiche della sua copia online.",
   "There is nothing to get the changes from: the campaign needs a copy online, and automatic commits on.": "Non c'è da dove scaricare le modifiche: la campagna ha bisogno di una copia online e dei commit automatici accesi.",
   "This computer and the copy online changed the same parts of the campaign: nothing is lost, but it goes online no more until you put them together by hand with git, in the campaign's folder.": "Questo computer e la copia online hanno cambiato le stesse parti della campagna: non si è perso niente, ma la campagna non va più online finché non le metti insieme a mano con git, nella cartella della campagna.",
-  "Getting the changes of the copy online failed: the campaign is safe on this computer, as it was. ({why})": "Le modifiche della copia online non sono arrivate: la campagna è al sicuro su questo computer, com'era. ({why})"
+  "Getting the changes of the copy online failed: the campaign is safe on this computer, as it was. ({why})": "Le modifiche della copia online non sono arrivate: la campagna è al sicuro su questo computer, com'era. ({why})",
+  "Attach a file": "Allega un file",
+  "Attached files": "File allegati",
+  "Remove {name}": "Togli {name}",
+  "At most {count} files go with one message.": "Con un messaggio vanno al massimo {count} file.",
+  "{name} is more than {size} MB: attach a smaller file.": "{name} supera i {size} MB: allega un file più piccolo.",
+  "{name} cannot be attached: attach a picture or a document, such as a PDF.": "{name} non si può allegare: allega un'immagine o un documento, come un PDF.",
+  "{name} is no longer among the files you attached: attach it again.": "{name} non è più fra i file che hai allegato: allegalo di nuovo."
 }

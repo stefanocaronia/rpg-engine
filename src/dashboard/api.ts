@@ -555,6 +555,25 @@ export async function givePicture(page: string, file: File): Promise<string | un
     }
 }
 
+/** The largest file the player attaches in the chat with the master, as the engine takes it: 100 MB. */
+export const largestAttached = 100 * 1024 * 1024;
+
+/** Sends a file the player attached in the chat to the campaign's inbox (D-589 (4)): its name there, or why not, in the page's words. */
+export async function attachFile(file: Blob, name: string): Promise<{ file: string; } | { error: string; }>
+{
+    try {
+        const response = await fetch("/api/inbox", {
+            method: "POST",
+            headers: { "Content-Type": file.type || "application/octet-stream", "X-File-Name": encodeURIComponent(name) },
+            body: file,
+        });
+        const body = await response.json().catch(() => ({})) as Refused & { file?: string; };
+        return response.ok && body.file !== undefined ? { file: body.file } : { error: refusalText(body, t("It did not reach the game: try again.")) };
+    } catch {
+        return { error: t("It did not reach the game: try again.") };
+    }
+}
+
 /** Exports the campaign as an adventure, as it was at its start (ADV-7): the address to download its .zip from, or what went wrong. */
 export async function exportCampaign(credits: { author?: string; license?: string; }): Promise<{ download: string; file: string; } | { error: string; }>
 {
@@ -713,7 +732,7 @@ export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install
  * What the page asks of the table's chat with the master: to open one, taking up the last unless fresh, the player's words, to stop the turn, to close it,
  * another model for the open chat between two turns; and what it asks of an app.
  */
-export type MasterWish = { open: ChatChoice & { fresh: boolean; }; } | { say: string; } | { stop: true; } | { close: true; } | { model: { model: string; effort?: string; }; } | HostWish;
+export type MasterWish = { open: ChatChoice & { fresh: boolean; }; } | { say: string; files?: string[]; } | { stop: true; } | { close: true; } | { model: { model: string; effort?: string; }; } | HostWish;
 
 /** Asks it of the chat: the chat as it is after, and, when the table refuses or the game is away, why, in the page's words, with its code where it has one. */
 export async function changeMaster(wish: MasterWish): Promise<{ shown?: MasterNow; error?: string; code?: string; }>

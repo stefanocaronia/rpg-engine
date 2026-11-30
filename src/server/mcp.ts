@@ -530,10 +530,13 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
         // What changed outside the chat comes before the command runs on it, its events fired (OUT-3).
         changedOutside = outside.take();
         // The call's own context, with its cancel, as the user stopping it (ASK-9).
-        const text = command.format(await command.run(checked, { ...context, told, signal: extra.signal }));
+        const result: unknown = await command.run(checked, { ...context, told, signal: extra.signal });
+        const text = command.format(result);
         // What the player changed on the dashboard comes first, once, what they changed while the call waited included (D-341).
         news = context.news?.(told);
-        return { content: [{ type: "text", text: [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun, text].join("\n\n") }, masterOnly(context)] };
+        const lines = [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun, text].join("\n\n");
+        // The pictures a command gives to see, as the player's own, go beside its text (D-589 (4)).
+        return { content: [{ type: "text", text: lines }, ...picturesOf(command, result), masterOnly(context)] };
     } catch (error) {
         news ??= context.news?.(told);
         const said = error instanceof Error ? error.message : String(error);
@@ -583,6 +586,12 @@ async function subagentView(command: AnyCommand, input: unknown, context: Contex
     } catch (error) {
         return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }, masterOnly(context)], isError: true };
     }
+}
+
+/** The pictures a command gives the AI to see, as the MCP protocol carries them beside the text. */
+function picturesOf(command: AnyCommand, result: unknown): { type: "image"; data: string; mimeType: string; }[]
+{
+    return (command.pictures?.(result) ?? []).map((picture) => ({ type: "image", data: Buffer.from(picture.data).toString("base64"), mimeType: picture.type }));
 }
 
 /** Lines for the master at the head of a call, once: taken by the call, given back by one whose answer never goes. */

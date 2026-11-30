@@ -468,13 +468,14 @@ describe("at the table's own chat, the player's roll told with its mark before t
 
     it("refuses every question while a roll of the player's is untold, and asks once it is told", async () => {
         const untold = { ...atTable(), page: pageWith({ id: "3cbdb056", check: "Atletica" }) };
-        const expected = "Not asked. The player has read nothing of what Atletica decided: what you think never reaches them, only what you write as your message. "
-            + "Write it in the story now, with [roll 3cbdb056] right after the moment it decides, then call ask again.";
+        const expected = "Not asked. No message of yours holds [roll 3cbdb056] yet, and only what you write reaches the player. "
+            + "If you already told what Atletica decided, write one short sentence of the story that holds [roll 3cbdb056], without telling it again; "
+            + "else tell it now, with [roll 3cbdb056] right after the moment it decides. Then call ask again.";
         await expect(ask.run(ask.input.parse(wall), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "La corda regge?", toss: 1 }), untold)).rejects.toThrow(expected);
         const unnamed = { ...atTable(), page: pageWith({ id: "3cbdb056" }) };
-        await expect(ask.run(ask.input.parse(wall), unnamed)).rejects.toThrow("The player has read nothing of what their last roll decided: what you think never reaches them");
+        await expect(ask.run(ask.input.parse(wall), unnamed)).rejects.toThrow("If you already told what their last roll decided");
         expect(readLogFile(folder).filter((entry) => entry.type === "roll" || entry.type === "asked")).toHaveLength(0);
         expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: pageWith(undefined) })).toEqual({ kind: "chose", answer: "Sì" });
     });

@@ -303,6 +303,14 @@ describe("rpg scene", () => {
 });
 
 describe("a fight that breaks out in a scene of another type (D-593)", () => {
+    it("reads who and the order written as one text with commas as the members they name (T-357)", async () => {
+        await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo=2");
+        expect(await ok("scene", "hostile", "--who", "Lupo 1, Lupo 2")).toContain("Marked hostile: Lupo 1, Lupo 2.");
+        expect(await ok("scene", "order", "--order", "Lupo 1, Ennio, Lupo 2")).toContain("Order: Lupo 1 · Ennio · Lupo 2.");
+        // A name that is no member stays as given, and is refused as before.
+        expect((await runCommandLine(["scene", "calm", "--who", "Lupo 1, Bertoldo"], context)).output).toContain("Lupo 1, Bertoldo is not in the scene");
+    });
+
     it("says how to end the turns and go on when the last foe leaves with turns on (T-319)", async () => {
         await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
         await ok("scene", "hostile", "--who", "Lupo 1");

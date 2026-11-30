@@ -198,8 +198,8 @@ export function demoMaster(
 
     hosts.onChange(() => changed());
 
-    const add = (from: Words["from"], text: string): Words => {
-        const message = { id: ++lastId, from, text };
+    const add = (from: Words["from"], text: string, files: string[] = []): Words => {
+        const message = { id: ++lastId, from, text, ...(files.length === 0 ? {} : { files }) };
         messages.push(message);
         return message;
     };
@@ -568,7 +568,7 @@ export function demoMaster(
             changed();
             return undefined;
         },
-        say: (text, shown) => {
+        say: (text, shown, files) => {
             const open = chat;
 
             if (open === undefined || open.state === "ended") {
@@ -579,7 +579,7 @@ export function demoMaster(
             const answer = waiting?.answer;
 
             if (answer !== undefined) {
-                add("player", shown ?? text);
+                add("player", shown ?? text, files);
                 answer(text);
                 changed();
                 return "sent";
@@ -589,7 +589,7 @@ export function demoMaster(
                 return "busy";
             }
 
-            add("player", shown ?? text);
+            add("player", shown ?? text, files);
             cutShort = false;
             takenUp = false;
             open.state = "turn";

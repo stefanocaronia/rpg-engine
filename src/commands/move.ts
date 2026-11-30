@@ -49,7 +49,7 @@ export const move = defineCommand({
     input: z.object({
         page: textList.describe("what moves: one or more characters, items or places, such as [Ettore, Lena]"),
         to: z.string().optional().describe("where: a place; for characters and items also an item, such as a cart; for items also a character who carries them"),
-        at: z.string().optional().describe("the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one page or one copy of the open scene"),
+        at: z.string().optional().describe("the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one character, creature or copy of the open scene, never an item"),
         from: z.string().optional().describe("for a kind counted in stacks, such as Torch: the character, item or place it is taken from"),
         count: wholeNumber.optional().describe("for a kind: how many pieces move; without it, the whole stack"),
     }),
@@ -198,6 +198,14 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
 
     const page = copy === undefined ? pageOf(world, scene, names[0], "what") : undefined;
     const who = copy ?? page?.name ?? names[0];
+
+    // Only who acts stands on a square; a thing that matters there is part of the place, drawn on its map (GRD-3, T-358).
+    if (page?.type === "item") {
+        throw new Error(
+            `${who} is an item, and items stand on no square: where it matters, as a cart or a crate, draw it on the place's map, a symbol in its rows and a legend line inside the block, such as "k ${who}: vehicle". Nothing moved.`,
+        );
+    }
+
     // The place whose map they stand on: the scene's for a copy, the one they go into with to, else the one they are right in.
     const place = copy !== undefined ? scenePlace(world, scene) : to !== undefined ? pageOf(world, scene, to, "where") : page === undefined ? undefined : locate(world, page).chain[0];
 

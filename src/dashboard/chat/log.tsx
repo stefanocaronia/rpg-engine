@@ -12,6 +12,7 @@ import { InlineText, Markdown, type OwnParts } from "../parts/markdown.tsx";
 import { t } from "../text.ts";
 import { aboutModel, answerShown, atEnd, speaker, tableWords } from "./chat.ts";
 import { marksDrawer } from "./drawn-marks.tsx";
+import { SaidFiles } from "./files.tsx";
 import { rollsTold } from "./marks.ts";
 import { type ChatRun, masterBlocks, playerRuns } from "./ooc.ts";
 import { type ChatAsking, ChatQuestion } from "./question.tsx";
@@ -201,9 +202,12 @@ function Said({ message, rolls, app }: { message: ChatSaid; rolls: ReadonlyMap<s
             <span class="visually-hidden">{speaker(message.from)}</span>
             {message.from === "table" && <Icon name={quiet ? "info" : "alert"} />}
             {said.whole && <OffGameMark />}
-            <p class="chat-text" dir="auto">
-                {said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} markdown={false} /> : <Runs runs={said.runs} />}
-            </p>
+            {message.text !== "" && (
+                <p class="chat-text" dir="auto">
+                    {said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} markdown={false} /> : <Runs runs={said.runs} />}
+                </p>
+            )}
+            {message.from === "player" && message.files !== undefined && <SaidFiles files={message.files} />}
         </li>
     );
 }

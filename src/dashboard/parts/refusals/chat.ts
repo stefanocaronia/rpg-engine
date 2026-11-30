@@ -17,6 +17,10 @@ export const chatRefusals: Phrases = {
     "master-answering": () => t("The master is still answering: wait, or stop the turn."),
     "question-waits": () => t("The master's question has its own buttons: answer it there."),
     "no-chat": () => t("No chat with the master is open: open one first."),
+    // The files attached to them.
+    "attach-big": (values) => t("{name} is more than {size} MB: attach a smaller file.", values),
+    "attach-kind": (values) => t("{name} cannot be attached: attach a picture or a document, such as a PDF.", values),
+    "attach-gone": (values) => t("{name} is no longer among the files you attached: attach it again.", values),
     // Opening a chat.
     "chat-open": () => t("A chat with the master is already open: close it first."),
     "chat-by-hand": () => t("A chat you opened yourself is playing this campaign: go on there, or close it to play here."),

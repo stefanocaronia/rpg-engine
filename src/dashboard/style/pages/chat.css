@@ -900,10 +900,10 @@
         scrollbar-width: none;
     }
 
-    /* Past its eight lines the words scroll with no bar: a shade at the field's edge, clear of what sends them, says there is more that way. */
+    /* Past its eight lines the words scroll with no bar: a shade at the field's edge, clear of what attaches and what sends, says there is more that way. */
     .chat-words .chat-field-box::before,
     .chat-words .chat-field-box::after {
-        inset-inline: 12px 48px;
+        inset-inline: 44px 48px;
         height: 16px;
     }
 
@@ -932,6 +932,121 @@
         width: 38px;
         height: 38px;
         border-radius: var(--radius-l);
+    }
+
+    /* What attaches a file, at the field's start: quiet, as what sends is the next step. The file picker it opens is never seen. */
+    .chat-attach {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: var(--radius-l);
+    }
+
+    @media (hover: hover) {
+        .chat-attach:hover {
+            color: var(--ink);
+        }
+    }
+
+    .chat-picker {
+        display: none;
+    }
+
+    /* Files dragged over the open chat: the field's edge says that a drop attaches them. */
+    .chat-box.dropping .chat-field-box {
+        outline: 2px dashed var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* The files attached to the words not sent yet, over the box: a row of tiles, each its picture or its kind, its name, and what takes it off. */
+    .chat-attached {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 2px;
+        padding: 0;
+        list-style: none;
+    }
+
+    .chat-file {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 3px;
+        padding-inline-start: 10px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-l);
+        background: var(--float);
+        font-size: 0.875rem;
+    }
+
+    .chat-file:has(.chat-file-thumb) {
+        padding-inline-start: 3px;
+    }
+
+    .chat-file > .icon {
+        flex: none;
+        color: var(--muted);
+    }
+
+    .chat-file-thumb {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-m);
+    }
+
+    .chat-file-name {
+        min-width: 0;
+        max-width: 24ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .chat-file-off {
+        flex: none;
+        width: 32px;
+        height: 32px;
+    }
+
+    .chat-file-off[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    /* The files the player sent, under their words in their bubble, or alone in it: by name, each with its kind, quiet. */
+    .chat-said-files {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin: 0;
+        padding: 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+        list-style: none;
+    }
+
+    .chat-text + .chat-said-files {
+        margin-top: 6px;
+    }
+
+    .chat-said-file {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .chat-said-file > .icon {
+        flex: none;
+    }
+
+    .chat-said-file > .chat-file-name {
+        max-width: 36ch;
     }
 
     /* What sends the words, in the main action's colour, what the player does next; dimmed with nothing to send. What stops the master, on a tone above the field. */
@@ -1581,7 +1696,8 @@
         }
 
         .chat-field-tools .icon-button,
-        .chat-tune {
+        .chat-tune,
+        .chat-attach {
             flex: none;
             width: var(--target);
             height: var(--target);
@@ -1595,7 +1711,17 @@
 
         .chat-words .chat-field-box::before,
         .chat-words .chat-field-box::after {
-            inset-inline: 56px;
+            inset-inline: 100px 56px;
+        }
+
+        /* The files attached, over the bar, clear of its edges; their names shorter, for two to stand side by side. */
+        .chat-attached {
+            margin: 0;
+            padding: 8px 8px 0;
+        }
+
+        .chat-file .chat-file-name {
+            max-width: 13ch;
         }
 
         .chat-words .chat-field-box::before {

@@ -15,6 +15,7 @@ import { choicesRequest } from "./choices.ts";
 import { packagePageFile, pageModulesOf, pageWords, sendImage, sendInstalledThemeFile, sendPacked, sendThemeFile, themeAddress, themeNow, themesAddress } from "./files.ts";
 import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
 import { homeNow, startHome } from "./home.ts";
+import { attachFile } from "./inbox.ts";
 import type { Served } from "./index.ts";
 import { changeMaster, masterNow } from "./master.ts";
 import { act, keepProblems, listenForBell, notes, setupWord, story } from "./news.ts";
@@ -111,6 +112,8 @@ const routes: Record<string, Route> = {
     "/api/library": { get: ({ response, served }) => libraryNow(response, served), post: ({ request, response, served }) => changeLibrary(request, response, served) },
     // An adventure the player adds from a .zip of their computer, and the campaign exported as one (D-483): files, never code.
     "/api/add": { post: ({ request, response, served }) => addPackage(request, response, served) },
+    // A file the player attaches in the chat with the master, kept in the campaign's inbox (D-589 (4)).
+    "/api/inbox": { post: ({ request, response, served }) => attachFile(request, response, served) },
     // A picture of the player's own for a page (D-572 (3)).
     "/api/picture": { post: ({ request, response, served, url }) => givePicture(request, response, served, url.searchParams.get("page") ?? "") },
     "/api/export": {

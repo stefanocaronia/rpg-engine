@@ -1,6 +1,7 @@
 // Who is in a scene: names, counters as the outputs show them, and the hidden log line for copies
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
+import { sameName } from "../../core/text.ts";
 import { isPartyMember, type Page, parsePageReference, type World } from "../../pages/index.ts";
 import type { Scene, SceneCopy } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
@@ -15,6 +16,16 @@ import type { Member } from "./result.ts";
 export function memberNames(current: Scene): string[]
 {
     return [...current.with.map((link) => parsePageReference(link).name), ...Object.keys(current.copies)];
+}
+
+/** Names as given, each text that is no member but names some with commas, as "Bruno, Ottone", read as those members (T-357). */
+export function namedMembers(names: string[], members: string[]): string[]
+{
+    return names.flatMap((name) => {
+        const parts = name.split(",").map((part) => part.trim()).filter((part) => part !== "");
+        const allMembers = parts.length > 1 && parts.every((part) => sameName(members, parsePageReference(part).name) !== undefined);
+        return sameName(members, parsePageReference(name).name) === undefined && allMembers ? parts : [name];
+    });
 }
 
 /** "Ennio: hp 12/12; Annegato 1: hp 22/22". */

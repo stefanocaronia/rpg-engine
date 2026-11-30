@@ -283,11 +283,54 @@ describe("the chat with the master in the page", () => {
         expect(await json("POST", masterPort, { say: "Hello" })).toMatchObject({ status: 409, body: { error: "No chat with the master is open.", code: "no-chat", table: true } });
     });
 
+    it("keeps what the player attaches in the inbox, and names it to the master after their words, the page keeping the words and the files (D-589 (4))", async () => {
+        const attach = (name: string, body: Uint8Array, headers: Record<string, string> = {}) => upload(masterPort, "/api/inbox", body, { "x-file-name": encodeURIComponent(name), ...headers });
+        const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+        expect(await attach("Ritratto di Ennio.png", png)).toEqual({ status: 200, body: { file: "inbox/Ritratto di Ennio.png" } });
+        expect(readFileSync(join(folder, "inbox", "Ritratto di Ennio.png"))).toEqual(Buffer.from(png));
+        expect(await attach("scheda.pdf", new TextEncoder().encode("%PDF-1.4"))).toEqual({ status: 200, body: { file: "inbox/scheda.pdf" } });
+
+        // What the master reads nothing of, a picture whose bytes are none, a file too big by its declared length: nothing kept.
+        expect(await attach("gioco.exe", png)).toMatchObject({ status: 400, body: { code: "attach-kind", values: { name: "gioco.exe" } } });
+        expect(await attach("finto.png", new TextEncoder().encode("<html>"))).toMatchObject({ status: 400, body: { code: "not-picture", values: { name: "finto.png" } } });
+        expect(await attach("enorme.pdf", png, { "content-length": String(101 * 1024 * 1024) })).toMatchObject({ status: 413, body: { code: "attach-big", values: { name: "enorme.pdf", size: "100" } } });
+        expect(readdirSync(join(folder, "inbox")).sort()).toEqual(["Ritratto di Ennio.png", "scheda.pdf"]);
+
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        const said = await json("POST", masterPort, { say: "Ecco il mio personaggio.", files: ["inbox/Ritratto di Ennio.png", "inbox/scheda.pdf"] });
+        expect(said).toMatchObject({
+            status: 202,
+            body: { messages: [{ id: 1, from: "player", text: "Ecco il mio personaggio.", files: ["inbox/Ritratto di Ennio.png", "inbox/scheda.pdf"] }] },
+        });
+        expect(masters[0].sent).toEqual([
+            "Ecco il mio personaggio.\n\nThe player attached: inbox/Ritratto di Ennio.png (a picture), inbox/scheda.pdf (a document). Look at each with inbox and its name, or import a book or an adventure from there.",
+        ]);
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+
+        // Files alone, without a word; and one no longer in the inbox, as the master removed it: refused, nothing said.
+        expect((await json("POST", masterPort, { say: "", files: ["inbox/scheda.pdf"] })).status).toBe(202);
+        expect(masters[0].sent.at(-1)).toBe("The player attached, without a word: inbox/scheda.pdf (a document). Look at it with inbox and its name, or import a book or an adventure from there; then ask what it is for.");
+        expect(((await json("GET", masterPort)).body as { messages: object[]; }).messages.at(-1)).toEqual({ id: 3, from: "player", text: "", files: ["inbox/scheda.pdf"] });
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+
+        // The same file attached twice, which the inbox kept once: named once.
+        expect(await attach("scheda.pdf", new TextEncoder().encode("%PDF-1.4"))).toEqual({ status: 200, body: { file: "inbox/scheda.pdf" } });
+        expect((await json("POST", masterPort, { say: "Due volte", files: ["inbox/scheda.pdf", "scheda.pdf"] })).status).toBe(202);
+        expect(masters[0].sent.at(-1)).toBe("Due volte\n\nThe player attached: inbox/scheda.pdf (a document). Look at it with inbox and its name, or import a book or an adventure from there.");
+        expect(((await json("GET", masterPort)).body as { messages: object[]; }).messages.at(-1)).toMatchObject({ from: "player", text: "Due volte", files: ["inbox/scheda.pdf"] });
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+        expect(await json("POST", masterPort, { say: "E questo?", files: ["inbox/sparito.png"] })).toMatchObject({ status: 409, body: { code: "attach-gone", values: { name: "sparito.png" }, table: true } });
+        expect(await json("POST", masterPort, { say: "Fuori", files: ["../campaign.yaml"] })).toMatchObject({ status: 409, body: { code: "attach-gone" } });
+        expect(masters[0].sent).toHaveLength(3);
+    });
+
     it("refuses a body of no shape it takes, saying the eight", async () => {
         const bodies = [
             {},
             { say: "   " },
             { say: "x".repeat(20_001) },
+            { say: "", files: [] },
+            { say: "Hi", files: Array.from({ length: 11 }, (_, index) => `inbox/${index}.png`) },
             { stop: false },
             { close: true, stop: true },
             { open: { host: "elsewhere", model: "m" } },
@@ -305,7 +348,7 @@ describe("the chat with the master in the page", () => {
             const answer = await json("POST", masterPort, body);
             expect(answer.status, JSON.stringify(body).slice(0, 80)).toBe(400);
             expect((answer.body as { error: string; }).error).toBe(
-                "Send { say } with the player's words, up to 20000 characters, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, "
+                "Send { say, files? } with the player's words, up to 20000 characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, "
                     + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
             );
         }
@@ -820,6 +863,19 @@ function json(method: string, at: number, body?: unknown, path = "/api/master"):
             response.on("data", (chunk: string) => (text += chunk));
             response.on("end", () => done({ status: response.statusCode ?? 0, body: JSON.parse(text) as unknown }));
         }).on("error", fail).end(body === undefined ? undefined : JSON.stringify(body));
+    });
+}
+
+/** A file sent as the page sends one, its bytes as the body: the status and the answer. */
+function upload(at: number, path: string, body: Uint8Array, headers: Record<string, string>): Promise<{ status: number; body: unknown; }>
+{
+    return new Promise((done, fail) => {
+        request({ host: "127.0.0.1", port: at, path, method: "POST", headers: { origin: `http://127.0.0.1:${at}`, ...headers } }, (response) => {
+            let text = "";
+            response.setEncoding("utf8");
+            response.on("data", (chunk: string) => (text += chunk));
+            response.on("end", () => done({ status: response.statusCode ?? 0, body: JSON.parse(text) as unknown }));
+        }).on("error", fail).end(headers["content-length"] === undefined ? body : undefined);
     });
 }
 

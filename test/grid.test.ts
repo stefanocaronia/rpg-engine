@@ -378,6 +378,13 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(output).toContain("Radura has a map: put Kira on it");
     });
 
+    it("puts no item on a square: one that matters is drawn on the map (GRD-3, T-358)", async () => {
+        await ok("write", "Carretto", "--type", "item");
+        await ok("move", "Carretto", "--to", "Locanda");
+        expect(await refused("move", "Carretto", "--at", "D3")).toContain("Carretto is an item, and items stand on no square: where it matters, as a cart or a crate, draw it on the place's map");
+        expect(innPage()).not.toContain("[[Carretto]] D3");
+    });
+
     it("reminds who acts on the map to move there as the story moves them, at each turn (T-333)", async () => {
         await ok("move", "Kira", "Bran", "--to", "Locanda");
         await ok("scene", "open", "--title", "Rissa", "--type", "combat");

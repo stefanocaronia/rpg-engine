@@ -40,8 +40,11 @@ export interface TableChat extends PageMaster
     hostWish(wish: HostWish): RefusalBody | undefined;
     /** Another model, and effort where given, for the open chat between two turns; why not, as a refusal. */
     changeModel(model: string, effort?: string): RefusalBody | undefined;
-    /** The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it. */
-    say(text: string, shown?: string): "sent" | "busy" | "closed";
+    /**
+     * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
+     * the player attached, by their names in the campaign's inbox.
+     */
+    say(text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed";
     /** Stops the master's turn. */
     stop(): void;
     /** Closes the chat at the player's word; the campaign's last choice stays for the next, which the next table no longer takes up by itself. */
@@ -310,7 +313,7 @@ export function tableChat(options: TableChatOptions): TableChat
         return message;
     };
 
-    const add = (from: Words["from"], text: string, complete = true): Words => keep({ id: ++lastId, from, text: text.slice(0, mostText) }, complete);
+    const add = (from: Words["from"], text: string, complete = true, files: string[] = []): Words => keep({ id: ++lastId, from, text: text.slice(0, mostText), ...(files.length === 0 ? {} : { files: [...files] }) }, complete);
 
     const isOpen = (): boolean => chat !== undefined && chat.state !== "ended";
 
@@ -897,7 +900,7 @@ export function tableChat(options: TableChatOptions): TableChat
         open: openChat,
         hostWish,
         changeModel,
-        say: (text, shown) => {
+        say: (text, shown, files) => {
             const current = chat;
 
             if (current === undefined || current.state === "ended") {
@@ -908,7 +911,7 @@ export function tableChat(options: TableChatOptions): TableChat
             const answer = waiting?.answer;
 
             if (answer !== undefined) {
-                add("player", shown ?? text);
+                add("player", shown ?? text, true, files);
                 answer(text);
                 options.changed();
                 return "sent";
@@ -919,7 +922,7 @@ export function tableChat(options: TableChatOptions): TableChat
             }
 
             // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said.
-            const said = add("player", shown ?? text, false);
+            const said = add("player", shown ?? text, false, files);
             Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
             const sent = { ended: false };
             sending = sent;
