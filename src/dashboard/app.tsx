@@ -8,7 +8,7 @@ import { useActs } from "./acts/sending.ts";
 import { ActSheet } from "./acts/sheet.tsx";
 import { ActStrip } from "./acts/strip.tsx";
 import { type Address, readAddress, redirectCombat, sectionAddress } from "./address.ts";
-import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readView, readWidgets, sendSeen } from "./api.ts";
+import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
 import type { ChatGame } from "./chat/log.tsx";
@@ -51,11 +51,12 @@ import { PageFoot } from "./shell/footer.tsx";
 import { useHome } from "./shell/home.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
 import { About } from "./shell/pages.tsx";
+import { takeSharedPrefs } from "./shell/prefs.ts";
 import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
-import { gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
+import { applyGameStyle, gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
 import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableAway } from "./shell/table.tsx";
-import { restoreTheme } from "./shell/theme.ts";
+import { restoreTheme, showPickedTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
 import { SetupCorner, Top } from "./shell/top.tsx";
 import { noMenuOnHeldLinks } from "./shell/touch.ts";
@@ -161,6 +162,13 @@ function App()
         // The page modules of the system and the extensions, for their cards in the pages and their own pages (D-511).
         const modulesAsked = ++moduleReading.current.asked;
         const modulesNow = readModules();
+        // The player's preferences, as another device may have changed them (D-605): what shows them at once shows them again.
+        void readPrefs().then((given) => {
+            if (takeSharedPrefs(given)) {
+                showPickedTheme();
+                applyGameStyle();
+            }
+        }, () => undefined);
         // The game's style: the theme of the system, and the free style sheet of its page module (D-528).
         void Promise.all([readGameTheme(), modulesNow.then((read) => systemPageStyle(read.find((one) => one.kind === "system")), () => undefined)]).then(
             ([theme, free]) => takeSystemStyle(theme, free),
@@ -1097,6 +1105,8 @@ function App()
 // The theme the player picked before, from the start (D-300); the tooltips over everything (T-228); the window the launcher sent here, large and centred; on
 // a phone the whole screen at the first touch, and no menu of the browser's over a link of the page's held down.
 fitOpenedWindow("campaign");
+// The preferences the computer keeps for every device, which the page's head took already, and those of this browser the computer lacks offered to it (D-605).
+takeSharedPrefs(window.rpgEnginePrefs ?? { shared: [], prefs: {} });
 restoreTheme();
 // The game's style as this browser last showed it, before the first drawing: the server's answer takes its place where it differs.
 restoreSystemStyle();

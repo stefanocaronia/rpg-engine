@@ -633,8 +633,8 @@ function withCommands(line: string)
 
 /**
  * Under the theme, the game's style, when the campaign's system has one, a theme or a page style (D-528), or this computer has themes installed (D-574): the
- * game's, each installed theme by its name, or the page's, kept in this browser for that system; the game's left out when its theme does not pass the check
- * of legibility, which the page's then says. Under it, the theme's variants of colours. A theme's own style sheet goes with it always, but never in Settings.
+ * game's, each installed theme by its name, or the page's, kept for that system; the game's left out when its theme does not pass the check of legibility,
+ * which the page's then says. Under it, the theme's variants of colours. A theme's own style sheet goes with it always, but never in Settings.
  */
 function gameStyleRows(): PageRow[]
 {
@@ -715,7 +715,7 @@ interface PageRow
 }
 
 /**
- * The page's own settings, in this browser alone, in three cards: its look, the theme and the game's style; the tokens' symbols and conditions; the dice's
+ * The page's own settings, the same on every device (D-605), in three cards: its look, the theme and the game's style; the tokens' symbols and conditions; the dice's
  * sound, set and edges, the coins, rolling by hand.
  */
 function PageSettings()
@@ -815,7 +815,7 @@ function PageSettings()
     return (
         <>
             <PhoneCard />
-            <p class="settings-kept">{t("Kept in this browser alone: the master hears nothing of them.")}</p>
+            <p class="settings-kept">{t("The same on every device of yours: the master hears nothing of them.")}</p>
             <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
                 {look.map((row) => <PageSetting key={row.key} row={row} />)}
             </SettingsCard>

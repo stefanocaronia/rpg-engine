@@ -1,7 +1,7 @@
 // The game's style on the page (D-528, D-574): the theme of the campaign's system, its CSS of custom properties in the layer theme, its icons, and the free
-// style sheet of the system's page module over the page's; or a theme installed on this computer, its CSS and icons alone; or the page's own. This browser
-// remembers the choice for each system. A theme's own style sheet comes last, in the layer theme-style, always with its theme: who takes a theme takes it
-// whole; Settings alone never show it, so that the theme can always be changed from there.
+// style sheet of the system's page module over the page's; or a theme installed on this computer, its CSS and icons alone; or the page's own. The player's
+// choice for each system, as every preference of the page, is the same on every device (D-605). A theme's own style sheet comes last, in the layer
+// theme-style, always with its theme: who takes a theme takes it whole; Settings alone never show it, so that the theme can always be changed from there.
 import { readAddress } from "../address.ts";
 import type { ShownTheme, ShownVariant } from "../data.ts";
 import { type Choice, readChoice } from "./prefs.ts";

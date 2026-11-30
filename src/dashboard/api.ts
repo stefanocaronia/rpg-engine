@@ -1,5 +1,5 @@
 // What the page asks the dashboard's server: view, how the numbers of a group are made (FOR-8), and what the master asks, which a click answers (D-279).
-import type { ActsShown, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, ResetPoint, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
+import type { ActsShown, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, ResetPoint, SharedPrefs, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
 import { refusalText, type Refused } from "./parts/refusals.ts";
 import { t } from "./text.ts";
 
@@ -362,6 +362,22 @@ export async function readWidgetData(owner: string, widget: string, who: string 
 export async function readGameTheme(): Promise<ShownTheme>
 {
     return await readJson<ShownTheme>("/api/theme");
+}
+
+/** The player's preferences the computer keeps for every device (D-605), with the keys they may have. */
+export async function readPrefs(): Promise<SharedPrefs>
+{
+    return await readJson<SharedPrefs>("/api/prefs");
+}
+
+/** Keeps a preference of the player's on the computer that serves the page, for every device (D-605). */
+export async function sendPref(key: string, value: string): Promise<void>
+{
+    try {
+        await fetch("/api/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, value }) });
+    } catch {
+        // The server is away: this browser keeps the preference meanwhile.
+    }
 }
 
 /** The page modules of the campaign's system and extensions whose code runs (D-510, D-511), the system's first. */

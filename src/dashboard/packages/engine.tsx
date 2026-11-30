@@ -6,6 +6,7 @@ import { type EngineView, readEngine } from "../api.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import type { Notice } from "../shell/notices.tsx";
+import { useKeptText } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { PackageRow, type RowState, SaidNote, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
 
@@ -22,7 +23,7 @@ export interface EngineUpdated
 export const engineName = "RPG Engine";
 // Where the engine installed from this page is kept while the chat goes on with the one before it: in this tab, through a reload.
 const updatedKey = "rpg-engine-updated";
-// The newer version whose notice the player hid, on this browser: the next one is said again.
+// The newer version whose notice the player hid, on every device (D-605): the next one is said again.
 const hiddenKey = "rpg-engine-newer-hidden";
 
 /**
@@ -32,7 +33,7 @@ const hiddenKey = "rpg-engine-newer-hidden";
 export function useEngineNotice(section: Section): Notice[]
 {
     const [newer, setNewer] = useState<string>();
-    const [hidden, setHidden] = useState(hiddenVersion);
+    const [hidden, setHidden] = useKeptText(hiddenKey);
 
     useEffect(() => {
         void readEngine().then(
@@ -45,15 +46,7 @@ export function useEngineNotice(section: Section): Notice[]
         return [];
     }
 
-    const hide = (): void => {
-        try {
-            localStorage.setItem(hiddenKey, newer);
-        } catch {
-            // Hidden while the page is open.
-        }
-
-        setHidden(newer);
-    };
+    const hide = (): void => setHidden(newer);
 
     return [{
         kind: "info",
@@ -192,14 +185,4 @@ function RestartNote({ updated }: { updated: EngineUpdated; })
             </ol>
         </div>
     );
-}
-
-/** The newer version whose notice the player hid, if any. */
-function hiddenVersion(): string | undefined
-{
-    try {
-        return localStorage.getItem(hiddenKey) ?? undefined;
-    } catch {
-        return undefined;
-    }
 }

@@ -9,6 +9,7 @@ import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { deviceCookie, deviceName, doorPhrases } from "../src/server/dashboard/phone/index.ts";
+import { pageHtml } from "../src/server/page/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 
@@ -329,6 +330,93 @@ describe("the door to the phone", () => {
         await dashboard.close();
         await expect(call(door.port, "GET", "/")).rejects.toThrow();
         dashboard = { close: () => Promise.resolve() } as Dashboard;
+    });
+});
+
+describe("the player's preferences, the same on every device (D-605)", () => {
+    const own = (): Record<string, string> => ({ origin: `http://127.0.0.1:${port}` });
+    const prefs = async (at: number, headers: Record<string, string> = {}): Promise<unknown> => ((await call(at, "GET", "/api/prefs", headers)).body as { prefs?: unknown; }).prefs;
+
+    it("keeps them in the player's data folder, and gives them to the computer and to the phone, before the page's first drawing too", async () => {
+        expect(await prefs(port)).toEqual({});
+        expect((await call(port, "POST", "/api/prefs", own(), { key: "rpg-engine.game-style.fake", value: "theme:phosphor" })).status).toBe(202);
+        expect((await call(port, "POST", "/api/prefs", own(), { key: "rpg-engine.theme", value: "light" })).status).toBe(202);
+        expect(await prefs(port)).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
+        expect(JSON.parse(readFileSync(join(home, "page-prefs.json"), "utf8"))).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
+
+        // The phone reads them, and chooses the dice, the colours and the quest it follows, which the computer then reads.
+        const door = await openDoor();
+        const cookie = await pair(door);
+        const fromPhone = { cookie, origin: `http://127.0.0.1:${door.port}` };
+        expect(await prefs(door.port, { cookie })).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
+        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.theme-variant.phosphor", value: "amber" })).status).toBe(202);
+        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.dice-set", value: "obsidian" })).status).toBe(202);
+        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.followed-quest.Guadoscuro", value: "Find the lost pilgrims" })).status).toBe(202);
+        const all = {
+            "rpg-engine.game-style.fake": "theme:phosphor",
+            "rpg-engine.theme": "light",
+            "rpg-engine.theme-variant.phosphor": "amber",
+            "rpg-engine.dice-set": "obsidian",
+            "rpg-engine.followed-quest.Guadoscuro": "Find the lost pilgrims",
+        };
+        expect(await prefs(port)).toEqual(all);
+
+        // What the page's head runs before its first drawing, on the phone too, after which the page's own script reads them.
+        const script = await call(door.port, "GET", "/prefs.js", { cookie });
+        expect(script.type).toBe("text/javascript; charset=utf-8");
+        const given = JSON.parse(/^window\.rpgEnginePrefs = (.*);\n$/.exec(script.text)?.[1] ?? "null") as { shared: string[]; prefs: Record<string, string>; };
+        expect(given.prefs).toEqual(all);
+        expect(given.shared).toEqual(expect.arrayContaining(["rpg-engine.theme", "rpg-engine.game-style.", "rpg-engine.dice-sound"]));
+        expect(given.shared).not.toContain("rpg-engine.chat-side");
+        expect(pageHtml.indexOf('<script src="/prefs.js"></script>')).toBeLessThan(pageHtml.indexOf('<script src="/boot.js"></script>'));
+
+        // A dashboard started again, as the next evening, still has them.
+        await dashboard.close();
+        await start();
+        expect(await prefs(port)).toEqual(all);
+    });
+
+    it("tells the pages open, so that each shows the change", async () => {
+        const notice = new Promise<string>((done, fail) => {
+            request({ host: "127.0.0.1", port, path: "/events", headers: { host: `127.0.0.1:${port}` } }, (response) => {
+                let text = "";
+                response.setEncoding("utf8");
+                response.on("data", (chunk: string) => {
+                    text += chunk;
+
+                    if (text.includes("event: changed")) {
+                        response.destroy();
+                        done(text);
+                    }
+                });
+            }).on("error", fail).end();
+        });
+        await new Promise((ready) => setTimeout(ready, 100));
+        await call(port, "POST", "/api/prefs", own(), { key: "rpg-engine.dice-sound", value: "off" });
+        expect(await notice).toContain("event: changed");
+    });
+
+    it("refuses what stays each screen's own, as where the chat stands, and what is no preference", async () => {
+        for (
+            const sent of [
+                { key: "rpg-engine.chat-side", value: "left" },
+                { key: "rpg-engine.chat-width", value: "420" },
+                { key: "rpg-engine.style-shown", value: "{}" },
+                { key: "rpg-group:Inventory", value: "open" },
+                { key: "rpg-engine.game-style.", value: "page" },
+                { key: "rpg-engine.themes", value: "dark" },
+                { key: "rpg-engine.theme", value: "x".repeat(501) },
+                { key: "rpg-engine.theme", value: "dark\n" },
+                { key: "rpg-engine.theme", value: "dark", more: true },
+            ]
+        ) {
+            expect((await call(port, "POST", "/api/prefs", own(), sent)).status, JSON.stringify(sent)).toBe(400);
+        }
+
+        expect(await prefs(port)).toEqual({});
+        // A file written by hand keeps only what reads as a preference for every device.
+        writeFileSync(join(home, "page-prefs.json"), JSON.stringify({ "rpg-engine.chat-side": "left", "rpg-engine.theme": "dark", "rpg-engine.theme-variant.sea": 3 }));
+        expect(await prefs(port)).toEqual({ "rpg-engine.theme": "dark" });
     });
 });
 

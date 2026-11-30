@@ -1,6 +1,10 @@
-// The page's own preferences, kept in this browser alone (D-341): the dice's sound, their colours and rolling by hand, the tokens' symbols and conditions, and the theme's change. A change,
-// from Settings or from where the switch is, reaches every part of the page that shows it at once.
+// The page's own preferences (D-341, D-605): the dice's sound, their look and rolling by hand, the tokens' symbols and conditions, light or dark, the game's
+// style and the rest Settings offers. The computer that serves the page keeps them for every device of the player's, the phone too, and this browser a copy,
+// from which the page draws at once; where the chat stands and how wide stay this screen's own. A change, from Settings or from where the switch is, or
+// from another device, reaches every part of the page that shows it at once.
 import { useEffect, useState } from "preact/hooks";
+import { sendPref } from "../api.ts";
+import type { SharedPrefs } from "../data.ts";
 
 /** A preference of the page, on or off, by where the browser keeps it. */
 export interface Pref
@@ -122,21 +126,8 @@ export function usePrefChange(): void
     }, []);
 }
 
-// What the page keeps of each preference while it is open, for a browser that keeps nothing.
-const kept = new Map<string, string>();
-
-function readPref(pref: Pref): boolean
-{
-    const value = readKept(pref.key);
-    return value === undefined ? pref.on : value === "on";
-}
-
-function writePref(pref: Pref, on: boolean): void
-{
-    writeKept(pref.key, on ? "on" : "off");
-}
-
-function readKept(key: string): string | undefined
+/** What the page keeps by a key, whatever its value: undefined while it keeps none. */
+export function readKept(key: string): string | undefined
 {
     const known = kept.get(key);
 
@@ -151,7 +142,70 @@ function readKept(key: string): string | undefined
     }
 }
 
-function writeKept(key: string, value: string): void
+/** Keeps a value by its key, in this browser, and on the computer for every device when it is one of those preferences; every part of the page hears of it. */
+export function writeKept(key: string, value: string): void
+{
+    keepHere(key, value);
+
+    if (isShared(key)) {
+        share(key, value);
+    }
+
+    announcePref();
+}
+
+declare global
+{
+    /** The preferences as the page's head read them, before its first drawing (/prefs.js). */
+    interface Window
+    {
+        rpgEnginePrefs?: SharedPrefs;
+    }
+}
+
+/**
+ * Takes the preferences the computer keeps for every device: its value over this browser's, but for one this page is sending now. Those this browser kept
+ * that it lacks go to it, once as the page opens, so that a choice made on this device before reaches the others. Whether any changed here.
+ */
+export function takeSharedPrefs(given: SharedPrefs): boolean
+{
+    sharedKeys = given.shared;
+    const changed = Object.entries(given.prefs).filter(([key, value]) => isShared(key) && !sending.has(key) && readKept(key) !== value);
+    changed.forEach(([key, value]) => keepHere(key, value));
+
+    if (!offered) {
+        offered = true;
+        keptHere().filter(([key]) => given.prefs[key] === undefined).forEach(([key, value]) => share(key, value));
+    }
+
+    if (changed.length > 0) {
+        announcePref();
+    }
+
+    return changed.length > 0;
+}
+
+// What the page keeps of each preference while it is open, for a browser that keeps nothing.
+const kept = new Map<string, string>();
+// The keys of the preferences the computer keeps for every device, as it last said; the preferences this page is sending it, by key, how many: what it
+// gives meanwhile is older than the player's choice; and whether this page offered it those this browser kept before, once.
+let sharedKeys: string[] = [];
+const sending = new Map<string, number>();
+let offered = false;
+
+function readPref(pref: Pref): boolean
+{
+    const value = readKept(pref.key);
+    return value === undefined ? pref.on : value === "on";
+}
+
+function writePref(pref: Pref, on: boolean): void
+{
+    writeKept(pref.key, on ? "on" : "off");
+}
+
+/** Keeps a value in this browser, and while the page is open. */
+function keepHere(key: string, value: string): void
 {
     kept.set(key, value);
 
@@ -160,6 +214,39 @@ function writeKept(key: string, value: string): void
     } catch {
         // The page keeps it until it is closed.
     }
+}
 
-    announcePref();
+/** Sends a preference to the computer, which keeps it for every device and tells the pages open. */
+function share(key: string, value: string): void
+{
+    sending.set(key, (sending.get(key) ?? 0) + 1);
+    void sendPref(key, value).finally(() => {
+        const left = (sending.get(key) ?? 1) - 1;
+
+        if (left > 0) {
+            sending.set(key, left);
+        } else {
+            sending.delete(key);
+        }
+    });
+}
+
+/** The preferences for every device this browser keeps, by key; none where it keeps nothing. */
+function keptHere(): [string, string][]
+{
+    try {
+        const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+        return keys.filter((key): key is string => key !== null && isShared(key)).flatMap((key) => {
+            const value = localStorage.getItem(key);
+            return value === null ? [] : [[key, value] as [string, string]];
+        });
+    } catch {
+        return [];
+    }
+}
+
+/** Whether a key is one of a preference the computer keeps for every device. */
+function isShared(key: string): boolean
+{
+    return sharedKeys.some((shared) => (shared.endsWith(".") ? key.startsWith(shared) && key.length > shared.length : key === shared));
 }

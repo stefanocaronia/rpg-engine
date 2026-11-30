@@ -973,6 +973,13 @@ export interface ShownTheme
     themes?: { id: string; name: string; css: string; icons: Record<string, string>; style?: string; variants?: ShownVariant[]; }[];
 }
 
+/** The player's preferences the computer keeps for every device (D-605), by the key the page keeps each by; and those keys, whole or the start of keys ending with a dot. */
+export interface SharedPrefs
+{
+    shared: string[];
+    prefs: Record<string, string>;
+}
+
 /** A variant of a theme's colours as Settings offers it: its id, which the page's root names, its name as its author wrote it, and a sample's colours in each mode. */
 export interface ShownVariant
 {

@@ -427,7 +427,7 @@ export function valueLabel(value: string): string
         stops: t("Stops"),
         "1d per 7d": t("A day a week"),
         "1d per 1d": t("Real time"),
-        chat: t("Your AI app"),
+        chat: t("The chat's own"),
         other: t("Another tool"),
         // Names of programs, the same in every language.
         codex: "Codex",

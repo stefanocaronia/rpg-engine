@@ -1,7 +1,8 @@
-// What the page does before its first drawing, a script of its own in the head, no module: the mode the player picked and the game's style as this browser
-// last showed it, its theme's values, its variant of colours, the system's free style and the theme's own sheet, so that a page read again is never drawn in the
-// page's own look first. The page's code takes them over when it starts (shell/system-style.ts, which says what the boot leaves it), and brings them up to
-// date when the server answers.
+// What the page does before its first drawing, a script of its own in the head, no module: the player's preferences the computer keeps for every device
+// (D-605), which /prefs.js gave just before, taken into this browser's copy; then the mode the player picked and the game's style as this browser last showed
+// it, its theme's values, its variant of colours, the system's free style and the theme's own sheet, so that a page read again is never drawn in the page's
+// own look first. The page's code takes them over when it starts (shell/system-style.ts, which says what the boot leaves it), and brings them up to date when
+// the server answers.
 (() => {
     const kept = (key: string): string | undefined => {
         try {
@@ -10,6 +11,13 @@
             return undefined;
         }
     };
+
+    // The computer's preferences over this browser's: a choice made on another device shows from the first frame.
+    try {
+        Object.entries(window.rpgEnginePrefs?.prefs ?? {}).forEach(([key, value]) => localStorage.setItem(key, value));
+    } catch {
+        // No storage: the page's code takes them when it starts.
+    }
 
     const root = document.documentElement;
     const mode = kept("rpg-engine.theme");

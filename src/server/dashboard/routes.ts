@@ -21,6 +21,7 @@ import { act, keepProblems, listenForBell, notes, setupWord, story } from "./new
 import { type Admit, changePhone, fromPhone, phoneNow, sendPhoneCode } from "./phone/index.ts";
 import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
+import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, runForPlayer, takeLayerOff } from "./writes.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
@@ -128,6 +129,8 @@ const routes: Record<string, Route> = {
     "/api/asked": { get: ({ response, served }) => askedNow(response, served) },
     "/api/packages": { get: ({ response, served, url }) => packagesNow(response, served, url.searchParams.get("npm") === "true") },
     "/api/theme": { get: ({ response, served }) => themeNow(response, served) },
+    // The player's preferences of the page, the same on every device of theirs, the phone too (D-605).
+    "/api/prefs": { get: ({ response, served }) => sendJson(response, 200, sharedPrefs(served)), post: ({ request, response, served }) => changePref(request, response, served) },
     "/api/modules": { get: ({ response, served }) => modulesNow(response, served) },
     "/api/widgets": { get: ({ response, served }) => widgetsNow(response, served) },
     "/api/widget": { get: ({ response, served, url }) => widgetForCard(response, served, url.searchParams) },
@@ -168,6 +171,9 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
     } else if (path === "/favicon.ico") {
         // Browsers ask for it by themselves; the page's icon comes with its logo.
         response.writeHead(204, securityHeaders).end();
+    } else if (path === "/prefs.js") {
+        // The player's preferences, before the page's first drawing (D-605).
+        sendPrefsScript(response, served);
     } else if (path === "/events") {
         listenForChanges(request, response, served);
     } else if (path.startsWith("/api/")) {
