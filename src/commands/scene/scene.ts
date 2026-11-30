@@ -11,7 +11,8 @@ import { commitCampaign } from "../shared/campaign/git.ts";
 import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
-import { openScene, updateScene } from "../shared/scene/scene.ts";
+import { noMapNote, offMapNote } from "../shared/places/grids.ts";
+import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { close, closedText } from "./close.ts";
@@ -248,7 +249,16 @@ function markHostile(root: string, who: string[], hostile: boolean, context: Con
     updateScene(root, [[["hostile"], now.length === 0 ? undefined : now]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, [hostile ? "hostile" : "calm"]: marked }));
     const turns = (current.order ?? []).length > 0;
-    return { action: hostile ? "hostile" : "calm", title: current.title, marked, hostile: now, ...(turns ? { turns: true as const } : {}) };
+    const map = hostile && before.length === 0 ? fightMapNote(root, context, current, members) : undefined;
+    return { action: hostile ? "hostile" : "calm", title: current.title, marked, hostile: now, ...(turns ? { turns: true as const } : {}), ...(map === undefined ? {} : { map }) };
+}
+
+/** As a fight breaks out without turns: who stands on no square of the place's map, or the map to draw where it has none (D-606, GRD-3). */
+function fightMapNote(root: string, context: Context, current: Scene, members: string[]): string | undefined
+{
+    const world = campaignWorld(root, context);
+    const place = scenePlace(world, current);
+    return offMapNote(world, place, current, members) ?? noMapNote(place);
 }
 
 // As turns start: how the fight ends, the scene open (D-593, T-319).
@@ -258,11 +268,12 @@ const fightEndText = "When the fight ends, end its turns with `scene order` nami
 const fightOverText = " If the fight is over, end its turns with `scene order` naming no one: the scene goes on.";
 
 /** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415); with turns on and no one hostile, how to end them and go on (D-593, T-319). */
-function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; }): string
+function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; map?: string; }): string
 {
     const fightOver = result.turns === true ? fightOverText : "";
     const now = result.hostile.length === 0 ? `No one is hostile now.${fightOver}` : `Hostile now: ${result.hostile.join(", ")}.`;
-    return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}`;
+    const map = result.map === undefined ? "" : ` ${result.map}`;
+    return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}${map}`;
 }
 
 /** "Turns ended in Cena da Bertoldo: the scene goes on. Still hostile: Brigante 1, until calm takes the mark off." (D-593). */

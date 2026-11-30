@@ -8,7 +8,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import { type Knowledge, knownText } from "../src/commands/shared/characters/knowledge.ts";
 import type { Context } from "../src/core/context.ts";
 import type { Page, World } from "../src/pages/index.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, noMapText, removeFolder, testContext } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -427,7 +427,7 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         };
 
         expect(await hostile()).toEqual([]);
-        expect(await ok("scene", "hostile", "--who", "Lupo nero 1")).toBe("Marked hostile: Lupo nero 1. Hostile now: Lupo nero 1.");
+        expect(await ok("scene", "hostile", "--who", "Lupo nero 1")).toBe(`Marked hostile: Lupo nero 1. Hostile now: Lupo nero 1. ${noMapText("Guado")}`);
         expect(await hostile()).toEqual(["creature 1"]);
         expect(await ok("scene", "calm", "--who", "lupo nero 1")).toBe("Calm: Lupo nero 1. No one is hostile now.");
         expect(await hostile()).toEqual([]);
@@ -442,7 +442,7 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         await ok("scene", "open", "--title", "Al guado", "--type", "social", "--place", "Guado", "--with", "Kira", "--creatures", "Lupo nero=1");
         const scene = async (): Promise<{ type: string; fighters?: { name: string; hostile?: true; }[]; }> => JSON.parse(await ok("view", "--json")).openScene;
         expect((await scene()).fighters).toBeUndefined();
-        expect(await ok("scene", "hostile", "--who", "Lupo nero 1")).toBe("Marked hostile: Lupo nero 1. Hostile now: Lupo nero 1.");
+        expect(await ok("scene", "hostile", "--who", "Lupo nero 1")).toBe(`Marked hostile: Lupo nero 1. Hostile now: Lupo nero 1. ${noMapText("Guado")}`);
         expect((await scene()).fighters?.filter((one) => one.hostile === true).map((one) => one.name)).toEqual(["creature 1"]);
         await ok("scene", "calm", "--who", "Lupo nero 1");
         expect((await scene()).fighters).toBeUndefined();

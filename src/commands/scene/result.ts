@@ -29,7 +29,7 @@ export type SceneResult =
     | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; }
     | { action: "now"; title: string; now: string; members: string[]; }
     | { action: "use"; line: string; }
-    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; }
+    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; map?: string; }
     | ({
         action: "close";
         title?: string;

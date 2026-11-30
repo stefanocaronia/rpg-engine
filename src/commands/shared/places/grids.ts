@@ -3,7 +3,7 @@
 import { rememberedByText } from "../../../core/memo.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
-import { builtIn, closedSquare, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../grid/index.ts";
+import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../grid/index.ts";
 import { squareKinds } from "../../../map/index.ts";
 import { environmentAt, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
@@ -45,9 +45,10 @@ export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; 
 
 /**
  * A word on a place just written (GRD-2): what of its map does not read, at every write while it does not, as a fix written outside the block changes nothing
- * of it; and, when the map changed, the kinds the dashboard does not draw, which it draws neutral.
+ * of it; and, when the map changed, the kinds the dashboard does not draw, which it draws neutral, the characters drawn as squares, and, at the open scene's
+ * place, who of it stands on no square.
  */
-export function gridNotes(before: Page | undefined, after: Page): string[]
+export function gridNotes(before: Page | undefined, after: Page, world: World, scene: Scene | undefined): string[]
 {
     const map = placeGrid(after);
 
@@ -61,10 +62,16 @@ export function gridNotes(before: Page | undefined, after: Page): string[]
         return problems;
     }
 
+    // Who is drawn as part of the place goes, kind and all: only what stays is told its kind.
+    const people = drawnPeople(world, scene, map.grid);
     const known = new Set<string>(squareKinds);
-    const unknown = map.grid.features.filter((feature) => feature.kind !== "" && !known.has(feature.kind)).map((feature) => `${feature.symbol} ${feature.kind}`);
+    const unknown = map.grid.features.filter((feature) => feature.kind !== "" && !known.has(feature.kind) && !people.includes(feature)).map((feature) => `${feature.symbol} ${feature.kind}`);
     const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds instead, in English: ${squareKinds.join(", ")}.`];
-    return [...problems, ...drawn];
+    const named = people.map((feature) => `${feature.symbol} ${feature.name}`);
+    const peopleNote = people.length === 0 ? [] : [`The map draws ${named.join(", ")} as part of the place: take them out of its rows and legend, and put each on their square with move --at.`];
+    const place = scenePlace(world, scene);
+    const off = scene === undefined || place?.path !== after.path ? undefined : offMapNote(world, place, scene, sceneMembers(scene));
+    return [...problems, ...drawn, ...peopleNote, ...(off === undefined ? [] : [off])];
 }
 
 /** Who stands where in a place (GRD-3): its `at` entries, each with the page or the copy of the open scene it names, and its square when it gives one. */
@@ -127,6 +134,14 @@ export function offMapNote(world: World, place: Page | undefined, scene: Scene, 
     return off.length === 0 ? undefined : `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
 }
 
+/** To who stands on a square of the scene's map as its turn goes on: to move there as the story moves them, which the player sees (T-333). */
+export function moveOnMapNote(world: World, scene: Scene | undefined, name: string): string | undefined
+{
+    const place = scenePlace(world, scene);
+    const onSquare = place !== undefined && placeGrid(place) !== undefined && standing(world, place, scene).some((one) => one.square !== undefined && comparableText(one.name) === comparableText(name));
+    return onSquare ? `Where ${name} moves this turn, move them on the map first, with move ${name} --at.` : undefined;
+}
+
 /** For a fight or an exploration in a place with no map: to draw one, as where everyone stands matters there (D-606). */
 export function noMapNote(place: Page | undefined): string | undefined
 {
@@ -134,7 +149,7 @@ export function noMapNote(place: Page | undefined): string | undefined
         return undefined;
     }
 
-    return `${place.name} has no map, and where everyone stands matters here: before you tell anything, draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name then its kind from the map's list, such as tree, rubble or vehicle: "r fallen stones: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
+    return `${place.name} has no map, and where everyone stands matters here: before you tell anything, draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r fallen stones: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
 }
 
 /** Takes copies of the open scene off the map of its place (GRD-3), as they leave, or the scene closes or goes elsewhere. */
@@ -195,6 +210,20 @@ function builtInLook(grid: Grid, symbol: string): boolean
     const feature = grid.features.find((one) => one.symbol === symbol);
     const own = builtIn.find((one) => one.symbol === symbol);
     return feature !== undefined && own !== undefined && feature.name === own.name && feature.kind === own.kind;
+}
+
+/** The symbols of a map's legend that name a character or a creature, the campaign's or one in the open scene. */
+function drawnPeople(world: World, scene: Scene | undefined, grid: Grid): Feature[]
+{
+    const campaign = world.pages.filter((page) => page.system === undefined && (page.type === "character" || page.type === "creature")).map((page) => page.name);
+    const people = new Set([...campaign, ...(scene === undefined ? [] : sceneMembers(scene))].map(comparableText));
+    return grid.features.filter((feature) => people.has(comparableText(feature.name)));
+}
+
+/** Who is in a scene: its characters and its copies. */
+function sceneMembers(scene: Scene): string[]
+{
+    return [...scene.with.map((link) => parsePageReference(link).name), ...Object.keys(scene.copies)];
 }
 
 const readMap = rememberedByText((text: string): { grid: Grid; problems: string[]; } | undefined => {

@@ -314,7 +314,7 @@ describe("a fight that breaks out in a scene of another type (D-593)", () => {
 
     it("marks who is hostile, gives how a fight is told at the first order, and ends the turns with the scene still open", async () => {
         await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
-        expect(await ok("scene", "hostile", "--who", "Lupo 1")).toBe("Marked hostile: Lupo 1. Hostile now: Lupo 1.");
+        expect(await ok("scene", "hostile", "--who", "Lupo 1")).toBe(`Marked hostile: Lupo 1. Hostile now: Lupo 1. ${noMapText("Ossario")}`);
         const first = await ok("scene", "order", "--order", "Lupo 1", "--order", "Ennio");
         expect(first.startsWith("Order: Lupo 1 · Ennio. No turn: Lena.\nRound 1 · now Lupo 1 (then Ennio).")).toBe(true);
         expect(first.endsWith(`\n${fightGuidance}`)).toBe(true);

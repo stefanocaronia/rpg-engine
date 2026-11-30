@@ -8,7 +8,7 @@ import type { ShownGrid } from "../src/dashboard/data.ts";
 import { drawnKinds, floorLoops, isStandable, reachEdge } from "../src/dashboard/place/map.ts";
 import { closedSquare, mapBlock, readGrid, readSquare, squareName, withoutMapBlock } from "../src/grid/index.ts";
 import { squareKinds } from "../src/map/index.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, noMapText, removeFolder, testContext } from "./support.ts";
 
 // The inn of Guado: a hall with a hearth and tables, a door to the kitchen and the door out to the village.
 const inn = [
@@ -365,6 +365,37 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(again).toContain("Torre's map: The map has T, which its legend does not name: add a line for it inside the block, under the rows after a blank line");
         // Mended, it says nothing more.
         expect(await ok("write", "Torre", "--text", "```map\n#T.\n\nT quercia: tree, blocks\n```")).not.toContain("Torre's map:");
+    });
+
+    it("tells the master, on the map just drawn at the scene's place, who of the scene stands on no square, and who is drawn as part of the place (D-606)", async () => {
+        await ok("write", "Radura", "--type", "place");
+        await ok("move", "Kira", "--to", "Radura");
+        await ok("scene", "open", "--title", "Radura", "--type", "exploration");
+        const output = await ok("write", "Radura", "--text", "```map\n.O.\n...\n\nO Oste: guard\n```");
+        // Who goes off the map is not told a kind as well.
+        expect(output).not.toContain("neutral");
+        expect(output).toContain("The map draws O Oste as part of the place: take them out of its rows and legend, and put each on their square with move --at.");
+        expect(output).toContain("Radura has a map: put Kira on it");
+    });
+
+    it("reminds who acts on the map to move there as the story moves them, at each turn (T-333)", async () => {
+        await ok("move", "Kira", "Bran", "--to", "Locanda");
+        await ok("scene", "open", "--title", "Rissa", "--type", "combat");
+        expect(await ok("scene", "order", "--order", "Kira", "--order", "Bran")).toContain("Where Kira moves this turn, move them on the map first, with move Kira --at.");
+        expect(await ok("scene", "next")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
+        // A roll of who has the turn says it again, as the player tells what their character does after the turn is given; another's says nothing.
+        expect(await ok("roll", "1d20", "--who", "Bran", "--why", "jumps behind the table")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
+        expect(await ok("roll", "1d20", "--who", "Kira", "--why", "dodges")).not.toContain("moves this turn");
+    });
+
+    it("asks for the map, or for everyone on it, as a fight breaks out without turns (D-606)", async () => {
+        await ok("write", "Radura", "--type", "place");
+        await ok("move", "Kira", "--to", "Radura");
+        await ok("scene", "open", "--title", "Radura", "--type", "social", "--with", "Kira", "--with", "Oste");
+        expect(await ok("scene", "hostile", "--who", "Oste")).toContain(noMapText("Radura"));
+        await ok("scene", "calm", "--who", "Oste");
+        await ok("write", "Radura", "--text", "```map\n...\n```");
+        expect(await ok("scene", "hostile", "--who", "Oste")).toContain("Radura has a map: put Kira, Oste on it");
     });
 
     it("validate says what is wrong with a map and with who stands where (GRD-2, GRD-3)", async () => {

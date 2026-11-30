@@ -28,6 +28,7 @@ import type { GameSystem } from "../../systems/index.ts";
 import { firstInChat } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
 import { packagesRolled } from "../shared/packages/hooks.ts";
+import { moveOnMapNote } from "../shared/places/grids.ts";
 import { systemNamed } from "../shared/scene/effects.ts";
 import { behindTheScreen, namesNoOne, ofTheParty, screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
 import { copyPage, readOpenScene } from "../shared/scene/scene.ts";
@@ -206,7 +207,8 @@ export const roll = defineCommand({
         // The system's lines take the place of the engine's note, as a death save does; the extensions' come after it (D-514).
         // A check of what the player character knows is told as knowledge (sheet-knowledge).
         const knowledge = roller !== undefined && isPlayerCharacter(roller.page) ? knowledgeNote(system, Object.keys(named.taken)) : undefined;
-        const note = [own, knowledge, ...said.added, said.problem].filter((line) => line !== undefined && line !== "").join("\n") || undefined;
+        const moved = hidden ? undefined : turnMoveNote(root, context, input.who);
+        const note = [own, knowledge, ...said.added, said.problem, moved].filter((line) => line !== undefined && line !== "").join("\n") || undefined;
         const shown = { kind: "roll" as const, id: entry.id, text, total: diceRoll.total, ...reached, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint, note, kept };
         // A who of no page may be a party member named wrongly: the master is told how to undo the screen (review of 25 October).
         const stranger = screened && input.who !== undefined && namesNoOne(root, context, input.who) ? { stranger: true as const } : {};
@@ -236,6 +238,18 @@ export const roll = defineCommand({
         return `${output.id} ${label ? label + ": " : ""}${output.text}${output.physical ? " (physical dice)" : ""}${reached}${mark}${note}`;
     },
 });
+
+/** A roll of who has the turn, on the map of the scene's place: to move them there first where the story moves them, the player's character too (T-333). */
+function turnMoveNote(root: string, context: Context, who: string | undefined): string | undefined
+{
+    const { scene } = readOpenScene(root);
+
+    if (who === undefined || scene?.turn === undefined || sameName([scene.turn], who) === undefined) {
+        return undefined;
+    }
+
+    return moveOnMapNote(campaignWorld(root, context), scene, scene.turn);
+}
 
 /** At the table, what the master writes for a roll the player sees: its mark, where the page draws it. */
 export function rollMarkNote(id: string): string

@@ -9,7 +9,7 @@ import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
-import { clearCopies, noMapNote, placeGrid, standing } from "../shared/places/grids.ts";
+import { clearCopies, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/grids.ts";
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
@@ -282,11 +282,22 @@ export function withActing(root: string, context: Context, before: Scene, result
     return acting === "" ? result : { ...result, acting };
 }
 
-/** Who acts and stands on no square of the scene's map, when its place has one (GRD-3, playtest 07): where it stands decides reach, cover and the way. */
+/**
+ * Where the scene's place has a map, who acts on it (GRD-3, playtest 07): put on its square when it stands on none, else moved as the story moves it (T-333),
+ * as where it stands decides reach, cover and the way, and the player sees it.
+ */
 function offTheMap(world: World, scene: Scene | undefined, name: string): string
 {
+    const place = scenePlace(world, scene);
+
+    if (place === undefined || placeGrid(place) === undefined) {
+        return "";
+    }
+
     const off = offMap(world, scene, [name]);
-    return off === undefined ? "" : `${name} is not on the map of ${off.place}: put it on its square with move ${name} --at, such as E4, before telling its turn.`;
+    return off === undefined
+        ? moveOnMapNote(world, scene, name) ?? ""
+        : `${name} is not on the map of ${off.place}: put it on its square with move ${name} --at, such as E4, before telling its turn.`;
 }
 
 /** Turns go only to who stands on a square, where the scene's place has a map (GRD-3): which one is the master's to choose, never the engine's. */

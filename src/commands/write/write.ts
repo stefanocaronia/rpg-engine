@@ -291,7 +291,7 @@ export const write = defineCommand({
                 ...(hereDone?.notes ?? []),
                 ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
                 ...mapLookNotes(world, existing, now, page),
-                ...(page.type === "place" ? gridNotes(existing, page) : []),
+                ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
             ]
             : [];
         // The death of the last living player character: what the saves allow, said at once (SAV-7).
