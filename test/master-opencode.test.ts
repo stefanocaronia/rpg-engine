@@ -31,7 +31,7 @@ checklist({
 // What the table's OpenCode may not do by itself: read files, and reach any folder outside the campaign.
 // The kinds of tools the table allows.
 const tableKinds: MasterOptions["allowed"] = ["rpg", "web", "fetch", "agent", "image"];
-const denied = { read: "deny", glob: "deny", grep: "deny", list: "deny", external_directory: "deny" };
+const denied = { read: "deny", glob: "deny", grep: "deny", list: "deny", bash: "deny", external_directory: "deny" };
 
 describe("the master in OpenCode", () => {
     describe("its program", () => {
@@ -52,7 +52,8 @@ describe("the master in OpenCode", () => {
             };
 
             expect(given(tableKinds)).toEqual({ permission: denied });
-            expect(given(["rpg", "read"])).toEqual({ permission: { external_directory: "deny" } });
+            expect(given(["rpg", "read"])).toEqual({ permission: { bash: "deny", external_directory: "deny" } });
+            expect(given(["rpg", "read", "shell"])).toEqual({ permission: { external_directory: "deny" } });
         });
 
         it("begins the protocol, then opens a new session in the campaign's folder with no MCP server of the table's", async () => {
@@ -363,6 +364,26 @@ describe("the master in OpenCode", () => {
             await until(() => turnEnds(events).length === 1);
             expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
             expect(host.problems).toEqual([]);
+        });
+
+        it("ends as done, for the table to follow on, a turn the agent cancels itself after a permission the table refused", async () => {
+            const options = [{ optionId: "once", kind: "allow_once" }, { optionId: "no", kind: "reject_once" }];
+            const asked = { toolCallId: "call_1", name: "bash", kind: "execute", rawInput: { command: "ls" } };
+            const flow = [
+                ...begin(),
+                ...newSession(),
+                ...turn(
+                    "Hello",
+                    update({ sessionUpdate: "tool_call", status: "pending", ...asked }),
+                    { dir: "out", msg: { jsonrpc: "2.0", id: "ask-1", method: "session/request_permission", params: { sessionId: "ses_1", toolCall: asked, options } } },
+                    { dir: "in", msg: { jsonrpc: "2.0", id: "ask-1", result: { outcome: { outcome: "selected", optionId: "no" } } } },
+                    "cancelled",
+                ),
+            ];
+            const { chat, events, until } = play(flow);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
         });
 
         it("fails a turn the agent stops short, in words a player reads, or with the agent's error", async () => {

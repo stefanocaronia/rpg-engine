@@ -47,6 +47,10 @@ function readRequest(state: State, message: Message): void
     const outcome = chosen === undefined ? { outcome: "cancelled" } : { outcome: "selected", optionId: chosen.optionId };
     write(state, result(message.id, { outcome }));
 
+    if (!allowed && turn !== undefined) {
+        turn.refused = true;
+    }
+
     if (allowed && chosen !== undefined && typeof call.toolCallId === "string") {
         turn?.approved.add(call.toolCallId);
     }

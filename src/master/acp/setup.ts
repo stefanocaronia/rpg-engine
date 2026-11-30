@@ -216,6 +216,9 @@ function promptAnswered(state: State, turn: Turn, answer: Message): void
 
     if (turn.failure !== undefined) {
         endTurn(state, "failed", turn.failure);
+    } else if (reason === "cancelled" && !turn.interrupted && turn.refused === true) {
+        // OpenCode cancels the turn itself after a permission the table refused: a turn done, which the table follows on, never one the player stopped.
+        endTurn(state, "done");
     } else if (turn.interrupted || reason === "cancelled") {
         endTurn(state, "interrupted");
     } else if (why !== undefined && isNotSignedIn(state, answer)) {

@@ -39,7 +39,7 @@ describe("inbox", () => {
         put("archivio.zip", "PK");
         expect(await ok("inbox")).toBe(
             "In the inbox, the player's files: inbox/archivio.zip (2 bytes), inbox/ritratto.png (picture, 12 bytes), inbox/scheda.md (document, 19 bytes), "
-                + "inbox/scans/p1.png (picture, 12 bytes). Look at one with inbox and its name.",
+                + "inbox/scans/p1.png (picture, 12 bytes). Look at one with inbox, file inbox/archivio.zip.",
         );
     });
 
@@ -47,7 +47,7 @@ describe("inbox", () => {
         put("ritratto.png", png);
         put("stemma.svg", svg);
         expect(await ok("inbox", "inbox/ritratto.png")).toBe(
-            "inbox/ritratto.png is a picture (PNG, 12 bytes): it comes with this answer for you to see. If you see none, your app shows you no pictures from tools: "
+            "inbox/ritratto.png is a picture (PNG, 12 bytes): it comes with this answer for you to see; called from code, pass it on with image(), never as text. If you see none, your app shows you no pictures from tools: "
                 + "ask the player what it shows. For a page's picture: image, page <its name>, file inbox/ritratto.png; then remove it with inbox.",
         );
         // The same by its name alone.

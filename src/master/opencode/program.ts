@@ -30,13 +30,15 @@ export function openCodeEnvironment(environment: NodeJS.ProcessEnv): NodeJS.Proc
 }
 
 /**
- * The environment of the master's OpenCode at the table: its own tools that read files denied where the kinds allowed hold no read, and any folder
+ * The environment of the master's OpenCode at the table: its own tools that read files denied where the kinds allowed hold no read, its shell where they hold none, and any folder
  * outside the campaign always, given for this process alone beside the campaign's opencode.json, so that a chat opened by hand keeps the player's.
  */
 export function masterEnvironment(environment: NodeJS.ProcessEnv, allowed: ToolKind[]): NodeJS.ProcessEnv
 {
     const reading = allowed.includes("read") ? {} : Object.fromEntries(readingTools.map((tool) => [tool, "deny"]));
-    return { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { ...reading, external_directory: "deny" } }) };
+    // A shell the table refuses is never offered: OpenCode cancels a turn after a refused one.
+    const shell = allowed.includes("shell") ? {} : { bash: "deny" };
+    return { ...environment, OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { ...reading, ...shell, external_directory: "deny" } }) };
 }
 
 // OpenCode's tools that read files, by their permission's names.

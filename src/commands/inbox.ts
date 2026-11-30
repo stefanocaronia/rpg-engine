@@ -76,12 +76,12 @@ export const inbox = defineCommand({
                 return result.files.length === 0
                     ? "The inbox is empty: the player attaches files in the chat of their dashboard, or puts them in the campaign's inbox folder."
                     : `In the inbox, the player's files: ${result.files.map((one) => `${one.name} (${one.kind === "other" ? "" : `${one.kind}, `}${sizeText(one.size)})`).join(", ")}. `
-                        + "Look at one with inbox and its name.";
+                        + `Look at one with inbox, file ${result.files[0].name}.`;
             case "removed":
                 return `${result.file} is out of the inbox.`;
             case "picture":
-                return `${result.file} is a picture (${result.format}, ${sizeText(result.size)}): it comes with this answer for you to see. If you see none, your app shows you no pictures `
-                    + `from tools: ask the player what it shows. For a page's picture: image, page <its name>, file ${result.file}; then remove it with inbox.`;
+                return `${result.file} is a picture (${result.format}, ${sizeText(result.size)}): it comes with this answer for you to see; called from code, pass it on with image(), never `
+                    + `as text. If you see none, your app shows you no pictures from tools: ask the player what it shows. For a page's picture: image, page <its name>, file ${result.file}; then remove it with inbox.`;
             case "drawing":
                 return `${result.file} is a drawing as SVG code, the player's: \n\n${result.code}\n\nFor a page's picture: image, page <its name>, file ${result.file}; then remove it with inbox.`;
             case "document":
