@@ -138,6 +138,7 @@
         aspect-ratio: 16 / 6;
         border-bottom: 1px solid var(--rule);
         border-radius: calc(var(--radius-l) - 1px) calc(var(--radius-l) - 1px) 0 0;
+        corner-shape: var(--card-corner, round);
         color: var(--on-veil);
     }
 
@@ -928,6 +929,7 @@
         border-start-end-radius: 0;
         border-end-end-radius: 0;
         border-end-start-radius: var(--radius-l);
+        corner-shape: var(--card-corner, round);
     }
 
     .chapter-picture img {

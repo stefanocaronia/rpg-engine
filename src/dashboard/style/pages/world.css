@@ -600,9 +600,11 @@
         position: absolute;
         top: 12px;
         inset-inline-start: 12px;
+        display: flex;
+        flex-direction: column;
         width: 316px;
         max-height: calc(100% - 24px);
-        overflow: auto;
+        overflow: hidden;
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
         background: var(--float);
@@ -620,6 +622,17 @@
         max-height: 66%;
     }
 
+    /* What the card holds scrolls inside its frame, the close button still: no bar drawn, the edge fading where there is more of it (scroll-fade). */
+    .pc-scroll {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+        animation: scroll-fade linear both;
+        animation-timeline: scroll(self);
+    }
+
     .pc-image {
         display: block;
         width: 100%;
@@ -631,20 +644,35 @@
         height: 88px;
     }
 
+    /* The close button, over what scrolls (its fade is a layer of its own): a quiet icon on the card, and over a picture on the veil, as the quest's star,
+       in the game's shape of a button. */
     .pc-close {
         position: absolute;
         top: 8px;
         inset-inline-end: 8px;
-        display: grid;
-        place-items: center;
+        z-index: 2;
         width: 34px;
         height: 34px;
-        border: 0;
-        border-radius: var(--radius-m);
-        background: var(--float);
-        box-shadow: var(--raise);
-        color: var(--ink);
-        cursor: pointer;
+        border-radius: var(--button-radius, var(--radius-m));
+        corner-shape: var(--button-corner, round);
+    }
+
+    .place-card:has(.picture-host) .pc-close {
+        border: 1px solid color-mix(in srgb, var(--on-veil) 22%, transparent);
+        background: color-mix(in srgb, var(--veil) 62%, transparent);
+        color: var(--on-veil);
+        backdrop-filter: blur(4px);
+    }
+
+    @media (hover: hover) {
+        .pc-close:hover {
+            color: var(--ink);
+        }
+
+        .place-card:has(.picture-host) .pc-close:hover {
+            color: var(--on-veil);
+            background: color-mix(in srgb, var(--veil) 80%, transparent);
+        }
     }
 
     .pc-body {

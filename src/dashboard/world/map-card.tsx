@@ -85,7 +85,7 @@ export function MapCard(
         }
     }, [focus.count]);
 
-    // The wheel zooms around the pointer; the page does not scroll under it.
+    // The wheel zooms around the pointer; the page does not scroll under it. Over a place's card it scrolls the card, as any text.
     useEffect(() => {
         const element = box.current;
 
@@ -94,6 +94,10 @@ export function MapCard(
         }
 
         const wheel = (event: WheelEvent): void => {
+            if (event.target instanceof Element && event.target.closest(".place-card") !== null) {
+                return;
+            }
+
             event.preventDefault();
             const bounds = element.getBoundingClientRect();
             setView((before) => before === undefined ? before : zoomedView(before, event.deltaY < 0 ? 1.2 : 1 / 1.2, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }, size.width, size.height));

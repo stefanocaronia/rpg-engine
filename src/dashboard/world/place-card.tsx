@@ -49,70 +49,72 @@ export function PlaceCard(
     ) => part !== undefined);
     return (
         <div class={narrow ? "place-card sheet" : "place-card"} role="dialog" aria-labelledby="place-card-title" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
-            {place.image !== undefined && (
-                <div class="picture-host">
-                    <img class="pc-image" src={pictureAddress(place.image)} alt="" />
-                    <PictureButton page={place.name} has icon />
-                </div>
-            )}
-            <button ref={closer} type="button" class="pc-close icon-button" aria-label={t("Close")} onClick={onClose}>
+            <button ref={closer} type="button" class="pc-close icon-button" aria-label={t("Close")} data-tip={t("Close")} onClick={onClose}>
                 <Icon name="close" />
             </button>
-            <div class="pc-body">
-                <p class="eyebrow pc-eyebrow">{eyebrow.join(" · ")}</p>
-                <h3 id="place-card-title">{place.name}</h3>
-                {here && (
-                    <p class="pc-here">
-                        <span class="here-dot" aria-hidden="true" />
-                        {t("Your party is here")}
-                    </p>
+            <div class="pc-scroll">
+                {place.image !== undefined && (
+                    <div class="picture-host">
+                        <img class="pc-image" src={pictureAddress(place.image)} alt="" />
+                        <PictureButton page={place.name} has icon />
+                    </div>
                 )}
-                {text !== undefined && <p class="pc-text">{text}</p>}
-                {readMore !== undefined && <a class="pc-more md-link" href={readMore}>{t("Read all you know")}</a>}
-                {inside.length > 0 && (
-                    <>
-                        <h4 class="eyebrow pc-sub">{t("Inside")}</h4>
-                        <ul class="in-chips">
-                            {inside.flatMap((child) => [
-                                <li key={child.name} class="in-chip">{child.name}</li>,
-                                ...layout.inside(child.name).map((grandchild) => (
-                                    <li key={grandchild.name} class="in-chip">
-                                        <span class="in-path">›</span> {grandchild.name}
+                <div class="pc-body">
+                    <p class="eyebrow pc-eyebrow">{eyebrow.join(" · ")}</p>
+                    <h3 id="place-card-title">{place.name}</h3>
+                    {here && (
+                        <p class="pc-here">
+                            <span class="here-dot" aria-hidden="true" />
+                            {t("Your party is here")}
+                        </p>
+                    )}
+                    {text !== undefined && <p class="pc-text">{text}</p>}
+                    {readMore !== undefined && <a class="pc-more md-link" href={readMore}>{t("Read all you know")}</a>}
+                    {inside.length > 0 && (
+                        <>
+                            <h4 class="eyebrow pc-sub">{t("Inside")}</h4>
+                            <ul class="in-chips">
+                                {inside.flatMap((child) => [
+                                    <li key={child.name} class="in-chip">{child.name}</li>,
+                                    ...layout.inside(child.name).map((grandchild) => (
+                                        <li key={grandchild.name} class="in-chip">
+                                            <span class="in-path">›</span> {grandchild.name}
+                                        </li>
+                                    )),
+                                ])}
+                            </ul>
+                        </>
+                    )}
+                    {ways.length > 0 && (
+                        <>
+                            <h4 class="eyebrow pc-sub">{t("Ways")}</h4>
+                            <ul class="pc-ways">
+                                {ways.map((way, index) => (
+                                    <li key={index}>
+                                        <Icon name={wayIcon(way.kind)} />
+                                        <span>
+                                            <b>{way.road}</b>
+                                            {` ${t("to")} `}
+                                            {way.map === undefined || way.to === undefined ? way.to ?? t("somewhere you do not know") : (
+                                                <button type="button" class="way-to-map" onClick={() => onGo(way.map as string, way.to)}>
+                                                    {t("{place}, on {map}", { place: way.to, map: way.map })}
+                                                </button>
+                                            )}
+                                            {way.km !== undefined && " · "}
+                                            {way.km !== undefined && <span class="way-km num">{lengthText(way.km, map.unit)}</span>}
+                                        </span>
                                     </li>
-                                )),
-                            ])}
-                        </ul>
-                    </>
-                )}
-                {ways.length > 0 && (
-                    <>
-                        <h4 class="eyebrow pc-sub">{t("Ways")}</h4>
-                        <ul class="pc-ways">
-                            {ways.map((way, index) => (
-                                <li key={index}>
-                                    <Icon name={wayIcon(way.kind)} />
-                                    <span>
-                                        <b>{way.road}</b>
-                                        {` ${t("to")} `}
-                                        {way.map === undefined || way.to === undefined ? way.to ?? t("somewhere you do not know") : (
-                                            <button type="button" class="way-to-map" onClick={() => onGo(way.map as string, way.to)}>
-                                                {t("{place}, on {map}", { place: way.to, map: way.map })}
-                                            </button>
-                                        )}
-                                        {way.km !== undefined && " · "}
-                                        {way.km !== undefined && <span class="way-km num">{lengthText(way.km, map.unit)}</span>}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                )}
-                {here && (
-                    <a class="pc-scene" href={sectionAddress("scene")}>
-                        <Icon name="scene" />
-                        <span>{t("Scene")}</span>
-                    </a>
-                )}
+                                ))}
+                            </ul>
+                        </>
+                    )}
+                    {here && (
+                        <a class="pc-scene" href={sectionAddress("scene")}>
+                            <Icon name="scene" />
+                            <span>{t("Scene")}</span>
+                        </a>
+                    )}
+                </div>
             </div>
         </div>
     );
