@@ -1,5 +1,6 @@
 // GitHub in the Git card of the Settings (D-598): Connect GitHub, which makes a private repository for the campaign once the player enters a code on GitHub,
-// shown with its QR code for a phone; Install Git where git is missing; and a sign-in again where GitHub no longer takes this computer's.
+// shown with its QR code for a phone; Install Git where git is missing; a sign-in again where GitHub no longer takes this computer's; and Get the changes,
+// which brings in what another computer sent online (T-355).
 import { useEffect, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
@@ -15,6 +16,7 @@ export interface GitShown
     remote?: string;
     connect?: "new" | "again";
     github?: { state: "working"; } | { state: "waiting"; code: string; link: string; } | { state: "done"; repository: string; } | ({ state: "failed"; } & Refused);
+    pulls?: true;
 }
 
 /** The card's rows for GitHub, read again at each `version` and every two seconds while GitHub is at work; `onDone` once the campaign is on GitHub. */
@@ -23,6 +25,8 @@ export function GitHubSetting({ version, onDone }: { version: number; onDone(): 
     const [shown, setShown] = useState<GitShown>();
     const [problem, setProblem] = useState<string>();
     const [sending, setSending] = useState(false);
+    // Get the changes at work, or ended well, which the card says until the next click.
+    const [pulling, setPulling] = useState<"working" | "done">();
     const state = shown?.github?.state;
 
     const read = (): void => {
@@ -42,16 +46,26 @@ export function GitHubSetting({ version, onDone }: { version: number; onDone(): 
         }
     }, [state]);
 
-    const send = (body: { connect: true; } | { cancel: true; }): void => {
+    const send = (body: GitChange): void => {
+        const pull = "pull" in body;
         setSending(true);
         setProblem(undefined);
+        setPulling(pull ? "working" : undefined);
         void changeGit(body).then((changed) => {
             setSending(false);
 
             if ("shown" in changed) {
                 setShown(changed.shown);
+                setPulling(pull ? "done" : undefined);
             } else {
-                setProblem(changed.problem);
+                // What git did wrong the setting's note says already, just below: never twice.
+                setProblem(pull && (changed.code === "git-conflict" || changed.code === "git-failed") ? undefined : changed.problem);
+                setPulling(undefined);
+            }
+
+            // The setting's note says how git stands after, well or not.
+            if (pull) {
+                onDone();
             }
         });
     };
@@ -75,16 +89,27 @@ export function GitHubSetting({ version, onDone }: { version: number; onDone(): 
                     {t("The campaign is on GitHub, in a private repository:")} <RepositoryLink address={github.repository} />
                 </p>
             )}
-            {shown.connect !== undefined && state !== "waiting" && state !== "working" && (
+            {(shown.connect !== undefined || shown.pulls === true) && state !== "waiting" && state !== "working" && (
                 <p>
-                    <button type="button" class="button" disabled={sending} onClick={() => send({ connect: true })}>
-                        <Icon name="github" />
-                        {shown.connect === "new" ? t("Connect GitHub") : t("Sign in to GitHub again")}
-                    </button>
+                    {shown.connect !== undefined && (
+                        <button type="button" class="button" disabled={sending} onClick={() => send({ connect: true })}>
+                            <Icon name="github" />
+                            {shown.connect === "new" ? t("Connect GitHub") : t("Sign in to GitHub again")}
+                        </button>
+                    )}
+                    {/* What was sent online from another computer, brought in: a commit before, a push after where the campaign pushes (T-355). */}
+                    {shown.pulls === true && (
+                        <button type="button" class="button" disabled={sending} onClick={() => send({ pull: true })}>
+                            <Icon name="download" />
+                            {t("Get the changes")}
+                        </button>
+                    )}
                 </p>
             )}
             <div class="setting-after">
-                <p class="setting-said problem" role="status">{problem ?? (github?.state === "failed" ? t("GitHub was not connected: {why}", { why: refusalText(github, "") }) : undefined)}</p>
+                {problem === undefined && pulling !== undefined
+                    ? <p class="setting-said" role="status">{pulling === "working" ? t("Getting the changes…") : `✓ ${t("The campaign has the changes of its copy online.")}`}</p>
+                    : <p class="setting-said problem" role="status">{problem ?? (github?.state === "failed" ? t("GitHub was not connected: {why}", { why: refusalText(github, "") }) : undefined)}</p>}
             </div>
         </div>
     );
@@ -207,13 +232,16 @@ async function readGit(): Promise<GitShown | undefined>
     }
 }
 
-/** Connects GitHub, or stops waiting for the code: git as it stands after, or what went wrong in the page's words. */
-async function changeGit(body: { connect: true; } | { cancel: true; }): Promise<{ shown: GitShown; } | { problem: string; }>
+// What the card asks of git: connect GitHub, stop waiting for the code, or get the changes of the copy online.
+type GitChange = { connect: true; } | { cancel: true; } | { pull: true; };
+
+/** Connects GitHub, stops waiting for the code, or gets the changes: git as it stands after, or what went wrong in the page's words. */
+async function changeGit(body: GitChange): Promise<{ shown: GitShown; } | { problem: string; code?: string; }>
 {
     try {
         const response = await fetch("/api/git", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const answer = await response.json().catch(() => ({})) as GitShown & Refused;
-        return response.ok ? { shown: answer } : { problem: refusalText(answer, t("It did not reach the game: try again.")) };
+        return response.ok ? { shown: answer } : { problem: refusalText(answer, t("It did not reach the game: try again.")), ...(answer.code === undefined ? {} : { code: answer.code }) };
     } catch {
         return { problem: t("It did not reach the game: try again.") };
     }

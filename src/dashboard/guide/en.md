@@ -158,7 +158,7 @@ After going back, open a new chat, because the old one remembers what was undone
 
 Stop whenever you want: everything is already saved. Close the dashboard's window, and shortly after the game stops. Nothing is lost.
 
-To come back, open RPG Engine from its icon and click your campaign. Press **Resume the chat**, then **Take up the story**: the master tells you where you were and goes on. Next time you can also choose another AI app.
+To come back, open RPG Engine from its icon and click your campaign. Press **Resume the chat** and write to the master: the story goes on from where you left it. Next time you can also choose another AI app.
 
 ### 3.6 Limits and stop
 

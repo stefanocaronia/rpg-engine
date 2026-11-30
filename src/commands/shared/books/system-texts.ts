@@ -228,7 +228,16 @@ function keptTranslation(given: unknown, body: string): { name: string; text: st
 
     const { name, text } = given as Record<string, unknown>;
 
-    if (typeof name !== "string" || typeof text !== "string" || name.trim() === "" || name.includes("\n") || text.trim() === "") {
+    if (typeof name !== "string" || typeof text !== "string" || name.trim() === "" || name.includes("\n")) {
+        return undefined;
+    }
+
+    // A page with no text of its own, as a weapon that is only fields, has only its name to translate.
+    if (body.trim() === "") {
+        return { name: name.trim(), text: "" };
+    }
+
+    if (text.trim() === "") {
         return undefined;
     }
 

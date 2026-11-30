@@ -140,6 +140,109 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(git(remote, "log", "--format=%s").split("\n")[0]).toBe("rpg: pushed");
     });
 
+    /** A campaign that pushes to its remote, pushed once, and another clone of the remote, as another computer, with who commits there. */
+    async function twoComputers(): Promise<{ root: string; remote: string; other: string; context: Context; }>
+    {
+        const { root, remote, context } = await repository();
+        await runCommandLine(["config", "git", "push"], context);
+        git(root, "remote", "add", "origin", remote);
+        writeFileSync(join(root, "notes.md"), "first line\n");
+        await commitCampaign(root, "rpg: first");
+        const other = join(remote, "..", "other");
+        git(root, "clone", "--quiet", remote, other);
+        git(other, "config", "user.name", "Other");
+        git(other, "config", "user.email", "other@example.com");
+        git(other, "config", "commit.gpgsign", "false");
+        return { root, remote, other, context };
+    }
+
+    /** A file's text, as git wrote it back on a computer whose git turns line ends into Windows' (core.autocrlf). */
+    function lines(file: string): string
+    {
+        return readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+    }
+
+    /** A commit of `file` with `text` on the other computer, sent online. */
+    function sendFromOther(other: string, file: string, text: string): void
+    {
+        writeFileSync(join(other, file), text);
+        git(other, "add", "--all");
+        git(other, "commit", "--quiet", "--message", `other: ${file}`);
+        git(other, "push", "--quiet");
+    }
+
+    it("sets the upstream at the first push, with nothing to bring in before it (T-355)", async () => {
+        const { root, remote } = await twoComputers();
+        expect(gitProblem(root)).toBeUndefined();
+        expect(git(root, "rev-parse", "--abbrev-ref", "@{upstream}").trim()).toMatch(/^origin\//);
+        expect(git(remote, "log", "--format=%s").trim()).toBe("rpg: first");
+    });
+
+    it("brings in before the push what another computer sent online, its own commit after it (T-355)", async () => {
+        const { root, remote, other } = await twoComputers();
+        sendFromOther(other, "elsewhere.md", "made elsewhere\n");
+        writeFileSync(join(root, "notes.md"), "first line\nsecond line\n");
+        await commitCampaign(root, "rpg: second");
+        expect(gitProblem(root)).toBeUndefined();
+        expect(lines(join(root, "elsewhere.md"))).toBe("made elsewhere\n");
+        expect(commits(root)).toEqual(["rpg: second", "other: elsewhere.md", "rpg: first"]);
+        expect(git(remote, "log", "--format=%s").trim().split("\n")).toEqual(["rpg: second", "other: elsewhere.md", "rpg: first"]);
+    });
+
+    it("gives back the campaign as it was where both computers changed the same lines, and pushes nothing (T-355)", async () => {
+        const { root, remote, other, context } = await twoComputers();
+        sendFromOther(other, "notes.md", "the other's line\n");
+        const online = git(remote, "rev-parse", "HEAD");
+        writeFileSync(join(root, "notes.md"), "this computer's line\n");
+        await commitCampaign(root, "rpg: clash");
+        expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict", why: expect.stringContaining("git rebase --continue") as string });
+        expect(shownPlayerSettings(root, context).find((setting) => setting.name === "git")?.note?.text).toMatch(/^This computer and the copy online changed the same parts/);
+        // The local commit kept on the branch, no rebase left half way, nothing changed online.
+        expect(commits(root)).toEqual(["rpg: clash", "rpg: first"]);
+        expect(lines(join(root, "notes.md"))).toBe("this computer's line\n");
+        expect(git(root, "status", "--porcelain", "--untracked-files=no").trim()).toBe("");
+        expect(git(root, "rev-parse", "--abbrev-ref", "HEAD").trim()).not.toBe("HEAD");
+        expect(git(remote, "rev-parse", "HEAD")).toBe(online);
+    });
+
+    it("gives back as it was a change not committed elsewhere in a larger repository that clashes with what came, staged or not (T-355)", async () => {
+        const folder = makeTempFolder();
+        const top = join(folder, "games");
+        const root = join(top, "campaign");
+        const remote = join(folder, "remote.git");
+        mkdirSync(root, { recursive: true });
+        git(folder, "init", "--quiet", "--bare", remote);
+        git(top, "init", "--quiet");
+        git(top, "config", "user.name", "Test");
+        git(top, "config", "user.email", "test@example.com");
+        git(top, "config", "commit.gpgsign", "false");
+        git(top, "remote", "add", "origin", remote);
+        writeFileSync(join(top, "elsewhere.md"), "first\n");
+        writeFileSync(join(top, "staged.md"), "first\n");
+        const context = { ...testContext(root), folder: root };
+        await runCommandLine(["init", "--language", "it"], context);
+        await runCommandLine(["config", "git", "push"], context);
+        git(top, "add", "elsewhere.md", "staged.md");
+        git(top, "commit", "--quiet", "--message", "the player's");
+        await commitCampaign(root, "rpg: first");
+        const other = join(folder, "other");
+        git(folder, "clone", "--quiet", remote, other);
+        git(other, "config", "user.name", "Other");
+        git(other, "config", "user.email", "other@example.com");
+        sendFromOther(other, "elsewhere.md", "the other's\n");
+        // The player's own work in the larger repository, not committed: one clashes with what comes, one is staged.
+        writeFileSync(join(top, "elsewhere.md"), "the player's, not committed\n");
+        writeFileSync(join(top, "staged.md"), "staged\n");
+        git(top, "add", "staged.md");
+        const head = git(top, "rev-parse", "HEAD");
+        await commitCampaign(root, "rpg: nothing new");
+        expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict" });
+        expect(git(top, "rev-parse", "HEAD")).toBe(head);
+        expect(lines(join(top, "elsewhere.md"))).toBe("the player's, not committed\n");
+        expect(git(top, "status", "--porcelain").split("\n").filter((line) => line !== "").sort()).toEqual([" M elsewhere.md", "M  staged.md"]);
+        expect(git(top, "stash", "list").trim()).toBe("");
+    });
+
     it("commits only the campaign's folder of a larger repository, what the player staged elsewhere left staged", async () => {
         const folder = makeTempFolder();
         const root = join(folder, "campaigns", "first");

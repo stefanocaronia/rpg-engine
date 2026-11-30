@@ -9,9 +9,10 @@ import { makeTempFolder, testContext, testSystemFolders } from "./support.ts";
 
 let folder: string;
 let context: Context;
+let systems: string;
 
 beforeEach(() => {
-    const systems = makeTempFolder();
+    systems = makeTempFolder();
     cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
     translate(systems, "world/topics/Scout.md", "---\nname: Esploratore\n---\n\n**L'esploratore** cammina avanti e torna a dire cosa c'è.\n");
     translate(systems, "world/creatures/Bog Hound.md", "---\nname: Segugio di palude\n---\n\nUn lungo cane delle paludi, grigio come le canne.\n\n## Morso\n\nDue dadi e tre, a chi gli sta accanto.\n");
@@ -62,6 +63,18 @@ describe("a system's text in the campaign's language (D-542)", () => {
         expect(seen).not.toContain("hunts in pairs");
         const words = (JSON.parse(await ok("view", "--json")) as { words: { words: Record<string, string>; }; }).words.words;
         expect(words["Bog Hound"]).toBe("Segugio di palude");
+    });
+
+    it("gives the player what a creature inherits in the campaign's language, though the creature writes a section of the same name itself (T-331)", async () => {
+        writeFileSync(join(systems, "fake", "world", "creatures", "Fen Beast.md"), "A beast of the fens.\n\n## Traits\n\n### Thick Hide\n\nBlows glance off it.\n");
+        translate(systems, "world/creatures/Fen Beast.md", "---\nname: Bestia di palude\n---\n\nUna bestia delle paludi.\n\n## Tratti\n\n### Pelle spessa\n\nI colpi le scivolano addosso.\n");
+        writeFileSync(join(systems, "fake", "world", "creatures", "Old Fen Beast.md"), '---\ncreature: "[[Fen Beast]]"\n---\n\nAn old one.\n\n## Traits\n\n### Slow\n\nIt moves last.\n');
+        await ok("init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        await ok("write", "Ettore", "--type", "character", "--set", "role=pc");
+        await ok("write", "Fumo", "--type", "character", "--set", "role=companion", "--set", "creature=[[Old Fen Beast]]");
+        const seen = await ok("view", "Fumo");
+        expect(seen).toContain("I colpi le scivolano addosso.");
+        expect(seen).not.toContain("Blows glance off it.");
     });
 
     it("lists a creature the campaign changed that the character does not know by its name and its name in the campaign's language alone (SYS-11)", async () => {

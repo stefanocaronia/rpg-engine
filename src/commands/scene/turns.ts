@@ -9,7 +9,7 @@ import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
-import { clearCopies, placeGrid, standing } from "../shared/places/grids.ts";
+import { clearCopies, noMapNote, placeGrid, standing } from "../shared/places/grids.ts";
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
@@ -114,8 +114,9 @@ export function setOrder(root: string, world: World, order: string[], context: C
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, named), "turn");
     const part = current.order === undefined && current.type !== "combat" ? situationPart("combat", context, campaignSystem(root, context)) : "";
     const result = { action: "order" as const, order: named, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: members.filter((name) => !named.includes(name)), ended };
-    // Turns that start: how the fight ends, before the master decides it (T-319).
-    const started = current.order === undefined ? { started: true as const } : {};
+    // Turns that start: how the fight ends, before the master decides it (T-319); a map to draw, where the place has none (D-606).
+    const noMap = current.order === undefined ? noMapNote(scenePlace(world, current)) : undefined;
+    const started = current.order === undefined ? { started: true as const, ...(noMap === undefined ? {} : { noMap }) } : {};
     return part === "" ? { ...result, ...started } : { ...result, ...started, part };
 }
 

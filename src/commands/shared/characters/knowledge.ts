@@ -347,12 +347,22 @@ function readableParts(page: Page): { name: string; text: string; holder: Page; 
 }
 
 /**
- * The sections a page inherits from a base as the player reads them: in the campaign's language when the base has it and every section of it reaches the page
- * (D-542), as the stat block of a wolf for a companion; else as the base writes them, since a section the page has of its own hides one by its English name.
+ * The sections a page inherits from a base as the player reads them: each in the campaign's language where the base has it (D-542), as the traits of a dwarf
+ * for a hill dwarf, found by its place in the base's text, since a section the page has of its own hides one by its English name; the name stays the base's.
  */
 function readableInherited(group: { base: Page; parts: { name: string; text: string; }[]; }): { name: string; text: string; }[]
 {
-    return group.base.translated !== undefined && group.parts.length === textParts(group.base.body).length ? textParts(group.base.translated) : group.parts;
+    const original = textParts(group.base.body);
+    const translated = group.base.translated === undefined ? [] : textParts(group.base.translated);
+
+    if (translated.length !== original.length) {
+        return group.parts;
+    }
+
+    return group.parts.map((part) => {
+        const index = original.findIndex((one) => one.name === part.name && one.text === part.text);
+        return index === -1 ? part : { name: part.name, text: translated[index].text };
+    });
 }
 
 function isSecretText(text: string): boolean

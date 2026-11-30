@@ -1,5 +1,5 @@
-// What the open chat offers the player in place of writing (D-582): to begin a new story, to take up one the master remembers, to pick up one cut as the
-// game was closed. A click sends the master a sentence as the player's own words, out of the game, in the page's language; who would rather write, writes.
+// What the open chat offers the player in place of writing (D-582): to begin a new story, a reminder of one the master remembers and the page cannot show,
+// to pick up one cut as the game was closed. A click sends the master a sentence as the player's own words, out of the game, in the page's language.
 // To take up and to pick up are a quiet word of the table's at the end of the messages, or alone where there are none; to begin is an invitation in the
 // middle of the empty chat, with the gold button of what the player does next.
 import { Icon } from "../parts/icons.tsx";
@@ -15,12 +15,12 @@ function offerWords(offer: ChatOffer): { says: string; button: string; sends: st
 
     return offer === "take-up"
         ? {
-            says: t("The master remembers the story so far: ask them where you were, or write to them yourself."),
-            button: t("Take up the story"),
+            says: t("The story goes on from where you left it."),
+            button: t("Remind me where we were"),
             sends: t("[OOC: let's take the game up again: tell me in a few lines where we were]"),
         }
         : {
-            says: t("The game was closed in the middle of the story: ask the master to pick up from here, or write to them yourself."),
+            says: t("The game was closed before the master finished answering."),
             button: t("Pick up from here"),
             sends: t("[OOC: the game was closed halfway: pick up from where we were, and ask me again any question you had left open]"),
         };

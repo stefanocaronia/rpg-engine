@@ -98,7 +98,7 @@ describe("the grid as the master writes it (GRD-1, GRD-2)", () => {
             "t tavolo has sticky, which the map does not know: after the kind come only blocks, difficult and hidden.",
             'The legend\'s line "Ettore E6" is neither a symbol, such as t table: table, difficult, nor an exit, such as G8 → [[Place]].',
             "Z9 is not a square of the map, which goes from A1 to D1: write the exit on one of its squares.",
-            'The map has z, which its legend does not name: add a line such as "z barrel: barrel, blocks".',
+            'The map has z, which its legend does not name: add a line for it inside the block, under the rows after a blank line, such as "z its name: its kind".',
         ]);
     });
 
@@ -108,7 +108,7 @@ describe("the grid as the master writes it (GRD-1, GRD-2)", () => {
         expect(problems).toEqual([
             "The map has 🌲, which is not one character a square: use a letter or a sign, such as T, and name it in the legend.",
             "The map has a tab, which is not a square: write a space for each square outside the map, and a symbol for each of its squares.",
-            'The map has z, which its legend does not name: add a line such as "z barrel: barrel, blocks".',
+            'The map has z, which its legend does not name: add a line for it inside the block, under the rows after a blank line, such as "z its name: its kind".',
         ]);
         expect([closedSquare(grid, { column: 2, row: 0 }), closedSquare(grid, { column: 2, row: 1 }), closedSquare(grid, { column: 4, row: 2 })])
             .toEqual(["C1 is a square the map cannot read", undefined, "E3 is z, which the legend does not name"]);
@@ -356,7 +356,15 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
 
     it("tells the master which kinds of a map just written the dashboard draws neutral, and what of it does not read (GRD-2)", async () => {
         const output = await ok("write", "Torre", "--type", "place", "--text", "```map\n#c.\n\nc catapulta: siege-engine, blocks\n```");
-        expect(output).toContain("The map draws c siege-engine neutral: its kinds are wall, rock, floor");
+        expect(output).toContain("The map draws c siege-engine neutral: write each with one of its kinds instead, in English: wall, rock, floor");
+    });
+
+    it("tells what of a place's map does not read at every write of the place while it does not, as a legend written outside the block (GRD-2)", async () => {
+        await ok("write", "Torre", "--type", "place", "--text", "```map\n#T.\n```");
+        const again = await ok("write", "Torre", "--text", "```map\n#T.\n```\n\nT quercia: tree, blocks");
+        expect(again).toContain("Torre's map: The map has T, which its legend does not name: add a line for it inside the block, under the rows after a blank line");
+        // Mended, it says nothing more.
+        expect(await ok("write", "Torre", "--text", "```map\n#T.\n\nT quercia: tree, blocks\n```")).not.toContain("Torre's map:");
     });
 
     it("validate says what is wrong with a map and with who stands where (GRD-2, GRD-3)", async () => {

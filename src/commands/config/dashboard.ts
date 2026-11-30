@@ -116,14 +116,17 @@ export function shownPlayerSettings(root: string, context: Context): PlayerSetti
     });
 }
 
-// What went wrong the last time git ran (D-576), told until it goes right; a push by what kept it back, where git's words say (D-598). Git is the engine's,
-// never the master's (D-589 (5)).
+// What went wrong the last time git ran (D-576), told until it goes right; a push by what kept it back, where git's words say (D-598), and changes from the
+// copy online that clash with this computer's (T-355). Git is the engine's, never the master's (D-589 (5)).
 const gitFailed = {
     commit: "The last commit failed; the game goes on all the same. ({why})",
+    pull: "Getting the changes of the copy online failed: the campaign is safe on this computer, as it was. ({why})",
     push: "The last push failed: the campaign is safe on this computer, only its copy online is behind. ({why})",
     network: "The last push did not reach the remote: the campaign is safe on this computer, and goes online at the next commit, once the network is back.",
     access: "The remote no longer accepts this computer's sign-in: the campaign is safe here, only its copy online is behind.",
     refused: "The remote refused the last push: the campaign is safe on this computer, only its copy online is behind. ({why})",
+    // The page says it in the same words, when the player's Get the changes meets them.
+    conflict: "This computer and the copy online changed the same parts of the campaign: nothing is lost, but it goes online no more until you put them together by hand with git, in the campaign's folder.",
 };
 
 /** Every note the setting of git may have, which the dashboard writes in its language (D-394). */
@@ -138,7 +141,9 @@ function gitNote(root: string): Pick<PlayerSetting, "note">
         return {};
     }
 
-    const text = problem.act === "push" && problem.kind !== undefined ? gitFailed[problem.kind] : gitFailed[problem.act];
+    // A pull that failed by the network or a refusal says so with git's words: the push's notes speak of a push.
+    const kind = problem.kind;
+    const text = kind !== undefined && (problem.act === "push" || kind === "access" || kind === "conflict") ? gitFailed[kind] : gitFailed[problem.act];
     return { note: { text, ...(text.includes("{why}") ? { values: { why: problem.why } } : {}) } };
 }
 

@@ -162,3 +162,9 @@ export function useSystem(folder: string, system: string): void
     const written = readFileSync(settings, "utf8");
     writeFileSync(settings, /^system:.*$/m.test(written) ? written.replace(/^system:.*$/m, `system: ${system}`) : `${written}system: ${system}\n`);
 }
+
+/** What scene open and the first order say of a fight's or an exploration's place with no map (D-606). */
+export function noMapText(place: string): string
+{
+    return `${place} has no map, and where everyone stands matters here: before you tell anything, draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name then its kind from the map's list, such as tree, rubble or vehicle: "r fallen stones: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
+}

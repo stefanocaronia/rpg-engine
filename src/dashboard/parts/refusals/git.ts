@@ -15,4 +15,6 @@ export const gitRefusals: Phrases = {
     "github-said": (values) => t("GitHub answered “{why}”: try again later.", values),
     "github-names": (values) => t("Your GitHub account already has repositories named {name} up to {name}-20: rename the campaign's folder, then try again.", values),
     "git-failed": (values) => t("Git stopped half way: {why}", values),
+    "git-no-pull": () => t("There is nothing to get the changes from: the campaign needs a copy online, and automatic commits on."),
+    "git-conflict": () => t("This computer and the copy online changed the same parts of the campaign: nothing is lost, but it goes online no more until you put them together by hand with git, in the campaign's folder."),
 };

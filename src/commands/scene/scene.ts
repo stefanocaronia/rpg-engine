@@ -153,7 +153,7 @@ export const scene = defineCommand({
 
             case "order": {
                 const noTurn = result.noTurn.length === 0 ? "" : ` No turn: ${result.noTurn.join(", ")}.`;
-                const fightEnd = result.started === true ? `\n${fightEndText}` : "";
+                const fightEnd = result.started === true ? `\n${fightEndText}${result.noMap === undefined ? "" : `\n${result.noMap}`}` : "";
                 return `Order: ${result.order.join(" · ")}.${noTurn}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${lineOf(result.part)}`;
             }
 

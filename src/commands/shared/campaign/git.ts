@@ -1,9 +1,10 @@
-// The campaign in its git repository (D-576): a commit at the start of a session, at each save and at each end of a scene, then a push, as the settings say.
+// The campaign in its git repository (D-576): a commit at the start of a session, at each save and at each end of a scene, then a push, as the settings say,
+// with the changes of the copy online brought in first; and those changes at the player's asking (T-355).
 import { join, resolve } from "node:path";
 import { hostFileNames, inboxFolderName, portFileName, readSettings, sessionsFolderName } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { files } from "../../../core/store.ts";
-import { commitFolder, GitError, type GitFailureKind, isRepository, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
+import { commitFolder, GitError, type GitFailureKind, isRepository, pull, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
 import { importsFolderName } from "../../../importer/index.ts";
 import { installMarkName } from "../books/adventures.ts";
 import { copyChats } from "./chats.ts";
@@ -12,9 +13,9 @@ import { exportsFolderName, savesFolderName } from "./saves.ts";
 /** What went wrong the last time git ran for a campaign, which the dashboard tells the player until a commit and a push go right (D-576). */
 export interface GitProblem
 {
-    act: "commit" | "push";
+    act: "commit" | "pull" | "push";
     why: string;
-    /** The network, a sign-in the remote no longer takes, or a remote that refused the push, where git's words say which (D-598). */
+    /** The network, a sign-in the remote no longer takes, a remote that refused the push, or changes that clash, where git's words say which (D-598). */
     kind?: GitFailureKind;
 }
 
@@ -37,13 +38,16 @@ export function isInLargerRepository(root: string): boolean
  */
 export function commitCampaign(root: string, message: string): Promise<void>
 {
-    const next = (running.get(root) ?? Promise.resolve()).then(() => commitNow(root, message)).finally(() => {
-        if (running.get(root) === next) {
-            running.delete(root);
-        }
-    });
-    running.set(root, next);
-    return next;
+    return queued(root, () => commitNow(root, message, false));
+}
+
+/**
+ * The player's Get the changes (T-355): in the same queue, a commit of the campaign, then the changes of its copy online brought in, then a push where its
+ * settings push. It never throws: what fails is kept for the dashboard, as for a commit.
+ */
+export function pullCampaign(root: string): Promise<void>
+{
+    return queued(root, () => commitNow(root, "rpg: before getting the changes", true));
 }
 
 /** The commits still running, by campaign, and whether each pushes: what the command line waits for before it ends, saying so (D-576). */
@@ -83,6 +87,18 @@ function alwaysIgnored(): string[]
     return [".agents/", ".claude/", ".codex/", ".gemini/", ".opencode/", ".mcp.json", ...hostFileNames, `${inboxFolderName}/`, `${exportsFolderName}/`, `${importsFolderName}/`, installMarkName, `${savesFolderName}/*.txt`, portFileName];
 }
 
+/** Runs `work` once what git does already for the campaign has ended. */
+function queued(root: string, work: () => Promise<void>): Promise<void>
+{
+    const next = (running.get(root) ?? Promise.resolve()).then(work).finally(() => {
+        if (running.get(root) === next) {
+            running.delete(root);
+        }
+    });
+    running.set(root, next);
+    return next;
+}
+
 function pushesTo(root: string): boolean
 {
     try {
@@ -92,7 +108,8 @@ function pushesTo(root: string): boolean
     }
 }
 
-async function commitNow(root: string, message: string): Promise<void>
+/** A commit, then, where the player asked or the settings push, the changes of the copy online brought in before the push, which they would refuse (T-355). */
+async function commitNow(root: string, message: string, asked: boolean): Promise<void>
 {
     let settings: ReturnType<typeof readSettings>;
 
@@ -114,6 +131,11 @@ async function commitNow(root: string, message: string): Promise<void>
         writeIgnore(root, left.map((path) => `/${path}`));
         // What the .gitignore leaves out goes out of the repository too, had the player committed it before.
         await commitFolder(root, message, left.map((path) => path.replace(/\/$/, "")));
+
+        if (asked || settings.git === "push") {
+            act = "pull";
+            await pull(root);
+        }
 
         if (settings.git === "push") {
             act = "push";

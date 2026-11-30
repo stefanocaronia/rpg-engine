@@ -12,7 +12,7 @@ import { shownPlayerSettings } from "../src/commands/config/dashboard.ts";
 import { commitCampaign, gitProblem } from "../src/commands/shared/campaign/git.ts";
 import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
-import { refusalText } from "../src/dashboard/parts/refusals.ts";
+import { refusalText, type Refused } from "../src/dashboard/parts/refusals.ts";
 import { gitRefusals } from "../src/dashboard/parts/refusals/git.ts";
 import { repositoryName } from "../src/git/index.ts";
 import { changeGit, gitNow, type GitShown, sendGitHubCode } from "../src/server/dashboard/git.ts";
@@ -291,6 +291,7 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
                 repository: true,
                 remote: `${github.site}/player-one/Citta-di-ferro-2.git`,
                 github: { state: "done", repository: `${github.site}/player-one/Citta-di-ferro-2` },
+                pulls: true,
             });
         } finally {
             await page.close();
@@ -401,6 +402,59 @@ describe.runIf(hasGit)("GitHub connected from the page (D-598)", () => {
 
         expect(github.asked.some((asked) => asked.path === "/user/repos")).toBe(false);
         expect(() => git(root, "rev-parse", "--show-toplevel")).toThrow();
+    });
+
+    it("gets the changes another computer sent online at the player's click, and says why not where they clash or there is nothing to get them from (T-355)", async () => {
+        const { root, context } = await campaign();
+        const remote = join(makeTempFolder(), "remote.git");
+        git(root, "init", "--quiet", "--bare", "--initial-branch=main", remote);
+        git(root, "init", "--quiet", "--initial-branch=main");
+        git(root, "config", "user.name", "Test");
+        git(root, "config", "user.email", "test@example.com");
+        git(root, "remote", "add", "origin", remote);
+        const page = await pageFor(context);
+        const other = join(makeTempFolder(), "other");
+
+        const send = (file: string, text: string): void => {
+            git(other, "pull", "--quiet");
+            writeFileSync(join(other, file), text);
+            git(other, "add", "--all");
+            git(other, "-c", "user.name=Other", "-c", "user.email=other@example.com", "commit", "--quiet", "-m", `other: ${file}`);
+            git(other, "push", "--quiet");
+        };
+
+        try {
+            // Automatic commits off: no button, and the engine does nothing.
+            expect((await shownBy(page)).pulls).toBeUndefined();
+            expect(await (await page.post({ pull: true })).json()).toMatchObject({ code: "git-no-pull" });
+            await runCommandLine(["config", "git", "commit"], context);
+            expect((await shownBy(page)).pulls).toBe(true);
+            // The first: committed, with no upstream yet nothing to get, and no push while the campaign only commits.
+            expect(await (await page.post({ pull: true })).json()).toMatchObject({ pulls: true });
+            expect(git(root, "log", "--format=%s")).toBe("rpg: before getting the changes");
+            await runCommandLine(["config", "git", "push"], context);
+            await commitCampaign(root, "rpg: online");
+            git(root, "clone", "--quiet", remote, other);
+            send("elsewhere.md", "made elsewhere\n");
+            writeFileSync(join(root, "notes.md"), "written here\n");
+            const got = await page.post({ pull: true });
+            expect(got.status).toBe(200);
+            expect(readFileSync(join(root, "elsewhere.md"), "utf8").replaceAll("\r\n", "\n")).toBe("made elsewhere\n");
+            // What was written here, committed and put after them, and sent online.
+            expect(git(remote, "log", "--format=%s", "main").split("\n")).toEqual(["rpg: before getting the changes", "other: elsewhere.md", "rpg: online", "rpg: before getting the changes"]);
+            // The same lines changed on both: why, in the page's words, and the campaign here as it was.
+            send("notes.md", "written there\n");
+            writeFileSync(join(root, "notes.md"), "written here again\n");
+            const clashed = await page.post({ pull: true });
+            expect(clashed.status).toBe(409);
+            const refused = await clashed.json() as Refused;
+            expect(refused.code).toBe("git-conflict");
+            expect(refusalText(refused, "")).toMatch(/^This computer and the copy online changed the same parts/);
+            expect(readFileSync(join(root, "notes.md"), "utf8").replaceAll("\r\n", "\n")).toBe("written here again\n");
+            expect(gitProblem(root)).toMatchObject({ act: "pull", kind: "conflict" });
+        } finally {
+            await page.close();
+        }
     });
 
     it("tells a push that failed by its kind, and signs in again where GitHub no longer takes this computer's sign-in", async () => {

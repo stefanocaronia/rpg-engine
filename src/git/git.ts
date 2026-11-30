@@ -1,4 +1,4 @@
-// Git in a folder, through the git of this computer: whether the folder is in a repository, a commit of its changes, a push, its remotes, and a sign-in given
+// Git in a folder, through the git of this computer: whether the folder is in a repository, a commit of its changes, a pull, a push, its remotes, and a sign-in given
 // to git's own credential helper (D-598). It never asks anything: a git that would ask for a password or a passphrase fails instead, and says why.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -69,8 +69,46 @@ export async function push(folder: string): Promise<void>
     await git(folder, ["-c", "push.autoSetupRemote=true", "push", "--quiet"], await sshVariables(folder));
 }
 
-/** What failed in git, as the dashboard tells it (D-598): the network, a sign-in GitHub no longer takes, or a remote that refused the push. */
-export type GitFailureKind = "network" | "access" | "refused";
+/**
+ * Brings in the commits of the branch's upstream, made from another computer, the branch's own put after them (T-355): nothing where it has none yet, as
+ * before its first push, or where the remote no longer has it. Where both changed the same lines, everything goes back as it was and it throws a conflict.
+ */
+export async function pull(folder: string): Promise<void>
+{
+    if (!await succeeds(folder, ["rev-parse", "--verify", "--quiet", "@{upstream}"])) {
+        return;
+    }
+
+    const before = (await git(folder, ["rev-parse", "HEAD"])).trim();
+
+    try {
+        await git(folder, ["pull", "--rebase", "--autostash", "--quiet"], await sshVariables(folder));
+    } catch (error) {
+        // Stopped on a commit of this computer's: the rebase undone gives back the branch, and what was not committed, as they were.
+        if (await isRebasing(folder)) {
+            await git(folder, ["rebase", "--abort"]);
+            throw conflict();
+        }
+
+        if (error instanceof Error && /no such ref was fetched|couldn't find remote ref/i.test(error.message)) {
+            return;
+        }
+
+        throw error;
+    }
+
+    // What was not committed, as a change elsewhere in a larger repository, clashing with what came: git leaves it in its stash, and it comes back.
+    if ((await git(folder, ["diff", "--name-only", "--diff-filter=U"])).trim() !== "") {
+        await git(folder, ["reset", "--quiet", "--hard", before]);
+        await git(folder, ["stash", "pop", "--quiet", "--index"]).catch(() => {
+            throw new GitError("git could not put back what was not committed: it is in git's stash; run git stash pop in the campaign's folder.");
+        });
+        throw conflict();
+    }
+}
+
+/** What failed in git, as the dashboard tells it (D-598): the network, a sign-in GitHub no longer takes, a remote that refused the push, or changes that clash. */
+export type GitFailureKind = "network" | "access" | "refused" | "conflict";
 
 /** A failure of git: its words, with our fix where we know one, and its kind where it is one the dashboard tells apart. */
 export class GitError extends Error
@@ -194,14 +232,36 @@ async function stageFolder(folder: string, left: string[], variables: NodeJS.Pro
     }
 }
 
-async function hasCommits(folder: string): Promise<boolean>
+function hasCommits(folder: string): Promise<boolean>
+{
+    return succeeds(folder, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+}
+
+/** Whether git ends well. */
+async function succeeds(folder: string, args: string[]): Promise<boolean>
 {
     try {
-        await git(folder, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+        await git(folder, args);
         return true;
     } catch {
         return false;
     }
+}
+
+/** Whether a rebase is under way in the repository of `folder`, of either of git's two kinds. */
+async function isRebasing(folder: string): Promise<boolean>
+{
+    const paths = (await git(folder, ["rev-parse", "--git-path", "rebase-merge", "--git-path", "rebase-apply"])).split(/\r?\n/).filter((path) => path !== "");
+    return paths.some((path) => existsSync(resolve(folder, path)));
+}
+
+/** Changes from another computer that clash with this one's, which the engine never merges by itself. */
+function conflict(): GitError
+{
+    return new GitError(
+        "the copy online and this computer changed the same lines of the campaign: nothing was lost, it stays here as it was and goes online no more until they are put together by hand; in the campaign's folder run git pull --rebase, settle each file it names, then git rebase --continue.",
+        "conflict",
+    );
 }
 
 // How long git may take before it is stopped: a push that waits on a network or on a question never answers.

@@ -370,10 +370,11 @@ describe("the chat with the master on the page (D-582)", () => {
         expect([chatOffer({ chat: { ...chat, state: "turn" }, messages: [] }), chatOffer({ chat: { ...chat, state: "ended" }, messages: [] }), chatOffer({ messages: [] })]).toEqual([undefined, undefined, undefined]);
     });
 
-    it("offers to take up the story the master remembers, with the flow the campaign kept or with none, and to pick up one cut as the game was closed", () => {
+    it("offers a reminder of the story the master remembers only where the page shows none of it, and to pick up one cut as the game was closed", () => {
         const chat = { host: "claudeCode", model: "sonnet", state: "idle" as const };
         const kept: ChatMessage[] = [{ id: 1, from: "player", text: "I open the door." }, { id: 2, from: "master", text: "It creaks." }];
-        expect(chatOffer({ chat: { ...chat, takenUp: true }, messages: kept })).toBe("take-up");
+        // The story on the page: the player just writes.
+        expect(chatOffer({ chat: { ...chat, takenUp: true }, messages: kept })).toBeUndefined();
         // An old chat, with no flow kept: taken up all the same, never begun anew.
         expect(chatOffer({ chat: { ...chat, takenUp: true }, messages: [] })).toBe("take-up");
         expect(chatOffer({ chat: { ...chat, cutShort: true }, messages: kept })).toBe("pick-up");

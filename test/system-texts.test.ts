@@ -1,6 +1,6 @@
 // A game system's pages translated on this computer where the system has no translation in the campaign's language (D-539): asked as the player reads them,
 // written in the player's data folder with the print of their text, and read in their place while that text is the page's.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -10,7 +10,7 @@ import type { Context, TextWriter } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { withFiles } from "../src/core/store.ts";
 import { textPrint } from "../src/core/text.ts";
-import { makeTempFolder, testContext } from "./support.ts";
+import { makeTempFolder, testContext, testSystemFolders } from "./support.ts";
 
 let home: string;
 let context: Context;
@@ -121,6 +121,18 @@ describe("a system's pages translated on this computer (D-539)", () => {
         await ok("view", "Warden");
         await translated();
         expect(writer.asked.length).toBe(1);
+    });
+
+    it("translates the name of a page with no text of its own, as an item made of fields alone, and keeps no text for it (T-331)", async () => {
+        const systems = makeTempFolder();
+        cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
+        writeFileSync(join(systems, "fake", "world", "items", "Iron Spike.md"), "---\nweight: 1\n---\n");
+        context.systemFolders = [systems, ...testSystemFolders];
+        await ok("view", "Iron Spike");
+        await translated();
+        expect(writer.asked).toEqual([["Iron Spike"]]);
+        expect(readFileSync(ownFile("world/items/Iron Spike.md"), "utf8")).not.toContain("PL:\n");
+        expect(await ok("show", "Iron Spike")).toContain("Named in the campaign's language: PL:Iron Spike.");
     });
 
     it("asks nothing where the campaign plays in the system's language, or nothing can translate", async () => {

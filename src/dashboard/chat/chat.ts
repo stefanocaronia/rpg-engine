@@ -352,8 +352,8 @@ export type ChatOffer = "pick-up" | "take-up" | "begin";
 
 /**
  * What the chat offers now: only while it is open and still, never in a turn nor once it ended. To pick up, where the chat taken up was cut short; to
- * take up, where the master remembers a story and the player has said nothing yet, whatever of it the campaign kept; to begin, where nothing was said
- * at all. With words there and nothing to take up, nothing.
+ * take up, where the master remembers a story the page cannot show, the player saying nothing yet; to begin, where nothing was said at all. With the
+ * story on the page the player just writes: nothing.
  */
 export function chatOffer(shown: Pick<MasterShown, "chat" | "messages">): ChatOffer | undefined
 {
@@ -367,7 +367,11 @@ export function chatOffer(shown: Pick<MasterShown, "chat" | "messages">): ChatOf
         return "pick-up";
     }
 
-    return chat.takenUp === true ? "take-up" : shown.messages.length === 0 ? "begin" : undefined;
+    if (shown.messages.length > 0) {
+        return undefined;
+    }
+
+    return chat.takenUp === true ? "take-up" : "begin";
 }
 
 /**

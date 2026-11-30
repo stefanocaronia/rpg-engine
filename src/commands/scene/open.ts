@@ -11,7 +11,7 @@ import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/campaign/world.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { surroundings, surroundingsText } from "../shared/places/environment.ts";
-import { offMapNote } from "../shared/places/grids.ts";
+import { noMapNote, offMapNote } from "../shared/places/grids.ts";
 import { readJourney } from "../shared/places/journey.ts";
 import { movePages } from "../shared/places/moves.ts";
 import { partyLead, playersApart } from "../shared/places/roads.ts";
@@ -70,7 +70,8 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
     const part = situationPart(created.type, context, system);
     // A place without a picture, where the campaign wants one for each new place (D-308).
     const picture = picturesNote(root, context, after, place === undefined ? undefined : pageWithPath(after, place.path));
-    const offMap = offMapNote(after, place === undefined ? undefined : pageWithPath(after, place.path), created, [...characters.map((page) => page.name), ...Object.keys(copies)]);
+    const scenePlacePage = place === undefined ? undefined : pageWithPath(after, place.path);
+    const offMap = offMapNote(after, scenePlacePage, created, [...characters.map((page) => page.name), ...Object.keys(copies)]) ?? (positionsMatter(created.type) ? noMapNote(scenePlacePage) : undefined);
     // Who enters without a picture, where the campaign wants one for each one met (D-420).
     const met = metPictureNote(root, context, [...characters, ...copyCreatures(world, copies)]);
     return {
@@ -372,6 +373,12 @@ function enteringParty(world: World, movers: string[], place: Page | undefined):
 {
     const lead = togetherPlace(world, movers);
     return world.pages.filter((page) => isInParty(page) && (place === undefined || locate(world, page).chain.includes(place) || (lead !== undefined && nearestPlace(world, page) === lead)));
+}
+
+/** Whether where everyone stands matters in a scene of this type, so that its place wants a map (D-606). */
+function positionsMatter(type: Scene["type"]): boolean
+{
+    return type === "combat" || type === "exploration";
 }
 
 function withoutUndefined(current: Scene): Scene

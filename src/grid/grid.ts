@@ -125,7 +125,7 @@ export function readGrid(block: string): { grid: Grid; problems: string[]; }
     const grid = { columns, rows: rows.length, lines: rows.map((line) => line.padEnd(columns, " ")), features, exits };
     const unreadable = written.flat().filter((symbol) => !isOneSquare(symbol)).map(notOneSquare);
     const unnamed = [...new Set(grid.lines.join(""))].filter((symbol) => symbol !== " " && symbol !== unreadableSymbol && !features.some((feature) => feature.symbol === symbol));
-    const nameless = unnamed.map((symbol) => `The map has ${symbol}, which its legend does not name: add a line such as "${symbol} barrel: barrel, blocks".`);
+    const nameless = unnamed.map((symbol) => `The map has ${symbol}, which its legend does not name: add a line for it inside the block, under the rows after a blank line, such as "${symbol} its name: its kind".`);
     // One comes in by an exit's square: a wall or what blocks there would put them on it.
     const shut = exits.flatMap((exit) => {
         const closed = closedSquare(grid, exit.square);

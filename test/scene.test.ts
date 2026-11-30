@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { scene } from "../src/commands/scene/scene.ts";
 import type { Context } from "../src/core/context.ts";
-import { fightGuidance, inPlay, makeTempFolder, playerStop, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, travelGuidance } from "./support.ts";
+import { fightGuidance, inPlay, makeTempFolder, noMapText, playerStop, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, travelGuidance } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -70,7 +70,7 @@ describe("rpg scene", () => {
     it("opens a scene where the character is, with the party there and numbered copies with the creature's counters", async () => {
         await ok("advance", "--to", "day 2, 14:10");
         expect(await ok("scene", "open", "--title", "Scontro all'ossario", "--type", "combat", "--creatures", "Annegato=2")).toBe(
-            `Scene opened, day 2, 14:10: Scontro all'ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7; Annegato 1: grit 22/22 · uses 1/1; Annegato 2: grit 22/22 · uses 1/1.\n${fightGuidance}`,
+            `Scene opened, day 2, 14:10: Scontro all'ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7; Annegato 1: grit 22/22 · uses 1/1; Annegato 2: grit 22/22 · uses 1/1.\n${noMapText("Ossario")}\n${fightGuidance}`,
         );
         expect(stateFile()).toContain(
             'scene:\n  title: Scontro all\'ossario\n  type: combat\n  place: "[[Ossario]]"\n  opened: day 2, 14:10\n  with:\n    - "[[Ennio]]"\n    - "[[Lena]]"\n  copies:\n    Annegato 1:\n      creature: "[[Annegato]]"\n    Annegato 2:\n      creature: "[[Annegato]]"\n',
@@ -85,7 +85,7 @@ describe("rpg scene", () => {
     it("runs the turns, changes a copy's counters with change, and closes with a summary that keeps the enemies' numbers hidden", async () => {
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=2");
         expect(await ok("scene", "order", "--order", "lena", "--order", "Annegato 1", "--order", "[[Ennio]]", "--order", "Annegato 2")).toBe(
-            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn}\n${fightEnd}`,
+            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
         );
         expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${quietTurn}`);
         await ok("scene", "next");
@@ -130,7 +130,7 @@ describe("rpg scene", () => {
         const mark = "In the story write [turns] where the order matters: the page draws the order there, with who acts now, so never list it yourself.";
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1");
         expect(await table("scene", "order", "--order", "Lena", "--order", "Annegato 1", "--order", "Ennio")).toBe(
-            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${quietTurn}\n${fightEnd}`,
+            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
         );
         expect(await table("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${mark}\n${quietTurn}`);
         expect(await ok("scene", "next")).not.toContain("[turns]");
@@ -197,9 +197,9 @@ describe("rpg scene", () => {
 
     it("takes a single text or an object where it takes a list, as an MCP client may send them", async () => {
         const opened = await scene.run(scene.input.parse({ action: "open", title: "Ossario", type: "combat", with: "Lena", creatures: { Lupo: 2 } }), context);
-        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${fightGuidance}`);
+        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${noMapText("Ossario")}\n${fightGuidance}`);
         expect(scene.format(await scene.run(scene.input.parse({ action: "order", order: "Lena" }), context))).toBe(
-            `Order: Lena. No turn: Lupo 1, Lupo 2.\nRound 1 · now Lena.\n${quietTurn}\n${fightEnd}`,
+            `Order: Lena. No turn: Lupo 1, Lupo 2.\nRound 1 · now Lena.\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
         );
         expect(scene.format(await scene.run(scene.input.parse({ action: "close", summary: "Fuggono.", creatures: {}, with: [] }), context))).toContain("Scene closed after 1 round: Ossario.");
     });
@@ -407,8 +407,15 @@ describe("rpg scene, after the second review", () => {
 
     it("counts empty texts, lists and objects from MCP as left out", async () => {
         const opened = await scene.run(scene.input.parse({ action: "open", title: "Ossario", type: "combat", with: [], creatures: "", order: "" }), context);
-        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7.\n${fightGuidance}`);
+        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7.\n${noMapText("Ossario")}\n${fightGuidance}`);
         expect(() => scene.run(scene.input.parse({ action: "next", title: "", with: "", creatures: "", order: "", summary: "" }), context)).toThrow("The scene has no order of turns");
+    });
+
+    it("asks for a map of the place only where it has none and where everyone stands matters: a fight, an exploration, turns that start (D-606)", async () => {
+        const opened = await scene.run(scene.input.parse({ action: "open", title: "All'ossario", type: "social" }), context);
+        expect(scene.format(opened)).not.toContain("has no map");
+        expect(scene.format(await scene.run(scene.input.parse({ action: "order", order: "Lena" }), context))).toContain(noMapText("Ossario"));
+        expect(scene.format(await scene.run(scene.input.parse({ action: "next" }), context))).not.toContain("has no map");
     });
 
     it("guards the creature, and closes with a title, when the scene cannot be read", async () => {

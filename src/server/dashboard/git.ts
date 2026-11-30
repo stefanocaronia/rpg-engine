@@ -1,6 +1,6 @@
 // Git in the page's Settings (D-598): whether git is on this computer, the campaign's repository and where it pushes, and GitHub connected by the player's
 // click: the device flow of the engine's OAuth app, a private repository with its remote, the sign-in given to git's own credential helper and forgotten. A
-// remote the player has already, as one over SSH, stays theirs.
+// remote the player has already, as one over SSH, stays theirs. Get the changes brings in what another computer sent online (T-355).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -8,7 +8,7 @@ import qrcode from "qrcode-generator";
 import { z } from "zod";
 import { findCampaign, readSettings } from "../../campaign/index.ts";
 import { config } from "../../commands/config/config.ts";
-import { commitCampaign, gitProblem, isInLargerRepository } from "../../commands/shared/campaign/git.ts";
+import { commitCampaign, gitProblem, isInLargerRepository, pullCampaign } from "../../commands/shared/campaign/git.ts";
 import type { GitHubServer } from "../../core/context.ts";
 import { Refusal, type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
@@ -33,6 +33,8 @@ export interface GitShown
     /** What Connect GitHub does: a new private repository, or a sign-in again for a remote on GitHub that no longer takes this computer's. */
     connect?: "new" | "again";
     github?: GitHubLink;
+    /** Whether Get the changes is offered: the campaign has a remote, and the engine commits it. */
+    pulls?: true;
 }
 
 /** Git as the Settings show it now. */
@@ -48,14 +50,19 @@ export async function gitNow(response: ServerResponse, served: Served): Promise<
     sendJson(response, 200, await gitShown(root, served));
 }
 
-/** Connects GitHub at the player's click, { connect: true }, or stops waiting for their code, { cancel: true }: git as it stands then, or why not. */
+/**
+ * Connects GitHub at the player's click, { connect: true }, stops waiting for their code, { cancel: true }, or gets the changes of the copy online,
+ * { pull: true } (T-355): git as it stands then, or why not.
+ */
 export async function changeGit(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
 {
-    const parsed = z.union([z.object({ connect: z.literal(true) }).strict(), z.object({ cancel: z.literal(true) }).strict()]).safeParse(await readBody(request));
+    const parsed = z.union([z.object({ connect: z.literal(true) }).strict(), z.object({ cancel: z.literal(true) }).strict(), z.object({ pull: z.literal(true) }).strict()]).safeParse(
+        await readBody(request),
+    );
     const root = campaignOf(served);
 
     if (!parsed.success) {
-        sendJson(response, 400, { error: "Send { connect: true } to connect GitHub, or { cancel: true } to stop waiting for the code." });
+        sendJson(response, 400, { error: "Send { connect: true } to connect GitHub, { cancel: true } to stop waiting for the code, or { pull: true } to get the changes of the copy online." });
         return;
     }
 
@@ -68,7 +75,7 @@ export async function changeGit(request: IncomingMessage, response: ServerRespon
         cancelConnection(root);
     }
 
-    const refused = "connect" in parsed.data ? await connectGitHub(root, served) : undefined;
+    const refused = "connect" in parsed.data ? await connectGitHub(root, served) : "pull" in parsed.data ? await getChanges(root, served) : undefined;
     sendJson(response, refused === undefined ? 200 : 409, refused ?? await gitShown(root, served));
 }
 
@@ -113,7 +120,35 @@ async function gitShown(root: string, served: Served): Promise<GitShown>
         ...(listed[0] === undefined ? {} : { remote: withUser(listed[0].url, "") }),
         ...(connect === undefined ? {} : { connect }),
         ...(link === undefined ? {} : { github: link }),
+        ...(listed.length > 0 && commitsOn(root) ? { pulls: true as const } : {}),
     };
+}
+
+/** Whether the engine commits the campaign, as its setting of git says on the disk, where the commits read it. */
+function commitsOn(root: string): boolean
+{
+    try {
+        return (readSettings(root).git ?? "off") !== "off";
+    } catch {
+        return false;
+    }
+}
+
+/** Gets the changes of the copy online, with a commit before and a push after where the settings push: undefined once they came, else why not (T-355). */
+async function getChanges(root: string, served: Served): Promise<RefusalBody | undefined>
+{
+    if ((await gitShown(root, served)).pulls !== true) {
+        return refusalWords("The campaign has no remote, or the engine does not commit it: add a remote or connect GitHub, and turn the setting git on, then try again.", "git-no-pull");
+    }
+
+    await pullCampaign(root);
+    const problem = gitProblem(root);
+
+    if (problem === undefined) {
+        return undefined;
+    }
+
+    return problem.kind === "conflict" ? refusalWords(problem.why, "git-conflict") : refusalWords(`Git stopped half way: ${problem.why}`, "git-failed", { why: problem.why });
 }
 
 /**
