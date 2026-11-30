@@ -369,6 +369,8 @@ export interface GameSystem
     checks: SystemCheck[];
     /** By counter, the counter it shields, which loses from it first, as temp-hp shields hp (DAT-14). */
     shields: Record<string, string>;
+    /** By counter, how the sheet draws it where the system says: as marks, what is counted, or as a bar, what is measured; else by its size. */
+    counterLooks: Record<string, "marks" | "bar">;
     /** What it works out from the fields of a page (D-199, FOR-1). */
     formulas: SystemFormulas;
     /** How the classes of a character give the rows of their tables and their features (D-219, PRO-1–PRO-3). */

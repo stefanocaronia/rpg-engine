@@ -27,6 +27,12 @@ export function isLight(colour: string): boolean
     return luminance(colour) > 0.5;
 }
 
+/** The first of these colours that reaches this contrast on the ground, text's 4.5:1 unless said, else the one that reads best there. */
+export function reading(ground: string, candidates: string[], least = 4.5): string
+{
+    return candidates.find((candidate) => contrast(candidate, ground) >= least) ?? [...candidates].sort((a, b) => contrast(b, ground) - contrast(a, ground))[0];
+}
+
 function channels(colour: string): number[]
 {
     return [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16));

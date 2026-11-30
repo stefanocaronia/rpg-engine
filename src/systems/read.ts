@@ -363,6 +363,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         ...(data.down === undefined ? {} : { down: downRule(data.down.at) }),
         checks: (data.checks ?? []).map((check) => ({ when: checkAtom(check.when), needs: checkAtom(check.needs), say: check.say })),
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
+        counterLooks: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.look === undefined ? [] : [[counter, limits.look]]))),
         formulas,
         ...(data.progression === undefined ? {} : { progression: progressionRule(data.progression) }),
         itemFormulas: data["item-formulas"] ?? {},

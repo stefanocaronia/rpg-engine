@@ -336,11 +336,12 @@ export function languageName(code: string): string
     }
 }
 
-/** What the game system counts itself, for a rigor's meaning (UPK-1, UPK-3): the day's food, and what burns, by its first name. */
+/** What the game system counts itself, for a rigor's meaning (UPK-1, UPK-3, UPK-4): the day's food, its expenses, and what burns, by its first name. */
 export function countedByGame(system: GameSystem | undefined): CountedByGame
 {
     const burning = Object.keys(system?.burning ?? {})[0];
-    return { upkeep: system?.upkeep !== undefined, lifestyle: system?.upkeep?.lifestyle !== undefined, ...(burning === undefined ? {} : { burning }) };
+    const expenses = (system?.expenses.length ?? 0) > 0;
+    return { upkeep: system?.upkeep !== undefined, lifestyle: system?.upkeep?.lifestyle !== undefined, ...(expenses ? { expenses } : {}), ...(burning === undefined ? {} : { burning }) };
 }
 
 /**

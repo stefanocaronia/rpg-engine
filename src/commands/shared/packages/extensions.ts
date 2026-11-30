@@ -1,9 +1,10 @@
 // The extensions a campaign uses (D-27, D-28, D-427): those campaign.yaml lists, as installed, and their parts of the instructions over the system's (D-121).
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { campaignFileName, readOneSetting, readTextSetting } from "../../../campaign/index.ts";
 import { packageCodeMayRun } from "../../../core/consents.ts";
 import type { Context } from "../../../core/context.ts";
+import { diskPrint } from "../../../core/files.ts";
 import type { InstructionPart } from "../../../core/instruction-parts.ts";
 import type { FigureSize } from "../../../core/packages/api.ts";
 import { updateEngine } from "../../../core/packages/declarations.ts";
@@ -123,11 +124,19 @@ export function campaignPageModules(root: string, context: Context, system: Game
     return [...systems, ...extensions];
 }
 
-/** The address the dashboard serves a package's page module at: by the package's name and version, its folder's files beside it. */
+/**
+ * The address the dashboard serves a package's page module at: by the package's name and version, its folder's files beside it; after the version, a print
+ * of those files as the disk has them now, so that a package installed again at the same version, or one its author is changing, is never the browser's copy
+ * of before.
+ */
 export function pageAddress(name: string, version: string, file: string): string
 {
-    return `/pkg/${encodeURIComponent(name)}/${encodeURIComponent(version)}/${encodeURIComponent(basename(file))}`;
+    // From the disk itself, never the session's copy, which keeps a game system's files as it first read them.
+    return `/pkg/${encodeURIComponent(name)}/${encodeURIComponent(version)}${pagePrintMark}${diskPrint(dirname(file))}/${encodeURIComponent(basename(file))}`;
 }
+
+/** What parts a version from the print of the page's files in a module's address: no version holds it. */
+export const pagePrintMark = "~";
 
 /**
  * The parts of the instructions of the system and of the extensions above it, each part layered as D-121 says, under a title of the extension's own (D-441): an

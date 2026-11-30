@@ -1,4 +1,5 @@
 // The fake system of the core's tests (D-513 (3), D-514): its shapes, other than the 5e's, read by the core as data; its code and its page module run.
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -100,6 +101,16 @@ describe("the fake system's down point, one side counted", () => {
         expect(overview.openScene.fighters[1].down).toBe(true);
         const down = (await campaignWidgets(folder, context)).find((widget) => widget.id === "fake.down");
         expect(down?.people?.Tamsin?.parts).toEqual([{ lead: "Down", tone: "bad" }, { track: { label: "Fading", value: 1, max: 3, tone: "bad", stage: "end", field: "fading" } }]);
+
+        // A count of a counter the system says is measured, or counted, is drawn so wherever a package shows it.
+        const looked = async (look: string): Promise<unknown> => {
+            writeFileSync(join(folder, "campaign.yaml"), `${readFileSync(join(folder, "campaign.yaml"), "utf8").replace(/\ncounters:[\s\S]*$/, "\n")}counters:\n  FADING: {look: ${look}}\n`);
+            const parts = (await campaignWidgets(folder, context)).find((widget) => widget.id === "fake.down")?.people?.Tamsin?.parts;
+            return parts?.[1];
+        };
+
+        expect(await looked("bar")).toEqual({ track: expect.objectContaining({ field: "fading", look: "bar" }) });
+        expect(await looked("marks")).toEqual({ track: expect.objectContaining({ field: "fading", look: "pips" }) });
     });
 
     it("brings back who is Down with two dice of 10 or more, and clears the fading when Steadied", async () => {
@@ -148,7 +159,7 @@ describe("the fake system's page module", () => {
         await ok("config", "language", "it");
         const system = findSystem(testSystemFolders, "fake");
         const [module] = campaignPageModules(folder, context, system);
-        expect(module).toMatchObject({ package: "@rpgengine/system-fake", kind: "system", version: "1.0.0", address: "/pkg/%40rpgengine%2Fsystem-fake/1.0.0/page.js" });
+        expect(module).toMatchObject({ package: "@rpgengine/system-fake", kind: "system", version: "1.0.0", address: expect.stringMatching(/^\/pkg\/%40rpgengine%2Fsystem-fake\/1\.0\.0~[\w-]{10}\/page\.js$/) });
         expect(module.words).toMatchObject({ Fading: "Svanisce", Almanac: "Almanacco" });
         const loaded = (await import(pathToFileURL(join(system?.folder ?? "", "page", "page.js")).href) as { default: PageCode; }).default;
         expect(loaded.cards.fading.page).toBe("sheet");

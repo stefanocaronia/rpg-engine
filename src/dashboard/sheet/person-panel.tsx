@@ -5,7 +5,7 @@
 // name, as the rerolls of a lock.
 import type { ShownWidget, Tone, WidgetPart, WidgetShows, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { usePageModule } from "../packages/page-code.tsx";
-import { Figure, textOf, Value } from "../packages/widgets.tsx";
+import { drawsMarks, Figure, textOf, Value } from "../packages/widgets.tsx";
 import { statusIcons } from "../parts/icons.tsx";
 import { numberText, t } from "../text.ts";
 
@@ -102,11 +102,11 @@ export function PersonStrip({ shown }: { shown: PersonShown; })
     );
 }
 
-/** A count in a box, as the line draws a counter: its pips, up to ten, else its number of the most; named by its label and value. */
+/** A count in a box, as the line draws a counter: its pips where a card draws them, else its number of the most; named by its label and value. */
 function BoxCount({ track }: { track: WidgetTrack; })
 {
     const named = `${textOf(track.label)}: ${t("{value} of {max}", { value: track.value, max: track.max })}`;
-    return track.max <= 10 && track.look !== "bar"
+    return drawsMarks(track)
         ? (
             <span class={track.tone === undefined ? "pips" : `pips ${track.tone}`} role="img" aria-label={named}>
                 {Array.from({ length: track.max }, (_, index) => <span key={index} class={index < track.value ? "pip on" : "pip"} />)}

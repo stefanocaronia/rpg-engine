@@ -26,6 +26,8 @@ export interface CountedByGame
     upkeep: boolean;
     /** Whether advance pays a day of the lifestyle chosen in a settlement (UPK-4). */
     lifestyle?: boolean;
+    /** Whether advance pays the expenses the game declares, as each falls due (UPK-4). */
+    expenses?: boolean;
     burning?: string;
 }
 
@@ -171,7 +173,7 @@ function rigorMeaning(rigor: string, counted: CountedByGame | undefined): string
     }
 
     const food = counted.upkeep ? `${foodCounted(counted)}; ${yoursToCharge(counted)} are yours to charge` : "";
-    const counts = [food, burns].filter((part) => part !== "").join("; ");
+    const counts = [food, counted.expenses === true ? expensesCounted : "", burns].filter((part) => part !== "").join("; ");
     return counts === "" ? meaning : meaning.replace("charge with change what is used up; ", `charge with change what is used up; ${counts}; `);
 }
 
@@ -196,8 +198,9 @@ function customRigorMeaning(levels: Record<string, string>, counted: CountedByGa
 /** What the game counts itself of an item at a level, said so that the master leaves it to the game. */
 function gameCounts(item: (typeof rigorItems)[number], level: string, counted: CountedByGame | undefined): string[]
 {
-    if (item === "food" && level !== "smooth" && counted?.upkeep === true) {
-        return [`${foodCounted(counted)}, ${yoursToCharge(counted)} yours to charge`];
+    // The game's expenses go by the food's level, as the lifestyle does (UPK-4).
+    if (item === "food" && level !== "smooth") {
+        return [...(counted?.upkeep === true ? [`${foodCounted(counted)}, ${yoursToCharge(counted)} yours to charge`] : []), ...(counted?.expenses === true ? [expensesCounted] : [])];
     }
 
     if (item === "light" && counted?.burning !== undefined) {
@@ -233,6 +236,9 @@ function foodCounted(counted: CountedByGame): string
 {
     return counted.lifestyle === true ? "advance spends the day's food outside a settlement and the day's lifestyle inside one" : "advance spends the day's food outside a settlement";
 }
+
+/** What advance pays itself of the recurring expenses (UPK-4): those the game declares, by the sheet; any other is the master's to charge. */
+const expensesCounted = "advance pays the expenses the sheet names as each falls due, any other yours to charge";
 
 /** What of the day's upkeep is the master's to charge: what advance does not spend itself. */
 function yoursToCharge(counted: CountedByGame): string

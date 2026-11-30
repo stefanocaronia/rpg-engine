@@ -6,6 +6,7 @@ import { type Section, sectionAddress } from "../address.ts";
 import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, WidgetSpot, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { CardHead } from "../parts/card.tsx";
 import { iconPath } from "../parts/icons.tsx";
+import { fewMarks, mostMarks } from "../parts/layout.ts";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { isolated, numberText, pageDirection, pageLocale, t } from "../text.ts";
 import type { TrackChange } from "./card.ts";
@@ -436,26 +437,36 @@ function Marks({ track, place, change }: { track: WidgetTrack; place?: "start" |
 {
     const { label, said, more, named, kind } = trackWords(track, place);
     const steps = track.look === "steps";
-    const marks = track.look !== "bar" && track.max <= (steps ? mostSteps : mostPips);
+    const marks = drawsMarks(track);
+    // Past a few marks their number after them, as a bar's; the steps of a question's card have theirs under them.
+    const numbered = marks && track.max > fewMarks && !(steps && place !== undefined);
+    const pips = (
+        <span class={["pips", steps ? "steps" : "", track.tone ?? ""].filter((name) => name !== "").join(" ")} role="img" aria-label={named}>
+            {Array.from({ length: track.max }, (_, index) => <Mark key={index} index={index} track={track} change={change} />)}
+        </span>
+    );
 
     return (
         <div class={kind}>
             <span class="widget-track-label" dir="auto" aria-hidden="true">{label}</span>
             {marks
-                ? (
-                    <span class={["pips", steps ? "steps" : "", track.tone ?? ""].filter((name) => name !== "").join(" ")} role="img" aria-label={named}>
-                        {Array.from({ length: track.max }, (_, index) => <Mark key={index} index={index} track={track} change={change} />)}
-                    </span>
-                )
+                ? (numbered
+                    ? (
+                        <span class="bar-line marks-line">
+                            {pips}
+                            <span class="num" aria-hidden="true">{`${numberText(track.value)}/${numberText(track.max)}`}</span>
+                        </span>
+                    )
+                    : pips)
                 : (
                     <span class="bar-line">
                         <span class="bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={track.max} aria-valuenow={track.value} aria-valuetext={more.length === 0 ? said : [said, ...more].join(", ")}>
-                            <span class="fill" style={{ "--fill": String(track.value / track.max) }} />
+                            <span class="fill" style={{ "--fill": String(Math.min(1, Math.max(0, track.value / track.max))) }} />
                         </span>
                         <span class="num" aria-hidden="true">{`${numberText(track.value)}/${numberText(track.max)}`}</span>
                     </span>
                 )}
-            {marks && steps && <span class="track-count num" aria-hidden="true">{`${numberText(track.value + (track.held ?? 0))}/${numberText(track.max)}`}</span>}
+            {marks && steps && place !== undefined && <span class="track-count num" aria-hidden="true">{`${numberText(track.value + (track.held ?? 0))}/${numberText(track.max)}`}</span>}
         </div>
     );
 }
@@ -477,7 +488,7 @@ export function Figure({ owner, name, part }: { owner: Owner; name: string; part
         <ExtensionRoot
             widget={owner.widget}
             loaded={owner.loaded}
-            kind={`ext-figure at-${owner.place}${size.height <= 40 ? " small" : ""}`}
+            kind={`ext-figure at-${owner.place}${isSmall(size) ? " small" : ""}`}
             size={size}
             draw={(module) => {
                 const Drawing = module.figures?.[name];
@@ -492,7 +503,25 @@ export function Figure({ owner, name, part }: { owner: Owner; name: string; part
     );
 }
 
-// How many marks a count draws at most, as pips or as steps; past that, a bar.
+/**
+ * Whether a count is drawn as marks: steps up to twelve; pips up to ten, up to the twenty the page draws where its package or its counter's system asks for
+ * pips; a bar past them, and where it is asked.
+ */
+export function drawsMarks(track: WidgetTrack): boolean
+{
+    return track.look === "steps" ? track.max <= mostSteps : track.look === "pips" ? track.max <= mostMarks : track.look === undefined && track.max <= mostPips;
+}
+
+/**
+ * Whether a figure is the size of an icon, which takes the icon's place beside a lead's words: one as wide as a bar, if as short, takes a row of its own, or
+ * the words would have no room beside it.
+ */
+export function isSmall(size: { width: number; height: number; }): boolean
+{
+    return size.height <= 40 && size.width <= 64;
+}
+
+// How many marks a count draws at most by itself, as pips or as steps; past that, a bar.
 const mostPips = 10;
 const mostSteps = 12;
 

@@ -50,14 +50,22 @@ export function dailyUpkeep(root: string, context: Context, system: GameSystem |
 }
 
 /**
- * What the party members who keep a sheet pay of the system's expenses at each midnight passed, from the day after `fromDay` to `toDay` (UPK-4): one paid every
- * day, in a settlement; one paid every month, at the first midnight of each month of the campaign's calendar, anywhere, for what its field names then.
+ * What the party members who keep a sheet pay of the system's expenses at each midnight passed, from the day after `fromDay` to `toDay`, under the rigor «rules» or
+ * «simulation» (UPK-4): one paid every day, in a settlement; one paid every month, at the first midnight of each month of the campaign's calendar, anywhere, for
+ * what its field names then.
  */
 export function recurringExpenses(root: string, context: Context, system: GameSystem | undefined, fromDay: number, toDay: number): string[]
 {
     const expenses = system?.expenses ?? [];
 
     if (expenses.length === 0 || toDay <= fromDay) {
+        return [];
+    }
+
+    // As the game plays it, like the lifestyle: smooth charges nothing, and a custom one goes by its food.
+    const rigor = playedRigor(root, context, "food");
+
+    if (rigor !== "rules" && rigor !== "simulation") {
         return [];
     }
 

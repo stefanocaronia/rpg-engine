@@ -1,8 +1,9 @@
 // The game's style on the page (D-528, D-574): the theme of the campaign's system, its CSS of custom properties in the layer theme, its icons, and the free
 // style sheet of the system's page module over the page's; or a theme installed on this computer, its CSS and icons alone; or the page's own. This browser
-// remembers the choice for each system. A theme's own style sheet comes last, in the layer theme-style, while the player keeps it on, for each theme (D-575).
+// remembers the choice for each system. A theme's own style sheet comes last, in the layer theme-style, always with its theme: who takes a theme takes it
+// whole; Settings alone never show it, so that the theme can always be changed from there.
 import { readAddress } from "../address.ts";
-import type { ShownTheme } from "../data.ts";
+import type { ShownTheme, ShownVariant } from "../data.ts";
 import { type Choice, readChoice } from "./prefs.ts";
 
 /** The event that tells the page the game's style changed: what draws an icon draws it again. */
@@ -30,19 +31,44 @@ export function systemStylePref(system: string): Choice
 
 /**
  * The game's style as last read, for Settings: its system and its theme's name; whether it has anything to show, or its theme was refused; the themes
- * installed; and the choice that keeps the own style sheet of the theme shown on, when it has one.
+ * installed; and its variants of colours with the choice among them, when it gives more than one (D-601).
  */
-export function gameStyle(): { system?: string; name?: string; shows: boolean; refused: boolean; themes: { id: string; name: string; }[]; ownStyle?: Choice; }
+export function gameStyle(): { system?: string; name?: string; shows: boolean; refused: boolean; themes: { id: string; name: string; }[]; variants?: ThemeVariants; }
 {
-    const own = shownOwnStyle();
+    const variants = shownVariants();
     return {
         system: theme.system,
         name: theme.name,
         shows: gameShows(),
         refused: theme.refused === true,
         themes: (theme.themes ?? []).map(({ id, name }) => ({ id, name })),
-        ...(own === undefined ? {} : { ownStyle: own.choice }),
+        ...(variants === undefined || variants.offered.length < 2 ? {} : { variants }),
     };
+}
+
+/** The variants of colours of a theme, and the choice that keeps one of them in this browser, for that theme. */
+export interface ThemeVariants
+{
+    offered: ShownVariant[];
+    choice: Choice;
+}
+
+/**
+ * The mode whose samples tell the variants apart: the one shown, unless they are all alike in it and differ in the other, as variants of the dark page alone
+ * seen from the light one.
+ */
+export function sampleMode(offered: ShownVariant[], shown: "light" | "dark"): "light" | "dark"
+{
+    const differ = (mode: "light" | "dark"): boolean => new Set(offered.map((one) => JSON.stringify(one.sample[mode]))).size > 1;
+    const other = shown === "dark" ? "light" : "dark";
+    return !differ(shown) && differ(other) ? other : shown;
+}
+
+/** The variant of colours the page shows of the theme shown, by its id: the one the player chose, else the theme's first; undefined when it gives none. */
+export function shownVariant(): string | undefined
+{
+    const variants = shownVariants();
+    return variants === undefined ? undefined : readChoice(variants.choice);
 }
 
 /** The installed theme the page shows for the campaign's system, by its id; undefined when it shows the game's style or its own. */
@@ -70,20 +96,69 @@ export function takeSystemStyle(read: ShownTheme, pageStyle: string | undefined)
     }
 }
 
+/**
+ * The style the page shows now, as its sheets hold it: the values of the theme chosen, the system's free style under its own theme alone, the variant of the
+ * theme's colours and the address of its own sheet, which goes with it always. What the page's boot shows before the page's code starts.
+ */
+export function shownStyle(): { css: string; free: string; variant?: string; own?: string; }
+{
+    const style = chosen();
+    const variant = shownVariant();
+    const own = shownOwnStyle();
+    return {
+        css: style.installed?.css ?? (style.game ? theme.css ?? "" : ""),
+        // The free style of the system's page module goes with its own theme alone: never under another's colours.
+        free: style.game ? freeStyle ?? "" : "",
+        ...(variant === undefined ? {} : { variant }),
+        ...(own === undefined ? {} : { own }),
+    };
+}
+
+/**
+ * At the page's start, before its first drawing, the game's style as the server last gave it to this browser, with the player's choices: the theme's icons
+ * and names too, which the page's boot does not know. The server's answer, when it comes, takes its place only where it differs.
+ */
+export function restoreSystemStyle(): void
+{
+    try {
+        const kept = JSON.parse(localStorage.getItem(readKey) ?? "null") as { theme?: ShownTheme; free?: string; } | null;
+
+        if (kept?.theme === undefined || typeof kept.theme !== "object") {
+            return;
+        }
+
+        theme = kept.theme;
+        freeStyle = typeof kept.free === "string" ? kept.free : undefined;
+        applyGameStyle();
+    } catch {
+        // Nothing kept that reads: the page's own look, until the server answers.
+    }
+}
+
 /** Shows the style the player keeps for the campaign's system: after a change of that choice, or of what the system and this computer give. */
 export function applyGameStyle(): void
 {
+    const shown = shownStyle();
+    keepStyle(shown);
+
     if (typeof document === "undefined") {
         return;
     }
 
-    const style = chosen();
     themeSheet ??= new CSSStyleSheet();
     freeSheet ??= new CSSStyleSheet();
-    themeSheet.replaceSync(style.installed?.css ?? (style.game ? theme.css ?? "" : ""));
-    // The free style of the system's page module goes with its own theme alone: never under another's colours.
-    freeSheet.replaceSync(style.game ? freeStyle ?? "" : "");
+    themeSheet.replaceSync(shown.css);
+    freeSheet.replaceSync(shown.free);
     adopt();
+    // The variant of the theme's colours, which the theme's CSS reads on the page's root; none for a theme without, and for the page's own style.
+    const variant = shownVariant();
+
+    if (variant === undefined) {
+        delete document.documentElement.dataset.themeVariant;
+    } else {
+        document.documentElement.dataset.themeVariant = variant;
+    }
+
     watchAddress();
     showOwnStyle();
     document.querySelectorAll(".title-too-wide").forEach((title) => title.classList.remove("title-too-wide"));
@@ -102,20 +177,57 @@ let freeSheet: CSSStyleSheet | undefined;
 let ownLink: HTMLLinkElement | undefined;
 let ownAddress: string | undefined;
 
-/** The page's sheets of the game's style, after the page's own: the theme's custom properties, the system's free style. */
+declare global
+{
+    /** What the page's boot leaves for the page's code to take over: the style sheets it adopted, and the link of the theme's own sheet. */
+    interface Window
+    {
+        rpgEngineBoot?: { sheets: CSSStyleSheet[]; own?: HTMLLinkElement; };
+    }
+}
+
+// Where the browser keeps the style last shown, for the page's boot (boot.ts, which names the first too), and what the server last gave, for the page's start.
+const shownKey = "rpg-engine.style-shown";
+const readKey = "rpg-engine.style-read";
+
+/** Keeps the style shown and what the server gave, for the next time the page is read: a browser that keeps nothing shows the page's own look first. */
+function keepStyle(shown: ReturnType<typeof shownStyle>): void
+{
+    try {
+        localStorage.setItem(shownKey, JSON.stringify(shown));
+        localStorage.setItem(readKey, JSON.stringify({ theme, ...(freeStyle === undefined ? {} : { free: freeStyle }) }));
+    } catch {
+        // No room, or no storage: the next reading starts in the page's own look.
+    }
+}
+
+/** The page's sheets of the game's style, after the page's own: the theme's custom properties, the system's free style; those of the page's boot go. */
 function adopt(): void
 {
     const ours = [themeSheet, freeSheet].filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((sheet) => !ours.includes(sheet)), ...ours];
+    const boot = window.rpgEngineBoot?.sheets ?? [];
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((sheet) => !ours.includes(sheet) && !boot.includes(sheet)), ...ours];
 }
 
-/** The own style sheet of the theme shown, when it has one: its address, and the choice that keeps it on, by the theme. */
-function shownOwnStyle(): { address: string; choice: Choice; } | undefined
+/** The address of the own style sheet of the theme shown, when it has one: it goes with its theme always, whatever a browser kept of a choice there once was. */
+function shownOwnStyle(): string | undefined
 {
     const style = chosen();
-    const address = style.installed?.style ?? (style.game ? theme.style : undefined);
-    const key = style.installed?.id ?? `game.${theme.system ?? ""}`;
-    return address === undefined ? undefined : { address, choice: { key: `rpg-engine.theme-style.${key}`, initial: "on", values: ["on", "off"] } };
+    return style.installed?.style ?? (style.game ? theme.style : undefined);
+}
+
+/** The variants of colours of the theme shown, the game's or an installed one, and the choice among them, kept by the theme: its first until the player chooses. */
+function shownVariants(): ThemeVariants | undefined
+{
+    const style = chosen();
+    const offered = style.installed !== undefined ? style.installed.variants ?? [] : style.game ? theme.variants ?? [] : [];
+    return offered.length === 0 ? undefined : { offered, choice: { key: `rpg-engine.theme-variant.${themeKey(style)}`, initial: offered[0].id, values: offered.map((one) => one.id) } };
+}
+
+/** What names the theme shown where this browser keeps a choice about it: an installed one's id, else the game's system. */
+function themeKey(style: { installed?: InstalledTheme; }): string
+{
+    return style.installed?.id ?? `game.${theme.system ?? ""}`;
 }
 
 /**
@@ -124,6 +236,15 @@ function shownOwnStyle(): { address: string; choice: Choice; } | undefined
  */
 function takeOwnStyle(address: string | undefined): void
 {
+    // The link the page's boot made, once: this one's to keep or to take away.
+    const boot = window.rpgEngineBoot;
+
+    if (boot?.own !== undefined) {
+        ownLink = boot.own;
+        ownAddress = boot.own.getAttribute("href") ?? undefined;
+        delete boot.own;
+    }
+
     if (address === ownAddress) {
         return;
     }
@@ -174,11 +295,10 @@ function watchAddress(): void
     window.addEventListener("hashchange", showOwnStyle);
 }
 
-/** Shows the own style sheet of the theme shown while the player keeps it on, out of Settings. */
+/** Shows the own style sheet of the theme shown, out of Settings, which never take it: whatever it does to the page, the theme can be changed from there. */
 function showOwnStyle(): void
 {
-    const own = shownOwnStyle();
-    takeOwnStyle(own !== undefined && readChoice(own.choice) === "on" && !inSettings() ? own.address : undefined);
+    takeOwnStyle(inSettings() ? undefined : shownOwnStyle());
 }
 
 let watchingAddress = false;

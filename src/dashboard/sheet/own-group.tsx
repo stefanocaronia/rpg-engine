@@ -3,7 +3,7 @@
 import type { ComponentType } from "preact";
 import { useContext } from "preact/hooks";
 import { readExplanations } from "../api.ts";
-import type { PackageCode, SheetGroup, SheetRoll } from "../data.ts";
+import type { PackageCode, SheetGroup, SheetRoll, SheetValue } from "../data.ts";
 import { codeOfModule, type GroupProps, ModulesContext, type PageModule, pagePropsOf, sheetRollOf, usePageModule } from "../packages/page-code.tsx";
 import { readableIds, shownText } from "../parts/labels.ts";
 import { systemWord } from "../text.ts";
@@ -28,11 +28,24 @@ export function ownDrawing(module: PageModule, name: string): ComponentType<Grou
     return Object.entries(module.groups ?? {}).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
 }
 
-/** The inside of a group's card as the system draws it, given what the page's own group would show. */
-export function OwnGroup({ owner, module, group, who, fields, onRoll, answers }: {
+/**
+ * A value of a sheet by its field, wherever the sheet shows it, as its group has it; for a field shown beside another, as dex-now by dex, its field and its
+ * text there. Names compared without case; undefined for a field the sheet does not show.
+ */
+export function sheetValue(sheet: SheetGroup[], field: string): SheetValue | undefined
+{
+    const wanted = field.trim().toLowerCase();
+    const values = sheet.flatMap((group) => group.values);
+    const holder = values.find((one) => one.besideField?.toLowerCase() === wanted);
+    return values.find((one) => one.field.toLowerCase() === wanted) ?? (holder?.besideField === undefined || holder.beside === undefined ? undefined : { field: holder.besideField, text: holder.beside, marks: 0 });
+}
+
+/** The inside of a group's card as the system draws it, given what the page's own group would show, and the whole sheet to read any other value from. */
+export function OwnGroup({ owner, module, group, sheet, who, fields, onRoll, answers }: {
     owner: PackageCode;
     module: PageModule;
     group: SheetGroup;
+    sheet: SheetGroup[];
     who: string;
     fields: ReadonlySet<string>;
     onRoll(roll: SheetRoll, label: string): void;
@@ -67,6 +80,7 @@ export function OwnGroup({ owner, module, group, who, fields, onRoll, answers }:
             title={systemWord("groups", group.name) ?? systemWord("words", group.name) ?? group.name}
             who={who}
             values={group.values}
+            value={(field) => sheetValue(sheet, field)}
             roll={roll}
             asked={answers}
             explain={explain}

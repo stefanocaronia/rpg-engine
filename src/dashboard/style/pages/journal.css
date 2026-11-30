@@ -1245,7 +1245,7 @@
         max-width: 36rem;
         margin-inline: auto;
         font-family: var(--serif);
-        font-size: 1.125rem;
+        font-size: calc(1.125rem * var(--story-scale, 1));
         line-height: 1.65;
     }
 

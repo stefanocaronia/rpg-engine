@@ -2,8 +2,8 @@
    The layers in their order, then the files, which the build joins in this order into one style.css: a layer later wins over one before it, whatever
    the selectors; a style sheet without a layer wins over them all, but never over the guarantees, all !important and first, as among !important
    declarations the first layer wins. The game's style, the theme of the campaign's system, is the layer theme, which the page adopts while the player keeps
-   it on: custom properties alone, over the tokens (D-528). A theme's own style sheet, which the player may turn off, comes last, theme-style, over every
-   rule of the page but the guarantees (D-575). docs/dashboard-style.md says where a rule goes. */
+   it on: custom properties alone, over the tokens (D-528). A theme's own style sheet, always with its theme but never in Settings, comes last, theme-style,
+   over every rule of the page but the guarantees (D-575, D-604). docs/dashboard-style.md says where a rule goes. */
 @layer guarantees, tokens, theme, base, parts, pages, theme-style;
 
 @import "tokens.css";

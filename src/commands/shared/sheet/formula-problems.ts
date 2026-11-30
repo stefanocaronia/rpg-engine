@@ -4,9 +4,11 @@ import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { declaredKind, inheritedFields, type Page, type World } from "../../../pages/index.ts";
+import type { GameSystem } from "../../../systems/index.ts";
 import { formulaScope } from "./formula-scope.ts";
 import { progressionProblems } from "./progression.ts";
-import { keyOf } from "./system-fields.ts";
+import { sheetFieldNames } from "./sheet.ts";
+import { hasSheet, isUse, keyOf } from "./system-fields.ts";
 import { counterLimits, givenFields, progressedField } from "./worked-out.ts";
 import { signedText } from "./worked-text.ts";
 
@@ -59,6 +61,33 @@ export function workedOutProblems(world: World): Problem[]
     });
     checkedWorlds.set(world, problems);
     return problems;
+}
+
+/**
+ * The counters the sheet or the party's line shows that who keeps the sheet does not write, whose maximum the system works out above zero from other fields
+ * (FOR-10): theirs, yet unseen, and for the master to write, who knows what is left of them. Never a use, full by itself (DAT-9), nor one whose maximum reads
+ * nothing, which is everyone's and written by hand.
+ */
+export function unwrittenCounterProblems(world: World, system: GameSystem | undefined): Problem[]
+{
+    const counters = Object.entries(system?.formulas?.counters ?? {}).filter(([field, limits]) => limits.max !== undefined && fieldsRead(limits.max).length > 0 && !isUse(world, field));
+
+    if (system === undefined || counters.length === 0) {
+        return [];
+    }
+
+    return world.pages.filter((page) => hasSheet(world, page)).flatMap((page) => {
+        const fields = inheritedFields(world, page);
+        const shown = new Set([...sheetFieldNames(world, system, page), ...system.statusLine.map((entry) => entry.field)].map(comparableText));
+        return counters.filter(([field]) => shown.has(comparableText(field)) && keyOf(fields, field) === undefined).flatMap(([field]): Problem[] => {
+            const { max } = counterLimits(world, fields, field);
+            return max === undefined || max <= 0 ? [] : [{
+                path: page.path,
+                message: `${page.name} does not write ${field}, whose maximum the system ${system.name} works out, ${max}: the sheet does not show it, and change refuses it.`,
+                fix: `write ${page.name}, set ${field} as what is left of it over ${max}, such as ${field}=${max}/${max} when it is whole`,
+            }];
+        });
+    });
 }
 
 const checkedWorlds = new WeakMap<World, Problem[]>();

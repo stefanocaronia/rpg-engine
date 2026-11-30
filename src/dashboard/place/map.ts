@@ -275,6 +275,18 @@ export function tracedLoop(loop: Edge[], withGaps: boolean, rounding: number): s
     return withGaps ? path : `${path}Z`;
 }
 
+/** The sides between the squares reached and the floor not reached, as a path: where a move ends; none along a wall, which the outline draws. */
+export function reachEdge(map: ShownGrid, reached: Square[], X: (column: number) => number, Y: (row: number) => number): string
+{
+    const inside = new Set(reached.map(squareName));
+    return reached.flatMap((square) =>
+        ([[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]] as const).flatMap(([dc, dr, x1, y1, x2, y2]) => {
+            const near = { column: square.column + dc, row: square.row + dr };
+            return isSolid(map, near) || inside.has(squareName(near)) ? [] : [`M${X(square.column + x1)} ${Y(square.row + y1)}L${X(square.column + x2)} ${Y(square.row + y2)}`];
+        })
+    ).join("");
+}
+
 /** The side of the map a square that leads elsewhere is on, for its arrow; inside for a door in the map, into a building that is a place of its own. */
 export function exitSide(map: ShownGrid, square: Square): "top" | "bottom" | "left" | "right" | "inside"
 {

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { findSystem } from "../src/systems/index.ts";
-import { madeSystem, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
+import { madeSystem, makeTempFolder, readLogFile, removeFolder, testContext, useSystem } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -282,5 +282,56 @@ describe("a system whose formulas do not read (FOR-9)", () => {
 
         expect(read('load:\n  field: inventory\n  limit: "10 + * might"\n')).toMatch(/^The game system broken cannot be read, because .* is not valid: load\.limit: "10 \+ \* might" is not a formula/);
         expect(read('turn-uses:\n  dash:\n    most: "1 +"\n')).toContain('is not valid: turn-uses.dash.most: "1 +" is not a formula');
+    });
+});
+
+describe("a counter of the sheet with a maximum worked out, which who keeps the sheet does not write (FOR-10)", () => {
+    // A system of its own: ward, optional on the sheet, its most from what is worn; mend, a use; strain, a track of 5 for everyone; depth, on no sheet.
+    const yaml = [
+        "title: a test system",
+        "language: en",
+        "fields: {hp: counter, ward: counter, mend: counter, strain: counter, depth: counter, grit: number, guard: number, ward-max: number, equipped: list}",
+        "computed:",
+        "  ward-max: best(highest(equipped, guard), 0)",
+        "counters:",
+        "  hp: {max: 10 + 5 * grit}",
+        "  ward: {max: ward-max, look: marks}",
+        "  mend: {max: grit, refill: rest}",
+        "  strain: {max: 5}",
+        "  depth: {max: 2 * grit}",
+        "recipes:",
+        "  rest: {ends: [rest]}",
+        "sheet:",
+        "  Body: [grit, hp, ward?, mend?, strain?]",
+        "",
+    ].join("\n");
+
+    it("is said by validate with how to write it, never taken as full; not a use, a track of everyone's, one the sheet does not show, nor one whose maximum is 0", async () => {
+        // A campaign of its own: the Warden of the others is no one of this system.
+        const own = makeTempFolder();
+        const made = { ...testContext(own), systemFolders: [madeSystem("prova", { "system.yaml": yaml }), ...context.systemFolders] };
+        const run = async (...args: string[]): Promise<string> => (await runCommandLine(args, made)).output;
+        await run("init", "--name", "Prova", "--language", "en", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        useSystem(own, "prova");
+        await run("write", "Vest", "--type", "item", "--set", "guard=11");
+        await run("write", "Lena", "--type", "character", "--set", "role=pc", "--set", "grit=3", "--set", "hp=25/25");
+        // Nothing worn: its maximum is 0, and there is nothing to write.
+        expect(await run("validate")).toBe("No problems.");
+        await run("write", "Lena", "--add", "inventory=[[Vest]]", "--add", "equipped=[[Vest]]");
+        expect(await run("validate")).toBe(
+            "1 problem:\n- world/characters/Lena.md: Lena does not write ward, whose maximum the system prova works out, 11: the sheet does not show it, and change refuses it. "
+                + "Fix: write Lena, set ward as what is left of it over 11, such as ward=11/11 when it is whole.",
+        );
+        expect(await run("show", "Lena#Body")).not.toContain("ward");
+        // Someone who keeps no sheet has none to show it on.
+        await run("write", "Oste", "--type", "character", "--set", "grit=3", "--add", "inventory=[[Vest]]", "--add", "equipped=[[Vest]]");
+        expect((await run("validate")).split("\n")).toHaveLength(2);
+        // Written as it stands, whole or not, it is the page's, and the sheet shows it.
+        await run("write", "Lena", "--set", "ward=7/11");
+        expect(await run("validate")).toBe("No problems.");
+        expect(await run("show", "Lena#Body")).toContain("ward 7/11");
+        // The system says ward is counted: the dashboard hears it on the sheet, to draw it as marks however many; hp, which says nothing, by its size.
+        const body = (JSON.parse(await run("view", "Lena", "--json")) as { sheet: { name: string; values: { field: string; look?: string; }[]; }[]; }).sheet.find((group) => group.name === "Body");
+        expect(body?.values.filter((value) => ["ward", "hp"].includes(value.field)).map((value) => [value.field, value.look])).toEqual([["hp", undefined], ["ward", "marks"]]);
     });
 });

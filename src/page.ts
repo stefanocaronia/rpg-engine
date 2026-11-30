@@ -146,6 +146,11 @@ export interface GroupProps extends PageProps
     who: string;
     /** Its values as the dashboard has them, in the order of the sheet: each field, its text, a counter's value, what is beside it, its roll. */
     values: SheetNumber[];
+    /**
+     * A value of the same sheet by its field, wherever the sheet shows it, in this group or another, as that group has it; for a field shown beside another,
+     * as dex-now by dex, its field and its text there. Undefined for a field the sheet does not show.
+     */
+    value(field: string): SheetNumber | undefined;
     /** Throws one of its numbers for fun, as a click on it does: by its field, the one beside it, or list/entry; whether the sheet rolls it. */
     roll(field: string): boolean;
     /** The check the master asks now that one of its numbers answers, as the dashboard lights it, and what answers it; undefined when none asks it. */
@@ -165,12 +170,18 @@ export interface SheetNumber
     kind?: string;
     text: string;
     counter?: { value: number; max?: number; min?: number; };
+    /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
+    look?: "marks" | "bar";
     items?: string[];
     beside?: string;
     besideField?: string;
     marks: number;
     roll?: { notation: string; dice: number[]; modifier: number; odds?: { better: string[]; worse: string[]; }; };
     entries?: { item: string; number?: number; value: number; text: string; from: string[]; roll?: SheetNumber["roll"]; }[];
+    /** For the counter a fight follows: where the system's thresholds start on it, each with its rule, which its bar marks with a notch. */
+    thresholds?: { value: number; rule: string; }[];
+    /** For the same counter: how it stands in the system's words, as hurt; low past their half, down at the last. */
+    state?: { word: string; wound?: "low" | "down"; };
 }
 
 /**
@@ -237,6 +248,12 @@ export declare function Portrait(props: { name: string; large?: boolean; }): JSX
 export declare function Who(props: { who: string; does?: WidgetText; }): JSX.Element;
 /** A count as pips, a bar or steps, with its label; in a card of a roll, its place there; a screen reader hears its name and value. */
 export declare function Track(props: { track: Track; place?: "start" | "center" | "end"; }): JSX.Element;
+/**
+ * A counter as the dashboard's own sheet draws it, in the shape the theme gives its bars and marks: a bar with its number, a notch where each threshold of the
+ * system starts and its state in words; marks for a short one, up to ten; a track for one that goes below zero. `as` asks for the bar or the marks whatever
+ * its size. The value is one of a sheet, as a group's `values` and `value(field)` give it, or one made by hand. Named by `label`, else by its field.
+ */
+export declare function Counter(props: { value: SheetNumber; label?: string; as?: "bar" | "marks"; }): JSX.Element;
 /** Words of the package, their values written in the dashboard's language. */
 export declare function Text(props: { text: WidgetText; }): JSX.Element;
 /** A value written in the dashboard's language, set apart right to left. */

@@ -3,10 +3,12 @@
 // in src/page.ts, which declares these.
 import type { ComponentChildren } from "preact";
 import { useContext } from "preact/hooks";
-import type { WidgetText } from "./data.ts";
+import type { SheetValue, WidgetText } from "./data.ts";
 import { PeopleContext } from "./packages/people.ts";
 import { Drawn, Text } from "./packages/widgets.tsx";
 import { NotationIcons } from "./parts/icons.tsx";
+import { rollLabel } from "./parts/labels.ts";
+import { Bar, Pips, ValueDrawing } from "./parts/widgets.tsx";
 import { sideOf, Token } from "./sheet/party.tsx";
 
 export { Choices } from "./packages/ask-card.tsx";
@@ -72,6 +74,18 @@ export function Chips({ items }: { items: WidgetText[]; })
             ))}
         </ul>
     );
+}
+
+/**
+ * A counter as the page's own sheet draws it, in the shape the theme gives its bars and marks: a bar with its number, a notch where each threshold starts
+ * and its state in words; marks for a short one; a track for one that goes below zero. `as` asks for the bar or the marks whatever its size. The value is
+ * one of a sheet, as a group's `values` and `value(field)` give it, or one made by hand: its field, its text, its counter. Named by `label`, else by its field.
+ */
+export function Counter({ value, label, as }: { value: SheetValue; label?: string | undefined; as?: "bar" | "marks" | undefined; })
+{
+    const named = label ?? rollLabel(value.field);
+    // In the room it has: its bar as wide as the place given, its marks wrapping there.
+    return <span class="kit-counter">{as === "bar" ? <Bar value={value} label={named} /> : as === "marks" ? <Pips value={value} label={named} /> : <ValueDrawing value={value} label={named} />}</span>;
 }
 
 /** Someone's portrait as the page draws it, the party and those at the place known by name, else their initials; large as in a sheet. */

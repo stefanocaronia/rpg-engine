@@ -147,7 +147,8 @@
        text's face. */
     .chat-message.from-master {
         font-family: var(--serif);
-        font-size: 1.0625rem;
+        /* The size of the story's letters is the theme's where it gives one, the chat, the scene's line and the book keeping their own scale. */
+        font-size: calc(1.0625rem * var(--story-scale, 1));
         line-height: 1.5;
     }
 

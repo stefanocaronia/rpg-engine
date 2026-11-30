@@ -257,6 +257,11 @@
         height: 6px;
     }
 
+    /* In the party's strip a bar says whose side one is on: the allies' green, whatever colour the theme gives its counters. */
+    .member .bar:not(.low, .progress) .fill {
+        background: var(--ally);
+    }
+
     /* A narrow screen, as the browser beside the chat or a phone: one column, the band stacked, the strip small. */
     @media (max-width: 600px) {
         .member {

@@ -196,6 +196,8 @@ export interface GroupProps extends PageProps
     title: string;
     who: string;
     values: SheetValue[];
+    /** A value of the same sheet by its field, in this group or another, as that group has it; one shown beside another, by its text there; undefined for one the sheet does not show. */
+    value(field: string): SheetValue | undefined;
     /** Throws one of its numbers for fun, as a click on it does (D-280): the field, the one beside it or list/entry; whether it rolls. */
     roll(field: string): boolean;
     /** The check the master asks now that one of its numbers answers, with what answers it (ASK-12); undefined when none asks it. */

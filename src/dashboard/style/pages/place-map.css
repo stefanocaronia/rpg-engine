@@ -1,30 +1,30 @@
 /* The map of a place. */
 @layer pages {
-    /* The paper's colours, fixed: the map is a sheet, not a screen. */
-    /* The map of the place (GRD-6, D-323, D-325): ink and washes on paper that stays light in both themes, as the world map's; the ground by the place's look; in Combat beside the order of the turns. */
+    /* The paper's colours: the map is a sheet, not a screen, light in both of the page's modes unless a theme gives its maps their own. */
+    /* The map of the place (GRD-6, D-323, D-325): ink and washes on paper, as the world map's; the ground by the place's look; in Combat beside the order of the turns. */
     .lm {
-        /* The game's paper of the maps, its floor and grid drawn of it (D-528), when it gives one. */
+        /* Each colour is the theme's where it gives its maps their own, --map-*, in each mode; else the paper's, here. */
         --l-paper: var(--map-paper, #f1e6cc);
         --l-floor: var(--map-floor, #f6ecd6);
         --l-grid: var(--map-grid, #cdb98f);
-        --l-ink: #3f2f1f;
-        --l-wood: #dcb47c;
-        --l-wood-dark: #bb8a52;
-        --l-stone: #d2c7b4;
-        --l-water: #b5d1ea;
-        --l-deep: #84b0db;
-        --l-wave: #3a6d96;
-        --l-flame: #d9682a;
-        --l-cloth: #e2d6e6;
-        --l-metal: #c3c8cc;
-        --l-canopy: #bcd3a8;
-        --l-mud: #cdb48f;
-        --l-hazard: #f0b43c;
+        --l-ink: var(--map-ink, #3f2f1f);
+        --l-wood: var(--map-wood, #dcb47c);
+        --l-wood-dark: var(--map-wood-dark, #bb8a52);
+        --l-stone: var(--map-stone, #d2c7b4);
+        --l-water: var(--map-water, #b5d1ea);
+        --l-deep: var(--map-deep, #84b0db);
+        --l-wave: var(--map-wave, #3a6d96);
+        --l-flame: var(--map-flame, #d9682a);
+        --l-cloth: var(--map-cloth, #e2d6e6);
+        --l-metal: var(--map-metal, #c3c8cc);
+        --l-canopy: var(--map-canopy, #bcd3a8);
+        --l-mud: var(--map-mud, #cdb48f);
+        --l-hazard: var(--map-hazard, #f0b43c);
         --l-ally: #1b6b45;
-        --l-foe: #a73929;
-        --l-gold: #f5c63e;
+        --l-foe: var(--map-foe, #a73929);
+        --l-gold: var(--map-gold, #f5c63e);
         --l-disc: #182c4c;
-        --l-accent: #254b83;
+        --l-accent: var(--map-accent, #254b83);
         margin-bottom: var(--gap);
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
@@ -155,8 +155,9 @@
         fill: url(#lm-hatch);
     }
 
+    /* Quieter on a dark map, where light lines on black glare. */
     .lm-hatch-line {
-        stroke: var(--l-ink);
+        stroke: var(--map-hatch, var(--l-ink));
         stroke-width: 1;
         stroke-linecap: round;
         opacity: 0.6;
@@ -269,15 +270,15 @@
     }
 
     .lm-pit {
-        fill: #6d5a45;
+        fill: var(--map-pit, #6d5a45);
     }
 
     .lm-pit.deep {
-        fill: #2a2018;
+        fill: var(--map-pit-deep, #2a2018);
     }
 
     .lm-glass {
-        fill: #e6f1fa;
+        fill: var(--map-glass, #e6f1fa);
         stroke: var(--l-ink);
         stroke-width: 1.4;
     }
@@ -369,7 +370,7 @@
 
     .lm-tuft {
         fill: none;
-        stroke: #4d6b3a !important;
+        stroke: var(--map-tuft, #4d6b3a) !important;
         stroke-width: 1.2 !important;
         stroke-linecap: round;
     }
@@ -507,9 +508,13 @@
     }
 
     /* A foe the master marked (D-415): a thin red ring close round the coin, the paper between them, over a breath of red light. */
+    .lm-hostile-stop {
+        stop-color: var(--map-foe-ring, #c8321f);
+    }
+
     .lm-hostile {
         fill: none;
-        stroke: #b8321f;
+        stroke: var(--map-foe-ring, #b8321f);
         stroke-width: 1.6;
     }
 
@@ -573,7 +578,7 @@
     }
 
     .lm-badge-number {
-        fill: #fff;
+        fill: var(--map-on-foe, #fff);
         font: 700 10px system-ui, sans-serif;
     }
 
@@ -1029,7 +1034,7 @@
     .lm-token.chosen .lm-choice {
         fill: var(--l-gold);
         fill-opacity: 0.35;
-        stroke: #8a5a00;
+        stroke: var(--map-gold-edge, #8a5a00);
         stroke-width: 3;
     }
 
@@ -1048,15 +1053,23 @@
     .lm-pick.selected {
         fill: var(--l-gold);
         fill-opacity: 0.45;
-        stroke: #8a5a00;
+        stroke: var(--map-gold-edge, #8a5a00);
         stroke-width: 2.5;
     }
 
     /* The squares the player's character can still reach on its turn (D-328): a gold wash, edged dark as the gold halo, which cream alone would hide. */
     /* On the player's turn, the floor out of their character's move veiled in ink, what they can reach left as it is (D-340). */
     .lm-out rect {
-        fill: var(--l-ink);
+        fill: var(--map-veil, var(--l-ink));
         fill-opacity: 0.2;
+    }
+
+    /* On a dark map, where the veil hardly dims a floor barely off the paper, the edge of the move in the accent; none on a light one. */
+    path.lm-reach-edge {
+        fill: none;
+        stroke: var(--map-reach-edge, none);
+        stroke-width: 3;
+        stroke-linecap: square;
     }
 
     .lm-number {
@@ -1087,11 +1100,11 @@
     }
 
     .lm-wall-under {
-        fill: #dccfb6;
+        fill: var(--map-wall-under, #dccfb6);
     }
 
     .lm-shade {
-        stroke: #a8895a;
+        stroke: var(--map-shade, #a8895a);
         stroke-width: 16;
         stroke-opacity: 0.38;
     }
@@ -1194,23 +1207,23 @@
     }
 
     .lm-look-swamp .lm-floor-fill {
-        fill: #d6d9bd;
+        fill: var(--map-look-swamp, #d6d9bd);
     }
 
     .lm-look-moor .lm-floor-fill {
-        fill: #e8dde4;
+        fill: var(--map-look-moor, #e8dde4);
     }
 
     .lm-look-desert .lm-floor-fill {
-        fill: #f0dfb0;
+        fill: var(--map-look-desert, #f0dfb0);
     }
 
     .lm-look-snow .lm-floor-fill {
-        fill: #f4f7fa;
+        fill: var(--map-look-snow, #f4f7fa);
     }
 
     .lm-look-water .lm-floor-fill {
-        fill: #dbe8f3;
+        fill: var(--map-look-water, #dbe8f3);
     }
 
     .lm-look-cave .lm-floor-fill,
@@ -1219,46 +1232,46 @@
     }
 
     .lm-paving {
-        fill: #e2d8c4;
+        fill: var(--map-paving, #e2d8c4);
     }
 
     .lm-cobble {
-        fill: #ece4d3;
-        stroke: #b9a888 !important;
+        fill: var(--map-cobble, #ece4d3);
+        stroke: var(--map-cobble-edge, #b9a888) !important;
         stroke-width: 0.6 !important;
     }
 
     .lm-meadow {
-        fill: #e6ecd0;
+        fill: var(--map-meadow, #e6ecd0);
     }
 
     .lm-rockfloor {
-        fill: #ece4d2;
+        fill: var(--map-rock, #ece4d2);
     }
 
     .lm-ground-road .lm-ground-fill {
-        fill: #dcc6a0;
+        fill: var(--map-road, #dcc6a0);
     }
 
     .lm-rut {
         fill: none;
-        stroke: #a98d61 !important;
+        stroke: var(--map-rut, #a98d61) !important;
         stroke-width: 0.8 !important;
         stroke-dasharray: 6 5;
         opacity: 0.6;
     }
 
     .lm-roof-tiles {
-        fill: #c88a68;
+        fill: var(--map-roof, #c88a68);
         stroke: none !important;
     }
 
     .lm-roof.tone-1 .lm-roof-tiles {
-        fill: #b9a08a;
+        fill: var(--map-roof-1, #b9a08a);
     }
 
     .lm-roof.tone-2 .lm-roof-tiles {
-        fill: #a8786a;
+        fill: var(--map-roof-2, #a8786a);
     }
 
     .lm-roof-edge {
@@ -1274,7 +1287,7 @@
     }
 
     .lm-awning {
-        fill: #e7c46a;
+        fill: var(--map-awning, #e7c46a);
     }
 
     .lm-basin {
@@ -1291,7 +1304,7 @@
         font-size: 12px;
         font-weight: 600;
         paint-order: stroke;
-        stroke: #f6ecd6;
+        stroke: var(--l-floor);
         stroke-width: 3px;
     }
 

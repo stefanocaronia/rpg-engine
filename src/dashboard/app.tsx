@@ -53,7 +53,7 @@ import { gameNotices, importNotices, type Notice, Notices } from "./shell/notice
 import { About } from "./shell/pages.tsx";
 import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
-import { gameStyleChanged, takeSystemStyle } from "./shell/system-style.ts";
+import { gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
 import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableAway } from "./shell/table.tsx";
 import { restoreTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
@@ -1098,6 +1098,8 @@ function App()
 // a phone the whole screen at the first touch, and no menu of the browser's over a link of the page's held down.
 fitOpenedWindow("campaign");
 restoreTheme();
+// The game's style as this browser last showed it, before the first drawing: the server's answer takes its place where it differs.
+restoreSystemStyle();
 startTooltips();
 noMenuOnHeldLinks();
 

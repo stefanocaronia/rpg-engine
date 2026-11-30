@@ -11,12 +11,12 @@ import { WidgetsContext } from "../packages/widgets.tsx";
 import { CardHead } from "../parts/card.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { CoinFace } from "../parts/faces.tsx";
-import { cardIcons, DieSwatch, Icon, iconPath } from "../parts/icons.tsx";
+import { cardIcons, DieSwatch, Icon, iconPath, ThemeSwatch } from "../parts/icons.tsx";
 import { customLabel, itemLabel, leveledItemLabel, phraseLabel, rateParts, settingLabel, valueLabel } from "../parts/labels.ts";
 import { type Option, Segmented } from "../parts/segmented.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { byHandPref, conditionsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
-import { applyGameStyle, gameStyle, installedStyle, systemStylePref } from "../shell/system-style.ts";
+import { applyGameStyle, gameStyle, installedStyle, sampleMode, systemStylePref } from "../shell/system-style.ts";
 import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
 import { t } from "../text.ts";
@@ -634,7 +634,7 @@ function withCommands(line: string)
 /**
  * Under the theme, the game's style, when the campaign's system has one, a theme or a page style (D-528), or this computer has themes installed (D-574): the
  * game's, each installed theme by its name, or the page's, kept in this browser for that system; the game's left out when its theme does not pass the check
- * of legibility, which the page's then says. Under it, for a theme shown with a style sheet of its own, whether the page adds it.
+ * of legibility, which the page's then says. Under it, the theme's variants of colours. A theme's own style sheet goes with it always, but never in Settings.
  */
 function gameStyleRows(): PageRow[]
 {
@@ -657,7 +657,11 @@ function gameStyleRows(): PageRow[]
         ...style.themes.map((one) => ({ value: installedStyle(one.id), label: one.name })),
         { value: "page", label: t("The page's"), ...refusedMeans },
     ];
-    const own = style.ownStyle;
+    const variants = style.variants;
+    // The samples in the mode shown, unless the variants are alike in it and differ in the other: then the other's, and a line that says so.
+    const sampled = variants === undefined ? shownTheme() : sampleMode(variants.offered, shownTheme());
+    const mode = sampled;
+    const elsewhere = sampled === shownTheme() ? {} : { note: sampled === "dark" ? t("These change the dark page alone.") : t("These change the light page alone.") };
     return [
         {
             key: "game-style",
@@ -672,19 +676,19 @@ function gameStyleRows(): PageRow[]
             // The names of the installed themes go under the row's, with room for them.
             ...(installed ? { under: true } : {}),
         },
-        // The own style sheet of the theme shown, which the page adds unchecked: off, the theme keeps its colours, faces and pictures (D-575).
-        ...(own === undefined ? [] : [{
-            key: "theme-style",
-            name: t("Theme's own style"),
-            about: t("what the theme adds to the page's look beyond its colours, faces and pictures; the page does not check it, so it may read less well"),
-            // Settings never take it, whatever it does: this switch stays in reach.
-            note: t("Settings never show it, so you can always turn it off here."),
-            options: [{ value: "on", label: t("On") }, { value: "off", label: t("Off") }],
-            value: readChoice(own),
+        // The variants of colours of the theme shown, by the names its author gave them, each with a sample in the mode shown (D-601).
+        ...(variants === undefined ? [] : [{
+            key: "theme-colours",
+            name: t("Colours"),
+            about: t("one of the sets of colours this theme gives"),
+            options: variants.offered.map((one) => ({ value: one.id, label: one.name, picture: <ThemeSwatch {...one.sample[mode]} /> })),
+            value: readChoice(variants.choice),
             pick: (value: string) => {
-                writeChoice(own, value);
+                writeChoice(variants.choice, value);
                 applyGameStyle();
             },
+            under: true,
+            ...elsewhere,
         }]),
     ];
 }

@@ -74,8 +74,15 @@ export function systemChecks(folder: string): SystemChecks
         values: wrongValues(system, world.pages),
         undeclared: undeclaredFields(system, world.pages),
         pictures: pictureProblems(system.folder, world.pages),
-        theme: system.theme === undefined ? [] : readTheme(system.theme).problems,
+        theme: system.theme === undefined ? [] : themeProblems(system.theme),
     };
+}
+
+/** What a system's theme has to fix: what keeps it from the dashboard, and what keeps a variant of its colours from being offered. */
+function themeProblems(folder: string): string[]
+{
+    const reading = readTheme(folder);
+    return [...reading.problems, ...reading.variantProblems];
 }
 
 type Pages = ReturnType<typeof loadWorld>["pages"];

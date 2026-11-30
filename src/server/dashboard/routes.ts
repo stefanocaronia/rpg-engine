@@ -183,7 +183,8 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
     } else if (path.startsWith("/vendor/")) {
         sendFile(vendorModule(path.slice("/vendor/".length)), path, request, response, served.session);
     } else if (path.startsWith("/pkg/")) {
-        sendFile(packagePageFile(path.slice("/pkg/".length), served), path, request, response, served.session);
+        // From the disk itself, never the session's copy, which keeps a game system's files as it first read them: a package installed again is the new one.
+        sendFile(packagePageFile(path.slice("/pkg/".length), served), path, request, response);
     } else {
         sendFile(pageFile(served.page, path), path, request, response, served.session);
     }

@@ -650,7 +650,7 @@ describe("a package's code in the dashboard's page (D-510, D-511)", () => {
         await campaign("free", { "@rpgengine/charms": "1.0.0" });
         await rpg("write", "Kira", "--type", "character", "--set", "role=pc");
         const [charm] = await campaignWidgets(folder, context);
-        expect(charm).toMatchObject({ id: "charms.charm", version: "1.0.0", module: "/pkg/%40rpgengine%2Fcharms/1.0.0/page.js", figures: charms?.figures });
+        expect(charm).toMatchObject({ id: "charms.charm", version: "1.0.0", module: expect.stringMatching(/^\/pkg\/%40rpgengine%2Fcharms\/1\.0\.0~[\w-]{10}\/page\.js$/), figures: charms?.figures });
         expect(charm.shows).toEqual({
             data: { knots: 0, secret: "only-the-page-reads-this" },
             body: "braid",
@@ -665,12 +665,17 @@ describe("a package's code in the dashboard's page (D-510, D-511)", () => {
         const page = await served();
 
         try {
+            const listed = (): Promise<string> => page.call("/api/modules").then((answer) => (JSON.parse(answer.body) as { modules: { address: string; }[]; }).modules[0].address);
             expect(JSON.parse((await page.call("/api/modules")).body)).toEqual({
-                modules: [{ package: "@rpgengine/charms", kind: "extension", version: "1.0.0", address: "/pkg/%40rpgengine%2Fcharms/1.0.0/page.js", figures: expect.any(Object) }],
+                modules: [{ package: "@rpgengine/charms", kind: "extension", version: "1.0.0", address: expect.stringMatching(/^\/pkg\/%40rpgengine%2Fcharms\/1\.0\.0~[\w-]{10}\/page\.js$/), figures: expect.any(Object) }],
             });
-            const module = await page.call("/pkg/%40rpgengine%2Fcharms/1.0.0/page.js");
+            const address = await listed();
+            expect(await listed()).toBe(address);
+            const module = await page.call(address);
             expect(module).toMatchObject({ status: 200, type: "text/javascript; charset=utf-8" });
             expect(module.body).toContain("figures");
+            // The files beside it come by the same address, the print with them; an address without one, as of an older page, finds them too.
+            expect(await page.call(address.replace("page.js", "parts/twist.js"))).toMatchObject({ status: 200 });
             expect(await page.call("/pkg/%40rpgengine%2Fcharms/1.0.0/parts/twist.js")).toMatchObject({ status: 200 });
             expect((await page.call("/pkg/%40rpgengine%2Fcharms/1.0.0/page.css")).type).toBe("text/css; charset=utf-8");
 
@@ -781,9 +786,21 @@ describe("a package's code in the dashboard's page (D-510, D-511)", () => {
         await campaign("free", { "@rpgengine/charms": "1.0.0" });
         const modules = campaignPageModules(folder, context, { folder: system, language: "en" } as GameSystem);
         expect(modules.map((one) => [one.package, one.kind, one.address])).toEqual([
-            ["@test/system-trial", "system", "/pkg/%40test%2Fsystem-trial/0.3.0/page.js"],
-            ["@rpgengine/charms", "extension", "/pkg/%40rpgengine%2Fcharms/1.0.0/page.js"],
+            ["@test/system-trial", "system", expect.stringMatching(/^\/pkg\/%40test%2Fsystem-trial\/0\.3\.0~[\w-]{10}\/page\.js$/)],
+            ["@rpgengine/charms", "extension", expect.stringMatching(/^\/pkg\/%40rpgengine%2Fcharms\/1\.0\.0~[\w-]{10}\/page\.js$/)],
         ]);
+
+        // A package installed again at the same version, or one its author changes, has another address, and the server gives its code as the disk has it now:
+        // the browser never keeps the one of before.
+        mkdirSync(join(system, "page"));
+        writeFileSync(join(system, "page", "page.js"), "export default { cards: {} };\n");
+        const first = campaignPageModules(folder, context, { folder: system, language: "en" } as GameSystem)[0].address;
+        expect(campaignPageModules(folder, context, { folder: system, language: "en" } as GameSystem)[0].address).toBe(first);
+        writeFileSync(join(system, "page", "page.js"), "export default { cards: {}, pages: {} };\n");
+        const second = campaignPageModules(folder, context, { folder: system, language: "en" } as GameSystem)[0].address;
+        expect(second).not.toBe(first);
+        writeFileSync(join(system, "page", "part.js"), "export const part = 1;\n");
+        expect(campaignPageModules(folder, context, { folder: system, language: "en" } as GameSystem)[0].address).not.toBe(second);
     });
 
     it("run for the player only an extension's commands marked player, as the player, and the master hears it, quoted, at their next call", async () => {

@@ -289,8 +289,11 @@ describe("many midnights at once (UPK-1)", () => {
 });
 
 describe("what is paid again and again (UPK-4)", () => {
-    it("pays each month at its first midnight, anywhere, what the field names then, and each day only in a settlement, in a game without food", async () => {
-        const systems = join(folder, "..", `${basename(folder)}-systems`);
+    let systems: string;
+
+    // A game without food, with a rent by the month and a board by the day; day 1 is 30 January: day 3 is 1 February, day 31 1 March, day 62 1 April.
+    beforeEach(async () => {
+        systems = join(folder, "..", `${basename(folder)}-systems`);
         mkdirSync(join(systems, "prova"), { recursive: true });
         writeFileSync(
             join(systems, "prova", "system.yaml"),
@@ -305,30 +308,57 @@ describe("what is paid again and again (UPK-4)", () => {
                 "",
             ].join("\n"),
         );
+        context = { ...context, systemFolders: [systems] };
+        useSystem(folder, "prova");
+        await ok("config", "calendar-start", "30 January");
+    });
 
-        try {
-            context = { ...context, systemFolders: [systems] };
-            useSystem(folder, "prova");
-            // Day 1 is 30 January: day 3 is 1 February, day 31 1 March, day 62 1 April.
-            await ok("config", "calendar-start", "30 January");
-            await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container", "--set", "lifestyle=Kibble");
-            const first = await ok("advance", "--by", "1d");
-            expect(first).not.toContain("pays");
-            expect(first).not.toContain("food");
-            // Changed in the middle of the month, it pays nothing and gives nothing back: the month after pays it.
-            await ok("write", "Ettore", "--set", "housing=Loft");
-            expect(await ok("advance", "--by", "1d")).toContain("Ettore cannot pay the month of housing Loft, 1000 ed, with money 250 ed: nothing paid. Read Housing.");
-            expect(page("characters/Ettore.md")).toContain("money: 250 ed");
-            await ok("write", "Ettore", "--set", "housing=Container");
-            const months = await ok("advance", "--by", "59d");
-            expect(months).toContain("Ettore pays the month of housing Container: money 150 ed → 50 ed. (2 months alike; the last shown)");
-            expect(page("characters/Ettore.md")).toContain("money: 50 ed");
-            await ok("move", "Ettore", "--to", "Locanda");
-            expect(await ok("advance", "--by", "1d")).toContain("Ettore pays the day of lifestyle Kibble: money 50 ed → 47 ed.");
-            await ok("write", "Ettore", "--unset", "housing");
-            expect(await ok("advance", "--by", "30d")).toContain("Ettore has no housing: nothing paid for the month; set housing to one of Container, Loft when it has one. Read Housing.");
-        } finally {
-            removeFolder(systems);
-        }
+    afterEach(() => removeFolder(systems));
+
+    it("pays each month at its first midnight, anywhere, what the field names then, and each day only in a settlement, in a game without food", async () => {
+        await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container", "--set", "lifestyle=Kibble");
+        const first = await ok("advance", "--by", "1d");
+        expect(first).not.toContain("pays");
+        expect(first).not.toContain("food");
+        // Changed in the middle of the month, it pays nothing and gives nothing back: the month after pays it.
+        await ok("write", "Ettore", "--set", "housing=Loft");
+        expect(await ok("advance", "--by", "1d")).toContain("Ettore cannot pay the month of housing Loft, 1000 ed, with money 250 ed: nothing paid. Read Housing.");
+        expect(page("characters/Ettore.md")).toContain("money: 250 ed");
+        await ok("write", "Ettore", "--set", "housing=Container");
+        const months = await ok("advance", "--by", "59d");
+        expect(months).toContain("Ettore pays the month of housing Container: money 150 ed → 50 ed. (2 months alike; the last shown)");
+        expect(page("characters/Ettore.md")).toContain("money: 50 ed");
+        await ok("move", "Ettore", "--to", "Locanda");
+        expect(await ok("advance", "--by", "1d")).toContain("Ettore pays the day of lifestyle Kibble: money 50 ed → 47 ed.");
+        await ok("write", "Ettore", "--unset", "housing");
+        expect(await ok("advance", "--by", "30d")).toContain("Ettore has no housing: nothing paid for the month; set housing to one of Container, Loft when it has one. Read Housing.");
+    });
+
+    it("pays nothing under the rigor «smooth», nor later what passed under it; under a custom one, by the food's level, as the lodging", async () => {
+        await ok("write", "Ettore", "--set", "money=250 ed", "--set", "housing=Container", "--set", "lifestyle=Kibble");
+        await ok("move", "Ettore", "--to", "Locanda");
+        await ok("config", "rigor", "smooth");
+        // The first of February passes, in a settlement: neither the month nor the days are charged.
+        expect(await ok("advance", "--by", "3d")).not.toContain("pays");
+        await ok("config", "rigor", "rules");
+        expect(await ok("advance", "--by", "1d")).toContain("Ettore pays the day of lifestyle Kibble: money 250 ed → 247 ed.");
+        expect(page("characters/Ettore.md")).toContain("money: 247 ed");
+
+        await ok("config", "rigor", "custom");
+        await ok("config", "custom-rigor", "food: smooth, load: rules");
+        expect(await ok("advance", "--by", "1d")).not.toContain("pays");
+        await ok("config", "custom-rigor", "food: simulation, load: smooth");
+        expect(await ok("advance", "--by", "1d")).toContain("Ettore pays the day of lifestyle Kibble: money 247 ed → 244 ed.");
+    });
+
+    it("tells the master, in the rigor's meaning, that advance pays them, so that they are charged once", async () => {
+        const paid = "advance pays the expenses the sheet names as each falls due, any other yours to charge";
+        expect(await ok("config", "rigor")).toContain(`charge with change what is used up; ${paid}; encumbrance`);
+        await ok("config", "rigor", "smooth");
+        expect(await ok("config", "rigor")).not.toContain("advance pays");
+        await ok("config", "rigor", "custom");
+        expect(await ok("config", "rigor")).not.toContain("advance pays");
+        await ok("config", "custom-rigor", "food: rules");
+        expect(await ok("config", "rigor")).toContain(`food and water as written: charge with change what is used up, warn before something runs out, and once it has, the rule applies, and ${paid}`);
     });
 });

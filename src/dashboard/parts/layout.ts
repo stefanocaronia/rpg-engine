@@ -13,6 +13,15 @@ export type GroupLayout = "tiles" | "table" | "rows";
 // Longer text than this reads as a paragraph, such as a personality trait.
 const shortText = 40;
 
+/** The most marks a counter is drawn as: marks up to ten by itself, up to this where the system, or a package's page code, asks for marks. */
+export const mostMarks = 20;
+
+/** Up to so many marks are read at a glance: past them their number goes after them, as a bar's. */
+export const fewMarks = 5;
+
+// Words longer than this, in characters, have no room on a line beside their label in a narrow card: they go under it there.
+const longWords = 20;
+
 // More numbers than this in a group read better as rows, such as the skills.
 const mostTiles = 8;
 
@@ -34,7 +43,9 @@ export function widgetOf(value: SheetValue): Widget
     const counter = value.counter;
 
     if (counter?.max !== undefined) {
-        return (counter.min ?? 0) < 0 ? "track" : counter.max <= 10 ? "pips" : "bar";
+        // As the system says, where it says: marks up to the most the page draws, a bar past them; else marks for a short one.
+        const marks = value.look === "marks" ? counter.max <= mostMarks : value.look === undefined && counter.max <= 10;
+        return (counter.min ?? 0) < 0 ? "track" : marks ? "pips" : "bar";
     }
 
     if (value.items !== undefined || value.always !== undefined) {
@@ -42,6 +53,18 @@ export function widgetOf(value: SheetValue): Widget
     }
 
     return value.text.length > shortText ? "text" : "number";
+}
+
+/**
+ * Whether a value on a line is words, not a number: text the system declares, or two words or more where it declares nothing, as a homeland; never what is
+ * rolled or counted, nor a number with its unit, as 4.5 m. Words wrap on their line, a number never does; "long" for those that go under their label in a
+ * narrow card.
+ */
+export function lineWords(value: SheetValue): "short" | "long" | undefined
+{
+    const text = value.text.trim();
+    const words = value.kind === "text" || (value.kind === undefined && /\p{L}{2,}\s+\p{L}{2,}/u.test(text));
+    return widgetOf(value) !== "number" || value.roll !== undefined || !words || text === "" ? undefined : text.length > longWords ? "long" : "short";
 }
 
 /**

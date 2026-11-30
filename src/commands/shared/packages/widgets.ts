@@ -14,7 +14,8 @@ import { comparableText } from "../../../core/text.ts";
 import { type CodePackage, type ExtensionWords, wordIn } from "../../../extensions/index.ts";
 import { findImage } from "../../../images/index.ts";
 import { isInParty } from "../../../pages/index.ts";
-import { campaignWorld } from "../campaign/world.ts";
+import type { GameSystem } from "../../../systems/index.ts";
+import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { campaignPackages, gameViewOf, packageCode } from "./code.ts";
 import { campaignExtensions, packageWords, pageAddress, runsCode } from "./extensions.ts";
 
@@ -233,8 +234,10 @@ async function widgetNow(
         return { ...base, problem };
     }
 
+    const looks = campaignSystem(root, context)?.counterLooks ?? {};
+
     if (party !== undefined) {
-        return await peopleNow(root, context, extension, name, base, hook, words, late, party);
+        return await peopleNow(root, context, extension, name, base, hook, words, late, party, looks);
     }
 
     try {
@@ -244,7 +247,7 @@ async function widgetNow(
             return { ...base, problem: `it gave nothing in ${hookTime / 1000} seconds` };
         }
 
-        const shows = answer === undefined ? undefined : shownContent(extension, words, answer);
+        const shows = answer === undefined ? undefined : shownContent(extension, words, answer, looks);
         return { ...base, ...(shows === undefined ? {} : { shows }) };
     } catch (error) {
         return { ...base, problem: messageOf(error) };
@@ -265,6 +268,7 @@ async function peopleNow(
     words: ExtensionWords | undefined,
     late: Promise<"late">,
     party: string[],
+    looks: CounterLooks,
 ): Promise<ShownWidget>
 {
     const shown = await Promise.all(party.map(async (who): Promise<{ shows?: [string, ShownContent]; problem?: string; }> => {
@@ -275,7 +279,7 @@ async function peopleNow(
                 return { problem: `it gave nothing in ${hookTime / 1000} seconds` };
             }
 
-            return answer === undefined ? {} : { shows: [who, shownContent(extension, words, answer)] };
+            return answer === undefined ? {} : { shows: [who, shownContent(extension, words, answer, looks)] };
         } catch (error) {
             return { problem: messageOf(error) };
         }
@@ -393,6 +397,9 @@ function wordsOf(extension: CodePackage, language: string | undefined): { read?:
     }
 }
 
+// How the system draws its counters, by name: counted as marks or measured as a bar.
+type CounterLooks = GameSystem["counterLooks"];
+
 // What a widget may give: short words, few parts, numbers that are numbers.
 const text = (most: number) => z.string().max(most);
 
@@ -421,7 +428,8 @@ const partSchema = z.union([
     z.object({
         track: z.object({
             label: textSchema,
-            value: z.int().min(0),
+            // A count may go below zero, as a debt: its card stays, its marks all out or its bar empty, its number said.
+            value: z.int().min(-999),
             max: z.int().min(1).max(100),
             look: z.enum(["pips", "bar", "steps"]).optional(),
             held: z.int().min(0).optional(),
@@ -451,8 +459,11 @@ const widgetSchema = z.object({
     parts: z.array(partSchema).max(12).optional(),
 }).strict();
 
-/** What a hook gave, checked, translated, its icons and pictures found; it throws what the dashboard cannot show, for whoever made the package. */
-function shownContent(extension: CodePackage, words: ExtensionWords | undefined, given: unknown): ShownContent
+/**
+ * What a hook gave, checked, translated, its icons and pictures found, a count of a counter as the system draws it (`looks`, by counter); it throws what the
+ * dashboard cannot show, for whoever made the package.
+ */
+function shownContent(extension: CodePackage, words: ExtensionWords | undefined, given: unknown, looks: CounterLooks): ShownContent
 {
     const parsed = widgetSchema.safeParse(given);
 
@@ -523,7 +534,10 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
                 }
 
                 if ("track" in part) {
-                    return { track: shownTrack({ ...part.track, label: said(part.track.label), ...figure(part.track.figure) }) };
+                    // A count of a counter the system says is counted or measured is drawn so, unless it asks a look of its own.
+                    const counted = Object.entries(looks).find(([counter]) => part.track.field !== undefined && comparableText(counter) === comparableText(part.track.field))?.[1];
+                    const look = part.track.look ?? (counted === undefined ? undefined : counted === "marks" ? "pips" : "bar");
+                    return { track: shownTrack({ ...part.track, label: said(part.track.label), ...figure(part.track.figure), ...(look === undefined ? {} : { look }) }) };
                 }
 
                 if ("rows" in part) {
@@ -578,7 +592,7 @@ async function widgetFor(root: string, context: Context, extension: CodePackage,
         });
         // Its own call for its key or who, never one at work for the column or another card.
         const answer = await Promise.race([hookCall(root, extension, `${name}#${asked.key ?? ""}#${asked.who ?? ""}`, () => hook(gameViewOf(root, context, extension), asked)), late]).finally(() => clearTimeout(timer));
-        return answer === "late" || answer === undefined ? undefined : shownContent(extension, wordsOf(extension, readTextSetting(root, "language")).read, answer);
+        return answer === "late" || answer === undefined ? undefined : shownContent(extension, wordsOf(extension, readTextSetting(root, "language")).read, answer, campaignSystem(root, context)?.counterLooks ?? {});
     } catch {
         return undefined;
     }

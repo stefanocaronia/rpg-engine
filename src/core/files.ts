@@ -1,4 +1,5 @@
 // The files of a folder and of the folders inside it, listed one folder at a time: listing a whole tree at once looks at every file again on Windows (D-194).
+import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { codeAndBase } from "./language.ts";
@@ -144,6 +145,39 @@ function isLinkedFolder(path: string): boolean
     } catch {
         return false;
     }
+}
+
+// What a print of a folder passes over: what a repository and its tools keep.
+const unprinted = new Set([".git", "node_modules"]);
+
+/**
+ * A short print of the files under a folder as the disk has them now, which changes when one is written, added or taken away: their paths, sizes and times.
+ * Nothing kept of a call or a session is read: what served a file before never says it is the same.
+ */
+export function diskPrint(folder: string): string
+{
+    const seen: string[] = [];
+
+    const look = (at: string): void => {
+        for (const entry of readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+            const path = join(at, entry.name);
+
+            if (entry.isDirectory() && !unprinted.has(entry.name)) {
+                look(path);
+            } else if (entry.isFile()) {
+                const { size, mtimeMs } = statSync(path);
+                seen.push(`${path.slice(folder.length)}:${size}:${Math.round(mtimeMs)}`);
+            }
+        }
+    };
+
+    try {
+        look(folder);
+    } catch {
+        // A folder that does not read has nothing to print.
+    }
+
+    return createHash("sha1").update(seen.join("\n")).digest("base64url").slice(0, 10);
 }
 
 /** The name a package's package.json gives itself; undefined when it gives none that reads. */

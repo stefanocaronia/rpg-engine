@@ -281,6 +281,17 @@ describe("a theme linked for its author", () => {
         expect((await rpg("package", "uninstall", "theme:my-draft")).output).toBe("my-draft is off this computer.");
     });
 
+    it("offers a theme whose variant of colours does not read, saying which is left out, as it is linked, installed and listed (D-601)", async () => {
+        const dimmed = themeFiles((yaml) => `${yaml}variants:\n  - name: Ledger green\n  - name: Dim\n    dark: {ink: "#3a4038"}\n`);
+        const left = "one that does not pass its checks is not offered: variants.Dim: dark: ink #3a4038 does not read";
+        const author = folderOf(dimmed);
+        const linked = (await rpg("package", "install", author, "--link")).output;
+        expect(linked).toContain(`and the dashboard shows each change by itself. Of its variants of colours, ${left}`);
+        expect(linked).not.toContain("It is not offered");
+        expect((await rpg("package", "list")).output).toContain(`Ledger, linked from ${author} (a variant of its colours is not offered: variants.Dim: dark: ink #3a4038 does not read`);
+        expect((await rpg("package", "install", zipOf(dimmed))).output).toContain(`the player chooses it in Settings. It takes the place of Ledger. Of its variants of colours, ${left}`);
+    });
+
     it("links only a theme's folder of this computer, and only on install", async () => {
         const adventure = folderOf({ "adventure.yaml": "title: X\n", "theme.yaml": "name: X\n" });
 
@@ -534,6 +545,13 @@ describe("the themes on the dashboard", () => {
         const second = await css();
         expect(second).not.toBe(first);
         expect(second.replace(/ledger\.[\w-]+/g, "ledger")).toBe(first.replace(/ledger\.[\w-]+/g, "ledger"));
+
+        // A variant of its colours written into theme.yaml shows as any other value does (D-601).
+        writeFileSync(join(author, "theme.yaml"), `${readFileSync(join(author, "theme.yaml"), "utf8")}variants:\n  - name: Ledger green\n  - name: Amber Night\n    dark: {accent: "#e0b45c", gold: "#e0b45c"}\n`);
+        expect(await changed()).toBe(true);
+        const linked = (JSON.parse((await send("GET", "/api/theme")).body) as { themes: { css: string; variants: { id: string; }[]; }[]; }).themes[0];
+        expect(linked.variants.map((variant) => variant.id)).toEqual(["ledger-green", "amber-night"]);
+        expect(linked.css).toContain('[data-theme-variant="amber-night"]');
         events.destroy();
     });
 });

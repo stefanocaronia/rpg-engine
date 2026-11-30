@@ -395,7 +395,7 @@
     .scene-line {
         margin: 10px 0 0;
         font-family: var(--serif);
-        font-size: 1.1rem;
+        font-size: calc(1.1rem * var(--story-scale, 1));
         font-style: italic;
         line-height: 1.4;
     }
@@ -901,6 +901,11 @@
     .turn-main .bar {
         flex: 1 1 auto;
         max-width: 160px;
+    }
+
+    /* In the order of the turns a bar says whose side one is on: the allies' green, whatever colour the theme gives its counters. */
+    .turn-main .bar:not(.low, .progress) .fill {
+        background: var(--ally);
     }
 
     .turn-facts {

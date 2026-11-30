@@ -136,7 +136,7 @@
         margin-inline-start: auto;
     }
 
-    /* A figure no taller than an icon takes the icon's place, beside the words. */
+    /* A figure the size of an icon takes the icon's place, beside the words; one as wide as a bar has a row of its own, as a larger one. */
     .widget-lead.figured:has(> .ext-figure.small) {
         grid-template-columns: auto minmax(0, 1fr) auto;
     }

@@ -59,8 +59,8 @@ const importMap = JSON.stringify({
 // WebAssembly and compiles. No page frames it: a second guard behind the refusal of a frame's request.
 export const pagePolicy = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-${createHash("sha256").update(importMap).digest("base64")}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
-/** A campaign's page. */
-export const pageHtml = pageShell("/app.js");
+/** A campaign's page: before its entry, the script that shows the game's style as the browser last had it, so that a page read again is never drawn in its own look first. */
+export const pageHtml = pageShell("/app.js", "/boot.js");
 
 /** The launcher's page: the same shell, its own entry. */
 export const launcherHtml = pageShell("/launcher/main.js");
@@ -103,8 +103,8 @@ export function sendFile(file: string | undefined, path: string, request: Incomi
     sendTagged(request, response, bytes, { "Content-Type": type, "Content-Security-Policy": type.startsWith("image/") ? picturePolicy : securityHeaders["Content-Security-Policy"] });
 }
 
-/** The page's shell, with its policy's import map and style, loading the entry given. */
-function pageShell(entry: string): string
+/** The page's shell, with its policy's import map and style, loading the entry given; `first`, a script of the page's own that runs before its first drawing. */
+function pageShell(entry: string, first?: string): string
 {
     return [
         "<!doctype html>",
@@ -121,6 +121,8 @@ function pageShell(entry: string): string
         '<link rel="icon" href="/assets/icon.png" sizes="512x512">',
         '<link rel="apple-touch-icon" href="/assets/icon-180.png">',
         '<link rel="stylesheet" href="/style.css">',
+        // No module, so that it runs as the head is read, before anything is drawn; the page's policy lets it run as a file of the page's own.
+        ...(first === undefined ? [] : [`<script src="${first}"></script>`]),
         `<script type="importmap">${importMap}</script>`,
         `<script type="module" src="${entry}"></script>`,
         '<div id="app"></div>',

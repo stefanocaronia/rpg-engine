@@ -193,7 +193,7 @@ To play from your phone, a tablet or another computer, at home: in **Settings**,
 
 A **theme** changes how the page looks. Add one in **Packages**, then choose it in **Settings**, **Dashboard**, **Theme**. To make your own, write `rpg package new "My theme"` in a terminal, from the folder where you want it: it makes the theme's folder, with a page that says the rest, and the dashboard shows each change as you save it.
 
-If a theme makes the page hard to read, add `#/settings/page` at the end of its address, and turn off **Theme's own style**.
+If a theme makes the page hard to read, add `#/settings/page` at the end of its address, and choose another under **Theme**.
 
 ---
 

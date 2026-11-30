@@ -18,6 +18,8 @@ export type PackageResult =
         /** The author's folder a linked theme is read from, with what keeps it from being offered, and whether package new just made it. */
         linked?: string;
         problems?: string[];
+        /** What keeps a variant of its colours from being offered, while the theme is. */
+        variantProblems?: string[];
         made?: true;
     }
     | ({ kind: "adventure-installed"; } & AdventureInstalled)
@@ -52,4 +54,6 @@ export interface ListedTheme
     version?: string;
     linked?: string;
     problems?: string[];
+    /** What keeps a variant of its colours from being offered, while the theme is. */
+    variantProblems?: string[];
 }

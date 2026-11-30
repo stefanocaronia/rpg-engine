@@ -86,8 +86,8 @@ export function Drawing(
                     <feDisplacementMap in="SourceGraphic" scale={2.2} />
                 </filter>
                 <radialGradient id="map-age" cx="50%" cy="50%" r="72%">
-                    <stop offset="0.62" stop-color="#6e5028" stop-opacity="0" />
-                    <stop offset="1" stop-color="#6e5028" stop-opacity="0.3" />
+                    <stop class="map-age-stop" offset="0.62" stop-opacity="0" />
+                    <stop class="map-age-stop" offset="1" stop-opacity="0.3" />
                 </radialGradient>
                 <clipPath id="map-token">
                     <circle r={13} />

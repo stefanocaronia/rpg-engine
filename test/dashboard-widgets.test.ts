@@ -3,11 +3,15 @@ import type { ComponentChildren, VNode } from "preact";
 import { describe, expect, it } from "vitest";
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
-const { Track, textOf } = await import(new URL("../src/dashboard/packages/widgets.tsx", import.meta.url).href) as {
+const { isSmall, Track, textOf } = await import(new URL("../src/dashboard/packages/widgets.tsx", import.meta.url).href) as {
     textOf: (text: string | { text: string; values: Record<string, unknown>; }) => string;
+    isSmall: (size: { width: number; height: number; }) => boolean;
     Track: (
         props: { track: { label: string; value: number; max: number; look?: "pips" | "bar" | "steps"; held?: number; marked?: number; coming?: number; tone?: "good" | "bad"; }; place?: "start" | "center" | "end"; },
     ) => ComponentChildren;
+};
+const { Pips } = await import(new URL("../src/dashboard/parts/widgets.tsx", import.meta.url).href) as {
+    Pips: (props: { value: { field: string; text: string; marks: number; counter: { value: number; max: number; }; }; label: string; }) => ComponentChildren;
 };
 
 describe("a widget's count", () => {
@@ -28,6 +32,31 @@ describe("a widget's count", () => {
 
     it("draws past twelve steps or ten pips as a bar", () => {
         expect(heard(Track({ track: { label: "Pins", value: 3, max: 14, look: "steps" } })).inView).toEqual(["Pins", "3/14"]);
+        expect(heard(Track({ track: { label: "Pins", value: 3, max: 11 } })).named).toEqual(["Pins"]);
+    });
+
+    it("draws pips up to twenty where it asks for pips, as its counter's system may, and past five marks their number after them", () => {
+        expect(heard(Track({ track: { label: "Wounds", value: 5, max: 11, look: "pips" } }))).toEqual({ inView: ["Wounds", "5/11"], read: [], named: ["Wounds: 5 of 11"] });
+        expect(heard(Track({ track: { label: "Wounds", value: 5, max: 20, look: "pips" } })).named).toEqual(["Wounds: 5 of 20"]);
+        expect(heard(Track({ track: { label: "Wounds", value: 5, max: 21, look: "pips" } })).named).toEqual(["Wounds"]);
+        // Steps beside the page say their number once, after them; in a question's card, under them.
+        expect(heard(Track({ track: { label: "Pins", value: 2, max: 8, look: "steps" } })).inView).toEqual(["Pins", "2/8"]);
+        expect(heard(Track({ track: { label: "Pins", value: 2, max: 8, look: "steps" }, place: "center" })).inView).toEqual(["Pins", "2/8"]);
+    });
+});
+
+describe("a counter of the sheet as marks", () => {
+    const counted = (value: number, max: number) => ({ field: "wounds", text: `${value}/${max}`, marks: 0, counter: { value, max } });
+
+    it("says its number after its marks past five, as a bar does, and only its marks up to five", () => {
+        expect(heard(Pips({ value: counted(5, 11), label: "Wounds" }))).toEqual({ inView: ["5/11"], read: [], named: ["Wounds: 5 of 11"] });
+        expect(heard(Pips({ value: counted(2, 5), label: "Wounds" }))).toEqual({ inView: [], read: [], named: ["Wounds: 2 of 5"] });
+    });
+});
+
+describe("a widget's lead with a figure", () => {
+    it("takes the icon's place beside the words only for a figure the size of an icon; one as wide as a bar, if as short, has a row of its own", () => {
+        expect([{ width: 40, height: 40 }, { width: 64, height: 20 }, { width: 240, height: 22 }, { width: 40, height: 120 }].map(isSmall)).toEqual([true, true, false, false]);
     });
 });
 

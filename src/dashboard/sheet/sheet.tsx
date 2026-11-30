@@ -16,7 +16,7 @@ import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
 import { besideLabel, memberPlaceLabel, notationLabel } from "../parts/game-words.ts";
 import { cardIcons, DieIcon, Icon } from "../parts/icons.tsx";
 import { fieldLabel, groupLabels, itemLabel, phraseLabel, readableIds, rollLabel, shownNotation, shownText } from "../parts/labels.ts";
-import { arrangedGroups, equippedFirst, groupLayout, orderedValues, widgetOf } from "../parts/layout.ts";
+import { arrangedGroups, equippedFirst, groupLayout, lineWords, orderedValues, widgetOf } from "../parts/layout.ts";
 import { knowersOf, Markdown, plainLine } from "../parts/markdown.tsx";
 import { MoodFace, moodLabel } from "../parts/mood.tsx";
 import { PictureSpot } from "../parts/picture.tsx";
@@ -60,7 +60,7 @@ export function MemberSheet(
 {
     const fields = sheetFields(member, sheet);
     const { rail, others } = arrangedGroups(sheet, cards, (shown) => labelsOf(shown, fields));
-    const group = (shown: SheetGroup) => <Group key={shown.name} member={member.name} group={shown} fields={fields} version={version} onRoll={onRoll} first={shown === others[0]} />;
+    const group = (shown: SheetGroup) => <Group key={shown.name} member={member.name} group={shown} sheet={sheet} fields={fields} version={version} onRoll={onRoll} first={shown === others[0]} />;
     const widgets = useContext(WidgetsContext);
     const status = memberStatus(member, scene, widgets);
     // At 0 the panels of the packages' widgets that say their state, large, under the name, their counters out of the line (D-310 (7), D-516). The others
@@ -151,7 +151,7 @@ export function SheetAtHand({ member, sheet, names, version, onRoll }: { member:
     return (
         <ThingVerbsContext.Provider value={verbs}>
             {(line.length > 0 || boxes.length > 0) && <ValueLine values={line} fields={fields} boxes={boxes} />}
-            {groups.map((group) => <Group key={group.name} member={member.name} group={group} fields={fields} version={version} onRoll={onRoll} />)}
+            {groups.map((group) => <Group key={group.name} member={member.name} group={group} sheet={sheet} fields={fields} version={version} onRoll={onRoll} />)}
         </ThingVerbsContext.Provider>
     );
 }
@@ -201,7 +201,18 @@ function ValueLine({ values, fields, boxes = [] }: { values: SheetValue[]; field
 }
 
 /** A group of the sheet as its card; the `first` after the rail starts open on a phone too, the one play needs most as the system orders them. */
-function Group({ member, group, fields, version, onRoll, first }: { member: string; group: SheetGroup; fields: ReadonlySet<string>; version: number; onRoll: FreeRoll; first?: boolean; })
+function Group(
+    { member, group, sheet, fields, version, onRoll, first }: {
+        member: string;
+        group: SheetGroup;
+        /** The whole sheet the group is of, which the system's drawing of a group reads any other value from. */
+        sheet: SheetGroup[];
+        fields: ReadonlySet<string>;
+        version: number;
+        onRoll: FreeRoll;
+        first?: boolean;
+    },
+)
 {
     const [explanations, setExplanations] = useState<Map<string, string[]>>();
     const [current, setCurrent] = useState(0);
@@ -299,6 +310,7 @@ function Group({ member, group, fields, version, onRoll, first }: { member: stri
                             owner={own.owner}
                             module={own.module}
                             group={group}
+                            sheet={sheet}
                             who={member}
                             fields={fields}
                             onRoll={throwOf}
@@ -445,6 +457,8 @@ function Row(props: Line)
 {
     const { value, label, entry } = props;
     const widget = widgetOf(value);
+    // Words, as a homeland, wrap on their line and go under their label in a narrow card; a number keeps its line.
+    const words = lineWords(value);
     const shownLabel = phraseLabel(label);
     const beside = shownBeside(value);
     const marks = value.marks === 0 ? null : <span class="marks" aria-label={value.marks === 1 ? t("1 mark") : t("{count} marks", { count: value.marks })}>{"●".repeat(value.marks)}</span>;
@@ -457,7 +471,12 @@ function Row(props: Line)
     // What is beside it by its name, as "Speed 9 m" after "Walking 4.5 m"; by itself where the system names no field beside.
     const said = beside === undefined ? own : besideLine(value, props.fields) === undefined ? `${own} ${shownText(beside)}` : `${own}, ${besideLine(value, props.fields)}`;
     return (
-        <NumberBox {...props} label={shownLabel} kind={["row", `row-${widget}`, stage === undefined ? "" : "staged"].filter((name) => name !== "").join(" ")} said={said}>
+        <NumberBox
+            {...props}
+            label={shownLabel}
+            kind={["row", `row-${widget}`, stage === undefined ? "" : "staged", words === undefined ? "" : "row-words", words === "long" ? "long" : ""].filter((name) => name !== "").join(" ")}
+            said={said}
+        >
             <span class="label">
                 {marks}
                 {shownLabel}

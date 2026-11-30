@@ -55,6 +55,17 @@ export function fieldName(world: World, holder: CounterHolder, fields: Record<st
 
     if (given !== undefined && !everyones && holder.kind === "page" && hasSheet(world, page)) {
         const sources = maximumSources(world, given, fields);
+        const most = counterLimits(world, fields, given).max;
+
+        // One the system works out a maximum for, above zero, is the page's to write: it is there, only not written yet (CNT-8).
+        if (most !== undefined && most > 0) {
+            const from = sources.length === 0 ? "" : `, from ${sources.join(", ")}`;
+            throw new Error(
+                `${page.name} has no ${given} written: the system ${world.system?.name ?? ""} works out its maximum, ${most}${from}, but the page does not hold it yet. `
+                    + `Write it first as it stands now, with write, such as set ${given}=${most}/${most} when it is whole, then change it. ${listed}`,
+            );
+        }
+
         const whence = sources.length === 0 ? `the tables of its ${world.system?.progression?.list ?? "lists"}` : sources.join(", ");
         throw new Error(`${page.name} has no ${given}: the system ${world.system?.name ?? ""} gives it from ${whence}, and ${page.name} has none from them. ${listed}`);
     }

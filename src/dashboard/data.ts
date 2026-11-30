@@ -15,6 +15,8 @@ export interface SheetValue
     kind?: string;
     text: string;
     counter?: Counter;
+    /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
+    look?: "marks" | "bar";
     items?: string[];
     always?: { from: string[]; items: string[]; };
     marks: number;
@@ -966,7 +968,26 @@ export interface ShownTheme
     /** The address of the sheet of one line that brings its own style sheet into its layer, which changes with what that holds: the page links it last, unless the player turns it off or shows Settings (D-575). */
     style?: string;
     refused?: boolean;
-    themes?: { id: string; name: string; css: string; icons: Record<string, string>; style?: string; }[];
+    /** Its variants of colours, the first the one shown until the player chooses (D-601); none when it gives none. */
+    variants?: ShownVariant[];
+    themes?: { id: string; name: string; css: string; icons: Record<string, string>; style?: string; variants?: ShownVariant[]; }[];
+}
+
+/** A variant of a theme's colours as Settings offers it: its id, which the page's root names, its name as its author wrote it, and a sample's colours in each mode. */
+export interface ShownVariant
+{
+    id: string;
+    name: string;
+    sample: Record<"light" | "dark", VariantSample>;
+}
+
+/** The colours that tell a variant from another at a glance: the page's ground, its text, the accent and the strong colour. */
+export interface VariantSample
+{
+    paper: string;
+    ink: string;
+    accent: string;
+    gold: string;
 }
 
 /** A page module of the campaign's system or one of its extensions whose code runs, as /api/modules lists it (D-511). */

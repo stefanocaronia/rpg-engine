@@ -340,19 +340,21 @@ function codeText(loaded: { runs: true; } | { why: string; } | undefined): strin
 function themeLine(theme: ListedTheme): string
 {
     const named = `${theme.name}${theme.version === undefined ? "" : ` ${theme.version}`}${theme.linked === undefined ? "" : `, linked from ${theme.linked}`}`;
-    return theme.problems === undefined ? named : `${named} (not offered: ${theme.problems[0]})`;
+    const variants = theme.variantProblems === undefined ? "" : ` (a variant of its colours is not offered: ${theme.variantProblems[0]})`;
+    return theme.problems === undefined ? `${named}${variants}` : `${named} (not offered: ${theme.problems[0]})`;
 }
 
 /** What install says of a theme: copied, linked from its author's folder, or made from the template and linked, with what keeps it from being offered. */
 function themeInstalledText(result: Extract<PackageResult, { kind: "theme-installed"; }>): string
 {
-    const { theme, replaced, linked, problems } = result;
+    const { theme, replaced, linked, problems, variantProblems } = result;
     const named = `${theme.name}${theme.version === undefined ? "" : ` ${theme.version}`}`;
     const was = replaced === undefined ? "" : ` It takes the place of ${replaced.name}${replaced.version === undefined ? "" : ` ${replaced.version}`}.`;
-    const refused = problems === undefined ? "" : ` It is not offered until it passes its checks: ${problems.join("; ")}.`;
+    const variants = variantProblems === undefined ? "" : ` Of its variants of colours, one that does not pass its checks is not offered: ${variantProblems.join("; ")}.`;
+    const refused = problems === undefined ? variants : ` It is not offered until it passes its checks: ${problems.join("; ")}.`;
 
     if (linked === undefined) {
-        return `Installed the theme ${named} for every campaign on this computer: the player chooses it in Settings.${was}`;
+        return `Installed the theme ${named} for every campaign on this computer: the player chooses it in Settings.${was}${variants}`;
     }
 
     const said = result.made === true

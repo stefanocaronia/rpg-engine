@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdUnfenced, unfencedChatOpen } from "../src/campaign/codex.ts";
@@ -324,11 +324,13 @@ ${playLine}`);
         const home = makeTempFolder();
         const codexHome = join(home, ".codex");
         const config = join(codexHome, "config.toml");
-        const root = join(folder, "codex");
+        // The folder as it is on disk, which has one form to trust: a temporary folder is reached through a link on macOS, and by a short name on Windows.
+        const onDisk = realpathSync.native(folder);
+        const root = join(onDisk, "codex");
         const hooksPath = join(root, ".codex", "hooks.json");
         const header = `[hooks.state.'${hooksPath}:pre_tool_use:1:0']`;
         const trusted = `trusted_hash = "${codexHookHash(codexFence(context.platform))}"`;
-        const init = (): Promise<{ output: string; exitCode: number; }> => runCommandLine(["init", "codex"], { ...context, userHome: home, codexHome, home: join(home, "rpg") });
+        const init = (): Promise<{ output: string; exitCode: number; }> => runCommandLine(["init", "codex"], { ...context, folder: onDisk, userHome: home, codexHome, home: join(home, "rpg") });
 
         try {
             // Without Codex's home, nothing is written there, and Codex's character agent does not count: it would have every tool of the chat.
@@ -391,6 +393,26 @@ ${playLine}`);
             linkSync(target, config);
             expect((await init()).output).toContain(`${config} is a link to a file somewhere else, which rpg does not write, so the game's hook in Codex is not trusted: trust it in Codex's /hooks screen.`);
             expect(readFileSync(target, "utf8")).toBe("");
+        } finally {
+            removeFolder(home);
+        }
+    });
+
+    it("trusts Codex's fence under the folder as it was found and as it is on disk, when it is reached through a link (T-256)", async () => {
+        const home = makeTempFolder();
+        const codexHome = join(home, ".codex");
+        const link = join(home, "link");
+        mkdirSync(codexHome);
+        // A junction on Windows, which asks for no rights; a link to the folder elsewhere.
+        symlinkSync(folder, link, "junction");
+
+        try {
+            await runCommandLine(["init", "forme"], { ...context, folder: link, userHome: home, codexHome, home: join(home, "rpg") });
+            const text = readFileSync(join(codexHome, "config.toml"), "utf8");
+            const key = (form: string): string => `[hooks.state.'${join(form, "forme", ".codex", "hooks.json")}:pre_tool_use:0:0']`;
+            expect(text).toContain(key(link));
+            expect(text).toContain(key(realpathSync.native(folder)));
+            expect(hasCharacterAgent(join(link, "forme"), context.platform, codexHome).codex).toBe(true);
         } finally {
             removeFolder(home);
         }

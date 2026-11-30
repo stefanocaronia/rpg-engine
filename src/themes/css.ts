@@ -28,6 +28,7 @@ export function themeCss(theme: Theme, address: string): string
         ...face("--font", theme.textFont, textFaces),
         ...face("--title-font", theme.titleFont, textFaces),
         ...face("--serif", theme.storyFont, storyFaces),
+        ...(theme.storySize === undefined ? [] : [`--story-scale: ${theme.storySize};`]),
         `--number-font: ${theme.numberFont === "title" ? "var(--title-font)" : "var(--font)"};`,
         ...corners(theme.corners),
         ...(theme.titleCase === undefined ? [] : [`--title-case: ${titleCases[theme.titleCase]};`, `--title-variant: ${theme.titleCase === "small-capitals" ? "small-caps" : "normal"};`]),
@@ -36,29 +37,60 @@ export function themeCss(theme: Theme, address: string): string
         ...(theme.cardCorner === undefined || theme.cardCorner === "round" ? [] : [`--card-corner: ${cardCorners[theme.cardCorner]};`]),
         ...shape("--button", theme.buttonShape),
         ...tabs(theme.tabShape),
+        ...bars(theme.barShape),
+        ...pips(theme.pipShape),
         ...papers(theme.papers),
         ...portraits(theme),
     ];
-    const modes = (["light", "dark"] as const).map((mode) => block(`:root[data-theme="${mode}"]`, [`color-scheme: ${mode};`, ...modeValues(theme, mode, at)]));
-    return [...faces, `@layer theme {\n${[block(":root", common), ...modes].join("\n")}\n}`, `@layer guarantees {\n${guarded(theme).join("\n")}\n}`, ""].join("\n");
+    const modes = modeNames.map((mode) => block(root(mode), [`color-scheme: ${mode};`, ...modeValues(theme, theme.modes[mode], mode, at)]));
+    // Each variant, where the page names it on its root: what it changes of its mode, and nothing where it changes nothing.
+    const variants = theme.variants.flatMap((variant) =>
+        modeNames.flatMap((mode) => {
+            const lines = overMode(modeValues(theme, theme.modes[mode], mode, at), modeValues(theme, variant.modes[mode], mode, at));
+            return lines.length === 0 ? [] : [block(root(mode, variant.id), lines)];
+        })
+    );
+    return [...faces, `@layer theme {\n${[block(":root", common), ...modes, ...variants].join("\n")}\n}`, `@layer guarantees {\n${guarded(theme).join("\n")}\n}`, ""].join("\n");
+}
+
+const modeNames = ["light", "dark"] as const;
+
+/** The page's root in a mode, and in a variant of the theme when the page names one, by its id. */
+function root(mode: ThemeModeName, variant?: string): string
+{
+    return `:root[data-theme="${mode}"]${variant === undefined ? "" : `[data-theme-variant="${variant}"]`}`;
+}
+
+/**
+ * A variant's values over its mode's: those that differ, and each the mode sets and the variant does not, as a glow it puts out, back to what the page's own
+ * layers give.
+ */
+function overMode(mode: string[], variant: string[]): string[]
+{
+    const token = (line: string): string => line.slice(0, line.indexOf(":"));
+    const set = new Set(variant.map(token));
+    return [...variant.filter((line) => !mode.includes(line)), ...mode.filter((line) => !set.has(token(line))).map((line) => `${token(line)}: revert-layer;`)];
 }
 
 /**
  * The colours the focus ring and the tooltip draw with, the theme's, in the layer guarantees: on every element and !important, as guarantees.css sets the
- * page's own, so that no rule of a theme's own style sheet changes them (D-575).
+ * page's own, so that no rule of a theme's own style sheet changes them (D-575); a variant's, where they differ from its mode's.
  */
 function guarded(theme: Theme): string[]
 {
-    return (["light", "dark"] as const).map((mode) => {
-        const colours = theme.modes[mode].colours;
-        const values = { accent: colours.accent, ink: colours.ink, paper: colours.paper, gold: colours.gold };
-        return block(`:root[data-theme="${mode}"], :root[data-theme="${mode}"] *`, Object.entries(values).map(([name, value]) => `--guard-${name}: ${value} !important;`));
-    });
+    const values = ({ colours }: ThemeMode): string[] => Object.entries({ accent: colours.accent, ink: colours.ink, paper: colours.paper, gold: colours.gold }).map(([name, value]) => `--guard-${name}: ${value} !important;`);
+    const everywhere = (selector: string): string => `${selector}, ${selector} *`;
+    const variants = theme.variants.flatMap((variant) =>
+        modeNames.flatMap((mode) => {
+            const own = values(variant.modes[mode]).filter((line) => !values(theme.modes[mode]).includes(line));
+            return own.length === 0 ? [] : [block(everywhere(root(mode, variant.id)), own)];
+        })
+    );
+    return [...modeNames.map((mode) => block(everywhere(root(mode)), values(theme.modes[mode]))), ...variants];
 }
 
-function modeValues(theme: Theme, mode: ThemeModeName, at: (file: string) => string): string[]
+function modeValues(theme: Theme, given: ThemeMode, mode: ThemeModeName, at: (file: string) => string): string[]
 {
-    const given: ThemeMode = theme.modes[mode];
     const ornament = (mirrored: boolean): string => `url("${at(theme.ornament ?? "")}?ink=${encodeURIComponent(given.cardEdge)}${mirrored ? "&mirrored" : ""}")`;
     return [
         ...Object.entries(given.colours).map(([name, value]) => `--${name}: ${value};`),
@@ -70,14 +102,18 @@ function modeValues(theme: Theme, mode: ThemeModeName, at: (file: string) => str
         `--card-edge: ${given.cardEdge};`,
         ...(given.titleGlow === undefined ? [] : [`--title-glow: 0 0 1px ${given.titleGlow}, 0 0 9px color-mix(in srgb, ${given.titleGlow} 70%, transparent);`]),
         ...(given.barEdge === undefined ? [] : [`--bar-edge: ${given.barEdge};`]),
-        ...texture("--page-texture", given.pageTexture, at),
-        ...texture("--bar-texture", given.barTexture, at),
-        ...texture("--head-picture", given.headPicture, at),
+        ...texture("--page-texture", given.pageTexture, at, given.pageInk),
+        ...texture("--bar-texture", given.barTexture, at, given.barInk),
+        ...texture("--head-picture", given.headPicture, at, given.headInk, given.headInk2),
         ...(given.headPicture === undefined ? [] : [`--head-picture-shown: "";`]),
         ...(theme.ornament === undefined ? [] : [`--card-ornament: ${ornament(false)};`, `--card-ornament-mirrored: ${ornament(true)};`]),
         ...cardTexture(theme.cardTexture, given.cardGrain, at),
         ...shadows(theme.shadows, given, mode),
         ...(theme.portraitFrame === undefined || theme.portraitFrame === "none" ? [] : [`--portrait-frame: ${frame(theme.portraitFrame, given.portraitFrame)};`]),
+        // The counters' own colour on the sheet, where the mode gives one: their bars and their marks, never where a bar says whose side one is on.
+        ...(given.bar === undefined ? [] : [`--bar-fill: ${given.bar};`]),
+        // The maps' own colours where the mode gives them: the place's map and the world's read each by its name.
+        ...Object.entries(given.maps ?? {}).map(([name, value]) => `--${name}: ${value};`),
     ];
 }
 
@@ -113,6 +149,32 @@ function tabs(given: Theme["tabShape"]): string[]
 
     const corner = shapeCorners[given] ?? ["var(--radius-m)", "round"];
     return [`--tab-radius: ${corner[0]};`, `--tab-corner: ${corner[1]};`, `--tab-chosen: color-mix(in srgb, var(--accent) 16%, var(--paper));`, `--tab-bar: transparent;`];
+}
+
+// How far a slanted bar and a row of slanted marks lean, in degrees, toward the end at their top, the other way on a page that reads right to left: a bar,
+// a few pixels tall, leans more to show it. And a slanted mark's size, taller than wide, with more room between two.
+const slant = { bar: 25, pip: 12 };
+
+/** A counter's bar or track: the page's rounded ends while the theme leaves them, square ends, or slanted ones, the whole bar a parallelogram with its fill and notches. */
+function bars(given: Theme["barShape"]): string[]
+{
+    return given === undefined || given === "rounded" ? [] : [`--bar-radius: 0;`, ...slanted("--bar", slant.bar, given === "slanted")];
+}
+
+/**
+ * The marks of what is counted: the page's circles while the theme leaves them, squares, or slanted ones. The marks of what goes against stay apart by shape
+ * as well as colour: round and upright among squares, as they are square among circles.
+ */
+function pips(given: Theme["pipShape"]): string[]
+{
+    return given === undefined || given === "round"
+        ? []
+        : [`--pip-radius: 0;`, `--pip-bad-radius: 50%;`, ...slanted("--pip", slant.pip, given === "slanted"), ...(given === "slanted" ? [`--pip-width: 10px;`, `--pip-height: 14px;`, `--pip-gap: 4px;`] : [])];
+}
+
+function slanted(token: string, degrees: number, is: boolean): string[]
+{
+    return is ? [`${token}-skew: skewX(-${degrees}deg);`, `${token}-skew-rtl: skewX(${degrees}deg);`] : [];
 }
 
 /** The paper of the documents, with its folds and rules drawn of its ink; and the land of the maps, a place's floor and grid and the world's fog drawn of it. */
@@ -181,13 +243,15 @@ function shadows(kind: Theme["shadows"], given: ThemeMode, mode: ThemeModeName):
     return [`--lift: ${shadow.lift};`, `--raise: ${shadow.raise};`, `--raise-up: ${shadow.up};`, `--overlay: ${shadow.overlay};`];
 }
 
-function texture(token: string, given: ThemeTexture | undefined, at: (file: string) => string): string[]
+/** A picture under the page or the top, or at the head: as its file is, or drawn in the mode's inks, what it draws in currentColor in the first, in var(--ink-2) in the second. */
+function texture(token: string, given: ThemeTexture | undefined, at: (file: string) => string, ink?: string, second?: string): string[]
 {
     if (given === undefined) {
         return [];
     }
 
-    return [`${token}: url("${at(given.picture)}");`, `${token}-size: ${given.fit === "cover" ? "cover" : "auto"};`, `${token}-repeat: ${given.fit === "cover" ? "no-repeat" : "repeat"};`];
+    const inks = [ink === undefined ? "" : `ink=${encodeURIComponent(ink)}`, second === undefined ? "" : `ink2=${encodeURIComponent(second)}`].filter((part) => part !== "");
+    return [`${token}: url("${at(given.picture)}${inks.length === 0 ? "" : `?${inks.join("&")}`}");`, `${token}-size: ${given.fit === "cover" ? "cover" : "auto"};`, `${token}-repeat: ${given.fit === "cover" ? "no-repeat" : "repeat"};`];
 }
 
 function block(selector: string, lines: string[]): string

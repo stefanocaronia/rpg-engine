@@ -80,6 +80,12 @@ A theme changes how the dashboard looks: its colours, and, if you want, its face
 2. Open any campaign and choose it in **Settings › Dashboard › Theme**.
 3. Change its files: the page shows each change as you save it. While a change fails a check, such as two colours that do not read on each other, the page goes back to its own look, and `rpg package list` says what is wrong.
 
+A theme colours the maps too, the place's and the world's: `maps`, in a mode, takes a `paper` and an `ink`, and works the rest out of them, so that a dark page can have dark maps with light lines.
+
+A theme also shapes the page's counters: `bars: {shape: slanted}` cuts every bar as a parallelogram, `pips` the marks of what is counted, each rounded, square or slanted.
+
+A theme can also give variants of its colours, under `variants` in `theme.yaml`: the player chooses one in **Settings › Dashboard › Colours**, under the theme, and the first is shown until they do. The `theme.yaml` that `rpg package new` makes shows an example in a comment.
+
 To work on a theme that exists, clone it and write `rpg package install <its folder> --link`. What each value changes is in [game-systems.md](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md#theme); to share yours, put it in a GitHub repository with the topic `rpg-engine-theme`, and the Packages page finds it.
 
 ## How it works

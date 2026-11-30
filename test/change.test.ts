@@ -200,6 +200,22 @@ describe("rpg change", () => {
         expect((await rpg("change", "Bruna", "grit", "--to", "molti")).output).toBe('"molti" is not a value for to: give a whole number, max, or current/max such as 15/15.');
         expect((await rpg("change", "Varro", "grit", "--by=1")).output).toBe("There is no page named Varro. Look for it with the find command.");
     });
+
+    it("says of a counter the system works out a maximum for, which the page does not write yet, that it is there to write, and how (CNT-8)", async () => {
+        // Nerve, 10 less a scar, is no use that comes back, so nothing writes it by itself: who keeps the sheet has it, unwritten.
+        const refused = await rpg("change", "Bruna", "nerve", "--by=-1");
+        expect(refused.exitCode).toBe(1);
+        expect(refused.output).toBe(
+            "Bruna has no nerve written: the system fake works out its maximum, 10, from scars, but the page does not hold it yet. "
+                + "Write it first as it stands now, with write, such as set nerve=10/10 when it is whole, then change it. Its counters: grit 12/12, arrows 2.",
+        );
+        expect(brunaFile()).not.toContain("nerve");
+        // The maximum is the one worked out now; and what the message says to write is taken, then changed.
+        await rpg("write", "Bruna", "--set", "scars=[burned]");
+        expect((await rpg("change", "Bruna", "nerve", "--by=-1")).output).toContain("works out its maximum, 9, from scars");
+        await rpg("write", "Bruna", "--set", "nerve=9/9");
+        expect((await rpg("change", "Bruna", "nerve", "--by=-1")).output).toBe("Bruna: nerve 9/9 → 8/9.");
+    });
 });
 
 describe("dice spent by someone the party does not hold (D-287)", () => {

@@ -12,7 +12,7 @@ import { effectProblems } from "../scene/effects.ts";
 import { readOpenScene, sceneProblems } from "../scene/scene.ts";
 import { bondProblems } from "../sheet/bonds.ts";
 import { experienceProblems } from "../sheet/experience.ts";
-import { workedOutProblems } from "../sheet/formula-problems.ts";
+import { unwrittenCounterProblems, workedOutProblems } from "../sheet/formula-problems.ts";
 import { limitProblems } from "../sheet/limits.ts";
 import { listValueProblems } from "../sheet/sheet.ts";
 import { eventProblems } from "../time/events.ts";
@@ -37,7 +37,7 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...checkLog(root),
         ...checkWorld(world),
         // While what campaign.yaml adds does not read, what the pages hold is not judged by the system alone: that fix comes first (CAM-3).
-        ...(system.length === 0 ? workedOutProblems(world) : []),
+        ...(system.length === 0 ? [...workedOutProblems(world), ...unwrittenCounterProblems(world, campaignSystem(root, context))] : []),
         ...listValueProblems(world, campaignSystem(root, context)),
         ...bondProblems(world, campaignSystem(root, context)),
         ...limitProblems(world, campaignSystem(root, context)),

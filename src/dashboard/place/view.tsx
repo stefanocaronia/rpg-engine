@@ -15,7 +15,7 @@ import { shownText, strangerLabel } from "../parts/labels.ts";
 import { personState } from "../parts/status.tsx";
 import { t } from "../text.ts";
 import { type Feature, featureName, MapKey } from "./key.tsx";
-import { columnName, exitSide, floorLoops, groundKinds, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
+import { columnName, exitSide, floorLoops, groundKinds, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, reachEdge, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
 import { Corner, Door, Exit, Ground, Patterns, size } from "./paper.tsx";
 import { Thing } from "./things.tsx";
 import { standingOf, Token } from "./tokens.tsx";
@@ -158,8 +158,8 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                         <GlassDefs prefix="lm" />
                         {/* A foe's glow (D-415): red, close round the token's edge. */}
                         <radialGradient id="lm-hostile-glow">
-                            <stop offset="0.75" stop-color="#c8321f" stop-opacity="0.3" />
-                            <stop offset="1" stop-color="#c8321f" stop-opacity="0" />
+                            <stop class="lm-hostile-stop" offset="0.75" stop-opacity="0.3" />
+                            <stop class="lm-hostile-stop" offset="1" stop-opacity="0" />
                         </radialGradient>
                         <clipPath id="lm-open">
                             <path d={floor} clip-rule="evenodd" />
@@ -194,6 +194,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                             ))}
                         </g>
                     )}
+                    {reach.length > 0 && <path class="lm-reach-edge" d={reachEdge(map, reach, X, Y)} aria-hidden="true" />}
                     <path class="lm-outline" d={outline} filter="url(#lm-ink)" />
                     {squares.filter((square) => ["door", "open-door", "secret-door"].includes(kindAt(map, square))).map((square) => (
                         <Door key={squareName(square)} kind={kindAt(map, square)} name={featureAt(square)?.name ?? "door"} square={square} map={map} x={X(square.column)} y={Y(square.row)} />

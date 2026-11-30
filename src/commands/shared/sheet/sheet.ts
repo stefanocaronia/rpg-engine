@@ -117,6 +117,8 @@ export interface SheetValue
     text: string;
     /** A counter's value, with its limits as the field writes them or the system works them out (FOR-6). */
     counter?: Counter;
+    /** How the system says the dashboard draws the counter, whatever its size: as marks, or as a bar. */
+    look?: "marks" | "bar";
     /** The names of a list, links read as their names. */
     items?: string[];
     /**

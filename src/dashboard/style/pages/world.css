@@ -39,10 +39,10 @@
        the regions' inks are copied in themes/theme.ts (paperInks), which measures them on a theme's paper: change them there too. */
     .map-card {
         --m-fog: var(--map-fog, #dccaa2);
-        --m-halo: var(--map-paper, #f1e6cc);
-        --m-river: #3a6d96;
-        --m-trail: #b2361f;
-        --m-region-ink: #5a3f4f;
+        --m-halo: var(--map-halo, var(--map-paper, #f1e6cc));
+        --m-river: var(--map-river, #3a6d96);
+        --m-trail: var(--map-trail, #b2361f);
+        --m-region-ink: var(--map-region, #5a3f4f);
     }
 
     .map-head {
@@ -125,7 +125,7 @@
 
     .hex.lit {
         fill: var(--m-land);
-        stroke: rgb(63 47 31 / 0.14);
+        stroke: color-mix(in srgb, var(--m-ink) 14%, transparent);
     }
 
     .hex.lit.forest {
@@ -166,13 +166,13 @@
 
     /* A biome the page does not know: the bare land, its edges dashed. */
     .hex.lit.unknown-biome {
-        stroke: rgb(63 47 31 / 0.4);
+        stroke: color-mix(in srgb, var(--m-ink) 40%, transparent);
         stroke-dasharray: 3 3;
     }
 
     .hex.fogged {
         fill: var(--m-fog);
-        stroke: rgb(63 47 31 / 0.06);
+        stroke: color-mix(in srgb, var(--m-ink) 6%, transparent);
     }
 
     .tuft {
@@ -189,7 +189,7 @@
     }
 
     .tuft.hills {
-        stroke: #7a6230;
+        stroke: var(--map-edge-hills, #7a6230);
     }
 
     /* The ways in the map's own ink, their widths set by the drawing: a road as two lines, a path dashed, a river in water outlined in ink. */
@@ -206,7 +206,7 @@
     .road-ink,
     .path-ink,
     .other-ink {
-        stroke: var(--m-ink);
+        stroke: var(--map-way, var(--m-ink));
     }
 
     .road-paper {
@@ -223,7 +223,7 @@
 
     .river-water {
         fill: var(--m-river);
-        stroke: #234a6b;
+        stroke: var(--map-river-edge, #234a6b);
         stroke-width: 0.8;
         stroke-linejoin: round;
     }
@@ -236,7 +236,7 @@
     .tail.road,
     .tail.path,
     .tail.other {
-        stroke: var(--m-ink);
+        stroke: var(--map-way, var(--m-ink));
     }
 
     .tail.path {
@@ -253,23 +253,23 @@
     }
 
     .region-edge.forest {
-        stroke: #3f5a35;
+        stroke: var(--map-edge-forest, #3f5a35);
     }
 
     .region-edge.swamp {
-        stroke: #3d5a4f;
+        stroke: var(--map-edge-swamp, #3d5a4f);
     }
 
     .region-edge.hills {
-        stroke: #7a6230;
+        stroke: var(--map-edge-hills, #7a6230);
     }
 
     .region-edge.mountains {
-        stroke: #5b5148;
+        stroke: var(--map-edge-mountains, #5b5148);
     }
 
     .region-edge.water {
-        stroke: #2f5b80;
+        stroke: var(--map-edge-water, #2f5b80);
     }
 
     /* A region chosen, as from the Lore's Show on the map: its ink in gold. */
@@ -282,6 +282,10 @@
     /* The paper aged at its edges. */
     .map-age {
         pointer-events: none;
+    }
+
+    .map-age-stop {
+        stop-color: var(--map-age, #6e5028);
     }
 
     /* The maps the character knows, as tabs (D-320); a gold dot where the party is. */
@@ -331,7 +335,7 @@
     /* A passage to another map: a ring of violet ink round its place (ROA-8). */
     .passage-ring {
         fill: none;
-        stroke: #6b3fa0;
+        stroke: var(--map-passage, #6b3fa0);
         stroke-width: 2;
         stroke-dasharray: 3 3;
     }

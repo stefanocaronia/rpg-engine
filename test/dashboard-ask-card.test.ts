@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeCard } from "../src/dashboard/api.ts";
-import type { Asked, AskedCard, SheetGroup, SheetRoll, WidgetShows, WidgetTrack } from "../src/dashboard/data.ts";
+import type { Asked, AskedCard, SheetGroup, SheetRoll, SheetValue, WidgetShows, WidgetTrack } from "../src/dashboard/data.ts";
 import { cardLayout, inCard, nextPackCard, type PackCard, trackChanges } from "../src/dashboard/packages/card.ts";
 // The page's .tsx modules are typed by the page's own tsconfig: loaded by their address, with their functions' types.
 const { cardsIn, ownPageIn, ownPageMissing, navPagesOf, sheetRollOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
@@ -128,6 +128,28 @@ describe("the kit of rpg-engine/page (D-510)", () => {
         expect(given).toEqual(declared);
     });
 
+    it("draws a counter with the page's own bar, marks or track, by its size or as asked, named by its field unless a label is given (D-602)", async () => {
+        type Drawn = { type: unknown; props: { value: unknown; label: string; }; };
+        // In a box of its own, where its bar takes the room given and its marks wrap.
+        const boxed = await import(new URL("../src/dashboard/kit.tsx", import.meta.url).href) as {
+            Counter(props: { value: SheetValue; label?: string; as?: "bar" | "marks"; }): { type: string; props: { class: string; children: Drawn; }; };
+        };
+        const kit = { Counter: (props: Parameters<typeof boxed.Counter>[0]): Drawn => boxed.Counter(props).props.children };
+        expect(boxed.Counter({ value: { field: "hp", text: "1/2", marks: 0, counter: { value: 1, max: 2 } } })).toMatchObject({ type: "span", props: { class: "kit-counter" } });
+        const parts = await import(new URL("../src/dashboard/parts/widgets.tsx", import.meta.url).href) as { Bar: unknown; Pips: unknown; Track: unknown; ValueDrawing(props: { value: SheetValue; label: string; }): Drawn; };
+        const hp: SheetValue = { field: "hp", text: "31/45", marks: 0, counter: { value: 31, max: 45 }, thresholds: [{ value: 22, rule: "Seriously Wounded" }] };
+        const luck: SheetValue = { field: "luck-pool", text: "3/4", marks: 0, counter: { value: 3, max: 4 } };
+        const nerve: SheetValue = { field: "nerve", text: "-2/10", marks: 0, counter: { value: -2, max: 10, min: -6 } };
+        // As the sheet draws it: the value whole, its thresholds with it, in the drawing its size asks.
+        const drawn = kit.Counter({ value: hp });
+        expect([drawn.type, drawn.props.value]).toEqual([parts.ValueDrawing, hp]);
+        expect(drawn.props.label).not.toBe("");
+        expect([hp, luck, nerve].map((value) => parts.ValueDrawing({ value, label: "x" }).type)).toEqual([parts.Bar, parts.Pips, parts.Track]);
+        // Or the one asked, whatever its size, by the name given.
+        expect(kit.Counter({ value: luck, as: "bar", label: "Luck" })).toMatchObject({ type: parts.Bar, props: { value: luck, label: "Luck" } });
+        expect(kit.Counter({ value: hp, as: "marks" }).type).toBe(parts.Pips);
+    });
+
     it("lists the pages a card stands in as the core declares them to the packages, in the page code and in Settings (D-514)", () => {
         const list = (file: string, pattern: RegExp): string[] => (JSON.parse(`[${pattern.exec(readFileSync(file, "utf8"))?.[1] ?? ""}]`) as string[]).sort();
         const declared = list("src/core/packages/api.ts", /export const cardPages = \[([^\]]*)\]/);
@@ -160,6 +182,20 @@ describe("a group of the sheet the game system draws (D-510)", () => {
         const stats = () => null;
         expect(ownDrawing({ groups: { stats } }, "Stats")).toBe(stats);
         expect([ownDrawing({ groups: { stats } }, "Skills"), ownDrawing({}, "Stats")]).toEqual([undefined, undefined]);
+    });
+
+    it("reads any value of the same sheet by its field, in its own group or another, as that group shows it, and one shown beside another by its text there", async () => {
+        const { sheetValue } = await import(new URL("../src/dashboard/sheet/own-group.tsx", import.meta.url).href) as { sheetValue: (sheet: SheetGroup[], field: string) => unknown; };
+        const sheet: SheetGroup[] = [
+            { name: "Stats", values: [{ field: "body", text: "8", marks: 0 }, { field: "str", text: "14", marks: 0, beside: "+2", besideField: "str-mod" }] },
+            { name: "Body", values: [{ field: "hp", text: "31/45", marks: 0, counter: { value: 31, max: 45 } }] },
+        ];
+        // A counter of another group whole, with its limits; a number worked out, as its group has it; names without case.
+        expect(sheetValue(sheet, "HP")).toEqual({ field: "hp", text: "31/45", marks: 0, counter: { value: 31, max: 45 } });
+        expect(sheetValue(sheet, "body")).toBe(sheet[0].values[0]);
+        expect(sheetValue(sheet, "str-mod")).toEqual({ field: "str-mod", text: "+2", marks: 0 });
+        // A field the sheet does not show is not there to read.
+        expect(sheetValue(sheet, "humanity")).toBeUndefined();
     });
 });
 

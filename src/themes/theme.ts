@@ -4,7 +4,9 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { extname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
-import { contrast, distance, isLight, mix } from "./contrast.ts";
+import { contrast, distance, isLight, mix, reading } from "./contrast.ts";
+import { nameId } from "./id.ts";
+import { type MapColours, mapTokens } from "./maps.ts";
 
 /** The name of a theme's file in its folder. */
 export const themeFileName = "theme.yaml";
@@ -42,6 +44,8 @@ export interface Theme
     textFont?: string;
     titleFont?: string;
     storyFont?: string;
+    /** The size of the story's letters as a share of the page's own, where the theme gives one. */
+    storySize?: number;
     /** The face of the big numbers: the text's, or the titles'. */
     numberFont: "text" | "title";
     /** A card's corner in pixels; the page's other corners follow it. */
@@ -60,6 +64,9 @@ export interface Theme
     /** The shape of the buttons of words, and of the chosen tab. */
     buttonShape?: Shape;
     tabShape?: "underline" | Shape;
+    /** The shape of what is measured, a counter's bar or track, and of the marks of what is counted, each slanted as a parallelogram where asked. */
+    barShape?: "rounded" | "square" | "slanted";
+    pipShape?: "round" | "square" | "slanted";
     /** The shadows of whatever lifts: soft as the page's, sharp, none, or a glow. */
     shadows?: "soft" | "sharp" | "none" | "glow";
     /** The paper of the maps and of the documents found, the same in both modes. */
@@ -71,6 +78,16 @@ export interface Theme
     style?: string;
     /** The lines of each icon it draws, by name: the d of its paths, on a grid of 24. */
     icons: Record<string, string>;
+    modes: Record<ThemeModeName, ThemeMode>;
+    /** Its variants of colours that pass the checks, the first the one shown until the player chooses; none for a theme that gives none. */
+    variants: ThemeVariant[];
+}
+
+/** A variant of a theme: the theme with some colours of its own over each mode's, the others derived anew; its id is its name made safe for an attribute. */
+export interface ThemeVariant
+{
+    id: string;
+    name: string;
     modes: Record<ThemeModeName, ThemeMode>;
 }
 
@@ -100,6 +117,15 @@ export interface ThemeMode
     shadow?: string;
     /** The colour of the portraits' frame. */
     portraitFrame: string;
+    /** The colour of the counters' bars and marks on the sheet, when the mode gives one: else the allies' for a bar, the accent for marks. */
+    bar?: string;
+    /** The inks the mode's pictures are drawn in, where it gives them: the page's texture, the top's, the head's picture and its second ink. */
+    pageInk?: string;
+    barInk?: string;
+    headInk?: string;
+    headInk2?: string;
+    /** Where the mode gives its maps their own colours, every custom property the maps read, by its name without the dashes, worked out of them. */
+    maps?: Record<string, string>;
 }
 
 /** The shapes of a button or a tab: the page's rounded corners, square, a pill, or cut. */
@@ -112,11 +138,15 @@ export interface ThemeTexture
     fit: "tile" | "cover";
 }
 
-/** A theme as read: the theme when it passes every check, else none and what to fix, each a line. */
+/**
+ * A theme as read: the theme when it passes every check, else none and what to fix, each a line; and, of a theme that passes, what keeps a variant of its
+ * colours from being offered, each a line that names it.
+ */
 export interface ThemeReading
 {
     theme?: Theme;
     problems: string[];
+    variantProblems: string[];
 }
 
 /** Reads and checks the theme in this folder: its keys, its files, both modes, the contrast of the colours the page pairs. */
@@ -125,7 +155,7 @@ export function readTheme(folder: string): ThemeReading
     const path = join(folder, themeFileName);
 
     if (!existsSync(path)) {
-        return { problems: [`there is no ${themeFileName} in ${folder}`] };
+        return { problems: [`there is no ${themeFileName} in ${folder}`], variantProblems: [] };
     }
 
     let data: unknown;
@@ -133,13 +163,13 @@ export function readTheme(folder: string): ThemeReading
     try {
         data = parse(readFileSync(path, "utf8"));
     } catch (error) {
-        return { problems: [`${themeFileName} is not valid YAML: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`] };
+        return { problems: [`${themeFileName} is not valid YAML: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`], variantProblems: [] };
     }
 
     const parsed = themeSchema.safeParse(data ?? {});
 
     if (!parsed.success) {
-        return { problems: parsed.error.issues.map(issueText) };
+        return { problems: parsed.error.issues.map(issueText), variantProblems: [] };
     }
 
     const problems: string[] = [];
@@ -210,29 +240,62 @@ export function readTheme(folder: string): ThemeReading
 
     const hooks: Hooks = { tabs: given.tabs?.shape ?? "underline", grain: cardTexture !== undefined, frame: (given.portraits?.frame ?? "none") !== "none", action: false, dice: false };
     const modes = {} as Record<ThemeModeName, ThemeMode>;
+    // Each mode's pictures, which its variants keep as they are.
+    const pictures = {} as Record<ThemeModeName, Pick<ThemeMode, "pageTexture" | "barTexture" | "headPicture">>;
 
     for (const mode of themeModes) {
         const asked = given[mode];
-        const colours = derived(asked);
-        const cardEdge = asked["card-edge"] ?? colours.rule;
-        modes[mode] = {
-            colours,
-            cardEdge,
-            ...(asked["title-glow"] === undefined || asked["title-glow"] === "none" ? {} : { titleGlow: asked["title-glow"] }),
-            ...(asked["bar-edge"] === undefined || asked["bar-edge"] === "none" ? {} : { barEdge: asked["bar-edge"] }),
+        pictures[mode] = {
             ...(asked["page-texture"] === undefined ? {} : { pageTexture: { picture: file(`${mode}.page-texture.picture`, asked["page-texture"].picture, pictureFiles), fit: asked["page-texture"].fit ?? "tile" } }),
             ...(asked["bar-texture"] === undefined ? {} : { barTexture: { picture: file(`${mode}.bar-texture.picture`, asked["bar-texture"].picture, pictureFiles), fit: asked["bar-texture"].fit ?? "tile" } }),
             ...(asked["head-picture"] === undefined ? {} : { headPicture: { picture: file(`${mode}.head-picture.picture`, asked["head-picture"].picture, pictureFiles), fit: asked["head-picture"].fit ?? "cover" } }),
-            cardGrain: asked["card-grain"] ?? cardEdge,
-            ...optional("shadow", asked.shadow),
-            portraitFrame: asked["portrait-frame"] ?? colours.gold,
         };
-        // The main action's words on its button and a die's numbers on it, measured when the theme gives either apart from the strong colour.
-        const apartFromGold = { action: asked.action !== undefined || asked["on-action"] !== undefined, dice: asked.dice !== undefined || asked["on-dice"] !== undefined };
-        problems.push(...legibilityProblems(mode, modes[mode], { ...hooks, ...apartFromGold }));
+        modes[mode] = { ...modeColours(asked), ...pictures[mode] };
+        problems.push(...inkProblems(mode, asked, pictures[mode]));
+        problems.push(...legibilityProblems(mode, modes[mode], hooksOf(hooks, asked)));
     }
 
     problems.push(...paperProblems(given.papers ?? {}));
+
+    // Each variant is the theme with its colours over each mode's, checked as the modes are: one that does not read is left out, and said.
+    const variants: ThemeVariant[] = [];
+    const variantProblems: string[] = [];
+
+    for (const variant of given.variants ?? []) {
+        const id = nameId(variant.name, "variant");
+        const same = (given.variants ?? []).find((other) => nameId(other.name, "variant") === id);
+
+        if (same !== variant) {
+            problems.push(`variants: "${variant.name}" reads as the same name as "${same?.name ?? ""}"; give each variant a name of its own`);
+            continue;
+        }
+
+        const own = {} as Record<ThemeModeName, ThemeMode>;
+        const unread: string[] = [];
+
+        // The maps' colours a variant gives go over the mode's, one by one; where the mode gives none, the variant's must hold the paper and the ink.
+        const mapless = themeModes.find((mode) => variant[mode]?.maps !== undefined && given[mode].maps === undefined && (variant[mode]?.maps?.paper === undefined || variant[mode]?.maps?.ink === undefined));
+
+        if (mapless !== undefined) {
+            problems.push(`variants.${given.variants?.indexOf(variant) ?? 0}.${mapless}.maps: give paper and ink, which everything else on a map is made of: ${mapless} gives its maps none to change`);
+            continue;
+        }
+
+        problems.push(...themeModes.flatMap((mode) => inkProblems(`variants.${given.variants?.indexOf(variant) ?? 0}.${mode}`, variant[mode] ?? {}, pictures[mode])));
+
+        for (const mode of themeModes) {
+            const maps = given[mode].maps === undefined && variant[mode]?.maps === undefined ? undefined : { ...given[mode].maps, ...variant[mode]?.maps } as MapColours;
+            const asked: ModeColours = { ...given[mode], ...variant[mode], maps };
+            own[mode] = { ...modeColours(asked), ...pictures[mode] };
+            unread.push(...legibilityProblems(mode, own[mode], hooksOf(hooks, asked)));
+        }
+
+        if (unread.length === 0) {
+            variants.push({ id, name: variant.name, modes: own });
+        } else {
+            variantProblems.push(...unread.map((problem) => `variants.${variant.name}: ${problem}`));
+        }
+    }
 
     const theme: Theme = {
         name: given.name,
@@ -242,6 +305,7 @@ export function readTheme(folder: string): ThemeReading
         ...optional("textFont", family("text-font")),
         ...optional("titleFont", family("title-font")),
         ...optional("storyFont", family("story-font")),
+        ...optional("storySize", given["story-size"]),
         numberFont: given["number-font"] ?? "text",
         ...optional("corners", given.corners),
         ...optional("titleCase", given.titles?.case),
@@ -252,6 +316,8 @@ export function readTheme(folder: string): ThemeReading
         ...optional("cardTexture", cardTexture),
         ...optional("buttonShape", given.buttons?.shape),
         ...optional("tabShape", given.tabs?.shape),
+        ...optional("barShape", given.bars?.shape),
+        ...optional("pipShape", given.pips?.shape),
         ...optional("shadows", given.shadows),
         papers: given.papers ?? {},
         ...optional("portraitShape", given.portraits?.shape),
@@ -259,8 +325,58 @@ export function readTheme(folder: string): ThemeReading
         ...optional("style", style),
         icons,
         modes,
+        variants,
     };
-    return problems.length === 0 ? { theme, problems } : { problems };
+    return problems.length === 0 ? { theme, problems, variantProblems } : { problems, variantProblems: [] };
+}
+
+// The inks of a mode's pictures, each with the picture it draws.
+const pictureInks = [["page-ink", "pageTexture", "page-texture"], ["bar-ink", "barTexture", "bar-texture"], ["head-ink", "headPicture", "head-picture"], ["head-ink-2", "headPicture", "head-picture"]] as const;
+
+/** What keeps an ink from its picture, said at `place`, a mode or a variant's: no such picture in the mode, or one that is no SVG, which alone takes an ink. */
+function inkProblems(place: string, asked: Partial<Record<(typeof pictureInks)[number][0], string>>, pictures: Pick<ThemeMode, "pageTexture" | "barTexture" | "headPicture">): string[]
+{
+    return pictureInks.flatMap(([ink, held, key]) => {
+        const picture = pictures[held]?.picture;
+
+        if (asked[ink] === undefined) {
+            return [];
+        }
+
+        return picture === undefined
+            ? [`${place}.${ink}: the mode gives no ${key} to draw in it; give its ${key}, or take ${ink} away`]
+            : extname(picture).toLowerCase() === ".svg"
+            ? []
+            : [`${place}.${ink}: ${key}'s picture ${picture} is no SVG; an ink colours an SVG that draws in currentColor`];
+    });
+}
+
+/** What a mode gives that is a colour, those it left out derived: a mode's own, or a variant's over them. */
+function modeColours(asked: ModeColours): Omit<ThemeMode, "pageTexture" | "barTexture" | "headPicture">
+{
+    const colours = derived(asked);
+    const cardEdge = asked["card-edge"] ?? colours.rule;
+    return {
+        colours,
+        cardEdge,
+        ...(asked["title-glow"] === undefined || asked["title-glow"] === "none" ? {} : { titleGlow: asked["title-glow"] }),
+        ...(asked["bar-edge"] === undefined || asked["bar-edge"] === "none" ? {} : { barEdge: asked["bar-edge"] }),
+        cardGrain: asked["card-grain"] ?? cardEdge,
+        ...optional("shadow", asked.shadow),
+        portraitFrame: asked["portrait-frame"] ?? colours.gold,
+        ...optional("bar", asked.bar),
+        ...optional("pageInk", asked["page-ink"]),
+        ...optional("barInk", asked["bar-ink"]),
+        ...optional("headInk", asked["head-ink"]),
+        ...optional("headInk2", asked["head-ink-2"]),
+        ...(asked.maps === undefined ? {} : { maps: mapTokens(asked.maps, colours) }),
+    };
+}
+
+/** The theme's hooks with the main action's words on its button and a die's numbers on it, measured when a mode gives either apart from the strong colour. */
+function hooksOf(hooks: Hooks, asked: ModeColours): Hooks
+{
+    return { ...hooks, action: asked.action !== undefined || asked["on-action"] !== undefined, dice: asked.dice !== undefined || asked["on-dice"] !== undefined };
 }
 
 /** Every key a theme.yaml may give, by its path, as cards.texture.fit or light.paper: what a theme's template must show. */
@@ -415,19 +531,45 @@ const fileName = z.string().min(1);
 
 const texture = z.object({ picture: fileName, fit: z.enum(["tile", "cover"]).optional() }).strict();
 
-const modeSchema = z.object({
-    ...Object.fromEntries(requiredColours.map((name) => [name, colour])) as Record<(typeof requiredColours)[number], typeof colour>,
+// The keys of a mode that are a colour and that it may leave out: those the page derives, and those of the hooks.
+const optionalColourKeys = {
     ...Object.fromEntries(optionalColours.map((name) => [name, colour.optional()])) as Record<(typeof optionalColours)[number], z.ZodOptional<typeof colour>>,
     "title-glow": z.union([z.literal("none"), colour]).optional(),
     "card-edge": colour.optional(),
     "bar-edge": z.union([z.literal("none"), colour]).optional(),
-    "page-texture": texture.optional(),
-    "bar-texture": texture.optional(),
-    "head-picture": texture.optional(),
     "card-grain": colour.optional(),
     shadow: colour.optional(),
     "portrait-frame": colour.optional(),
+    bar: colour.optional(),
+    // The inks its pictures are drawn in, where they are SVGs that draw in currentColor: the page's texture, the top's, and the head's picture, which may
+    // draw in a second one, written var(--ink-2).
+    "page-ink": colour.optional(),
+    "bar-ink": colour.optional(),
+    "head-ink": colour.optional(),
+    "head-ink-2": colour.optional(),
+};
+
+// The colours a mode gives its maps (D-603): the paper and the ink, and those worked out of them unless it gives them.
+const mapsSchema = z.object({ paper: colour, ink: colour, floor: colour.optional(), things: colour.optional(), water: colour.optional(), land: colour.optional(), roads: colour.optional() }).strict();
+
+const modeSchema = z.object({
+    ...Object.fromEntries(requiredColours.map((name) => [name, colour])) as Record<(typeof requiredColours)[number], typeof colour>,
+    ...optionalColourKeys,
+    maps: mapsSchema.optional(),
+    "page-texture": texture.optional(),
+    "bar-texture": texture.optional(),
+    "head-picture": texture.optional(),
 }).strict();
+
+// What a variant gives over a mode: any of its colours, and nothing else, so that it changes no picture, face or shape.
+const variantModeSchema = z.object({
+    ...Object.fromEntries(requiredColours.map((name) => [name, colour.optional()])) as Record<(typeof requiredColours)[number], z.ZodOptional<typeof colour>>,
+    ...optionalColourKeys,
+    maps: mapsSchema.partial().optional(),
+}).strict();
+
+/** The colours of a mode as written: its own, or a variant's over them. */
+type ModeColours = Omit<z.infer<typeof modeSchema>, "page-texture" | "bar-texture" | "head-picture">;
 
 const shapes = ["rounded", "square", "pill", "cut"] as const;
 
@@ -447,6 +589,8 @@ const themeSchema = z.object({
     "text-font": z.string().min(1).optional(),
     "title-font": z.string().min(1).optional(),
     "story-font": z.string().min(1).optional(),
+    // The size of the story's letters, in the chat, the scene's line and the book, as a share of the page's own: 1 is the page's.
+    "story-size": z.number().min(0.85, { error: "the story's letters as a share of the page's own, from 0.85 to 1.4" }).max(1.4, { error: "the story's letters as a share of the page's own, from 0.85 to 1.4" }).optional(),
     "number-font": z.enum(["text", "title"]).optional(),
     corners: z.number().min(0).max(16, { error: "a card's corner in pixels, from 0 to 16" }).optional(),
     titles: z.object({ case: z.enum(["as-written", "capitals", "small-capitals"]).optional(), spacing: z.number().min(-0.02).max(0.15).optional() }).strict().optional(),
@@ -458,6 +602,8 @@ const themeSchema = z.object({
     }).strict().optional(),
     buttons: z.object({ shape: z.enum(shapes).optional() }).strict().optional(),
     tabs: z.object({ shape: z.enum(["underline", ...shapes]).optional() }).strict().optional(),
+    bars: z.object({ shape: z.enum(["rounded", "square", "slanted"]).optional() }).strict().optional(),
+    pips: z.object({ shape: z.enum(["round", "square", "slanted"]).optional() }).strict().optional(),
     shadows: z.enum(["soft", "sharp", "none", "glow"]).optional(),
     papers: z.object({ maps: colour.optional(), documents: colour.optional() }).strict().optional(),
     portraits: z.object({ shape: z.enum(["round", "rounded", "square", "cut"]).optional(), frame: z.enum(["none", "thin", "thick", "double"]).optional() }).strict().optional(),
@@ -465,6 +611,7 @@ const themeSchema = z.object({
     icons: z.record(z.string(), fileName).optional(),
     light: modeSchema,
     dark: modeSchema,
+    variants: z.array(z.object({ name: z.string().trim().min(1), light: variantModeSchema.optional(), dark: variantModeSchema.optional() }).strict()).optional(),
 }).strict();
 
 // The pairs of colours the page sets one on the other, the contrast each needs, text 4.5:1 and the focus ring 3:1 on the page, and the colour of the theme to
@@ -504,6 +651,24 @@ const dicePairs: Pair[] = [{ ink: "on-dice", ground: "dice", least: 4.5, change:
 // The chat's words on its own ground, which is the chat's panel too: the paper with a little gold in the light mode, near black in the dark one (chat.css).
 const chatPairs: Pair[] = ["ink", "muted", "accent", "gold-ink", "ally", "low", "warn"].map((ink) => ({ ink, ground: "chat", least: 4.5, change: ink }));
 
+// The maps of a mode that gives them their own colours (D-603): the ink of their lines, names and letters on the paper, on the floor and on the world's land,
+// the regions' names in their softer ink, the mark of a thing on its stone, a river on the land.
+const mapPairs: Pair[] = [
+    { ink: "maps.ink", ground: "maps.paper", least: 4.5, change: "maps.ink" },
+    { ink: "maps.ink", ground: "maps.floor", least: 4.5, change: "maps.ink" },
+    { ink: "maps.ink", ground: "maps.land", least: 4.5, change: "maps.ink" },
+    { ink: "map-region", ground: "maps.land", least: 4.5, change: "maps.ink" },
+    { ink: "maps.ink", ground: "map-stone", least: 3, change: "maps.things" },
+    { ink: "map-river", ground: "maps.land", least: 3, change: "maps.water" },
+];
+
+// What the maps mix of their few colours, as themes/maps.ts does: measured only where a mode gives its maps.
+const mapMixes: Record<string, [string, string, number]> = {
+    "map-region": ["maps.ink", "maps.land", 0.85],
+    "map-stone": ["maps.floor", "maps.things", 0.5],
+    "map-river": ["maps.ink", "maps.water", 0.6],
+};
+
 /** The pairs a theme's colours must pass, with those of the hooks it uses. */
 function pairsOf(hooks: Hooks): Pair[]
 {
@@ -516,8 +681,15 @@ function pairsOf(hooks: Hooks): Pair[]
  */
 function legibilityProblems(mode: ThemeModeName, given: ThemeMode, hooks: Hooks): string[]
 {
-    const all = pairsOf(hooks);
-    const written: Record<string, string> = { ...given.colours, "card-edge": given.cardEdge, "card-grain": given.cardGrain, black: "#000000" };
+    const maps = given.maps;
+    // A bar's fill and a mark of the theme's own colour are drawings on the card: 3:1, as the focus ring on the page.
+    const barPairs: Pair[] = given.bar === undefined ? [] : [{ ink: "bar", ground: "panel", least: 3, change: "bar" }];
+    const all = [...pairsOf(hooks), ...barPairs, ...(maps === undefined ? [] : mapPairs)];
+    // The maps' few colours by the names theme.yaml gives them, what it left out as worked out.
+    const ofMaps: Record<string, string> = maps === undefined
+        ? {}
+        : { "maps.paper": maps["map-paper"], "maps.ink": maps["map-ink"], "maps.floor": maps["map-floor"], "maps.land": maps["m-land"], "maps.things": maps["map-wood"], "maps.water": maps["map-water"] };
+    const written: Record<string, string> = { ...given.colours, "card-edge": given.cardEdge, "card-grain": given.cardGrain, black: "#000000", ...(given.bar === undefined ? {} : { bar: given.bar }), ...ofMaps };
     const shown = measured(written, mode);
     const failing = all.filter((pair) => !reads(pair, shown));
     const problems = [...new Set(failing.map((pair) => pair.change))].map((change) => {
@@ -602,14 +774,14 @@ const modeMixes: Record<ThemeModeName, Record<string, [string, string, number]>>
 /** The colours as the page shows them in a mode, those it mixes included. */
 function measured(written: Record<string, string>, mode: ThemeModeName): Record<string, string>
 {
-    const all = { ...mixes, ...modeMixes[mode] };
+    const all = { ...mixes, ...modeMixes[mode], ...("maps.ink" in written ? mapMixes : {}) };
     return { ...written, ...Object.fromEntries(Object.entries(all).map(([name, [first, second, share]]) => [name, mix(written[first], written[second], share)])) };
 }
 
 /** The theme's colours a colour the page shows is made of: itself, or the two it mixes, which a message can name. */
 function madeOf(name: string, mode: ThemeModeName): string[]
 {
-    const mixed = mixes[name] ?? modeMixes[mode][name];
+    const mixed = mixes[name] ?? modeMixes[mode][name] ?? mapMixes[name];
     return mixed === undefined ? [name] : [mixed[0], mixed[1]].filter((colour) => colour !== "black");
 }
 
@@ -656,7 +828,7 @@ function readingColour(written: Record<string, string>, change: string, pairs: P
 }
 
 /** The colours a mode left out, from those it gave, as the page derives its own. */
-function derived(given: z.infer<typeof modeSchema>): Record<ColourName, string>
+function derived(given: ModeColours): Record<ColourName, string>
 {
     const goldReads = contrast(given.gold, given.panel) >= 4.5;
     const panelTwo = given["panel-2"] ?? mix(given.ink, given.panel, 0.04);
@@ -677,7 +849,7 @@ function derived(given: z.infer<typeof modeSchema>): Record<ColourName, string>
 /** The first of these colours that reads on the ground, text's 4.5:1, else the one that reads best: the words on a button of that colour. */
 function wordsOn(ground: string, candidates: string[]): string
 {
-    return candidates.find((candidate) => contrast(candidate, ground) >= 4.5) ?? [...candidates].sort((a, b) => contrast(b, ground) - contrast(a, ground))[0];
+    return reading(ground, candidates);
 }
 
 /** What is wrong with a file a theme names, if anything: outside its folder, an address of the web, of another kind, missing, or too heavy. */
@@ -799,7 +971,8 @@ function issueText(issue: z.core.$ZodIssue): string
     const keys = issue.code === "unrecognized_keys" ? issue.keys : [];
 
     if (keys.length > 0) {
-        return `${place === "" ? "" : `${place}: `}unknown ${keys.length === 1 ? "key" : "keys"} ${keys.map((key) => `"${key}"`).join(", ")}; see what a theme gives in the game systems' guide`;
+        const unknown = `${place === "" ? "" : `${place}: `}unknown ${keys.length === 1 ? "key" : "keys"} ${keys.map((key) => `"${key}"`).join(", ")}`;
+        return /^variants\.\d+\./.test(place) ? `${unknown}; a variant gives colours of the mode alone, never a picture, a face or a shape` : `${unknown}; see what a theme gives in the game systems' guide`;
     }
 
     const missing = issue.code === "invalid_type" && /received undefined/.test(issue.message);

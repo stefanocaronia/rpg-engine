@@ -9,7 +9,7 @@ import { imageFolders } from "../../commands/shared/campaign/images.ts";
 import { campaignTheme } from "../../commands/shared/campaign/theme.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
 import { campaignPackages } from "../../commands/shared/packages/code.ts";
-import { campaignPageModules, type PageModule } from "../../commands/shared/packages/extensions.ts";
+import { campaignPageModules, type PageModule, pagePrintMark } from "../../commands/shared/packages/extensions.ts";
 import { languageFolders, themesFolder, themesHere } from "../../commands/shared/packages/unpacked.ts";
 import { realPath } from "../../core/files.ts";
 import { files, isInside, withFiles } from "../../core/store.ts";
@@ -72,7 +72,9 @@ export function packagePageFile(path: string, served: Served): string | undefine
         return undefined;
     }
 
-    const [name, version, ...rest] = parts as string[];
+    const [name, printed, ...rest] = parts as string[];
+    // The version, whatever print of the files follows it: an address of before still finds the files of now.
+    const version = printed.split(pagePrintMark)[0];
     const root = findCampaign(served.context.folder);
     const module = root === undefined ? undefined : withFiles(served.session, () => pageModulesOf(root, served).find((one) => one.package === name && one.version === version));
 
@@ -101,6 +103,14 @@ function styleOf(theme: Theme, address: string): { style?: string; }
     return sheet === undefined ? {} : { style: `${sheet}&layer` };
 }
 
+/** A theme's variants of colours that pass its checks, as Settings offers them: each with its id, its name and a sample's colours in each mode; nothing when it gives none. */
+function variantsOf(theme: Theme): { variants?: { id: string; name: string; sample: Record<"light" | "dark", Record<string, string>>; }[]; }
+{
+    const sample = ({ paper, ink, accent, gold }: Theme["modes"]["light"]["colours"]): Record<string, string> => ({ paper, ink, accent, gold });
+    const variants = theme.variants.map(({ id, name, modes }) => ({ id, name, sample: { light: sample(modes.light.colours), dark: sample(modes.dark.colours) } }));
+    return variants.length === 0 ? {} : { variants };
+}
+
 /** The address of a theme's own style sheet, which changes with what it holds; undefined when it names none. */
 function sheetAddress(theme: Theme, address: string): string | undefined
 {
@@ -124,7 +134,7 @@ export async function themeNow(response: ServerResponse, served: Served): Promis
         themesHere(served.context).flatMap(({ id, theme, linked }) => {
             // A linked theme's address changes with its files, so that the page takes a picture or a face its author changed, not the one it holds.
             const address = linked === true && theme !== undefined ? `${themesAddress}/${id}.${folderPrint([theme.folder])}` : `${themesAddress}/${id}`;
-            return theme === undefined ? [] : [{ id, name: theme.name, css: themeCss(theme, address), icons: theme.icons, ...styleOf(theme, address) }];
+            return theme === undefined ? [] : [{ id, name: theme.name, css: themeCss(theme, address), icons: theme.icons, ...styleOf(theme, address), ...variantsOf(theme) }];
         }));
     const themes = installed.length === 0 ? {} : { themes: installed };
 
@@ -137,7 +147,7 @@ export async function themeNow(response: ServerResponse, served: Served): Promis
         sendJson(response, 200, { system: reading.system, refused: true, ...themes });
     } else {
         const style = withFiles(served.session, () => (reading.theme === undefined ? {} : styleOf(reading.theme, themeAddress)));
-        sendJson(response, 200, { system: reading.system, name: reading.theme.name, css: themeCss(reading.theme, themeAddress), icons: reading.theme.icons, ...style, ...themes });
+        sendJson(response, 200, { system: reading.system, name: reading.theme.name, css: themeCss(reading.theme, themeAddress), icons: reading.theme.icons, ...style, ...variantsOf(reading.theme), ...themes });
     }
 }
 
@@ -192,10 +202,17 @@ function sendFileOfTheme(theme: Theme | undefined, name: string, base: string, q
         return;
     }
 
-    const ink = query.get("ink");
-    const tinted = type === imageTypes[".svg"] && ink !== null && /^#[0-9a-f]{6}$/i.test(ink);
-    const drawn = (svg: string, colour: string): string => (query.has("texture") ? drawnTexture(svg, colour) : drawnOrnament(svg, colour, query.has("mirrored")));
-    const bytes = withFiles(served.session, () => (tinted ? Buffer.from(drawn(files().text(file) ?? "", ink)) : files().bytes(file)));
+    const colour = (name: string): string | undefined => {
+        const asked = query.get(name);
+        return asked !== null && /^#[0-9a-f]{6}$/i.test(asked) ? asked : undefined;
+    };
+
+    // An SVG in the inks asked: what it draws in currentColor in the first, ?ink, what it draws in var(--ink-2) in the second, &ink2.
+    const [ink, second] = [colour("ink"), colour("ink2")];
+    const tinted = type === imageTypes[".svg"] && (ink !== undefined || second !== undefined);
+    const first = (svg: string): string => (ink === undefined ? svg : query.has("texture") ? drawnTexture(svg, ink) : drawnOrnament(svg, ink, query.has("mirrored")));
+    const drawn = (svg: string): string => (second === undefined ? first(svg) : first(svg).replaceAll("var(--ink-2)", second));
+    const bytes = withFiles(served.session, () => (tinted ? Buffer.from(drawn(files().text(file) ?? "")) : files().bytes(file)));
 
     if (bytes === undefined) {
         send(response, 404, "text/plain; charset=utf-8", `Nothing at ${address}.`);

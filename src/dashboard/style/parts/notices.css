@@ -51,6 +51,9 @@
         width: var(--done);
         height: 3px;
         background: var(--tone);
+        /* The time a notice has left is no counter: it stays as it is, whatever shape the theme gives the bars. */
+        border-radius: var(--radius-xs);
+        transform: none;
     }
 
     .notice.away {

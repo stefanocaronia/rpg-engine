@@ -19,7 +19,7 @@ import { explanations } from "../src/dashboard/api.ts";
 import type { Asked, ChoicesNow, JournalFact, PlayerSetting, SheetGroup, SheetValue, ShownRoll, View } from "../src/dashboard/data.ts";
 import { effectLabel, factLabel, levelNeedLabel, memberPlaceLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
 import { checkOf, customLabel, diceIn, drawnDiceOf, drawnDie, fieldLabel, groupLabels, initials, itemLabel, leveledItemLabel, phraseLabel, rollModifier, shownText, valueLabel } from "../src/dashboard/parts/labels.ts";
-import { arrangedGroups, columnsByHeight, endedQuests, equippedFirst, followedQuests, groupLayout, keptFollowed, orderedValues, progressShare, rollWindow, trackPlaces, widgetOf } from "../src/dashboard/parts/layout.ts";
+import { arrangedGroups, columnsByHeight, endedQuests, equippedFirst, followedQuests, groupLayout, keptFollowed, lineWords, orderedValues, progressShare, rollWindow, trackPlaces, widgetOf } from "../src/dashboard/parts/layout.ts";
 import { settingsTab, settingsTabs } from "../src/dashboard/settings/tabs.ts";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
 import { antigravitySays } from "../src/helpers/index.ts";
@@ -147,6 +147,9 @@ describe("view as data (VIEW-1, D-272)", () => {
     it("gives the sheet by the system's groups, each value with its text, marks, what is beside it, a counter's limits and the items of a list", async () => {
         const data = JSON.parse(await ok("view", "Ettore", "--json"));
         const group = (name: string) => data.sheet.find((candidate: { name: string; }) => candidate.name === name);
+        // On the sheet too, the track the fight reads has its thresholds and its state, as on the party's line: what draws a group draws its notches.
+        expect(group("Struggle").values.find((value: SheetValue) => value.field === "grit")).toMatchObject({ text: "14/16", thresholds: [{ rule: "Falling", value: 0 }], state: { word: "shaken" } });
+        expect(group("Struggle").values.find((value: SheetValue) => value.field === "guard").thresholds).toBeUndefined();
         // Under the name, the system's headline, a list as its items' names (D-288), in the campaign's language where the system has its words (D-403); where
         // the page puts the groups (D-295), and those at hand in a fight (D-315).
         expect(data.headline).toBe("ferryman, grado 3");
@@ -1286,6 +1289,16 @@ describe("the page's reading of a sheet (D-273)", () => {
 
     it("draws a value by its kind, never by its name: pips, bars, a track below zero, chips, text", () => {
         const value = (counter: { value: number; max?: number; min?: number; } | undefined, text = "1"): SheetValue => ({ field: "any", text, marks: 0, ...(counter === undefined ? {} : { counter }) });
+        // Words on a line wrap and, when long, go under their label in a narrow card; a number, one with its unit, a roll or a counter never does.
+        const line = (text: string, more: Partial<SheetValue> = {}): SheetValue => ({ field: "x", text, marks: 0, ...more });
+        expect([line("North Coast"), line("Armoured jacket and work boots"), line("Honour", { kind: "text" }), line("People are untrustworthy", { kind: "text" })].map(lineWords)).toEqual(["short", "long", "short", "long"]);
+        expect([line("31"), line("4.5 m"), line("+3"), line("Honour"), line("1d6 + 2"), line("North Coast", { roll: { notation: "1d20", dice: [20], modifier: 0 } }), line("9 m", { kind: "length" })].map(lineWords)).toEqual(
+            [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
+        );
+        expect(lineWords({ field: "hp", text: "20/25", marks: 0, counter: { value: 20, max: 25 }, kind: "text" })).toBeUndefined();
+        // A counter the system says is counted is marks up to twenty, one it says is measured a bar however short; one that goes below zero stays a track.
+        const looked = (max: number, look: "marks" | "bar", min?: number): SheetValue => ({ field: "x", text: `1/${max}`, marks: 0, counter: { value: 1, max, ...(min === undefined ? {} : { min }) }, look });
+        expect([looked(11, "marks"), looked(20, "marks"), looked(21, "marks"), looked(4, "bar"), looked(11, "marks", -2)].map(widgetOf)).toEqual(["pips", "pips", "bar", "bar", "track"]);
         expect(widgetOf(value({ value: 3, max: 3 }))).toBe("pips");
         expect(widgetOf(value({ value: 20, max: 24 }))).toBe("bar");
         expect(widgetOf(value({ value: 2, max: 9, min: -6 }))).toBe("track");

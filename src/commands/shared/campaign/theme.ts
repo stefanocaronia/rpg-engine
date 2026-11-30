@@ -23,9 +23,9 @@ export function themeProblems(root: string, context: Context): Problem[]
     }
 
     const path = `${relative(system.folder, system.theme).replaceAll("\\", "/") || "."}/${themeFileName}`;
-    return reading.problems.map((message) => ({
-        path: `${system.name}: ${path}`,
-        message: `the theme of the game system ${system.name} is not used, and the dashboard keeps its own look: ${message}`,
-        fix: "the system's author fixes its theme; the campaign plays on meanwhile",
-    }));
+    const fix = "the system's author fixes its theme; the campaign plays on meanwhile";
+    return [
+        ...reading.problems.map((message) => ({ path: `${system.name}: ${path}`, message: `the theme of the game system ${system.name} is not used, and the dashboard keeps its own look: ${message}`, fix })),
+        ...reading.variantProblems.map((message) => ({ path: `${system.name}: ${path}`, message: `a variant of the colours of the game system ${system.name}'s theme is not offered: ${message}`, fix })),
+    ];
 }

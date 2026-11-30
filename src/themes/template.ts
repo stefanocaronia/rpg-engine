@@ -1,4 +1,5 @@
-// A new theme's files: theme.yaml with its colours set and every other key it may give shown in a comment, an empty style sheet and a README for its author.
+// A new theme's files: theme.yaml with its colours set and every other key it may give shown in a comment, its variants of colours too, an empty style sheet
+// and a README for its author.
 import { stringify } from "yaml";
 import { themeFileName } from "./theme.ts";
 
@@ -25,6 +26,7 @@ engine: "${engine}"               # the lowest rpg-engine that reads this theme,
 # text-font: Alegreya            # the face of the text: the family of one of fonts
 # title-font: Alegreya           # the face of the titles
 # story-font: Alegreya           # the face of the story the master tells
+# story-size: 1                  # the size of the story's letters, in the chat, the scene's line and the book: a share of the page's own, 0.85 to 1.4
 # number-font: text              # the big numbers in the text's face or the titles': text, title
 
 # corners: 6                     # a card's corner in pixels, 0 to 16; the page's other corners follow it
@@ -40,6 +42,10 @@ engine: "${engine}"               # the lowest rpg-engine that reads this theme,
 #   shape: rounded               # the buttons of words: rounded, square, pill, cut
 # tabs:
 #   shape: underline             # the chosen tab: underline, rounded, square, pill, cut
+# bars:
+#   shape: rounded               # what is measured, as hit points: rounded, square, slanted (a parallelogram, with its fill and notches)
+# pips:
+#   shape: round                 # the marks of what is counted, as uses: round, square, slanted
 # shadows: soft                  # soft, sharp, none, glow
 # papers:
 #   documents: "#efe2c2"         # the paper of the documents found, the same in both modes: the page writes dark ink on it
@@ -78,9 +84,22 @@ light:
   # page-texture: {picture: images/paper.svg, fit: tile}   # a picture under the page; fit: tile, cover
   # bar-texture: {picture: images/band.svg, fit: tile}     # a picture under the top
   # head-picture: {picture: images/crest.svg, fit: cover}  # a picture beside the campaign's name, under no words; not on a phone
+  # page-ink: "#d6d1c4"          # the colour the page's texture is drawn in, an SVG that draws in currentColor; else the file's own colours
+  # bar-ink: "#d6d1c4"           # the same for the top's texture
+  # head-ink: "#2f5d8a"          # the same for the head's picture
+  # head-ink-2: "#7a4f12"        # its second ink: what the SVG draws in var(--ink-2)
   # card-grain: "#d6d1c4"        # the colour of the cards' texture; else card-edge
   # shadow: "#1e2430"            # the shadows' colour; else the page's, the accent for glow
   # portrait-frame: "#7a4f12"    # the portraits' frame; else gold; never like low, a foe's ring
+  # bar: "#2e6b3f"               # the counters' bars and marks on the sheet; else ally for a bar, accent for marks; the turns and the party's strip keep ally
+  # maps:                        # the maps' own colours on this page, the place's and the world's; without it they are the page's paper and ink
+  #   paper: "#f1e6cc"           # the sheet, round the floor of a place; required with ink: every other colour of a map is made of the two
+  #   ink: "#3f2f1f"             # the lines, the walls, the names, the letters and numbers at the edges; it must read on paper, floor and land
+  #   floor: "#f6ecd6"           # where one walks; else a little off the paper
+  #   things: "#dcb47c"          # what stands on the map, as tables, crates and doors, in tones of it; else between ink and floor
+  #   water: "#b5d1ea"           # water, on both maps, and a river in a darker tone; else a blue into the floor
+  #   land: "#f1e6cc"            # the world's land, its biomes each a breath of their hue on it; else paper
+  #   roads: "#3f2f1f"           # the world's roads and paths; else ink
 
 # The dark page: the same keys, its own colours.
 dark:
@@ -109,9 +128,31 @@ dark:
   # page-texture: {picture: images/paper-dark.svg, fit: tile}
   # bar-texture: {picture: images/band-dark.svg, fit: tile}
   # head-picture: {picture: images/crest-dark.svg, fit: cover}
+  # page-ink: "#343b47"
+  # bar-ink: "#343b47"
+  # head-ink: "#8fb8e3"
+  # head-ink-2: "#e0b45c"
   # card-grain: "#343b47"
   # shadow: "#000000"
   # portrait-frame: "#e0b45c"
+  # bar: "#8fd0a0"
+  # maps:                        # a dark map with light lines; without it the maps stay light on the dark page
+  #   paper: "#0f1216"
+  #   ink: "#c9d3df"
+  #   floor: "#171c23"
+  #   things: "#4f5b6b"
+  #   water: "#23496b"
+  #   land: "#141a21"
+  #   roads: "#c9d3df"
+
+# Variants of the theme's colours, which the player chooses in Settings, under the theme. Each has a name and, for either page, the colours it gives anew:
+# any key of light or dark above that is a colour, never a picture, a face or a shape. A name alone is the theme as written above. The first is the one
+# shown until the player chooses; each is checked as the two pages are, and one that does not read is not offered.
+# variants:
+#   - name: As written
+#   - name: Sea
+#     light: {accent: "#17524e", gold: "#17524e"}
+#     dark: {accent: "#7fd6cf", gold: "#7fd6cf"}
 `;
 }
 
@@ -124,7 +165,8 @@ function readme(name: string): string
 {
     return `# ${name}
 
-A theme of RPG Engine's dashboard: its colours in \`theme.yaml\`, and, if you want, its faces, pictures, icons and a style sheet of its own.
+A theme of RPG Engine's dashboard: its colours in \`theme.yaml\`, and, if you want, its faces, pictures, icons, a style sheet of its own, and variants of
+its colours for the player to choose among.
 
 ## See it
 
@@ -133,7 +175,7 @@ rpg package install <this folder> --link
 \`\`\`
 
 Then choose it in the Settings of the dashboard of any campaign on this computer. Linked, it is read from this folder: the dashboard shows each change you save.
-While it fails a check it is not offered, and \`rpg package list\` says why.
+While it fails a check it is not offered, and \`rpg package list\` says why; a variant of its colours that fails one is left out alone, and the list names it.
 
 ## Share it
 

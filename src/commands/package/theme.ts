@@ -48,6 +48,7 @@ export function themeInstalled(root: string, context: Context, data: DataPackage
         return {
             kind: "theme-installed",
             theme: { id, name: theme.name, ...(theme.version === undefined ? {} : { version: theme.version }) },
+            ...(reading.variantProblems.length === 0 ? {} : { variantProblems: reading.variantProblems }),
             ...(before === undefined ? {} : { replaced: { name: before.theme?.name ?? before.id, ...(before.theme?.version === undefined ? {} : { version: before.theme.version }) } }),
         };
     } finally {
@@ -83,6 +84,7 @@ export function themeLinked(root: string | undefined, context: Context, folder: 
         theme: { id, name, ...(reading.theme?.version === undefined ? {} : { version: reading.theme.version }) },
         linked: folder,
         ...(reading.problems.length === 0 ? {} : { problems: reading.problems }),
+        ...(reading.variantProblems.length === 0 ? {} : { variantProblems: reading.variantProblems }),
         ...(before === undefined ? {} : { replaced: { name: before.theme?.name ?? before.id, ...(before.theme?.version === undefined ? {} : { version: before.theme.version }) } }),
     };
 }
@@ -134,6 +136,7 @@ export function themesListed(context: Context): ListedTheme[]
         ...(one.theme?.version === undefined ? {} : { version: one.theme.version }),
         ...(one.linked === true ? { linked: one.folder } : {}),
         ...(one.problems.length === 0 ? {} : { problems: one.problems }),
+        ...(one.variantProblems.length === 0 ? {} : { variantProblems: one.variantProblems }),
     }));
 }
 

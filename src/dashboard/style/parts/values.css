@@ -69,7 +69,6 @@
     .line-value .bar.progress {
         width: 150px;
         height: 6px;
-        border-radius: var(--radius-xs);
     }
 
     /* Tiles, as the boxes of a paper sheet: the modifier big, the score in a little tab below. */
@@ -156,6 +155,8 @@
         display: grid;
         /* The value keeps its own width, 4.5 m whole; the label and what is beside it, as a speed's note, wrap first. */
         grid-template-columns: fit-content(62%) minmax(min-content, 1fr) fit-content(40%);
+        /* Its own width says when a line of words has no room beside its label. */
+        container-type: inline-size;
     }
 
     .rows > * {
@@ -190,6 +191,44 @@
     /* A value and its unit together: 4.5 m, never broken at a phone's width; what is beside it may wrap. */
     .row > .changing .num {
         white-space: nowrap;
+    }
+
+    /* Words, as a homeland, are no number: they wrap on their line, at its end as a number is, so that the label keeps its room and nothing lies over it. */
+    .rows > .row.row-words > .changing {
+        min-width: 0;
+        padding-block: 6px;
+    }
+
+    .rows > .row.row-words > .changing .num {
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    /* In a narrow card, long words have no room beside their label: the label above, in its cell across the card, the words under it from the line's start. */
+    @container (max-width: 400px) {
+        .rows > .row.row-words.long {
+            grid-template-areas: "label label label" "value value value";
+        }
+
+        .rows > .row.row-words.long > .label {
+            border-inline-end: 0;
+            border-end-start-radius: 0;
+        }
+
+        .rows > .row.row-words.long:not(:is(.row-number, .row-pips, .row-bar, .row-track, .row-progress) + *) > .label {
+            border-start-end-radius: calc(var(--radius-l) - 1px);
+        }
+
+        .rows > .row.row-words.long > .changing {
+            grid-column: 1 / -1;
+            justify-self: start;
+            padding-block: 6px 8px;
+            padding-inline: 18px 14px;
+        }
+
+        .rows > .row.row-words.long > .changing .num {
+            text-align: start;
+        }
     }
 
     button.row,
@@ -283,7 +322,6 @@
         width: auto;
         height: 6px;
         margin: 0 12px 10px;
-        border-radius: var(--radius-xs);
     }
 
     .row-bar .bar {
@@ -398,22 +436,35 @@
         white-space: pre-wrap;
     }
 
-    /* Pips: one for each use, full while it is there. */
+    /* Pips: one for each use, full while it is there. Their shape is the theme's: circles, squares, or the whole row slanted, the other way right to left. */
     .pips {
+        /* The colour of a count: the theme's own for its counters where it gives one, else the accent. */
+        --count: var(--bar-fill, var(--accent));
         display: inline-flex;
-        gap: 3px;
+        gap: var(--pip-gap, 3px);
         vertical-align: middle;
+        transform: var(--pip-skew, none);
+    }
+
+    /* By the direction it has, which reaches a package's drawing too. */
+    .pips:dir(rtl) {
+        transform: var(--pip-skew-rtl, none);
     }
 
     .pip {
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        border: 1.5px solid var(--accent);
+        width: var(--pip-width, 11px);
+        height: var(--pip-height, 11px);
+        border-radius: var(--pip-radius, 50%);
+        border: 1.5px solid var(--count, var(--accent));
     }
 
     .pip.on {
-        background: var(--accent);
+        background: var(--count, var(--accent));
+    }
+
+    /* More than a few marks have their number after them, as a bar has: the marks wrap where the room ends, the number stays beside them. */
+    .marks-line > .pips {
+        flex-wrap: wrap;
     }
 
     /* A count of a widget (D-507): good ones circles in the allies' green, bad ones squares in the red of what goes against, by shape as well as colour, as
@@ -422,21 +473,23 @@
         --mark: var(--ally);
     }
 
+    /* The bad ones never lean: they stay apart from the others by shape in every theme. */
     .pips.bad {
         --mark: var(--low);
+        transform: none;
     }
 
     .pips:is(.good, .bad, .steps) .pip {
         position: relative;
-        border-color: var(--mark, var(--accent));
+        border-color: var(--mark, var(--count, var(--accent)));
     }
 
     .pips:is(.good, .bad, .steps) .pip.on {
-        background: var(--mark, var(--accent));
+        background: var(--mark, var(--count, var(--accent)));
     }
 
     .pips.bad .pip {
-        border-radius: 18%;
+        border-radius: var(--pip-bad-radius, 18%);
     }
 
     .pips.steps {
@@ -447,7 +500,7 @@
     .pips.steps .pip {
         width: 10px;
         height: 22px;
-        border-radius: 3px;
+        border-radius: var(--pip-radius, 3px);
     }
 
     .pip.held {
@@ -483,15 +536,11 @@
         background: color-mix(in srgb, var(--mark, var(--accent)) 10%, transparent);
     }
 
-    /* The count of steps, under them in a question's card; beside the page its marks say it. */
+    /* The count of steps, under them in a question's card; beside the page, past a few, after them. */
     .track-count {
         color: var(--muted);
         font-size: 0.8rem;
         font-weight: 700;
-    }
-
-    .widget-track > .track-count {
-        display: none;
     }
 
     /* Bars and tracks: the track's edge stands out of the page enough to see (WCAG 1.4.11). */
@@ -502,16 +551,22 @@
         min-width: 0;
     }
 
+    /* Their shape is the theme's: rounded ends, square ones, or the whole bar slanted with its fill and its notches, the other way right to left. */
     .bar,
     .track {
         position: relative;
         display: inline-block;
         width: 120px;
         height: 8px;
-        border-radius: var(--radius-xs);
+        border-radius: var(--bar-radius, var(--radius-xs));
         background: color-mix(in srgb, var(--ink) 14%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
         overflow: hidden;
+        transform: var(--bar-skew, none);
+    }
+
+    :is(.bar, .track):dir(rtl) {
+        transform: var(--bar-skew-rtl, none);
     }
 
     .bar .fill {
@@ -519,7 +574,33 @@
         inset-block: 0;
         inset-inline: 0 auto;
         width: calc(var(--fill) * 100%);
-        background: var(--ally);
+        /* The theme's own colour for its counters where it gives one; the allies' green else, and always where a bar says whose side one is on. */
+        background: var(--bar-fill, var(--ally));
+    }
+
+    /* A counter a package's page code draws with the page's own parts (the kit's Counter): its bar as wide as the room it has, up to its number; its marks wrap. */
+    .kit-counter {
+        display: flex;
+        min-width: 0;
+    }
+
+    .kit-counter > .bar-line {
+        display: flex;
+        flex: 1 1 auto;
+    }
+
+    .kit-counter :is(.bar, .track) {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 24px;
+    }
+
+    .kit-counter .pips {
+        flex-wrap: wrap;
+    }
+
+    .kit-counter .pip {
+        flex: none;
     }
 
     .bar.low .fill {

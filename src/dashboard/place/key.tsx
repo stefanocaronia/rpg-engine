@@ -20,6 +20,8 @@ export function MapKey({ map, reach, self }: { map: ShownGrid; reach: boolean; s
                         <g class="lm-out">
                             <rect width={40} height={40} />
                         </g>
+                        {/* Where the move ends, drawn on a dark map alone. */}
+                        <path class="lm-reach-edge" d="M2 0V40" />
                     </svg>
                     <span class="lm-key-name">{self === undefined ? t("out of your move this turn") : t("out of {name}'s move this turn", { name: self })}</span>
                 </li>

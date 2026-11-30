@@ -313,6 +313,8 @@ export const systemSchema = z.object({
             max: z.union([z.number(), z.string().min(1)]).optional(),
             refill: z.union([z.string().min(1), z.record(z.string().min(1), z.union([z.number(), z.string().min(1)]))]).optional(),
             shields: z.string().min(1).optional(),
+            // How the sheet draws it, whatever its size: marks, one for each, up to twenty, or a bar.
+            look: z.enum(["marks", "bar"]).optional(),
         }).strict(),
     ).optional(),
     ...packagePartsShape,

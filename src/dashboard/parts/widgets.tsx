@@ -9,7 +9,7 @@ import { ChangedMark, isChanged } from "./changed.tsx";
 import { Coins } from "./coins.tsx";
 import { besideLabel, burnsLabel, effectEndLabel, effectLabel, effectName } from "./game-words.ts";
 import { itemLabel, phraseLabel, shownText } from "./labels.ts";
-import { progressShare, trackPlaces, widgetOf } from "./layout.ts";
+import { fewMarks, mostMarks, progressShare, trackPlaces, widgetOf } from "./layout.ts";
 
 // Below this share of its maximum a bar is low: hatched, not only red.
 const low = 0.25;
@@ -37,12 +37,19 @@ export function ValueDrawing({ value, label, fields }: { value: SheetValue; labe
     }
 }
 
+/** A counter as marks, one for each; past a few, its number after them, as a bar's. */
 export function Pips({ value, label }: { value: SheetValue; label: string; })
 {
     const { value: current, max = 0 } = value.counter ?? { value: 0 };
-    return (
+    const pips = (
         <span class="pips" role="img" aria-label={`${label}: ${t("{value} of {max}", { value: current, max })}`}>
-            {Array.from({ length: Math.min(max, 10) }, (_, index) => <span key={index} class={index < current ? "pip on" : "pip"} />)}
+            {Array.from({ length: Math.min(max, mostMarks) }, (_, index) => <span key={index} class={index < current ? "pip on" : "pip"} />)}
+        </span>
+    );
+    return max <= fewMarks ? pips : (
+        <span class="bar-line marks-line">
+            {pips}
+            <span class="num" aria-hidden="true">{shownText(value.text, value.kind)}</span>
         </span>
     );
 }

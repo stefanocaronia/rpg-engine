@@ -1,4 +1,5 @@
 // The page's pictures (D-284): each die that is thrown, and the controls that have no words; lines on a grid of 24, in the colour of the text around them.
+import type { VariantSample } from "../data.ts";
 import { themedIcon } from "../shell/system-style.ts";
 import { drawnDiceOf, drawnDie } from "./labels.ts";
 
@@ -213,6 +214,21 @@ export function DieSwatch({ sides = 20, body, ink, picture }: SwatchLook & { sid
             )}
             <path d={outline} fill={pattern === undefined ? body : `url(#${pattern})`} stroke="none" />
             <path d={diePaths[drawn]} fill="none" stroke={ink} />
+        </svg>
+    );
+}
+
+/**
+ * A variant of a theme's colours as Settings shows it before its name (D-601), sized as a set's die: the page's ground edged in its text, and on it a band of
+ * the accent over one of the strong colour.
+ */
+export function ThemeSwatch({ paper, ink, accent, gold }: VariantSample)
+{
+    return (
+        <svg class="die-swatch theme-swatch" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="21" height="21" rx="4" fill={paper} stroke={ink} />
+            <rect x="5" y="5.5" width="14" height="5.5" rx="1.5" fill={accent} stroke="none" />
+            <rect x="5" y="13" width="14" height="5.5" rx="1.5" fill={gold} stroke="none" />
         </svg>
     );
 }
