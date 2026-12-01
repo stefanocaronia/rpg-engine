@@ -44,7 +44,9 @@ describe("the site", () => {
         const readme = readFileSync("README.md", "utf8");
 
         for (const page of sitePages.filter((one) => one.from !== undefined)) {
-            expect(readme, `README.md links ${page.from} on GitHub: link ${siteAddress}${page.to.replace(/index\.md$/, "").replace(/\.md$/, ".html")}`).not.toMatch(new RegExp(`/blob/main/${(page.from ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[)#]`));
+            const onSite = `${siteAddress}${page.to.replace(/index\.md$/, "").replace(/\.md$/, ".html")}`;
+            const onGitHub = new RegExp(`/blob/main/${(page.from ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[)#]`);
+            expect(readme, `README.md links ${page.from} on GitHub: link ${onSite}`).not.toMatch(onGitHub);
         }
     });
 
