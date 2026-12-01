@@ -21,6 +21,8 @@ interface SitePage
 }
 
 const repository = "https://github.com/stefanocaronia/rpg-engine";
+/** Where the site is published: the README links its pages there, so that they work on GitHub and npm too. */
+export const siteAddress = "https://stefanocaronia.github.io/rpg-engine/";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 // The two sections, by who reads them: who plays, and who makes a package of any kind; and inside Build, how the engine itself is made.
@@ -245,6 +247,10 @@ function siteLink(page: SitePage, link: string, broken: string[]): string
         return link;
     }
 
+    if (path.startsWith(siteAddress)) {
+        return publishedLink(page, path.slice(siteAddress.length), anchor, link, broken);
+    }
+
     if (/^[a-z]+:/i.test(path) && ours === null) {
         return link;
     }
@@ -272,6 +278,24 @@ function siteLink(page: SitePage, link: string, broken: string[]): string
 
     const kind = statSync(join(root, target)).isDirectory() ? "tree" : "blob";
     return `${repository}/${kind}/main/${target.replace(/\/$/, "")}${hash}`;
+}
+
+/** A link to a page of the published site, as `guides/system.html`, made relative; one to no page of the site is noted as broken. */
+function publishedLink(page: SitePage, address: string, anchor: string | undefined, link: string, broken: string[]): string
+{
+    const file = address === "" || address.endsWith("/") ? `${address}index.md` : address.replace(/\.html$/, ".md");
+    const onSite = sitePages.find((one) => one.to === file);
+
+    if (onSite === undefined) {
+        broken.push(`${page.from ?? page.to}: ${link} leads to no page of the site`);
+        return link;
+    }
+
+    if (onSite.from !== undefined) {
+        checkAnchor(onSite.from, anchor, page, link, broken);
+    }
+
+    return `${posix.relative(posix.dirname(page.to), onSite.to).replace(/\.md$/, ".html") || "./"}${anchor === undefined ? "" : `#${anchor}`}`;
 }
 
 function splitAnchor(link: string): [string, string | undefined]

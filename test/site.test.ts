@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildSite, headingSlug, sitePages } from "./site/build.ts";
+import { buildSite, headingSlug, siteAddress, sitePages } from "./site/build.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 const folder = makeTempFolder();
@@ -37,6 +37,14 @@ describe("the site", () => {
 
         for (const doc of ["README.md", "src/dashboard/guide/en.md", ...docs]) {
             expect(pages.has(doc), `${doc} is not on the site: add it to sitePages in test/site/build.ts`).toBe(true);
+        }
+    });
+
+    it("has the README link a page of the site on the site, not on GitHub", () => {
+        const readme = readFileSync("README.md", "utf8");
+
+        for (const page of sitePages.filter((one) => one.from !== undefined)) {
+            expect(readme, `README.md links ${page.from} on GitHub: link ${siteAddress}${page.to.replace(/index\.md$/, "").replace(/\.md$/, ".html")}`).not.toMatch(new RegExp(`/blob/main/${(page.from ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[)#]`));
         }
     });
 

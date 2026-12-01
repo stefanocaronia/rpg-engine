@@ -45,7 +45,7 @@ A game comes as a game system, a package the master installs when you set up a c
 
 **Node.js 24** or newer, a web browser, and an AI agent to be the master: an AI app that can work with the files on your computer, such as Claude Code, Codex, Antigravity or OpenCode. A plain chat such as claude.ai or ChatGPT, or a phone app, is not enough: the master needs to reach the campaign's files on your computer.
 
-RPG Engine is tied to no AI company: any agent that supports MCP tools can be the master, local ones included. We play and test it with **Claude Code**; **Codex** and **OpenCode** play in the dashboard's chat too, though no whole campaign has been played with them yet; **Antigravity** is on trial there, as it sometimes steps out of the game: [what works in each](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/hosts.md) is a table of its own; [the guide](https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/guide/en.md#24-connect-your-ai) says how to connect any other agent. Give the master the largest model you have: a small one is easier to talk into revealing secrets or bending the rules.
+RPG Engine is tied to no AI company: any agent that supports MCP tools can be the master, local ones included. We play and test it with **Claude Code**; **Codex** and **OpenCode** play in the dashboard's chat too, though no whole campaign has been played with them yet; **Antigravity** is on trial there, as it sometimes steps out of the game: [what works in each](https://stefanocaronia.github.io/rpg-engine/hosts.html) is a table of its own; [the guide](https://stefanocaronia.github.io/rpg-engine/guide.html#24-connect-your-ai) says how to connect any other agent. Give the master the largest model you have: a small one is easier to talk into revealing secrets or bending the rules.
 
 RPG Engine is free: the master runs on your agent's own plan (for Claude Code, a paid Claude plan; for Codex, a ChatGPT account; for Antigravity, a Google account; for OpenCode, the model you choose in it), or on your computer with a local model. RPG Engine itself never asks for an API key nor keeps one: where your agent lets you choose, sign it in with your account rather than with a key, which is paid by the call. You do not need to know how to program, and once your agent is installed, you are playing in a few minutes.
 
@@ -64,7 +64,7 @@ The first time, `rpg open` puts RPG Engine's icon on your desktop and in your me
 
 You can still play in your AI app's own chat, from a terminal or its desktop app: `rpg init "The Salt Isles"` makes a campaign in a folder of that name; start your app there (`claude`, `codex`, `opencode`, `agy`), say yes when it asks whether you trust the folder, and write *Hi! Let's start.*
 
-**[The complete guide](https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/guide/en.md)** ([in Italian](https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/guide/it.md)) explains every step, and then how to play; the dashboard shows it in its Help.
+**[The complete guide](https://stefanocaronia.github.io/rpg-engine/guide.html)** ([in Italian](https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/guide/it.md)) explains every step, and then how to play; the dashboard shows it in its Help.
 
 ## Try it, and tell us
 
@@ -74,7 +74,7 @@ RPG Engine takes no pull requests: we write its code with our AI, from your repo
 
 ## Make a package
 
-A package adds to RPG Engine without changing it: a game system, an extension, an adventure, a theme of the dashboard or a language. A game system or an extension may bring code too: commands for the master, work done as time passes or after a roll, widgets and drawings on the dashboard. `rpg package new` makes a game system, an extension or a theme that already works, and [the guides](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/guides/README.md) take you from there to sharing it.
+A package adds to RPG Engine without changing it: a game system, an extension, an adventure, a theme of the dashboard or a language. A game system or an extension may bring code too: commands for the master, work done as time passes or after a roll, widgets and drawings on the dashboard. `rpg package new` makes a game system, an extension or a theme that already works, and [the guides](https://stefanocaronia.github.io/rpg-engine/guides/) take you from there to sharing it.
 
 ## How it works
 
@@ -84,7 +84,7 @@ A campaign is a folder of markdown pages with `[[links]]`, the format of Obsidia
 
 RPG Engine stays in that folder: it reads and writes the game only there, and never touches your other files. Outside it, it keeps only a data folder of its own (the dashboard's translations, and Codex or Claude Code if you let it install them) and temporary folders while a picture is drawn. The master plays through RPG Engine's tools; anything else your agent wants to do on your computer, it asks you first. A game system or an extension is code, as any npm package is: one that is not ours runs on your computer with your permissions, and RPG Engine installs it only with your yes, in a form of your agent or a window of your computer. Say yes only to packages whose authors you trust.
 
-How it is made: [the architecture](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/architecture.md), [the commands](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/commands.md), [game systems](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md), [extensions](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/extensions.md) and [the guide for development agents](https://github.com/stefanocaronia/rpg-engine/blob/main/AGENTS.md).
+How it is made: [the architecture](https://stefanocaronia.github.io/rpg-engine/architecture.html), [the commands](https://stefanocaronia.github.io/rpg-engine/commands.html), [game systems](https://stefanocaronia.github.io/rpg-engine/game-systems.html), [extensions](https://stefanocaronia.github.io/rpg-engine/extensions.html) and [the guide for development agents](https://github.com/stefanocaronia/rpg-engine/blob/main/AGENTS.md).
 
 ## License
 
