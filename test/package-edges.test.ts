@@ -136,7 +136,7 @@ describe("packages at their edges, in npm's real layout", () => {
         expect((await runCommandLine(["package", "install", "npm:weathr"], context)).output).toBe(
             "npm installed weathr, but no extension of that name is where npm put it: RPG Engine cannot use it, and took it off this computer again. Nothing changed in the campaign.",
         );
-        expect((await runCommandLine(["package", "list"], context)).output).toMatch(/^On this computer: none\./);
+        expect((await runCommandLine(["package", "list"], context)).output).toMatch(/^Extensions on this computer: none\./);
         expect(existsSync(join(modules, "..", "consents.json"))).toBe(false);
     });
 });

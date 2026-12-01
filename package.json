@@ -1,6 +1,6 @@
 {
   "name": "rpg-engine",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "Play a tabletop role-playing game with an AI as your game master: the AI tells the story; RPG Engine remembers the world, rolls the dice and keeps the accounts.",
   "type": "module",
   "bin": {
@@ -42,7 +42,8 @@
     "test": "vitest run",
     "format": "eslint --fix . && dprint fmt",
     "lint": "eslint . && dprint check && tsc -p tsconfig.test.json && tsc -p src/dashboard --noEmit",
-    "docs": "node --experimental-strip-types --input-type=module -e \"import { writeFileSync } from 'node:fs'; import { commands } from './src/commands/index.ts'; import { commandReference } from './src/core/command-reference.ts'; writeFileSync('docs/commands.md', commandReference(commands));\""
+    "docs": "node --experimental-strip-types --input-type=module -e \"import { writeFileSync } from 'node:fs'; import { commands } from './src/commands/index.ts'; import { commandReference } from './src/core/command-reference.ts'; writeFileSync('docs/commands.md', commandReference(commands));\"",
+    "site": "node --experimental-strip-types --no-warnings test/site/build.ts"
   },
   "engines": {
     "node": ">=24"

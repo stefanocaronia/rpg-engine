@@ -57,7 +57,8 @@ Read-only: no. Positional parameters: `action`, `name`.
 - `author` (`string`, optional): export: who wrote the adventure, as the player wants it credited
 - `license` (`string`, optional): export: the licence the player gives it, such as CC BY 4.0; without one, all rights are reserved
 - `link` (`boolean`, optional): install, a theme's folder: read where it is instead of copied, for its author to see each change on the dashboard
-- `folder` (`string`, optional): new: where to make the theme; else a folder of its name here
+- `folder` (`string`, optional): new: where to make it; else a folder of its name here
+- `kind` (`"theme" | "system" | "extension"`, optional): new: what to make, theme (by default), system or extension; name is its title, or its npm name
 
 ## Game
 

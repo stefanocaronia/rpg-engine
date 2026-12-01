@@ -28,4 +28,5 @@ export {
 } from "./game-system.ts";
 export { findCampaignSystem, findSystem, installedSystems, readableSystems, systemContentFolders, systemInFolder } from "./installed.ts";
 export { engineOfferings, engineSettingValue, heldSettings, offeredEngineValues, playedValueOf, withSettings } from "./settings.ts";
+export { systemTemplate } from "./template.ts";
 export { layeredSystemWords, type SystemWords, systemWords } from "./words.ts";

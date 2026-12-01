@@ -1,6 +1,6 @@
 // A theme of the dashboard as a package of its own: unpacked for every campaign on this computer, or linked for its author, checked as a game system's theme
 // is, listed and taken away by its name or its id; a new one made from the template. Data alone, so no player's yes.
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import { parse } from "yaml";
 import { manifestFileName } from "../../adventures/index.ts";
 import { topFile } from "../../core/archive.ts";
@@ -89,15 +89,10 @@ export function themeLinked(root: string | undefined, context: Context, folder: 
     };
 }
 
-/** Makes a new theme from the template in a folder of its own, by default the theme's id in the folder the command runs from, and links it. */
-export function themeMade(root: string | undefined, context: Context, name: string, folder: string | undefined): PackageResult
+/** Makes a new theme from the template in an empty folder, and links it. */
+export function themeMade(root: string | undefined, context: Context, name: string, target: string): PackageResult
 {
     const id = themeId(name);
-    const target = resolve(context.folder, folder ?? id);
-
-    if (files().entries(target).length > 0 || files().links(target).length > 0) {
-        throw new Refusal(`${target} is not empty: give package new another name, or a folder that is empty or not there yet. Nothing changed.`, "folder-not-empty", { name: target });
-    }
 
     if (themesHere(context).some((one) => one.id === id)) {
         throw new Refusal(

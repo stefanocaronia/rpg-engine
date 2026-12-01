@@ -780,13 +780,14 @@ describe("what the table keeps from going wrong", () => {
         await until(() => said.some((line) => line.includes("boom as the chat sits")), "the failure said");
 
         const huge = await sit(table.place);
-        // A line longer than the SDK reads: it closes its transport, and the socket with it.
+        // A line longer than the SDK reads: it closes its transport, and the socket with it. The SDK copies its buffer at every piece it reads, and a socket on
+        // macOS gives small pieces: there it takes more than ten seconds.
         huge.socket.write(Buffer.alloc(11 * 1024 * 1024, 0x61));
-        await until(huge.closed, "the huge line's chat sent away");
+        await until(huge.closed, "the huge line's chat sent away", 60_000);
         await until(() => chats[0].host() === undefined, "the seat empty");
         const next = await sit(table.place);
         expect(await call(next, 2, "status")).toContain("Rocca");
-    });
+    }, 90_000);
 
     it("finds the other table of two started together, and refuses one that does not answer, with its process (defect 7)", async () => {
         const port = await new Promise<number>((done) => {

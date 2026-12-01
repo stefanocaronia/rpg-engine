@@ -15,10 +15,11 @@ import { type AdventureExported, type AdventureInstalled, type AdventureRemoved,
 import { readChosen } from "../shared/campaign/chosen.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
 import { installDataPackage, isDataSpec, readDataSpec } from "./data.ts";
-import { issuesOf, languagesHere, systemsHere, usable } from "./here.ts";
+import { type InstalledSystem, issuesOf, languagesHere, systemsHere, usable } from "./here.ts";
 import { installed } from "./install.ts";
+import { madeText, newKinds, packageMade } from "./new.ts";
 import type { Available, Installed, ListedTheme, PackageResult } from "./result.ts";
-import { isThemeFolder, themeLinked, themeMade, themesListed } from "./theme.ts";
+import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
 import { removed, uninstalled } from "./uninstall.ts";
 
 export const packageCommand = defineCommand({
@@ -30,7 +31,7 @@ export const packageCommand = defineCommand({
         + "a .zip or a folder outside the campaign is read only once the player allows it in a window. "
         + "An adventure is installed when you bring its hook into the story, once the player wants it as the next. "
         + "remove takes one out of the campaign; uninstall takes it off this computer; export writes the campaign's world, as it was at its start, as an adventure; "
-        + "new makes a theme for its author. "
+        + "new makes a theme, a game system or an extension for its author. "
         + "Example: package install weather.",
     group: "campaign",
     positionals: ["action", "name"],
@@ -44,7 +45,8 @@ export const packageCommand = defineCommand({
         author: z.string().min(1).optional().describe("export: who wrote the adventure, as the player wants it credited"),
         license: z.string().min(1).optional().describe("export: the licence the player gives it, such as CC BY 4.0; without one, all rights are reserved"),
         link: z.boolean().optional().describe("install, a theme's folder: read where it is instead of copied, for its author to see each change on the dashboard"),
-        folder: z.string().min(1).optional().describe("new: where to make the theme; else a folder of its name here"),
+        folder: z.string().min(1).optional().describe("new: where to make it; else a folder of its name here"),
+        kind: z.enum(newKinds).optional().describe("new: what to make, theme (by default), system or extension; name is its title, or its npm name"),
     }),
 
     async run(input, context): Promise<PackageResult>
@@ -57,17 +59,25 @@ export const packageCommand = defineCommand({
             throw new Refusal(`link goes with install of a theme's folder, as package install <folder> --link; not with ${input.action}. Nothing changed.`, "not-linkable", { name: name ?? "" });
         }
 
+        if (input.kind !== undefined && input.action !== "new") {
+            throw new Refusal(`kind goes with new, as package new "Starforged" --kind system; not with ${input.action}. Nothing changed.`, "kind-without-new", { name: name ?? "" });
+        }
+
         if (input.action === "list") {
             return listed(root, context);
         }
 
         if (input.action === "new" || input.link === true) {
             if (name === undefined || name === "") {
-                throw new Error(input.action === "new" ? 'Give the new theme\'s name, such as package new "Old Parchment".' : "Give the theme's folder to link, such as package install ../my-theme --link.");
+                throw new Error(
+                    input.action === "new"
+                        ? 'Give the new package\'s title or npm name, such as package new "Old Parchment" for a theme, or package new "Starforged" --kind system.'
+                        : "Give the theme's folder to link, such as package install ../my-theme --link.",
+                );
             }
 
             if (input.action === "new") {
-                return themeMade(root, context, name, input.folder);
+                return packageMade(root, context, input.kind ?? "theme", name, input.folder);
             }
 
             const folder = linkableFolder(context, name);
@@ -127,6 +137,10 @@ export const packageCommand = defineCommand({
 
         if (result.kind === "exported") {
             return exportText(result);
+        }
+
+        if (result.kind === "package-made") {
+            return madeText(result);
         }
 
         if (result.kind === "language-installed") {
@@ -196,8 +210,9 @@ export const packageCommand = defineCommand({
             "broken" in one ? `${one.name} (broken: ${one.broken}; install it again)` : `${one.name} ${one.version}${one.verified ? "" : " (not verified)"}${one.used ? ", used by the campaign" : ""}`
         );
         return [
-            `On this computer: ${installedLines.length === 0 ? "none" : installedLines.join("; ")}.`,
+            `Extensions on this computer: ${installedLines.length === 0 ? "none" : installedLines.join("; ")}.`,
             result.missing.length === 0 ? "" : `The campaign lists, not installed here: ${result.missing.join(", ")}; install each with package install.`,
+            `Game systems: ${result.systems.map(systemLine).join("; ")}.`,
             result.adventures.length === 0 ? "" : `Its adventures: ${result.adventures.map((one) => `${one.title} ${one.version}${one.since === undefined ? "" : `, since ${one.since}`}`).join("; ")}.`,
             result.languages.length === 0 ? "" : `Languages of the dashboard: ${result.languages.map((one) => `${one.name} (${one.code})${one.version === "" ? "" : ` ${one.version}`}`).join("; ")}.`,
             result.themes.length === 0 ? "" : `Themes of the dashboard, which the player chooses in Settings: ${result.themes.map(themeLine).join("; ")}.`,
@@ -334,6 +349,13 @@ async function available(context: Context): Promise<PackageResult>
 function codeText(loaded: { runs: true; } | { why: string; } | undefined): string
 {
     return loaded === undefined ? "Its code runs from the next start of the game's server." : "runs" in loaded ? "Its code runs from now." : `Its code does not run: ${loaded.why.replace(/\.$/, "")}.`;
+}
+
+/** A game system as list says it: its name and version, from which package, and whether the campaign plays it. */
+function systemLine(system: InstalledSystem): string
+{
+    const from = system.package === undefined ? ", the engine's own" : ` from ${system.package}${system.verified ? "" : " (not verified)"}`;
+    return `${system.name}${system.version === undefined ? "" : ` ${system.version}`}${from}${system.used ? ", played by the campaign" : ""}`;
 }
 
 /** A theme as list says it: with its version, the folder a linked one is read from, and why it is not offered while it fails a check. */

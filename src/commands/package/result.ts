@@ -22,6 +22,8 @@ export type PackageResult =
         variantProblems?: string[];
         made?: true;
     }
+    /** A game system or an extension package new made, by its title, npm name and the name its commands start with, in its folder. */
+    | { kind: "package-made"; made: "system" | "extension"; title: string; package: string; name: string; folder: string; }
     | ({ kind: "adventure-installed"; } & AdventureInstalled)
     | ({ kind: "adventure-removed"; } & AdventureRemoved)
     | ({ kind: "exported"; } & AdventureExported);

@@ -313,7 +313,7 @@ describe("rpg package list, available, remove and uninstall (D-442)", () => {
         writeFileSync(join(folder, "campaign.yaml"), `${readFileSync(join(folder, "campaign.yaml"), "utf8")}  "@other/tarot": 1.0.0\n`);
         npm.search = () => Promise.reject(new Error("list never asks npm"));
         expect((await rpg("package", "list")).output).toMatch(
-            /^On this computer: omens \(broken: .*; install it again\); skies \d+\.\d+\.\d+, used by the campaign\.\nThe campaign lists, not installed here: @other\/tarot; install each with package install\.\npackage available says those npm has, and updates\.$/,
+            /^Extensions on this computer: omens \(broken: .*; install it again\); skies \d+\.\d+\.\d+, used by the campaign\.\nThe campaign lists, not installed here: @other\/tarot; install each with package install\.\nGame systems: [^\n]*, the engine's own[^\n]*\.\npackage available says those npm has, and updates\.$/,
         );
         const listed = JSON.parse((await rpg("package", "list", "--json")).output) as { installed: Record<string, unknown>[]; };
         expect(listed.installed.find((one) => one.name === "skies")).toMatchObject({ package: "@rpgengine/skies", about: expect.stringMatching(/^the sky changes/), verified: true, used: true });
@@ -410,7 +410,7 @@ describe("rpg package list, available, remove and uninstall (D-442)", () => {
         expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).not.toContain("extensions:");
         expect((await rpg("skies")).output).toMatch(/^Unknown command "skies"/);
         expect((await rpg("package", "remove", "skies")).output).toBe("The campaign does not use skies: it uses no package. Nothing changed.");
-        expect((await rpg("package", "list")).output).toMatch(/^On this computer: skies \d+\.\d+\.\d+\.\n/);
+        expect((await rpg("package", "list")).output).toMatch(/^Extensions on this computer: skies \d+\.\d+\.\d+\.\n/);
     });
 });
 

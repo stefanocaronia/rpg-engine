@@ -70,23 +70,11 @@ You can still play in your AI app's own chat, from a terminal or its desktop app
 
 RPG Engine is at its first versions, and it grows with the games played on it. Try it, and when something breaks or confuses you, open an [issue on GitHub](https://github.com/stefanocaronia/rpg-engine/issues/new/choose): what you did, what you expected, what happened. Every report helps. Questions, ideas and the stories of your games go to the [Discussions](https://github.com/stefanocaronia/rpg-engine/discussions).
 
-RPG Engine takes no pull requests: we write its code with our AI, from your reports. To add something to the game, make a package of your own, a [game system](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md) or an [extension](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/extensions.md), in a repository of yours.
+RPG Engine takes no pull requests: we write its code with our AI, from your reports. To add something to the game, [make a package](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/guides/README.md) of your own, in a repository of yours.
 
-## Make a theme
+## Make a package
 
-A theme changes how the dashboard looks: its colours, and, if you want, its faces, pictures and a style sheet of its own. It is a folder of data, with no code.
-
-1. In a terminal, from the folder where you want it: `rpg package new "My theme"`. It makes the folder `my-theme` there, with a `theme.yaml` to fill in, and links it to the dashboard.
-2. Open any campaign and choose it in **Settings › Dashboard › Theme**.
-3. Change its files: the page shows each change as you save it. While a change fails a check, such as two colours that do not read on each other, the page goes back to its own look, and `rpg package list` says what is wrong.
-
-A theme colours the maps too, the place's and the world's: `maps`, in a mode, takes a `paper` and an `ink`, and works the rest out of them, so that a dark page can have dark maps with light lines.
-
-A theme also shapes the page's counters: `bars: {shape: slanted}` cuts every bar as a parallelogram, `pips` the marks of what is counted, each rounded, square or slanted.
-
-A theme can also give variants of its colours, under `variants` in `theme.yaml`: the player chooses one in **Settings › Dashboard › Colours**, under the theme, and the first is shown until they do. The `theme.yaml` that `rpg package new` makes shows an example in a comment.
-
-To work on a theme that exists, clone it and write `rpg package install <its folder> --link`. What each value changes is in [game-systems.md](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md#theme); to share yours, put it in a GitHub repository with the topic `rpg-engine-theme`, and the Packages page finds it.
+A package adds to RPG Engine without changing it: a game system, an extension, an adventure, a theme of the dashboard or a language. `rpg package new` makes a game system, an extension or a theme that already works, and [the guides](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/guides/README.md) take you from there to sharing it.
 
 ## How it works
 
@@ -96,7 +84,7 @@ A campaign is a folder of markdown pages with `[[links]]`, the format of Obsidia
 
 RPG Engine stays in that folder: it reads and writes the game only there, and never touches your other files. Outside it, it keeps only a data folder of its own (the dashboard's translations, and Codex or Claude Code if you let it install them) and temporary folders while a picture is drawn. The master plays through RPG Engine's tools; anything else your agent wants to do on your computer, it asks you first. A game system or an extension is code, as any npm package is: one that is not ours runs on your computer with your permissions, and RPG Engine installs it only with your yes, in a form of your agent or a window of your computer. Say yes only to packages whose authors you trust.
 
-For developers: [the architecture](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/architecture.md), [the commands](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/commands.md), [game systems](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md), [extensions](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/extensions.md) and [the guide for development agents](https://github.com/stefanocaronia/rpg-engine/blob/main/AGENTS.md).
+For developers: [the architecture](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/architecture.md), [the commands](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/commands.md), [game systems](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/game-systems.md), [extensions](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/extensions.md) and [the guide for development agents](https://github.com/stefanocaronia/rpg-engine/blob/main/AGENTS.md). These pages, the guides and the player's guide are also on the [project site](https://stefanocaronia.github.io/rpg-engine/).
 
 ## License
 
