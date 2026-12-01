@@ -25,6 +25,8 @@ describe("the site", () => {
         }
 
         expect(existsSync(join(folder, "_config.yml"))).toBe(true);
+        expect(readFileSync(join(folder, "_includes", "components", "aux_nav.html"), "utf8")).toContain('id="rpg-theme"');
+        expect(readFileSync(join(folder, "_includes", "head_custom.html"), "utf8")).toContain("rpgToggleTheme");
         expect(existsSync(join(folder, "logo.png"))).toBe(true);
         expect(existsSync(join(dirname(join(folder, "index.md")), "screenshots"))).toBe(true);
     });

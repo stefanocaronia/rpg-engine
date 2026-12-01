@@ -13,6 +13,8 @@ interface SitePage
     title: string;
     order: number;
     parent?: string;
+    /** The parent's parent, which the menu needs for a page two levels down. */
+    grandParent?: string;
     children?: true;
     /** A page made here, a list of links to its children, when no file holds it. */
     text?: string;
@@ -21,29 +23,30 @@ interface SitePage
 const repository = "https://github.com/stefanocaronia/rpg-engine";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-const players = "For players";
-const authors = "Make a package";
-const developers = "For developers";
+// The two sections, by who reads them: who plays, and who makes a package of any kind; and inside Build, how the engine itself is made.
+const play = "Play";
+const build = "Build";
+const inside = "Inside the engine";
 
 /** Every page of the site, in the order of its menu. */
 export const sitePages: SitePage[] = [
     { from: "README.md", to: "index.md", title: "Home", order: 1 },
-    { to: "players.md", title: players, order: 2, children: true, text: "How to install RPG Engine and play, and what works in each AI app." },
-    { from: "src/dashboard/guide/en.md", to: "guide.md", title: "The guide", order: 1, parent: players },
-    { from: "docs/hosts.md", to: "hosts.md", title: "What works in each AI app", order: 2, parent: players },
-    { from: "docs/guides/README.md", to: "guides/index.md", title: authors, order: 3, children: true },
-    { from: "docs/guides/system.md", to: "guides/system.md", title: "A game system", order: 1, parent: authors },
-    { from: "docs/guides/extension.md", to: "guides/extension.md", title: "An extension", order: 2, parent: authors },
-    { from: "docs/guides/adventure.md", to: "guides/adventure.md", title: "An adventure", order: 3, parent: authors },
-    { from: "docs/guides/theme.md", to: "guides/theme.md", title: "A theme", order: 4, parent: authors },
-    { from: "docs/guides/language.md", to: "guides/language.md", title: "A language", order: 5, parent: authors },
-    { from: "docs/game-systems.md", to: "game-systems.md", title: "Reference: game systems", order: 6, parent: authors },
-    { from: "docs/extensions.md", to: "extensions.md", title: "Reference: extensions and packages", order: 7, parent: authors },
-    { to: "developers.md", title: developers, order: 4, children: true, text: "How RPG Engine is made, for whoever reads its code." },
-    { from: "docs/architecture.md", to: "architecture.md", title: "Architecture", order: 1, parent: developers },
-    { from: "docs/structure.md", to: "structure.md", title: "Structure", order: 2, parent: developers },
-    { from: "docs/commands.md", to: "commands.md", title: "Commands", order: 3, parent: developers },
-    { from: "docs/dashboard-style.md", to: "dashboard-style.md", title: "Dashboard style", order: 4, parent: developers },
+    { to: "play.md", title: play, order: 2, children: true, text: "How to install RPG Engine and play, and what works in each AI app." },
+    { from: "src/dashboard/guide/en.md", to: "guide.md", title: "The guide", order: 1, parent: play },
+    { from: "docs/hosts.md", to: "hosts.md", title: "What works in each AI app", order: 2, parent: play },
+    { from: "docs/guides/README.md", to: "guides/index.md", title: build, order: 3, children: true },
+    { from: "docs/guides/system.md", to: "guides/system.md", title: "A game system", order: 1, parent: build },
+    { from: "docs/guides/extension.md", to: "guides/extension.md", title: "An extension", order: 2, parent: build },
+    { from: "docs/guides/adventure.md", to: "guides/adventure.md", title: "An adventure", order: 3, parent: build },
+    { from: "docs/guides/theme.md", to: "guides/theme.md", title: "A theme", order: 4, parent: build },
+    { from: "docs/guides/language.md", to: "guides/language.md", title: "A language", order: 5, parent: build },
+    { from: "docs/game-systems.md", to: "game-systems.md", title: "Reference: game systems", order: 6, parent: build },
+    { from: "docs/extensions.md", to: "extensions.md", title: "Reference: extensions and code", order: 7, parent: build },
+    { from: "docs/commands.md", to: "commands.md", title: "Reference: commands", order: 8, parent: build },
+    { to: "inside.md", title: inside, order: 9, parent: build, children: true, text: "How RPG Engine itself is made, for whoever reads its code." },
+    { from: "docs/architecture.md", to: "architecture.md", title: "Architecture", order: 1, parent: inside, grandParent: build },
+    { from: "docs/structure.md", to: "structure.md", title: "Structure", order: 2, parent: inside, grandParent: build },
+    { from: "docs/dashboard-style.md", to: "dashboard-style.md", title: "Dashboard style", order: 3, parent: inside, grandParent: build },
 ];
 
 // Files the pages show, copied as they are.
@@ -71,8 +74,94 @@ export function buildSite(target: string): string[]
     }
 
     writeOut(join(target, "_config.yml"), siteConfig);
+    writeOut(join(target, "_includes", "head_custom.html"), headCustom);
+    writeOut(join(target, "_includes", "components", "aux_nav.html"), auxNav);
     return broken;
 }
+
+// The theme, light or dark: the reader's choice, kept in this browser, else the system's; set before the page is drawn, so it never flashes.
+const headCustom = `<script>
+(function () {
+    var base = "{{ '/assets/css/just-the-docs-' | relative_url }}";
+    var key = "rpg-engine-theme";
+
+    function wanted() {
+        try {
+            var saved = localStorage.getItem(key);
+
+            if (saved === "dark" || saved === "light") {
+                return saved;
+            }
+        } catch (error) {}
+
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function apply(theme) {
+        var sheet = document.querySelector('link[rel="stylesheet"]');
+
+        if (sheet) {
+            sheet.href = base + theme + ".css";
+        }
+
+        document.documentElement.setAttribute("data-theme", theme);
+        var button = document.getElementById("rpg-theme");
+
+        if (button) {
+            button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        }
+    }
+
+    apply(wanted());
+
+    window.rpgToggleTheme = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+
+        try {
+            localStorage.setItem(key, next);
+        } catch (error) {}
+
+        apply(next);
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+        apply(document.documentElement.getAttribute("data-theme"));
+    });
+})();
+</script>
+<style>
+.aux-nav .site-button { display: inline-flex; align-items: center; gap: 0.4em; }
+.aux-nav svg { width: 1.1em; height: 1.1em; flex: none; }
+.rpg-theme { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rpg-theme .rpg-sun, [data-theme="dark"] .rpg-theme .rpg-moon { display: none; }
+[data-theme="dark"] .rpg-theme .rpg-sun { display: inline; }
+</style>
+`;
+
+// The links at the top, with their icons, and the button that switches the theme.
+const auxNav = `<nav aria-label="Auxiliary" class="aux-nav">
+  <ul class="aux-nav-list">
+    <li class="aux-nav-list-item">
+      <button type="button" id="rpg-theme" class="site-button rpg-theme" aria-pressed="false" aria-label="Dark theme" title="Dark theme" onclick="rpgToggleTheme()">
+        <svg class="rpg-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="rpg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </li>
+    <li class="aux-nav-list-item">
+      <a href="${repository}" class="site-button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.57v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.67-.31-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3"/></svg>
+        GitHub
+      </a>
+    </li>
+    <li class="aux-nav-list-item">
+      <a href="https://www.npmjs.com/package/rpg-engine" class="site-button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.76 0A1.76 1.76 0 0 0 0 1.76v20.48C0 23.21.79 24 1.76 24h20.48c.97 0 1.76-.79 1.76-1.76V1.76C24 .79 23.21 0 22.24 0zm3.37 5.32 13.84.02-.01 13.84h-3.46l.01-10.39h-3.46l-.01 10.39H5.11z"/></svg>
+        npm
+      </a>
+    </li>
+  </ul>
+</nav>
+`;
 
 // The site's Jekyll settings: the just-the-docs theme as it is, with search; Markdown as GitHub reads it.
 const siteConfig = `title: RPG Engine
@@ -102,6 +191,10 @@ function frontMatter(page: SitePage): string
 
     if (page.parent !== undefined) {
         lines.push(`parent: ${JSON.stringify(page.parent)}`);
+    }
+
+    if (page.grandParent !== undefined) {
+        lines.push(`grand_parent: ${JSON.stringify(page.grandParent)}`);
     }
 
     if (page.children === true) {

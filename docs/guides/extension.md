@@ -44,7 +44,7 @@ You need Node 24, npm, and RPG Engine (`npm install -g rpg-engine`). The engine 
 
    `npm test` builds `dist/` and runs the tests: `Tests  2 passed (2)`. They run the commands in a campaign made for the test (`testCampaign`) and read the widget as the dashboard shows it (`campaign.widgets`).
 
-3. Make it yours. Change `extension.yaml`, `instructions/`, `src/` and the tests with them; run `npm test` after each change. The code reaches the game only through `game`: it reads pages and settings, rolls, asks the player, writes fields and counters, and keeps its own state. It never uses `Math.random`, `Date`, files or the network.
+3. Make it yours. Change `extension.yaml`, `instructions/`, `src/` and the tests with them; run `npm test` after each change. The code reaches the game only through `game`: it reads pages and settings, rolls, asks the player, writes fields and counters, and keeps its own state. It uses the engine's dice and time, never `Math.random` or `Date`. Beyond the clock it can act as time passes or after a roll, show more widgets, and draw in the page with a page module: [what code can do](README.md#what-a-packages-code-can-do).
 
 4. Try it in a campaign. Make one for testing and install the extension from its folder:
 

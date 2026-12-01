@@ -46,7 +46,7 @@ You need Node 24, npm, and RPG Engine (`npm install -g rpg-engine`). The engine 
 
    `npm test` builds `dist/` and runs the tests: `Tests  2 passed (2)`. The first test checks the data as the engine reads it (`systemChecks`): every page reads, every field is declared and fits its kind, every rule named exists. The second plays the roll in a campaign made for the test (`testCampaign`).
 
-3. Make it your game. Change `system.yaml`, `rules/`, `world/` and `instructions/`, and the tests with them; run `npm test` after each change. Keep the code to what data cannot do: the [reference](../game-systems.md) lists every key of `system.yaml` first.
+3. Make it your game. Change `system.yaml`, `rules/`, `world/` and `instructions/`, and the tests with them; run `npm test` after each change. Start from data: the [reference](../game-systems.md) lists every key of `system.yaml`. Then add in `src/index.ts` what data cannot say: commands, hooks on the game's events, widgets on the dashboard, and in a page module the drawing of a group of the sheet ([what code can do](README.md#what-a-packages-code-can-do)).
 
 4. Install it on your computer. Installing needs a campaign folder, so make one in free play to install from:
 
