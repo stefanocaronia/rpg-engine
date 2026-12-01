@@ -211,13 +211,19 @@ function childList(page: SitePage): string
     return `# ${page.title}\n\n${page.text ?? ""}\n\n${children.join("\n")}`;
 }
 
+/** The mark of a line of a doc that the site leaves out. */
+export const notOnSite = "<!-- not on the site -->";
+
 /** A page's text with each link made to work on the site: to a page of the site, an asset of it, or the file on GitHub. */
 function siteText(page: SitePage, broken: string[]): string
 {
     const from = page.from ?? "";
     let fenced = false;
 
-    return readFileSync(join(root, from), "utf8").replace(/\r\n/g, "\n").split("\n").map((line) => {
+    // A line that leads to the site itself, as the README's links at its top, stays off it.
+    const lines = readFileSync(join(root, from), "utf8").replace(/\r\n/g, "\n").split("\n").filter((line) => !line.includes(notOnSite));
+
+    return lines.map((line) => {
         if (/^\s*(```|~~~)/.test(line)) {
             fenced = !fenced;
             return line;
