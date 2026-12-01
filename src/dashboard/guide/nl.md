@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: de complete handleiding
 
 **RPG Engine** laat je een tafelrollenspel spelen met een **AI als spelleider**. Je speelt in het **dashboard**, een venster op je computer met je karakterblad, de dobbelstenen, de kaarten, je dagboek en de **chat** met de spelleider.
@@ -61,7 +61,7 @@ Mislukt de installatie? Controleer dan of `node --version` 24 of hoger zegt. Als
 
 Druk op **Nieuwe campagne** en geef een **Naam**, een **Taal** en een **Spelsysteem** op. De rest maakt de spelleider samen met je. Druk op **Aanmaken**: de campagne opent in een eigen venster.
 
-De spelleider en het dashboard spreken de taal van de campagne. De regeltekst van de vijfde editie blijft Engels, en de spelleider vertelt die in jouw taal.
+De spelleider en het dashboard spreken de taal van de campagne. De regeltekst van de vijfde editie is beschikbaar in het Engels, Frans, Duits, Italiaans en Spaans; in een andere taal vertelt de spelleider die in jouw taal.
 
 De campagne is een map met haar naam, in de map `RPG Engine` van je gebruikersmap. Klik de volgende keer op de kaart van de campagne.
 
@@ -85,7 +85,7 @@ Wij spelen en testen RPG Engine het meest met **Claude Code**. Antigravity is **
 Druk op **Chat openen** en dan op **Beginnen**. Het eerste antwoord kan een paar minuten duren. Daarna doorloopt een nieuwe campagne drie stappen:
 
 1. **Instellingen**: de spelleider vraagt hoe je wilt spelen, een paar vragen tegelijk: hoe zwaar de wereld is, of je kunt doodgaan, wanneer je terug mag naar een opgeslagen spel. Schrijf *Jij beslist* en de spelleider kiest. Alles kan later veranderen.
-2. **Sessie nul**: je maakt je personage samen met de spelleider, zoals aan een tafel. RPG Engine doet de sommen van het karakterblad. Heb je al een personage? Plak dan het karakterblad in de chat.
+2. **Sessie nul**: je maakt je personage samen met de spelleider, zoals aan een tafel. RPG Engine doet de sommen van het karakterblad. Heb je al een personage? Voeg dan het karakterblad in de chat toe met de paperclip, of plak het.
 3. **Spelen**: de spelleider zet de eerste scène op.
 
 ### 2.6 Spelen in je AI-app
@@ -216,7 +216,7 @@ Een **Spelsysteem** bevat de gegevens van één spel: het karakterblad, wezens, 
 
 Als er geen uitgewerkte wereld is, bouwt de spelleider er een uit jouw uitgangspunt en onthoudt die.
 
-Wil je een avontuur of een boek spelen dat je zelf hebt? Geef de spelleider het bestand: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Een bestand buiten de campagne wordt pas gelezen na jouw ja. Het leest het best als tekst, EPUB, Word of een pdf waarvan je de tekst kunt selecteren.
+Wil je een avontuur of een boek spelen dat je zelf hebt? Voeg het bestand in de chat toe met de paperclip en vraag: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* In de chat van je AI-app geef je in plaats daarvan het pad op, zoals `D:\Books\adventure.pdf`: een bestand buiten de campagne wordt pas gelezen na jouw ja. Het leest het best als tekst, EPUB, Word of een pdf waarvan je de tekst kunt selecteren.
 
 Het hele document gaat naar het bedrijf van de AI die het leest. Een campagne speel je één keer: wil je hetzelfde avontuur opnieuw spelen, maak dan een nieuwe campagne.
 
@@ -229,5 +229,5 @@ Het hele document gaat naar het bedrijf van de AI die het leest. Een campagne sp
 - In de chat van het dashboard opent de spelleider zelf geen enkel bestand van je.
 - Wat je schrijft gaat naar het bedrijf wiens model de spelleider speelt, onder de voorwaarden van jouw account. Bij een lokaal model blijft het op je computer.
 - Een spelsysteem of een extensie die niet van ons is, is code die op je computer draait. Die komt er alleen met jouw ja. Zeg alleen ja tegen makers die je vertrouwt.
-- Als de campagnemap een git-repository is, kan **Instellingen** de map voor je committen. Laat je chats er alleen in als de repository privé is.
+- **GitHub koppelen**, in **Instellingen**, bewaart een kopie van de campagne in een privérepository van jou en commit de map voor je. Laat je chats er alleen in zolang de repository privé blijft.
 - Met **Toegang via telefoon** aan gaat het spel onversleuteld van de computer naar de telefoon, via je thuisnetwerk en zonder externe dienst. Iedereen op dat netwerk kan het meelezen.

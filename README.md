@@ -38,8 +38,6 @@ A game comes as a game system, a package the master installs when you set up a c
 - **Play as the master**, with the AI playing the party.
 - **An authoring mode**: write an adventure with the AI, then export it and share it.
 - **Several players on the same computer**, each with their own character, taking turns in the same chat.
-- **Extensions**: settings, adventures, features such as the weather, house rules to share.
-- **Other game systems**, and your own.
 
 ## What you need
 
@@ -68,7 +66,7 @@ You can still play in your AI app's own chat, from a terminal or its desktop app
 
 ## Try it, and tell us
 
-RPG Engine is at its first versions, and it grows with the games played on it. Try it, and when something breaks or confuses you, open an [issue on GitHub](https://github.com/stefanocaronia/rpg-engine/issues/new/choose): what you did, what you expected, what happened. Every report helps. Questions, ideas and the stories of your games go to the [Discussions](https://github.com/stefanocaronia/rpg-engine/discussions).
+RPG Engine is at its first versions, and it grows with the games played on it. Try it, and when something breaks or confuses you, open an [issue on GitHub](https://github.com/stefanocaronia/rpg-engine/issues/new/choose): what you did, what you expected, what happened, and the log file if the page shows one. Every report helps. Questions, ideas and the stories of your games go to the [Discussions](https://github.com/stefanocaronia/rpg-engine/discussions).
 
 RPG Engine takes no pull requests: we write its code with our AI, from your reports. To add something to the game, [make a package](https://github.com/stefanocaronia/rpg-engine/blob/main/docs/guides/README.md) of your own, in a repository of yours.
 

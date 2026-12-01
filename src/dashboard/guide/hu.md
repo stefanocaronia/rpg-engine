@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: a teljes útmutató
 
 Az **RPG Engine** lehetővé teszi, hogy asztali szerepjátékot játssz egy **AI mesélővel**. Az **irányítópulton** játszol: ez egy ablak a számítógépeden, benne a karakterlapoddal, a kockákkal, a térképekkel, a naplóddal és a mesélővel folytatott **csevegéssel**.
@@ -61,7 +61,7 @@ Ha a telepítés nem sikerül, ellenőrizd, hogy a `node --version` 24-et vagy n
 
 Nyomd meg az **Új kampány** gombot, és add meg a **Név**, a **Nyelv** és a **Játékrendszer** mezőt. A többit a mesélő készíti el veled. Nyomd meg a **Létrehozás** gombot: a kampány egy saját ablakban nyílik meg.
 
-A mesélő és az irányítópult a kampány nyelvén beszél. Az ötödik kiadás szabályszövege angol marad, a mesélő pedig a te nyelveden mondja el.
+A mesélő és az irányítópult a kampány nyelvén beszél. Az ötödik kiadás szabályszövege angolul, franciául, németül, olaszul és spanyolul érhető el; más nyelven a mesélő mondja el a te nyelveden.
 
 A kampány a nevével megegyező mappa a felhasználói mappádon belüli `RPG Engine` mappában. Legközelebb kattints a kártyájára.
 
@@ -84,8 +84,8 @@ Az RPG Engine-nel a legtöbbet a **Claude Code-dal** játszunk és tesztelünk. 
 
 Nyomd meg a **Csevegés megnyitása**, majd a **Kezdés** gombot. Az első válasz akár pár percig is eltarthat. Utána egy új kampány három lépésen megy végig:
 
-1. **Beállítások**: a mesélő megkérdezi, hogyan szeretnél játszani, egyszerre néhány kérdéssel: milyen kemény a világ, meghalhatsz-e, mikor léphetsz vissza egy mentésre. Írd be: *Te döntesz*, és a mesélő választ. Minden megváltoztatható később.
-2. **Nulladik alkalom**: a karaktered a mesélővel együtt alkotod meg, mint az asztalnál. Az RPG Engine elvégzi a karakterlap számításait. Ha már van karaktered, illeszd be a karakterlapját a csevegésbe.
+1. **Beállítások**: a mesélő megkérdezi, hogyan szeretnél játszani, egyszerre néhány kérdéssel: milyen kemény a világ, meghalhat-e a karakter, mikor léphetsz vissza egy mentésre. Írd be: *Te döntesz*, és a mesélő választ. Minden megváltoztatható később.
+2. **Nulladik alkalom**: a karakteredet a mesélővel együtt alkotod meg, mint az asztalnál. Az RPG Engine elvégzi a karakterlap számításait. Ha már van karaktered, csatold a karakterlapját a csevegésben a gemkapoccsal, vagy illeszd be.
 3. **Játék**: a mesélő felállítja az első jelenetet.
 
 ### 2.6 Játék az AI-appodban
@@ -216,7 +216,7 @@ A **Bővítmények** valamivel gazdagítják a játékot, például az időjár�
 
 Ha nincs megírt világ, a mesélő az alapötletedből épít egyet, és meg is őrzi.
 
-Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, add oda a mesélőnek a fájlját: *[OOC: Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
+Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, csatold a fájlját a csevegésben a gemkapoccsal, és kérd meg a mesélőt: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Az AI-appod csevegésében ehelyett add meg az útvonalát, például így: `D:\Books\adventure.pdf`. A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
 
 A teljes dokumentum eljut az MI-t működtető céghez. Egy kampányt csak egyszer lehet végigjátszani: ha újra szeretnéd játszani ugyanazt a kalandot, hozz létre új kampányt.
 
@@ -224,10 +224,10 @@ A teljes dokumentum eljut az MI-t működtető céghez. Egy kampányt csak egysz
 
 ## 7. Az adataid <!-- icon: lock -->
 
-- A kampány egy mappa. Ebben vannak a kampány titkai, és a mesélővel folytatott beszélgetéseid is. Soha nem kell megnyitnod.
-- Az RPG Engine csak ebben a mappában olvas és ír. A kézikönyveidet csak olvassa. Bármi mást a kampányon kívül csak akkor, ha igent mondasz a számítógéped egyik ablakában.
-- A vezérlőpult csevegésében a mesélő magától egyetlen fájlodat sem nyitja meg.
-- Amit írsz, ahhoz a céghez kerül, amelynek a modellje a mesélőt játssza, a fiókodra vonatkozó feltételek szerint. Helyi modellnél az adat a számítógépeden marad.
-- Az olyan játékrendszer vagy bővítmény, amely nem tőlünk származik, a számítógépeden futó kód: csak az engedélyeddel települ. Csak olyan szerzőknek mondj igent, akikben megbízol.
-- Ha a kampány mappája git-tároló, a **Beállítások** el tudja végezni helyetted a commitolást. A csevegéseidet csak akkor engedd bele, ha a tároló privát.
+- A kampány egy mappa. Ebben vannak a kampány titkai, és a mesélővel folytatott beszélgetéseid is: soha nem kell megnyitnod.
+- Az RPG Engine csak ebben a mappában olvas és ír. A kézikönyveidet csak olvassa; bármi mást a kampányon kívül csak akkor, ha igent mondasz a számítógéped egyik ablakában.
+- Az irányítópult csevegésében a mesélő magától egyetlen fájlodat sem nyitja meg.
+- Amit írsz, ahhoz a céghez kerül, amelynek a modellje a mesélőt játssza, a fiókodra vonatkozó feltételek szerint. Helyi modellnél a számítógépeden marad.
+- Az olyan játékrendszer vagy bővítmény, amely nem tőlünk származik, a számítógépeden futó kód: csak akkor települ, ha igent mondasz. Csak olyan szerzőknek mondj igent, akikben megbízol.
+- A **GitHub csatlakoztatása** a **Beállítások** között egy privát tárolóba menti a kampány másolatát, és helyetted commitol. A csevegéseidet csak addig engedd bele, amíg a tároló privát marad.
 - Ha a **Telefonos hozzáférés** be van kapcsolva, a játék titkosítatlanul jut el a számítógépről a telefonra az otthoni hálózaton, külső szolgáltatás nélkül: aki ugyanazon a hálózaton van, elolvashatja.

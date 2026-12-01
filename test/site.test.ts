@@ -1,5 +1,5 @@
 // The project's site (test/site/build.ts): every page there, and no link that leads nowhere, to a file or to a heading.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { buildSite, headingSlug, sitePages } from "./site/build.ts";
@@ -29,6 +29,15 @@ describe("the site", () => {
         expect(readFileSync(join(folder, "_includes", "head_custom.html"), "utf8")).toContain("rpgToggleTheme");
         expect(existsSync(join(folder, "logo.png"))).toBe(true);
         expect(existsSync(join(dirname(join(folder, "index.md")), "screenshots"))).toBe(true);
+    });
+
+    it("has every public doc as a page", () => {
+        const docs = readdirSync("docs", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md")).map((file) => posix.join("docs", file.replaceAll("\\", "/")));
+        const pages = new Set(sitePages.map((page) => page.from));
+
+        for (const doc of ["README.md", "src/dashboard/guide/en.md", ...docs]) {
+            expect(pages.has(doc), `${doc} is not on the site: add it to sitePages in test/site/build.ts`).toBe(true);
+        }
     });
 
     it("names a heading as GitHub does", () => {

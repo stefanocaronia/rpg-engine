@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine : le guide complet
 
 **RPG Engine** te permet de jouer à un jeu de rôle sur table avec une **IA comme MJ**. Tu joues dans le **Tableau de bord**, une fenêtre sur ton ordinateur avec ta fiche, les dés, les cartes, ton journal et le **chat** avec le MJ.
@@ -61,7 +61,7 @@ Si l'installation échoue, vérifie que `node --version` indique 24 ou plus. Si 
 
 Appuie sur **Nouvelle campagne**, puis choisis son **Nom**, sa **Langue** et son **Système de jeu**. Le MJ fait le reste avec toi. Appuie sur **Créer** : la campagne s'ouvre dans une fenêtre à part.
 
-Le MJ et le Tableau de bord parlent la langue de la campagne. Le texte des règles de la cinquième édition reste en anglais, et le MJ te le raconte dans ta langue.
+Le MJ et le tableau de bord parlent la langue de la campagne. Le texte des règles de la cinquième édition existe en anglais, en français, en allemand, en italien et en espagnol ; dans une autre langue, le MJ te le raconte dans la tienne.
 
 La campagne est un dossier à son nom, dans le dossier `RPG Engine` de ton dossier personnel. La fois suivante, clique sur sa carte.
 
@@ -85,7 +85,7 @@ Nous jouons et testons surtout RPG Engine avec **Claude Code**. Antigravity est 
 Appuie sur **Ouvrir le chat**, puis sur **Commencer**. La première réponse peut prendre quelques minutes. Ensuite, une nouvelle campagne passe par trois étapes :
 
 1. **Paramètres** : le MJ te demande comment tu veux jouer, quelques questions à la fois : la dureté du monde, la possibilité de mourir, le moment où tu peux revenir à une sauvegarde. Écris *À toi de décider* pour lui laisser le choix. Tout peut changer plus tard.
-2. **Session zéro** : tu crées ton personnage avec le MJ, comme à une table. RPG Engine fait les calculs de la fiche. Si tu as déjà un personnage, colle sa fiche dans le chat.
+2. **Session zéro** : tu crées ton personnage avec le MJ, comme à une table. RPG Engine fait les calculs de la fiche. Si tu as déjà un personnage, joins sa fiche dans le chat avec le trombone, ou colle-la.
 3. **Jeu** : le MJ installe la première scène.
 
 ### 2.6 Jouer dans ton appli d'IA
@@ -216,7 +216,7 @@ La **cinquième édition** contient les règles libres du System Reference Docum
 
 Sans monde écrit, le MJ en construit un à partir de ton point de départ, et le conserve.
 
-Pour jouer une aventure ou un livre que tu possèdes, donne son fichier au MJ : *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Un fichier extérieur à la campagne n'est lu qu'après ton accord. La lecture est meilleure avec du texte, un EPUB, un document Word ou un PDF dont le texte peut être sélectionné.
+Pour jouer une aventure ou un livre que tu possèdes, joins son fichier dans le chat avec le trombone et demande : *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Dans le chat de ton appli d'IA, donne plutôt son chemin, comme `D:\Books\adventure.pdf` : un fichier extérieur à la campagne n'est lu qu'après ton accord. La lecture est meilleure avec du texte, un EPUB, un document Word ou un PDF dont le texte peut être sélectionné.
 
 Le document entier est transmis à l'entreprise de l'IA qui le lit. Une campagne se joue une seule fois : pour rejouer la même aventure, crée une nouvelle campagne.
 
@@ -229,5 +229,5 @@ Le document entier est transmis à l'entreprise de l'IA qui le lit. Une campagne
 - Dans le chat du tableau de bord, le MJ n'ouvre aucun de tes fichiers de lui-même.
 - Ce que tu écris est transmis à l'entreprise dont le modèle joue le MJ, selon les conditions de ton compte. Avec un modèle local, tout reste sur ton ordinateur.
 - Un système de jeu ou une extension qui ne vient pas de nous est du code qui s'exécute sur ton ordinateur : il n'est installé qu'avec ton accord. Donne ton accord uniquement à des auteurs de confiance.
-- Si le dossier de la campagne est un dépôt git, les **Paramètres** peuvent y faire un commit à ta place. N'y inclus tes conversations que si le dépôt est privé.
+- **Connecter GitHub**, dans les **Paramètres**, garde une copie de la campagne dans un dépôt privé à toi et y fait les commits à ta place. N'y laisse entrer tes conversations que si le dépôt reste privé.
 - Quand l'**Accès depuis le téléphone** est activé, le jeu circule sans chiffrement de l'ordinateur au téléphone, sur ton réseau domestique, sans passer par aucun service extérieur : toute personne présente sur ce réseau pourrait le lire.

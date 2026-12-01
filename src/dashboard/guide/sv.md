@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: den kompletta guiden
 
 **RPG Engine** låter dig spela ett bordsrollspel med en **AI som spelledare**. Du spelar i **översikten**, ett fönster på din dator med ditt rollformulär, tärningarna, kartorna, din dagbok och **chatten** med spelledaren.
@@ -61,7 +61,7 @@ Om installationen misslyckas, kontrollera att `node --version` visar 24 eller h�
 
 Tryck på **Ny kampanj** och ange ett **Namn**, ett **Språk** och ett **Spelsystem**. Resten skapar du tillsammans med spelledaren. Tryck på **Skapa**: kampanjen öppnas i ett eget fönster.
 
-Spelledaren och översikten talar kampanjens språk. Regeltexten i femte utgåvan förblir på engelska, och spelledaren berättar den på ditt språk.
+Spelledaren och översikten talar kampanjens språk. Regeltexten i femte utgåvan finns på engelska, franska, tyska, italienska och spanska. På ett annat språk berättar spelledaren den på ditt språk.
 
 Kampanjen är en mapp med dess namn, inuti mappen `RPG Engine` i din användarmapp. Nästa gång klickar du på dess kort.
 
@@ -84,8 +84,8 @@ Vi spelar och testar RPG Engine mest med **Claude Code**. Antigravity är **på 
 
 Tryck på **Öppna chatten** och sedan på **Börja**. Det första svaret kan ta ett par minuter. Sedan går en ny kampanj igenom tre steg:
 
-1. **Inställningar**: spelledaren frågar hur du vill spela, några frågor i taget: hur hård världen är, om du kan dö, när du får gå tillbaka till ett sparat spel. Skriv *Du bestämmer* så väljer spelledaren. Allt går att ändra senare.
-2. **Session noll**: du skapar din rollperson tillsammans med spelledaren, som vid ett spelbord. RPG Engine gör uträkningarna på rollformuläret. Om du redan har en rollperson klistrar du in dess rollformulär i chatten.
+1. **Inställningar**: spelledaren frågar hur du vill spela, några frågor i taget: hur hård världen är, om din rollperson kan dö, när du får gå tillbaka till ett sparat spel. Skriv *Du bestämmer* så väljer spelledaren. Allt går att ändra senare.
+2. **Session noll**: du skapar din rollperson tillsammans med spelledaren, som vid ett spelbord. RPG Engine gör uträkningarna på rollformuläret. Om du redan har en rollperson bifogar du dess rollformulär i chatten med gem-ikonen, eller klistrar in det.
 3. **Spel**: spelledaren sätter den första scenen.
 
 ### 2.6 Att spela i din AI-app
@@ -216,7 +216,7 @@ Ett **Spelsystem** är datan för ett spel: rollformuläret, varelser, föremål
 
 Om det inte finns någon skriven värld bygger spelledaren en utifrån din idé och behåller den.
 
-Vill du spela ett äventyr eller en bok som du äger? Ge då spelledaren filen: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* En fil utanför kampanjen läses först när du har sagt ja. Den fungerar bäst som text, EPUB, Word eller en PDF där texten går att markera.
+Vill du spela ett äventyr eller en bok som du äger? Bifoga filen i chatten med gem-ikonen och skriv: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* I din AI-apps chatt anger du i stället filens sökväg, till exempel `D:\Books\adventure.pdf`: en fil utanför kampanjen läses först när du har sagt ja. Den fungerar bäst som text, EPUB, Word eller en PDF där texten går att markera.
 
 Hela dokumentet skickas till företaget bakom den AI som läser det. En kampanj spelas bara en gång: vill du spela samma äventyr igen, skapa en ny kampanj.
 
@@ -226,8 +226,8 @@ Hela dokumentet skickas till företaget bakom den AI som läser det. En kampanj 
 
 - En kampanj är en mapp. Den innehåller kampanjens hemligheter, och även dina chattar med spelledaren: du behöver aldrig öppna den.
 - RPG Engine läser och skriver bara i den mappen. Dina manualer läser programmet bara. Allt annat utanför kampanjen öppnas först när du har sagt ja, i ett fönster på din dator.
-- I dashboardens chatt öppnar spelledaren aldrig några av dina filer på eget bevåg.
+- I översiktens chatt öppnar spelledaren aldrig några av dina filer på eget bevåg.
 - Det du skriver skickas till företaget vars modell spelar spelledaren, enligt villkoren för ditt konto. Med en lokal modell stannar det på din dator.
-- Ett spelsystem eller ett tillägg som inte är från oss är kod som körs på din dator: det installeras bara om du säger ja. Säg bara ja till upphovspersoner som du litar på.
-- Om kampanjmappen är ett git-förråd kan **Inställningar** checka in den åt dig. Släpp bara in dina chattar om förrådet är privat.
+- Ett spelsystem eller ett tillägg som inte är från oss är kod som körs på din dator: det kommer bara med ditt ja. Säg bara ja till upphovspersoner som du litar på.
+- **Anslut GitHub**, i **Inställningar**, sparar en kopia av kampanjen i ett privat förråd som är ditt och checkar in den åt dig. Släpp bara in dina chattar så länge förrådet är privat.
 - När **Åtkomst från mobil** är på går spelet okrypterat från datorn till mobilen över ditt hemmanätverk, utan någon extern tjänst: den som är på det nätverket kan läsa det.

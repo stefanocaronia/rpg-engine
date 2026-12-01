@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: der komplette Leitfaden
 
 **RPG Engine** lässt dich ein Pen-&-Paper-Rollenspiel mit einer **KI als Spielleitung** spielen. Du spielst im **Dashboard**, einem Fenster auf deinem Computer mit deinem Charakterbogen, den Würfeln, den Karten, deinem Tagebuch und dem **Chat** mit der Spielleitung.
@@ -61,7 +61,7 @@ Wenn die Installation fehlschlägt, prüfe, dass `node --version` 24 oder mehr a
 
 Drücke auf **Neue Kampagne** und gib ihr einen **Name**n, eine **Sprache** und ein **Spielsystem**. Den Rest erschafft die Spielleitung mit dir. Drücke auf **Erstellen**: Die Kampagne öffnet sich in einem eigenen Fenster.
 
-Die Spielleitung und das Dashboard sprechen die Sprache der Kampagne. Der Regeltext der fünften Edition bleibt auf Englisch, und die Spielleitung erzählt ihn in deiner Sprache.
+Die Spielleitung und das Dashboard sprechen die Sprache der Kampagne. Der Regeltext der fünften Edition liegt auf Englisch, Französisch, Deutsch, Italienisch und Spanisch vor. In einer anderen Sprache erzählt die Spielleitung ihn in deiner.
 
 Die Kampagne ist ein Ordner mit ihrem Namen, im Ordner `RPG Engine` deines Benutzerordners. Beim nächsten Mal klickst du auf ihre Karte.
 
@@ -85,7 +85,7 @@ Wir spielen und testen RPG Engine am meisten mit **Claude Code**. Antigravity is
 Drücke auf **Chat öffnen**, dann auf **Beginnen**. Die erste Antwort kann ein paar Minuten dauern. Dann durchläuft eine neue Kampagne drei Schritte:
 
 1. **Einstellungen**: Die Spielleitung fragt, wie du spielen möchtest, ein paar Fragen auf einmal: wie hart die Welt ist, ob du sterben kannst, wann du zu einem Spielstand zurückgehen darfst. Schreibe *Du entscheidest*, damit die Spielleitung wählt. Alles lässt sich später ändern.
-2. **Session Zero**: Du erschaffst deinen Charakter mit der Spielleitung, wie an einem Spieltisch. RPG Engine rechnet den Charakterbogen aus. Hast du schon einen Charakter, füge seinen Charakterbogen in den Chat ein.
+2. **Session Zero**: Du erschaffst deinen Charakter mit der Spielleitung, wie an einem Spieltisch. RPG Engine rechnet den Charakterbogen aus. Hast du schon einen Charakter, hänge seinen Charakterbogen mit der Büroklammer an den Chat an oder füge ihn ein.
 3. **Spiel**: Die Spielleitung eröffnet die erste Szene.
 
 ### 2.6 In deiner KI-App spielen
@@ -216,7 +216,7 @@ Die **Fünfte Edition** enthält die freien Regeln des System Reference Document
 
 Gibt es noch keine geschriebene Welt, baut die Spielleitung aus deiner Ausgangsidee eine und behält sie bei.
 
-Du willst ein Abenteuer oder ein Buch spielen, das du besitzt? Gib der Spielleitung die Datei: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Eine Datei außerhalb der Kampagne liest die Spielleitung erst, wenn du zugestimmt hast. Am besten eignet sich Text, EPUB, Word oder eine PDF, deren Text sich markieren lässt.
+Du willst ein Abenteuer oder ein Buch spielen, das du besitzt? Hänge die Datei mit der Büroklammer an den Chat an und schreibe: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Im Chat deiner KI-App gibst du stattdessen den Pfad an, etwa `D:\Books\adventure.pdf`: Eine Datei außerhalb der Kampagne liest die Spielleitung erst, wenn du zugestimmt hast. Am besten eignet sich Text, EPUB, Word oder eine PDF, deren Text sich markieren lässt.
 
 Das ganze Dokument geht an das Unternehmen der KI, die es liest. Eine Kampagne wird nur einmal gespielt: Willst du dasselbe Abenteuer noch einmal spielen, lege eine neue Kampagne an.
 
@@ -229,5 +229,5 @@ Das ganze Dokument geht an das Unternehmen der KI, die es liest. Eine Kampagne w
 - Im Chat des Dashboards öffnet die Spielleitung von sich aus keine deiner Dateien.
 - Was du schreibst, geht an das Unternehmen, dessen Modell die Spielleitung spielt, unter den Bedingungen deines Kontos. Bei einem lokalen Modell bleibt es auf deinem Computer.
 - Ein Spielsystem oder eine Erweiterung, die nicht von uns stammt, ist Code, der auf deinem Computer läuft. Er kommt nur mit deinem Ja. Sag nur Ja zu Autorinnen und Autoren, denen du vertraust.
-- Ist der Kampagnenordner ein Git-Repository, kann **Einstellungen** ihn für dich committen. Lass deine Chats nur hinein, wenn das Repository privat ist.
+- **GitHub verbinden** in den **Einstellungen** legt eine Kopie der Kampagne in einem privaten Repository von dir ab und committet sie für dich. Lass deine Chats nur hinein, solange das Repository privat bleibt.
 - Ist **Smartphone-Zugriff** an, geht das Spiel unverschlüsselt vom Computer über dein Heimnetz zum Smartphone, ohne einen externen Dienst: Wer in diesem Netz ist, könnte es mitlesen.

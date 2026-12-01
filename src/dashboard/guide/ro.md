@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: ghidul complet
 
 **RPG Engine** îți permite să joci un joc de rol de masă cu o **IA în rolul de maestru de joc**. Joci în **tabloul de bord**, o fereastră pe calculatorul tău cu fișa ta, zarurile, hărțile, jurnalul și **chatul** cu maestrul de joc.
@@ -61,7 +61,7 @@ Dacă instalarea eșuează, verifică dacă `node --version` arată 24 sau mai m
 
 Apasă **Campanie nouă** și completează **Nume**, **Limbă** și **Sistem de joc**. Restul îl faci împreună cu maestrul de joc. Apasă **Creează**: campania se deschide într-o fereastră proprie.
 
-Maestrul de joc și tabloul de bord vorbesc în limba campaniei. Textul regulilor din a cincea ediție rămâne în engleză, iar maestrul de joc ți-l spune în limba ta.
+Maestrul de joc și tabloul de bord vorbesc în limba campaniei. Textul regulilor din a cincea ediție este în engleză, franceză, germană, italiană și spaniolă; într-o altă limbă, maestrul de joc ți-l spune în limba ta.
 
 Campania este un folder cu numele ei, în folderul `RPG Engine` din folderul tău de utilizator. Data viitoare, dă clic pe cartonașul ei.
 
@@ -85,7 +85,7 @@ Jucăm și testăm RPG Engine cel mai mult cu **Claude Code**. Antigravity este 
 Apasă **Deschide chatul**, apoi **Începe**. Primul răspuns poate dura câteva minute. Apoi o campanie nouă trece prin trei etape:
 
 1. **Setări**: maestrul de joc te întreabă cum vrei să joci, câteva întrebări odată: cât de grea e lumea, dacă poți muri, când te poți întoarce la o salvare. Scrie *Decizi tu* ca să aleagă el. Totul poate fi schimbat mai târziu.
-2. **Sesiunea zero**: îți creezi personajul împreună cu maestrul de joc, ca la o masă de joc. RPG Engine face socotelile fișei. Dacă ai deja un personaj, lipește fișa lui în chat.
+2. **Sesiunea zero**: îți creezi personajul împreună cu maestrul de joc, ca la o masă de joc. RPG Engine face socotelile fișei. Dacă ai deja un personaj, atașează fișa lui în chat cu agrafa sau lipește-o.
 3. **Joc**: maestrul de joc pune prima scenă.
 
 ### 2.6 Jocul în aplicația ta de AI
@@ -216,7 +216,7 @@ Un **Sistem de joc** reunește datele unui joc: fișa, creaturile, obiectele, vr
 
 Dacă nu ai o lume scrisă, maestrul de joc construiește una pornind de la premisa ta și o ține minte.
 
-Ca să joci o aventură sau o carte pe care o deții, dă-i maestrului de joc fișierul ei: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Un fișier din afara campaniei este citit doar după ce spui da. Se citește cel mai bine ca text, EPUB, Word sau PDF cu text selectabil.
+Ca să joci o aventură sau o carte pe care o deții, atașează fișierul ei în chat cu agrafa și cere: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* În chatul aplicației tale de AI, dă în schimb calea fișierului, de exemplu `D:\Books\adventure.pdf`: un fișier din afara campaniei este citit doar după ce spui da. Se citește cel mai bine ca text, EPUB, Word sau PDF cu text selectabil.
 
 Întregul document ajunge la compania AI-ului care îl citește. O campanie se joacă o singură dată: ca să joci din nou aceeași aventură, creează o campanie nouă.
 
@@ -225,9 +225,9 @@ Ca să joci o aventură sau o carte pe care o deții, dă-i maestrului de joc fi
 ## 7. Datele tale <!-- icon: lock -->
 
 - O campanie este un folder. În el sunt secretele campaniei, precum și conversațiile tale cu maestrul de joc: nu trebuie să îl deschizi niciodată.
-- RPG Engine citește și scrie doar în acel folder. Manualele tale le citește doar; orice altceva din afara campaniei, doar după ce spui da, într-o fereastră a computerului tău.
-- În chatul din dashboard, maestrul de joc nu deschide singur niciunul dintre fișierele tale.
-- Ce scrii ajunge la compania al cărei model joacă rolul maestrului de joc, conform termenilor contului tău. Cu un model local, rămâne pe computerul tău.
-- Un sistem de joc sau o extensie care nu e de la noi este cod care rulează pe computerul tău: vine doar cu acordul tău. Spune da doar autorilor în care ai încredere.
-- Dacă folderul campaniei este un depozit git, **Setări** poate face commit în locul tău. Include conversațiile tale doar dacă depozitul este privat.
-- Cu **Acces de pe telefon** activat, jocul circulă necriptat de la computer la telefon, prin rețeaua ta de acasă, fără niciun serviciu extern: oricine se află în rețeaua respectivă l-ar putea citi.
+- RPG Engine citește și scrie doar în acel folder. Manualele tale le citește doar; orice altceva din afara campaniei, doar după ce spui da, într-o fereastră a calculatorului tău.
+- În chatul din tabloul de bord, maestrul de joc nu deschide singur niciunul dintre fișierele tale.
+- Ce scrii ajunge la compania al cărei model joacă rolul maestrului de joc, conform termenilor contului tău. Cu un model local, rămâne pe calculatorul tău.
+- Un sistem de joc sau o extensie care nu e de la noi este cod care rulează pe calculatorul tău: vine doar cu acordul tău. Spune da doar autorilor în care ai încredere.
+- **Conectează GitHub**, din **Setări**, păstrează o copie a campaniei într-un depozit privat al tău și face commit în locul tău. Include conversațiile tale doar cât timp depozitul rămâne privat.
+- Cu **Acces de pe telefon** activat, jocul circulă necriptat de la calculator la telefon, prin rețeaua ta de acasă, fără niciun serviciu extern: oricine se află în rețeaua respectivă l-ar putea citi.

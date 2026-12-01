@@ -60,7 +60,7 @@ If installing fails, check that `node --version` says 24 or more. If Windows say
 
 Press **New campaign** and give it a **Name**, a **Language** and a **Game system**. The master makes the rest with you. Press **Create**: the campaign opens in a window of its own.
 
-The master and the dashboard speak the campaign's language. The rules text of fifth edition stays in English, and the master tells it in your language.
+The master and the dashboard speak the campaign's language. The rules text of fifth edition is in English, French, German, Italian and Spanish; in another language the master tells it in yours.
 
 The campaign is a folder with its name, inside the `RPG Engine` folder of your user folder. Next time, click its card.
 
@@ -84,7 +84,7 @@ We play and test RPG Engine most with **Claude Code**. Antigravity is **on trial
 Press **Open the chat**, then **Begin**. The first answer can take a couple of minutes. Then a new campaign goes through three steps:
 
 1. **Settings**: the master asks how you want to play, a few questions at a time: how hard the world is, whether you can die, when you can go back to a save. Write *you decide* to let it choose. Everything can change later.
-2. **Session zero**: you make your character with the master, as at a table. RPG Engine does the sums of the sheet. If you already have a character, paste its sheet in the chat.
+2. **Session zero**: you make your character with the master, as at a table. RPG Engine does the sums of the sheet. If you already have a character, attach its sheet in the chat with the paper clip, or paste it.
 3. **Play**: the master sets the first scene.
 
 ### 2.6 Playing in your AI app
@@ -215,7 +215,7 @@ A **game system** is the data of one game: the sheet, creatures, items, spells a
 
 Without a written world, the master builds one from your premise, and keeps it.
 
-To play an adventure or a book you own, give the master its file: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* A file outside the campaign is read only after your yes. It reads best as text, EPUB, Word or a PDF whose text can be selected.
+To play an adventure or a book you own, attach its file in the chat with the paper clip and ask: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* In your AI app's chat, give its path instead, as `D:\Books\adventure.pdf`: a file outside the campaign is read only after your yes. It reads best as text, EPUB, Word or a PDF whose text can be selected.
 
 The whole document goes to the company of the AI that reads it. A campaign is played once: to play the same adventure again, create a new campaign.
 
@@ -228,5 +228,5 @@ The whole document goes to the company of the AI that reads it. A campaign is pl
 - In the dashboard's chat the master opens none of your files by itself.
 - What you write goes to the company whose model plays the master, under your account's terms. With a local model it stays on your computer.
 - A game system or an extension that is not ours is code that runs on your computer: it comes only with your yes. Say yes only to authors you trust.
-- If the campaign folder is a git repository, **Settings** can commit it for you. Let your chats in only if the repository is private.
+- **Connect GitHub**, in **Settings**, keeps a copy of the campaign in a private repository of yours and commits it for you. Let your chats in only while the repository stays private.
 - With **Phone access** on, the game goes unencrypted from the computer to the phone over your home network, through no outside service: whoever is on that network could read it.

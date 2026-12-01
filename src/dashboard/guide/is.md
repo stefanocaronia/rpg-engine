@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: heildarleiðbeiningar
 
 **RPG Engine** lætur þig spila borðhlutverkaleik með **gervigreind sem sögumann**. Þú spilar í **yfirlitinu**, glugga á tölvunni þinni með persónublaðinu þínu, teningunum, kortunum, dagbókinni og **spjallinu** við sögumanninn.
@@ -61,7 +61,7 @@ Ef uppsetningin mistekst skaltu athuga að `node --version` segi 24 eða hærra.
 
 Ýttu á **Ný herferð** og gefðu henni **Nafn**, **Tungumál** og **Leikjakerfi**. Sögumaðurinn býr til afganginn með þér. Ýttu á **Búa til**: herferðin opnast í sérstökum glugga.
 
-Sögumaðurinn og yfirlitið tala tungumál herferðarinnar. Reglutexti fimmtu útgáfu helst á ensku og sögumaðurinn segir þér hann á þínu tungumáli.
+Sögumaðurinn og yfirlitið tala tungumál herferðarinnar. Reglutexti fimmtu útgáfu er á ensku, frönsku, þýsku, ítölsku og spænsku; á öðru tungumáli segir sögumaðurinn þér hann á þínu tungumáli.
 
 Herferðin er mappa með nafni hennar, inni í möppunni `RPG Engine` í notandamöppunni þinni. Næst smellirðu á spjald hennar.
 
@@ -84,8 +84,8 @@ Við spilum og prófum RPG Engine mest með **Claude Code**. Antigravity er **í
 
 Ýttu á **Opna spjallið** og svo á **Byrja**. Fyrsta svarið getur tekið nokkrar mínútur. Síðan fer ný herferð í gegnum þrjú stig:
 
-1. **Stillingar**: sögumaðurinn spyr hvernig þú vilt spila, nokkrar spurningar í einu: hversu erfiður heimurinn er, hvort þú getur dáið, hvenær þú mátt fara til baka í vistun. Skrifaðu *Þú ákveður* til að láta hann velja. Allt má breyta síðar.
-2. **Núllti fundur**: þú býrð til persónuna þína með sögumanninum, eins og við borð. RPG Engine sér um útreikningana á persónublaðinu. Ef þú átt nú þegar persónu skaltu líma persónublaðið hennar inn í spjallið.
+1. **Stillingar**: sögumaðurinn spyr hvernig þú vilt spila, nokkrar spurningar í einu: hversu erfiður heimurinn er, hvort persónan getur dáið, hvenær þú mátt fara aftur í vistun. Skrifaðu *Þú ákveður* til að láta hann velja. Allt má breyta síðar.
+2. **Núllti fundur**: þú býrð til persónuna þína með sögumanninum, eins og við borð. RPG Engine sér um útreikningana á persónublaðinu. Ef þú átt nú þegar persónu skaltu hengja persónublaðið hennar við í spjallinu með bréfaklemmunni eða líma það inn.
 3. **Spilun**: sögumaðurinn setur fyrsta atriðið.
 
 ### 2.6 Að spila í gervigreindarforritinu þínu
@@ -216,7 +216,7 @@ Ef þema gerir síðuna erfiða aflestrar skaltu bæta `#/settings/page` aftan v
 
 Ef þú ert ekki með skrifaðan heim býr sögumaðurinn til heim út frá forsendunni þinni og heldur honum.
 
-Til að spila ævintýri eða bók sem þú átt skaltu gefa sögumanninum skrána: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
+Til að spila ævintýri eða bók sem þú átt skaltu hengja skrána við í spjallinu með bréfaklemmunni og biðja um það: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Í spjalli gervigreindarforritsins þíns gefurðu í staðinn slóðina að henni, til dæmis `D:\Books\adventure.pdf`: skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
 
 Allt skjalið fer til fyrirtækisins sem rekur gervigreindina sem les það. Herferð er spiluð einu sinni: til að spila sama ævintýri aftur skaltu búa til nýja herferð.
 
@@ -224,10 +224,10 @@ Allt skjalið fer til fyrirtækisins sem rekur gervigreindina sem les það. Her
 
 ## 7. Gögnin þín <!-- icon: lock -->
 
-- Herferð er mappa. Í henni eru leyndarmál herferðarinnar og líka samtölin þín við sögumanninn. Þú þarft aldrei að opna hana.
-- RPG Engine les og skrifar aðeins í þessari möppu. Handbækurnar þínar les það aðeins. Allt annað utan herferðarinnar aðeins eftir að þú hefur samþykkt það, í glugga í tölvunni þinni.
-- Í spjalli stjórnborðsins opnar sögumaðurinn engar skrár frá þér að eigin frumkvæði.
+- Herferð er mappa. Í henni eru leyndarmál herferðarinnar og líka spjöllin þín við sögumanninn: þú þarft aldrei að opna hana.
+- RPG Engine les og skrifar aðeins í þessari möppu. Handbækurnar þínar les það aðeins; allt annað utan herferðarinnar aðeins eftir að þú hefur samþykkt það, í glugga í tölvunni þinni.
+- Í spjalli yfirlitsins opnar sögumaðurinn engar skrár frá þér að eigin frumkvæði.
 - Það sem þú skrifar fer til fyrirtækisins sem rekur líkanið sem leikur sögumanninn, samkvæmt skilmálum reikningsins þíns. Með staðbundnu líkani helst það í tölvunni þinni.
-- Leikjakerfi eða viðbót sem er ekki frá okkur er kóði sem keyrir á tölvunni þinni. Hann kemur aðeins með samþykki þínu. Samþykktu aðeins höfunda sem þú treystir.
-- Ef herferðarmappan er git-safn getur **Stillingar** vistað breytingar í það fyrir þig. Hleyptu spjallinu þínu inn aðeins ef safnið er einkasafn.
-- Þegar kveikt er á **Aðgangur úr síma** fer leikurinn ódulritaður úr tölvunni í símann um heimanetið þitt, án nokkurrar utanaðkomandi þjónustu. Hver sem er á því neti gæti lesið hann.
+- Leikjakerfi eða viðbót sem er ekki frá okkur er kóði sem keyrir á tölvunni þinni: hann kemur aðeins með samþykki þínu. Samþykktu aðeins höfunda sem þú treystir.
+- **Tengja GitHub**, í **Stillingar**, geymir afrit af herferðinni í einkasafni hjá þér og vistar breytingar í það fyrir þig. Hleyptu spjöllunum þínum inn aðeins á meðan safnið er áfram einkasafn.
+- Þegar kveikt er á **Aðgangur úr síma** fer leikurinn ódulritaður úr tölvunni í símann um heimanetið þitt, um enga utanaðkomandi þjónustu: hver sem er á því neti gæti lesið hann.

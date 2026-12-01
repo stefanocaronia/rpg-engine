@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: la guía completa
 
 **RPG Engine** te permite jugar un juego de rol de mesa con una **IA como máster**. Juegas en el **Panel**, una ventana de tu equipo con tu ficha, los dados, los mapas, tu diario y el **chat** con el máster.
@@ -61,7 +61,7 @@ Si la instalación falla, comprueba que `node --version` diga 24 o más. Si Wind
 
 Pulsa **Nueva campaña** y ponle un **Nombre**, un **Idioma** y un **Sistema de juego**. El máster hace el resto contigo. Pulsa **Crear**: la campaña se abre en una ventana propia.
 
-El máster y el Panel hablan el idioma de la campaña. El texto de las reglas de la quinta edición sigue en inglés, y el máster te lo cuenta en tu idioma.
+El máster y el Panel hablan el idioma de la campaña. El texto de las reglas de la quinta edición está en inglés, francés, alemán, italiano y español; en otro idioma, el máster te lo cuenta en el tuyo.
 
 La campaña es una carpeta con su nombre, dentro de la carpeta `RPG Engine` de tu carpeta de usuario. La próxima vez, haz clic en su tarjeta.
 
@@ -84,8 +84,8 @@ Jugamos y probamos RPG Engine sobre todo con **Claude Code**. Antigravity está 
 
 Pulsa **Abrir el chat** y luego **Empezar**. La primera respuesta puede tardar un par de minutos. Después, una campaña nueva pasa por tres etapas:
 
-1. **Ajustes**: el máster te pregunta cómo quieres jugar, unas pocas preguntas cada vez: lo difícil que es el mundo, si puedes morir, cuándo puedes volver a una partida guardada. Escribe *decide tú* para que elija el máster. Todo se puede cambiar después.
-2. **Sesión cero**: creas tu personaje con el máster, como en una mesa. RPG Engine hace las cuentas de la ficha. Si ya tienes un personaje, pega su ficha en el chat.
+1. **Ajustes**: el máster te pregunta cómo quieres jugar, unas pocas preguntas cada vez: lo difícil que es el mundo, si puedes morir, cuándo puedes volver a una partida guardada. Escribe *Decides tú* para que elija el máster. Todo se puede cambiar después.
+2. **Sesión cero**: creas tu personaje con el máster, como en una mesa. RPG Engine hace las cuentas de la ficha. Si ya tienes un personaje, adjunta su ficha en el chat con el clip, o pégala.
 3. **Jugar**: el máster presenta la primera escena.
 
 ### 2.6 Jugar en tu app de IA
@@ -216,7 +216,7 @@ Las **Extensiones** añaden algo al juego, como el clima. Añádelas en **Paquet
 
 Si no hay un mundo escrito, el máster construye uno a partir de tu premisa y lo conserva.
 
-Para jugar una aventura o un libro que tengas, dale el archivo al máster: *[Importa esta aventura como nuestra campaña: D:\Books\adventure.pdf. No me cuentes nada de lo que contiene.]* Un archivo que está fuera de la campaña solo se lee después de tu sí. Se lee mejor como texto, EPUB, Word o un PDF cuyo texto se pueda seleccionar.
+Para jugar una aventura o un libro que tengas, adjunta su archivo en el chat con el clip y pide: *[Importa esta aventura como nuestra campaña. No me cuentes nada de lo que contiene.]* En el chat de tu app de IA, indica en cambio su ruta, como `D:\Books\adventure.pdf`: un archivo fuera de la campaña solo se lee después de tu sí. Se lee mejor como texto, EPUB, Word o un PDF cuyo texto se pueda seleccionar.
 
 El documento completo va a la empresa de la IA que lo lee. Una campaña se juega una sola vez: para volver a jugar la misma aventura, crea una campaña nueva.
 
@@ -226,8 +226,8 @@ El documento completo va a la empresa de la IA que lo lee. Una campaña se juega
 
 - Una campaña es una carpeta. Guarda los secretos de la campaña y también tus chats con el máster: nunca necesitas abrirla.
 - RPG Engine lee y escribe solo en esa carpeta. Tus manuales solo los lee. Cualquier otra cosa fuera de la campaña, solo después de tu sí, en una ventana de tu equipo.
-- En el chat del dashboard, el máster no abre ninguno de tus archivos por su cuenta.
+- En el chat del Panel, el máster no abre ninguno de tus archivos por su cuenta.
 - Lo que escribes va a la empresa cuyo modelo hace de máster, bajo las condiciones de tu cuenta. Con un modelo local, se queda en tu equipo.
-- Un sistema de juego o una extensión que no sea nuestra es código que se ejecuta en tu equipo: solo se instala con tu sí. Di que sí solo a autores de confianza.
-- Si la carpeta de la campaña es un repositorio git, **Ajustes** puede hacer el commit por ti. Permite que entren tus chats solo si el repositorio es privado.
+- Un sistema de juego o una extensión que no sea nuestra es código que se ejecuta en tu equipo: solo llega con tu sí. Di que sí solo a autores de confianza.
+- **Conectar GitHub**, en **Ajustes**, guarda una copia de la campaña en un repositorio privado tuyo y hace el commit por ti. Permite que entren tus chats solo mientras el repositorio siga siendo privado.
 - Con **Acceso desde el móvil** activado, el juego va sin cifrar del equipo al móvil por tu red doméstica, sin pasar por ningún servicio externo: quien esté en esa red podría leerlo.

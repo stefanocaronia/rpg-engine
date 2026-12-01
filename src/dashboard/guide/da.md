@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: den komplette guide
 
 **RPG Engine** lader dig spille et bordrollespil med **en AI som spilleder**. Du spiller i **dashboardet**, et vindue på din computer med dit karakterark, terningerne, kortene, din dagbog og **chatten** med spillederen.
@@ -61,7 +61,7 @@ Hvis installationen mislykkes, så tjek, at `node --version` viser 24 eller mere
 
 Tryk på **Ny kampagne**, og giv den et **Navn**, et **Sprog** og et **Spilsystem**. Resten laver du sammen med spillederen. Tryk på **Opret**: kampagnen åbner i et vindue for sig.
 
-Spillederen og dashboardet taler kampagnens sprog. Regelteksten i femte udgave forbliver på engelsk, og spillederen fortæller den på dit sprog.
+Spillederen og dashboardet taler kampagnens sprog. Regelteksten i femte udgave findes på engelsk, fransk, tysk, italiensk og spansk. På et andet sprog fortæller spillederen den på dit sprog.
 
 Kampagnen er en mappe med dens navn inde i mappen `RPG Engine` i din brugermappe. Næste gang klikker du på dens kort.
 
@@ -84,8 +84,8 @@ Vi spiller og tester mest RPG Engine med **Claude Code**. Antigravity er **på p
 
 Tryk på **Åbn chatten** og derefter på **Begynd**. Det første svar kan tage et par minutter. Derefter gennemgår en ny kampagne tre trin:
 
-1. **Indstillinger**: spillederen spørger, hvordan du vil spille, nogle få spørgsmål ad gangen: hvor hård verden er, om du kan dø, og hvornår du kan gå tilbage til et gemt spil. Skriv *Du bestemmer*, så vælger spillederen. Alt kan ændres senere.
-2. **Session nul**: du laver din karakter sammen med spillederen, som ved et bord. RPG Engine regner karakterarkets tal ud. Hvis du allerede har en karakter, så indsæt dens karakterark i chatten.
+1. **Indstillinger**: spillederen spørger, hvordan du vil spille, nogle få spørgsmål ad gangen: hvor hård verden er, om din karakter kan dø, og hvornår du kan gå tilbage til et gemt spil. Skriv *Du bestemmer*, så vælger spillederen. Alt kan ændres senere.
+2. **Session nul**: du laver din karakter sammen med spillederen, som ved et bord. RPG Engine regner karakterarkets tal ud. Hvis du allerede har en karakter, så vedhæft dens karakterark i chatten med papirclipsen, eller indsæt det.
 3. **Spil**: spillederen sætter den første scene.
 
 ### 2.6 Spil i din AI-app
@@ -216,7 +216,7 @@ Et **Spilsystem** er data om ét spil: karakterarket, væsner, genstande, trylle
 
 Uden en skrevet verden bygger spilleder en ud fra din præmis og husker den.
 
-Vil du spille et eventyr eller en bog, du ejer, så giv spilleder filen: *[OOC: Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* En fil uden for kampagnen læses først, når du har sagt ja. Den læses bedst som tekst, EPUB, Word eller en PDF, hvor teksten kan markeres.
+Vil du spille et eventyr eller en bog, du ejer, så vedhæft filen i chatten med papirclipsen og skriv: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* I din AI-apps chat skal du i stedet give stien, for eksempel `D:\Books\adventure.pdf`: en fil uden for kampagnen læses først, når du har sagt ja. Den læses bedst som tekst, EPUB, Word eller en PDF, hvor teksten kan markeres.
 
 Hele dokumentet går til det AI-selskab, der læser det. En kampagne spilles kun én gang: Vil du spille det samme eventyr igen, så opret en ny kampagne.
 
@@ -224,10 +224,10 @@ Hele dokumentet går til det AI-selskab, der læser det. En kampagne spilles kun
 
 ## 7. Dine data <!-- icon: lock -->
 
-- En kampagne er en mappe. Den rummer kampagnens hemmeligheder og dine samtaler med spilleder: Du behøver aldrig at åbne den.
+- En kampagne er en mappe. Den rummer kampagnens hemmeligheder og dine samtaler med spillederen: du behøver aldrig at åbne den.
 - RPG Engine læser og skriver kun i den mappe. Dine manualer læser det kun. Alt andet uden for kampagnen røres først, når du har sagt ja, i et vindue på din computer.
-- I dashboardets chat åbner spilleder ingen af dine filer af sig selv.
+- I dashboardets chat åbner spillederen ingen af dine filer af sig selv.
 - Det, du skriver, går til det selskab, hvis model spiller spilleder, under vilkårene for din konto. Med en lokal model bliver det på din computer.
 - Et spilsystem eller en udvidelse, der ikke er vores, er kode, som kører på din computer. Den kommer kun med dit ja. Sig kun ja til forfattere, du stoler på.
-- Hvis kampagnemappen er et git-lager, kan **Indstillinger** committe den for dig. Lad kun dine samtaler komme med, hvis lageret er privat.
-- Når **Adgang fra telefon** er slået til, sendes spillet ukrypteret fra computeren til telefonen over dit hjemmenetværk, uden nogen ekstern tjeneste: Alle på det netværk kan læse med.
+- **Forbind GitHub** i **Indstillinger** gemmer en kopi af kampagnen i et privat lager hos dig og committer den for dig. Lad kun dine samtaler komme med, så længe lageret er privat.
+- Når **Adgang fra telefon** er slået til, sendes spillet ukrypteret fra computeren til telefonen over dit hjemmenetværk, uden nogen ekstern tjeneste: alle på det netværk kan læse med.

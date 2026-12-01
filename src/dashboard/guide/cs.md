@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: kompletní průvodce
 
 **RPG Engine** ti umožní hrát stolní hru na hrdiny s **AI jako Pánem jeskyně**. Hraješ v **Přehledu**, v okně na počítači s deníkem postavy, kostkami, mapami, kronikou a **chatem** s Pánem jeskyně.
@@ -61,7 +61,7 @@ Pokud instalace selže, zkontroluj, že `node --version` ukazuje 24 nebo víc. P
 
 Stiskni **Nová kampaň** a zadej její **Jméno**, **Jazyk** a **Herní systém**. Zbytek s tebou vytvoří Pán jeskyně. Stiskni **Vytvořit**: kampaň se otevře ve vlastním okně.
 
-Pán jeskyně i Přehled mluví jazykem kampaně. Text pravidel páté edice zůstává v angličtině a Pán jeskyně ho převypráví ve tvém jazyce.
+Pán jeskyně i Přehled mluví jazykem kampaně. Text pravidel páté edice je v angličtině, francouzštině, němčině, italštině a španělštině; v jiném jazyce ho Pán jeskyně převypráví ve tvém.
 
 Kampaň je složka se stejným názvem uvnitř složky `RPG Engine` ve tvé uživatelské složce. Příště klikni na její kartu.
 
@@ -85,7 +85,7 @@ RPG Engine nejvíc hrajeme a testujeme s **Claude Code**. Antigravity je **ve zk
 Stiskni **Otevřít chat**, pak **Začít**. První odpověď může trvat i pár minut. Pak nová kampaň projde třemi kroky:
 
 1. **Nastavení**: Pán jeskyně se zeptá, jak chceš hrát, vždy na několik otázek najednou: jak těžký je svět, jestli můžeš zemřít, kdy se můžeš vrátit k uložené hře. Napiš *Rozhoduješ ty* a Pán jeskyně vybere. Vše se dá později změnit.
-2. **Nulté sezení**: postavu vytváříš s Pánem jeskyně, jako u stolu. RPG Engine spočítá deník postavy. Pokud už postavu máš, vlož její deník do chatu.
+2. **Nulté sezení**: postavu vytváříš s Pánem jeskyně, jako u stolu. RPG Engine spočítá čísla v deníku postavy. Pokud už postavu máš, připoj její deník do chatu sponkou, nebo ho vlož.
 3. **Hra**: Pán jeskyně připraví první scénu.
 
 ### 2.6 Hraní ve své AI aplikaci
@@ -216,7 +216,7 @@ Pokud je stránka kvůli motivu špatně čitelná, připiš na konec její adre
 
 Když nemáš napsaný svět, Pán jeskyně ho postaví z tvé předlohy a zapamatuje si ho.
 
-Chceš-li hrát dobrodružství nebo knihu, kterou vlastníš, dej Pánu jeskyně její soubor: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Soubor mimo kampaň se přečte až po tvém souhlasu. Nejlépe se čte jako text, EPUB, Word nebo PDF, ve kterém lze vybrat text.
+Chceš-li hrát dobrodružství nebo knihu, kterou vlastníš, připoj její soubor do chatu sponkou a napiš: *[OOC: Importuj toto dobrodružství jako naši kampaň. Nic z toho, co v něm je, mi neprozrazuj.]* V chatu své AI aplikace místo toho uveď cestu k souboru, třeba `D:\Books\adventure.pdf`: soubor mimo kampaň se přečte až po tvém souhlasu. Nejlépe se čte jako text, EPUB, Word nebo PDF, ve kterém lze vybrat text.
 
 Celý dokument jde společnosti, která provozuje AI, jež ho čte. Kampaň se hraje jen jednou: chceš-li hrát stejné dobrodružství znovu, vytvoř novou kampaň.
 
@@ -229,5 +229,5 @@ Celý dokument jde společnosti, která provozuje AI, jež ho čte. Kampaň se h
 - V chatu na dashboardu Pán jeskyně sám od sebe neotevírá žádné tvé soubory.
 - Co napíšeš, jde společnosti, jejíž model hraje Pána jeskyně, podle podmínek tvého účtu. S lokálním modelem to zůstává na tvém počítači.
 - Herní systém nebo rozšíření, které nejsou naše, jsou kód, který běží na tvém počítači: přijde jen s tvým souhlasem. Souhlas dej jen autorům, kterým důvěřuješ.
-- Je-li složka kampaně repozitář git, **Nastavení** ho za tebe umí odevzdat (commit). Své chaty tam pusť, jen když je repozitář soukromý.
-- Při zapnutém **Přístup z telefonu** jde hra nešifrovaně z počítače do telefonu přes tvou domácí síť, bez jakékoli externí služby: kdokoli v této síti by ji mohl číst.
+- **Připojit GitHub** v **Nastavení** uchovává kopii kampaně v tvém soukromém repozitáři a odevzdává (commit) ji za tebe. Své chaty tam pusť, jen dokud je repozitář soukromý.
+- Při zapnutém **Přístupu z telefonu** jde hra nešifrovaně z počítače do telefonu přes tvou domácí síť, bez jakékoli externí služby: kdokoli v této síti by ji mohl číst.

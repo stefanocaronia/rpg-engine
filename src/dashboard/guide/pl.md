@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: pełny przewodnik
 
 **RPG Engine** pozwala grać w tradycyjną grę fabularną z **AI w roli Mistrza Gry**. Grasz na **Pulpicie**, czyli w oknie na komputerze, z kartą postaci, kośćmi, mapami, dziennikiem i **czatem** z Mistrzem Gry.
@@ -61,7 +61,7 @@ Jeśli instalacja się nie uda, sprawdź, czy `node --version` pokazuje 24 lub w
 
 Naciśnij **Nowa kampania** i podaj jej **Nazwę**, **Język** i **System gry**. Resztę Mistrz Gry tworzy razem z Tobą. Naciśnij **Utwórz**: kampania otworzy się w osobnym oknie.
 
-Mistrz Gry i Pulpit mówią w języku kampanii. Tekst zasad piątej edycji zostaje po angielsku, a Mistrz Gry opowiada go w Twoim języku.
+Mistrz Gry i Pulpit mówią w języku kampanii. Tekst zasad piątej edycji jest dostępny po angielsku, francusku, niemiecku, włosku i hiszpańsku. W innym języku Mistrz Gry opowiada go w Twoim.
 
 Kampania to folder o jej nazwie, w folderze `RPG Engine` w Twoim folderze użytkownika. Następnym razem kliknij jej kartę.
 
@@ -84,8 +84,8 @@ Najwięcej gramy i testujemy z **Claude Code**. Antigravity jest **w wersji pró
 
 Naciśnij **Otwórz czat**, a potem **Zaczynamy**. Pierwsza odpowiedź może potrwać kilka minut. Potem nowa kampania przechodzi przez trzy etapy:
 
-1. **Ustawienia**: Mistrz Gry pyta, jak chcesz grać, po kilka pytań naraz: jak trudny jest świat, czy można zginąć, kiedy można wrócić do zapisu. Napisz *Ty decydujesz*, a Mistrz Gry wybierze. Wszystko można zmienić później.
-2. **Sesja zero**: tworzysz postać z Mistrzem Gry, jak przy stole. RPG Engine robi rachunki na karcie postaci. Jeśli masz już postać, wklej jej kartę w czacie.
+1. **Ustawienia**: Mistrz Gry pyta, jak chcesz grać, po kilka pytań naraz: jak trudny jest świat, czy postać może zginąć, kiedy można wrócić do zapisu. Napisz *Ty decydujesz*, a Mistrz Gry wybierze. Wszystko można zmienić później.
+2. **Sesja zero**: tworzysz postać z Mistrzem Gry, jak przy stole. RPG Engine robi rachunki na karcie postaci. Jeśli masz już postać, załącz jej kartę w czacie za pomocą spinacza albo ją wklej.
 3. **Gra**: Mistrz Gry ustawia pierwszą scenę.
 
 ### 2.6 Gra w aplikacji AI
@@ -216,7 +216,7 @@ Jeśli motyw utrudnia czytanie strony, dopisz `#/settings/page` na końcu jej ad
 
 Bez gotowego świata Mistrz Gry tworzy go na podstawie Twojego pomysłu i go pamięta.
 
-Aby zagrać w przygodę albo w posiadany podręcznik, daj Mistrzowi Gry jego plik: *[Import this adventure as our campaign: D:\Books\adventure.pdf. Don't tell me anything that's in it.]* Plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
+Aby zagrać w przygodę albo w posiadany podręcznik, załącz jego plik w czacie za pomocą spinacza i napisz: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* W czacie aplikacji AI podaj zamiast tego ścieżkę pliku, na przykład `D:\Books\adventure.pdf`: plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
 
 Cały dokument trafia do firmy, której AI go czyta. Kampanię rozgrywa się raz: aby zagrać w tę samą przygodę jeszcze raz, utwórz nową kampanię.
 
@@ -226,8 +226,8 @@ Cały dokument trafia do firmy, której AI go czyta. Kampanię rozgrywa się raz
 
 - Kampania to folder. Zawiera sekrety kampanii, także Twoje rozmowy z Mistrzem Gry. Nie musisz go nigdy otwierać.
 - RPG Engine czyta i zapisuje tylko w tym folderze. Twoje podręczniki tylko czyta. Cokolwiek innego poza kampanią rusza dopiero po Twojej zgodzie, w oknie na komputerze.
-- W czacie na dashboardzie Mistrz Gry sam nie otwiera żadnych Twoich plików.
+- W czacie na Pulpicie Mistrz Gry sam nie otwiera żadnych Twoich plików.
 - To, co piszesz, trafia do firmy, której model gra Mistrza Gry, na warunkach Twojego konta. Przy modelu lokalnym zostaje na Twoim komputerze.
 - System gry albo rozszerzenie, które nie pochodzi od nas, to kod uruchamiany na Twoim komputerze. Instaluje się go tylko za Twoją zgodą. Zgadzaj się wyłącznie na rozwiązania autorów, którym ufasz.
-- Jeśli folder kampanii jest repozytorium git, **Ustawienia** mogą go zatwierdzać za Ciebie. Włącz rozmowy tylko wtedy, gdy repozytorium jest prywatne.
+- **Połącz z GitHubem** w **Ustawieniach** zachowuje kopię kampanii w Twoim prywatnym repozytorium i zatwierdza zmiany za Ciebie. Włącz rozmowy tylko wtedy, gdy repozytorium pozostaje prywatne.
 - Gdy **Dostęp z telefonu** jest włączony, gra idzie z komputera na telefon bez szyfrowania, przez Twoją sieć domową i bez żadnej zewnętrznej usługi: każdy w tej sieci mógłby ją czytać.

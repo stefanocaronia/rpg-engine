@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,cc411520,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,fcd9d9f2,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,243b9ac3,47fbf52f,cb3f91d5 3cb2d6e9,9ae16b8f. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: la guida completa
 
 **RPG Engine** ti permette di giocare a un gioco di ruolo da tavolo con una **IA come master**. Giochi nella **dashboard**, una finestra sul tuo computer con la tua scheda, i dadi, le mappe, il tuo diario e la **chat** con il master.
@@ -61,7 +61,7 @@ Se l'installazione non va, controlla che `node --version` dica 24 o più. Se Win
 
 Premi **Nuova campagna** e dalle un **Nome**, una **Lingua** e un **Sistema di gioco**. Il resto lo crea il master con te. Premi **Crea**: la campagna si apre in una finestra tutta sua.
 
-Il master e la dashboard parlano la lingua della campagna. Il testo delle regole della quinta edizione resta in inglese, e il master te lo racconta in italiano.
+Il master e la dashboard parlano la lingua della campagna. Il testo delle regole della quinta edizione è in inglese, francese, tedesco, italiano e spagnolo; in un'altra lingua il master te lo racconta nella tua.
 
 La campagna è una cartella col suo nome, dentro la cartella `RPG Engine` della tua cartella utente. La volta dopo, clicca la sua carta.
 
@@ -84,8 +84,8 @@ Noi giochiamo e proviamo RPG Engine soprattutto con **Claude Code**. Antigravity
 
 Premi **Apri la chat**, poi **Comincia**. La prima risposta può volerci un paio di minuti. Poi una campagna nuova passa per tre fasi:
 
-1. **Impostazioni**: il master ti chiede come vuoi giocare, poche domande alla volta: quanto è duro il mondo, se puoi morire, quando puoi tornare a un salvataggio. Scrivi *decidi tu* e sceglie lui. Tutto si può cambiare dopo.
-2. **Sessione zero**: crei il tuo personaggio con il master, come al tavolo. I conti della scheda li fa RPG Engine. Se hai già un personaggio, incolla la sua scheda in chat.
+1. **Impostazioni**: il master ti chiede come vuoi giocare, poche domande alla volta: quanto è duro il mondo, se puoi morire, quando puoi tornare a un salvataggio. Scrivi *Decidi tu* e sceglie lui. Tutto si può cambiare dopo.
+2. **Sessione zero**: crei il tuo personaggio con il master, come al tavolo. I conti della scheda li fa RPG Engine. Se hai già un personaggio, allega la sua scheda in chat con la graffetta, oppure incollala.
 3. **Gioco**: il master prepara la prima scena.
 
 ### 2.6 Giocare nella tua app di IA
@@ -216,7 +216,7 @@ Le **estensioni** aggiungono qualcosa al gioco, come il meteo. Le aggiungi in **
 
 Se non c'è un mondo già scritto, il master lo costruisce dalla tua premessa, e lo conserva.
 
-Per giocare un'avventura o un libro che hai, dai al master il suo file: *[Importa questa avventura come nostra campagna: D:\Libri\avventura.pdf. Non dirmi niente di ciò che contiene.]* Un file fuori dalla campagna si legge solo dopo il tuo sì. Si legge meglio come testo, EPUB, Word o PDF con il testo selezionabile.
+Per giocare un'avventura o un libro che hai, allega il suo file in chat con la graffetta e chiedi: *[Importa questa avventura come nostra campagna. Non dirmi niente di ciò che contiene.]* Nella chat della tua app di IA, invece, indica il suo percorso, come `D:\Libri\avventura.pdf`: un file fuori dalla campagna si legge solo dopo il tuo sì. Si legge meglio come testo, EPUB, Word o PDF con il testo selezionabile.
 
 Tutto il documento va all'azienda dell'IA che lo legge. Una campagna si gioca una volta: per rigiocare la stessa avventura, crea una campagna nuova.
 
@@ -227,7 +227,7 @@ Tutto il documento va all'azienda dell'IA che lo legge. Una campagna si gioca un
 - Una campagna è una cartella. Contiene i segreti della campagna, anche le tue chat col master: non devi mai aprirla.
 - RPG Engine legge e scrive solo in quella cartella. I tuoi manuali li legge soltanto; qualsiasi altra cosa fuori dalla campagna, solo dopo il tuo sì in una finestra del computer.
 - Nella chat della dashboard il master non apre da sé nessuno dei tuoi file.
-- Quello che scrivi va all'azienda del modello che fa da master, secondo i termini del tuo account. Con un modello locale resta sul tuo computer.
+- Quello che scrivi va all'azienda il cui modello fa da master, secondo i termini del tuo account. Con un modello locale resta sul tuo computer.
 - Un sistema di gioco o un'estensione che non è nostra è codice che gira sul tuo computer: arriva solo col tuo sì. Di' sì solo ad autori di cui ti fidi.
-- Se la cartella della campagna è un repository git, le **Impostazioni** possono farne i commit per te. Fai entrare le chat solo se il repository è privato.
+- **Collega GitHub**, nelle **Impostazioni**, tiene una copia della campagna in un repository privato tuo e ne fa i commit per te. Fai entrare le chat solo finché il repository resta privato.
 - Con l'**Accesso dal telefono** acceso, la partita passa in chiaro dal computer al telefono sulla rete di casa, senza servizi esterni: chi è sulla stessa rete potrebbe leggerla.
