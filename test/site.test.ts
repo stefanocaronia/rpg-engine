@@ -6,6 +6,8 @@ import { buildSite, headingSlug, siteAddress, sitePages } from "./site/build.ts"
 import { makeTempFolder, removeFolder } from "./support.ts";
 
 const folder = makeTempFolder();
+const docWords = 2500;
+const lineWords = 120;
 
 afterAll(() => removeFolder(folder));
 
@@ -37,6 +39,20 @@ describe("the site", () => {
 
         for (const doc of ["README.md", "src/dashboard/guide/en.md", ...docs]) {
             expect(pages.has(doc), `${doc} is not on the site: add it to sitePages in test/site/build.ts`).toBe(true);
+        }
+    });
+
+    // Every agent reads these docs before working: a map by points, never a wall of text (AGENTS.md).
+    it("keeps every doc short, and every line of it", () => {
+        const docs = readdirSync("docs", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md") && file !== "commands.md");
+
+        for (const doc of docs) {
+            const lines = readFileSync(join("docs", doc), "utf8").split("\n");
+            const words = (line: string) => line.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+            const total = lines.reduce((sum, line) => sum + words(line), 0);
+            const longest = Math.max(...lines.map(words));
+            expect(total, `docs/${doc} has ${total} words: trim it under ${docWords}, never raise the cap`).toBeLessThanOrEqual(docWords);
+            expect(longest, `docs/${doc} has a line of ${longest} words: split it into points under ${lineWords}`).toBeLessThanOrEqual(lineWords);
         }
     });
 

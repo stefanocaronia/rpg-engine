@@ -14,6 +14,7 @@ export const turnStopWait = 12_000;
 /**
  * How long the table and the launcher, once ended, wait for the programs they started to end by themselves, before their exit stops them: the longest ask
  * of a host's models (20 s) and the grace after it (10 s), and a little more. A chat let go ends sooner: it is stopped when its own grace of 10 s is over.
+ * The wait is needed on Windows, where a process's exit stops at once the programs it started, as one still saving the player's sign-in.
  */
 export const programsWait = 35_000;
 
