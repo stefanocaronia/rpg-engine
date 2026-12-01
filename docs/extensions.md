@@ -81,7 +81,7 @@ A widget has `title` (40 characters), `icon` (from `icons`), `place`, `page` (wi
 | `person` | on each party member |
 | `card` | only in a question's card its code asks |
 
-- `campaign.yaml` moves or hides one (Settings writes it): `widgets: {weather.today: side}`, with `top`, `side`, a page, `off` or `{place, page, order}`.
+- `campaign.yaml` moves or hides one (Settings writes it): `widgets: {weather.today: side}`, with `top`, `side`, `person`, a page, `off` or `{place, page, order}`.
 - A `person` widget can only be `off`; a `card` widget cannot move.
 
 ## 3. Code
@@ -196,7 +196,8 @@ An extension or a game system may draw in the page with its own code, in the das
 | Prop | For | Meaning |
 |---|---|---|
 | `data`, `before` | figure, body | the data now and before |
-| `words`, `number`, `field`, `fieldName` | figure | the part it draws |
+| `name`, `part`, `place`, `size` | figure | the part it draws, where, its room |
+| `words`, `number`, `field`, `fieldName` | all | the page's words and numbers, a field's short and full name |
 | `language`, `dir`, `theme`, `reducedMotion` | all | page context |
 | `freeRoll(field, who?)` | all | an unlogged roll of a sheet number |
 | `run(command, input)` | all | runs a `player: true` command via `POST /api/run` |
@@ -218,7 +219,7 @@ fields: {lockpicking-rerolls: Relances de crochetage}
 ```
 
 - Keys: `title`, `about`, `fields` (its added fields' names), `words` (its code's texts).
-- A missing word stays as written; case does not matter. A broken file is ignored and `validate` names it.
+- A missing word stays as written; the first letter's case does not matter. A broken file is ignored and `validate` names it.
 
 ## 5. Installing
 
@@ -260,13 +261,13 @@ await campaign.close();
 |---|---|
 | `testCampaign({system, systems?, extensions, language?, play?, settings?})` | a temporary campaign, set up unless `play: false`; systems from `systems`, `node_modules`, then `free` |
 | `run(...args)`, `ok(...args)` | a command's `{output, exitCode}`; one that must succeed |
-| `dice(...faces)` | next faces, else 4; time is a fixed day |
-| `ask({question, options?, who?, square?, recipe?})` | the core's `ask`, answered via `context` |
+| `dice(...faces)` | next faces, 4 until given, a throw once they run out; time is a fixed day |
+| `ask({question, options?, who?, square?, recipe?, toss?, target?})` | the core's `ask`, answered via `context` |
 | `descriptions()` | the core's tools as a host reads them |
 | `log()`, `read(path)` | log lines; a campaign file |
 | `widgets(name?)` | widgets as shown, each with its `problem` |
 | `dashboard()` | the dashboard on a local port: `player`, `get`, `post` |
-| `context` | a `page`, a fake player whose `choose` answers, a `signal` |
+| `folder`, `context` | its folder; a `page`, a fake player whose `choose` answers, a `signal` |
 | `close()` | removes the campaign |
 | `systemChecks(folder)` | a system's `name`, `pages`, `chapters`, `attribution`, and problem lists, empty when it passes |
 

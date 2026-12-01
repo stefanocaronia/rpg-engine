@@ -72,7 +72,7 @@ No module names a game's concepts: hit points or conditions exist only as data i
 
 ## 3. Dependencies
 
-A module imports only its own files, `src/core/`, Node and packages: never another module, a command, the CLI or the server, from any of its folders. Commands are the glue. Only the store and a few readers of the package touch `node:fs`; everything else reads and writes through `files()`. [test/architecture.test.ts](../test/architecture.test.ts) enforces both.
+A module imports only its own files, `src/core/`, Node and packages: never another module, a command, the CLI or the server, from any of its folders. Commands are the glue. Only the store and the files listed in [test/architecture.test.ts](../test/architecture.test.ts), which read the package or what lies outside the campaign, touch `node:fs`; everything else reads and writes through `files()`. That test enforces both.
 
 ## 4. Where new code goes
 

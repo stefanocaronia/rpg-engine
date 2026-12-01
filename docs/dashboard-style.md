@@ -10,7 +10,7 @@ Every colour, corner, shadow and duration is a custom property of `:root`. A raw
 
 ### Colour
 
-Two seeds, the robot's navy and gold. Each token is `light-dark()`, which takes colours only.
+Two seeds, the robot's navy and gold. A token that changes with the theme is `light-dark()`, which takes colours only.
 
 | Token | Use |
 |---|---|

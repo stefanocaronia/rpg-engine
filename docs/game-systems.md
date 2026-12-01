@@ -42,6 +42,7 @@ Only `title` and `language` are required. Field names ignore case.
 | Key | Shape |
 |---|---|
 | `name` | text |
+| `version`, `engine` | its version; the lowest rpg-engine that reads it, quoted (`"0.22"`) |
 | `fonts` | `[{family, file, weight, license}]`: woff2, woff, ttf or otf, each with its license file |
 | `text-font`, `title-font`, `story-font` | a family of `fonts` |
 | `story-size` | 0.85 to 1.4 of the page's letters |
@@ -62,7 +63,7 @@ Only `title` and `language` are required. Field names ignore case.
 - **Mode pictures**: `page-texture`, `bar-texture`, `head-picture` as `{picture, fit: tile or cover}`; `page-ink`, `bar-ink`, `head-ink`, `head-ink-2` colour an SVG picture's `currentColor`.
 - **Maps**: `maps: {paper, ink, floor, things, water, land, roads}` in a mode; `paper` and `ink` required, the rest derived.
 - **Variants** change colours only, never pictures, faces, shapes or papers.
-- **Files** stay in the theme folder, at most 1000 KB each, named with their case on disk; icons are SVG paths on a 24 grid. A texture SVG paints only in `currentColor`, with no style, picture, filter or animation. The `style` sheet's `url()` names only theme files, with no `@import` or font faces.
+- **Files** stay in the theme folder, at most 1000 KB each, named with their case on disk; icons are SVG paths on a 24 grid. The cards' texture SVG paints only in `currentColor`, with no style, picture, filter or animation. The `style` sheet's `url()` names only theme files, with no `@import` or font faces.
 - **Checks**: the engine measures contrast (text 4.5:1, focus ring 3:1) in each mode and variant; a failing theme is not used and `validate` names the colour to change.
 - A theme is also a package of its own, for any system: a repo with the topic `rpg-engine-theme`, a `.zip` or a folder with `theme.yaml` at its top; see [the theme guide](guides/theme.md).
 
@@ -108,7 +109,7 @@ settings:
 engine-settings: {rigor: [smooth]}
 ```
 
-- `settings`: what the setup asks. Each value has `means` and `player`; optional `without`, `asks`, `suggested` and `engine-settings`.
+- `settings`: what the setup asks. Each value has `means`; optional `player`, `without`, `asks`, `suggested` and `engine-settings`.
 - `engine-settings`: the values offered of an engine setting such as `rigor` or `lethality`; one value alone is enforced, never asked.
 - `versions`: written as a setting, picked with the engine setting `ruleset`; the first listed is the default, so list the oldest first. Each has `versions/<name>/` in the system's shape, with a `system.yaml` of only the keys it changes; maps merge by name, lists and values replace, a same-named page, chapter or word replaces.
 
@@ -216,7 +217,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 
 - A campaign's pages work as a system's; a campaign page cannot take a system page's name.
 - A layer changes a system page for the whole campaign: `write Goblin, layer, set hp=12/12` writes `layers/<system>/world/creatures/Goblin.md` with only what differs; `reset` removes it.
-- `campaign.yaml` adds `fields`, `tables`, `computed`, `counters`, `recipes`, `status-line`, `travel`, `values` and `condition-icons` with `config`. Same names replace, but recipes and `travel` merge and `values` join.
+- `campaign.yaml` adds `fields`, `tables`, `computed`, `counters`, `recipes`, `status-line`, `travel`, `values` and `condition-icons` with `config`. Same names replace, but recipes and `travel` merge, and `values` and `status-line` join.
 
 ```text
 config counters "bulwark-dice: {max: 'has(subclasses, Shield Oath) * 4', refill: short rest}"

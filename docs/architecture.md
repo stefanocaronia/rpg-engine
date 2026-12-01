@@ -131,7 +131,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 
 `rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists them, creates new ones and opens them.
 
-- **Where:** `127.0.0.1`, first free port from 5750 to 5759, behind the gate it shares with the dashboard ([server/page/](../src/server/page/)); address and token in `launcher.json` in the player's data folder. It ends a few seconds after its last page went.
+- **Where:** `127.0.0.1`, first free port from 5750 to 5759, else any, behind the gate it shares with the dashboard ([server/page/](../src/server/page/)); address and token in `launcher.json` in the player's data folder. It ends a few seconds after its last page went.
 - **The list:** campaigns it remembers, those in `~/RPG Engine` and those with a table's place; each with its system's colours and the player character's portrait. One it cannot read stays listed with why.
 - **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); a table of another engine is never ended from here.
 - **`rpg open`:** what the desktop icon runs: a waiting window, then the launcher found or started ([desktop/](../src/desktop/)).
