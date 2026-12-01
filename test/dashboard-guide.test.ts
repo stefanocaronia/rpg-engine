@@ -96,6 +96,18 @@ describe("the guide in every language (D-413)", () => {
         expect(planNamesAgain(guidePlan(english, own), unlike)[1]).toEqual({ paragraphs: ["## Uno", undefined, "I **Dadi**."], context: guideParts(own)[1] });
     });
 
+    it("names a setting's value and a way through the page's tabs, as Packages › Installed, as the page does (T-377)", () => {
+        expect(settingNames()).toEqual(expect.arrayContaining(["Permadeath", "Checkpoint"]));
+        const english = "# Guide\n\n## One\n\nOpen **Packages › Installed**.\n\nWith **permadeath**, never.";
+        const phrases = { Packages: "Pacchetti", Installed: "Installati", Permadeath: "Morte permanente" };
+        const own = (tabs: string, value: string): string => `${translationHead(guideMarks(english))}\n# Guida\n\n## Uno\n\nApri **${tabs}**.\n\nCon **${value}**, mai.\n`;
+        expect(unlikeSettingNames("it", english, own("Pacchetti › Installati", "morte permanente"), phrases)).toEqual([]);
+        expect(unlikeSettingNames("it", english, own("Packages › Installed", "permadeath"), phrases).map((one) => [one.name, one.page, one.paragraph])).toEqual([
+            ["Packages › Installed", "Pacchetti › Installati", 1],
+            ["Permadeath", "Morte permanente", 2],
+        ]);
+    });
+
     it("reads a translation's parts as the English's: its lead, then each part with its heading", () => {
         const parts = guideParts(english);
         expect(parts[0]).toMatch(/^# /);

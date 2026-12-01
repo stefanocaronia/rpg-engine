@@ -567,7 +567,8 @@ function shownTrack<Shown extends Track>(track: Shown): Shown
 
     const fit = (count: number | undefined): number | undefined => {
         const kept = count === undefined ? undefined : Math.min(count, left);
-        left -= kept ?? 0;
+        // A count below zero lights nothing, so it leaves the others no more room than the maximum.
+        left -= Math.max(0, kept ?? 0);
         return kept;
     };
 

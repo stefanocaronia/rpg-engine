@@ -145,7 +145,7 @@ RPG Engine, her sahnenin sonunda kampanyayı kaydeder. Ne zaman geri dönebilece
 
 - **Kalıcı ölüm**: asla.
 - **Kontrol noktası**: son kayda, yalnızca karakterin ölünce.
-- **boşta**: herhangi bir kayda; istediğin zaman kaydedebilirsin.
+- **serbest**: herhangi bir kayda; istediğin zaman kaydedebilirsin.
 
 Her kipte sohbette ya da **Kayıtlar**'da baştan başlayabilirsin.
 

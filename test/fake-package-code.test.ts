@@ -101,6 +101,13 @@ describe("a game system's code, as a package's (D-514)", () => {
         expect((await campaignWidgets(folder, context))[1]).not.toHaveProperty("people");
     });
 
+    it("keeps a widget's card when its track goes below zero, its number said (T-372)", async () => {
+        await ok("change", "Tamsin", "grit", "--to=0");
+        await ok("change", "Tamsin", "fading", "--to=-2");
+        const down = (await campaignWidgets(folder, context))[1];
+        expect(down.people?.Tamsin).toMatchObject({ chip: "Down", parts: [{ lead: "Down" }, { track: { label: "Fading", value: -2, max: 3 } }] });
+    });
+
     it("asks a rally in the card of its widget, with no button to turn it down, and the card read once the call ends (D-507)", async () => {
         await ok("change", "Tamsin", "grit", "--to=0");
         const asked: { labels: string[]; rows?: Rows | undefined; }[] = [];

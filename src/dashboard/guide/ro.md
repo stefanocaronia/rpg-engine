@@ -143,9 +143,9 @@ Spune încotro mergi, *Pornim pe drumul spre nord, către Rocca*: RPG Engine cal
 
 RPG Engine salvează campania la sfârșitul fiecărei scene. Setarea **Salvări** decide când te poți întoarce:
 
-- **permadeath**: niciodată.
-- **checkpoint**: la ultima salvare, doar când personajul tău moare.
-- **free**: la orice salvare, iar tu poți salva când vrei.
+- **moarte permanentă**: niciodată.
+- **punct de control**: la ultima salvare, doar când personajul tău moare.
+- **liber**: la orice salvare, iar tu poți salva când vrei.
 
 În toate modurile poți începe de la capăt, în chat sau în **Salvări**.
 

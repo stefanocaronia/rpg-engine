@@ -145,7 +145,7 @@ RPG Engine vistar herferðina í lok hvers atriðis. Stillingin **Vistanir** ræ
 
 - **varanlegur dauði**: aldrei.
 - **vistunarpunktur**: á síðustu vistun, aðeins þegar persónan þín deyr.
-- **laust**: á hvaða vistun sem er, og þú getur vistað hvenær sem þú vilt.
+- **frjálst**: á hvaða vistun sem er, og þú getur vistað hvenær sem þú vilt.
 
 Í öllum stillingum geturðu byrjað upp á nýtt, í spjallinu eða í **Vistanir**.
 

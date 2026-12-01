@@ -145,7 +145,7 @@ RPG Engine lagrer kampanjen ved slutten av hver scene. Innstillingen **Lagrede s
 
 - **Permanent død**: aldri.
 - **Sjekkpunkt**: til siste lagrede spill, bare når karakteren din dør.
-- **Ledig**: til et hvilket som helst lagret spill, og du kan lagre når du vil.
+- **Fri**: til et hvilket som helst lagret spill, og du kan lagre når du vil.
 
 I alle modi kan du begynne på nytt, i chatten eller i **Lagrede spill**.
 

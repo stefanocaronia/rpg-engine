@@ -145,7 +145,7 @@ RPG Engine zapisuje kampanię na końcu każdej sceny. Ustawienie **Zapisy** dec
 
 - **Permanentna śmierć**: nigdy.
 - **Punkt kontrolny**: do ostatniego zapisu, tylko gdy postać zginie.
-- **Wolna**: do dowolnego zapisu, a zapisać można, kiedy chcesz.
+- **Swobodny**: do dowolnego zapisu, a zapisać można, kiedy chcesz.
 
 W każdym trybie możesz zacząć od nowa, w czacie lub w **Zapisach**.
 

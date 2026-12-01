@@ -137,13 +137,14 @@ export function guidePlan(english: string, translation: string): GuidePlan[]
     });
 }
 
-/** The names the page gives the campaign's settings and their groups, in English: read from the page's code, which the tests cannot import. */
+/** The names the page gives the campaign's settings, their groups and their values, in English: read from the page's code, which the tests cannot import. */
 export function settingNames(): string[]
 {
     const labels = readFileSync(join(pageFolder, "parts", "labels.ts"), "utf8");
     const settings = readFileSync(join(pageFolder, "settings", "settings.tsx"), "utf8");
     const body = (code: string, start: string): string => code.slice(code.indexOf(start), code.indexOf("\n}\n", code.indexOf(start)));
-    return [body(labels, "export function settingLabel("), body(settings, "function groupTitle(")].flatMap((code) => [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((match) => match[1] ?? ""));
+    const bodies = [body(labels, "export function settingLabel("), body(labels, "export function valueLabel("), body(settings, "function groupTitle(")];
+    return bodies.flatMap((code) => [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((match) => match[1] ?? ""));
 }
 
 /** The words in bold in a text, without the colon or the stop after them. */
@@ -175,8 +176,10 @@ export function unlikeSettingNames(language: string, english: string, translatio
         const pairs = aligned ? englishParagraphs.map((paragraph, at) => [paragraph, ownParagraphs[at] ?? ""]) : [[part, own[index] ?? ""]];
         return pairs.flatMap(([englishText = "", ownText = ""], at) =>
             boldWords(englishText).flatMap((bold) => {
-                const name = names.get(bold.toLowerCase());
-                const page = name === undefined ? undefined : phrases[name];
+                // A way through the page's tabs, as Packages › Installed, is named by the page's words for each step.
+                const steps = bold.split(" › ");
+                const name = steps.length > 1 ? (steps.every((step) => step in phrases) ? bold : undefined) : names.get(bold.toLowerCase());
+                const page = name === undefined ? undefined : steps.length > 1 ? steps.map((step) => phrases[step]).join(" › ") : phrases[name];
                 const guide = boldWords(ownText);
                 return name === undefined || page === undefined || guide.some((words) => sameName(words, page, language))
                     ? []
@@ -205,6 +208,13 @@ export function planNamesAgain(plan: GuidePlan[], unlike: UnlikeName[]): GuidePl
 /** Whether the guide's words name what the page does: the same words, in any case, each bent as the language's grammar wants it (its ending, an article). */
 function sameName(guide: string, page: string, language: string): boolean
 {
+    const steps = page.split(" › ");
+
+    if (steps.length > 1) {
+        const own = guide.split(/\s*›\s*/);
+        return own.length === steps.length && steps.every((step, index) => sameName(own[index] ?? "", step, language));
+    }
+
     // Accents aside: a Greek word's accent moves with its case.
     const words = (text: string): string[] => text.toLocaleLowerCase(language).normalize("NFD").replace(/\p{Mn}/gu, "").split(/\s+/);
     const article = { ar: /^ال/, he: /^ה/ }[language];

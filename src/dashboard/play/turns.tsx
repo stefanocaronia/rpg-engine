@@ -80,7 +80,7 @@ export function TurnBand({ scene, several = false, motion, turnsWay }: { scene: 
             </div>
             {next && (
                 <p class="turn-next">
-                    <span class="eyebrow">{t("Next")}</span>
+                    <span class="eyebrow">{t("Next up")}</span>
                     <span class="next-who">
                         <FighterToken fighter={next} pip={false} />
                         {next.role === "pc" && !several ? t("You") : shownName(next)}

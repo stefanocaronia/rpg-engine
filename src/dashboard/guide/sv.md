@@ -145,7 +145,7 @@ RPG Engine sparar kampanjen i slutet av varje scen. Inställningen **Sparade spe
 
 - **Permanent död**: aldrig.
 - **Kontrollpunkt**: till det senaste sparade spelet, bara när din rollperson dör.
-- **Ledig**: till vilket sparat spel som helst, och du kan spara när du vill.
+- **Fri**: till vilket sparat spel som helst, och du kan spara när du vill.
 
 I alla lägen kan du börja om, i chatten eller i **Sparade spel**.
 
