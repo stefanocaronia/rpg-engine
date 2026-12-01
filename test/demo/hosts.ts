@@ -1,11 +1,11 @@
 // The AI apps of the demo's chat and launcher (T-290), kept in memory, with how each stands and what the page asks of them, as a table and the launcher
-// answer (src/helpers/access.ts): the engine installs and signs in to Claude Code and Codex, the other two install from their own site and sign in by
-// themselves, their account never known. An install takes a few seconds, and Codex's first fails; a sign-in waits for the browser a few seconds, its link
+// answer (src/helpers/access.ts): the engine installs and signs in to Claude Code and Codex, installs OpenCode, which needs no sign-in, and Antigravity
+// installs from its own site and signs in by itself; the account of these two is never known. An install takes a few seconds, and Codex's first fails; a sign-in waits for the browser a few seconds, its link
 // coming a moment after it starts, and Codex's first does not finish. What fails and what is refused comes with its code and values, as from the engine. OpenCode, as the hosts that speak ACP, says the efforts of a model only once it is
 // chosen. The states to look at, by --hosts:
 //   ready  (the default) Claude Code ready, Codex to set up, Antigravity to install from its site, OpenCode ready with a long list of models
-//   none   nothing installed: the engine installs Claude Code and Codex; Antigravity and OpenCode from their sites
-//   out    Claude Code and Codex to set up in the browser, Antigravity ready, OpenCode to install from its site
+//   none   nothing installed: the engine installs Claude Code, Codex and OpenCode; Antigravity from its site
+//   out    Claude Code and Codex to set up in the browser, Antigravity ready, OpenCode to install
 //   key    as ready, but Claude Code signed in with an API key, each answer paid apart
 //   busy   as none, but Claude Code's first install and first sign-in say they are under way from another window of RPG Engine, with the table's code
 //          `elsewhere`; looking at the apps again a moment later finds that window's install or sign-in done
@@ -206,7 +206,8 @@ export function demoHosts(state: DemoHostsState = "ready"): DemoHosts
                 const said = "npm error network request to https://registry.npmjs.org/@openai%2fcodex failed, reason: connect ETIMEDOUT";
                 Object.assign(host, host.id === "codex" ? { installWhy: `npm said: ${said}`, installCode: "app-install-said", installValues: { why: said } } : { installWhy: elsewhere.install, installCode: "elsewhere" });
             } else {
-                Object.assign(host, { found: true, account: "out" });
+                // An app that signs in from the page waits for it; OpenCode plays at once, its account never known.
+                Object.assign(host, { found: true, ...(host.signIn === "page" ? { account: "out" } : {}) });
             }
         });
         return undefined;
@@ -356,7 +357,7 @@ function startingHosts(state: DemoHostsState): DemoHost[]
         efforts: [],
         models: openCodeModels,
         account: "unknown",
-        install: { page: "https://opencode.ai/download" },
+        install: { page: "https://opencode.ai/download", engine: true },
     };
 
     if (state === "none" || state === "busy") {

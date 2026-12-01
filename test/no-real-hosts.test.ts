@@ -10,12 +10,15 @@ describe("no test starts an AI host's real program", () => {
     it("knows the hosts' programs by name or by package, outside the temporary folder", () => {
         const fake = join(makeTempFolder(), "node_modules", "@anthropic-ai", "claude-code", "cli.js");
 
-        for (const line of ["claude --version", "claude.exe auth status", '"C:/Users/someone/.local/bin/claude.exe" auth status', "codex login status", "agy acp", "opencode serve"]) {
+        const inApps = ['"C:/Users/someone/AppData/Roaming/Claude/claude-code/2.1.330/9424831ad51c/claude.exe" --version', '"C:/Users/someone/AppData/Local/Programs/ai.opencode.desktop/resources/opencode-cli.exe" --version'];
+
+        for (const line of ["claude --version", "claude.exe auth status", '"C:/Users/someone/.local/bin/claude.exe" auth status', "codex login status", "agy acp", "opencode serve", ...inApps]) {
             expect(realHostIn(line), line).toBe(line);
         }
 
         expect(realHostIn(process.execPath, ["C:/nvm/node_modules/@openai/codex/bin/codex.js", "app-server"])).toBeDefined();
         expect(realHostIn('npm install --prefix "C:/tools" @anthropic-ai/claude-code --no-audit')).toBeDefined();
+        expect(realHostIn('npm install --prefix "C:/tools" @opencode/cli --ignore-scripts')).toBeDefined();
         expect(realHostIn(`"${process.execPath}" "${fake}" auth status`)).toBeUndefined();
         expect(realHostIn(process.execPath, ["cli.ts", "--listen", "opencode"])).toBeUndefined();
         expect(realHostIn("claude-program", ["--first"])).toBeUndefined();

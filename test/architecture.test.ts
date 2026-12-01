@@ -105,6 +105,8 @@ describe("architecture", () => {
             // OpenCode's writer in a folder of its own, and the player's model read from OpenCode's state folder (D-578 (3)).
             "helpers/opencode.ts",
             "helpers/programs.ts",
+            // The programs inside the desktop apps of Claude and OpenCode, looked for in the player's AppData (T-303).
+            "helpers/desktop.ts",
             // The page's words translated on the fly, in the player's data folder (D-406).
             "commands/shared/books/words.ts",
             // What npm said of the campaign's packages today, in the player's data folder, apart from any campaign (D-569).
@@ -183,6 +185,7 @@ describe("architecture", () => {
             // The programs the engine runs outside the chat, named codex and claude: another vocabulary, until the registry joins the code that starts the hosts.
             "core/context.ts",
             "helpers/programs.ts",
+            "helpers/desktop.ts",
             "commands/install.ts",
             "server/dashboard/index.ts",
             // The values of the campaign's setting of who makes the pictures, kept in campaigns' files.

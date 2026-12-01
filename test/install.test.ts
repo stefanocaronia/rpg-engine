@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context, HelperLogin, HelperName, Helpers, HelperState } from "../src/core/context.ts";
 import { accessKeeper } from "../src/helpers/access.ts";
-import { cancelLogin, computerHelpers, heldBack, helperChanges, helperLine, helperState, installedLine, lookAtHelper, signInRuns, startLogin } from "../src/helpers/programs.ts";
+import { desktopProgram } from "../src/helpers/desktop.ts";
+import { cancelLogin, computerHelpers, heldBack, helperChanges, helperLine, helperState, hostCommand, installedLine, lookAtHelper, packageSetUp, signInRuns, startLogin } from "../src/helpers/programs.ts";
 import { makeTempFolder, readLogFile, testContext } from "./support.ts";
 
 let folder: string;
@@ -30,7 +31,7 @@ function fakeHelpers(states: Partial<Record<HelperName, HelperState>>, login: He
         state: (name) => states[name] ?? "missing",
         look: (name) => Promise.resolve(states[name] ?? "missing"),
         cancel: (name) => void asked.push(`cancel ${name}`),
-        install: (name) => {
+        install: (name: HelperName) => {
             asked.push(`install ${name}`);
             states[name] = refused === undefined ? "logged out" : "missing";
             return Promise.resolve(refused);
@@ -99,8 +100,45 @@ describe("the programs in the engine's folder (D-425)", () => {
         const claude = join(tools, "node_modules", "@anthropic-ai", "claude-code");
         mkdirSync(join(claude, "bin"), { recursive: true });
         writeFileSync(join(claude, "package.json"), JSON.stringify({ bin: { claude: "bin/claude.exe" } }));
-        writeFileSync(join(claude, "bin", "claude.exe"), "");
+        // The stub its package ships, a few lines of shell, is no program yet; a program of Windows, Linux or macOS is, by its first bytes.
+        writeFileSync(join(claude, "bin", "claude.exe"), 'echo "Error: claude native binary not installed." >&2\nexit 1\n');
+        expect(installedLine("claude", tools)).toBeUndefined();
+        writeFileSync(join(claude, "bin", "claude.exe"), "MZ\u0090\u0000");
         expect(installedLine("claude", tools)).toBe(`"${join(claude, "bin", "claude.exe")}"`);
+        writeFileSync(join(claude, "bin", "claude.exe"), "\u007fELF");
+        expect(installedLine("claude", tools)).toBe(`"${join(claude, "bin", "claude.exe")}"`);
+    });
+
+    it("finds OpenCode installed there (D-587), by its package's bin once its own setup put the program in place of the stub", () => {
+        const tools = makeTempFolder();
+        const openCode = join(tools, "node_modules", "@opencode", "cli");
+        mkdirSync(join(openCode, "bin"), { recursive: true });
+        writeFileSync(join(openCode, "package.json"), JSON.stringify({ bin: { opencode: "./bin/opencode.exe", opencode2: "./bin/opencode.exe" } }));
+        writeFileSync(join(openCode, "bin", "opencode.exe"), 'echo "Error: @opencode/cli\'s postinstall script was not run." >&2\nexit 1\n');
+        expect(installedLine("opencode", tools)).toBeUndefined();
+        expect(hostCommand("openCode", { PATH: "" }, tools)).toBeUndefined();
+        writeFileSync(join(openCode, "bin", "opencode.exe"), "MZ\u0090\u0000");
+        expect(installedLine("opencode", tools)).toBe(`"${join(openCode, "bin", "opencode.exe")}"`);
+        expect(hostCommand("openCode", { PATH: "" }, tools)).toEqual({ command: join(openCode, "bin", "opencode.exe"), args: [] });
+        expect(hostCommand("antigravity", { PATH: "" }, tools)).toBeUndefined();
+    });
+
+    it("runs a package's own setup in its folder, as npm would before 12, and says what it said where it failed; nothing for a package without one", async () => {
+        const setUp = makeTempFolder();
+        writeFileSync(join(setUp, "package.json"), JSON.stringify({ scripts: { postinstall: "node ./setup.js" } }));
+        writeFileSync(join(setUp, "setup.js"), "require('fs').writeFileSync('placed.txt', 'program');");
+        expect(await packageSetUp(setUp)).toEqual({ code: 0, errors: "" });
+        expect(readFileSync(join(setUp, "placed.txt"), "utf8")).toBe("program");
+
+        const failing = makeTempFolder();
+        writeFileSync(join(failing, "package.json"), JSON.stringify({ scripts: { postinstall: "node ./setup.js" } }));
+        writeFileSync(join(failing, "setup.js"), "console.error('Failed to install OpenCode.'); process.exit(1);");
+        expect(await packageSetUp(failing)).toMatchObject({ code: 1, errors: expect.stringContaining("Failed to install OpenCode.") });
+
+        const none = makeTempFolder();
+        writeFileSync(join(none, "package.json"), JSON.stringify({ bin: { codex: "bin/codex.js" } }));
+        expect(await packageSetUp(none)).toEqual({ code: 0, errors: "" });
+        expect((await packageSetUp(makeTempFolder())).code).toBeNull();
     });
 
     it("follows the sign-in until it ends, with the link it printed, and counts the program ready", async () => {
@@ -335,6 +373,57 @@ describe("a program's status, asked of a fake one", () => {
         writeFileSync(join(folder, name), "", { mode: 0o755 });
         expect(helperLine("codex", makeTempFolder(), { PATH: folder, PATHEXT: ".EXE;.CMD" })).toBe("codex");
         expect(helperLine("claude", makeTempFolder(), { PATH: folder, PATHEXT: ".EXE;.CMD" })).toBeUndefined();
+    });
+});
+
+describe("the programs inside the desktop apps of Claude and OpenCode (T-303)", () => {
+    /** A Claude app's folder of Claude Code, with a program in each of these `<version>/<build>` folders, and OpenCode's app, in a fake AppData. */
+    function appData(claudeBuilds: string[], openCode: boolean): { environment: NodeJS.ProcessEnv; roaming: string; local: string; }
+    {
+        const home = makeTempFolder();
+        const roaming = join(home, "Roaming");
+        const local = join(home, "Local");
+
+        for (const build of claudeBuilds) {
+            mkdirSync(join(roaming, "Claude", "claude-code", build), { recursive: true });
+            writeFileSync(join(roaming, "Claude", "claude-code", build, "claude.exe"), "MZ");
+        }
+
+        if (openCode) {
+            mkdirSync(join(local, "Programs", "ai.opencode.desktop", "resources"), { recursive: true });
+            writeFileSync(join(local, "Programs", "ai.opencode.desktop", "resources", "opencode-cli.exe"), "MZ");
+        }
+
+        return { environment: { PATH: "", appdata: roaming, LOCALAPPDATA: local }, roaming, local };
+    }
+
+    it("finds Claude Code as the Claude app keeps it, the newest version's, and OpenCode's program in its app, on Windows only", () => {
+        const { environment, roaming, local } = appData(["2.1.9/aaa", "2.1.330/9424831ad51c", "2.1.40/bbb"], true);
+        mkdirSync(join(roaming, "Claude", "claude-code", "2.2.0", "empty"), { recursive: true });
+        expect(desktopProgram("claude", environment, "win32")).toBe(join(roaming, "Claude", "claude-code", "2.1.330", "9424831ad51c", "claude.exe"));
+        expect(desktopProgram("opencode", environment, "win32")).toBe(join(local, "Programs", "ai.opencode.desktop", "resources", "opencode-cli.exe"));
+        expect(desktopProgram("codex", environment, "win32")).toBeUndefined();
+        expect(desktopProgram("claude", environment, "darwin")).toBeUndefined();
+        expect(desktopProgram("claude", { PATH: "" }, "win32")).toBeUndefined();
+        expect(desktopProgram("opencode", appData([], false).environment, "win32")).toBeUndefined();
+    });
+
+    it.runIf(process.platform === "win32")("starts them as a last resort, after the PATH and the engine's folder, for the table, the status and the sign-in", () => {
+        const { environment, roaming, local } = appData(["2.1.330/9424831ad51c"], true);
+        const claude = join(roaming, "Claude", "claude-code", "2.1.330", "9424831ad51c", "claude.exe");
+        const openCode = join(local, "Programs", "ai.opencode.desktop", "resources", "opencode-cli.exe");
+        const tools = makeTempFolder();
+        expect(helperLine("claude", tools, environment)).toBe(`"${claude}"`);
+        expect(hostCommand("claudeCode", environment, tools)).toEqual({ command: claude, args: [] });
+        expect(hostCommand("openCode", environment, tools)).toEqual({ command: openCode, args: [] });
+
+        // One in the engine's folder comes first.
+        const installed = join(tools, "node_modules", "@anthropic-ai", "claude-code");
+        mkdirSync(join(installed, "bin"), { recursive: true });
+        writeFileSync(join(installed, "package.json"), JSON.stringify({ bin: { claude: "bin/claude.exe" } }));
+        writeFileSync(join(installed, "bin", "claude.exe"), "MZ");
+        expect(helperLine("claude", tools, environment)).toBe(`"${join(installed, "bin", "claude.exe")}"`);
+        expect(hostCommand("claudeCode", environment, tools)).toEqual({ command: join(installed, "bin", "claude.exe"), args: [] });
     });
 });
 

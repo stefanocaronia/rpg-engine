@@ -1,9 +1,10 @@
 // How each AI host's account stands on this computer and how the player gets there: Claude Code's and Codex's asked of their own status in the background,
-// their sign-in started and cancelled from the page, their installation by the engine; the other hosts sign in and install from their own app or page.
-import type { HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../core/context.ts";
+// their sign-in started and cancelled from the page, their installation by the engine, as OpenCode's (D-587); the other hosts sign in from their own app, and
+// install from their page.
+import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState } from "../core/context.ts";
 import { type HostId, hosts } from "../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../core/refusal.ts";
-import { hostHelper, type InstallCode, type SignInCode } from "./programs.ts";
+import { hostApp, hostHelper, type InstallCode, type SignInCode } from "./programs.ts";
 
 /** A host's account as the page shows it, how its sign-in and installation are reached, and how one under way or failed stands. */
 export interface HostAccess
@@ -93,7 +94,7 @@ const ownSignIn: Partial<Record<HostId, RefusalBody>> = {
 const askedEvery = 15_000;
 
 // The host behind each program.
-const helperHost = new Map(Object.entries(hostHelper).map(([host, name]) => [name, host as HostId]));
+const helperHost = new Map(Object.entries(hostApp).map(([host, name]) => [name, host as HostId]));
 
 /**
  * A keeper that asks each program at most once at a time, and tells the pages only what changed. A look is the first, asked by the player, or after a
@@ -102,14 +103,14 @@ const helperHost = new Map(Object.entries(hostHelper).map(([host, name]) => [nam
 export function accessKeeper(options: AccessOptions): AccessKeeper
 {
     const now = options.now ?? Date.now;
-    const kept = new Map<HelperName, Kept>();
+    const kept = new Map<AppName, Kept>();
 
-    const busy = (name: HelperName): boolean => {
+    const busy = (name: AppName): boolean => {
         const host = helperHost.get(name);
         return host !== undefined && options.busy?.(host) === true;
     };
 
-    const entry = (name: HelperName): Kept => {
+    const entry = (name: AppName): Kept => {
         const found = kept.get(name) ?? { state: undefined, looking: false, attempt: 0 };
         kept.set(name, found);
         return found;
@@ -118,7 +119,7 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
     const log = (line: string): void => options.log?.(`${new Date(now()).toISOString()} ${line}`);
 
     // What the page sees changed: it reads again, and a change of the account is told first.
-    const shown = (name: HelperName, change: (one: Kept) => void): void => {
+    const shown = (name: AppName, change: (one: Kept) => void): void => {
         const one = entry(name);
         const before = shownOf(one);
         const state = one.state;
@@ -206,12 +207,16 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
         }
     };
 
-    // How a host stands as last known.
+    // How a host stands as last known: an app the engine installs but cannot ask, as OpenCode, says only its installation.
     const known = (host: HostId): HostAccess => {
         const name = hostHelper[host];
-        return name === undefined
-            ? { account: "unknown", install: { page: installPages[host] } }
-            : { ...shownOf(entry(name)), signIn: "page", install: { page: installPages[host], engine: true } };
+        const app = hostApp[host];
+
+        if (name !== undefined) {
+            return { ...shownOf(entry(name)), signIn: "page", install: { page: installPages[host], engine: true } };
+        }
+
+        return app === undefined ? { account: "unknown", install: { page: installPages[host] } } : { ...shownOf(entry(app)), install: { page: installPages[host], engine: true } };
     };
 
     const trySignIn = (host: HostId): RefusalBody | undefined => {
@@ -266,7 +271,7 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
     };
 
     const tryInstall = (host: HostId): RefusalBody | undefined => {
-        const name = hostHelper[host];
+        const name = hostApp[host];
         const app = hosts[host].name;
         const page = installPages[host];
 
@@ -284,6 +289,11 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
         });
 
         const installed = (failed: HelperFailure | undefined): void => {
+            // An app with no status to ask is told installed as it is, before the page reads again.
+            if (hostHelper[host] === undefined && failed === undefined) {
+                options.accountChanged?.(host);
+            }
+
             shown(name, (one) => {
                 delete one.installing;
 
@@ -291,7 +301,11 @@ export function accessKeeper(options: AccessOptions): AccessKeeper
                     one.installFailed = failed;
                 }
             });
-            look(name, "ended");
+            const helper = hostHelper[host];
+
+            if (helper !== undefined) {
+                look(helper, "ended");
+            }
         };
 
         // Why not with its code, where these helpers say it; else their words alone, as an error's are.

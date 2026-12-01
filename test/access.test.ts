@@ -34,7 +34,7 @@ describe("each host's account", () => {
         const { keeper } = keeperOver();
         expect(keeper.access("codex")).toEqual({ account: "unknown", signIn: "page", install: { page: "https://learn.chatgpt.com/docs/codex/cli", engine: true } });
         expect(keeper.access("antigravity")).toEqual({ account: "unknown", install: { page: "https://antigravity.google/download" } });
-        expect(keeper.access("openCode")).toEqual({ account: "unknown", install: { page: "https://opencode.ai/download" } });
+        expect(keeper.access("openCode")).toEqual({ account: "unknown", install: { page: "https://opencode.ai/download", engine: true } });
     });
 
     it("never waits for a program's status: the last known at once, the new one told by a notice", async () => {
@@ -411,9 +411,38 @@ describe("the installation from the page", () => {
 
     it("refuses a host the engine does not install, with its own page", () => {
         const { keeper } = keeperOver();
-        expect(keeper.install("openCode")).toBe("RPG Engine does not install OpenCode: install it from https://opencode.ai/download, then look again.");
-        expect(keeper.install("antigravity")).toContain("https://antigravity.google/download");
-        expect(keeper.tryInstall("openCode")).toEqual({ error: keeper.install("openCode"), code: "install-from-page", values: { host: "OpenCode", page: "https://opencode.ai/download" } });
+        expect(keeper.install("antigravity")).toBe("RPG Engine does not install Antigravity: install it from https://antigravity.google/download, then look again.");
+        expect(keeper.tryInstall("antigravity")).toEqual({
+            error: keeper.install("antigravity"),
+            code: "install-from-page",
+            values: { host: "Antigravity", page: "https://antigravity.google/download" },
+        });
+    });
+
+    it("installs OpenCode with a click (D-587), and, with no status to ask, tells it installed as it ends, or why not", async () => {
+        const helpers = drivenHelpers();
+        let notices = 0;
+        const changed: HostId[] = [];
+        const keeper = accessKeeper({ helpers, changed: () => notices++, accountChanged: (host) => changed.push(host) });
+
+        expect(keeper.install("openCode")).toBeUndefined();
+        expect(keeper.install("openCode")).toBeUndefined();
+        expect(helpers.asked).toEqual(["install opencode"]);
+        expect(keeper.known("openCode")).toEqual({ account: "unknown", installing: true, install: { page: "https://opencode.ai/download", engine: true } });
+
+        helpers.endInstall("opencode", { why: "npm said: EACCES", code: "app-install-said", values: { why: "EACCES" } });
+        await settle();
+        expect(keeper.known("openCode")).toMatchObject({ installWhy: "npm said: EACCES", installCode: "app-install-said", installValues: { why: "EACCES" } });
+        expect(changed).toEqual([]);
+
+        keeper.install("openCode");
+        helpers.endInstall("opencode", undefined);
+        await settle();
+        // Nothing is looked at: OpenCode says no account, and the page finds it on this computer as it reads again.
+        expect(keeper.known("openCode")).toEqual({ account: "unknown", install: { page: "https://opencode.ai/download", engine: true } });
+        expect(helpers.asked).toEqual(["install opencode", "install opencode"]);
+        expect(changed).toEqual(["openCode"]);
+        expect(notices).toBe(4);
     });
 });
 

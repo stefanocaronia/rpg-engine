@@ -1,17 +1,19 @@
-// Codex and Claude Code with the player's own login (D-424, D-425): found on the PATH or in the engine's folder, installed there with npm, never globally, and
-// signed in by the player in the browser; started through the shell from a folder of no campaign, without the chat's variables or an API key.
+// Codex and Claude Code with the player's own login (D-424, D-425): found on the PATH, in the engine's folder or inside a desktop app, installed there with
+// npm, never globally, as OpenCode is (D-587), and signed in by the player in the browser; started through the shell from a folder of no campaign, without
+// the chat's variables or an API key.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
+import { accessSync, closeSync, constants, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import type { HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
+import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
 import type { HostId } from "../core/hosts.ts";
 import { claimMark, releaseMark } from "../core/process-mark.ts";
 import { endingOf, stopGently, stopTree, whenEnded } from "../core/process.ts";
+import { desktopProgram } from "./desktop.ts";
 
 // The npm package of each program, and its name for the player.
-const packages: Record<HelperName, string> = { codex: "@openai/codex", claude: "@anthropic-ai/claude-code" };
-const programNames: Record<HelperName, string> = { codex: "Codex", claude: "Claude Code" };
+const packages: Record<AppName, string> = { codex: "@openai/codex", claude: "@anthropic-ai/claude-code", opencode: "@opencode/cli" };
+const programNames: Record<AppName, string> = { codex: "Codex", claude: "Claude Code", opencode: "OpenCode" };
 
 /**
  * Why a sign-in failed or did not start, beside the words, for a page to say it in its own language: `elsewhere`, another window of the engine has it under
@@ -26,7 +28,7 @@ export type InstallCode = "elsewhere" | "app-install-stopped" | "app-install-sai
 // player is the value `host`; what the program or npm said last is the value `why`, as it came.
 const signInFailure = (code: SignInCode, why: string, values?: Record<string, string>): HelperFailure => ({ why, code, ...(values === undefined ? {} : { values }) });
 const installFailure = (code: InstallCode, why: string, values?: Record<string, string>): HelperFailure => ({ why, code, ...(values === undefined ? {} : { values }) });
-const named = (name: HelperName): Record<string, string> => ({ host: programNames[name] });
+const named = (name: AppName): Record<string, string> => ({ host: programNames[name] });
 
 // What a sign-in and an installation answer where another process of the engine has one under way.
 const signInElsewhere = (name: HelperName): HelperFailure =>
@@ -38,7 +40,7 @@ const notHere = (name: HelperName): HelperFailure => signInFailure("app-missing"
 const signInTimedOut = signInFailure("signin-timeout", "the sign-in waited ten minutes, and the player did not finish it");
 const signInStopped = signInFailure("signin-stopped", "the sign-in stopped");
 const signInSaid = (said: string): HelperFailure => signInFailure("signin-said", `it said: ${said}`, { why: said });
-const npmStopped = (name: HelperName): HelperFailure => installFailure("app-install-stopped", `npm stopped without installing ${packages[name]}`, { package: packages[name] });
+const npmStopped = (name: AppName): HelperFailure => installFailure("app-install-stopped", `npm stopped without installing ${packages[name]}`, { package: packages[name] });
 const npmSaid = (said: string): HelperFailure => installFailure("app-install-said", `npm said: ${said}`, { why: said });
 
 // How long the player has to sign in, in the browser that opened (neither program stops waiting by itself).
@@ -64,7 +66,7 @@ const ownGroup = process.platform !== "win32";
 const logins = new Map<HelperName, LoginRun>();
 // The programs whose sign-in program still runs, cancelled or out of time ones too, as it ends gently: another started meanwhile would write the same sign-in.
 const signingIn = new Map<HelperName, ChildProcess>();
-const installs = new Map<HelperName, Promise<HelperFailure | undefined>>();
+const installs = new Map<AppName, Promise<HelperFailure | undefined>>();
 const states = new Map<HelperName, HelperState>();
 let changes = 0;
 let installsHere = 0;
@@ -84,10 +86,13 @@ process.once("exit", () => logins.forEach((run) => run.child !== undefined && ru
 /** The program behind a host that the engine signs in and installs itself; undefined for the others. */
 export const hostHelper: Partial<Record<HostId, HelperName>> = { claudeCode: "claude", codex: "codex" };
 
+/** The program the engine installs for a host, with a click (D-587); undefined for a host it does not install. */
+export const hostApp: Partial<Record<HostId, AppName>> = { ...hostHelper, openCode: "opencode" };
+
 /** Codex and Claude Code on this computer, the engine's own folder in `folder`, found in the folders of the `environment`'s PATH. */
 export function computerHelpers(folder = toolsFolder(), environment: NodeJS.ProcessEnv = process.env): Helpers
 {
-    const tryInstall = (name: HelperName): Promise<HelperFailure | undefined> => {
+    const tryInstall = (name: AppName): Promise<HelperFailure | undefined> => {
         // One installation of a program at a time: a call the host gave up on and asked again waits for the first.
         const running = installs.get(name) ?? installAlone(name, folder).finally(() => installs.delete(name));
         installs.set(name, running);
@@ -169,11 +174,22 @@ export function toolsFolder(): string
 
 /**
  * The line that starts a program in the shell, found without starting anything: its name where a folder of the `environment`'s PATH has it, else its full
- * path in the engine's folder; undefined where neither has it.
+ * path in the engine's folder, else inside its desktop app; undefined where none has it.
  */
 export function helperLine(name: HelperName, folder = toolsFolder(), environment: NodeJS.ProcessEnv = process.env): string | undefined
 {
-    return onPath(name, environment) ? name : installedLine(name, folder);
+    if (onPath(name, environment)) {
+        return name;
+    }
+
+    const installed = installedLine(name, folder);
+
+    if (installed !== undefined) {
+        return installed;
+    }
+
+    const inApp = desktopProgram(name, environment);
+    return inApp === undefined ? undefined : `"${inApp}"`;
 }
 
 /**
@@ -250,7 +266,7 @@ export function knownReady(check: () => PicturesReady): (again?: boolean) => Pic
  * The environment of a program: the chat's variables and any API key taken away, where its login and its shell are kept (D-342, D-425); and on Windows the shell
  * told not to look for programs in the folder it starts in, which could be a campaign's.
  */
-export function helperEnvironment(name: HelperName): NodeJS.ProcessEnv
+export function helperEnvironment(name: AppName): NodeJS.ProcessEnv
 {
     const own = Object.fromEntries(Object.entries(process.env).filter(([variable]) => !isDropped(name, variable)));
     return { ...own, NoDefaultCurrentDirectoryInExePath: "1" };
@@ -272,10 +288,11 @@ export function heldBack(name: HelperName, environment: NodeJS.ProcessEnv): bool
 const keptVariables = new Set(["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_GIT_BASH_PATH", "CODEX_HOME"]);
 
 /** Whether a variable is left out of a program's environment: never an API key (D-493), which pays by the call; only the player's own plan. */
-function isDropped(name: HelperName, variable: string): boolean
+function isDropped(name: AppName, variable: string): boolean
 {
-    const dropped = name === "codex" ? /^(OPENAI_API_KEY|CODEX_API_KEY)$/i : /^(CLAUDE|ANTHROPIC)/i;
-    return !keptVariables.has(variable.toUpperCase()) && dropped.test(variable);
+    // OpenCode is only asked its version here: nothing of the player's is held back.
+    const dropped = name === "codex" ? /^(OPENAI_API_KEY|CODEX_API_KEY)$/i : name === "claude" ? /^(CLAUDE|ANTHROPIC)/i : undefined;
+    return dropped !== undefined && !keptVariables.has(variable.toUpperCase()) && dropped.test(variable);
 }
 
 /** Whether a file or folder of the temporary folder is this user's own, never another's left to have the engine stop or run something; always on Windows. */
@@ -417,7 +434,7 @@ export function startLogin(name: HelperName, line: string, wait = linkWait, ende
 }
 
 /** The line that starts a program installed in the engine's folder, from its package's own bin: node and a script, or the program itself; undefined where it is not there. */
-export function installedLine(name: HelperName, folder: string): string | undefined
+export function installedLine(name: AppName, folder: string): string | undefined
 {
     const file = packageBin(name, join(folder, "node_modules"));
 
@@ -430,9 +447,9 @@ export function installedLine(name: HelperName, folder: string): string | undefi
 
 /**
  * A program as it starts without a shell, for words the player wrote that no shell may read (D-495): node and its package's script, or the program itself;
- * from the engine's folder, else from npm's beside a folder of the PATH. Undefined where neither has it.
+ * from the engine's folder, else from npm's beside a folder of the PATH, else inside its desktop app. Undefined where none has it.
  */
-export function helperCommand(name: HelperName, folder = toolsFolder(), environment: NodeJS.ProcessEnv = process.env): { command: string; args: string[]; } | undefined
+export function helperCommand(name: AppName, folder = toolsFolder(), environment: NodeJS.ProcessEnv = process.env): { command: string; args: string[]; } | undefined
 {
     // PATH whatever the case of its name, as Windows writes Path.
     const path = Object.entries(environment).find(([key]) => key.toUpperCase() === "PATH")?.[1];
@@ -447,16 +464,17 @@ export function helperCommand(name: HelperName, folder = toolsFolder(), environm
         }
     }
 
-    return undefined;
+    const inApp = desktopProgram(name, environment);
+    return inApp === undefined ? undefined : { command: inApp, args: [] };
 }
 
 /**
- * The program of an AI host installed with npm, as helperCommand finds it in the folders of the environment's PATH: Claude Code's and Codex's; undefined for
- * another host, or where it is not there.
+ * The program of an AI host the engine installs, as helperCommand finds it: Claude Code's, Codex's and OpenCode's, in the engine's folder, as npm installed
+ * it beside a folder of the environment's PATH, or inside a desktop app; undefined for another host, or where it is not there.
  */
 export function hostCommand(host: HostId, environment: NodeJS.ProcessEnv = process.env, folder = toolsFolder()): { command: string; args: string[]; } | undefined
 {
-    const name = hostHelper[host];
+    const name = hostApp[host];
     return name === undefined ? undefined : helperCommand(name, folder, environment);
 }
 
@@ -491,8 +509,11 @@ export function queueInCodex(thread: string, message: string, folder = toolsFold
     });
 }
 
-/** The file a package's bin names for a program, in a node_modules folder; undefined where it is not there. */
-function packageBin(name: HelperName, modules: string): string | undefined
+/**
+ * The file a package's bin names for a program, in a node_modules folder; undefined where it is not there, or is still the stub its package leaves in place
+ * of the program until its own setup ran.
+ */
+function packageBin(name: AppName, modules: string): string | undefined
 {
     const packageFolder = join(modules, ...packages[name].split("/"));
 
@@ -500,9 +521,37 @@ function packageBin(name: HelperName, modules: string): string | undefined
         const bin = (JSON.parse(readFileSync(join(packageFolder, "package.json"), "utf8")) as { bin?: string | Record<string, string>; }).bin;
         const relative = typeof bin === "string" ? bin : bin?.[name];
         const file = relative === undefined ? undefined : join(packageFolder, relative);
-        return file !== undefined && existsSync(file) ? file : undefined;
+        return file !== undefined && existsSync(file) && !isStub(file) ? file : undefined;
     } catch {
         return undefined;
+    }
+}
+
+/**
+ * Whether a bin named as a program, `.exe`, holds none: Claude Code's and OpenCode's packages ship a few lines of shell there, which their own setup replaces
+ * with the program; npm 12 runs no setup unasked.
+ */
+function isStub(file: string): boolean
+{
+    if (!/\.exe$/i.test(file)) {
+        return false;
+    }
+
+    const start = Buffer.alloc(4);
+    let handle: number | undefined;
+
+    try {
+        handle = openSync(file, "r");
+        const read = readSync(handle, start, 0, 4, 0);
+        const magic = start.subarray(0, read).toString("hex");
+        // A program of Windows, Linux or macOS, by its first bytes.
+        return !/^(4d5a|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe)/.test(magic);
+    } catch {
+        return true;
+    } finally {
+        if (handle !== undefined) {
+            closeSync(handle);
+        }
     }
 }
 
@@ -510,7 +559,7 @@ function packageBin(name: HelperName, modules: string): string | undefined
  * Installs a program as installHelper does, one installation in the engine's folder on this computer: another window of the engine, a table or the launcher,
  * may have one under way in the same folder, which npm cannot share.
  */
-async function installAlone(name: HelperName, folder: string): Promise<HelperFailure | undefined>
+async function installAlone(name: AppName, folder: string): Promise<HelperFailure | undefined>
 {
     const mark = markFile(folder, "install");
 
@@ -538,34 +587,51 @@ function markFile(folder: string, work: string): string
     return join(folder, "marks", work);
 }
 
-/** Installs a program in the engine's folder with npm, never globally (D-425): undefined once it answers there, else why not. */
-function installHelper(name: HelperName, folder: string): Promise<HelperFailure | undefined>
+/**
+ * Installs a program in the engine's folder with npm, never globally (D-425), its package's own setup run by the engine, as npm 12 runs none unasked and
+ * refuses to be asked for a folder of its own: undefined once it answers there, else why not.
+ */
+async function installHelper(name: AppName, folder: string): Promise<HelperFailure | undefined>
+{
+    const installed = await runStep(`npm install --prefix "${folder}" ${packages[name]} --ignore-scripts --no-audit --no-fund --loglevel=error`, tmpdir());
+    const setUp = installed.code === 0 ? await packageSetUp(join(folder, "node_modules", ...packages[name].split("/"))) : installed;
+    const line = installedLine(name, folder);
+
+    if (setUp.code === 0 && line !== undefined && await answersLater(name, line)) {
+        return undefined;
+    }
+
+    const said = setUp.errors.trim().split("\n").filter((one) => one.trim() !== "").at(-1)?.trim();
+    return said === undefined ? npmStopped(name) : npmSaid(said);
+}
+
+/**
+ * Runs the setup a package names in its `postinstall`, in its folder, as npm would: what puts Claude Code's and OpenCode's program in place of their stub;
+ * nothing, and done, for a package without one. Exported for its tests.
+ */
+export async function packageSetUp(packageFolder: string): Promise<{ code: number | null; errors: string; }>
+{
+    try {
+        const script = (JSON.parse(readFileSync(join(packageFolder, "package.json"), "utf8")) as { scripts?: Record<string, unknown>; }).scripts?.postinstall;
+        return typeof script === "string" && script.trim() !== "" ? await runStep(script, packageFolder) : { code: 0, errors: "" };
+    } catch (error) {
+        return { code: null, errors: error instanceof Error ? error.message : String(error) };
+    }
+}
+
+/** A line of an installation, in the shell: its exit code, and what it said on its errors; stopped, with all it started, after five minutes. */
+function runStep(line: string, cwd: string): Promise<{ code: number | null; errors: string; }>
 {
     return new Promise((done) => {
-        const child = spawn(`npm install --prefix "${folder}" ${packages[name]} --no-audit --no-fund --loglevel=error`, {
-            shell: true,
-            detached: ownGroup,
-            windowsHide: true,
-            cwd: tmpdir(),
-            env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" },
-            stdio: ["ignore", "ignore", "pipe"],
-        });
+        const child = spawn(line, { shell: true, detached: ownGroup, windowsHide: true, cwd, env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" }, stdio: ["ignore", "ignore", "pipe"] });
         let errors = "";
         const timer = setTimeout(() => stopTree(child.pid), installWait);
         child.stderr.setEncoding("utf8");
         child.stderr.on("data", (chunk: string) => (errors += chunk));
         child.on("error", () => undefined);
-        child.on("close", async (code) => {
+        child.on("close", (code) => {
             clearTimeout(timer);
-            const line = installedLine(name, folder);
-
-            if (code === 0 && line !== undefined && await answersLater(name, line)) {
-                done(undefined);
-                return;
-            }
-
-            const said = errors.trim().split("\n").filter((one) => one.trim() !== "").at(-1)?.trim();
-            done(said === undefined ? npmStopped(name) : npmSaid(said));
+            done({ code, errors });
         });
     });
 }
@@ -639,7 +705,7 @@ function isProgram(file: string, windows: boolean): boolean
 }
 
 /** Whether a program answers through a line, its version given in a moment, without holding the process. */
-async function answersLater(name: HelperName, line: string): Promise<boolean>
+async function answersLater(name: AppName, line: string): Promise<boolean>
 {
     const ran = await runLine(name, `${line} --version`, statusWait);
     return ran.ended && ran.code === 0;
@@ -649,7 +715,7 @@ async function answersLater(name: HelperName, line: string): Promise<boolean>
  * A line run in the shell, in a program of its own, as the programs' status is asked: what it said, its exit code, and whether it ended within `wait`; at
  * `wait` it is stopped and told at once, whatever it started that still holds its output.
  */
-function runLine(name: HelperName, line: string, wait: number): Promise<{ ended: boolean; code: number | null; stdout: string; stderr: string; }>
+function runLine(name: AppName, line: string, wait: number): Promise<{ ended: boolean; code: number | null; stdout: string; stderr: string; }>
 {
     return new Promise((done) => {
         let stdout = "";

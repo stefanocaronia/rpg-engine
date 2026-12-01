@@ -5,9 +5,9 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, resolve } from "node:path";
 
-// The hosts' programs by name, and their npm packages, which a test may only fake in a temporary folder of its own.
-const programNames = /^(claude|codex|agy|antigravity|opencode)(\.exe|\.cmd|\.bat|\.ps1)?$/i;
-const packageNames = /(@anthropic-ai[\\/]claude-code|@openai[\\/]codex|opencode-ai)/i;
+// The hosts' programs by name, OpenCode's inside its desktop app too, and their npm packages, which a test may only fake in a temporary folder of its own.
+const programNames = /^(claude|codex|agy|antigravity|opencode|opencode-cli)(\.exe|\.cmd|\.bat|\.ps1)?$/i;
+const packageNames = /(@anthropic-ai[\\/]claude-code|@openai[\\/]codex|@opencode[\\/]cli|opencode-ai)/i;
 
 const refused: string[] = [];
 

@@ -686,7 +686,7 @@ describe("the AI apps from the launcher's page", () => {
         expect((first.body as { hosts: unknown[]; }).hosts).toEqual([
             expect.objectContaining({ id: "claudeCode", found: true, account: "unknown", signIn: "page", install: { page: "https://code.claude.com/docs/en/setup", engine: true } }),
             expect.objectContaining({ id: "codex", account: "unknown", signIn: "page", install: { page: "https://learn.chatgpt.com/docs/codex/cli", engine: true } }),
-            { id: "openCode", name: "OpenCode", ready: true, found: true, model: "", efforts: [], models: [], account: "unknown", install: { page: "https://opencode.ai/download" } },
+            { id: "openCode", name: "OpenCode", ready: true, found: true, model: "", efforts: [], models: [], account: "unknown", install: { page: "https://opencode.ai/download", engine: true } },
         ]);
 
         helpers.answerLooks();

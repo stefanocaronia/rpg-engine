@@ -1,6 +1,6 @@
 # Hosts
 
-The master is an AI agent that works in the campaign's folder. Four are supported, each from its terminal, from its desktop app and from the chat inside the dashboard: Claude Code, Codex, Antigravity and OpenCode. `rpg init` sets a campaign up for all four. This page says what works in each today; where a cell is not green, the note under the table says what you will see.
+The master is an AI agent that works in the campaign's folder. Four are supported, each from its terminal, from its desktop app and from the chat inside the dashboard: Claude Code, Codex, Antigravity and OpenCode. `rpg init` sets a campaign up for all four. For the chat inside the dashboard, RPG Engine installs Claude Code, Codex and OpenCode itself with a click, and on Windows it also finds the Claude Code inside the Claude app and the OpenCode inside OpenCode's app. This page says what works in each today; where a cell is not green, the note under the table says what you will see.
 
 Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ not tried yet
 

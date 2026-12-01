@@ -228,6 +228,9 @@ export interface EngineUpdater
 /** A program of this computer that writes and draws outside the chat, with the player's own login (D-424). */
 export type HelperName = "codex" | "claude";
 
+/** A program the engine installs in its own folder for an AI host: the helpers, and OpenCode (D-587). */
+export type AppName = HelperName | "opencode";
+
 /** How a helper program stands: not on this computer, there without the player's login, signed in with an API key, which the engine never uses, or ready. */
 export type HelperState = "missing" | "logged out" | "api key" | "ready";
 
@@ -280,9 +283,9 @@ export interface Helpers
      */
     look(name: HelperName): Promise<HelperState>;
     /** Installs a program in the engine's folder, one installation on this computer at a time: undefined once it answers there, else why not. */
-    install(name: HelperName): Promise<string | undefined>;
+    install(name: AppName): Promise<string | undefined>;
     /** As install, why not with its code and values: what a page asks, to say it in its own language. Without it, install's words stand alone. */
-    tryInstall?(name: HelperName): Promise<HelperFailure | undefined>;
+    tryInstall?(name: AppName): Promise<HelperFailure | undefined>;
     /**
      * Starts the sign-in once, kept alive for ten minutes, and tells how it stands once it gave its link or ended, or after a few seconds; `ended` hears how it
      * ends, done or failed, and a failure it heard is not told again. Failed at once where another process of the engine has one of that program under way.
