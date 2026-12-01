@@ -129,6 +129,13 @@ describe("architecture", () => {
         expect(touching.sort()).toEqual(allowed.sort());
     });
 
+    it("gives a driver's failures their code and words only in src/master/failures.ts, so that the page has a phrase for each (T-366)", () => {
+        const drivers = (readdirSync(new URL("master/", sourceFolder), { recursive: true }) as string[]).map((path) => `master/${path.replaceAll("\\", "/")}`).filter((path) => /\.ts$/.test(path));
+        const elsewhere = drivers.filter((path) => path !== "master/failures.ts" && /\b(?:code|why): ["`]/.test(readFileSync(new URL(path, sourceFolder), "utf8")));
+        expect(drivers.length).toBeGreaterThan(10);
+        expect(elsewhere).toEqual([]);
+    });
+
     it("stops a process tree and reads lines in one place", () => {
         const holding = codeFiles().filter((path) => /taskkill|from "node:readline"/.test(readFileSync(new URL(path, sourceFolder), "utf8")));
         expect(holding).toEqual(["core/process.ts"]);

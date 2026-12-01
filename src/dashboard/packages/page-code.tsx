@@ -6,7 +6,7 @@ import { Component, type ComponentChildren, type ComponentType, createContext, r
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { readView, readWidgetData, runCommand } from "../api.ts";
 import type { AskedTarget, FigureSize, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
-import { fieldLabel, rollLabel } from "../parts/labels.ts";
+import { fieldLabel, phraseLabel, rollLabel } from "../parts/labels.ts";
 import { shownTheme } from "../shell/theme.ts";
 import { isolated, numberText, pageDirection, pageLocale } from "../text.ts";
 import { PeopleContext } from "./people.ts";
@@ -324,7 +324,8 @@ export function pagePropsOf(owner: PackageCode): PageProps
         theme: shownTheme(),
         reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
         run: runCommand,
-        field: (name) => fieldLabel(name),
+        // As a label of the page's own rows writes it, its first letter a capital: Melee weapon, never melee weapon.
+        field: (name) => phraseLabel(fieldLabel(name)),
         fieldName: (name) => rollLabel(name),
         freeRoll: throwField,
     };

@@ -19,10 +19,10 @@ export const appRefusals: Phrases = {
 
 /** Why an app's last sign-in did not finish; `host`, the app's name, is the page's. One under way in another window is no failure: the app's row says it. */
 export const signInReasons: Phrases = {
-    "signin-ending": () => t("the one you just stopped is still closing, try again in a few seconds."),
+    "signin-ending": () => t("the sign-in you just stopped is still closing, try again in a few seconds."),
     "app-missing": (values) => t("{name} is not on this computer.", { name: values.host }),
     "signin-timeout": () => t("ten minutes went by without you finishing it."),
-    "signin-stopped": () => t("it stopped before the end."),
+    "signin-stopped": () => t("the app stopped before the end."),
     "signin-said": (values) => t("{host} answered “{why}”.", values),
     "signin-failed": (values) => values.why,
 };

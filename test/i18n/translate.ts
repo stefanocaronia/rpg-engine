@@ -58,6 +58,9 @@ interface Target
 const batchSize = 130;
 const together = 6;
 const curated = "it";
+// How many phrases already translated a request of the page's shows beside its batch, and the words too common to tie a phrase to another.
+const relatedPhrases = 150;
+const commonWords = new Set(["your", "with", "this", "that", "from", "them", "they", "then", "what", "when", "have", "does", "there", "here", "into", "more", "each", "only", "been", "will", "than", "which", "their", "again", "first"]);
 const systemsFolder = fileURLToPath(new URL("../../systems/", import.meta.url));
 // The line before each paragraph of the guide asked and answered alone.
 const paragraphMark = "<!-- next paragraph -->";
@@ -147,7 +150,23 @@ async function pageTarget(): Promise<Target>
             "- Where a phrase speaks of the player or a character, prefer words that do not mark gender.",
             "- Each phrase stands alone: some are single words, labels or values of a setting. The Italian beside a phrase, written for the same page, shows what it means there.",
         ],
+        // The phrases already translated that share words with the batch, so that the same thing keeps its term (T-373): the whole file would be too long.
+        context: (language, batch) => {
+            const label = new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language;
+            const asked = new Set(batch.map((entry) => entry.id));
+            const wanted = new Set(batch.flatMap((entry) => phraseWords(entry.english)));
+            const shared = (english: string): number => phraseWords(english).filter((word) => wanted.has(word)).length;
+            const own = Object.entries(readPhrases(language)).filter(([english]) => !asked.has(english) && shared(english) > 0);
+            const related = own.sort(([first], [second]) => shared(second) - shared(first)).slice(0, relatedPhrases);
+            return related.length === 0 ? [] : [`- Phrases of this page already in ${label} that share words with these, to keep their terms (not to translate again): ${JSON.stringify(Object.fromEntries(related))}`];
+        },
     };
+}
+
+/** The words of a phrase that carry its meaning, in lower case: none of its {names}, and none of the short or common ones. */
+function phraseWords(phrase: string): string[]
+{
+    return phrase.replace(/\{\w+\}/g, " ").toLowerCase().split(/[^\p{L}]+/u).filter((word) => word.length >= 4 && !commonWords.has(word));
 }
 
 /**

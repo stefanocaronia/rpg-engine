@@ -217,6 +217,35 @@ export function equippedFirst(items: SheetItem[]): { equipped: SheetItem[]; rest
     return { equipped, rest: items.filter((_, index) => !taken.has(index)) };
 }
 
+/**
+ * A group as its card shows it: where the things carried show what is equipped under their own heading, the list of what is equipped leaves those things
+ * out, so the card says them once; the list goes when nothing is left of it.
+ */
+export function withoutEquippedTwice(group: SheetGroup): SheetGroup
+{
+    const shown = new Set((group.items ?? []).filter((item) => item.equipped === true).map((item) => plainName(item.item)));
+
+    if (shown.size === 0) {
+        return group;
+    }
+
+    const values = group.values.flatMap((value) => {
+        if (value.field !== "equipped" || value.items === undefined) {
+            return [value];
+        }
+
+        const rest = value.items.filter((item) => !shown.has(plainName(item)));
+        return rest.length === 0 ? [] : [{ ...value, items: rest, text: rest.join(", ") }];
+    });
+    return { ...group, values };
+}
+
+/** A thing's name to compare: without the brackets of a link, in any case. */
+function plainName(name: string): string
+{
+    return name.trim().replace(/^\[\[(.*)\]\]$/, "$1").toLowerCase();
+}
+
 /** A line moved to the head of its list: at its depth there, out of its container when it is the thing moved. */
 function movedLine(item: SheetItem, depth: number, head: boolean): SheetItem
 {

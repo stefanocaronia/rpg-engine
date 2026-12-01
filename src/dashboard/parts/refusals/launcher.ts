@@ -6,7 +6,7 @@ import type { Phrases, Values } from "./phrases.ts";
 /** Why a listed campaign does not read: after «Cannot be read:», so it starts small and holds no colon. What read its file said stays as it came. */
 export const campaignReasons: Phrases = {
     "campaign-file-is-folder": () => t("its campaign.yaml is a folder, not a file."),
-    "campaign-not-allowed": () => t("this computer does not let RPG Engine read it."),
+    "campaign-not-allowed": () => t("this computer does not let RPG Engine open the campaign's folder."),
     "campaign-path-long": () => t("its path is too long for this computer."),
     "campaign-path-invalid": () => t("its path holds a character no folder may have."),
     "campaign-away": () => t("its disk or its network share does not answer."),

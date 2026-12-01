@@ -16,7 +16,7 @@ import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
 import { besideLabel, memberPlaceLabel, notationLabel } from "../parts/game-words.ts";
 import { cardIcons, DieIcon, Icon } from "../parts/icons.tsx";
 import { fieldLabel, groupLabels, itemLabel, phraseLabel, readableIds, rollLabel, shownNotation, shownText } from "../parts/labels.ts";
-import { arrangedGroups, equippedFirst, groupLayout, lineWords, orderedValues, widgetOf } from "../parts/layout.ts";
+import { arrangedGroups, equippedFirst, groupLayout, lineWords, orderedValues, widgetOf, withoutEquippedTwice } from "../parts/layout.ts";
 import { knowersOf, Markdown, plainLine } from "../parts/markdown.tsx";
 import { MoodFace, moodLabel } from "../parts/mood.tsx";
 import { PictureSpot } from "../parts/picture.tsx";
@@ -187,9 +187,9 @@ function ValueLine({ values, fields, boxes = [] }: { values: SheetValue[]; field
         <div class="line">
             {values.map((value) => (
                 <span key={value.field} class="line-value">
-                    <span class="label">{fieldLabel(value.field, fields)}</span>
+                    <span class="label">{phraseLabel(fieldLabel(value.field, fields))}</span>
                     <Changing text={value.text}>
-                        <ValueDrawing value={value} label={fieldLabel(value.field, fields)} />
+                        <ValueDrawing value={value} label={phraseLabel(fieldLabel(value.field, fields))} />
                     </Changing>
                     {/* What is written beside a number worked out, as the speed written beside the one that counts now. */}
                     {shownBeside(value) !== undefined && widgetOf(value) !== "progress" && <span class="beside num">{shownText(shownBeside(value) ?? "")}</span>}
@@ -220,9 +220,11 @@ function Group(
     // The reading asked last, and whether one is on its way: one from before a change is left out.
     const asked = useRef(0);
     const reading = useRef(false);
-    const label = labelsOf(group, fields);
-    const layout = groupLayout(group, label);
-    const values = layout === "rows" ? orderedValues(group.values) : group.values;
+    // What the card draws of the group: what is equipped said once, by the things carried when they show it.
+    const card = withoutEquippedTwice(group);
+    const label = labelsOf(card, fields);
+    const layout = groupLayout(card, label);
+    const values = layout === "rows" ? orderedValues(card.values) : card.values;
     // The game system's own drawing of the group, inside its card; the page's own while it comes or once it broke.
     const own = useOwnGroup(group.name);
     const [ownBroken, setOwnBroken] = useState(false);
@@ -294,7 +296,7 @@ function Group(
             title={systemWord("groups", group.name) ?? systemWord("words", group.name)}
             icon={group.icon ?? cardIcons.plain}
             layout={layout}
-            preview={preview(group, label, fields)}
+            preview={preview(card, label, fields)}
             onReach={explain}
             held={lit}
             first={first}
@@ -327,7 +329,7 @@ function Group(
                     {values.map((value) => <ValueRows key={value.field} value={value} line={line} />)}
                 </div>
             )}
-            {(own === undefined || ownBroken) && layout === "table" && <ItemsTable group={group} fields={fields} onRoll={throwOf} />}
+            {(own === undefined || ownBroken) && layout === "table" && <ItemsTable group={card} fields={fields} onRoll={throwOf} />}
             {(own === undefined || ownBroken) && layout === "tiles" && (
                 <div class="tiles" onKeyDown={onKeyDown}>
                     {values.map((value) => <Tile key={value.field} {...line(value)} />)}
@@ -386,7 +388,9 @@ interface Line
 /** A short number in a box: what is beside it large, such as a modifier, and the value in a little tab below, as on a paper sheet. */
 function Tile(props: Line)
 {
-    const { value, label } = props;
+    const { value } = props;
+    // Its first letter a capital, as a row's: the small capitals are the style's, and its tooltip and a screen reader read "Body", never "body".
+    const label = phraseLabel(props.label);
     const beside = besideLabel(value);
     return (
         <NumberBox {...props} kind="tile" said={beside === undefined ? `${label} ${shownText(value.text, value.kind)}` : `${label} ${shownText(value.text, value.kind)}, ${besideLine(value, props.fields) ?? shownText(beside)}`}>
@@ -846,7 +850,7 @@ function preview(group: SheetGroup, label: (field: string) => string, fields: Re
     // A value named as the card is, as Features in Features, by its words alone.
     const title = (systemWord("groups", group.name) ?? group.name).toLocaleLowerCase();
     return group.values.slice(0, 4).map((value) => {
-        const name = label(value.field);
+        const name = phraseLabel(label(value.field));
         const words = valueWords(value, fields);
         return name.toLocaleLowerCase() === title ? words : `${name} ${words}`;
     }).join(" · ");

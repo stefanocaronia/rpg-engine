@@ -19,7 +19,22 @@ import { explanations } from "../src/dashboard/api.ts";
 import type { Asked, ChoicesNow, JournalFact, PlayerSetting, SheetGroup, SheetValue, ShownRoll, View } from "../src/dashboard/data.ts";
 import { effectLabel, factLabel, levelNeedLabel, memberPlaceLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
 import { checkOf, customLabel, diceIn, drawnDiceOf, drawnDie, fieldLabel, groupLabels, initials, itemLabel, leveledItemLabel, phraseLabel, rollModifier, shownText, valueLabel } from "../src/dashboard/parts/labels.ts";
-import { arrangedGroups, columnsByHeight, endedQuests, equippedFirst, followedQuests, groupLayout, keptFollowed, lineWords, orderedValues, progressShare, rollWindow, trackPlaces, widgetOf } from "../src/dashboard/parts/layout.ts";
+import {
+    arrangedGroups,
+    columnsByHeight,
+    endedQuests,
+    equippedFirst,
+    followedQuests,
+    groupLayout,
+    keptFollowed,
+    lineWords,
+    orderedValues,
+    progressShare,
+    rollWindow,
+    trackPlaces,
+    widgetOf,
+    withoutEquippedTwice,
+} from "../src/dashboard/parts/layout.ts";
 import { settingsTab, settingsTabs } from "../src/dashboard/settings/tabs.ts";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
 import { antigravitySays } from "../src/helpers/index.ts";
@@ -1450,6 +1465,22 @@ describe("the page's reading of a sheet (D-273)", () => {
         expect(rest).toEqual([carried[0], carried[1], carried[3], carried[4], carried[8]]);
         // Nothing equipped, the list is as it was.
         expect(equippedFirst([carried[0], carried[1]])).toEqual({ equipped: [], rest: [carried[0], carried[1]] });
+    });
+
+    it("says what is equipped once in a card that carries it: the list leaves out the things the carried ones show as equipped (T-368)", () => {
+        const equippedList = { field: "equipped", kind: "list", text: "Heavy Pistol, [[Knife]]", items: ["Heavy Pistol", "[[Knife]]"], marks: 0 };
+        const gear = (equipped: string[]): SheetGroup => ({
+            name: "Gear",
+            values: [equippedList],
+            items: [{ item: "Knife", values: [], ...(equipped.includes("Knife") ? { equipped: true } : {}) }, { item: "Heavy pistol", values: [], ...(equipped.includes("Heavy pistol") ? { equipped: true } : {}) }],
+        });
+        expect(withoutEquippedTwice(gear(["Knife", "Heavy pistol"])).values).toEqual([]);
+        // What the things carried do not show stays in the list.
+        expect(withoutEquippedTwice(gear(["Knife"])).values).toEqual([{ ...equippedList, text: "Heavy Pistol", items: ["Heavy Pistol"] }]);
+        // Nothing carried is equipped, or a card of the list alone, as the 5e's Combat: the group as it was.
+        const alone: SheetGroup = { name: "Combat", values: [equippedList] };
+        expect(withoutEquippedTwice(gear([])).values).toEqual([equippedList]);
+        expect(withoutEquippedTwice(alone)).toBe(alone);
     });
 
     it("reads how each number of a group is made from what view gives for Page#Group (FOR-8)", () => {

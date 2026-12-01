@@ -456,6 +456,16 @@ describe("the master in Codex", () => {
             expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table lets the master start only the agent that plays a character", code: "agent-other" }]);
         });
 
+        it("fails the turn where a launch does not say which thread it started, as no agent the table knows (T-366)", async () => {
+            const nameless = voice.map((entry): FlowEntry => {
+                const params = entry.msg.params as { item?: Record<string, unknown>; } | undefined;
+                const item = params?.item;
+                return item?.type === "subAgentActivity" && item.kind === "started" ? { ...entry, msg: { ...entry.msg, params: { ...params, item: { ...item, agentThreadId: undefined } } } } : entry;
+            });
+            const { events } = await played(nameless, { [child]: "rpg-character" });
+            expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not know which agent the master started", code: "agent-unknown" }]);
+        });
+
         it("holds what a subagent's thread ran without asking to the master's limits, and never tells its words", async () => {
             const ran = async (fields: Message): Promise<MasterEvent[]> => {
                 const launch = { type: "subAgentActivity", id: "call_1", kind: "started", agentThreadId: "thr_child", agentPath: "/root/bertoldo" };

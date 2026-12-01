@@ -150,6 +150,28 @@ describe("the programs in the engine's folder (D-425)", () => {
         await vi.waitFor(() => expect(ended).toEqual([{ state: "done" }]), { timeout: 5000 });
     });
 
+    it("tells a sign-in the player left unfinished for ten minutes as timed out, a code with no values, and stops its program (T-366)", async () => {
+        const folder = makeTempFolder();
+        const script = join(folder, "forgotten.js");
+        const pidFile = join(folder, "pid");
+        writeFileSync(script, `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); console.error('Go to https://auth.example/forgotten'); setTimeout(() => {}, 60000);`);
+        const ended: HelperLogin[] = [];
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+        try {
+            expect(await startLogin("codex", `"${process.execPath}" "${script}"`, 5000, (login) => ended.push(login))).toEqual({ state: "waiting", link: "https://auth.example/forgotten" });
+            vi.advanceTimersByTime(10 * 60 * 1000);
+            expect(ended).toEqual([{ state: "failed", why: "the sign-in waited ten minutes, and the player did not finish it", code: "signin-timeout" }]);
+            // Its grace over, the program is stopped.
+            vi.advanceTimersByTime(10_000);
+        } finally {
+            vi.useRealTimers();
+        }
+
+        const pid = Number(readFileSync(pidFile, "utf8"));
+        await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 8000 });
+    });
+
     it("stops a sign-in cancelled, its program and all it started, and tells nobody it ended", async () => {
         const folder = makeTempFolder();
         const script = join(folder, "waits.js");
