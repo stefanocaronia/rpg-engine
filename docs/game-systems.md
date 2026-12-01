@@ -182,7 +182,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | `entry-formulas` | formulas for entries without pages, as `languages: int + languages` |
 | `always-in` | pages every sheet has in a list |
 | `bonus-lists` | lists whose pages add `bonus` fields and raise `at-least` fields |
-| `icons`, `widgets`, `figures` | as in an `extension.yaml` (section 6) |
+| `icons`, `widgets`, `figures` | as in an [`extension.yaml`](extensions.md#2-extensionyaml) |
 
 ## 3. Formulas
 
