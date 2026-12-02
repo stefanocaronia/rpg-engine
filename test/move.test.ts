@@ -284,7 +284,7 @@ describe("rpg move (CON-4)", () => {
 
     it("takes the pages as a list on the command line, before the options, and its help says so", async () => {
         expect(await ok("move", "--help")).toContain("rpg move <page>... [options]");
-        expect(await refused("move", "--to", "Mulino", "Ennio")).toBe("Unexpected argument: Ennio. Give the page before the options, and repeat an option for each of its values, such as --to A --to B.");
+        expect(await refused("move", "--to", "Mulino", "Ennio")).toBe('Unexpected argument: Ennio. Give the page before the options, or put a value with spaces in quotes, such as --to "Mulino Ennio".');
         expect(await ok("move", "Ennio", "Lena", "Zaino", "--to", "Mulino")).toBe("Moved Ennio, Lena, Zaino: now in Mulino › Palude.");
         expect(await refused("move", "Ennio, Lena", "--to", "Ossario")).toBe("There is no page named Ennio, Lena. For more than one, give a list, such as page [Ennio, Lena]. Nothing moved.");
     });

@@ -218,9 +218,10 @@ describe("a place where the party is (TRV-14)", () => {
 });
 
 describe("move and journeys (TRV-15)", () => {
-    it("TRV-15: move between two stops says that a journey goes with travel", async () => {
+    it("TRV-15: move between two stops says that a journey goes with travel, and a short way with move and advance (T-351)", async () => {
         expect(await ok("move", "Ettore", "Lena", "--to", "Rocca")).toContain(
-            "Guadoscuro and Rocca are joined by roads: a journey goes with travel, which lets the time pass and moves them stop by stop (route to Rocca says how long). If the time has passed already, advance it.",
+            "Guadoscuro and Rocca are joined by roads: a journey goes with travel, which lets the time pass and moves them stop by stop (route to Rocca says how long); "
+                + "a short way, as across a town, goes as now with move, then advance by the time it took.",
         );
         expect(await ok("move", "Ettore", "--to", "Rocca")).not.toContain("joined by roads");
     });
@@ -246,7 +247,9 @@ describe("the world map as the character knows it (VIEW-7, D-316, D-318)", () =>
         // A region is an area: a biome, never a kind.
         const region = await ok("write", "Brughiera", "--type", "place", "--set", "position=8 km NNE of [[Bivio]]", "--set", "radius=6 km");
         expect(region).not.toContain("a kind");
-        expect(region).toContain('For the map, give Brughiera\'s environment a biome, as add environment="biome: forest": forest, swamp, moor, hills, mountains, plains, desert, snow, water; what it holds shares it.');
+        expect(region).toContain(
+            "For the map, give Brughiera's environment a biome, the land it lies in, a city's too, as add environment=\"biome: forest\": forest, swamp, moor, hills, mountains, plains, desert, snow, water; what it holds shares it.",
+        );
         expect(await ok("write", "Palude", "--type", "place", "--set", "position=5 km S of [[Rocca]]", "--set", "radius=3 km", "--add", "environment=biome: swamp")).not.toContain("a biome");
     });
 

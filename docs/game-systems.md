@@ -174,7 +174,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | Key | Does |
 |---|---|
 | `tables` | a number key reads the highest row not above it; a name key reads its row |
-| `computed` | a formula, or a list whose first with a value wins; never written by hand |
+| `computed` | a formula, or a list whose first with a value wins, or `{needs: body, formula}`; never written by hand |
 | `counters` | `{min, max, refill, shields, look}` per counter; `refill` names occasions a recipe `ends`; `look` is `marks` or `bar` |
 | `progression` | `{list, level, features, skip, parts, experience}`: items as `[[Barbarian]] 3` read their page's level table |
 | `item-formulas` | fields each listed item's page gives a formula for, as `"1d8 + str-mod slashing"` |
@@ -203,6 +203,9 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - A list item is a name with an optional number: `"[[Fighter]] 3"`.
 - Formulas also read `effects`, `rigor`, `load` and `load-limit`.
 - A missing field, division by zero or missing row gives no value; the page's own is read.
+- Lists read by `has`, `count` and `item`, `bonus` and `factor` fields and `rigor` are never missing.
+- A computed field has no value on a page with no fields, or the system is refused; `needs` names the fields
+  a page must have when its formula reads none, as an armor penalty of who has a `body`.
 - A page is read in layers: its bases, the page, its effects, then the system's computations.
 
 ## 4. Pages, rules, words and instructions

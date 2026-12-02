@@ -50,6 +50,9 @@ const factorSchema = z.union([z.number().positive(), z.string().regex(/^\d+\/[1-
 
 const hoursSchema = z.number().positive().max(24);
 
+// A computed field's formula, a number, or formulas in order (FOR-1).
+const computedFormulasSchema = z.union([z.number(), z.string().min(1), z.array(z.union([z.number(), z.string().min(1)]))]);
+
 const checkAtomSchema = z.string().trim().min(1, "give an effect's name, or a formula against another, such as hp <= 0");
 
 const inWordsHelp = "give the words a foe's counter is heard in, from full to 0, such as [unhurt, hurt, badly hurt, down]";
@@ -305,7 +308,12 @@ export const systemSchema = z.object({
         error: "write it as lists of entries without pages, each with the formula every entry gives, where the list's name reads as the entry's number, such as languages: int + languages",
     }).optional(),
     "always-in": z.record(z.string().min(1), z.array(z.string().min(1)).min(1), { error: "write it as lists, each with the names of the pages in it, such as equipped: [Unarmed Strike]" }).optional(),
-    computed: z.record(z.string(), z.union([z.number(), z.string().min(1), z.array(z.union([z.number(), z.string().min(1)]))])).optional(),
+    computed: z.record(
+        z.string(),
+        z.union([computedFormulasSchema, z.object({ needs: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]), formula: computedFormulasSchema }).strict()], {
+            error: "write it as a formula, formulas in order, or the fields a page must have with its formula, such as {needs: [a field], formula: a formula}",
+        }),
+    ).optional(),
     counters: z.record(
         z.string(),
         z.object({

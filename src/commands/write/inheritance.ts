@@ -6,6 +6,7 @@ import { comparableText, valueNamed, valueText, withArticle } from "../../core/t
 import { formatCounter, readCounter } from "../../counters/index.ts";
 import { type Coin, formatAmount, readAmount } from "../../money/index.ts";
 import {
+    baseChain,
     baseFieldOf,
     baseValue,
     concernsPlayer,
@@ -24,6 +25,7 @@ import {
     linksIn,
     type Page,
     type PageType,
+    partContent,
     removedFieldName,
     sectionFollowersOf,
     systemPageNamed,
@@ -120,6 +122,19 @@ export function droppedFromBaseNotes(now: World, page: Page, set: Record<string,
         const them = missing.length === 1 ? "it" : "them";
         return missing.length === 0 ? [] : [`${field} on ${page.name} leaves out ${missing.join(", ")}, which it read from ${base.base.name}: if the character keeps ${them}, add ${them}, such as add ${field}=${missing[0]}.`];
     });
+}
+
+/** A section written without secret that a base keeps as a secret: written as one, as the base's (INH-13, D-124), which the master did not ask for. */
+export function baseSecretNotes(now: World, before: Page | undefined, after: Page, section: string, secret: boolean | undefined): string[]
+{
+    const base = baseChain(now, after).find((candidate) => partContent(candidate.body, section)?.secret === true);
+    const own = (page: Page | undefined): boolean | undefined => (page === undefined ? undefined : partContent(page.body, section)?.secret);
+
+    if (secret === true || base === undefined || own(before) !== undefined || own(after) !== true) {
+        return [];
+    }
+
+    return [`"${section}" is a secret of ${base.name}, which ${after.name} derives from, so it is a secret here too: reveal gives it to who learns it; for a section anyone reads, give it another name.`];
 }
 
 /** What a new page is told of its base; a weight is asked only of an item with no base to look for, which would give one (LOAD-1). */

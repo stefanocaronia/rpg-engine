@@ -415,7 +415,7 @@ function checkValue(world: World, page: Page, fields: Record<string, unknown>, f
     }
 
     if (computed !== undefined && computed.from.length === 0) {
-        throw new Error(`${computed.name} on ${page.name} is ${String(computed.value)} for everyone, a fixed value of the game data (system ${world.system?.name ?? ""} or campaign.yaml): an effect cannot change it. Nothing changed.`);
+        throw new Error(`${computed.name} on ${page.name} is ${String(computed.value)}, a fixed value of the game data (system ${world.system?.name ?? ""} or campaign.yaml): an effect cannot change it. Nothing changed.`);
     }
 
     // What an item of a list gives, as a shield's armor-class-bonus, changes with an effect on the item, through what its formula reads of it (PRO-5).

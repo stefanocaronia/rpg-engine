@@ -1,5 +1,20 @@
 // The scope a system formula reads on a page's fields, item formulas included
-import { chosenDice, contributingReads, type Formula, type FormulaRead, type FormulaScope, listItems, numberOf, parseRollFormula, type RollFormula, type SystemFormulas, type Table, type WorkedOut, workOut } from "../../../core/formula.ts";
+import {
+    absentValue,
+    chosenDice,
+    contributingReads,
+    type Formula,
+    type FormulaRead,
+    type FormulaScope,
+    listItems,
+    numberOf,
+    parseRollFormula,
+    type RollFormula,
+    type SystemFormulas,
+    type Table,
+    type WorkedOut,
+    workOut,
+} from "../../../core/formula.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readEffects } from "../../../effects/index.ts";
 import { declaredKind, isEmptyField, pagesWithName, systemPageNamed, type World } from "../../../pages/index.ts";
@@ -114,14 +129,11 @@ export function formulaScope(
  */
 function missingValue(world: World, fields: Record<string, unknown>, name: string): unknown
 {
-    const kind = declaredKind(world, name);
+    // The same the system's check reads on a page with no fields (FOR-11).
+    const absent = absentValue(name, declaredKind(world, name), world.rigor);
 
-    if (kind === "bonus" || kind === "factor") {
-        return kind === "bonus" ? 0 : 1;
-    }
-
-    if (comparableText(name) === "rigor") {
-        return world.rigor;
+    if (absent !== undefined) {
+        return absent;
     }
 
     // What a character carries weighs, and its limit by the system's formula (LOAD-1, LOAD-4).

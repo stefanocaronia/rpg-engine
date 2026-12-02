@@ -96,7 +96,7 @@ describe("what the engine counts by its item's level", () => {
 
     it("gives formulas the load's level as the rigor (FOR-2)", async () => {
         await ok("config", "fields", "burdened: number");
-        await ok("config", "computed", 'burdened: "has(rigor, simulation)"');
+        await ok("config", "computed", 'burdened: {needs: might, formula: "has(rigor, simulation)"}');
         await ok("config", "custom-rigor", "food: simulation, load: rules");
         expect(await ok("show", "Ettore")).toContain("burdened 0");
         await ok("config", "custom-rigor", "load: simulation");

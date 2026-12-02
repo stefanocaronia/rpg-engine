@@ -447,7 +447,7 @@ function journeyNote(world: World, riders: Page[], destination: Page): string | 
         return undefined;
     }
 
-    return `${from.name} and ${to.name} are joined by roads: a journey goes with travel, which lets the time pass and moves them stop by stop (route to ${destination.name} says how long). If the time has passed already, advance it.`;
+    return `${from.name} and ${to.name} are joined by roads: a journey goes with travel, which lets the time pass and moves them stop by stop (route to ${destination.name} says how long); a short way, as across a town, goes as now with move, then advance by the time it took.`;
 }
 
 /** The texts of what changed around those who moved, each once. */

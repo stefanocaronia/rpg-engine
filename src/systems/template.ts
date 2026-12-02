@@ -32,7 +32,7 @@ fields:
   mind: number
   luck: counter
   defense: number
-# Fields worked out by a formula, never written by hand.
+# Fields worked out by a formula, never written by hand. One whose formula reads no field of who has it names one: {needs: body, formula: ...}.
 computed:
   defense: 5 + body
 # A counter's limits and when it comes back: luck, full again after a rest.

@@ -1,12 +1,12 @@
-// What a move on the map of a place tells the master (GRD-4, GRD-5): how far it went by the shortest way, whose side it left on the way and who stands next to
-// it now; in a fight, on its turn, how far it has moved and what is left of its speed, which the open scene keeps for the turn.
+// What a move on the map of a place tells the master (GRD-4, GRD-5): how far it went by the shortest way, in a fight whose side it left on the way, and who
+// stands next to it now; in a fight, on its turn, how far it has moved and what is left of its speed, which the open scene keeps for the turn.
 import { formatStep, readFirstLength } from "../../../core/length.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { closedSquare, coveredSquares, type Footprint, type Grid, isNextTo, shortestWay, type Square, squareName } from "../../../grid/index.ts";
 import { isEmptyField, isPartyMember, type Page, type World } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import type { GameSystem, GridRules } from "../../../systems/index.ts";
-import { copyPage } from "../scene/scene.ts";
+import { copyPage, inFight } from "../scene/scene.ts";
 import { effectiveFields } from "../sheet/effect-layer.ts";
 import { workedFields } from "../sheet/worked-out.ts";
 import { signedText } from "../sheet/worked-text.ts";
@@ -53,8 +53,8 @@ export function moveFacts(world: World, system: GameSystem | undefined, measures
     const others = move.others.filter(isAlive).flatMap((one) => (one.square === undefined ? [] : [{ name: one.name, foe: isParty(one) !== isParty(move.who), footprint: { square: one.square, side: sideOf(world, rules, scene, one) } }]));
     const besideAny = (squares: Square[]): typeof others => others.filter((one) => squares.some((square) => isNextTo(footprint(square), one.footprint)));
     const now = besideAny([move.to]).map((one) => one.name);
-    // Only the side of one on the other side counts: the party, or everyone else.
-    const left = besideAny([move.from, ...way.squares.slice(0, -1)]).filter((one) => one.foe && !now.includes(one.name)).map((one) => one.name);
+    // Only the side of one on the other side counts, the party or everyone else, and only in a fight, the one place its rule is read.
+    const left = scene === undefined || !inFight(scene) ? [] : besideAny([move.from, ...way.squares.slice(0, -1)]).filter((one) => one.foe && !now.includes(one.name)).map((one) => one.name);
     const covered = coveredSquares(footprint(move.to));
     const shut = covered.map((square) => closedSquare(move.grid, square)).find((closed) => closed !== undefined);
     const turn = turnFacts(world, rules, measures, scene, move.who, way.cost, step);

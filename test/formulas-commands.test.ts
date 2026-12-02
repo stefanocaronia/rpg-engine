@@ -285,6 +285,41 @@ describe("a system whose formulas do not read (FOR-9)", () => {
     });
 });
 
+describe("whose a computed field is (FOR-11)", () => {
+    const read = (yaml: string): string => {
+        try {
+            findSystem([madeSystem("owner", { "system.yaml": `title: a test system\nlanguage: en\nfields: {hp: counter, body: number, armor: bonus, gear: list}\n${yaml}` })], "owner");
+            return "";
+        } catch (error) {
+            return error instanceof Error ? error.message : String(error);
+        }
+    };
+
+    it("refuses a system whose computed field has a value on a page with no fields, or needs a field every page has, and takes one that needs a field", () => {
+        expect(read('computed:\n  penalty: ["highest(gear, weight)", 0]\n')).toMatch(
+            /is not valid: computed\.penalty: it has a value on a page with no fields, so every page would show it, places and items too: read a field of who has it, or name one with needs, as \{needs: hp, formula: …\}\.$/,
+        );
+        expect(read("computed:\n  penalty: {needs: armor, formula: count(gear)}\n")).toContain(
+            "computed.penalty: it needs armor, a bonus field, which every page has: name in needs a field only who has it writes, such as hp.",
+        );
+        expect(read('computed:\n  penalty: {needs: body, formula: ["highest(gear, weight)", 0]}\n')).toBe("");
+        // Its limits are no field of a page: a counter's maximum may read nothing.
+        expect(read("counters:\n  hp: {max: 10}\n")).toBe("");
+    });
+
+    it("refuses the same in what the campaign adds, and shows no computed field on a place nor on an item", async () => {
+        expect(await refused("config", "computed", "load-penalty: count(inventory)")).toContain(
+            "computed.load-penalty: it has a value on a page with no fields, so every page would show it, places and items too",
+        );
+        expect(await ok("config", "computed", "load-penalty: {needs: vocations, formula: count(inventory)}")).not.toContain("cannot be read");
+        await ok("write", "Lanterna", "--type", "item");
+        expect(await workedLines("Locanda")).toEqual([]);
+        expect(await workedLines("Lanterna")).toEqual([]);
+        expect(await ok("show", "Locanda")).not.toContain("Worked out");
+        expect(await workedLines("Ettore")).toContainEqual(expect.stringMatching(/^load-penalty 0/));
+    });
+});
+
 describe("a counter of the sheet with a maximum worked out, which who keeps the sheet does not write (FOR-10)", () => {
     // A system of its own: ward, optional on the sheet, its most from what is worn; mend, a use; strain, a track of 5 for everyone; depth, on no sheet.
     const yaml = [
@@ -292,7 +327,7 @@ describe("a counter of the sheet with a maximum worked out, which who keeps the 
         "language: en",
         "fields: {hp: counter, ward: counter, mend: counter, strain: counter, depth: counter, grit: number, guard: number, ward-max: number, equipped: list}",
         "computed:",
-        "  ward-max: best(highest(equipped, guard), 0)",
+        '  ward-max: {needs: grit, formula: "best(highest(equipped, guard), 0)"}',
         "counters:",
         "  hp: {max: 10 + 5 * grit}",
         "  ward: {max: ward-max, look: marks}",

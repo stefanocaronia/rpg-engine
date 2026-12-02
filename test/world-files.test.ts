@@ -201,4 +201,10 @@ describe("names and options", () => {
         expect((await rpg("show")).output).toContain("Usage: rpg show <page> [options]");
         expect((await rpg("write", "Varro", "--type", "character", "--text", "a", "--text", "b")).output).toBe("Give --text only once.");
     });
+
+    it("says how to give the words too many after an option: a list option once for each, another's value in quotes (T-351)", async () => {
+        expect((await rpg("scene", "order", "--order", "Varro", "Lena")).output).toBe("Unexpected argument: Lena. Repeat --order for each of its values, such as --order Varro --order Lena.");
+        expect((await rpg("trade", "Varro", "--with", "Ugo", "--gets", "Torch 2", "Rope")).output).toBe('Unexpected argument: Rope. Repeat --gets for each of its values, such as --gets "Torch 2" --gets Rope.');
+        expect((await rpg("trade", "Varro", "--with", "Ugo", "--why", "bought", "a rope")).output).toBe('Unexpected argument: a rope. Put a value with spaces in quotes, such as --why "bought a rope".');
+    });
 });

@@ -122,6 +122,12 @@ export function pageOrCopy(world: World, open: { scene?: Scene; problem?: Proble
     return { page };
 }
 
+/** Whether the open scene is a fight: of type combat, or with turns or someone hostile, as one breaks out in a scene of another type (D-593). */
+export function inFight(scene: Scene): boolean
+{
+    return scene.type === "combat" || scene.order !== undefined || (scene.hostile ?? []).length > 0;
+}
+
 /** The copy in the open scene that `name` names, ignoring case; undefined when none does. A page with the same name leaves unclear which one is meant: refused. */
 export function copyName(world: World, scene: Scene | undefined, name: string): string | undefined
 {

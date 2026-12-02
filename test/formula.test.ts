@@ -1,7 +1,8 @@
-// The formulas of a game system (FOR-1–FOR-9): what they read, how they count, where they have no value, and what refuses a system.
+// The formulas of a game system (FOR-1–FOR-11): what they read, how they count, where they have no value, whose they are, and what refuses a system.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { chosenDice, contributingReads, type FormulaScope, numberOf, parseFormula, parseRollFormula, readFormulas, tableOf, workOut } from "../src/core/formula.ts";
+import type { FieldKind } from "../src/core/field-kind.ts";
+import { chosenDice, type ComputedData, contributingReads, everyonesFields, fieldsNeeded, fieldsRead, type FormulaScope, numberOf, parseFormula, parseRollFormula, readFormulas, tableOf, workOut } from "../src/core/formula.ts";
 
 /** A scope over plain fields and the tables given. */
 function scope(fields: Record<string, unknown>, tables: Record<string, Record<string, number>> = {}): FormulaScope
@@ -95,6 +96,49 @@ describe("where a formula has no value (FOR-4)", () => {
 
     it("reads a list it lacks as empty in has, count and item", () => {
         expect(valueOf("has(expertise, Stealth) + count(debilities) + item(classes, Cleric)", {})).toBe(0);
+    });
+});
+
+describe("whose a computed field is (FOR-11)", () => {
+    const kinds: Record<string, FieldKind> = { might: "number", "might-bonus": "bonus", haste: "factor", knacks: "list", vocations: "list" };
+    const everyones = (computed: Record<string, ComputedData>): string[] => everyonesFields(readFormulas({ computed }), (field) => kinds[field]);
+
+    it.each<[string, Record<string, ComputedData>, string[]]>([
+        ["only lists read by has and count", { a: "count(knacks) + has(vocations, Warden)" }, ["a"]],
+        ["only a bonus and a factor", { a: "might-bonus * haste" }, ["a"]],
+        ["a fixed number", { a: 6 }, ["a"]],
+        ["formulas in order with an else 0", { a: ["might + 1", 0] }, ["a"]],
+        ["the rigor", { a: "has(rigor, simulation)" }, ["a"]],
+        ["the best of a missing field and 0", { a: "best(might, 0)" }, ["a"]],
+        ["another computed field that is everyone's", { a: "count(knacks)", b: "a + 1" }, ["a", "b"]],
+        ["a field of who has it", { a: "might + might-bonus", b: ["might", "a * haste"] }, []],
+        ["needs a field", { a: { needs: "might", formula: "count(knacks)" } }, []],
+        ["needs a computed field without a value", { a: "might + 1", b: { needs: ["a"], formula: 0 } }, []],
+    ])("on a page with no fields, %s", (_, computed, expected) => {
+        expect(everyones(computed)).toEqual(expected);
+    });
+
+    it("has a value only where the page has every field it needs, a list too, which missing is not empty; what it needs is not what it comes from", () => {
+        const [[, formula]] = readFormulas({ computed: { "knack-count": { needs: ["vocations", "might"], formula: "count(knacks)" } } }).computed;
+        const worked = (fields: Record<string, unknown>) => workOut(formula, scope(fields));
+        expect(worked({ vocations: ["[[Warden]] 3"], might: 4, knacks: ["Tracking", "Lore"] })).toEqual({ value: 2, reads: [{ list: "knacks", value: 2, count: true }] });
+        expect(worked({ vocations: [], might: 4 }).value).toBe(0);
+        expect(worked({ might: 4, knacks: ["Tracking"] }).value).toBeUndefined();
+        expect(worked({ vocations: ["[[Warden]] 3"], might: " ", knacks: ["Tracking"] }).value).toBeUndefined();
+        expect(fieldsRead(formula)).toEqual(["knacks"]);
+        expect(fieldsNeeded(formula)).toEqual(["vocations", "might"]);
+    });
+
+    it("counts what it needs for the circles, and refuses needs that name nothing", () => {
+        expect(() => readFormulas({ computed: { a: { needs: "b", formula: 1 }, b: "a + 1" } })).toThrow("computed fields read each other in a circle: a → b → a.");
+        expect(() => readFormulas({ computed: { a: { needs: [], formula: 1 } } })).toThrow("computed.a: needs names the fields a page must have");
+    });
+
+    it("reads the load's limit by the system's formula: a fixed one is everyone's, one of a field is not", () => {
+        const formulas = readFormulas({ computed: { a: "load-limit / 2" } });
+        expect(everyonesFields(formulas, (field) => kinds[field], parseFormula("40"))).toEqual(["a"]);
+        expect(everyonesFields(formulas, (field) => kinds[field], parseFormula("might * 15"))).toEqual([]);
+        expect(everyonesFields(formulas, (field) => kinds[field])).toEqual([]);
     });
 });
 

@@ -149,10 +149,10 @@ describe("what the campaign adds to its game system (CAM-1–CAM-3)", () => {
     });
 
     it("refuses an effect on a value the system gives everyone, and a current above the maximum it works out (FOR-6, FOR-7)", async () => {
-        await ok("config", "computed", "guard: 6");
+        await ok("config", "computed", "guard: {needs: vocations, formula: 6}");
         await warden("Gara", "vocations=[[Warden]] 1");
         expect(await refused("effect", "add", "Gara", "Scudo", "--for", "1m", "--set", "guard=9")).toBe(
-            "guard on Gara is 6 for everyone, a fixed value of the game data (system fake or campaign.yaml): an effect cannot change it. Nothing changed.",
+            "guard on Gara is 6, a fixed value of the game data (system fake or campaign.yaml): an effect cannot change it. Nothing changed.",
         );
         expect(await refused("effect", "add", "Gara", "Vigore", "--for", "8h", "--set", "grit=50")).toContain("grit=50 on Gara is above its maximum, 10, which the system fake works out from");
     });

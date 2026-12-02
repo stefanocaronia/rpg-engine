@@ -459,15 +459,20 @@ describe("pages that derive from a creature, after the second review (D-124)", (
     });
 
     it("writes a section or secret the page shows from a base as its own, of the same kind, adding to the base's text", async () => {
-        expect(await ok("write", "Zanna#Debolezza", "--append", "--text", "Anche l'argento.")).toBe('Updated Zanna (character, world/characters/Zanna.md): added to "Debolezza".');
+        expect(await ok("write", "Zanna#Debolezza", "--append", "--text", "Anche l'argento.")).toBe(
+            'Updated Zanna (character, world/characters/Zanna.md): added to "Debolezza".\n'
+                + '"Debolezza" is a secret of Lupo, which Zanna derives from, so it is a secret here too: reveal gives it to who learns it; for a section anyone reads, give it another name.',
+        );
         expect(await ok("show", "Zanna#Debolezza")).toBe("Zanna#Debolezza (character) · world/characters/Zanna.md\nDerives from: Lupo\n\n> [!secret] Debolezza\n> Teme il fuoco.\n>\n> Anche l'argento.");
         expect(await ok("write", "Zanna#Tattiche", "--append", "--text", "Ma Zanna segue Ennio.")).toBe('Updated Zanna (character, world/characters/Zanna.md): added to "Tattiche".');
         expect(readFileSync(join(folder, "world", "characters", "Zanna.md"), "utf8")).toContain("## Tattiche\n\nCaccia in branco.\n\nMa Zanna segue Ennio.\n");
         expect(await ok("show", "Lupo#Debolezza")).toBe("Lupo#Debolezza (creature) · world/creatures/Lupo.md\n\n> [!secret] Debolezza\n> Teme il fuoco.\n\nLinked from:\n- Zanna: creature");
 
         await ok("write", "Grigio", "--type", "character", "--set", "role=npc", "--set", "creature=[[Lupo]]");
-        await ok("write", "Grigio#Debolezza", "--text", "Nessuna.");
-        expect(await ok("show", "Grigio#Debolezza")).toContain("> [!secret] Debolezza\n> Nessuna.");
+        // Written without secret, it is one all the same, as the base's, and the output says so (T-351).
+        expect(await ok("write", "Grigio#Debolezza", "--text", "Nessuna.")).toContain('"Debolezza" is a secret of Lupo, which Grigio derives from, so it is a secret here too');
+        expect(await ok("write", "Grigio#Debolezza", "--text", "Nessuna, ormai.")).not.toContain("is a secret of Lupo");
+        expect(await ok("show", "Grigio#Debolezza")).toContain("> [!secret] Debolezza\n> Nessuna, ormai.");
         expect((await rpg("write", "Grigio#Tattiche", "--text", "")).output).toBe('Grigio has no section or secret "Tattiche" of its own: it shows the one of Lupo. To remove it for everything that derives from Lupo, remove it there.');
     });
 

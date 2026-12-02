@@ -181,7 +181,9 @@ export function computedField(world: World, field: string, fields: Record<string
     }
 
     // Of several formulas, the one that gave the value says what it comes from (D-210).
-    const used = entry[1].kind === "first" ? (entry[1].options.find((option) => workOut(option, scope).value !== undefined) ?? entry[1]) : entry[1];
+    // What it needs says only whose it is (FOR-11).
+    const own = entry[1].kind === "needs" ? entry[1].formula : entry[1];
+    const used = own.kind === "first" ? (own.options.find((option) => workOut(option, scope).value !== undefined) ?? own) : own;
     return { name: entry[0], value, from: writtenSources(world, used, scope), direct: fieldsRead(used) };
 }
 

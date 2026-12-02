@@ -157,7 +157,7 @@ export function mapLookNotes(before: World, existing: Page | undefined, after: W
             ? `For the dashboard's map, give ${page.name} a kind, as set kind=${placeKinds[2]}: ${placeKinds.join(", ")}.`
             : "",
         region(after, page) && !region(before, existing) && !biome
-            ? `For the map, give ${page.name}'s environment a biome, as add environment="biome: ${biomes[0]}": ${biomes.join(", ")}; what it holds shares it.`
+            ? `For the map, give ${page.name}'s environment a biome, the land it lies in, a city's too, as add environment="biome: ${biomes[0]}": ${biomes.join(", ")}; what it holds shares it.`
             : "",
     ].filter((note) => note !== "");
 }

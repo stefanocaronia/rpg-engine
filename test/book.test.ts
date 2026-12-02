@@ -1,8 +1,9 @@
 // The campaign's story told as a book (T-227): chapters of prose written by the master where the story turns, each telling the closed scenes since the last,
 // out of the saves, and left out once a load undid their scenes; the Journal's view gives the chapters the story holds.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { chatText } from "../src/chats/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { unpackFiles } from "../src/saves/index.ts";
@@ -57,11 +58,29 @@ describe("book", () => {
 
         const list = await ok("book");
         expect(list).toMatch(/^The book has 0 chapters; scenes 1–4 wait for the next\. Tell them in chapters/);
-        expect(list).toMatch(/\n1 «Il porto»: Iselde arriva a Varra sotto la pioggia\. \(chats: day \d{4}-\d{2}-\d{2}, from \d{2}:\d{2}:\d{2}, until \d{2}:\d{2}:\d{2}\)/);
+        expect(list).toContain("\n1 «Il porto»: Iselde arriva a Varra sotto la pioggia.\n");
         expect(list).toContain("\n4 «La lanterna»");
         expect(list).not.toContain("Il ritorno");
         expect(await refused("book", "--through", "5", "--text", "…")).toContain("Scene 5 is not one still untold: give through between 1 and 4. Nothing written.");
         expect(await refused("book", "3", "--text", "…")).toContain("There is no chapter 3: the book has 0, and the next is 1. Nothing written.");
+    });
+
+    it("sends to the chats only the scenes a kept chat has, and on the command line says how to write a chapter every time (T-351)", async () => {
+        context.now = () => new Date("2026-10-02T10:00:00Z");
+        await scene("Il porto", "Iselde arriva a Varra.");
+        context.now = () => new Date("2026-10-03T10:00:00Z");
+        await scene("Il faro", "Salgono al faro.");
+        const alone = await ok("book");
+        expect(alone).toContain("each from its summary and the pages:\n1 «Il porto»: Iselde arriva a Varra.\n2 «Il faro»: Salgono al faro.\n\nHow to write a chapter:");
+        expect(alone).not.toContain("chats");
+        expect(await ok("book")).toContain("How to write a chapter:");
+
+        mkdirSync(join(folder, "sessions"), { recursive: true });
+        const chat = { host: "claude", id: "a1b2c3d4", messages: [{ who: "player" as const, at: "2026-10-02T10:00:00Z", text: "Entro in porto." }] };
+        writeFileSync(join(folder, "sessions", "2026-10-02 claude a1b2c3d4.md"), chatText(chat, []));
+        expect(await ok("book")).toContain(
+            "each from its chats first, then its summary and the pages:\n1 «Il porto»: Iselde arriva a Varra. (chats: day 2026-10-02, from 10:00:00, until 10:00:00)\n2 «Il faro»: Salgono al faro.\n",
+        );
     });
 
     it("writes a chapter of the scenes since the last, through one when asked, reads it back, writes it again and takes the last out", async () => {

@@ -1,7 +1,8 @@
 // Reads and checks a system.yaml, with its version and layers, into a frozen GameSystem
 import { join } from "node:path";
 import type { z } from "zod";
-import { fieldsRead, type Formula, type FormulaData, formulaOf, readFormulas, type SystemFormulas } from "../core/formula.ts";
+import type { FieldKind } from "../core/field-kind.ts";
+import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, type FormulaData, formulaOf, readFormulas, type SystemFormulas } from "../core/formula.ts";
 import { frozen } from "../core/frozen.ts";
 import { readParts } from "../core/instruction-parts.ts";
 import { readLength, readSpeed } from "../core/length.ts";
@@ -58,7 +59,8 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
     // What a counter shields is no limit of it: a counter with only that has none (DAT-14).
     const limited = Object.entries(data.counters ?? {}).flatMap(([counter, { min, max, refill }]) => min === undefined && max === undefined && refill === undefined ? [] : [[counter, { min, max, refill }] as const]);
     const formulas = systemFormulas({ ...data, counters: Object.fromEntries(limited) }, name, path);
-    const stray = strayOccasion(data, formulas);
+    const kindOf = (field: string): FieldKind | undefined => Object.entries(data.fields ?? {}).find(([declared]) => comparableText(declared) === comparableText(field))?.[1];
+    const stray = strayOccasion(data, formulas) ?? ownerProblem(formulas, data.fields ?? {}, loadLimitOf(data.load?.limit));
 
     if (stray !== undefined) {
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${stray}`);
@@ -67,7 +69,6 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
     const sheet = sheetOf(data, name, path);
     const values = data.values ?? {};
     const sheetValues = data["sheet-values"] ?? {};
-    const kindOf = (field: string): string | undefined => Object.entries(data.fields ?? {}).find(([declared]) => comparableText(declared) === comparableText(field))?.[1];
     // Closed names for a list, as the skills, or for a text, as an alignment.
     const notList = [...Object.keys(values), ...Object.keys(sheetValues)].find((field) => kindOf(field) !== "list" && kindOf(field) !== "text");
 
@@ -591,6 +592,41 @@ function systemFormulas(data: FormulaData, name: string, path: string): SystemFo
         return readFormulas(data);
     } catch (error) {
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+/**
+ * Why a computed field says not whose it is (FOR-11): it needs a field every page has, a bonus or a factor, or it has a value on a page with no fields; undefined
+ * when each says it.
+ */
+function ownerProblem(formulas: SystemFormulas, fields: Record<string, FieldKind>, loadLimit: Formula | undefined): string | undefined
+{
+    const kindOf = (field: string): FieldKind | undefined => Object.entries(fields).find(([declared]) => comparableText(declared) === comparableText(field))?.[1];
+    // A field of who has a sheet, for the example: its first counter.
+    const example = Object.entries(fields).find(([, kind]) => kind === "counter")?.[0] ?? "a field";
+
+    for (const [field, formula] of formulas.computed) {
+        const optional = fieldsNeeded(formula).find((needed) => absentValue(needed, kindOf(needed), undefined) !== undefined);
+
+        if (optional !== undefined) {
+            return `computed.${field}: it needs ${optional}, a ${kindOf(optional)} field, which every page has: name in needs a field only who has it writes, such as ${example}.`;
+        }
+    }
+
+    const [everyones] = everyonesFields(formulas, kindOf, loadLimit);
+    return everyones === undefined
+        ? undefined
+        : `computed.${everyones}: it has a value on a page with no fields, so every page would show it, places and items too: read a field of who has it, or name one with needs, `
+            + `as {needs: ${example}, formula: …}.`;
+}
+
+/** The formula of the load's limit as the check of FOR-11 reads it; none when the system has no load, or when it does not read, which is said where the load is read. */
+function loadLimitOf(limit: string | number | (string | number)[] | undefined): Formula | undefined
+{
+    try {
+        return limit === undefined ? undefined : Array.isArray(limit) ? { kind: "first", options: limit.map((option) => formulaOf(String(option))) } : formulaOf(String(limit));
+    } catch {
+        return undefined;
     }
 }
 

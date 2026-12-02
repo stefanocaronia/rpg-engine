@@ -287,8 +287,7 @@ computed:
   level: sum(vocations)
   guard: 6 + grace-bonus + best(vocation-guard, 0) + best(parry, 0) + guard-bonus
   notice: floor((wit + level) / 2) + 2 * has(skilled, wit)
-  # Only on who has a vocation, as a formula with no field to read would give a number to every page.
-  knack-count: count(knacks) / min(1, count(vocations))
+  knack-count: {needs: vocations, formula: count(knacks)}
   # The stride written, then what effects add and multiply; pinned, none.
   speed: (stride + bonus-stride) * stride-factor * (1 - has(effects, Pinned))
 counters:

@@ -176,7 +176,7 @@ describe("rpg reveal (REV-1–REV-3)", () => {
 
     it("REV-2: on the command line each one who learns comes with its own --to; an empty to is the player character; names with commas ask for a list", async () => {
         expect(await refused("reveal", "Coppa", "--to", "Ennio", "Lena")).toBe(
-            "Unexpected argument: Lena. Give the page before the options, and repeat an option for each of its values, such as --to A --to B.",
+            "Unexpected argument: Lena. Repeat --to for each of its values, such as --to Ennio --to Lena.",
         );
         expect(page("characters/Ennio.md")).not.toContain("knows");
         expect(reveal.format(await reveal.run({ page: "Varro", to: "" }, context))).toBe("Ennio now knows Varro.");

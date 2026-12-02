@@ -232,7 +232,7 @@ function goodsPage(world: World, giver: Page, name: string, count: number, coins
 
     if (page === undefined) {
         const money = coins === undefined ? "" : ` Money is in the campaign's coins, such as "2 ${coins[0].name}".`;
-        const list = entry.includes(",") ? ` For more than one, give a list, such as ["Torch 2", "Hempen Rope"].` : "";
+        const list = entry.includes(",") ? ` For more than one, give a list, such as ["Torch 2", "Hempen Rope"]; on the command line, the option once for each, such as --gets "Torch 2" --gets "Hempen Rope".` : "";
         throw new Error(`"${entry}" is neither money nor a kind nor an item that ${giver.name} has. The system's kinds go by their English names, as find shows them.${list}${money} Nothing changed.`);
     }
 

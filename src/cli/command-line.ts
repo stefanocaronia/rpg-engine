@@ -134,15 +134,9 @@ function readArguments(command: AnyCommand, args: string[]): { input: Record<str
     const extra = takesRest ? valuesOf(parsed.tokens.slice(firstOption === -1 ? parsed.tokens.length : firstOption)) : parsed.positionals.slice(positionals.length);
 
     if (extra.length > 0) {
-        const quoted = [...given.slice(positionals.length - 1, positionals.length), ...extra].join(" ");
-        // A text given in several words: quote it. A word from a list, such as open, is not a text.
-        const freeText = last !== undefined && baseType(command.input.shape[last] as z.ZodType) === "string";
-        const how = takesRest
-            ? ` Give the ${last} before the options, and repeat an option for each of its values, such as --to A --to B.`
-            : freeText
-            ? ` Put a value with spaces in quotes, such as "${quoted}".`
-            : "";
-        throw new Error(`Unexpected argument: ${extra.join(" ")}.${how}`);
+        const positionalAt = parsed.tokens.flatMap((token, index) => (token.kind === "positional" ? [index] : []));
+        const firstExtra = takesRest ? (positionalAt.find((index) => index > firstOption) ?? -1) : (positionalAt[positionals.length] ?? -1);
+        throw new Error(`Unexpected argument: ${extra.join(" ")}.${extraHint(command, parsed.tokens, options, firstExtra, given)}`);
     }
 
     checkRepeatedOptions(parsed.tokens, options);
@@ -161,6 +155,41 @@ function readArguments(command: AnyCommand, args: string[]): { input: Record<str
         }
     });
     return { input, asJson: parsed.values.json === true };
+}
+
+/** A word of the command line as parseArgs reads it: an option, with the value it took, or a positional. */
+type Token = { kind: string; name?: string; value?: string; };
+
+/**
+ * How to give the words the command line read as one too many, from the first of them: after a list option, that option once for each; after another option,
+ * its value in quotes; else the list positional before the options, or a text positional in quotes.
+ */
+function extraHint(command: AnyCommand, tokens: Token[], options: Record<string, { multiple?: boolean; }>, firstExtra: number, given: string[]): string
+{
+    const positionals = command.positionals ?? [];
+    const last = positionals.at(-1);
+    const takesRest = last !== undefined && isList(command.input.shape[last] as z.ZodType);
+    const stop = tokens.findIndex((token, index) => index >= firstExtra && token.kind !== "positional");
+    const words = tokens.slice(firstExtra, stop === -1 ? tokens.length : stop).flatMap((token) => (token.value === undefined ? [] : [token.value]));
+    const before = tokens[firstExtra - 1];
+    const option = before?.kind === "option" && before.name !== undefined && before.value !== undefined ? { name: before.name, values: [before.value, ...words] } : undefined;
+    const quote = (value: string): string => (/\s/.test(value) ? `"${value}"` : value);
+
+    if (option !== undefined && options[option.name]?.multiple === true) {
+        return ` Repeat --${option.name} for each of its values, such as ${option.values.map((value) => `--${option.name} ${quote(value)}`).join(" ")}.`;
+    }
+
+    const quoted = option === undefined ? undefined : `--${option.name} "${option.values.join(" ")}"`;
+
+    if (takesRest) {
+        return ` Give the ${last} before the options${quoted === undefined ? "" : `, or put a value with spaces in quotes, such as ${quoted}`}.`;
+    }
+
+    // A text given in several words: quote it. A word from a list, such as open, is not a text.
+    const freeText = last !== undefined && baseType(command.input.shape[last] as z.ZodType) === "string";
+    const text = freeText ? `"${[...given.slice(positionals.length - 1, positionals.length), ...words].join(" ")}"` : undefined;
+    const example = quoted ?? text;
+    return example === undefined ? "" : ` Put a value with spaces in quotes, such as ${example}.`;
 }
 
 /** An option that takes one value must not be given twice: the first value would be lost without a word. */

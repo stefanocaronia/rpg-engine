@@ -4,6 +4,7 @@ import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { campaignBook, chapterCraft, removeChapter, scenesText, type StoryScene, storyScenes, untoldScenes, writeChapter } from "./shared/campaign/book.ts";
+import { campaignChats } from "./shared/campaign/chats.ts";
 import { firstInChat } from "./shared/campaign/parts.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
@@ -32,7 +33,9 @@ export const book = defineCommand({
         const root = requireCampaign(context.folder);
         const written = campaignBook(root);
         const untold = untoldScenes(root, written);
-        const craft = firstInChat(context, "book") ? chapterCraft : undefined;
+        // On the command line, where no chat keeps what it told, how to write a chapter comes with every list of the scenes to tell.
+        const onCommandLine = context.told === undefined;
+        const craft = !onCommandLine && firstInChat(context, "book") ? chapterCraft : undefined;
         const next = written.length + 1;
 
         if (input.through !== undefined && input.chapter !== undefined && input.chapter !== next) {
@@ -40,7 +43,7 @@ export const book = defineCommand({
         }
 
         if (input.chapter === undefined && input.title === undefined && input.text === undefined) {
-            return { kind: "list" as const, written: written.length, untold, craft };
+            return { kind: "list" as const, written: written.length, untold, chatted: chattedScenes(root, untold), craft: onCommandLine ? chapterCraft : craft };
         }
 
         if (input.chapter === undefined || input.chapter === next) {
@@ -84,10 +87,11 @@ export const book = defineCommand({
                     + `the next chapter comes when the story turns, at a scene's end.${craft}`;
             }
 
-            const lines = result.untold.slice(0, listedScenes).map(sceneLine);
+            const lines = result.untold.slice(0, listedScenes).map((scene) => sceneLine(scene, result.chatted.includes(scene.number)));
+            const sources = result.chatted.length === 0 ? "its summary and the pages" : "its chats first, then its summary and the pages";
             const more = result.untold.length > listedScenes ? `\nAnd ${result.untold.length - listedScenes} more after them.` : "";
             return `The book has ${result.written} ${result.written === 1 ? "chapter" : "chapters"}; ${scenesText(result.untold)} ${result.untold.length === 1 ? "waits" : "wait"} for the next. `
-                + `Tell them in chapters, each ending where the story turns (through gives a chapter's last scene), each from its chats first, then its summary and the pages:\n${lines.join("\n")}${more}${craft}`;
+                + `Tell them in chapters, each ending where the story turns (through gives a chapter's last scene), each from ${sources}:\n${lines.join("\n")}${more}${craft}`;
         }
 
         if (result.kind === "read") {
@@ -160,11 +164,24 @@ function logged(
     return { kind: "written" as const, number: chapter.number, title: chapter.title, scenes: chapter.scenes, words, untold: chapter.untold };
 }
 
-/** A scene still untold: its title and game date, its summary, and when it ran in real time, for chats to read it. */
-function sceneLine(scene: StoryScene): string
+/** The numbers of the scenes a kept chat has a message in, from their opening to their end, to the second. */
+function chattedScenes(root: string, scenes: StoryScene[]): number[]
+{
+    const moments = campaignChats(root).flatMap((chat) => chat.messages.map((message) => message.at.slice(0, 19)));
+    const within = (scene: StoryScene, at: string): boolean => at >= scene.from.slice(0, 19) && (scene.to === undefined || at <= scene.to.slice(0, 19));
+    return scenes.filter((scene) => moments.some((at) => within(scene, at))).map((scene) => scene.number);
+}
+
+/** A scene still untold: its title and game date, its summary, and, when a kept chat has it, when it ran in real time, for chats to read it. */
+function sceneLine(scene: StoryScene, chatted: boolean): string
 {
     const date = scene.date === undefined ? "" : `, ${scene.date}`;
     const summary = scene.summary === undefined ? "" : `: ${scene.summary}`;
+
+    if (!chatted) {
+        return `${scene.number} «${scene.title}»${date}${summary}`;
+    }
+
     const otherDay = scene.to !== undefined && scene.to.slice(0, 10) !== scene.from.slice(0, 10) ? ` of ${scene.to.slice(0, 10)}` : "";
     const until = scene.to === undefined ? "" : `, until ${scene.to.slice(11, 19)}${otherDay}`;
     return `${scene.number} «${scene.title}»${date}${summary} (chats: day ${scene.from.slice(0, 10)}, from ${scene.from.slice(11, 19)}${until})`;

@@ -58,7 +58,7 @@ import { joiningNotes } from "../shared/sheet/sheet.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
-import { baseNotesOrWeight, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
+import { baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
 import { asAmounts, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
@@ -278,7 +278,7 @@ export const write = defineCommand({
         }
 
         const twice = changed && page.type === "character" ? givenListNotes(now, page, changedFieldNames(fields)) : [];
-        const shadows = changed && section !== undefined ? featureSectionNotes(now, page, section) : [];
+        const shadows = changed && section !== undefined ? [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, input.secret)] : [];
         const links = changed ? linkNotes(now, fields) : [];
         // What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5).
         const carried = changed && page.type === "character" && changedFieldNames(fields).some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];

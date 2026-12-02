@@ -280,6 +280,8 @@ describe("STK-7, STK-8, STK-9: trade", () => {
         expect(await refused("trade", "Ettore", "--with", "Ugo", "--gives", "1 gp", "--gets", "Lena")).toContain("Lena is a character, who is never traded");
         expect(await refused("trade", "Ettore", "--with", "Ugo", "--gives", "Rushlight 9", "--gets", "Hardtack 1")).toBe("Ettore has 7 Rushlight: cannot give 9. Nothing changed.");
         expect(await refused("trade", "Lena", "--with", "Ugo", "--gives", "1 sp", "--gets", "Hardtack 1")).toBe("Lena has no money to pay 1 sp. Nothing changed.");
+        // Two entries in one text, as the command line takes them: how to give each on its own there too (T-351).
+        expect(await refused("trade", "Ettore", "--with", "Ugo", "--gets", "Hardtack 1, Lantern")).toContain('on the command line, the option once for each, such as --gets "Torch 2" --gets "Hempen Rope".');
         expect(file("characters/Ugo.md")).toContain("[[Hardtack]] 4");
         expect(file("characters/Ettore.md")).toContain("money: 2 gp 3 cp");
     });

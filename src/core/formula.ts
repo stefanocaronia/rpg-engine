@@ -1,8 +1,9 @@
-// The formulas of a game system (FOR-1–FOR-9, D-199): arithmetic on the fields of a page, read once and worked out on any page. They know no game: a system
+// The formulas of a game system (FOR-1–FOR-11, D-199): arithmetic on the fields of a page, read once and worked out on any page. They know no game: a system
 // writes what a modifier or a bonus is, and the core only counts.
+import type { FieldKind } from "./field-kind.ts";
 import { comparableText, linkTargetName, valueNamed } from "./text.ts";
 
-/** A formula read from its text (FOR-2). */
+/** A formula read from its text (FOR-2); a computed field's may need fields it does not read, which say whose it is (FOR-11). */
 export type Formula =
     | { kind: "number"; value: number; }
     | { kind: "field"; name: string; }
@@ -11,7 +12,8 @@ export type Formula =
     | { kind: "math"; name: MathName; operands: Formula[]; }
     | { kind: "table"; table: string; key: Formula; }
     | { kind: "list"; name: ListName; list: string; item?: string; where?: { field: string; value: string; }; of?: string; }
-    | { kind: "first"; options: Formula[]; };
+    | { kind: "first"; options: Formula[]; }
+    | { kind: "needs"; fields: string[]; formula: Formula; };
 
 /** A table read by value: by number, the highest row not above the key; by name, the row with that name (FOR-2). */
 export interface Table
@@ -54,10 +56,15 @@ export interface SystemFormulas
     counters: Record<string, { min?: Formula; max?: Formula; refill?: Record<string, Formula>; }>;
 }
 
-/** What a system.yaml writes of its formulas: computed fields, each a formula, a number or formulas in order, tables, and the limits of counters. */
+/** A computed field as system.yaml writes it: a formula, a number or formulas in order, alone or with the fields it needs (FOR-11). */
+export type ComputedData = Formulas | { needs: string | string[]; formula: Formulas; };
+
+type Formulas = number | string | (number | string)[];
+
+/** What a system.yaml writes of its formulas: computed fields, tables, and the limits of counters. */
 export interface FormulaData
 {
-    computed?: Record<string, number | string | (number | string)[]>;
+    computed?: Record<string, ComputedData>;
     tables?: Record<string, Record<string, number>>;
     counters?: Record<string, { min?: number | string; max?: number | string; refill?: string | Record<string, number | string>; }>;
 }
@@ -101,6 +108,55 @@ export function readFormulas(data: FormulaData): SystemFormulas
 
     checkCircles(computed);
     return { computed, tables, counters };
+}
+
+/**
+ * What a formula reads for a field a page lacks, by the kind its system declares (FOR-4, FOR-5): a bonus as 0, a factor as 1, rigor as the campaign's;
+ * undefined for any other field.
+ */
+export function absentValue(name: string, kind: FieldKind | undefined, rigor: string | undefined): unknown
+{
+    if (kind === "bonus" || kind === "factor") {
+        return kind === "bonus" ? 0 : 1;
+    }
+
+    return comparableText(name) === "rigor" ? rigor : undefined;
+}
+
+/**
+ * The computed fields that have a value on a page with no fields (FOR-11): formulas of optionals alone, which every page would show, places and items too.
+ * A missing field reads as absentValue gives it, with a rigor set, since every campaign has one; load-limit by the system's formula for it, when it has one.
+ */
+export function everyonesFields(formulas: SystemFormulas, kindOf: (field: string) => FieldKind | undefined, loadLimit?: Formula): string[]
+{
+    const done = new Map<string, number | undefined>();
+
+    // Each worked out once: the circles are refused before.
+    const valueOf = ([name, formula]: [string, Formula]): number | undefined => {
+        const key = comparableText(name);
+
+        if (!done.has(key)) {
+            done.set(key, workOut(formula, scope).value);
+        }
+
+        return done.get(key);
+    };
+
+    const scope: FormulaScope = {
+        field: (name) => {
+            const entry = formulas.computed.find(([candidate]) => comparableText(candidate) === comparableText(name));
+            const limit = loadLimit !== undefined && comparableText(name) === "load-limit" ? workOut(loadLimit, scope).value : undefined;
+            return (entry === undefined ? undefined : valueOf(entry)) ?? limit ?? absentValue(name, kindOf(name), "rules");
+        },
+        table: (name) => Object.entries(formulas.tables).find(([candidate]) => comparableText(candidate) === comparableText(name))?.[1],
+    };
+    return formulas.computed.filter((entry) => valueOf(entry) !== undefined).map(([name]) => name);
+}
+
+/** The fields a computed field needs besides those it reads, to say whose it is (FOR-11); none for a formula without needs. */
+export function fieldsNeeded(formula: Formula): string[]
+{
+    return formula.kind === "needs" ? formula.fields : [];
 }
 
 type MathName = "floor" | "ceil" | "min" | "max" | "best";
@@ -260,6 +316,9 @@ export function fieldsRead(formula: Formula): string[]
             return [formula.list];
         case "first":
             return unique(formula.options.flatMap(fieldsRead));
+        // What it needs only says whose it is: the value does not come from it (FOR-8, FOR-11).
+        case "needs":
+            return fieldsRead(formula.formula);
     }
 }
 
@@ -277,6 +336,8 @@ export function tablesRead(formula: Formula): string[]
             return unique([formula.table, ...tablesRead(formula.key)]);
         case "first":
             return unique(formula.options.flatMap(tablesRead));
+        case "needs":
+            return tablesRead(formula.formula);
         default:
             return [];
     }
@@ -438,7 +499,15 @@ function evaluate(formula: Formula, scope: FormulaScope, reads: FormulaRead[]): 
             return listValue(formula, scope, reads);
         case "first":
             return firstValue(formula.options, scope, reads);
+        // Only where the page has every field it needs, written, inherited, given by an effect or worked out; a missing list is not an empty one (FOR-11).
+        case "needs":
+            return formula.fields.every((field) => isPresent(scope.field(field))) ? evaluate(formula.formula, scope, reads) : undefined;
     }
+}
+
+function isPresent(value: unknown): boolean
+{
+    return value !== undefined && value !== null && !(typeof value === "string" && value.trim() === "");
 }
 
 /** The value of the first of a field's formulas that has one, with only what that one read (D-210). */
@@ -613,9 +682,23 @@ function unique(names: string[]): string[]
     return names.filter((name, index) => names.findIndex((other) => comparableText(other) === comparableText(name)) === index);
 }
 
-/** A computed field as system.yaml writes it: one formula, or several in order, of which the first with a value counts (FOR-1, D-210). */
-function computedFormula(name: string, given: number | string | (number | string)[]): Formula
+/**
+ * A computed field as system.yaml writes it: one formula, or several in order, of which the first with a value counts (FOR-1, D-210); with needs, only where the
+ * page has those fields (FOR-11).
+ */
+function computedFormula(name: string, given: ComputedData): Formula
 {
+    if (typeof given === "object" && !Array.isArray(given)) {
+        const fields = (Array.isArray(given.needs) ? given.needs : [given.needs]).map((field) => field.trim());
+        const unnamed = fields.length === 0 || fields.some((field) => field === "");
+
+        if (unnamed) {
+            throw new Error(`computed.${name}: needs names the fields a page must have for the field to have a value, such as {needs: [a field], formula: …}.`);
+        }
+
+        return { kind: "needs", fields, formula: computedFormula(name, given.formula) };
+    }
+
     if (!Array.isArray(given)) {
         return placed(`computed.${name}`, () => formulaOf(given));
     }
@@ -659,7 +742,8 @@ function checkCircles(computed: [string, Formula][]): void
 
         const entry = named(name);
 
-        for (const next of entry === undefined ? [] : fieldsRead(entry[1]).filter((field) => named(field) !== undefined)) {
+        // A field it needs counts as one it reads: it is worked out first (FOR-11).
+        for (const next of entry === undefined ? [] : [...fieldsNeeded(entry[1]), ...fieldsRead(entry[1])].filter((field) => named(field) !== undefined)) {
             visit(next, [...path, name]);
         }
     };

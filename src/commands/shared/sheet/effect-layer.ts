@@ -1,5 +1,5 @@
 // The values effects give for a while, as a layer over a page (D-123, EFF-3): read by every command that shows or changes a page's fields.
-import { fieldsRead } from "../../../core/formula.ts";
+import { fieldsNeeded, fieldsRead } from "../../../core/formula.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { type Effect, formatEffect, readEffects } from "../../../effects/index.ts";
@@ -78,7 +78,7 @@ export function valuesChanged(world: World, before: Page, after: Page, effect: E
     // unarmored-base (FOR-3), and those of the status line, as ac after dex.
     const counters = Object.keys(is).filter((field) => !given.has(comparableText(field)) && readCounter(is[field])?.max !== undefined && changed(field));
     const computed = (world.system?.formulas?.computed ?? [])
-        .filter(([name, formula]) => !given.has(comparableText(name)) && fieldsRead(formula).some((field) => given.has(comparableText(field))) && changed(name))
+        .filter(([name, formula]) => !given.has(comparableText(name)) && [...fieldsNeeded(formula), ...fieldsRead(formula)].some((field) => given.has(comparableText(field))) && changed(name))
         .map(([name]) => name);
     const status = (world.system?.statusLine ?? []).map((entry) => entry.field).filter((field) => !given.has(comparableText(field)) && changed(field));
     const others = [...counters, ...computed, ...status].filter((field, index, all) => all.findIndex((other) => comparableText(other) === comparableText(field)) === index);

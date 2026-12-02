@@ -203,6 +203,15 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await ok("move", "Reed Cutter 1", "--at", "D3")).toContain("This turn Reed Cutter 1 has moved 3 m of 10 m: 7 m left.");
     });
 
+    it("tells whose side one left only in a fight: out of one, the innkeeper's side asks for no rule (GRD-5, T-351)", async () => {
+        await ok("move", "Kira", "--to", "Locanda", "--at", "B3");
+        await ok("move", "Oste", "--to", "Locanda", "--at", "C3");
+        expect(await ok("move", "Kira", "--at", "F3")).toBe("Kira: now on F3 in Locanda, 8 m from B3.");
+        await ok("move", "Kira", "--at", "B3");
+        await ok("scene", "open", "--title", "Rissa", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste");
+        expect(await ok("move", "Kira", "--at", "F3")).toContain("Along the shortest way Kira leaves the side of Oste: read Disengage.");
+    });
+
     it("counts a turn's move with the speed the sheet works out: slowed by what an effect multiplies, stopped when pinned (GRD-5, SPD-1)", async () => {
         await ok("write", "Kira", "--set", "stride=12 m");
         await ok("effect", "add", "Kira", "Fango", "--set", "stride-factor=1/2");

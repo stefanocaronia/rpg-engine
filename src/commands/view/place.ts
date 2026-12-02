@@ -17,7 +17,7 @@ import { isTurnOf, movedThisTurn, sideOf, walkingSpeed } from "../shared/places/
 import { placeGrid, placeLook, type Standing, standing } from "../shared/places/grids.ts";
 import { type Measures, measuresOf } from "../shared/places/roads.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
-import { copyPage, readOpenScene } from "../shared/scene/scene.ts";
+import { copyPage, inFight, readOpenScene } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
@@ -420,12 +420,6 @@ function reachOf(sight: PlaceSight, rules: GridRules, measures: Measures, scene:
     const speed = walkingSpeed(sight.world, rules, measures, scene, self).metres;
     const left = speed === undefined ? 0 : speed / rules.square - movedThisTurn(scene);
     return left <= 0 ? [] : reachable(grid, self.square, left + 1e-9, rules).filter((one) => one.cost > 0).map((one) => squareName(one.square));
-}
-
-/** Whether the open scene is a fight: of type combat, or with turns or someone hostile, as one breaks out in a scene of another type (D-593). */
-function inFight(scene: Scene): boolean
-{
-    return scene.type === "combat" || scene.order !== undefined || (scene.hostile ?? []).length > 0;
 }
 
 /** Everyone in a fight, in the order of the turns when there is one, else the characters then the copies; those the view cannot name are left out. */
