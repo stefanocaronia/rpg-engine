@@ -9,7 +9,7 @@ import { basename, join } from "node:path";
 import type { DocumentReader, PicturesReady, TextWriter } from "../core/context.ts";
 import { isAlive } from "../core/process-mark.ts";
 import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
-import { chatEnvironment, isOwn, knownReady } from "./programs.ts";
+import { chatEnvironment, helperCommand, isOwn, knownReady } from "./programs.ts";
 
 // The same limits as Claude's: a brief in three minutes, a run of the importer in thirty.
 const longest = 3 * 60 * 1000;
@@ -25,14 +25,18 @@ export interface OpenCodeRule
     effect: "allow" | "deny";
 }
 
-/** OpenCode on this computer as a writer of text (D-406): an agent that may use no tool, in an empty folder of its own. `program` is the line that starts it. */
-export function openCodeWriter(program = "opencode"): TextWriter
+/**
+ * OpenCode on this computer as a writer of text (D-406): an agent that may use no tool, in an empty folder of its own. `program` is the line that starts it;
+ * left out, OpenCode's as found when asked, on the PATH, in the engine's folder or inside its desktop app.
+ */
+export function openCodeWriter(program?: string): TextWriter
 {
-    const ready = openCodeReady(program);
+    const line = (): string => program ?? openCodeLine();
     return {
-        ready: () => ready().ready,
+        ready: () => openCodeReady(line())().ready,
         write: async (brief) => {
-            const model = ready();
+            const program = line();
+            const model = openCodeReady(program)();
 
             if (!model.ready || model.maker === undefined) {
                 return undefined;
@@ -51,20 +55,21 @@ export function openCodeWriter(program = "opencode"): TextWriter
 }
 
 /** OpenCode on this computer as the importer (D-489 (1)): in the import's folder, reading only there and writing only in the folders given. */
-export function openCodeReader(program = "opencode"): DocumentReader
+export function openCodeReader(program?: string): DocumentReader
 {
-    const ready = openCodeReady(program);
+    const line = (): string => program ?? openCodeLine();
     return {
-        ready: () => ready().ready,
+        ready: () => openCodeReady(line())().ready,
         program: () => "OpenCode",
-        clean: () => void sweepRuns(program),
+        clean: () => void sweepRuns(line()),
         // The model OpenCode named when it was asked whether it is ready, for the player, as it may be paid by the call.
         model: () => {
-            const model = ready();
+            const model = openCodeReady(line())();
             return model.ready ? model.maker : undefined;
         },
         read: async (folder, brief, writable, signal) => {
-            const model = ready();
+            const program = line();
+            const model = openCodeReady(program)();
 
             if (!model.ready || model.maker === undefined) {
                 return { failed: model.ready ? "OpenCode has no model" : model.why };
@@ -124,6 +129,16 @@ function readerAgent(writable: string[]): Agent
 
 // Whether OpenCode is ready, by the line that starts it: asked once, as the other helpers are, and remembered.
 const readies = new Map<string, (again?: boolean) => PicturesReady>();
+
+/**
+ * The line that starts OpenCode, found as the engine finds the AI apps (T-385): in the engine's folder, as npm installed it beside a folder of the PATH, or
+ * inside its desktop app; else its name, for a program of its own on the PATH.
+ */
+function openCodeLine(): string
+{
+    const found = helperCommand("opencode");
+    return found === undefined ? "opencode" : [found.command, ...found.args].map((part) => `"${part}"`).join(" ");
+}
 
 function openCodeReady(program: string): (again?: boolean) => PicturesReady
 {

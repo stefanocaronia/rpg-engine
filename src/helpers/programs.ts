@@ -2,10 +2,11 @@
 // npm, never globally, as OpenCode is (D-587), and signed in by the player in the browser; started through the shell from a folder of no campaign, without
 // the chat's variables or an API key.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { accessSync, closeSync, constants, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import type { AppName, HelperFailure, HelperLogin, HelperName, Helpers, HelperState, PicturesReady } from "../core/context.ts";
+import { isProgramStub } from "../core/files.ts";
 import type { HostId } from "../core/hosts.ts";
 import { claimMark, releaseMark } from "../core/process-mark.ts";
 import { endingOf, stopGently, stopTree, whenEnded } from "../core/process.ts";
@@ -521,37 +522,9 @@ function packageBin(name: AppName, modules: string): string | undefined
         const bin = (JSON.parse(readFileSync(join(packageFolder, "package.json"), "utf8")) as { bin?: string | Record<string, string>; }).bin;
         const relative = typeof bin === "string" ? bin : bin?.[name];
         const file = relative === undefined ? undefined : join(packageFolder, relative);
-        return file !== undefined && existsSync(file) && !isStub(file) ? file : undefined;
+        return file !== undefined && existsSync(file) && !isProgramStub(file) ? file : undefined;
     } catch {
         return undefined;
-    }
-}
-
-/**
- * Whether a bin named as a program, `.exe`, holds none: Claude Code's and OpenCode's packages ship a few lines of shell there, which their own setup replaces
- * with the program; npm 12 runs no setup unasked.
- */
-function isStub(file: string): boolean
-{
-    if (!/\.exe$/i.test(file)) {
-        return false;
-    }
-
-    const start = Buffer.alloc(4);
-    let handle: number | undefined;
-
-    try {
-        handle = openSync(file, "r");
-        const read = readSync(handle, start, 0, 4, 0);
-        const magic = start.subarray(0, read).toString("hex");
-        // A program of Windows, Linux or macOS, by its first bytes.
-        return !/^(4d5a|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe)/.test(magic);
-    } catch {
-        return true;
-    } finally {
-        if (handle !== undefined) {
-            closeSync(handle);
-        }
     }
 }
 

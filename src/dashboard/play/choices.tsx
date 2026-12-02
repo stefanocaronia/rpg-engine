@@ -619,8 +619,8 @@ function OptionCard({ id, option, role, checked, closed, tabIndex, read, href, t
 }
 
 /**
- * The field of a roll made with the player's own dice: a number for each die, as it landed, then Write. A face on which a die adds one more or takes one
- * away, as a 10 or a 1 of 1d10!oio, asks the die thrown more beside it, said in words, before Write (D-292).
+ * The field of a roll made with the player's own dice: a number for each die, as it landed, then Write. A face on which a die is rolled again, adds one more
+ * or takes one away, as a 1 of 2d6ro1 or a 10 or a 1 of 1d10!oio, asks the die thrown more beside it, said in words, before Write (D-292).
  */
 function HandDice({ notation, id, onWrite }: { notation: string; id: string; onWrite: (faces: number[]) => Promise<boolean>; })
 {
@@ -637,7 +637,12 @@ function HandDice({ notation, id, onWrite }: { notation: string; id: string; onW
     const told = dice.flatMap((die, index) => {
         const kind = asked[index];
         const words = { face: values[index].trim(), die: dieName(Number(die.sides)) };
-        return kind === undefined ? [] : [kind === "adds" ? t("You rolled {face}: roll one more {die} and add it.", words) : t("You rolled {face}: roll one more {die} and take it away.", words)];
+        const said = {
+            rerolls: t("You rolled {face}: roll the {die} again, and the new face counts.", words),
+            adds: t("You rolled {face}: roll one more {die} and add it.", words),
+            takes: t("You rolled {face}: roll one more {die} and take it away.", words),
+        };
+        return kind === undefined ? [] : [said[kind]];
     });
 
     const write = async (event: Event): Promise<void> => {
@@ -690,7 +695,7 @@ function HandDice({ notation, id, onWrite }: { notation: string; id: string; onW
                 return (
                     <span key={index} class={kind === undefined ? "hand-die" : `hand-die ${kind}`}>
                         {input(index, false)}
-                        {kind !== undefined && <span class="hand-sign" aria-hidden="true">{kind === "adds" ? "+" : "−"}</span>}
+                        {kind !== undefined && <span class="hand-sign" aria-hidden="true">{kind === "adds" ? "+" : kind === "takes" ? "−" : "→"}</span>}
                         {kind !== undefined && input(index, true)}
                     </span>
                 );

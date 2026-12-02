@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "你自己掷骰并报出点数",
   "You rolled {face}: roll one more {die} and add it.": "你掷出了{face}：再掷一个{die}并加上它。",
   "You rolled {face}: roll one more {die} and take it away.": "你掷出了{face}：再掷一个{die}并减去它。",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "你掷出了{face}：重掷这个{die}，以新的点数为准。",
   "You said no: nothing changed.": "你选择了拒绝，没有任何更改。",
   "You're playing from your phone.": "你正在用手机游玩。",
   "Your access to {name} has expired: sign in again to continue.": "你对 {name} 的登录已过期，请重新登录后继续。",

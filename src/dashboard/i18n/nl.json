@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "jij gooit zelf en noemt de waarden",
   "You rolled {face}: roll one more {die} and add it.": "Je gooide {face}: gooi nog een {die} en tel die erbij.",
   "You rolled {face}: roll one more {die} and take it away.": "Je gooide {face}: gooi nog een {die} en trek die eraf.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Je gooide {face}: gooi de {die} opnieuw, de nieuwe worp telt.",
   "You said no: nothing changed.": "Je zei nee: er is niets veranderd.",
   "You're playing from your phone.": "Je speelt via je telefoon.",
   "Your access to {name} has expired: sign in again to continue.": "Je toegang tot {name} is verlopen: log opnieuw in om door te gaan.",

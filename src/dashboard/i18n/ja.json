@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "自分でダイスを振って出目を伝える",
   "You rolled {face}: roll one more {die} and add it.": "{face}が出ました：{die}をもう1個振って足してください。",
   "You rolled {face}: roll one more {die} and take it away.": "{face}が出ました：{die}をもう1個振って引いてください。",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "{face}が出ました：{die}を振り直してください。新しい目が有効です。",
   "You said no: nothing changed.": "許可されなかったため、何も変更されていません。",
   "You're playing from your phone.": "スマートフォンでプレイしています。",
   "Your access to {name} has expired: sign in again to continue.": "{name}のログインの有効期限が切れました。続けるには、もう一度ログインしてください。",

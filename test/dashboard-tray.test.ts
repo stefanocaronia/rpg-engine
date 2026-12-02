@@ -85,6 +85,21 @@ describe("a number of the sheet rolled for fun, and the dice doubled", () => {
         expect(handDice("4dF").map((one) => one.sides)).toEqual(["F", "F", "F", "F"]);
     });
 
+    it("asks the player's die again in its place on a face it rerolls once, before anything else, as the engine reads it (T-367)", () => {
+        const [die] = handDice("2d6ro<=2+3");
+        expect(die).toEqual({ sides: 6, rerolls: { operator: "<=", value: 2 } });
+        expect([handMore(die, 1), handMore(die, 2), handMore(die, 3)]).toEqual(["rerolls", "rerolls", undefined]);
+        expect(handDice("1d8ro1")[0].rerolls).toEqual({ operator: "=", value: 1 });
+    });
+
+    it("counts the successes of a sheet's dice that count them, not their faces (T-367)", () => {
+        const faces = (...given: number[]) => () => given.shift() ?? 99;
+        const pool: NotationPart = { dice: "4d10", success: { operator: ">=", value: 8 } };
+        const dice = sheetDice({ notation: "4d10>=8", dice: [10, 10, 10, 10], words: [pool] }, faces(9, 3, 10, 8));
+        expect(dice.map((die) => die.success)).toEqual([true, false, true, true]);
+        expect(keptTotal(dice, 0)).toBe(3);
+    });
+
     it("doubles the dice, never the number added, as a critical hit's damage", () => {
         expect(doubled([8, 6])).toEqual([8, 8, 6, 6]);
         expect(notation(doubled([8]), 3, {})).toBe("2d8+3");

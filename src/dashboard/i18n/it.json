@@ -1628,6 +1628,7 @@
   "you roll your own and tell the values": "tiri i tuoi dadi e dici i valori",
   "You rolled {face}: roll one more {die} and add it.": "Hai fatto {face}: tira un altro {die} e sommalo.",
   "You rolled {face}: roll one more {die} and take it away.": "Hai fatto {face}: tira un altro {die} e toglilo.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Hai fatto {face}: tira di nuovo il {die}, e conta la nuova faccia.",
   "You said no: nothing changed.": "Hai detto no: non è cambiato niente.",
   "You're playing from your phone.": "Stai giocando dal telefono.",
   "Your access to {name} has expired: sign in again to continue.": "L'accesso a {name} è scaduto: accedi di nuovo per continuare.",

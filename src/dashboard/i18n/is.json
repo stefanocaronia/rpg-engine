@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "þú kastar eigin teningum og gefur upp gildin",
   "You rolled {face}: roll one more {die} and add it.": "Þú fékkst {face}: kastaðu einum {die} í viðbót og bættu honum við.",
   "You rolled {face}: roll one more {die} and take it away.": "Þú fékkst {face}: kastaðu einum {die} í viðbót og dragðu hann frá.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Þú fékkst {face}: kastaðu {die} aftur, og nýja talan gildir.",
   "You said no: nothing changed.": "Þú sagðir nei: engu var breytt.",
   "You're playing from your phone.": "Þú ert að spila úr símanum.",
   "Your access to {name} has expired: sign in again to continue.": "Aðgangur þinn að {name} er útrunninn: skráðu þig inn aftur til að halda áfram.",

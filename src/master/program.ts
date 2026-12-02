@@ -1,6 +1,7 @@
 // A host's own program on this computer, as the table looks for it: in the folders of the PATH, in a folder of the player's home, or as npm installed it.
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { isProgramStub } from "../core/files.ts";
 import type { Failure } from "./chat.ts";
 import { noServerFile } from "./failures.ts";
 
@@ -69,7 +70,7 @@ function packageBin(packageFolder: string, bin: string): string | undefined
         const named = (JSON.parse(readFileSync(join(packageFolder, "package.json"), "utf8")) as { bin?: unknown; }).bin;
         const relative = typeof named === "string" ? named : typeof named === "object" && named !== null ? (named as Record<string, unknown>)[bin] : undefined;
         const file = typeof relative === "string" ? join(packageFolder, relative) : undefined;
-        return file !== undefined && isFile(file) ? file : undefined;
+        return file !== undefined && isFile(file) && !isProgramStub(file) ? file : undefined;
     } catch {
         return undefined;
     }

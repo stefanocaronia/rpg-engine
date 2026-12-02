@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "ты бросаешь свои кубики и сообщаешь значения",
   "You rolled {face}: roll one more {die} and add it.": "Выпало {face}: брось ещё один {die} и прибавь его.",
   "You rolled {face}: roll one more {die} and take it away.": "Выпало {face}: брось ещё один {die} и вычти его.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Выпало {face}: перебрось {die}, считается новое значение.",
   "You said no: nothing changed.": "Ты отказался: ничего не изменилось.",
   "You're playing from your phone.": "Ты играешь с телефона.",
   "Your access to {name} has expired: sign in again to continue.": "Доступ к {name} истёк: войди снова, чтобы продолжить.",

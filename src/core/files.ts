@@ -1,6 +1,6 @@
 // The files of a folder and of the folders inside it, listed one folder at a time: listing a whole tree at once looks at every file again on Windows (D-194).
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { codeAndBase } from "./language.ts";
 
@@ -188,5 +188,33 @@ function manifestName(folder: string): string | undefined
         return typeof read.name === "string" ? read.name : undefined;
     } catch {
         return undefined;
+    }
+}
+
+/**
+ * Whether a bin named as a program, `.exe`, holds none: Claude Code's and OpenCode's packages ship a few lines of shell there, which their own setup replaces
+ * with the program; npm 12 runs no setup unasked.
+ */
+export function isProgramStub(file: string): boolean
+{
+    if (!/\.exe$/i.test(file)) {
+        return false;
+    }
+
+    const start = Buffer.alloc(4);
+    let handle: number | undefined;
+
+    try {
+        handle = openSync(file, "r");
+        const read = readSync(handle, start, 0, 4, 0);
+        const magic = start.subarray(0, read).toString("hex");
+        // A program of Windows, Linux or macOS, by its first bytes.
+        return !/^(4d5a|7f454c46|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe)/.test(magic);
+    } catch {
+        return true;
+    } finally {
+        if (handle !== undefined) {
+            closeSync(handle);
+        }
     }
 }

@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "ρίχνεις τα δικά σου ζάρια και λες τις τιμές",
   "You rolled {face}: roll one more {die} and add it.": "Έφερες {face}: ρίξε ένα ακόμα {die} και πρόσθεσέ το.",
   "You rolled {face}: roll one more {die} and take it away.": "Έφερες {face}: ρίξε ένα ακόμα {die} και αφαίρεσέ το.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Έφερες {face}: ξαναρίξε το {die}, και μετράει η νέα ένδειξη.",
   "You said no: nothing changed.": "Αρνήθηκες: τίποτα δεν άλλαξε.",
   "You're playing from your phone.": "Παίζεις από το κινητό σου.",
   "Your access to {name} has expired: sign in again to continue.": "Η πρόσβασή σου στο {name} έληξε: συνδέσου ξανά για να συνεχίσεις.",

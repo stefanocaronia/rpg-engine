@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "você rola os seus dados e informa os valores",
   "You rolled {face}: roll one more {die} and add it.": "Você tirou {face}: role outro {die} e some.",
   "You rolled {face}: roll one more {die} and take it away.": "Você tirou {face}: role outro {die} e subtraia.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Você tirou {face}: role o {die} de novo, e vale a nova face.",
   "You said no: nothing changed.": "Você recusou: nada mudou.",
   "You're playing from your phone.": "Você está jogando pelo celular.",
   "Your access to {name} has expired: sign in again to continue.": "Seu acesso ao {name} expirou: entre novamente para continuar.",

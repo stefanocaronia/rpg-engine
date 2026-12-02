@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "מטילים את הקוביות בעצמך ואומרים את הערכים",
   "You rolled {face}: roll one more {die} and add it.": "יצא לך {face}: הטל עוד {die} והוסף אותה.",
   "You rolled {face}: roll one more {die} and take it away.": "יצא לך {face}: הטל עוד {die} והפחת אותה.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "יצא לך {face}: הטל שוב את ה-{die}, והתוצאה החדשה נחשבת.",
   "You said no: nothing changed.": "סירבת: דבר לא השתנה.",
   "You're playing from your phone.": "המשחק מתנהל מהטלפון.",
   "Your access to {name} has expired: sign in again to continue.": "תוקף הגישה ל-{name} פג: יש להתחבר שוב כדי להמשיך.",

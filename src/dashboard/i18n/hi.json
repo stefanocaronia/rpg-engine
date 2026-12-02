@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "आप अपने पासे खुद रोल करके नतीजे बताते हैं",
   "You rolled {face}: roll one more {die} and add it.": "आपका {face} आया: एक और {die} फेंकें और उसे जोड़ें।",
   "You rolled {face}: roll one more {die} and take it away.": "आपका {face} आया: एक और {die} फेंकें और उसे घटाएँ।",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "आपका {face} आया: {die} फिर से फेंकें, नया अंक गिना जाएगा।",
   "You said no: nothing changed.": "आपने मना किया: कुछ नहीं बदला।",
   "You're playing from your phone.": "आप फ़ोन से खेल रहे हैं।",
   "Your access to {name} has expired: sign in again to continue.": "{name} की आपकी पहुँच समाप्त हो गई है: जारी रखने के लिए फिर से साइन इन करें।",

@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "tu lances tes dés et annonces les valeurs",
   "You rolled {face}: roll one more {die} and add it.": "Tu as fait {face} : lance un autre {die} et ajoute-le.",
   "You rolled {face}: roll one more {die} and take it away.": "Tu as fait {face} : lance un autre {die} et retire-le.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Tu as fait {face} : relance le {die}, c'est la nouvelle face qui compte.",
   "You said no: nothing changed.": "Tu as refusé : rien n'a changé.",
   "You're playing from your phone.": "Tu joues depuis ton téléphone.",
   "Your access to {name} has expired: sign in again to continue.": "Ton accès à {name} a expiré : reconnecte-toi pour continuer.",

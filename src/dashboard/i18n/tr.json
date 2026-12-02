@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "zarları sen atar, değerleri söylersin",
   "You rolled {face}: roll one more {die} and add it.": "{face} attın: bir {die} daha at ve ekle.",
   "You rolled {face}: roll one more {die} and take it away.": "{face} attın: bir {die} daha at ve çıkar.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "{face} attın: {die} zarını yeniden at, yeni sonuç geçerli.",
   "You said no: nothing changed.": "Hayır dedin: hiçbir şey değişmedi.",
   "You're playing from your phone.": "Telefondan oynuyorsun.",
   "Your access to {name} has expired: sign in again to continue.": "{name} erişimin sona erdi: devam etmek için yeniden giriş yap.",

@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "rzucasz własnymi kośćmi i podajesz wyniki",
   "You rolled {face}: roll one more {die} and add it.": "Wypadło {face}: rzuć jeszcze jedną {die} i dodaj ją.",
   "You rolled {face}: roll one more {die} and take it away.": "Wypadło {face}: rzuć jeszcze jedną {die} i odejmij ją.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Wypadło {face}: rzuć {die} jeszcze raz, liczy się nowy wynik.",
   "You said no: nothing changed.": "Odmowa: nic się nie zmieniło.",
   "You're playing from your phone.": "Grasz z telefonu.",
   "Your access to {name} has expired: sign in again to continue.": "Dostęp do {name} wygasł: zaloguj się ponownie, aby kontynuować.",

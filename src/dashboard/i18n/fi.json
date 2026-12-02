@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "heität omat nopat ja kerrot arvot",
   "You rolled {face}: roll one more {die} and add it.": "Heitit {face}: heitä vielä yksi {die} ja lisää se.",
   "You rolled {face}: roll one more {die} and take it away.": "Heitit {face}: heitä vielä yksi {die} ja vähennä se.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Heitit {face}: heitä {die} uudelleen, ja uusi tulos lasketaan.",
   "You said no: nothing changed.": "Kieltäydyit: mikään ei muuttunut.",
   "You're playing from your phone.": "Pelaat puhelimella.",
   "Your access to {name} has expired: sign in again to continue.": "Pääsysi palveluun {name} on vanhentunut: kirjaudu uudelleen jatkaaksesi.",

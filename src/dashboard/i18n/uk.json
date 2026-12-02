@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "кидаєш свої кубики й кажеш значення",
   "You rolled {face}: roll one more {die} and add it.": "Випало {face}: кинь ще один {die} і додай його.",
   "You rolled {face}: roll one more {die} and take it away.": "Випало {face}: кинь ще один {die} і відніми його.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Випало {face}: перекинь {die}, рахується нове значення.",
   "You said no: nothing changed.": "Відмову прийнято: нічого не змінилося.",
   "You're playing from your phone.": "Ти граєш із телефона.",
   "Your access to {name} has expired: sign in again to continue.": "Термін дії твого доступу до {name} минув: увійди знову, щоб продовжити.",

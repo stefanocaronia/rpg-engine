@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "du würfelst selbst und nennst die Werte",
   "You rolled {face}: roll one more {die} and add it.": "Du hast {face} gewürfelt: würfle noch einen {die} und addiere ihn.",
   "You rolled {face}: roll one more {die} and take it away.": "Du hast {face} gewürfelt: würfle noch einen {die} und zieh ihn ab.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Du hast {face} gewürfelt: würfle den {die} noch einmal, das neue Ergebnis zählt.",
   "You said no: nothing changed.": "Du hast Nein gesagt: Es hat sich nichts geändert.",
   "You're playing from your phone.": "Du spielst am Smartphone.",
   "Your access to {name} has expired: sign in again to continue.": "Dein Zugang zu {name} ist abgelaufen: Melde dich erneut an, um fortzufahren.",

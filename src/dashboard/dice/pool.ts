@@ -116,14 +116,21 @@ export function sheetDice(roll: Pick<SheetRoll, "dice" | "notation" | "words">, 
         const count = Number(/^−?(\d*)d/.exec(part.dice)?.[1] || 1);
         const dice = roll.dice.slice(next, next + count).flatMap((sides) => thrownWith(sides, part, face));
         next += count;
-        return keptBy(dice, part.keep ?? part.drop, part.keep === undefined ? "drop" : "keep");
+        const kept = keptBy(dice, part.keep ?? part.drop, part.keep === undefined ? "drop" : "keep");
+        // A part that counts successes, as 6d10>=8, marks each die it keeps: the total is how many succeed, not their faces (T-367).
+        const success = part.success;
+        return success === undefined ? kept : kept.map((die) => (die.dropped === true ? die : { ...die, success: matches(success, die.value) }));
     });
 }
 
-/** A die the player rolls with their own dice, in the order the engine reads their faces: its sides, and the faces on which one more is added or taken away once. */
+/**
+ * A die the player rolls with their own dice, in the order the engine reads their faces: its sides, the faces on which it is rolled again once, and those on
+ * which one more is added or taken away once.
+ */
 export interface HandDie
 {
     sides: number | "F";
+    rerolls?: DiceCondition;
     adds?: DiceCondition;
     takes?: DiceCondition;
 }
@@ -138,21 +145,23 @@ export function handDice(notation: string): HandDie[]
         const sides = written === "%" ? 100 : written.toUpperCase() === "F" ? "F" : Number(written);
         const adds = typeof sides === "number" ? onceRule(/!o(?:(<=|>=|<|>|=)(\d+))?/i.exec(rules), sides) : undefined;
         const takes = typeof sides === "number" ? onceRule(/io(?:(<=|>=|<|>|=)(\d+))?/i.exec(rules), 1) : undefined;
-        const die: HandDie = { sides, ...(adds === undefined ? {} : { adds }), ...(takes === undefined ? {} : { takes }) };
+        const again = /ro(<=|>=|<|>|=)?(\d+)/i.exec(rules);
+        const rerolls: DiceCondition | undefined = again === null ? undefined : { operator: (again[1] ?? "=") as DiceCondition["operator"], value: Number(again[2]) };
+        const die: HandDie = { sides, ...(rerolls === undefined ? {} : { rerolls }), ...(adds === undefined ? {} : { adds }), ...(takes === undefined ? {} : { takes }) };
         return Array.from({ length: Math.min(count === "" ? 1 : Number(count), 10) }, () => die);
     });
 }
 
-/** Whether the face a player rolled of a die asks one more, to add or to take away: "adds", "takes", or none. */
-export function handMore(die: HandDie, face: number): "adds" | "takes" | undefined
+/** Whether the face a player rolled of a die asks one more: to roll it again in its place, to add or to take away; the engine rerolls first. */
+export function handMore(die: HandDie, face: number): "rerolls" | "adds" | "takes" | undefined
 {
-    return die.takes !== undefined && matches(die.takes, face) ? "takes" : die.adds !== undefined && matches(die.adds, face) ? "adds" : undefined;
+    return die.rerolls !== undefined && matches(die.rerolls, face) ? "rerolls" : die.takes !== undefined && matches(die.takes, face) ? "takes" : die.adds !== undefined && matches(die.adds, face) ? "adds" : undefined;
 }
 
-/** The total of dice thrown: the faces that count, the dropped ones left out, and the number added. */
+/** The total of dice thrown: the faces that count, or one for each success where a die counts successes, the dropped ones left out, and the number added. */
 export function keptTotal(dice: ThrownDie[], modifier: number): number
 {
-    return dice.reduce((sum, die) => sum + (die.dropped === true ? 0 : die.value), modifier);
+    return dice.reduce((sum, die) => sum + (die.dropped === true ? 0 : die.success === undefined ? die.value : die.success ? 1 : 0), modifier);
 }
 
 /** The dice doubled, as a critical hit's damage: each die twice, never the number added. */

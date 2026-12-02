@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "ترمي نردك بنفسك وتخبر بالقيم",
   "You rolled {face}: roll one more {die} and add it.": "حصلت على {face}: ارمِ {die} آخر وأضفه.",
   "You rolled {face}: roll one more {die} and take it away.": "حصلت على {face}: ارمِ {die} آخر واطرحه.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "حصلت على {face}: ارمِ {die} مرة أخرى، والوجه الجديد هو الذي يُحسب.",
   "You said no: nothing changed.": "رفضتَ: لم يتغير شيء.",
   "You're playing from your phone.": "أنت تلعب من الهاتف.",
   "Your access to {name} has expired: sign in again to continue.": "انتهت صلاحية دخولك إلى {name}: سجّل الدخول مجددًا للمتابعة.",

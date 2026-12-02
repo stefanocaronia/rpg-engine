@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "직접 주사위를 굴려 나온 값을 알려 줘요",
   "You rolled {face}: roll one more {die} and add it.": "나온 눈은 {face}입니다. 주사위({die}) 하나를 더 굴려 더하세요.",
   "You rolled {face}: roll one more {die} and take it away.": "나온 눈은 {face}입니다. 주사위({die}) 하나를 더 굴려 빼세요.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "나온 눈은 {face}입니다. 주사위({die})를 다시 굴리세요. 새로 나온 눈이 적용됩니다.",
   "You said no: nothing changed.": "거절했어요. 바뀐 것은 없어요.",
   "You're playing from your phone.": "휴대폰으로 플레이하고 있어요.",
   "Your access to {name} has expired: sign in again to continue.": "{name} 로그인이 만료됐어요. 계속하려면 다시 로그인해 주세요.",

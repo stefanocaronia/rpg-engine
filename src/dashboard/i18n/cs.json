@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "hážeš vlastními kostkami a hodnoty nahlásíš",
   "You rolled {face}: roll one more {die} and add it.": "Padlo {face}: hoď ještě jednou {die} a přičti ji.",
   "You rolled {face}: roll one more {die} and take it away.": "Padlo {face}: hoď ještě jednou {die} a odečti ji.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Padlo {face}: hoď {die} znovu, platí nová hodnota.",
   "You said no: nothing changed.": "Odmítnuto: nic se nezměnilo.",
   "You're playing from your phone.": "Hraješ z telefonu.",
   "Your access to {name} has expired: sign in again to continue.": "Přístup k {name} vypršel: pro pokračování se znovu přihlas.",

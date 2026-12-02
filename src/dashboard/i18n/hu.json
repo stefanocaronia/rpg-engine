@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "te dobsz, és megmondod az értékeket",
   "You rolled {face}: roll one more {die} and add it.": "Dobásod: {face}. Dobj még egy {die} kockát, és add hozzá.",
   "You rolled {face}: roll one more {die} and take it away.": "Dobásod: {face}. Dobj még egy {die} kockát, és vond le.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Dobásod: {face}. Dobd újra a {die} kockát, az új eredmény számít.",
   "You said no: nothing changed.": "Nemet mondtál: semmi sem változott.",
   "You're playing from your phone.": "Telefonról játszol.",
   "Your access to {name} has expired: sign in again to continue.": "A hozzáférésed a(z) {name} szolgáltatáshoz lejárt: a folytatáshoz jelentkezz be újra.",

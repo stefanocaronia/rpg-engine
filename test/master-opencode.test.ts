@@ -835,7 +835,9 @@ describe("OpenCode as the table drives it", () => {
         const made = makeTempFolder();
         files.forEach((file) => {
             mkdirSync(join(made, file, ".."), { recursive: true });
-            writeFileSync(join(made, file), file.endsWith("package.json") ? JSON.stringify({ name: "@opencode/cli", bin: { opencode: "./bin/opencode.exe" } }) : "");
+            // A program begins as Windows' does; an empty file there is the stub npm 12 leaves.
+            const content = file.endsWith("package.json") ? JSON.stringify({ name: "@opencode/cli", bin: { opencode: "./bin/opencode.exe" } }) : file.endsWith(".exe") ? Buffer.from("MZ") : "";
+            writeFileSync(join(made, file), content);
         });
         return made;
     }
@@ -854,9 +856,13 @@ describe("OpenCode as the table drives it", () => {
         expect(driver.program({ PATH: npm }, process.platform, makeTempFolder())).toEqual({ command: join(npm, "node_modules", "@opencode", "cli", "bin", "opencode.exe"), args: [] });
     });
 
-    it("never takes a shim that needs a shell, nor a package whose program is missing", () => {
+    it("never takes a shim that needs a shell, nor a package whose program is missing or still the stub its setup replaces (T-385)", () => {
         const shims = folderWith("opencode.cmd", "opencode.ps1", join("node_modules", "@opencode", "cli", "package.json"));
         expect(driver.program({ PATH: shims }, "win32", makeTempFolder())).toBeUndefined();
+        const program = join(shims, "node_modules", "@opencode", "cli", "bin", "opencode.exe");
+        mkdirSync(join(program, ".."), { recursive: true });
+        writeFileSync(program, "#!/bin/sh\necho 'run the setup of @opencode/cli first'\n");
+        expect(driver.program({ PATH: shims }, process.platform, makeTempFolder())).toBeUndefined();
     });
 
     it("says what a campaign lacks for it, and how to mend it: its opencode.json", () => {

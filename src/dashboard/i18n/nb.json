@@ -1653,6 +1653,7 @@
   "you roll your own and tell the values": "du kaster dine egne og sier verdiene",
   "You rolled {face}: roll one more {die} and add it.": "Du slo {face}: slå én {die} til og legg den til.",
   "You rolled {face}: roll one more {die} and take it away.": "Du slo {face}: slå én {die} til og trekk den fra.",
+  "You rolled {face}: roll the {die} again, and the new face counts.": "Du slo {face}: slå {die} på nytt, og det nye slaget teller.",
   "You said no: nothing changed.": "Du sa nei: ingenting er endret.",
   "You're playing from your phone.": "Du spiller fra mobilen.",
   "Your access to {name} has expired: sign in again to continue.": "Tilgangen din til {name} har utløpt: logg inn på nytt for å fortsette.",

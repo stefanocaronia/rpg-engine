@@ -1064,12 +1064,14 @@
         fill-opacity: 0.2;
     }
 
-    /* On a dark map, where the veil hardly dims a floor barely off the paper, the edge of the move in the accent; none on a light one. */
+    /* On a dark map, where the veil hardly dims a floor barely off the paper, the edge of the move in the accent; none on a light one. Dashed and thinner
+       than a wall, often of the same light there: four dashes a square, half a dash at each end, which meet at the corners. */
     path.lm-reach-edge {
         fill: none;
         stroke: var(--map-reach-edge, none);
-        stroke-width: 3;
-        stroke-linecap: square;
+        stroke-width: 2;
+        stroke-dasharray: 6 4;
+        stroke-dashoffset: 3;
     }
 
     .lm-number {
