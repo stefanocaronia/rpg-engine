@@ -43,6 +43,11 @@
         outline-offset: -2px !important;
     }
 
+    /* The apps to choose from stand in a rounded box that clips them: the ring of a row is drawn inside it. */
+    .app-row:focus-visible {
+        outline-offset: -2px !important;
+    }
+
     .quest-cover-top :focus-visible {
         outline-color: #f3f4fa !important;
     }

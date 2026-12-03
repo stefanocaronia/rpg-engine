@@ -7,11 +7,13 @@ import { comparableText } from "../core/text.ts";
 import { addCoins, changeFrom, type Coin, formatAmount, isSafePurse, payCoins, type Purse, readAmount, takeCoins, totalOf } from "../money/index.ts";
 import {
     applyMove,
+    bracketsHint,
     canHold,
     concernsPlayer,
     countedText,
     declaredKind,
     inheritedFields,
+    isKind,
     isPartyMember,
     kindNamed,
     locate,
@@ -136,7 +138,8 @@ function sideNamed(world: World, copy: string | undefined, name: string): Page
     const page = pageNamed(world, parsePageReference(name).name);
 
     if (page === undefined) {
-        throw new Error(`There is no page named ${parsePageReference(name).name}: a side of a trade is a character, or a place that holds its goods.${missingSystemHint(world)} Nothing changed.`);
+        const given = parsePageReference(name).name;
+        throw new Error(`There is no page named ${given}: a side of a trade is a character, or a place that holds its goods.${bracketsHint(given)}${missingSystemHint(world)} Nothing changed.`);
     }
 
     if (page.system !== undefined || !canHold(page.type, "item")) {
@@ -233,7 +236,11 @@ function goodsPage(world: World, giver: Page, name: string, count: number, coins
     if (page === undefined) {
         const money = coins === undefined ? "" : ` Money is in the campaign's coins, such as "2 ${coins[0].name}".`;
         const list = entry.includes(",") ? ` For more than one, give a list, such as ["Torch 2", "Hempen Rope"]; on the command line, the option once for each, such as --gets "Torch 2" --gets "Hempen Rope".` : "";
-        throw new Error(`"${entry}" is neither money nor a kind nor an item that ${giver.name} has. The system's kinds go by their English names, as find shows them.${list}${money} Nothing changed.`);
+        // A kind of the system as an example, when it has one: a system without goods, as free, gets only the campaign's way.
+        const kind = world.system?.pages.find((page) => isKind(world, page));
+        const kinds = kind === undefined ? "" : ` The system's kinds go by the names find shows, such as ${kind.name}.`;
+        const own = ` What the system lacks is an item of the campaign: write "${name}", type item, then move it to ${giver.name}.`;
+        throw new Error(`"${entry}" is neither money nor a kind nor an item that ${giver.name} has.${kinds}${own}${list}${money} Nothing changed.`);
     }
 
     if (page.type === "character") {

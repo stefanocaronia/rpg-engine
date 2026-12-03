@@ -3,7 +3,7 @@ import { requireCampaign } from "../../campaign/index.ts";
 import { defineCommand } from "../../core/registry.ts";
 import type { Start } from "../../map/index.ts";
 import { distanceBetween } from "../../map/index.ts";
-import { locate, mapKey, type Page, pageNamed, parsePageReference, type Position, type World } from "../../pages/index.ts";
+import { bracketsHint, locate, mapKey, type Page, pageNamed, parsePageReference, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
 import { journeyStart, moversPosition, readJourney } from "../shared/places/journey.ts";
@@ -148,7 +148,7 @@ function placeNamed(world: World, name: string, role: string, characterToo = fal
     const page = pageNamed(world, reference.name);
 
     if (page === undefined) {
-        throw new Error(`There is no page named ${reference.name}, ${role}. Look for it with find.${missingSystemHint(world)}`);
+        throw new Error(`There is no page named ${reference.name}, ${role}.${bracketsHint(reference.name) || " Look for it with find."}${missingSystemHint(world)}`);
     }
 
     if (page.type !== "place" && !(characterToo && page.type === "character")) {

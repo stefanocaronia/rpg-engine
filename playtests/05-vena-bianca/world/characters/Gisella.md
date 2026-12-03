@@ -48,7 +48,7 @@ inventory:
   - "[[Handaxe]] 2"
   - "[[Potion of Healing]]"
   - "[[Rations]] 3"
-  - zaino da esploratore (giaciglio, gavetta, acciarino, otre)
+  - "[[Zaino da esploratore di Gisella]]"
 equipped:
   - "[[Chain Mail]]"
   - "[[Shield]]"
@@ -59,6 +59,8 @@ personality-traits:
 ideal: Una promessa vale più dell'oro.
 bond: Ha servito con [[Corrado]] nella stessa compagnia; lui le ha salvato una gamba, e lei non l'ha dimenticato.
 flaw: Non si ritira mai per prima, nemmeno quando dovrebbe.
+action-surge: 1/1
+second-wind: 1/1
 ---
 
 Nana dei colli, larga come una porta, la barba corta intrecciata di fil di ferro. Ex caporale, porta ancora la cotta di maglia dell'esercito, rattoppata da lei.

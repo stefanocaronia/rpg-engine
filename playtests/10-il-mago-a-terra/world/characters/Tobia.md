@@ -67,7 +67,7 @@ inventory:
   - "[[Spellbook]]"
   - "[[Component Pouch]]"
   - "[[Rations]] 3"
-  - zaino da studioso (inchiostro, penne, un quaderno di appunti sulle miniere)
+  - "[[Zaino da studioso di Tobia]]"
 equipped:
   - "[[Quarterstaff]]"
   - "[[Component Pouch]]"
@@ -78,6 +78,9 @@ personality-traits:
 ideal: Il sapere va scritto, o muore con chi lo sa.
 bond: Studia i filoni d'argento per un trattato; la Vena Bianca è nel suo quaderno da anni.
 flaw: Tocca ciò che non dovrebbe, per vedere cosa fa.
+arcane-recovery: 1/1
+slots-1: 4/4
+slots-2: 2/2
 ---
 
 Elfo alto e magro, capelli color paglia legati con un nastro d'inchiostro. Ha studiato a una scuola di maghi della costa e ne porta ancora la tunica blu, lisa ai gomiti.

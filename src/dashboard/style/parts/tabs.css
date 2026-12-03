@@ -34,7 +34,6 @@
     /* Four tabs in a long language do not fit a phone: they scroll sideways instead of widening the page, the ring of the focus drawn inside the row. */
     .page-tabs {
         overflow-x: auto;
-        scrollbar-width: thin;
     }
 
     .page-tabs button {
@@ -92,14 +91,9 @@
     }
 
     @media (pointer: coarse) {
-        .calendar-steps .icon-button {
+        .page-tabs button {
             min-height: var(--target);
             min-width: var(--target);
-        }
-
-        /* A finger scrolls the tabs that do not fit: no bar under them. */
-        .page-tabs {
-            scrollbar-width: none;
         }
     }
 }

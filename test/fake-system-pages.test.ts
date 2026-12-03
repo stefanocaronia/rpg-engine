@@ -149,8 +149,8 @@ describe("SYS-6: the system's pages are read-only, and in no place", () => {
                 + 'To change Bog Hound itself for the whole campaign, write it with layer: write "Bog Hound", layer, set grit=15/15. Nothing changed.',
         );
         expect(await refused("write", "Lantern", "--set", "heft=2 kg")).toBe(
-            'Lantern is an item of the system fake: read-only. For one that someone has, create an item that derives from it, under a name in the campaign\'s language: write "<name>", type item, '
-                + 'set item=[[Lantern]], heft=2 kg, then move it to them. To change Lantern itself for the whole campaign, write it with layer: write "Lantern", layer, set heft=2 kg. Nothing changed.',
+            'Lantern is an item of the system fake: read-only. For one that someone has, create an item that derives from it, under a name of its own, such as "<name> of <whose>": write "<name>", type item, '
+                + 'set item=[[Lantern]], heft=2 kg, in who holds it. To change Lantern itself for the whole campaign, write it with layer: write "Lantern", layer, set heft=2 kg. Nothing changed.',
         );
     });
 
@@ -169,8 +169,8 @@ describe("SYS-6: the system's pages are read-only, and in no place", () => {
     it("counts an item of the system only in stacks: one with a story or uses of its own is an item of the campaign (STK-1)", async () => {
         const uses = "Herb Pouch has uses 5/5 of its own, which goes with one thing: such a thing is an item of the campaign derived from it";
         expect(await refused("write", "Ennio", "--add", "inventory=[[Herb Pouch]]")).toBe(
-            `Herb Pouch is an item of the system fake, and ${uses}. To give Ennio one, create it under a name in the campaign's language: write "<name>", type item, `
-                + `set item=[[Herb Pouch]]; then move, page "<name>", to Ennio. Nothing changed.`,
+            `Herb Pouch is an item of the system fake, and ${uses}. To give Ennio one, create it under a name of its own, such as "<name> of <whose>": write "<name>", type item, `
+                + `set item=[[Herb Pouch]], in Ennio. Nothing changed.`,
         );
         expect(await refused("write", "Ennio", "--add", "inventory=[[Herb Pouch]] 2")).toBe(`Herb Pouch is no kind to count: ${uses}. Nothing changed.`);
         await ok("write", "Kit di Bruna", "--type", "item", "--set", "item=[[Herb Pouch]]");

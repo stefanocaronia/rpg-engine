@@ -71,7 +71,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 |---|---|---|
 | World | Campaign and system pages in a frozen `World`; system pages read-only, with version, translation and the campaign's layer merged over them; only `write` with `layer` writes a layer | [pages/world.ts](../src/pages/world.ts), [pages/layers.ts](../src/pages/layers.ts) |
 | Inheritance | A character derives from its `creature`, an item from its `item`; a page keeps only its differences | [pages/inheritance.ts](../src/pages/inheritance.ts) |
-| Containers | A page never records where it is: its container lists it; `locate` climbs the chain | [pages/containers.ts](../src/pages/containers.ts) |
+| Containers | A page never records where it is: its container lists it; `locate` climbs the chain; `inventory`, `contains` and `equipped` list only pages that exist | [pages/containers.ts](../src/pages/containers.ts), [pages/things.ts](../src/pages/things.ts) |
 | Stacks | Goods counted where they are held, `[[Torch]] 7` | [pages/stacks/](../src/pages/stacks/) |
 | Links | Links in fields and text, backlinks, `rename` that follows them | [pages/markdown.ts](../src/pages/markdown.ts) |
 | Secrets | Only characters know, in `knows`; `reveal` adds | [commands/reveal.ts](../src/commands/reveal.ts) |

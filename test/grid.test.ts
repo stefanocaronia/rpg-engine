@@ -167,6 +167,11 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await ok("move", "Kira", "--at", "D3")).toBe("Kira: now on D3 in Locanda, 9 m from E5.");
         expect(innPage()).toContain("[[Kira]] D3");
         expect(innPage()).not.toContain("[[Kira]] E5");
+        // The square one already stands on: nothing moves, nothing goes in the log.
+        const logged = readFileSync(join(folder, "log.jsonl"), "utf8");
+        expect(await ok("move", "Kira", "--at", "D3")).toBe("Nothing changed: Kira already stands on D3 in Locanda.");
+        expect(await ok("move", "Kira", "--to", "Locanda", "--at", "D3")).toBe("Nothing changed: Kira already stands on D3 in Locanda.");
+        expect(readFileSync(join(folder, "log.jsonl"), "utf8")).toBe(logged);
         expect(await refused("move", "Kira", "--at", "B2")).toContain("B2 is camino, which blocks: Kira cannot stand there.");
         expect(await refused("move", "Kira", "--at", "A1")).toContain("A1 is a wall");
         expect(await refused("move", "Kira", "Bran", "--at", "D3")).toContain("Put one at a time on the map");

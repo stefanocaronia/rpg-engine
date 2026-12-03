@@ -348,7 +348,12 @@
         border: 1.5px solid var(--muted);
         border-radius: var(--radius-s);
         content: "";
-        transition: width var(--short) var(--ease);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .setup-dots button::before {
+            transition: width var(--short) var(--ease);
+        }
     }
 
     .setup-dots button.answered::before {

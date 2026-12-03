@@ -14,9 +14,9 @@ beforeEach(async () => {
     context = testContext(folder);
     await runCommandLine(["init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], context);
     inPlay(folder);
-    await ok("write", "Ossario", "--type", "place", "--set", "contains=[[Ennio]], [[Lena]]");
     await ok("write", "Ennio", "--type", "character", "--set", "role=pc", "--set", "grit=12/12", "--set", "guard=13");
     await ok("write", "Lena", "--type", "character", "--set", "role=companion", "--set", "grit=9/9");
+    await ok("write", "Ossario", "--type", "place", "--set", "contains=[[Ennio]], [[Lena]]");
     await ok("write", "Annegato", "--type", "creature", "--set", "grit=22/22", "--set", "guard=11");
     await ok("advance", "--to", "day 1, 18:00");
 });

@@ -2,7 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText, sameName, withArticle } from "../../core/text.ts";
-import { findPage, isInParty, isPartyMember, locate, type Page, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
+import { findPage, isInParty, isPartyMember, locate, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
 import { copyNames, type Scene, type SceneCopy, sceneTypes } from "../../scene/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { metPictureNote, picturesNote } from "../shared/campaign/images.ts";
@@ -271,7 +271,8 @@ function creatureCounts(world: World, creatures: SceneInput["creatures"]): [Page
 
 function creaturePage(world: World, name: string): Page
 {
-    const page = findPage(world, name);
+    // A creature of the system by its name in the campaign's language too, as Lupo for Wolf (SYS-13).
+    const page = findPage(world, name) ?? pageCalled(world, name, (titled) => titled.type === "creature");
 
     if (page?.type === "creature") {
         return page;

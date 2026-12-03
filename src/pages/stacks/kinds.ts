@@ -3,7 +3,7 @@ import { comparableText, withArticle } from "../../core/text.ts";
 import { baseChain, inheritedFields } from "../inheritance.ts";
 import { containerFieldOf } from "../standard-fields.ts";
 import { alwaysInList, isDeclaredUncounted } from "../system-pages.ts";
-import { heldNames, isCountedItem, type Page, pageNamed, pagesWithName, systemPageNamed, textsIn, validHoldersOf, type World } from "../world.ts";
+import { heldNames, isCountedItem, type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
 import { countedText, readEntry } from "./entry.ts";
 
 // A counter with a maximum, as uses: 10/10: what a thing of its own spends, which a stack cannot keep (STK-1).
@@ -165,7 +165,10 @@ export function kindNamed(world: World, holder: Page | undefined, name: string):
     }
 
     const containers = holder === undefined ? [] : [holder, ...itemsWithin(world, holder)];
-    return containers.flatMap((container) => stacksOf(world, container)).find((stack) => stack.label !== undefined && comparableText(stack.label) === comparableText(name.trim()))?.kind;
+    const labelled = containers.flatMap((container) => stacksOf(world, container)).find((stack) => stack.label !== undefined && comparableText(stack.label) === comparableText(name.trim()))?.kind;
+    // Last, the one kind of the system with that name in the campaign's language, as Torcia for Torch (SYS-13).
+    const titled = systemPagesTitled(world, name).filter((page) => isKind(world, page));
+    return labelled ?? (titled.length === 1 ? titled[0] : undefined);
 }
 
 /**

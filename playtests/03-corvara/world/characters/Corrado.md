@@ -70,8 +70,8 @@ inventory:
   - "[[Alchemist's Fire]] 1"
   - "[[Rations]] 5"
   - "[[Otre di Corrado]]"
-  - zaino da esploratore (giaciglio, gavetta, acciarino, 15 m di corda di canapa)
-  - le lettere della sorella
+  - "[[Zaino da esploratore di Corrado]]"
+  - "[[Lettere della sorella di Corrado]]"
 equipped:
   - "[[Cotta di maglia di Corrado]]"
   - "[[Mazza di Corrado]]"
@@ -97,6 +97,9 @@ personality-traits:
 ideal: Nessuno va lasciato indietro.
 bond: La sorella minore, partita un anno fa; le sue lettere si sono fermate.
 flaw: Non sa chiedere aiuto, si carica tutto da solo.
+channel-divinity: 1/1
+slots-1: 4/4
+slots-2: 2/2
 ---
 
 Ex sergente e medico da campo, sui trentacinque anni, stanco ma testardo. Ha lasciato l'esercito e ora viaggia in cerca della sorella minore, partita da casa un anno fa. Meglio con le bende che con la spada; prega la Madre delle Fonti, la dea delle acque che guariscono.

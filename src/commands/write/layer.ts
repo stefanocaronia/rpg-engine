@@ -2,7 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import type { Coin } from "../../money/index.ts";
-import { type FieldChange, findPage, type Page, pageWithPath, removeLayer, systemLabel, type TextMode, type World, writeLayer } from "../../pages/index.ts";
+import { type FieldChange, findPage, type Page, pageCalled, pageWithPath, removeLayer, systemLabel, type TextMode, type World, writeLayer } from "../../pages/index.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { checkNotCopied, type readOpenScene } from "../shared/scene/scene.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
@@ -79,7 +79,8 @@ export function writeCampaignLayer(
         throw new Error(`${input.copy} is a copy in the open scene: a layer changes a page of the game system for the whole campaign. Write the copy without layer. Nothing changed.`);
     }
 
-    const page = findPage(world, input.name);
+    // A page of the system by its name in the campaign's language too (SYS-13).
+    const page = findPage(world, input.name) ?? pageCalled(world, input.name);
 
     if (page === undefined) {
         throw new Error(`There is no page named ${input.name}: a layer changes a page of the game system that exists, by its name. Nothing changed.`);

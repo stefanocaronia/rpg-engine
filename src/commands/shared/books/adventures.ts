@@ -12,7 +12,7 @@ import { comparableText, linkTargetName } from "../../../core/text.ts";
 import { isNewerVersion } from "../../../core/version.ts";
 import { shortName } from "../../../extensions/index.ts";
 import { findImage, imageFileName, largestImage } from "../../../images/index.ts";
-import { locate, type Page, pageNamed, pageNamedQuietly, readFields, splitPageFile, textsIn, type World, worldFolderName } from "../../../pages/index.ts";
+import { candidateText, linksIn, locate, type Page, pageFromText, pageNamed, pageNamedQuietly, readFields, splitPageFile, strayThing, textsIn, thingListsOf, type World, worldFolderName } from "../../../pages/index.ts";
 import { readRuleBook, ruleSections } from "../../../rules/index.ts";
 import { unpackFiles } from "../../../saves/index.ts";
 import { formatGameDate, readGameDate } from "../../../time/index.ts";
@@ -152,6 +152,17 @@ export function installAdventure(root: string, context: Context, adventure: Adve
         );
     }
 
+    const strays = strayThingsOf(world, Object.fromEntries(plan.writes.map((write) => [write.path, write.bytes])));
+
+    if (strays.length > 0) {
+        throw new Refusal(
+            `${manifest.title} cannot be installed: ${strays.join("; ")}. What a character carries, or a place or an item holds, is a link to a page that exists, of the `
+                + "adventure, the campaign or the game system, with its own words as the label if they differ: fix them in its folder or its .zip, and install it again. Nothing changed.",
+            "adventure-things",
+            { name: manifest.title, entries: strays.join("; ") },
+        );
+    }
+
     // The copies read the fields a layer gives, never its text (INH-10).
     checkLayersNotCopied(root, world, manifest.title, "installed", layers.changed.filter((one) => one.fields.length > 0).map((one) => one.page));
     const mark = join(root, installMarkName);
@@ -174,6 +185,27 @@ export function installAdventure(root: string, context: Context, adventure: Adve
 }
 
 /**
+ * The entries of the lists of things on an adventure's pages, by their paths from the campaign's folder, that name no page of the adventure, the campaign or its game
+ * system (CON-13): "Bruna, inventory: "una spada" (may be Longsword «Spada lunga» (item))", at most ten and how many more.
+ */
+export function strayThingsOf(world: World, written: Record<string, Uint8Array>): string[]
+{
+    const pages = Object.entries(written).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => pageFromText(path, new TextDecoder().decode(bytes)));
+    const paths = new Set(pages.map((page) => page.path));
+    const after: World = { ...world, pages: [...world.pages.filter((page) => !paths.has(page.path)), ...pages] };
+    const strays = pages.flatMap((page) =>
+        thingListsOf(page.type).flatMap((field) =>
+            textsIn(page.fields[field]).flatMap((entry) => {
+                const stray = strayThing(after, page, field, entry);
+                const meant = stray === undefined || stray.candidates.length === 0 ? "" : ` (may be ${stray.candidates.map(candidateText).join(", ")})`;
+                return stray === undefined ? [] : [`${page.name}, ${field}: "${stray.entry}"${meant}`];
+            })
+        )
+    );
+    return strays.length > 10 ? [...strays.slice(0, 10), `and ${strays.length - 10} more`] : strays;
+}
+
+/**
  * Takes an adventure out (ADV-6), with the files it wrote and the layers still as it wrote them (ADV-8), while no line of the log after it names one of its pages;
  * else it throws, saying it stays.
  */
@@ -190,6 +222,18 @@ export function removeAdventure(root: string, context: Context, adventure: Insta
     }
 
     const world = campaignWorld(root, context);
+    const holding = heldElsewhere(world, adventure);
+
+    // Taken out, its pages would leave those lists naming nothing (CON-13).
+    if (holding.length > 0) {
+        throw new Refusal(
+            `${adventure.title} stays: ${holding.join("; ")}, of the campaign, ${holding.length === 1 ? "lists" : "list"} its pages as things it holds. Move them out first, `
+                + "or take them out of those lists with write. Nothing changed.",
+            "adventure-held",
+            { name: adventure.title, pages: holding.join("; ") },
+        );
+    }
+
     const others = installedAdventures(root).filter((one) => one.entry !== adventure.entry).map((one) => one.layers);
     const layers = layersToRemove(root, world, adventure.layers, others);
     // The copies read the fields a layer gives, never its text (INH-10).
@@ -203,6 +247,17 @@ export function removeAdventure(root: string, context: Context, adventure: Insta
     logLayerCounters(root, context, world, layers.changed);
     appendLogEntry(root, newDatedLogEntry(root, context, "adventure-removed", "public", { title: adventure.title }));
     return { title: adventure.title, layers: changedPages(layers.changed), layersKept: layers.kept };
+}
+
+/** The pages of the campaign, not the adventure's, that list one of its pages in a list of things (CON-13): "Bruna (inventory: [[Lettera]])". */
+function heldElsewhere(world: World, adventure: InstalledAdventure): string[]
+{
+    const own = new Set(adventure.files.filter((path) => path.startsWith(`${worldFolderName}/`)));
+    const names = new Set(world.pages.filter((page) => own.has(page.path)).map((page) => comparableText(page.name)));
+    return world.pages.filter((page) => !own.has(page.path)).flatMap((page) => {
+        const held = thingListsOf(page.type).flatMap((field) => linksIn(page.fields[field]).filter((name) => names.has(comparableText(name))).map((name) => `${field}: [[${name}]]`));
+        return held.length === 0 ? [] : [`${page.name} (${held.join(", ")})`];
+    });
 }
 
 /** The first line of the log after an adventure came in that names one of its pages (ADV-6), never of the system's its layers change: it can no longer be taken out; undefined while none does. */

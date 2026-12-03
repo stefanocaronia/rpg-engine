@@ -25,12 +25,13 @@ beforeEach(async () => {
     folder = makeTempFolder();
     context = testContext(folder);
     await runCommandLine(["init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], context);
-    await ok("write", "Guadoscuro", "--type", "place", "--set", "contains=[[Locanda]], [[Ossario]]");
-    await ok("write", "Locanda", "--type", "place", "--set", "contains=[[Ennio]], [[Lanterna]]");
-    await ok("write", "Ossario", "--type", "place");
+    // What a place lists exists first (CON-13).
     await ok("write", "Ennio", "--type", "character", "--set", "role=pc");
     await ok("write", "Lanterna", "--type", "item");
     await ok("write", "Varro", "--type", "character", "--set", "role=npc");
+    await ok("write", "Locanda", "--type", "place", "--set", "contains=[[Ennio]], [[Lanterna]]");
+    await ok("write", "Ossario", "--type", "place");
+    await ok("write", "Guadoscuro", "--type", "place", "--set", "contains=[[Locanda]], [[Ossario]]");
 });
 
 afterEach(() => removeFolder(folder));
@@ -442,6 +443,7 @@ describe("the gaps the second mutation run found", () => {
 
 describe("one item in a field that is always a list", () => {
     it("is a list of that item, from the command line and through MCP", async () => {
+        await ok("write", "Diario", "--type", "item");
         expect(await ok("write", "Cantina", "--type", "place", "--set", "contains=[[Diario]]", "--set", "tags=buia")).toBe("Created Cantina (place, world/places/Cantina.md): set contains, tags.");
         expect(readFileSync(join(folder, "world", "places", "Cantina.md"), "utf8")).toBe('---\ncontains:\n  - "[[Diario]]"\ntags:\n  - buia\n---\n');
         write.run(write.input.parse({ page: "Ennio", set: { aliases: "il giovane" } }), context);

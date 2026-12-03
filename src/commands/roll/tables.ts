@@ -2,7 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { comparableText } from "../../core/text.ts";
 import { DiceError, type FaceSource, readRandomTable, rollOnTable, type TableRoll } from "../../dice/index.ts";
-import { baseChain, findPage, firstTable, pageNamed, parsePageReference, readSection, secretNames, sectionTitles } from "../../pages/index.ts";
+import { baseChain, findPage, firstTable, pageCalled, parsePageReference, readSection, secretNames, sectionTitles } from "../../pages/index.ts";
 import { campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
 
 /** A roll on the table of a page's section, given as Page#Section; refused, saying what to fix, before anything is rolled. */
@@ -19,7 +19,7 @@ export function rollPageTable(root: string, context: Context, reference: string,
     }
 
     const world = campaignWorld(root, context);
-    const page = findPage(world, name) ?? pageNamed(world, name);
+    const page = findPage(world, name) ?? pageCalled(world, name);
 
     if (page === undefined) {
         throw new Error(`There is no page named ${name}: give the page and the section of its table, such as Colli di Vallerana#Incontri; look for the page with the find command.${missingSystemHint(world)} Nothing rolled.`);

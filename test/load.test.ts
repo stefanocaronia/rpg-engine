@@ -21,7 +21,8 @@ beforeEach(async () => {
     await ok("write", "Sacca di Ettore", "--type", "item", "--set", "heft=0,5 kg", "--add", "contains=[[Rushlight]] 3", "--add", "contains=[[Hardtack]] 2");
     await ok("write", "Lettera", "--type", "item");
 
-    for (const entry of ["[[Lanterna di Ettore]]", "[[Sacca di Ettore]]", "[[Tallow]] 4", "[[Lettera]]", "un sasso liscio"]) {
+    // Only pages that exist: no text (CON-13).
+    for (const entry of ["[[Lanterna di Ettore]]", "[[Sacca di Ettore]]", "[[Tallow]] 4", "[[Lettera]]"]) {
         await ok("write", "Ettore", "--add", `inventory=${entry}`);
     }
 });
@@ -30,7 +31,7 @@ afterEach(() => removeFolder(folder));
 
 describe("the load a character carries", () => {
     it("sums items with their bases, what they hold, stacks and coins, against the system's limit (LOAD-1, LOAD-2)", async () => {
-        // The lantern 1, the bag 0,5 with the decimal comma of its language, three rushlights 0.3, two hardtack 1, four tallow 2, sixty coins 0.5; the letter and the text weigh nothing. Might 5: 35.
+        // The lantern 1, the bag 0,5 with the decimal comma of its language, three rushlights 0.3, two hardtack 1, four tallow 2, sixty coins 0.5; the letter weighs nothing. Might 5: 35.
         expect(await ok("show", "Ettore")).toContain("load 5.3 / 35 kg");
     });
 
@@ -73,7 +74,7 @@ describe("the load a character carries", () => {
 
     it("names every entry that counts nothing in one refusal, so that the master fixes them at once (STK-10)", async () => {
         const refused = await runCommandLine(["write", "Ettore", "--add", "inventory=[[Reed Darts (10)]] 2, [[Fen Lantern Oil]] 3"], context);
-        expect(refused.output).toMatch(/^There is no page named Reed Darts \(10\), but it is a name of Reed Darts, .* There is no page named Fen Lantern Oil, so \[\[Fen Lantern Oil\]\] 3 counts nothing\. .* Nothing changed\.$/);
+        expect(refused.output).toMatch(/^There is no page named Reed Darts \(10\), but it is a name of Reed Darts, .* No page for Fen Lantern Oil\. .* Nothing changed\.$/);
         expect(refused.output.match(/Nothing changed/g)).toHaveLength(1);
     });
 

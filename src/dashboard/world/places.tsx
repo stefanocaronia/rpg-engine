@@ -11,7 +11,7 @@ export function PlacesList({ map, full, layout, onChoose }: { map: WorldMap; ful
 {
     const choose = (name: string): void => {
         onChoose(name);
-        document.querySelector(".map")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        document.querySelector(".map")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
 
     return (

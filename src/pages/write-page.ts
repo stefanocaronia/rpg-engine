@@ -8,9 +8,10 @@ import { introductionText, partContent, readSection, repeatedNames, secretNames,
 import { isKind, notKindReason } from "./stacks/kinds.ts";
 import { checkStackEdits, checkStacks, isKindNamed } from "./stacks/writes.ts";
 import { canHold, checkStandardFields, containerFieldOf, containerFields, isFieldName, isStandardField, misspelledStandardField, newPageFields } from "./standard-fields.ts";
-import { alwaysInList, alwaysInMessage, heldSystemPageMessage, hidingMessage, readOnlyMessage, systemLabel } from "./system-pages.ts";
+import { alwaysInList, alwaysInMessage, heldSystemPageMessage, hidingMessage, readOnlyMessage, systemLabel, titleTakenMessage } from "./system-pages.ts";
+import { strayThing, strayThingsMessage } from "./things.ts";
 import { type PageType, pageTypeNames, pageTypes, worldFolderName } from "./types.ts";
-import { checkPageName, findPage, heldNames, holdersOf, isCountedItem, linksIn, locate, type Page, readPage, validHoldersOf, withPage, type World } from "./world.ts";
+import { checkPageName, findPage, heldNames, holdersOf, isCountedItem, linksIn, locate, type Page, readPage, systemPagesTitled, textsIn, validHoldersOf, withPage, type World } from "./world.ts";
 
 /** What to change on a page: its fields, and the text of its introduction, of one section or of one secret. */
 export interface PageChange extends FieldChange
@@ -35,6 +36,13 @@ export function writePage(world: World, name: string, type: PageType | undefined
     // The campaign only reads the pages of its game system, and never hides one with a page of its own (SYS-4, SYS-6).
     if (existing?.system !== undefined) {
         throw new Error(type === undefined || alwaysInList(world, existing) !== undefined ? readOnlyMessage(existing, [], world) : hidingMessage(existing, type));
+    }
+
+    // Nor does a new item take the name in the campaign's language of one of the system, a double beside it (CON-13); a creature of the campaign may, as its kind.
+    const titled = existing === undefined && type === "item" ? systemPagesTitled(world, name).filter((page) => page.type === "item") : [];
+
+    if (titled.length > 0) {
+        throw new Error(`${titleTakenMessage(name.trim(), titled, world.language)} Nothing written.`);
     }
 
     // A type given to a page that has another changes it (D-159): the file moves to the folder of its new type.
@@ -358,11 +366,22 @@ function checkContainers(world: World, existing: Page | undefined, page: { name:
     }
 }
 
-/** What a character equips is an item of the campaign or a kind it carries a stack of (CON-12, STK-11), never another page of the game system, which no one holds (SYS-6). */
+/**
+ * What a character equips is an item of the campaign or a kind it carries a stack of (CON-12, STK-11), never another page of the game system, which no one holds (SYS-6),
+ * nor text or a link to no page (CON-13).
+ */
 function checkEquipped(world: World, existing: Page | undefined, name: string, fields: Record<string, unknown>, changedFields: string[]): void
 {
     if (!changedFields.includes("equipped")) {
         return;
+    }
+
+    const written = new Set(textsIn(existing?.fields.equipped).map((entry) => entry.trim()));
+    const holder = { name, type: "character" as const, path: existing?.path ?? "" };
+    const strays = textsIn(fields.equipped).filter((entry) => !written.has(entry.trim())).flatMap((entry) => strayThing(world, holder, "equipped", entry) ?? []);
+
+    if (strays.length > 0) {
+        throw new Error(`${strayThingsMessage(holder, "equipped", strays)} Nothing changed.`);
     }
 
     const before = new Set(linksIn(existing?.fields.equipped).map(comparableText));
@@ -375,8 +394,8 @@ function checkEquipped(world: World, existing: Page | undefined, name: string, f
 
     if (kind !== undefined) {
         throw new Error(
-            `${kind.name} is ${systemLabel(kind)}, a kind: no one wears or wields it. To equip ${name} with one, create it under a name in the campaign's language: `
-                + `write "<name>", type item, set item=[[${kind.name}]]; then move, page "<name>", to ${name}, and add it to equipped. Nothing changed.`,
+            `${kind.name} is ${systemLabel(kind)}, a kind: no one wears or wields it. To equip ${name} with one, create it under a name of its own, such as "<name> of <whose>": `
+                + `write "<name>", type item, set item=[[${kind.name}]], in ${name}; then add it to equipped. Nothing changed.`,
         );
     }
 }

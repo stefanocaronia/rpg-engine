@@ -1,7 +1,23 @@
 // What a write tells the master about the story, quests, links, thresholds and counts written inside text
 import type { Context } from "../../core/context.ts";
 import { comparableText, valueNamed, withArticle } from "../../core/text.ts";
-import { containerFieldOf, countedText as countInText, declaredKind, type FieldChange, linksIn, namesakes, type Page, pagesWithName, readEntry, systemLabel, systemPageNamed, textsIn, type World } from "../../pages/index.ts";
+import {
+    containerFieldOf,
+    countedText as countInText,
+    declaredKind,
+    type FieldChange,
+    linksIn,
+    namesakes,
+    type Page,
+    pagesWithName,
+    readEntry,
+    systemLabel,
+    systemPageNamed,
+    systemPagesTitled,
+    textsIn,
+    typedNames,
+    type World,
+} from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { foreignSystemLanguage } from "../shared/campaign/world.ts";
@@ -54,7 +70,12 @@ export function linkNotes(world: World, change: FieldChange): string[]
     const given = [...Object.entries(change.set ?? {}), ...Object.entries(change.add ?? {})].filter(([field]) => told(field)).flatMap(([, value]) => linksIn(value));
     const names = [...new Set(given)];
     const exists = (name: string): Page | undefined => pagesWithName(world, name)[0] ?? systemPageNamed(world, name);
-    const missing = names.filter((name) => exists(name) === undefined);
+    // A link to a name in the campaign's language reaches nothing: links take a page's own name (SYS-13).
+    const titled = names.flatMap((name) => {
+        const pages = exists(name) === undefined ? systemPagesTitled(world, name) : [];
+        return pages.length === 0 ? [] : [`[[${name}]] leads to no page: ${name} is the name in the campaign's language of ${typedNames(pages)}, and a link takes a page's own name, such as [[${pages[0].name}|${name}]].`];
+    });
+    const missing = names.filter((name) => exists(name) === undefined && systemPagesTitled(world, name).length === 0);
     const system = world.system;
     const foreign = foreignSystemLanguage(world);
     const language = system === undefined || foreign === undefined ? "" : ` The system ${system.name} names its pages in ${foreign}: find looks them up.`;
@@ -68,7 +89,7 @@ export function linkNotes(world: World, change: FieldChange): string[]
         const others = page === undefined ? [] : namesakes(world, page);
         return page === undefined || others.length === 0 ? [] : [`[[${name}]] is ${page.system === undefined ? withArticle(page.type ?? "page") : systemLabel(page)}; there is also ${others.map((other) => other.name).join(", ")}.`];
     });
-    return [...absent, ...twins];
+    return [...titled, ...absent, ...twins];
 }
 
 /** "torce 7" written in an inventory: a count inside a text, which nothing counts, and how goods are counted instead (STK-10). */
@@ -78,8 +99,9 @@ export function countedTextNotes(existing: Page | undefined, page: Page): string
     const before = field === undefined ? [] : textsIn(existing?.fields[field]).map((entry) => entry.trim());
     const added = field === undefined ? [] : textsIn(page.fields[field]).filter((entry) => !before.includes(entry.trim()));
     return added.filter((entry) => readEntry(entry).shape === "text" && countInText(entry) !== undefined).map((entry) =>
-        `"${entry}" is a count inside a text, which nothing counts: goods are a stack, a kind and how many. The system's kinds go by their English names, as find shows them: `
-        + `write the one it has with your word as its label, such as [[Torch|torcia]] 3; only what the system lacks becomes a kind of the campaign, made first with write "<name>", type item.`
+        `"${entry}" is a count inside a text, which nothing counts: goods are a stack, a kind and how many. A kind of the system goes by the name find shows, or by its name `
+        + `in the campaign's language where the system gives one: give that name with the count, such as "<name> 3", and it is written as its link; `
+        + `only what the system lacks becomes a kind of the campaign, made first with write "<name>", type item.`
     );
 }
 

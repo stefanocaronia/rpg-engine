@@ -10,23 +10,14 @@
         scrollbar-width: none;
     }
 
-    /* Where a part keeps its bar, it is thin and in the game's colours, never the system's grey: the standard way, and Safari's own where it lacks it. */
+    /* No part of the page draws a scrollbar: what scrolls fades at the edge where there is more (scroll-fade, below), the standard way and Safari's own. */
     * {
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+        scrollbar-width: none;
     }
 
-    @supports not (scrollbar-color: auto) {
+    @supports not (scrollbar-width: none) {
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            border: 2px solid transparent;
-            border-radius: 8px;
-            background: color-mix(in srgb, var(--muted) 45%, transparent) padding-box;
+            display: none;
         }
     }
 
@@ -50,6 +41,30 @@
             --fade-start: 28px;
             --fade-end: 0px;
         }
+    }
+
+    /* The parts that scroll with no shade of their own (the chat's and the map's are drawn by their script), down or aside: what is inside their border
+       fades, their border and shadow stay whole (the first layer inside, then all but the inside). */
+    :is(.launcher-list, .launcher-side, .turns-card.on-table .turn-order, .book-index, .language-list, .roll-scroll, .browse-reader, .choices-reader, .map-sheet-body, .act-about),
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre) {
+        --fade-way: to bottom;
+        mask-image:
+            linear-gradient(var(--fade-way), transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent),
+            linear-gradient(#000 0 0),
+            linear-gradient(#000 0 0);
+        mask-clip: padding-box, padding-box, no-clip;
+        mask-composite: add, exclude;
+        animation: scroll-fade linear both;
+        animation-timeline: scroll(self);
+    }
+
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre) {
+        --fade-way: to right;
+        animation-timeline: scroll(self inline);
+    }
+
+    :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre):dir(rtl) {
+        --fade-way: to left;
     }
 
     body {
@@ -187,11 +202,6 @@
         body {
             -webkit-tap-highlight-color: transparent;
             background-attachment: scroll;
-        }
-
-        /* What scrolls inside the page, a finger scrolls: no bar drawn. */
-        * {
-            scrollbar-width: none;
         }
 
         /* A field a finger tall, whatever height its part gives it. */

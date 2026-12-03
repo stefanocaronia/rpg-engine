@@ -54,11 +54,13 @@ export { countedText, entryOfKind, type EntryReading, readEntry, withStackCount 
 export { carriesKind, carriesNamed, entryKind, entryPage, goodsNamed, type HeldStack, heldStacks, heldStacksOfKind, isKind, kindNamed, ownStack, pageNamedQuietly, type Stack, stackName, stacksOf } from "./stacks/kinds.ts";
 export { canHold, containerFieldOf, isCoreField, isCounterField, isEmptyField, isStandardField, listFieldNames, misspelledFieldProblem, misspelledStandardField, newPageFields, standardValues } from "./standard-fields.ts";
 export { alwaysInList, declaredKind, hidingMessage, isDeclaredUncounted, kindMessage, readOnlyMessage, systemKnowsReason, systemLabel } from "./system-pages.ts";
+export { candidateText, isThingList, type NamedEntry, namedEntry, type StrayThing, strayThing, thingCandidates, thingListsOf } from "./things.ts";
 export { type PageType, pageTypeNames, worldFolderName } from "./types.ts";
 export {
     type Backlink,
     backlinks,
     bonusPages,
+    bracketsHint,
     concernsPlayer,
     createWorld,
     findPage,
@@ -72,7 +74,9 @@ export {
     locate,
     namesakes,
     type Page,
+    pageCalled,
     pageFileNamed,
+    pageFromText,
     type PageMatch,
     pageNamed,
     pagesWithName,
@@ -86,7 +90,10 @@ export {
     type SystemInfo,
     systemPageNamed,
     type SystemPages,
+    systemPagesTitled,
     textsIn,
+    titledMessage,
+    typedNames,
     validHoldersOf,
     versionTranslations,
     withPage,

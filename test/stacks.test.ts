@@ -117,34 +117,37 @@ describe("STK-2, STK-10: what write counts, and how", () => {
         expect(await refused("write", "Lena", "--set", "inventory=[[Coil of Rope]] 1, [[Coil of Rope]] 2")).toContain("a container has one stack of each kind");
     });
 
-    it("refuses a count inside a text that names a kind, with its stack, and tells how to count another", async () => {
-        expect(await refused("write", "Lena", "--add", "inventory=Rushlight 3")).toBe('"Rushlight 3" is a count inside a text: write Lena, add inventory="[[Rushlight]] 3", a stack of Rushlight. Nothing changed.');
-        expect(await ok("write", "Lena", "--add", "inventory=torce 3")).toContain('"torce 3" is a count inside a text, which nothing counts');
-        expect(await ok("validate")).toContain('Lena lists "torce 3" in inventory: a count inside a text, which nothing counts.');
-        expect(await ok("write", "Lena", "--add", "inventory=corda di canapa")).not.toContain("count inside a text");
+    it("writes a count inside a text that names a kind as its stack (SYS-13), and tells how to count another", async () => {
+        expect(await ok("write", "Lena", "--add", "inventory=Rushlight 3")).toContain('"Rushlight 3" written as a link, [[Rushlight]] 3.');
+        expect(file("characters/Lena.md")).toContain('"[[Rushlight]] 3"');
+        // Text that names no kind is no page (CON-13).
+        expect(await refused("write", "Lena", "--add", "inventory=torce 3")).toContain('"torce 3" is no page: inventory lists only pages that exist');
+        expect(file("characters/Lena.md")).not.toContain("torce");
     });
 
     it("refuses a link alone to no page in an inventory, with the kind its name or alias means, or the page to write first (STK-10, D-560)", async () => {
         expect(await refused("write", "Lena", "--add", "inventory=[[Reed Darts (10)]]")).toBe(
             'There is no page named Reed Darts (10), but it is a name of Reed Darts, counted in pieces, 10 for each bought: write Lena, add inventory="[[Reed Darts]] 10". Nothing changed.',
         );
+        // Every entry in one refusal: the name of goods with its stack, then what names no page, with its ways out once (CON-13).
         expect(await refused("write", "Lena", "--add", "inventory=[[Balestra]], [[Reed Darts (10)]]")).toBe(
-            "There is no page named Balestra, so [[Balestra]] would put nothing in Lena: what a container lists is a page. If the system has it by another name, find shows it: link that name. "
-                + 'For a new thing, write its page first, such as write "Balestra", type item; '
-                + 'then write Lena, add inventory="[[Balestra]]". There is no page named Reed Darts (10), but it is a name of Reed Darts, counted in pieces, 10 for each bought: '
-                + 'write Lena, add inventory="[[Reed Darts]] 10". Nothing changed.',
+            'There is no page named Reed Darts (10), but it is a name of Reed Darts, counted in pieces, 10 for each bought: write Lena, add inventory="[[Reed Darts]] 10". '
+                + '"[[Balestra]]" is no page: inventory lists only pages that exist, of the campaign or of the system. If it is a new thing, write its page with who holds it: '
+                + 'write "<name>", type item, in Lena; if it has a page by another name, find shows it. Nothing changed.',
         );
-        expect(await refused("write", "Bruna", "--type", "character", "--add", "inventory=[[Balestra]]")).toContain("There is no page named Balestra");
+        expect(await refused("write", "Bruna", "--type", "character", "--add", "inventory=[[Balestra]]")).toContain('write Bruna without it first, then write "<name>", type item, in Bruna');
         expect(await refused("show", "Bruna")).toContain("There is no page named Bruna");
         expect(file("characters/Lena.md")).not.toContain("Balestra");
-        // Its page first, then the link; a text entry stays free.
+        // Its page first, then the link; text is refused, with the page it may mean (CON-13).
         await ok("write", "Balestra", "--type", "item");
-        await ok("write", "Lena", "--add", "inventory=[[Balestra]]", "--add", "inventory=balestra rotta");
-        expect(await ok("validate")).toBe("No problems.");
+        expect(await refused("write", "Lena", "--add", "inventory=[[Balestra]]", "--add", "inventory=balestra rotta")).toContain('"balestra rotta" may be Balestra (item).');
+        await ok("write", "Lena", "--add", "inventory=[[Balestra]]");
     });
 
-    it("lets a place list a page still to write, unless its name is a kind's, and leaves the links alone while the system is missing or not chosen (STK-10, D-167)", async () => {
-        await ok("write", "Mulino", "--add", "contains=[[Bruna]]", "--add", "contains=[[Cantina]]");
+    it("refuses a place a page still to write too (CON-13), a name of a kind's with its stack, and leaves the links alone while the system is missing or not chosen (STK-10, D-167)", async () => {
+        expect(await refused("write", "Mulino", "--add", "contains=[[Bruna]]", "--add", "contains=[[Cantina]]")).toContain(
+            '"[[Bruna]]" and "[[Cantina]]" are no pages: contains lists only pages that exist',
+        );
         expect(await refused("write", "Mulino", "--add", "contains=[[Reed Darts (10)]]")).toContain("but it is a name of Reed Darts");
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: fake", "system: faux"));
         await ok("write", "Lena", "--add", "inventory=[[Balestra]]");
@@ -170,6 +173,33 @@ describe("STK-2, STK-10: what write counts, and how", () => {
         await ok("write", "Ettore", "--add", "inventory=[[Rushlight]] 2");
         await ok("write", "Ettore", "--remove", "inventory=[[Rushlight]]");
         expect(file("characters/Ettore.md")).not.toContain("Rushlight");
+    });
+});
+
+describe("STK-10: after the game of T-392", () => {
+    it("refuses a stack beside the link alone of an item of the campaign, one thing not yet counted, with the two calls that count it", async () => {
+        await ok("write", "Balestra", "--type", "item", "--in", "Lena");
+        expect(await refused("write", "Lena", "--add", "inventory=[[Balestra]] 2")).toBe(
+            'Lena lists Balestra already, as one thing without a count: to count it, write Lena, remove inventory="[[Balestra]]"; then write Lena, add inventory="[[Balestra]] 3". Nothing changed.',
+        );
+        // Both at once, of an item held nowhere yet.
+        await ok("write", "Fionda", "--type", "item");
+        expect(await refused("write", "Ugo", "--type", "character", "--set", "role=npc", "--set", "inventory=[[Fionda]], [[Fionda]] 2")).toContain(
+            'Ugo would list Fionda 2 times: a container has one stack of each kind, such as inventory="[[Fionda]] 3".',
+        );
+        await ok("write", "Lena", "--remove", "inventory=[[Balestra]]");
+        await ok("write", "Lena", "--add", "inventory=[[Balestra]] 3");
+        expect(file("characters/Lena.md")).toContain('inventory: ["[[Balestra]] 3"]');
+        expect(await ok("validate")).toBe("No problems.");
+    });
+
+    it("says once for all the counts beside links to no page what to do, the system's goods first where it has them", async () => {
+        const output = await refused("write", "Lena", "--add", "inventory=[[Fiaccola]] 2", "--add", "inventory=[[Acciarino]] 1");
+        expect(output).toBe(
+            'No page for Fiaccola, Acciarino. Goods the system has go by the name find shows, or by their name in the campaign\'s language written as text, such as write Lena, add inventory="<name> 2", '
+                + 'and it is written as its link. What it lacks: goods counted in pieces get their page first (write "<name>", type item), then this again; one thing with a story is written '
+                + 'in the hands of who holds it: write "<name>", type item, in Lena. Nothing changed.',
+        );
     });
 });
 
@@ -282,6 +312,11 @@ describe("STK-7, STK-8, STK-9: trade", () => {
         expect(await refused("trade", "Lena", "--with", "Ugo", "--gives", "1 sp", "--gets", "Hardtack 1")).toBe("Lena has no money to pay 1 sp. Nothing changed.");
         // Two entries in one text, as the command line takes them: how to give each on its own there too (T-351).
         expect(await refused("trade", "Ettore", "--with", "Ugo", "--gets", "Hardtack 1, Lantern")).toContain('on the command line, the option once for each, such as --gets "Torch 2" --gets "Hempen Rope".');
+        // What a side lacks: the system's kinds by an example of its own, and the campaign's way for what it lacks (T-388).
+        expect(await refused("trade", "Ettore", "--with", "Ugo", "--gets", "Lanterna")).toBe(
+            '"Lanterna" is neither money nor a kind nor an item that Ugo has. The system\'s kinds go by the names find shows, such as Barge. '
+                + 'What the system lacks is an item of the campaign: write "Lanterna", type item, then move it to Ugo. Money is in the campaign\'s coins, such as "2 gp". Nothing changed.',
+        );
         expect(file("characters/Ugo.md")).toContain("[[Hardtack]] 4");
         expect(file("characters/Ettore.md")).toContain("money: 2 gp 3 cp");
     });
@@ -406,6 +441,15 @@ describe("a campaign of free play, whose goods are its own kinds", () => {
             expect((await run("move", "Razione", "--from", "Kai", "--to", "Asha", "--count", "2")).output).toBe("Moved 2 Razione: now in Asha.\nKai: Razione 5 → 3; Asha: Razione 0 → 2.");
             expect((await run("trade", "Kai", "--with", "Asha", "--gives", "Razione 1")).output).toContain("Kai: Razione 3 → 2; Asha: Razione 2 → 3.");
             expect((await run("validate")).output).toBe("No problems.");
+            // Counts beside links to no page, said once, with no kind of the system where it has none (STK-10).
+            expect((await run("write", "Kai", "--add", "inventory=[[Torcia]] 2", "--add", "inventory=[[Acciarino]] 1")).output).toBe(
+                'No page for Torcia, Acciarino: goods counted in pieces get their page first (write "<name>", type item), then this again; one thing with a story is written in the hands of who '
+                    + 'holds it: write "<name>", type item, in Kai. Nothing changed.',
+            );
+            // Free has no kinds of its own: the refusal names none, and says how the campaign makes the one it lacks (T-388).
+            expect((await run("trade", "Kai", "--with", "Asha", "--gets", "Corda")).output).toBe(
+                '"Corda" is neither money nor a kind nor an item that Asha has. What the system lacks is an item of the campaign: write "Corda", type item, then move it to Asha. Nothing changed.',
+            );
         } finally {
             removeFolder(other);
         }

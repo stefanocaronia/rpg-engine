@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { changedFields, locate, type Page, type PageType, planMove, type World } from "../src/pages/index.ts";
+import { campaignWorld } from "../src/commands/shared/campaign/world.ts";
+import { changedFields, entryPage, locate, type Page, pagesWithNameOrAlias, type PageType, planMove, readEntry, textsIn, thingListsOf, type World } from "../src/pages/index.ts";
 import { makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 const pageTypes: Record<string, PageType> = {
@@ -173,6 +174,56 @@ describe("the laws of containers and moves, on worlds made at random", () => {
             folders.forEach(removeFolder);
         }
     }, 120000);
+
+    it("CON-13: after any run of writes, new pages written in a holder and moves, every entry of a list of things names a page that exists", async () => {
+        const folders: string[] = [];
+        const holders = names.filter((name) => pageTypes[name] !== "topic");
+        // Links to pages there and not there, text that names a page of the system or none, stacks, in each list of things; new pages in a holder; moves.
+        const given = fc.constantFrom("[[Lanterna]]", "[[Diario]]", "[[Fantasma]]", "fantasma", "una lanterna", "Torcia di giunco", "[[Rushlight]] 2", "[[Ennio]]");
+        const steps = fc.array(
+            fc.oneof(
+                fc.tuple(fc.constant("add"), fc.constantFrom(...holders), given, fc.boolean()),
+                fc.tuple(fc.constant("in"), fc.constantFrom("Nuovo", "Altro"), fc.constantFrom<PageType>("item", "character", "place"), fc.constantFrom(...holders)),
+                fc.tuple(fc.constant("move"), fc.constantFrom(...movable), fc.constantFrom(...holders)),
+            ),
+            { minLength: 1, maxLength: 6 },
+        );
+
+        try {
+            await fc.assert(
+                fc.asyncProperty(steps, async (run) => {
+                    const folder = await smallCampaign(folders);
+                    const context = testContext(folder);
+
+                    for (const step of run) {
+                        const [kind, first, second, third] = step;
+
+                        if (kind === "add") {
+                            const field = third === true && pageTypes[first] === "character" ? "equipped" : fieldOf[pageTypes[first]] ?? "contains";
+                            await runCommandLine(["write", first, "--add", `${field}=${String(second)}`], context);
+                        } else if (kind === "in") {
+                            await runCommandLine(["write", first, "--type", String(second), "--in", String(third)], context);
+                        } else {
+                            await runCommandLine(["move", first, "--to", String(second)], context);
+                        }
+                    }
+
+                    const world = campaignWorld(folder, context);
+
+                    for (const page of world.pages) {
+                        for (const entry of thingListsOf(page.type).flatMap((field) => textsIn(page.fields[field]))) {
+                            const read = readEntry(entry);
+                            const named = read.shape === "link" || read.shape === "stack" ? read.page : undefined;
+                            expect(named !== undefined && (pagesWithNameOrAlias(world, named).length > 0 || entryPage(world, named) !== undefined), `${page.name}: ${entry}`).toBe(true);
+                        }
+                    }
+                }),
+                { numRuns: 20 },
+            );
+        } finally {
+            folders.forEach(removeFolder);
+        }
+    }, 240000);
 });
 
 /** A campaign whose pages hold one another in a line, Regione › Palude › Cripta › Ossario › Ennio › Zaino › Lanterna, the others nowhere. */

@@ -5,7 +5,23 @@ import { readLog } from "../../../core/log.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { Refusal } from "../../../core/refusal.ts";
 import { sameName } from "../../../core/text.ts";
-import { baseChain, findPage, isEmptyField, isInParty, kindMessage, locate, type Page, pagesWithName, parsePageReference, readOnlyMessage, systemFirstFix, systemLabel, systemPageNamed, type World } from "../../../pages/index.ts";
+import {
+    baseChain,
+    bracketsHint,
+    findPage,
+    isEmptyField,
+    isInParty,
+    kindMessage,
+    locate,
+    type Page,
+    pagesWithName,
+    parsePageReference,
+    readOnlyMessage,
+    systemFirstFix,
+    systemLabel,
+    systemPageNamed,
+    type World,
+} from "../../../pages/index.ts";
 import { readScene, type Scene, type SceneCopy } from "../../../scene/index.ts";
 import { missingSystemHint } from "../campaign/world.ts";
 import { countersText, pageCounters } from "../sheet/counters.ts";
@@ -116,7 +132,7 @@ export function pageOrCopy(world: World, open: { scene?: Scene; problem?: Proble
     if (page === undefined) {
         const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
         const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read: validate shows how to fix it.";
-        throw new Error(`There is no page named ${reference.name}${copies}. Look for it with the find command.${unreadable}${missingSystemHint(world)}`);
+        throw new Error(`There is no page named ${reference.name}${copies}.${bracketsHint(reference.name) || " Look for it with the find command."}${unreadable}${missingSystemHint(world)}`);
     }
 
     return { page };

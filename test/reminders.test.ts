@@ -15,10 +15,10 @@ beforeEach(async () => {
     context = testContext(folder);
     await runCommandLine(["init", "--name", "Cripta", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], context);
     inPlay(folder);
-    await ok("write", "Sala", "--type", "place", "--set", "contains=[[Corrado]], [[Viola]], [[Malco]]");
     await ok("write", "Corrado", "--type", "character", "--set", "role=pc", "--set", "grit=24/24", "--set", "guard=18");
     await ok("write", "Viola", "--type", "character", "--set", "role=companion", "--set", "grit=24/24", "--set", "guard=13");
     await ok("write", "Malco", "--type", "character", "--set", "role=npc", "--set", "creature=[[Cult Fanatic]]");
+    await ok("write", "Sala", "--type", "place", "--set", "contains=[[Corrado]], [[Viola]], [[Malco]]");
     await ok("advance", "--to", "day 1, 23:00");
 });
 

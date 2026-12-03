@@ -99,12 +99,15 @@
         transition-duration: 0s;
     }
 
-    :is(.asked-buttons button, .dice-button) {
-        transition: scale var(--quick) var(--ease);
-    }
+    /* A pressed answer or die gives a little, with motion on; without it the state layer alone says the press. */
+    @media (prefers-reduced-motion: no-preference) {
+        :is(.asked-buttons button, .dice-button) {
+            transition: scale var(--quick) var(--ease);
+        }
 
-    :is(.asked-buttons button, .dice-button):not(:disabled):active {
-        scale: 0.96;
+        :is(.asked-buttons button, .dice-button):not(:disabled):active {
+            scale: 0.96;
+        }
     }
 
     .icon-button {

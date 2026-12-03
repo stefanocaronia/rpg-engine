@@ -22,6 +22,8 @@ const holderIndexes = new WeakMap<World, Map<string, Page[]>>();
 
 // The pages of a game system by comparable name, built once for each world read: a name costs a lookup, however many pages the system has (SYS-3).
 const systemNames = new WeakMap<SystemPages, Map<string, Page>>();
+// The same pages by their names in the campaign's language, each of which may name more than one, as Scudo the item and the spell (SYS-13).
+const systemTitles = new WeakMap<SystemPages, Map<string, Page[]>>();
 
 /** A page of the world: one thing with a name. It describes only itself; who has it or knows it is written on their own pages. */
 export interface Page
@@ -303,8 +305,10 @@ export function systemPageNamed(world: World, name: string): Page | undefined
 export function searchSystemPages(world: World, query: { text?: string; type?: PageType; }): PageMatch[]
 {
     const text = comparableText(query.text?.trim() ?? "");
+    // A page is found by its name in the campaign's language as by its own (SYS-13).
+    const names = (page: Page): string[] => [page.name, ...(page.title === undefined ? [] : [page.title])].map(comparableText);
     const found = (world.system?.pages ?? []).filter((page) => query.type === undefined || page.type === query.type).flatMap((page): PageMatch[] => {
-        if (text === "" || comparableText(page.name).includes(text)) {
+        if (text === "" || names(page).some((name) => name.includes(text))) {
             return [{ page }];
         }
 
@@ -314,10 +318,8 @@ export function searchSystemPages(world: World, query: { text?: string; type?: P
 
     // The name itself first, then its twins, as Shield (spell) beside the item, names that begin with the text, names that hold it, and last pages whose
     // fields do: Shield before Shield (spell) and Shield Guardian (D-195).
-    const rank = (match: PageMatch): number => {
-        const name = comparableText(match.page.name);
-        return match.excerpt !== undefined ? 4 : name === text ? 0 : name.startsWith(`${text} (`) ? 1 : name.startsWith(text) ? 2 : 3;
-    };
+    const rankOf = (name: string): number => (name === text ? 0 : name.startsWith(`${text} (`) ? 1 : name.startsWith(text) ? 2 : 3);
+    const rank = (match: PageMatch): number => (match.excerpt !== undefined ? 4 : Math.min(...names(match.page).map(rankOf)));
 
     return text === "" ? found : found.map((match, index) => ({ match, index })).sort((first, second) => rank(first.match) - rank(second.match) || first.index - second.index).map(({ match }) => match);
 }
@@ -334,6 +336,13 @@ export function parsePageReference(reference: string): { name: string; section?:
     const inner = reference.trim().replace(/^\[\[(.*)\]\]$/, "$1").replace(/\|.*$/, "");
     const hash = inner.indexOf("#");
     return hash === -1 ? { name: inner.trim() } : { name: inner.slice(0, hash).trim(), section: inner.slice(hash + 1).trim() };
+}
+
+/** " A page is given by its name, without brackets: Pugnale runico.": for a name in single brackets that names no page; empty for any other. */
+export function bracketsHint(name: string): string
+{
+    const inner = /^\s*\[([^[\]]+)\]\s*$/.exec(name)?.[1]?.trim();
+    return inner === undefined || inner === "" ? "" : ` A page is given by its name, without brackets: ${inner}.`;
 }
 
 /** Pages of a type, or with a text in their name, fields or text; ignores case and the way accents are encoded. */
@@ -509,6 +518,63 @@ export function pageNamed(world: World, name: string): Page | undefined
     return aliased[0] ?? withAlias(world.system?.pages ?? [], name)[0];
 }
 
+/**
+ * The page a command is given by a name (SYS-13): by its name or an alias, as pageNamed finds it; else a page of the game system by the whole of its name in the
+ * campaign's language, among those `fits` takes. Two by that name stop the command, which names them by their own names: the engine never picks one.
+ */
+export function pageCalled(world: World, name: string, fits: (page: Page) => boolean = () => true): Page | undefined
+{
+    const page = pageNamed(world, name);
+
+    if (page !== undefined) {
+        return page;
+    }
+
+    const titled = systemPagesTitled(world, name).filter(fits);
+
+    if (titled.length > 1) {
+        throw new Error(titledMessage(name, titled));
+    }
+
+    return titled[0];
+}
+
+/** The pages of the game system whose name in the campaign's language is the whole of `title`, ignoring case and accents (SYS-13, D-542); never a link's target. */
+export function systemPagesTitled(world: World, title: string): Page[]
+{
+    if (world.system === undefined) {
+        return [];
+    }
+
+    let titles = systemTitles.get(world.system);
+
+    if (titles === undefined) {
+        titles = new Map();
+
+        for (const page of world.system.pages.filter((candidate) => candidate.title !== undefined)) {
+            const key = comparableText(page.title ?? "");
+            titles.set(key, [...(titles.get(key) ?? []), page]);
+        }
+
+        systemTitles.set(world.system, titles);
+    }
+
+    return titles.get(comparableText(title.trim())) ?? [];
+}
+
+/** "Scudo is the name in the campaign's language of the item Shield and the topic Shield (spell): give the one meant by its own name, such as Shield." */
+export function titledMessage(name: string, pages: Page[]): string
+{
+    return `${name.trim()} is the name in the campaign's language of ${typedNames(pages)}: give the one meant by its own name, such as ${pages[0]?.name ?? name.trim()}.`;
+}
+
+/** "the item Shield and the topic Shield (spell)": pages by their types and names, for a message that names more than one. */
+export function typedNames(pages: Page[]): string
+{
+    const listed = pages.map((page) => `the ${page.type ?? "page"} ${page.name}`);
+    return listed.length < 2 ? (listed[0] ?? "") : `${listed.slice(0, -1).join(", ")} and ${listed.at(-1) ?? ""}`;
+}
+
 /** The pages that a field's value links to. */
 export function linksIn(value: unknown): string[]
 {
@@ -584,19 +650,24 @@ export function bonusPages(world: World, fields: Record<string, unknown>): Page[
     });
 }
 
-/** The page that the text of a file in `root` writes. */
-function pageOf(root: string, fullPath: string, text: string): Page
+/** The page a file's text would make at a path from the campaign's folder, as world/items/Name.md: for pages still to write, as an adventure's (CON-13). */
+export function pageFromText(path: string, text: string): Page
 {
-    const path = relative(root, fullPath).split(sep).join("/");
     const parts = path.split("/");
     const file = splitPageFile(text);
     return {
-        name: basename(fullPath).replace(/\.md$/i, "").normalize("NFC"),
+        name: basename(path).replace(/\.md$/i, "").normalize("NFC"),
         type: parts.length > 2 ? typeOfFolder(parts[1]) : undefined,
         path,
         fields: readFields(file.frontmatter, path),
         body: file.body,
     };
+}
+
+/** The page that the text of a file in `root` writes. */
+function pageOf(root: string, fullPath: string, text: string): Page
+{
+    return pageFromText(relative(root, fullPath).split(sep).join("/"), text);
 }
 
 /**

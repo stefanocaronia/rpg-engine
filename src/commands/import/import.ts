@@ -35,7 +35,7 @@ import {
     runElsewhere,
     writeImportState,
 } from "../../importer/index.ts";
-import { installedAdventures } from "../shared/books/adventures.ts";
+import { installedAdventures, strayThingsOf } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
 import { campaignMode } from "../shared/campaign/mode.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
@@ -447,7 +447,8 @@ function goOn(root: string, context: Context, folder: string): Promise<void>
     }
 
     const language = readSettings(root).language ?? "en";
-    const going = runImport(folder, context.reader, campaignSystem(root, context), language).then(() => {
+    const strays = (written: Record<string, Uint8Array>): string[] => strayThingsOf(campaignWorld(root, context), written);
+    const going = runImport(folder, context.reader, campaignSystem(root, context), language, strays).then(() => {
         const done = readImportState(folder);
 
         if (done?.phase === "done") {

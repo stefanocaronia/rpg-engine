@@ -197,7 +197,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                     {reach.length > 0 && <path class="lm-reach-edge" d={reachEdge(map, reach, X, Y)} aria-hidden="true" />}
                     <path class="lm-outline" d={outline} filter="url(#lm-ink)" />
                     {squares.filter((square) => ["door", "open-door", "secret-door"].includes(kindAt(map, square))).map((square) => (
-                        <Door key={squareName(square)} kind={kindAt(map, square)} name={featureAt(square)?.name ?? "door"} square={square} map={map} x={X(square.column)} y={Y(square.row)} />
+                        <Door key={squareName(square)} kind={kindAt(map, square)} name={featureName(featureAt(square) ?? { name: "door", kind: "door" })} square={square} map={map} x={X(square.column)} y={Y(square.row)} />
                     ))}
                     {map.exits.map((exit, index) => {
                         const square = squareOf(exit.square);

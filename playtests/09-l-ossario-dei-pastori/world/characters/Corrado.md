@@ -70,8 +70,8 @@ inventory:
   - "[[Mantello di Bruno]]"
   - "[[Torch]] 6"
   - "[[Rations]] 3"
-  - zaino da esploratore (giaciglio, gavetta, acciarino, otre, 15 m di corda di canapa)
-  - le lettere della sorella
+  - "[[Zaino da esploratore di Corrado]]"
+  - "[[Lettere della sorella di Corrado]]"
 equipped:
   - "[[Chain Mail]]"
   - "[[Shield]]"
@@ -90,6 +90,9 @@ personality-traits:
 ideal: Nessuno va lasciato indietro.
 bond: La sorella minore, partita da casa un anno fa; le sue lettere si sono fermate.
 flaw: Non sa chiedere aiuto, si carica tutto da solo.
+channel-divinity: 1/1
+slots-1: 4/4
+slots-2: 2/2
 ---
 
 Ex sergente e medico da campo, sui trentacinque anni, stanco ma testardo. Ha lasciato l'esercito e viaggia in cerca della sorella minore; prega la Madre delle Fonti, la dea delle acque che guariscono. Da qualche mese gira con [[Gisella]], [[Tobia]] e [[Lucia]].

@@ -418,11 +418,12 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(unread.exitCode).toBe(1);
         expect(unread.output).toContain("The formula 1 + does not read:");
 
-        // What one carries: in a bag too, a copy by its base, a stack by its kind, text as on a paper sheet, names as the engine compares them.
+        // What one carries: in a bag too, a copy by its base, a stack by its kind, names as the engine compares them.
         await rpg("write", "Coltello", "--type", "item");
+        await rpg("write", "Corda", "--type", "item");
         await rpg("write", "Coltello di Kira", "--type", "item", "--set", "item=[[Coltello]]");
         await rpg("write", "Zaino", "--type", "item", "--add", "contains=[[Coltello di Kira]]");
-        await rpg("write", "Kira", "--add", "inventory=[[Zaino]]", "--add", "inventory=corda x2");
+        await rpg("write", "Kira", "--add", "inventory=[[Zaino]]", "--add", "inventory=[[Corda]] 2");
         expect((await read("Kira", "--carries", "coltello")).page.carries).toBe(true);
         expect((await read("Kira", "--carries", "Corda")).page.carries).toBe(true);
         expect((await read("Kira", "--carries", "Lanterna")).page.carries).toBe(false);

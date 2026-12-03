@@ -135,6 +135,18 @@ describe("package install of an adventure (ADV-1–ADV-5)", () => {
         expect(existsSync(join(folder, ".adventure-install.yaml"))).toBe(false);
     });
 
+    it("refuses it whole when a list of things on its pages names no page, saying which and what each may be (CON-13)", async () => {
+        const oste = "---\nrole: npc\naliases: [Bertoldo]\ninventory: ['a worn rushlight', '[[Rushlight]] 2', '[[Secchio]]']\n---\n\nThe innkeeper.\n";
+        const result = await rpg("package", "install", adventureFolder({ "world/characters/Oste.md": oste, "world/places/Pozzo.md": "---\ncontains: ['[[Oste]]', '[[Corda]]']\n---\n" }));
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain('Il pozzo cannot be installed: Oste, inventory: "a worn rushlight" (may be Rushlight (item)); Oste, inventory: "[[Secchio]]"; Pozzo, contains: "[[Corda]]".');
+        expect(result.output).toMatch(/Nothing changed\.$/);
+        expect(existsSync(join(folder, "world", "characters", "Il pozzo"))).toBe(false);
+        // Its own pages, the campaign's and the system's are pages that exist.
+        const fixed = { "world/characters/Oste.md": oste.replace("'a worn rushlight', ", "").replace("[[Secchio]]", "[[Corda]]"), "world/items/Corda.md": "A rope.\n" };
+        expect((await rpg("package", "install", adventureFolder(fixed))).exitCode).toBe(0);
+    });
+
     it("tells a document from a package: one without adventure.yaml is the master's to import (D-483 (10))", async () => {
         const result = await rpg("package", "install", join(folder, "Il pozzo.pdf"));
         expect(result.output).toContain("is a document, not a package: make an adventure from it with import");
@@ -186,6 +198,18 @@ describe("package remove of an adventure (ADV-6)", () => {
         const kept = await rpg("package", "remove", "Il pozzo");
         expect(kept.exitCode).toBe(1);
         expect(kept.output).toContain("is part of the story now");
+    });
+
+    it("keeps it while a page of the campaign lists one of its pages as a thing it holds, and says which (CON-13)", async () => {
+        await rpg("package", "install", adventureFolder({ "world/items/Secchio.md": "A bucket.\n" }));
+        // Written by hand, which leaves no line in the log.
+        writeFileSync(join(folder, "world", "characters", "Ennio.md"), "---\nrole: pc\ninventory: ['[[Secchio]]']\n---\n");
+        const kept = await rpg("package", "remove", "Il pozzo");
+        expect(kept.exitCode).toBe(1);
+        expect(kept.output).toBe("Il pozzo stays: Ennio (inventory: [[Secchio]]), of the campaign, lists its pages as things it holds. Move them out first, or take them out of those lists with write. Nothing changed.");
+        expect(existsSync(join(folder, "world", "items", "Il pozzo", "Secchio.md"))).toBe(true);
+        writeFileSync(join(folder, "world", "characters", "Ennio.md"), "---\nrole: pc\n---\n");
+        expect((await rpg("package", "remove", "Il pozzo")).exitCode).toBe(0);
     });
 
     it("takes out an adventure whose picture the campaign had, or whose page was deleted by hand, and is not held by a word that only contains a name", async () => {

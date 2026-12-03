@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
 import { defineCommand } from "../core/registry.ts";
 import { pageTypeNames, searchPages, searchSystemPages } from "../pages/index.ts";
-import { campaignWorld, foreignSystemLanguage, systemSearchHint } from "./shared/campaign/world.ts";
+import { campaignWorld, foreignSystemLanguage, systemSearchHint, titleLanguage } from "./shared/campaign/world.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
 
 // The pages of the game system that find lists for one text; the others are counted.
@@ -11,7 +11,7 @@ const listedSystemPages = 10;
 export const find = defineCommand({
     name: "find",
     description: "Find pages of the world. "
-        + "It looks for a text in their names, fields and text, or lists the pages of a type; the game system's pages only by their names and fields. "
+        + "It looks for a text in their names, fields and text, or lists the pages of a type; the game system's pages only by their names, in its language and the campaign's, and fields. "
         + "Use it when you do not know a page's exact name, and before creating a page, to check that it does not exist under another name. "
         + 'Example: text "lanterna"; or type place.',
     group: "game",
@@ -26,13 +26,17 @@ export const find = defineCommand({
     {
         const world = campaignWorld(requireCampaign(context.folder), context);
         const matches = searchPages(world, input).map(({ page, excerpt }) => ({ page: page.name, type: page.type, path: page.path, excerpt }));
-        // The game system's pages are found by name only, and listed only for a text: there may be hundreds (SYS-3).
+        // The game system's pages are found by name, in the campaign's language too, and listed only for a text: there may be hundreds (SYS-3).
         const withText = (input.text?.trim() ?? "") !== "";
         const system = searchSystemPages(world, input);
         const listed = withText ? system.slice(0, listedSystemPages).map(({ page, excerpt }) => ({ page: page.name, title: page.title, type: page.type, excerpt })) : [];
         const byName = system.slice(listed.length).filter((match) => match.excerpt === undefined).length;
         const systemFound = { system: world.system?.name, systemMatches: listed, systemMore: system.length - listed.length, systemMoreByName: byName, withText, type: input.type };
-        return { matches, ...systemFound, language: foreignSystemLanguage(world), searchHint: systemSearchHint(world).trim(), problems: world.problems };
+        // A system named in another language is found by its names in the campaign's too, where it has them (SYS-13).
+        const foreign = foreignSystemLanguage(world);
+        const titled = titleLanguage(world);
+        const language = foreign === undefined || titled === undefined ? foreign : `${foreign} or ${titled}`;
+        return { matches, ...systemFound, language, searchHint: systemSearchHint(world).trim(), problems: world.problems };
     },
 
     format(result)

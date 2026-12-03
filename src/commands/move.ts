@@ -4,7 +4,7 @@ import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { closedSquare, featureAt, firstOpenSquare, type Grid, readSquare, type Square, squareName } from "../grid/index.ts";
-import { canHold, isInParty, kindNamed, locate, type Page, pageNamed, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
+import { bracketsHint, canHold, isInParty, kindNamed, locate, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
 import type { Scene } from "../scene/index.ts";
 import { picturesNote } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "./shared/campaign/world.ts";
@@ -36,7 +36,7 @@ interface MoveResult
     notes: string[];
     problems: string[];
     /** Who stands on a square of the place's map now (GRD-3), and the place; how far they went, and from where, when the game counts it (GRD-5). */
-    placed?: { who: string; square: string; place: string; distance?: string; from?: string; };
+    placed?: { who: string; square: string; place: string; distance?: string; from?: string; already?: boolean; };
 }
 
 export const move = defineCommand({
@@ -82,6 +82,10 @@ export const move = defineCommand({
 
     format(result)
     {
+        if (result.placed?.already === true) {
+            return `Nothing changed: ${result.placed.who} already stands on ${result.placed.square} in ${result.placed.place}.`;
+        }
+
         const way = result.placed?.distance === undefined ? "" : `, ${result.placed.distance} from ${result.placed.from ?? "where they stood"}`;
         const placed = result.placed === undefined ? "" : `${result.placed.who}: now on ${result.placed.square} in ${result.placed.place}${way}.`;
 
@@ -237,6 +241,13 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     const before = standing(now, here, scene);
     const isMover = (one: Standing): boolean => (copy === undefined ? one.page === fresh : one.copy === copy);
     const from = before.find((one) => isMover(one) && one.square !== undefined)?.square;
+    const empty = { moved: [], already: [], to: here.name, chain: [here.name], there: [], here: [], noLonger: [], notes: [], problems: world.problems };
+
+    // Already on that square, and not just come in: nothing to write.
+    if (from !== undefined && squareName(from) === squareName(square) && (moved === undefined || moved.moved.length === 0)) {
+        return { ...empty, placed: { who, square: squareName(square), place: here.name, already: true } };
+    }
+
     const entry = atEntry({ ...(fresh === undefined ? {} : { page: fresh }), ...(copy === undefined ? {} : { copy }) }, square);
     const kept = atEntries(here).filter((other) => !before.some((one) => one.entry === other && isMover(one)));
     writePage(now, here.name, undefined, { set: { at: [...kept, entry] } });
@@ -254,7 +265,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     const cameIn = moved !== undefined && moved.moved.length > 0;
     const ground = groundNote(map.grid, square);
     return {
-        ...(moved ?? { moved: [], already: [], to: here.name, chain: [here.name], there: [], here: [], noLonger: [], notes: [], problems: world.problems }),
+        ...(moved ?? empty),
         notes: [...(moved?.notes ?? []), ...(ground === undefined ? [] : [ground]), ...(facts?.notes ?? [])],
         placed: {
             who,
@@ -378,14 +389,14 @@ function pageOf(world: World, scene: Scene | undefined, name: string, role: "wha
         throw new Error(`${copy} is a copy in the open scene, which ${why}. Nothing moved.`);
     }
 
-    const page = pageNamed(world, reference.name);
+    const page = pageCalled(world, reference.name);
 
     if (page === undefined) {
         // A list sent as one text, as some clients do, names no page: creating one by that name would be wrong.
         const list = reference.name.includes(",")
             ? ` For more than one, give a list, such as page [${reference.name.split(",").map((part) => part.trim()).join(", ")}].`
             : ` Look for it with find, or create it with write and its type: ${pageTypeNames.join(", ")}.`;
-        throw new Error(`There is no page named ${reference.name}.${list}${missingSystemHint(world)} Nothing moved.`);
+        throw new Error(`There is no page named ${reference.name}.${bracketsHint(reference.name) || list}${missingSystemHint(world)} Nothing moved.`);
     }
 
     return page;

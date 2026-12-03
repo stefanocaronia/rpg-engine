@@ -90,7 +90,7 @@ inventory:
   - "[[Scimitar]]"
   - "[[Sprig of Mistletoe]]"
   - "[[Rations]] 3"
-  - una borsa di erbe secche e un quaderno di foglie pressate
+  - "[[Borsa di erbe di Erminia]]"
 equipped:
   - "[[Hide Armor]]"
   - "[[Shield]]"
@@ -102,6 +102,12 @@ personality-traits:
 ideal: Il bosco si riprende tutto, prima o poi.
 bond: Il bosco sopra Valdora, dove è cresciuta.
 flaw: Non si fida di chi vive fra le mura.
+wild-shape: 2/2
+natural-recovery: 1/1
+slots-1: 4/4
+slots-2: 3/3
+slots-3: 3/3
+slots-4: 1/1
 ---
 
 Mezzelfa dai capelli grigi precoci, con uno scudo di legno e una pelliccia d'orso sulle spalle. È del Circolo della Terra, terra del bosco: Pelle di corteccia, Movimento del ragno, Invocare il fulmine, Crescita vegetale, Divinazione e Libertà di movimento le sono sempre preparati, oltre a quelli che sceglie. La sua Forma selvatica arriva fino a bestie di grado sfida 1/2 che non volano: quella che preferisce è l'orso nero.

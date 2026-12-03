@@ -17,8 +17,11 @@ export function isImportRunning(folder: string): boolean
     return running.has(folder);
 }
 
-/** The import's runs, one after the other, until it waits for the player, is done or stops; started once however often it is asked. */
-export function runImport(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string): Promise<void>
+/**
+ * The import's runs, one after the other, until it waits for the player, is done or stops; started once however often it is asked. `strays` says the entries of the
+ * adventure's lists of things that name no page (CON-13), which its check refuses as an install would.
+ */
+export function runImport(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, strays: (files: Record<string, Uint8Array>) => string[]): Promise<void>
 {
     const going = running.get(folder);
 
@@ -32,7 +35,7 @@ export function runImport(folder: string, reader: DocumentReader, system: GameSy
     }
 
     const stop = new AbortController();
-    const work = steps(folder, reader, system, language, stop.signal).finally(() => {
+    const work = steps(folder, reader, system, language, stop.signal, strays).finally(() => {
         running.delete(folder);
         releaseImport(folder);
     });
@@ -56,7 +59,7 @@ export function writingState(folder: string, state: ImportState, start: number, 
     return { ...kept, phase: "writing", done: 0, start, steps, ...(character === undefined ? {} : { character }) };
 }
 
-async function steps(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, signal: AbortSignal): Promise<void>
+async function steps(folder: string, reader: DocumentReader, system: GameSystem | undefined, language: string, signal: AbortSignal, strays: (files: Record<string, Uint8Array>) => string[]): Promise<void>
 {
     for (;;) {
         const state = readImportState(folder);
@@ -66,7 +69,7 @@ async function steps(folder: string, reader: DocumentReader, system: GameSystem 
         }
 
         if (state.phase === "writing" && state.done >= (state.steps?.length ?? 0)) {
-            finishImport(folder, state, language);
+            finishImport(folder, state, language, strays);
             continue;
         }
 
@@ -111,12 +114,17 @@ async function steps(folder: string, reader: DocumentReader, system: GameSystem 
  * The import done: the adventure finished and checked as an install checks it. One that fails the check has its opening written again once, told what was
  * wrong; failing again, it stops, for the master to say.
  */
-function finishImport(folder: string, state: ImportState, language: string): void
+function finishImport(folder: string, state: ImportState, language: string, strays: (files: Record<string, Uint8Array>) => string[]): void
 {
     finishAdventure(folder, state.title, language);
 
     try {
-        readAdventureFolder(join(folder, "adventure"));
+        const found = strays(readAdventureFolder(join(folder, "adventure")).files);
+
+        // As an install refuses it (CON-13): told to the helper, which writes the links or the pages.
+        if (found.length > 0) {
+            throw new Error(`what a character carries, or a place or an item holds, names no page: ${found.join("; ")}; write each as a link to a page that exists, of the adventure or of the game system, or write the page of a new thing.`);
+        }
     } catch (error) {
         const why = (error as Error).message.replace(/\.$/, "");
         const last = (state.steps?.length ?? 1) - 1;

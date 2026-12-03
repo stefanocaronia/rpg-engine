@@ -42,6 +42,16 @@ export function withArticle(noun: string): string
     return /^[aeiou]/i.test(noun) ? `an ${noun}` : `a ${noun}`;
 }
 
+/** A language as messages name it, such as Italian for it; its code where the runtime does not know it. */
+export function languageName(code: string): string
+{
+    try {
+        return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+    } catch {
+        return code;
+    }
+}
+
 /** The name in `names` that `name` writes, ignoring case, how accents are written and the spaces around it; undefined when none does. */
 export function sameName(names: string[], name: string): string | undefined
 {

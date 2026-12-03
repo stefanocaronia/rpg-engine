@@ -11,6 +11,7 @@ import {
     alwaysInList,
     baseFieldOf,
     baseValue,
+    bracketsHint,
     changedFields,
     checkFieldChange,
     concernsPlayer,
@@ -26,6 +27,7 @@ import {
     misspelledStandardField,
     ownFieldChange,
     type Page,
+    pageCalled,
     pageNamed,
     type PageType,
     pageTypeNames,
@@ -57,9 +59,10 @@ import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from
 import { joiningNotes } from "../shared/sheet/sheet.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
+import { holderOf, placeIn } from "./held.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
 import { baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
-import { asAmounts, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
+import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
@@ -121,6 +124,7 @@ export const write = defineCommand({
         append: z.boolean().optional().describe("add the text at the end instead of replacing"),
         secret: z.boolean().optional().describe("with a section: create it, if missing, as a secret block > [!secret] Name"),
         here: z.boolean().optional().describe("a new place where the journey stopped: on a road it becomes a stop there, in the open it takes the point; those who travel go into it"),
+        in: z.string().optional().describe("for a new page, the page that holds it, such as the character who carries a new item: written and put there in one call"),
         layer: z.boolean().optional().describe("change a page of the game system for the whole campaign, in a layer that holds only what differs; unset or empty text gives back the system's"),
         reset: z.boolean().optional().describe("with layer, alone: take the whole layer off the page"),
         why: z.string().optional().describe("what the change is for, kept in the master's log"),
@@ -156,12 +160,14 @@ export const write = defineCommand({
         const given = input.set === undefined ? undefined : withoutComputed(world, target, oneItemLists(world, readFields(input.set), input.type ?? target?.type), reference.name, input.type);
         const added = listsWithoutComputed(world, target, input.add === undefined ? undefined : readListItems(input.add));
         const removed = listsWithoutComputed(world, target, input.remove === undefined ? undefined : readListItems(input.remove));
-        let fields: FieldChange = {
+        // A thing given by its name, an alias or its name in the campaign's language is written as a link to its name (SYS-13).
+        const things = linkedThings(world, input.type ?? target?.type, {
             set: given === undefined || Object.keys(given.set).length === 0 ? undefined : asAmounts(world, given.set, coins),
             unset: input.unset,
             add: added.lists,
             remove: removed.lists,
-        };
+        }, target);
+        let fields: FieldChange = things.change;
         const computedNotes = [given?.note, added.note, removed.note].filter((note) => note !== undefined);
 
         // Only fields the system works out, and nothing else to write: said as such.
@@ -169,7 +175,11 @@ export const write = defineCommand({
             throw new Error(`${computedNotes.join(" ")} Nothing changed.`);
         }
 
-        const moneyNotes = [...computedNotes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
+        const moneyNotes = [...computedNotes, ...things.notes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
+
+        if (input.in !== undefined && (input.layer === true || input.here === true || (open.scene !== undefined && copy !== undefined))) {
+            throw new Error("in puts a new page of the campaign into the page that holds it: leave it out with layer, with here, which places the page itself, and for a copy in the open scene. Nothing changed.");
+        }
 
         if (input.layer === true) {
             const layered = writeCampaignLayer(root, context, world, open, { name: reference.name, type: input.type, text: input.text, section, append: input.append, secret: input.secret, why, copy, reset: input.reset }, fields, coins);
@@ -195,11 +205,18 @@ export const write = defineCommand({
         if (existing === undefined && input.type === undefined) {
             const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
             const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read, so a copy in it cannot be written: validate shows how to fix it.";
-            const aliased = pageNamed(world, reference.name);
-            // An alias of a page of the system leads to a page that is read-only (SYS-6).
+            const aliased = pageCalled(world, reference.name);
+            // An alias of a page of the system, or its name in the campaign's language (SYS-13), leads to a page that is read-only (SYS-6).
             const readOnly = aliased?.system === undefined ? "" : ` ${readOnlyMessage(aliased, [], undefined, true).replace(/ Nothing changed\.$/, "")}`;
-            const alias = aliased === undefined ? "" : readOnly !== "" ? ` ${reference.name} is an alias of ${aliased.name}.${readOnly}` : ` ${reference.name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
-            throw new Error(`There is no page named ${reference.name}${copies}.${alias} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`);
+            const how = pageNamed(world, reference.name) === undefined ? "the name in the campaign's language" : "an alias";
+            const alias = aliased === undefined
+                ? ""
+                : readOnly !== ""
+                ? ` ${reference.name} is ${how} of ${aliased.name}.${readOnly}`
+                : ` ${reference.name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
+            throw new Error(
+                `There is no page named ${reference.name}${copies}.${alias}${bracketsHint(reference.name)} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`,
+            );
         }
 
         const type = input.type ?? existing?.type;
@@ -208,6 +225,8 @@ export const write = defineCommand({
         const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? fields : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
         fields = positioned.change;
         checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
+        // The page that holds a new page, checked as move checks it before anything is written (CON-13).
+        const holder = input.in === undefined ? undefined : holderOf(world, input.in, { name: reference.name, type, existing }, fields);
         const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret });
         const { created, changed, mode, retyped } = written;
 
@@ -229,7 +248,9 @@ export const write = defineCommand({
 
         const placed = positioned.placed.origin === undefined ? withPage(world, existing, page) : writeOrigin(root, context, withPage(world, existing, page), positioned.placed.origin);
         const hereDone = here === undefined || !changed ? undefined : placeHere(root, context, placed, page, here);
-        const now = hereDone?.world ?? placed;
+        const settled = hereDone?.world ?? placed;
+        const heldDone = holder === undefined || !created ? undefined : placeIn(root, context, settled, settled.pages.find((one) => one.path === page.path) ?? page, holder);
+        const now = heldDone?.world ?? settled;
         const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
 
         if (changed && existing !== undefined) {
@@ -289,6 +310,7 @@ export const write = defineCommand({
             ? [
                 ...positioned.placed.notes,
                 ...(hereDone?.notes ?? []),
+                ...(heldDone?.notes ?? []),
                 ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
                 ...mapLookNotes(world, existing, now, page),
                 ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
@@ -326,7 +348,8 @@ export const write = defineCommand({
                 ...map,
                 ...sheet,
                 ...death,
-                ...moneyNotes,
+                // A thing linked by its name is said only when the write changed the page: one already listed is no news.
+                ...moneyNotes.filter((note) => changed || !things.notes.includes(note)),
                 ...(partyInstructions === "" ? [] : [partyInstructions]),
                 ...(clockMark === "" ? [] : [clockMark]),
             ],

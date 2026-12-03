@@ -63,8 +63,8 @@ inventory:
   - "[[Emblem]]"
   - "[[Potion of Healing]]"
   - "[[Rations]] 3"
-  - zaino da esploratore (giaciglio, gavetta, acciarino, otre, 15 m di corda di canapa)
-  - il sigillo spezzato della sua casata
+  - "[[Zaino da esploratore di Ilario]]"
+  - "[[Sigillo spezzato di Ilario]]"
 equipped:
   - "[[Plate Armor]]"
   - "[[Shield]]"
@@ -82,6 +82,11 @@ personality-traits:
 ideal: Chi non può difendersi va difeso.
 bond: Il padre ha perso la casata per un debito; Ilario vuole riscattare il nome con le opere, non con l'oro.
 flaw: Promette troppo, e poi si ammazza per mantenere.
+channel-divinity: 1/1
+divine-sense: 4/4
+lay-on-hands: 35/35
+slots-1: 4/4
+slots-2: 3/3
 ---
 
 Cavaliere senza terra, alto e quadrato, l'armatura a piastre ammaccata e lucidata ogni sera. Ha giurato il voto della Devozione davanti all'altare di Valdora. Il suo emblema, un sole d'argento, è sullo scudo.

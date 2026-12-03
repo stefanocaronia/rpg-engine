@@ -63,7 +63,7 @@ inventory:
   - "[[Armatura di cuoio di Viola]]"
   - "[[Stocco di Viola]]"
   - "[[Liuto di Viola]]"
-  - una borsa di stracci colorati, trucchi e una parrucca
+  - "[[Borsa di stracci di Viola]]"
 equipped:
   - "[[Armatura di cuoio di Viola]]"
   - "[[Stocco di Viola]]"

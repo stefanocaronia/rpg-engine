@@ -4,7 +4,7 @@ import type { Context } from "../../core/context.ts";
 import { readLength } from "../../core/length.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { directionHelp, directionName, distanceBetween, pointAlong, pointFrom, readDirection, type Start } from "../../map/index.ts";
-import { environmentAt, locate, mapKey, mapOf, type Page, pageNamed, parsePageReference, playerCharacters, type Position, type World } from "../../pages/index.ts";
+import { bracketsHint, environmentAt, locate, mapKey, mapOf, type Page, pageNamed, parsePageReference, playerCharacters, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { addDuration, formatGameDate, type GameDate, minutesBetween } from "../../time/index.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
@@ -581,7 +581,8 @@ function placeNamed(world: World, name: string): Page
     const page = pageNamed(world, parsePageReference(name).name);
 
     if (page === undefined) {
-        throw new Error(`There is no page named ${parsePageReference(name).name}. Look for it with find.${missingSystemHint(world)} Nothing changed.`);
+        const given = parsePageReference(name).name;
+        throw new Error(`There is no page named ${given}.${bracketsHint(given) || " Look for it with find."}${missingSystemHint(world)} Nothing changed.`);
     }
 
     if (page.type !== "place") {

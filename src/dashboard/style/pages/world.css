@@ -781,11 +781,16 @@
     .map-key summary::before {
         content: "▸";
         color: var(--accent);
-        transition: transform var(--short) var(--ease);
     }
 
     .map-key[open] summary::before {
         transform: rotate(90deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .map-key summary::before {
+            transition: transform var(--short) var(--ease);
+        }
     }
 
     .key-groups {

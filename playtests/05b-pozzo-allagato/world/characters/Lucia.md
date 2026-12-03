@@ -55,7 +55,7 @@ inventory:
   - "[[Thieves' Tools]]"
   - "[[Potion of Healing]]"
   - "[[Rations]] 3"
-  - zaino da scassinatore (corda, piede di porco, sacchi)
+  - "[[Zaino da scassinatore di Lucia]]"
 equipped:
   - "[[Studded Leather Armor]]"
   - "[[Spada corta d'argento di Lucia]]"

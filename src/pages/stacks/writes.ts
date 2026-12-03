@@ -1,10 +1,11 @@
 // What write may do to the stacks of a container's list (STK-10): count only kinds, one stack of each, whose counts change only with change.
 import { comparableText } from "../../core/text.ts";
 import { bundleOf } from "../load.ts";
-import { canHold, containerFieldOf } from "../standard-fields.ts";
-import { type Page, pageNamed, pagesWithNameOrAlias, searchSystemPages, systemPageNamed, textsIn, validHoldersOf, type World } from "../world.ts";
+import { containerFieldOf } from "../standard-fields.ts";
+import { newThingCall, strayThing, strayThingsMessage } from "../things.ts";
+import { type Page, pageNamed, pagesWithNameOrAlias, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
 import type { PageChange } from "../write-page.ts";
-import { countedText, countOf, readEntry } from "./entry.ts";
+import { countedText, countOf, readEntry, stackEntry } from "./entry.ts";
 import { canCount, entryKind, entryPage, goodsNamed, isKind, notKindReason, stacksOf } from "./kinds.ts";
 
 /**
@@ -48,8 +49,14 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
     const was = textsIn(before).map((entry) => entry.trim());
     const now = textsIn(after).map((entry) => entry.trim());
     const added = now.filter((entry) => !was.includes(entry));
-    // Every entry that is wrong in one refusal, so that the master fixes them all at once.
-    const problems = added.flatMap((entry) => entryProblem(world, holder, field, entry) ?? []);
+    // Every entry that is wrong in one refusal, so that the master fixes them all at once; those that name no page with their ways out said once (CON-13).
+    const strays = added.flatMap((entry) => strayThing(world, holder, field, entry) ?? []);
+    const unnamed = added.map(readEntry).flatMap((read) => (read.shape === "stack" && entryPage(world, read.page) === undefined && namedKindMessage(world, holder, field, read) === undefined ? [read] : []));
+    const problems = [
+        ...added.flatMap((entry) => entryProblem(world, holder, field, entry) ?? []),
+        ...(unnamed.length === 0 ? [] : [missingKindsMessage(world, holder, field, unnamed)]),
+        ...(strays.length === 0 ? [] : [strayThingsMessage(holder, field, strays)]),
+    ];
 
     if (problems.length > 0) {
         throw new Error(`${problems.join(" ")} Nothing changed.`);
@@ -61,6 +68,23 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
         const counts = (entries: string[]): number[] => entries.filter((entry) => kindOf(entry).includes(kind)).map(countOf);
         const total = (values: number[]): number => values.reduce((sum, value) => sum + value, 0);
         const [old, fresh] = [counts(was), counts(now)];
+        // An item of the campaign listed alone is one thing, not yet a kind: counting it rewrites that entry, never adds a second one beside it.
+        const alone = now.filter((entry) => was.includes(entry) && readEntry(entry).shape === "link" && entryPageName(world, entry) === kind);
+
+        if (alone.length > 0 && !isKindNamed(world, kind)) {
+            throw new Error(
+                `${holder.name} lists ${kind} already, as one thing without a count: to count it, write ${holder.name}, remove ${field}="${alone[0]}"; then write ${holder.name}, add ${field}="[[${kind}]] ${
+                    total(fresh) + alone.length
+                }". Nothing changed.`,
+            );
+        }
+
+        const listed = now.filter((entry) => entryPageName(world, entry) === kind).length;
+
+        if (listed > fresh.length && fresh.length > 0) {
+            const count = total(fresh) + listed - fresh.length;
+            throw new Error(`${holder.name} would list ${kind} ${listed} times: a container has one stack of each kind, such as ${field}="[[${kind}]] ${count}". Nothing changed.`);
+        }
 
         if (old.length > 0 && total(old) !== total(fresh)) {
             const by = total(fresh) - total(old);
@@ -74,10 +98,23 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
 }
 
 /**
- * What a count beside a link to no page means (STK-10): a name of a kind, as Arrows (20), in its units; else the system's kinds go by their English names, and a word
- * of the campaign's language is their label, as [[Torch|torcia]] 3; only what the system lacks becomes a kind of the campaign. Said by write and validate.
+ * What a count beside a link to no page means (STK-10): a name of a kind, as Arrows (20), in its units, or its name in the campaign's language (SYS-13); else a kind
+ * goes by the name find shows; only what the system lacks becomes a kind of the campaign. Said by write and validate.
  */
 export function missingKindMessage(world: World, holder: Page, field: string, read: { page: string; count: number; }): string
+{
+    return namedKindMessage(world, holder, field, read) ?? missingKindsMessage(world, holder, field, [read]);
+}
+
+/** Whether a name leads to a kind, counted as a stack of 1 when its link stands alone (STK-1). */
+export function isKindNamed(world: World, name: string): boolean
+{
+    const page = entryPage(world, name);
+    return page !== undefined && isKind(world, page);
+}
+
+/** A count beside a link to no page that is a name of a kind, as Arrows (20) or its name in the campaign's language, with its stack; undefined for any other name. */
+function namedKindMessage(world: World, holder: Page, field: string, read: { page: string; count: number; }): string | undefined
 {
     const named = goodsNamed(world, read.page);
 
@@ -88,23 +125,35 @@ export function missingKindMessage(world: World, holder: Page, field: string, re
         return `There is no page named ${read.page}, but it is a name of ${named.name}, ${unit}: write ${holder.name}, add ${field}="[[${named.name}]] ${pieces}".`;
     }
 
-    const campaignKind = `Only what the system lacks becomes a kind of the campaign, written first: write "${read.page}", type item.`;
-    const near = goodsLike(world, read.page);
+    // A link takes a page's own name, never its name in the campaign's language (SYS-13).
+    const titled = systemPagesTitled(world, read.page).filter((page) => isKind(world, page));
 
-    if (near.length > 0) {
-        return `There is no page named ${read.page}, so [[${read.page}]] ${read.count} counts nothing. The system has ${near.map((page) => page.name).join(", ")}: if it is one of them, `
-            + `write ${holder.name}, add ${field}="[[${near[0].name}]] ${read.count}". ${campaignKind}`;
-    }
-
-    return `There is no page named ${read.page}, so [[${read.page}]] ${read.count} counts nothing. The system's kinds go by their English names, as find shows them: write the one it has `
-        + `with your word as its label, such as write ${holder.name}, add ${field}="[[Torch|${read.page.toLowerCase()}]] ${read.count}". ${campaignKind}`;
+    return titled.length === 1
+        ? `There is no page named ${read.page}, but it is the name in the campaign's language of ${titled[0].name}, and a link takes a page's own name: `
+            + `write ${holder.name}, add ${field}="${stackEntry(titled[0].name, read.count, read.page)}".`
+        : undefined;
 }
 
-/** Whether a name leads to a kind, counted as a stack of 1 when its link stands alone (STK-1). */
-export function isKindNamed(world: World, name: string): boolean
+/**
+ * Counts beside links to no page that name no kind (STK-10), said once for them all: the system's goods by the name find shows, where the system has goods; else a
+ * page first, for goods, or a thing with a story written in the hands of who holds it.
+ */
+function missingKindsMessage(world: World, holder: Page, field: string, reads: { page: string; count: number; }[]): string
 {
-    const page = entryPage(world, name);
-    return page !== undefined && isKind(world, page);
+    const names = `No page for ${reads.map((read) => read.page).join(", ")}`;
+    const own = `goods counted in pieces get their page first (write "<name>", type item), then this again; one thing with a story is written in the hands of who holds it: ${newThingCall(holder)}.`;
+
+    if (!(world.system?.pages.some((page) => page.type === "item") ?? false)) {
+        return `${names}: ${own}`;
+    }
+
+    const near = reads.flatMap((read) => {
+        const like = goodsLike(world, read.page);
+        return like.length === 0 ? [] : [` For ${read.page} the system has ${like.map((page) => page.name).join(", ")}: if it is one of them, ${field}="[[${like[0].name}]] ${read.count}".`];
+    });
+    return `${names}. Goods the system has go by the name find shows, or by their name in the campaign's language written as text, such as write ${holder.name}, add ${field}="<name> ${reads[0].count}", and it is written as its link.${
+        near.join("")
+    } What it lacks: ${own}`;
 }
 
 /** What is wrong with an entry a write adds to a container's list, with how to fix it; undefined when nothing is. */
@@ -129,36 +178,26 @@ function entryProblem(world: World, holder: Page, field: string, entry: string):
 }
 
 /**
- * A link alone to no page puts nothing in a container (STK-10, D-560): a name of a kind becomes its stack; in an inventory, a new thing gets its page first. Not judged
- * while the campaign's system is missing or not chosen, whose pages it may name (D-167).
+ * A link alone to no page that is a name of goods, as Arrows (20), becomes its stack (STK-10); any other link to no page is a stray thing, refused before (CON-13). Not
+ * judged while the campaign's system is missing or not chosen, whose pages it may name (D-167).
  */
 function missingLinkProblem(world: World, holder: Page, field: string, name: string): string | undefined
 {
     const exists = pagesWithNameOrAlias(world, name).length > 0 || systemPageNamed(world, name) !== undefined;
 
-    if (exists || world.noSystem === true || world.missingSystem !== undefined || comparableText(name) === comparableText(holder.name)) {
+    if (exists || world.noSystem === true || world.missingSystem !== undefined || goodsNamed(world, name) === undefined) {
         return undefined;
     }
 
-    if (goodsNamed(world, name) !== undefined) {
-        return missingKindMessage(world, holder, field, { page: name, count: 1 });
-    }
-
-    // A place, or a cart, may list a character or a place still to write.
-    if (canHold(holder.type, "character")) {
-        return undefined;
-    }
-
-    // No guess at a near name: a wrong kind would be worse than a page to write.
-    return `There is no page named ${name}, so [[${name}]] would put nothing in ${holder.name}: what a container lists is a page. If the system has it by another name, find shows it: `
-        + `link that name. For a new thing, write its page first, such as write "${name}", type item; then write ${holder.name}, add ${field}="[[${name}]]".`;
+    return missingKindMessage(world, holder, field, { page: name, count: 1 });
 }
 
 /** A count beside a link counts only a kind (STK-1, STK-10): never a page with a story of its own, nor one that is not there, which the message tells how to find or make. */
 function countedProblem(world: World, holder: Page, field: string, read: { page: string; count: number; }, page: Page | undefined): string | undefined
 {
+    // A name of no kind is said once with the others, by checkStacks.
     if (page === undefined) {
-        return missingKindMessage(world, holder, field, read);
+        return namedKindMessage(world, holder, field, read);
     }
 
     const reason = notKindReason(world, page);
@@ -188,6 +227,13 @@ function goodsLike(world: World, word: string): Page[]
 {
     const named = searchSystemPages(world, { text: word, type: "item" }).filter((match) => match.excerpt === undefined && canCount(world, match.page)).map((match) => match.page);
     return named.sort((one, other) => one.name.length - other.name.length).slice(0, 3);
+}
+
+/** The name of the page an entry's link leads to, alone or with a count; undefined for any other entry. */
+function entryPageName(world: World, entry: string): string | undefined
+{
+    const read = readEntry(entry);
+    return read.shape === "stack" || (read.shape === "link" && read.section === undefined) ? entryPage(world, read.page)?.name : undefined;
 }
 
 /** The kind an entry counts, alone or with a count, as a list of one; none for any other entry. */

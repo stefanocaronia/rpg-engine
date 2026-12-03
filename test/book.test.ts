@@ -135,7 +135,12 @@ describe("book", () => {
 
         expect(await ok("book")).toContain("\n2 «La locanda»");
         // A book left behind, by a chat closed before its chapter was written, is told by status at the next session.
-        expect(await ok("status")).toContain("The book is behind: scenes 2–5 wait for their chapter. Write it with book before the story goes on; book lists them with their chats.");
+        expect(await ok("status")).toContain("The book is behind: scenes 2–5 wait for their chapter. Write it with book before the story goes on; book lists them.");
+        // Chats are named only once a kept chat has those scenes (T-388).
+        const chat = { host: "claude", id: "a1b2c3d4", messages: [{ who: "player" as const, at: "2026-10-02T10:00:00Z", text: "Restiamo." }] };
+        mkdirSync(join(folder, "sessions"), { recursive: true });
+        writeFileSync(join(folder, "sessions", "2026-10-02 claude a1b2c3d4.md"), chatText(chat, []));
+        expect(await ok("status")).toContain("Write it with book before the story goes on; book lists them with their chats.");
         await ok("book", "--text", "La locanda.");
         expect(await book()).toEqual([{ number: 1, title: "Il porto", text: "Il porto, com'era.", first: 1, last: 1 }, { number: 2, title: "La locanda", text: "La locanda.", first: 2, last: 5 }]);
         expect(await ok("status")).not.toContain("The book is behind");

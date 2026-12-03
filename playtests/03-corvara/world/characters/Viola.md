@@ -65,8 +65,9 @@ inventory:
   - "[[Liuto di Viola]]"
   - "[[Rations]] 5"
   - "[[Otre di Viola]]"
-  - una borsa di stracci colorati, trucchi e una parrucca
-  - giaciglio e gavetta
+  - "[[Bedroll|giaciglio]]"
+  - "[[Mess Kit|gavetta]]"
+  - "[[Borsa di stracci di Viola]]"
 equipped:
   - "[[Armatura di cuoio di Viola]]"
   - "[[Stocco di Viola]]"
@@ -76,6 +77,9 @@ personality-traits:
 ideal: Ogni storia merita un finale.
 bond: Deve la vita a [[Corrado]], che l'ha ricucita dopo un'imboscata sulla strada.
 flaw: Non resiste a una sfida, soprattutto se è stupida.
+bardic-inspiration: 3/3
+slots-1: 4/4
+slots-2: 2/2
 ---
 
 Cantastorie girovaga, ventisei anni, capelli corti tinti di rosso e una voce che riempie le osterie. Viaggia con [[Corrado]] da un mese: dice che una storia vera vale dieci inventate, e lui ne ha di vere.

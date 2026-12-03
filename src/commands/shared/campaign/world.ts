@@ -246,7 +246,15 @@ export function missingSystemHint(world: World): string
 export function systemSearchHint(world: World): string
 {
     const language = foreignSystemLanguage(world);
-    return world.system === undefined ? "" : ` find looks for the pages of the system ${world.system.name} in their names and fields${language === undefined ? "" : `, in ${language}`}.`;
+    const titled = language === undefined ? undefined : titleLanguage(world);
+    const named = language === undefined ? "names and fields" : titled === undefined ? `names and fields, in ${language}` : `names, in ${language} and in ${titled}, and in their fields`;
+    return world.system === undefined ? "" : ` find looks for the pages of the system ${world.system.name} in their ${named}.`;
+}
+
+/** The campaign's language, such as Italian, when the game system's pages have names in it, from its translation, which find and the commands take too (SYS-13). */
+export function titleLanguage(world: World): string | undefined
+{
+    return world.language === undefined || !(world.system?.pages.some((page) => page.title !== undefined) ?? false) ? undefined : languageName(world.language);
 }
 
 /** The language the game system names its pages in, such as English, when it is not the campaign's (D-165); undefined when it is, or there is no system. */
@@ -289,8 +297,9 @@ export function systemPagesHint(world: World, type: PageType): string
     }
 
     const language = foreignSystemLanguage(world);
-    const named = language === undefined ? "" : `, named in ${language}`;
-    const inLanguage = language === undefined ? "" : ` in ${language}`;
+    const titled = language === undefined ? undefined : titleLanguage(world);
+    const named = language === undefined ? "" : titled === undefined ? `, named in ${language}` : `, named in ${language} and in ${titled}`;
+    const inLanguage = language === undefined ? "" : titled === undefined ? ` in ${language}` : `, in either`;
     return ` The system ${world.system.name} has ${count} ${count === 1 ? type : `${type}s`}${named}: find one with find, type ${type} and part of its name${inLanguage}, then give its name here.`;
 }
 

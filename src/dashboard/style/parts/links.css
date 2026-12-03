@@ -43,7 +43,6 @@
         margin-inline-start: 0.2em;
         vertical-align: -0.05em;
         stroke-width: 2.25;
-        transition: translate var(--quick) var(--ease);
     }
 
     :is(.button, .about-link) .out-mark > svg.icon {
@@ -60,6 +59,10 @@
 
     /* Under a pointer the arrow leans out a pixel, the way it points. */
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .out-mark > svg.icon {
+            transition: translate var(--quick) var(--ease);
+        }
+
         a:hover > .out-mark > svg.icon {
             translate: 1px -1px;
         }

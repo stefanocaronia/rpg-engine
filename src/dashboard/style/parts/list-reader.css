@@ -304,8 +304,10 @@
 
     /* A page opened comes in, a little from below. */
     @media (prefers-reduced-motion: no-preference) {
+        /* With the fade of its edges as it scrolls (base.css). */
         .browse-reader {
-            animation: reader-in var(--short) var(--ease-out);
+            animation: reader-in var(--short) var(--ease-out), scroll-fade linear both;
+            animation-timeline: auto, scroll(self);
         }
     }
 

@@ -94,6 +94,13 @@
         height: 20px;
     }
 
+    @media (pointer: coarse) {
+        .calendar-steps .icon-button {
+            min-height: var(--target);
+            min-width: var(--target);
+        }
+    }
+
     .calendar-steps .calendar-back svg.icon,
     [dir="rtl"] .calendar-steps .icon-button:last-child svg.icon {
         scale: -1 1;

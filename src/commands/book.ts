@@ -3,8 +3,7 @@ import { requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
-import { campaignBook, chapterCraft, removeChapter, scenesText, type StoryScene, storyScenes, untoldScenes, writeChapter } from "./shared/campaign/book.ts";
-import { campaignChats } from "./shared/campaign/chats.ts";
+import { campaignBook, chapterCraft, chattedScenes, removeChapter, scenesText, type StoryScene, storyScenes, untoldScenes, writeChapter } from "./shared/campaign/book.ts";
 import { firstInChat } from "./shared/campaign/parts.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
@@ -162,14 +161,6 @@ function logged(
     const words = chapter.text.split(/\s+/).filter((word) => word !== "").length;
     appendLogEntry(root, newDatedLogEntry(root, context, "book-chapter", "hidden", { chapter: chapter.number, title: chapter.title, scenes: chapter.scenes.map((scene) => scene.number), words }));
     return { kind: "written" as const, number: chapter.number, title: chapter.title, scenes: chapter.scenes, words, untold: chapter.untold };
-}
-
-/** The numbers of the scenes a kept chat has a message in, from their opening to their end, to the second. */
-function chattedScenes(root: string, scenes: StoryScene[]): number[]
-{
-    const moments = campaignChats(root).flatMap((chat) => chat.messages.map((message) => message.at.slice(0, 19)));
-    const within = (scene: StoryScene, at: string): boolean => at >= scene.from.slice(0, 19) && (scene.to === undefined || at <= scene.to.slice(0, 19));
-    return scenes.filter((scene) => moments.some((at) => within(scene, at))).map((scene) => scene.number);
 }
 
 /** A scene still untold: its title and game date, its summary, and, when a kept chat has it, when it ran in real time, for chats to read it. */

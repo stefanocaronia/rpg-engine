@@ -58,8 +58,8 @@ inventory:
   - "[[Thieves' Tools]]"
   - "[[Potion of Healing]]"
   - "[[Rations]] 3"
-  - astuccio da scrivana (penne, inchiostro, ceralacca, un coltellino)
-  - zaino (coperta, acciarino, otre, 15 m di corda)
+  - "[[Astuccio da scrivana di Mira]]"
+  - "[[Zaino di Mira]]"
 equipped:
   - "[[Leather Armor]]"
   - "[[Rapier]]"

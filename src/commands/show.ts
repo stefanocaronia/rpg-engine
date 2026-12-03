@@ -5,6 +5,7 @@ import { comparableText, sameName, valueNamed, withArticle } from "../core/text.
 import {
     backlinks,
     baseChain,
+    bracketsHint,
     findPage,
     formatFields,
     inheritedByBase,
@@ -13,7 +14,7 @@ import {
     locate,
     namesakes,
     type Page,
-    pageNamed,
+    pageCalled,
     parsePageReference,
     playerCharacters,
     readSection,
@@ -70,8 +71,8 @@ export const show = defineCommand({
         // A scene that cannot be read shows no copies; validate reports it.
         const { scene } = readOpenScene(root);
         const copy = scene === undefined ? undefined : sameName(Object.keys(scene.copies), reference.name);
-        // A renamed page answers to its old name too, among its aliases (D-417).
-        const found = findPage(world, reference.name) ?? (copy === undefined ? pageNamed(world, reference.name) : undefined);
+        // A renamed page answers to its old name too, among its aliases (D-417); a page of the system to its name in the campaign's language (SYS-13).
+        const found = findPage(world, reference.name) ?? (copy === undefined ? pageCalled(world, reference.name) : undefined);
         const page = found ?? (scene !== undefined && copy !== undefined ? copyPage(copy, scene.copies[copy]) : undefined);
 
         // The open scene's title gives what happened in it so far (SCN-10).
@@ -87,7 +88,11 @@ export const show = defineCommand({
                 : closed === undefined
                 ? ""
                 : ` ${closed.title} is a scene that closed, not a page (${closed.type}): ${closed.summary}`;
-            throw new Error(`There is no page named ${reference.name}${scene === undefined ? "" : ", nor a copy of that name in the open scene"}.${named || " Look for it with the find command."}${missingSystemHint(world)}`);
+            throw new Error(
+                `There is no page named ${reference.name}${scene === undefined ? "" : ", nor a copy of that name in the open scene"}.${named || bracketsHint(reference.name) || " Look for it with the find command."}${
+                    missingSystemHint(world)
+                }`,
+            );
         }
 
         const isCopy = found === undefined && scene !== undefined && copy !== undefined;

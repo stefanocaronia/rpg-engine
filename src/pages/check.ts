@@ -5,12 +5,13 @@ import { readEnvironment } from "./environment.ts";
 import { baseChain, baseFieldOf, baseProblem, derivedPages, shownPart } from "./inheritance.ts";
 import { type Link, links, readSection, repeatedNames, unreadSecretLines } from "./markdown.ts";
 import { readStops } from "./roads.ts";
-import { countedText, entryOfKind, readEntry } from "./stacks/entry.ts";
-import { carriesKind, entryPage, goodsNamed, isKind, notKindReason, pageNamedQuietly, stacksOf } from "./stacks/kinds.ts";
+import { entryOfKind, readEntry } from "./stacks/entry.ts";
+import { carriesKind, entryPage, goodsNamed, isKind, notKindReason, stacksOf } from "./stacks/kinds.ts";
 import { missingKindMessage } from "./stacks/writes.ts";
 import { canHold, containerFieldOf, containerFields, heldTypesText, isEmptyField, isStandardField, misspelledStandardField, standardFieldProblem } from "./standard-fields.ts";
-import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel } from "./system-pages.ts";
-import { isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, textsIn, validHoldersOf, type World } from "./world.ts";
+import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel, titleTakenMessage } from "./system-pages.ts";
+import { candidatesText, namedEntry, strayThing, thingListsOf } from "./things.ts";
+import { isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world.ts";
 
 /** A container listing a page: which container, in which field, with which entry as written. */
 interface Listing
@@ -81,6 +82,7 @@ function worldProblems(world: World): Problem[]
         ...world.problems.map((message) => ({ message })),
         ...[...pagesByName.values()].filter((pages) => pages.length > 1).map(repeatedPageProblem),
         ...world.pages.flatMap((page) => hidingProblems(world, page)),
+        ...world.pages.flatMap((page) => titleProblems(world, page)),
         ...layerProblems(world),
         ...world.pages.flatMap((page) => [
             ...pageAlone.fields(page),
@@ -89,6 +91,7 @@ function worldProblems(world: World): Problem[]
             ...containerProblems(world, pagesByName, listingsByName, page),
             ...equippedProblems(world, pagesByName, page),
             ...stackProblems(world, page),
+            ...thingProblems(world, page),
             ...stopProblems(world, pagesByName, page),
             ...pageAlone.environment(page),
             ...pageAlone.sections(page),
@@ -174,6 +177,27 @@ function hidingProblems(world: World, page: Page): Problem[]
     }];
 }
 
+/** An item of the campaign named as an item of the system is in the campaign's language (CON-13): a double of it, as write refuses to make. */
+function titleProblems(world: World, page: Page): Problem[]
+{
+    const titled = page.type === "item" ? systemPagesTitled(world, page.name).filter((other) => other.type === "item") : [];
+
+    if (titled.length === 0) {
+        return [];
+    }
+
+    const holder = validHoldersOf(world, page)[0];
+    const field = containerFieldOf(holder?.type);
+    const relist = holder !== undefined && field !== undefined
+        ? `write ${holder.name}, remove ${field}="[[${page.name}]]", add ${field}="[[${titled[0].name}|${page.name}]]"`
+        : `list [[${titled[0].name}|${page.name}]] where it is`;
+    return [{
+        path: page.path,
+        message: titleTakenMessage(page.name, titled, world.language),
+        fix: `if it has no story of its own, ${relist}, then delete its file; otherwise rename "${page.name}", to "<name> of <whose>"`,
+    }];
+}
+
 function repeatedPageProblem(pages: Page[]): Problem
 {
     return {
@@ -215,7 +239,9 @@ function linkProblems(world: World, pagesByName: Map<string, Page[]>, page: Page
         entry !== undefined && field === containerFieldOf(page.type) && ["stack", "link"].includes(readEntry(entry).shape) && entryPage(world, links(entry)[0]?.page ?? "") === undefined
         && goodsNamed(world, links(entry)[0]?.page ?? "") !== undefined;
 
-    return [...inFields.filter((found) => !stackOfAlias(found.entry, found.field)), ...inText].flatMap((found) => {
+    // A link alone to no page in a list of things is thingProblems', with the pages it may mean (CON-13).
+    const stray = (entry: string, field: string): boolean => thingListsOf(page.type).includes(field) && strayThing(world, page, field, entry) !== undefined;
+    return [...inFields.filter((found) => !stackOfAlias(found.entry, found.field) && !stray(found.entry, found.field)), ...inText].flatMap((found) => {
         const broken = brokenLink(world, pagesByName, found.link);
         // While the campaign's system is missing, the link may be to one of its pages: removing it would break what derives from it.
         const missing = broken === "which does not exist";
@@ -401,6 +427,36 @@ function heldProblems(world: World, pagesByName: Map<string, Page[]>, holder: Pa
 }
 
 /**
+ * The entries of a list of things that name no page (SYS-13, CON-13): text that names one, with the link to write; else text, or a link alone to a page that is not
+ * there, with the pages it may mean, as write refuses them.
+ */
+function thingProblems(world: World, holder: Page): Problem[]
+{
+    return thingListsOf(holder.type).flatMap((field) =>
+        textsIn(holder.fields[field]).flatMap((entry): Problem[] => {
+            const remove = `write ${holder.name}, remove ${field}="${entry}"`;
+            const named = namedEntry(world, holder.type, entry);
+
+            if (named !== undefined && "link" in named) {
+                return [{ path: holder.path, message: `${holder.name} lists "${entry}" in ${field} as text, but it is ${named.page.name}: a thing is listed as a link to its page.`, fix: `${remove}, add ${field}="${named.link}"` }];
+            }
+
+            const stray = strayThing(world, holder, field, entry);
+
+            if (stray === undefined) {
+                return [];
+            }
+
+            const meant = stray.candidates.length === 0 ? "" : ` It may be${candidatesText(stray)}`;
+            const how = stray.goods === true ? "as a link with how many" : "as a link with its words as the label";
+            const link = stray.example === undefined ? "" : `give the one meant ${how}, such as ${remove}, add ${field}="${stray.example}"; for a new thing, `;
+            const fresh = `${remove}, then write "<name>", type item, in ${holder.name}`;
+            return [{ path: holder.path, message: `${holder.name} lists "${entry}" in ${field}, which is no page: ${field} lists only pages that exist.${meant}`, fix: `${link}${fresh}` }];
+        })
+    );
+}
+
+/**
  * The stacks a container lists, as validate checks them (STK-13): a count inside a text, an entry beside a kind that is no stack, a count beside what is no kind, a kind of the
  * campaign without its count, a kind listed twice, and a number named as goods, as torches: 7, that should be a stack.
  */
@@ -418,17 +474,7 @@ function stackProblems(world: World, holder: Page): Problem[]
         const read = readEntry(entry);
         const page = read.shape === "text" ? undefined : entryPage(world, read.page);
 
-        if (read.shape === "text") {
-            const counted = countedText(entry);
-            const kind = counted === undefined ? undefined : pageNamedQuietly(world, counted.name);
-            const stack = counted !== undefined && kind !== undefined && isKind(world, kind) ? `"[[${kind.name}]] ${counted.count}"` : `"[[<kind>]] ${counted?.count ?? 1}"`;
-            return counted === undefined ? [] : [{
-                path: holder.path,
-                message: `${holder.name} lists "${entry}" in ${field}: a count inside a text, which nothing counts.`,
-                fix: `${remove(entry)}, add ${field}=${stack}, with a kind of the system or of the campaign`,
-            }];
-        }
-
+        // Text is textThingProblems' (SYS-13).
         if (read.shape === "other" && page !== undefined && isKind(world, page)) {
             return [{ path: holder.path, message: `${holder.name} lists "${entry}" in ${field}: no stack, so it counts nothing.`, fix: `${remove(entry)}, add ${field}="[[${page.name}]] <how many>"` }];
         }

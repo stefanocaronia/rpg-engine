@@ -208,7 +208,7 @@ export function MapCard(
                         partyMap === undefined || partyMap === part.name ? undefined : t("your party is on {map}", { map: partyMap }),
                     ].filter((text) => text !== undefined).join(" · ")}
                 </span>
-                <button type="button" class="map-to-list" onClick={() => document.getElementById("places-title")?.scrollIntoView({ block: "start", behavior: "smooth" })}>
+                <button type="button" class="map-to-list" onClick={() => document.getElementById("places-title")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
                     <Icon name="list" />
                     <span>{t("List")}</span>
                 </button>

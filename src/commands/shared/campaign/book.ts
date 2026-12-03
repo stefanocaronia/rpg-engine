@@ -6,6 +6,7 @@ import { parse, stringify } from "yaml";
 import { bookFolderName } from "../../../campaign/index.ts";
 import { readLog } from "../../../core/log.ts";
 import { files } from "../../../core/store.ts";
+import { campaignChats } from "./chats.ts";
 
 /** A scene of the story: its number, as the journal counts them, its title and summary, its game date, when it ran in real time, and the log line that opened it. */
 export interface StoryScene
@@ -134,7 +135,21 @@ export function bookBehind(root: string): string | undefined
 {
     const book = campaignBook(root);
     const untold = untoldScenes(root, book);
-    return book.length === 0 || untold.length < scenesPerChapter ? undefined : `The book is behind: ${scenesText(untold)} wait for their chapter. Write it with book before the story goes on; book lists them with their chats.`;
+
+    if (book.length === 0 || untold.length < scenesPerChapter) {
+        return undefined;
+    }
+
+    const lists = chattedScenes(root, untold).length === 0 ? "book lists them." : "book lists them with their chats.";
+    return `The book is behind: ${scenesText(untold)} wait for their chapter. Write it with book before the story goes on; ${lists}`;
+}
+
+/** The numbers of the scenes a kept chat has a message in, from their opening to their end, to the second. */
+export function chattedScenes(root: string, scenes: StoryScene[]): number[]
+{
+    const moments = campaignChats(root).flatMap((chat) => chat.messages.map((message) => message.at.slice(0, 19)));
+    const within = (scene: StoryScene, at: string): boolean => at >= scene.from.slice(0, 19) && (scene.to === undefined || at <= scene.to.slice(0, 19));
+    return scenes.filter((scene) => moments.some((at) => within(scene, at))).map((scene) => scene.number);
 }
 
 /** Scenes by their numbers, as «scene 4» or «scenes 4–7». */

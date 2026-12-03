@@ -61,7 +61,7 @@ inventory:
   - "[[Crystal]]"
   - "[[Book]]"
   - "[[Rations]] 3"
-  - una pipa d'osso e un mazzo di carte segnate
+  - "[[Pipa d'osso e carte segnate di Nives]]"
 equipped:
   - "[[Leather Armor]]"
   - "[[Dagger]]"
@@ -72,6 +72,8 @@ personality-traits:
 ideal: Ogni patto si rispetta, anche quello col diavolo.
 bond: Corvino era il suo maestro, prima del patto, e gli deve la vita e un occhio.
 flaw: Non sa rinunciare a una scommessa.
+dark-ones-own-luck: 1/1
+spell-slots: 2/2
 ---
 
 Tiefling dalla pelle color vino e le corna limate, con un occhio di vetro verde. Il suo patrono è un immondo. Il suo dono del patto è il Tomo: un libro delle ombre con tre trucchetti di altre liste (Guida, Salvare i morenti, Beffa crudele). Il patto le dà due slot di 4° livello, che tornano con un riposo breve, e la Benedizione dell'oscuro: quando riduce a 0 un nemico, prende 11 punti ferita temporanei (Carisma più livello da warlock).

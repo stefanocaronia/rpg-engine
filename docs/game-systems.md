@@ -213,7 +213,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - **Pages**: `world/<folder>/<Name>.md`, the folder giving the type: `characters`, `places`, `factions`, `quests`, `items`, `events`, `topics`, `creatures`. Names are unique; quote signed numbers and links. A system's pages hold no secrets. An item is a kind, counted in stacks, unless it has a counter.
 - **Rules**: `rules/*.md`, each chapter opening with a heading; sections are headings, bold titles and table captions. Titles hold no `›`, `>` or `/`.
 - **Words**: `words/<code>.yaml` with `groups`, `fields`, `words`, `names` (full names of short fields) and `headline`.
-- **Translations**: `translations/<code>/world/...` (frontmatter only `name`) and `translations/<code>/rules/...`, by English file name; read in place of English, while the sheet is worked out from English.
+- **Translations**: `translations/<code>/world/...` (frontmatter only `name`) and `translations/<code>/rules/...`, by English file name; read in place of English, while the sheet is worked out from English. Commands, `find` and the things `write` adds find a page by its translated `name` too; links and bases only by the English one.
 - **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, and `<setting>-<value>`, which follows `play` while that value plays.
 
 ## 5. What a campaign adds

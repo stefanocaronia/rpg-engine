@@ -1795,10 +1795,6 @@
         border-top: 1px solid var(--rule);
     }
 
-    .app-row:focus-visible {
-        outline-offset: -2px;
-    }
-
     @media (hover: hover) {
         .app-row:hover:not([aria-checked="true"], [aria-disabled="true"]) {
             background: color-mix(in srgb, var(--ink) 4%, transparent);

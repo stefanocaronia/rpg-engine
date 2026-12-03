@@ -48,8 +48,8 @@ inventory:
   - "[[Javelin]] 4"
   - "[[Potion of Healing]]"
   - "[[Rations]] 3"
-  - frusta da carrettiera
-  - zaino (coperta, acciarino, otre, sego per le ruote)
+  - "[[Whip|frusta da carrettiera]]"
+  - "[[Zaino di Bruna]]"
 equipped:
   - "[[Chain Mail]]"
   - "[[Greataxe]]"
@@ -77,6 +77,8 @@ personality-traits:
 ideal: Il carico arriva, e chi lo guida pure.
 bond: "[[Mira]], che le legge i contratti e le ha evitato più di una fregatura."
 flaw: Quando qualcuno alza la voce con lei, lei alza l'ascia.
+action-surge: 1/1
+second-wind: 1/1
 ---
 
 Mezzorca larga di spalle, con una treccia nera fino alla cintura e le mani spaccate dalle redini. Ha guidato carri per le compagnie di sale della pianura per dieci anni; ora lavora per conto suo, con [[Mira]], e porta quello che le danno da portare, purché la paga sia giusta.

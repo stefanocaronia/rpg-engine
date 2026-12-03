@@ -1,6 +1,6 @@
 // The pages of the campaign's game system as commands meet them: read-only, in no place, and never hidden by a page of the campaign (SYS-4, SYS-6).
 import type { FieldKind } from "../core/field-kind.ts";
-import { comparableText, withArticle } from "../core/text.ts";
+import { comparableText, languageName, withArticle } from "../core/text.ts";
 import type { PageType } from "./types.ts";
 import type { Page, World } from "./world.ts";
 
@@ -75,8 +75,8 @@ export function readOnlyMessage(page: Page, fields: string[] = [], world?: World
 
     if (page.type === "item") {
         const set = [`item=[[${page.name}]]`, ...fields].join(", ");
-        return `${page.name} is ${systemLabel(page)}: read-only. For one that someone has, create an item that derives from it, under a name in the campaign's language: `
-            + `write "<name>", type item, set ${set}, then move it to them.${layerWay} Nothing changed.`;
+        return `${page.name} is ${systemLabel(page)}: read-only. For one that someone has, create an item that derives from it, under a name of its own, such as "<name> of <whose>": `
+            + `write "<name>", type item, set ${set}, in who holds it.${layerWay} Nothing changed.`;
     }
 
     return `${page.name} is ${systemLabel(page)}: read-only.${layerWay} Nothing changed.`;
@@ -104,6 +104,17 @@ export function hidingMessage(page: Page, type: PageType | undefined, fields: st
 }
 
 /**
+ * Why a new item of the campaign cannot take the name in the campaign's language of an item of the system (CON-13): the system's, listed by that name, or one with a
+ * story, by a name of its own and that item as its base.
+ */
+export function titleTakenMessage(name: string, items: Page[], language: string | undefined): string
+{
+    const [item] = items;
+    return `${name} is the name in ${language === undefined ? "the campaign's language" : languageName(language)} of ${items.map((one) => one.name).join(", ")} (system ${item.system ?? ""}): `
+        + `it has its page already. To show it by that name, list it as [[${item.name}|${name}]].`;
+}
+
+/**
  * Why a page of the game system goes into no container but as a stack (SYS-6, STK-1), and what to do instead; `holder` is where it was to go, `notKind` why an item is no kind
  * to count, if it is not one.
  */
@@ -121,8 +132,8 @@ export function heldSystemPageMessage(page: Page, holder: { name: string; type?:
     }
 
     if (page.type === "item") {
-        return `${page.name} is ${systemLabel(page)}, and ${notKind}. To give ${holder.name} one, create it under a name in the campaign's language: `
-            + `write "<name>", type item, set item=[[${page.name}]]; then move, page "<name>", to ${holder.name}.`;
+        return `${page.name} is ${systemLabel(page)}, and ${notKind}. To give ${holder.name} one, create it under a name of its own, such as "<name> of <whose>": `
+            + `write "<name>", type item, set item=[[${page.name}]], in ${holder.name}.`;
     }
 
     return page.type === "creature" ? kindMessage(page) : `${page.name} is ${systemLabel(page)}, which is nowhere.`;

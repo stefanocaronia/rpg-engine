@@ -53,7 +53,7 @@ inventory:
   - "[[Shortsword]] 2"
   - "[[Bacchetta di Bastiano]]"
   - "[[Rations]] 3"
-  - un fischietto d'osso e una lista di nomi con tre righe cancellate
+  - "[[Fischietto e lista di nomi di Bastiano]]"
 equipped:
   - "[[Studded Leather Armor]]"
   - "[[Longbow]]"
@@ -64,6 +64,8 @@ personality-traits:
 ideal: Una taglia è una promessa, e si porta a termine.
 bond: Ha visto Corvino bruciare un fienile con dentro un uomo, e non l'ha dimenticato.
 flaw: Odia i maghi, tutti, anche quelli dalla sua parte.
+slots-1: 4/4
+slots-2: 3/3
 ---
 
 Cacciatore magro e bruciato dal sole, con l'arco lungo di tasso e due spade corte alla cintura. Come cacciatore ha scelto Uccisore di colossi (1d8 in più, una volta per turno, su chi è già ferito) e Fuga dall'orda (gli attacchi di opportunità contro di lui hanno svantaggio). Nemici prescelti gli umani e gli orchi; terreno prescelto il bosco.

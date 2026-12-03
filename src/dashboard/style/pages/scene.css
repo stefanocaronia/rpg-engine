@@ -929,7 +929,6 @@
         padding: 8px;
         overflow-y: auto;
         overscroll-behavior: contain;
-        scrollbar-width: thin;
     }
 
     .turns-card.on-table .turn-row {
@@ -1060,11 +1059,6 @@
         .at-hand-switch button {
             width: var(--target);
             height: var(--target);
-        }
-
-        /* A finger scrolls a long order of turns: no bar beside it. */
-        .turns-card.on-table .turn-order {
-            scrollbar-width: none;
         }
     }
 

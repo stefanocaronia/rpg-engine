@@ -670,8 +670,14 @@ async function makeFreeParty(rpg: (...args: string[]) => Promise<void>): Promise
 
     await rpg("write", "Borsa di Ettore", "--type", "item", "--add", "contains=[[Gessetti]] 3", "--add", "contains=[[Acciarino]] 1");
     await rpg("write", "Zaino di Ettore", "--type", "item", "--add", "contains=[[Razioni]] 5", "--add", "contains=[[Torce]] 6", "--add", "contains=[[Borsa di Ettore]]");
-    await rpg("write", "Ettore", "--add", "inventory=una mazza", "--add", "inventory=una cotta di maglia", "--add", "inventory=uno scudo", "--add", "inventory=[[Zaino di Ettore]]");
-    await rpg("write", "Ettore", "--add", "inventory=[[Corda di canapa]] 1", "--add", "inventory=simbolo sacro d'argento");
+
+    // What he wears and wields, each a page written in his hands (CON-13).
+    for (const thing of ["Mazza", "Cotta di maglia", "Scudo"]) {
+        await rpg("write", thing, "--type", "item", "--in", "Ettore");
+    }
+
+    await rpg("write", "Ettore", "--add", "inventory=[[Zaino di Ettore]]", "--add", "inventory=[[Corda di canapa]] 1");
+    await rpg("write", "Simbolo sacro d'argento", "--type", "item", "--in", "Ettore");
     await rpg("write", "Lupa", "--type", "character", "--set", "role=companion", "--set", "concept=Una lupa grigia che Ettore curò da cucciola", "--set", "abilities=[il fiuto, il morso]");
 }
 
@@ -709,7 +715,9 @@ async function makeFifthEditionParty(rpg: (...args: string[]) => Promise<void>):
     await rpg("write", "Borsa di Ettore", "--type", "item", "--set", "item=[[Pouch]]", "--add", "contains=[[Chalk|gessetti]] 3", "--add", "contains=[[Tinderbox|acciarino]] 1");
     await rpg("write", "Zaino di Ettore", "--type", "item", "--set", "item=[[Backpack]]", "--add", "contains=[[Rations|razioni]] 5", "--add", "contains=[[Torch|torce]] 6", "--add", "contains=[[Borsa di Ettore]]");
     await rpg("write", "Ettore", "--add", "inventory=[[Mace]] 1", "--add", "inventory=[[Chain Mail]] 1", "--add", "inventory=[[Shield]] 1", "--add", "inventory=[[Zaino di Ettore]]");
-    await rpg("write", "Ettore", "--add", "inventory=[[Hempen Rope|corda di canapa]] 1", "--add", "inventory=simbolo sacro d'argento", "--set", "money=15 gp 7 sp");
+    await rpg("write", "Ettore", "--add", "inventory=[[Hempen Rope|corda di canapa]] 1", "--set", "money=15 gp 7 sp");
+    // His holy symbol, a thing of his own, written in his hands (CON-13).
+    await rpg("write", "Simbolo sacro d'argento", "--type", "item", "--set", "item=[[Emblem]]", "--in", "Ettore");
     // Two things he is attuned to, of three at most: a pendant a life cleric would wear, and a ring against the mountains' cold.
     await rpg("write", "Ettore", "--add", "inventory=[[Periapt of Wound Closure|pendente della chiusura delle ferite]] 1", "--add", "inventory=[[Ring of Warmth|anello del calore]] 1");
     await rpg("write", "Ettore", "--set", "equipped=[[Mace]], [[Chain Mail]], [[Shield]], [[Periapt of Wound Closure]], [[Ring of Warmth]]");

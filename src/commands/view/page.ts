@@ -4,7 +4,7 @@ import type { Context } from "../../core/context.ts";
 import { lengthsInUnits } from "../../core/length.ts";
 import { comparableText } from "../../core/text.ts";
 import { type Coin, readAmount } from "../../money/index.ts";
-import { declaredKind, entryPage, isPlayerCharacter, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, textsIn, type World } from "../../pages/index.ts";
+import { declaredKind, entryPage, isPlayerCharacter, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, systemPagesTitled, textsIn, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { shownImage } from "../shared/campaign/images.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
@@ -70,7 +70,8 @@ export function knownPage(world: World, knowledge: Knowledge, name: string): Pag
     const system = systemPageNamed(world, name);
     const named = pagesWithName(world, name);
     const aliased = world.pages.filter((page) => textsIn(page.fields.aliases).some((alias) => comparableText(alias.trim()) === comparableText(name.trim())));
-    return one(named) ?? (named.length === 0 && system !== undefined ? one([system]) : undefined) ?? one(aliased);
+    // Last, a page of the system by its name in the campaign's language, when it is one alone (SYS-13).
+    return one(named) ?? (named.length === 0 && system !== undefined ? one([system]) : undefined) ?? one(aliased) ?? (aliased.length === 0 ? one(systemPagesTitled(world, name)) : undefined);
 }
 
 /** A name as the view may write it: one of a page the player character knows; undefined for any other, which the view tells another way (D-254). */

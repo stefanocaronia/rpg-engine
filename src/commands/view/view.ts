@@ -6,7 +6,7 @@ import type { Context } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
-import { isPartyMember, isPlayerCharacter, locate, type Page, parsePageReference, playerCharacters, secretNames, type World } from "../../pages/index.ts";
+import { isPartyMember, isPlayerCharacter, locate, type Page, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
 import type { SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
@@ -186,7 +186,10 @@ export const view = defineCommand({
             const system = campaignSystem(root, context);
 
             if (page === undefined) {
-                return { kind: "unknown", text: `${knowerText(readable)} ${reference.name}.` };
+                // Pages of the system that share a name in the campaign's language are named, never picked (SYS-13).
+                const titled = systemPagesTitled(world, reference.name);
+                const which = titled.length > 1 ? ` ${titledMessage(reference.name, titled)}` : "";
+                return { kind: "unknown", text: `${knowerText(readable)} ${reference.name}.${which}` };
             }
 
             // The sheet of the one whose view it is, and of the party when they are of it (VIEW-3, VIEW-10).

@@ -68,8 +68,8 @@ inventory:
   - "[[Borsa da cerusico di Corrado]]"
   - "[[Torch]] 5"
   - "[[Alchemist's Fire]] 1"
-  - zaino da esploratore (giaciglio, gavetta, acciarino, razioni per 5 giorni, otre, 15 m di corda di canapa)
-  - le lettere della sorella
+  - "[[Zaino da esploratore di Corrado]]"
+  - "[[Lettere della sorella]]"
 equipped:
   - "[[Cotta di maglia di Corrado]]"
   - "[[Mazza di Corrado]]"
