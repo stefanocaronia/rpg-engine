@@ -16,7 +16,7 @@ A package adds to RPG Engine without changing it: a game to play, something more
 
 A game system or an extension is an npm package with code. Its code runs on the player's computer, so a player installs one that is not RPG Engine's own only after allowing it in a window. Its code reaches the game only through what the engine gives it, and it is tested with the engine's test kit, `rpg-engine/testing`.
 
-Its `package.json` names the version of the package API it is written for, as `"rpg-engine": {"kind": "extension", "api": 11}`. The engine reads packages written for older APIs too; a package written for a newer one asks its player to update RPG Engine first. [What each API number added](../extensions.md#1-the-package).
+Its `package.json` names the version of the package API it is written for, as `"rpg-engine": {"kind": "extension", "api": 12}`. The engine reads packages written for older APIs too; a package written for a newer one asks its player to update RPG Engine first. [What each API number added](../extensions.md#1-the-package).
 
 The keyword `rpg-engine-package` in its `package.json` lists it on the dashboard's **Packages** page.
 
