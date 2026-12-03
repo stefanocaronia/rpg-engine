@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,d55cf2ad,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,d53b8017,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: 전체 가이드
 
 **RPG Engine**으로 **AI를 GM**으로 두고 테이블탑 롤플레잉 게임을 즐길 수 있어요. 플레이는 **대시보드**에서 해요. 컴퓨터의 창 하나에 캐릭터 시트, 주사위, 지도, 일지, 그리고 GM과 나누는 **채팅**이 모여 있어요.
@@ -151,7 +151,7 @@ RPG Engine은 장면이 끝날 때마다 캠페인을 저장해요. 언제 되�
 
 되돌린 뒤에는 새 채팅을 열어 주세요. 이전 채팅은 취소된 일을 기억하고 있어요.
 
-1. **채팅 닫기**를 누른 다음 **새 채팅**을 눌러요. AI 앱의 자체 채팅에서는 새 대화를 열어요(Claude Code에서는 `/clear`).
+1. **Claude Code 연결 끊기**(또는 사용 중인 앱)를 누른 다음 **새 채팅**을 눌러요. AI 앱의 자체 채팅에서는 새 대화를 열어요(Claude Code에서는 `/clear`).
 2. *계속*이라고 적어요.
 3. 세이브에서 **새 채팅을 열었어요**를 눌러요. 그때까지 GM은 기다려요.
 

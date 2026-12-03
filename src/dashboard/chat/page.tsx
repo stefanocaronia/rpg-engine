@@ -12,7 +12,26 @@ import { PageHead } from "../shell/pages.tsx";
 import { tableSection } from "../shell/table.tsx";
 import { t } from "../text.ts";
 import { dragsFiles, droppedFiles } from "./attach.ts";
-import { chatApp, chatNews, chatOffer, type ChatPlace, chatRoom, type ChatView, chatView, choiceLine, effortsOf, endedLog, endedWords, firstAnswerDue, proposedEffort, turnDoing, turnWords, waitingQuestion } from "./chat.ts";
+import {
+    chatApp,
+    chatNews,
+    chatOffer,
+    type ChatPlace,
+    chatRoom,
+    type ChatView,
+    chatView,
+    choiceLine,
+    effortsOf,
+    endedLog,
+    endedWords,
+    firstAnswerDue,
+    type HeldLine,
+    heldLine,
+    proposedEffort,
+    turnDoing,
+    turnWords,
+    waitingQuestion,
+} from "./chat.ts";
 import { type ChatGame, ChatLog } from "./log.tsx";
 import { ModelPicker } from "./models.tsx";
 import { ChatOffering } from "./offer.tsx";
@@ -124,12 +143,14 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
         }
     });
 
+    // What the master does, each line standing its time before the next.
+    const turn = useHeldLine(shown === undefined ? undefined : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined));
+
     if (shown === undefined || view === undefined) {
         return <PageHead section="chat" id="chat-title" />;
     }
 
     const waiting = waitingQuestion(shown.messages) !== undefined;
-    const turn = turnWords(shown.chat, waiting);
     const waits = turnDoing(shown.chat, waiting) === "asks";
     // What the open chat offers in place of writing; with messages it stands at their end, with none in their place.
     const offer = view === "open" ? chatOffer(shown) : undefined;
@@ -218,6 +239,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         state={shown.chat.state}
                         answers={shown.chat.answers === true && asking?.words !== false}
                         sending={chat.sending}
+                        host={chatApp(shown) ?? shown.chat.host}
                         plays={choiceLine(shown, shown.chat)}
                         app={playing?.name}
                         model={switcher}
@@ -257,6 +279,29 @@ const firstAnswerWait = 8000;
  * While the master's first answer of a chat is due: after some seconds, a quiet line that says a long wait is normal, as the app starts and the master sets
  * the scene. No count, no bar: the turn's line says the master is at work.
  */
+/** The line of what the master does that the chat shows: the one wanted, once the one shown has stood its time (heldLine). */
+function useHeldLine(wanted: string | undefined): string | undefined
+{
+    const [line, setLine] = useState<HeldLine>();
+    const next = heldLine(line, wanted, performance.now());
+
+    useEffect(() => {
+        if (next.line !== line) {
+            setLine(next.line);
+        }
+
+        // Shown before its time is up: looked at once more when it is, for the last line wanted then.
+        if (next.again === undefined) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => setLine((now) => heldLine(now, wanted, performance.now()).line), next.again);
+        return () => clearTimeout(timer);
+    }, [wanted, line]);
+
+    return next.line?.words;
+}
+
 function FirstAnswer({ due }: { due: boolean; })
 {
     const [long, setLong] = useState(false);

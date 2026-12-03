@@ -57,6 +57,9 @@ interface Chat
     code?: string;
     values?: Record<string, string>;
     tool?: string;
+    toolKind?: string;
+    action?: string;
+    writes?: boolean;
 }
 
 /** A change of model asked of the open chat, before its app answers: what was asked, the chat before it, and the table's line once it is taken. */
@@ -326,14 +329,16 @@ export function demoMaster(
         pending = undefined;
     };
 
-    // The answer in pieces of a few words, each paragraph a block of its own, through a command at its start; with more than one paragraph the master
-    // rolls between two of them, about halfway, and what they write after the roll is a message of its own, as at the table.
+    // The answer in pieces of a few words, each paragraph a block of its own, after a few commands at its start, as the page says them (T-401), and a
+    // moment of thought; with more than one paragraph the master rolls between two of them, about halfway, and what they write after the roll is a
+    // message of its own, as at the table.
     const tell = (open: Chat, paragraphs: string[]): void => {
         const rollBefore = paragraphs.length > 1 ? Math.ceil(paragraphs.length / 2) : -1;
-        let at = 900;
+        let at = 2400;
         let reply: Words | undefined;
-        open.tool = "view";
-        later(at, () => (open.tool = undefined));
+        Object.assign(open, { tool: "status", toolKind: "rpg", action: undefined, writes: false });
+        later(1600, () => Object.assign(open, { tool: "scene", action: "open" }));
+        later(2200, () => Object.assign(open, { tool: undefined, toolKind: undefined, action: undefined }));
 
         paragraphs.forEach((paragraph, index) => {
             if (index === rollBefore) {
@@ -358,6 +363,8 @@ export function demoMaster(
                     // The mark of the last roll made, by its id as it is known now.
                     const written = piece.replaceAll("{roll}", lastRoll ?? "00000000");
 
+                    open.writes = true;
+
                     if (reply === undefined) {
                         reply = add("master", written);
                     } else {
@@ -372,7 +379,7 @@ export function demoMaster(
                 complete(reply);
             }
 
-            open.state = "idle";
+            Object.assign(open, { state: "idle", writes: undefined });
         });
     };
 

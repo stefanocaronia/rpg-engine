@@ -403,11 +403,16 @@ describe("the table's chat with the master", () => {
         master.emit({ type: "text", block: 0, text: "The hall " });
         master.emit({ type: "text", block: 0, text: "is dark." });
         master.emit({ type: "tool", id: "t1", name: "view", kind: "rpg", state: "started" });
-        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view" });
+        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view", toolKind: "rpg", writes: true });
         master.emit({ type: "tool", id: "t1", name: "view", kind: "rpg", state: "done" });
         expect(chat.shown().chat?.tool).toBeUndefined();
         master.emit({ type: "tool", id: "t2", name: "roll", kind: "rpg", state: "started" });
         master.emit({ type: "tool", id: "t2", name: "roll", kind: "rpg", state: "failed" });
+        // What the page says the master does (T-401): the kind of tool, and the action a command is called with, until it is done.
+        master.emit({ type: "tool", id: "t3", name: "scene", kind: "rpg", action: "open", state: "started" });
+        expect(chat.shown().chat).toMatchObject({ tool: "scene", toolKind: "rpg", action: "open" });
+        master.emit({ type: "tool", id: "t3", name: "scene", kind: "rpg", state: "done" });
+        expect([chat.shown().chat?.toolKind, chat.shown().chat?.action]).toEqual([undefined, undefined]);
         master.emit({ type: "text", block: 1, text: "A door creaks." });
         master.emit({ type: "turnEnd", reason: "done" });
         chat.say("Go in");
@@ -678,7 +683,7 @@ describe("what the engine tells the table's chat between the master's words", ()
             answered.push(words);
             chat.askEnds("q1", words);
         });
-        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", answers: true });
+        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", writes: false, answers: true });
         expect(chat.say("I wait a moment.\n\nWhat the character knows.", "I wait a moment.")).toBe("sent");
         expect(answered).toEqual(["I wait a moment.\n\nWhat the character knows."]);
         expect(master.sent).toEqual(["I knock."]);
@@ -754,7 +759,7 @@ describe("the campaign's last chat", () => {
         // Taken up, with nothing said in it yet: the page offers to ask where the story stands, until the player says something.
         expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", takenUp: true, state: "idle" });
         chat.say("Where were we?");
-        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn" });
+        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", writes: false });
         masters[1].emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "idle" });
         chat.close();
@@ -1818,7 +1823,7 @@ describe("another model in the open chat", () => {
         const { chat } = opened();
         expect(chat.shown().chat).not.toHaveProperty("changes");
         expect(chat.changeModel("opus")).toEqual({
-            error: "Claude Code cannot change its model in an open chat: close the chat, then open it with another model.",
+            error: "Claude Code cannot change its model in an open chat: disconnect it, then open the chat with another model.",
             code: "no-model-change",
             values: { host: "Claude Code" },
         });

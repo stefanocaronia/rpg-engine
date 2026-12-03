@@ -126,7 +126,7 @@ function readItem(state: State, item: unknown, completed: boolean, own = true): 
 
         if (own) {
             turn.toolSince = true;
-            tell(state, { type: "tool", id, name: tool.name, kind: tool.kind, state: "started" });
+            tell(state, { type: "tool", id, name: tool.name, kind: tool.kind, ...(tool.action === undefined ? {} : { action: tool.action }), state: "started" });
         }
     }
 

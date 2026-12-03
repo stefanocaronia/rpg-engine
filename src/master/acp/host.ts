@@ -9,8 +9,11 @@ export interface AcpHost
     name: string;
     /** The program's arguments after its own, which make it speak the protocol on its input and output. */
     args: string[];
-    /** A tool call's name for the table and its kind, from all the agent said of it and the chat's session: for a command of the rpg server, the command's name alone. */
-    toolOf(call: Message, session: string | undefined): { name: string; kind: ToolKind; };
+    /**
+     * A tool call's name for the table and its kind, from all the agent said of it and the chat's session: for a command of the rpg server, the command's
+     * name alone, and the action it is called with.
+     */
+    toolOf(call: Message, session: string | undefined): { name: string; kind: ToolKind; action?: string; };
     /** The paths a call of kind read asks for, as given, "." for the folder it runs in; none where nothing says what it reads. Any not text is outside. */
     pathsOf(call: Message): unknown[];
     /** The tools a call ran within itself, which the agent names only at its end; none for most calls. */

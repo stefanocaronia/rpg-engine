@@ -236,7 +236,7 @@ describe("the chat with the master in the page", () => {
                 table: true,
                 hosts: hostsShown,
                 last: { host: "claudeCode", model: "sonnet", effort: "high", resumable: true },
-                chat: { host: "claudeCode", model: "sonnet", effort: "high", runs: "claude-sonnet-5", state: "turn", tool: "roll" },
+                chat: { host: "claudeCode", model: "sonnet", effort: "high", runs: "claude-sonnet-5", state: "turn", tool: "roll", toolKind: "rpg", writes: true },
                 messages: [{ id: 1, from: "player", text: "I open the door." }, { id: 2, from: "master", text: "The door creaks open." }],
                 elsewhere: false,
             },

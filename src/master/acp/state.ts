@@ -31,7 +31,7 @@ export interface Turn extends SharedTurn
     toolSince: boolean;
     /** What the agent said of each tool call, merged; those told started, those ended, and those the table allowed when asked. */
     calls: Map<string, Message>;
-    started: Map<string, { name: string; kind: ToolKind; }>;
+    started: Map<string, { name: string; kind: ToolKind; action?: string; }>;
     ended: Set<string>;
     approved: Set<string>;
     /** Whether the table refused a tool's permission in this turn: a turn the host cancels after one is ended by it, not by the table. */

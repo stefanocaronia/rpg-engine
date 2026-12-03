@@ -2,7 +2,7 @@
 // command line puts it there the first time it runs in a terminal of a machine.
 import { existsSync, lstatSync, rmSync } from "node:fs";
 import { hostname } from "node:os";
-import { basename, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
 import { linuxIcons } from "./linux.ts";
@@ -93,13 +93,19 @@ export function removeIcons(home: string, machine = hostname()): string[]
 }
 
 /**
- * Whether the icon made on this machine runs another Node or script than `command`, which a Node manager or an update may have taken away, and is still
- * there: then it is made again. One the player removed stays removed.
+ * Whether the icon made on this machine runs a Node or script that is gone, taken away by a Node manager or an update, and is still there: then `command`
+ * makes it again. One whose Node and script are still there stays as it is, so another copy of the engine never takes it over; one the player removed stays removed.
  */
 export function iconToRemake(home: string, command: IconCommand, machine = hostname(), exists: (path: string) => boolean = existsSync): boolean
 {
     const made = iconNotes(home).made[machine];
-    return made !== undefined && JSON.stringify(made.command) !== JSON.stringify(commandLine(command)) && made.files.some(exists);
+
+    if (made === undefined) {
+        return false;
+    }
+
+    const gone = !made.command.filter((part) => isAbsolute(part)).every(exists);
+    return gone && JSON.stringify(made.command) !== JSON.stringify(commandLine(command)) && made.files.some(exists);
 }
 
 /** What icon.json keeps: the machines where the icon is settled, by their name, under the key they had when they were asked, and the icon made on each. */

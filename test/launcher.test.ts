@@ -1297,14 +1297,17 @@ describe("the icon", () => {
         expect(await makeIcons("linux", command, where)).toEqual([join(where.menu, "rpg-engine.desktop")]);
     });
 
-    it("is made again when it runs another Node or script, which may be gone, unless the player removed it; another PATH alone is no reason", async () => {
+    it("is made again when its Node or script is gone, unless the player removed it; another copy of the engine, or another PATH, is no reason", async () => {
         const where = places();
         noteIconMade(home, command, await makeIcons("linux", command, where), "desk");
 
         expect(iconToRemake(home, command, "desk")).toBe(false);
         expect(iconToRemake(home, { ...command, path: "/usr/local/bin" }, "desk")).toBe(false);
+        // The noted /opt/node 22 and /opt/rpg-engine are not on this machine: gone.
         expect(iconToRemake(home, iconCommand("/home/ann"), "desk")).toBe(true);
         expect(iconToRemake(home, iconCommand("/home/ann"), "desk", () => false)).toBe(false);
+        // A copy of the engine run elsewhere, while the noted one still runs.
+        expect(iconToRemake(home, iconCommand("/home/ann"), "desk", () => true)).toBe(false);
         expect(iconSettled(home, "desk")).toBe(true);
         expect(iconCommand("/home/ann", "/bin")).toMatchObject({ node: process.execPath, folder: "/home/ann", path: "/bin", args: expect.arrayContaining(["open"]) });
     });

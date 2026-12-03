@@ -1,5 +1,5 @@
 // Codex's tools as the table reads them: the items of a thread and the approvals it asks, each a tool with its kind, and the answer to each approval.
-import type { ToolKind } from "../chat.ts";
+import { commandAction, type ToolKind } from "../chat.ts";
 import { isObject, type Message } from "../lines.ts";
 
 /** A tool for the table: its name, its kind, the MCP server it belongs to, the paths it reads where it is of kind read, and the permissions it asks as read. */
@@ -7,6 +7,8 @@ export interface CodexTool
 {
     name: string;
     kind: ToolKind;
+    /** For a command of the rpg server, the action it is called with. */
+    action?: string;
     server?: string;
     paths: unknown[];
     granted?: Message;
@@ -23,7 +25,7 @@ export function toolOfItem(item: Message): CodexTool | undefined
 {
     switch (item.type) {
         case "mcpToolCall":
-            return mcpTool(item.server, item.tool);
+            return mcpTool(item.server, item.tool, item.arguments);
         case "commandExecution":
             return commandTool(item.commandActions, item.cwd);
         case "fileChange":
@@ -101,13 +103,14 @@ export function approvalAnswer(method: string, tool: CodexTool, allowed: boolean
     }
 }
 
-/** A tool of an MCP server: a command of the rpg server by its own name; any other server's by its name and the tool's. */
-export function mcpTool(server: unknown, tool: unknown): CodexTool
+/** A tool of an MCP server: a command of the rpg server by its own name and the action it is called with; any other server's by its name and the tool's. */
+export function mcpTool(server: unknown, tool: unknown, input?: unknown): CodexTool
 {
     const named = typeof tool === "string" && tool !== "" ? tool : undefined;
 
     if (server === rpgServer) {
-        return { name: named ?? rpgServer, kind: "rpg", server: rpgServer, paths: [] };
+        const action = commandAction(input);
+        return { name: named ?? rpgServer, kind: "rpg", ...(action === undefined ? {} : { action }), server: rpgServer, paths: [] };
     }
 
     return { name: `${String(server)}/${named ?? "?"}`, kind: "other", ...(typeof server === "string" ? { server } : {}), paths: [] };

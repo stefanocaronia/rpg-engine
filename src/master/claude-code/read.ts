@@ -200,7 +200,7 @@ function readAssistant(state: State, message: Message): void
             const tool = toolOf(block.name, block.input);
             const refused = refusal(state, block.name, tool.kind, block.input);
             turn.tools.set(block.id, refused === undefined ? tool : { ...tool, refused });
-            tell(state, { type: "tool", id: block.id, name: tool.name, kind: tool.kind, state: "started" });
+            tell(state, { type: "tool", id: block.id, name: tool.name, kind: tool.kind, ...(tool.action === undefined ? {} : { action: tool.action }), state: "started" });
         } else if (block.type === "text" && typeof block.text === "string") {
             tellWholeText(state, turn, id, block.text);
         }

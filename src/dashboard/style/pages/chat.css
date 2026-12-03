@@ -2429,9 +2429,16 @@
         cursor: default;
     }
 
-    .chat-sheet-end {
-        min-height: 48px;
+    .chat-sheet-buttons {
         margin-block-start: 10px;
+    }
+
+    .chat-sheet-buttons > button {
+        min-height: 48px;
+    }
+
+    .chat-sheet-end {
+        flex: 1;
     }
 
     /* That a long wait is normal: opening the chat, the master's first answer. Quiet, under what it is about. */

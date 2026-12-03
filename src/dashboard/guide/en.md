@@ -150,7 +150,7 @@ In every mode you can start over, in the chat or in **Saves**.
 
 After going back, open a new chat, because the old one remembers what was undone:
 
-1. Press **Close the chat**, then **New chat**. In your AI app's own chat, open a new conversation (`/clear` in Claude Code).
+1. Press **Disconnect Claude Code** (or your app), then **New chat**. In your AI app's own chat, open a new conversation (`/clear` in Claude Code).
 2. Write *continue*.
 3. Press **I opened a new chat** in Saves. Until then the master waits.
 

@@ -77,8 +77,8 @@ export type MasterEvent =
     | { type: "turnStart"; by: "host"; }
     /** A piece of the master's prose; `block` grows with each new block of text in a turn. */
     | { type: "text"; block: number; text: string; }
-    /** A tool the master uses: for a tool of the rpg server, `name` is the command's name alone. */
-    | { type: "tool"; id: string; name: string; kind: ToolKind; state: "started" | "done" | "failed"; }
+    /** A tool the master uses: for a tool of the rpg server, `name` is the command's name alone, `action` the one it is called with, as scene's open. */
+    | { type: "tool"; id: string; name: string; kind: ToolKind; action?: string; state: "started" | "done" | "failed"; }
     /** A permission the host asked and the chat answered by its `allowed` kinds. */
     | { type: "permission"; name: string; kind: ToolKind; allowed: boolean; }
     /** The turn ended: done, stopped by interrupt(), or failed, with why in words a player can read, and beside them their code and its values. */
@@ -265,6 +265,22 @@ export function withoutTrace(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv
     return Object.fromEntries(Object.entries(environment).filter(([name]) => name.toUpperCase() !== traceVariable));
 }
 
+/**
+ * The action a command of the rpg server is called with, as scene's open or close, from its arguments as the host gives them, an object or its JSON, the
+ * key in any case: a word alone, never any other argument, so that a page can say what the master does without a name of the story.
+ */
+export function commandAction(input: unknown): string | undefined
+{
+    const given = typeof input === "string" ? parsedArguments(input) : input;
+
+    if (typeof given !== "object" || given === null) {
+        return undefined;
+    }
+
+    const action = Object.entries(given).find(([key]) => key.toLowerCase() === "action")?.[1];
+    return typeof action === "string" && /^[a-z]{1,20}$/i.test(action) ? action.toLowerCase() : undefined;
+}
+
 /** Whether a model's or a chat's name, as the player or a file gives it, may become an argument of the host's program: never one read as an option. */
 export function isHostName(value: string): boolean
 {
@@ -377,4 +393,14 @@ export function hostModels(options: ModelsOptions, args: string[], wait: number,
         host.onEnd((reason) => finish(found(), { ended: reason }));
         found = talk(host, (models) => finish(models, "answered")) ?? found;
     });
+}
+
+/** A command's arguments given as JSON, as some hosts give them; undefined where they are not. */
+function parsedArguments(text: string): unknown
+{
+    try {
+        return JSON.parse(text) as unknown;
+    } catch {
+        return undefined;
+    }
 }

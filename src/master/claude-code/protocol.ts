@@ -1,5 +1,5 @@
 // What the table writes to Claude Code, and the kinds of its tools.
-import type { ToolKind } from "../chat.ts";
+import { commandAction, type ToolKind } from "../chat.ts";
 import { isObject, type Message } from "../lines.ts";
 
 /**
@@ -36,13 +36,14 @@ export const subagentKinds = Object.values(agentKinds);
 export const subagentTool = "Task";
 
 /**
- * A tool's name for the table and its kind: a command of the rpg server by its own name; a subagent is the master's only when it plays a character or
+ * A tool's name for the table and its kind: a command of the rpg server by its own name, with the action it is called with; a subagent is the master's only when it plays a character or
  * reads a page of the web, and any other is of kind other.
  */
-export function toolOf(name: string, input: unknown): { name: string; kind: ToolKind; }
+export function toolOf(name: string, input: unknown): { name: string; kind: ToolKind; action?: string; }
 {
     if (name.startsWith(rpgPrefix) && name.length > rpgPrefix.length) {
-        return { name: name.slice(rpgPrefix.length), kind: "rpg" };
+        const action = commandAction(input);
+        return { name: name.slice(rpgPrefix.length), kind: "rpg", ...(action === undefined ? {} : { action }) };
     }
 
     if (agentTools.includes(name)) {

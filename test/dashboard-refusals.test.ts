@@ -113,7 +113,7 @@ const refusalCodes: Record<string, string> = {
     "host-not-started": "host why",
     "model-while-answering": "",
     "no-model-change": "host",
-    "no-model-change-page": "",
+    "no-model-change-page": "host",
     "master-getting-ready": "",
     // The AI apps.
     "no-access-table": "",

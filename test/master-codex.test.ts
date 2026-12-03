@@ -279,6 +279,26 @@ describe("the master in Codex", () => {
             expect(events.filter((event) => event.type === "text").every((event) => event.type === "text" && !event.text.includes("deprecated"))).toBe(true);
         });
 
+        it("tells the action a command of the game is called with, a word alone, never its other arguments (T-401)", async () => {
+            const call = (id: string, more: Record<string, unknown>): FlowEntry[] => [
+                item("started", { type: "mcpToolCall", id, server: "rpg", tool: "scene", status: "inProgress", ...more }),
+                item("completed", { type: "mcpToolCall", id, server: "rpg", tool: "scene", status: "completed", ...more }),
+            ];
+            const flow = [
+                ...begin(),
+                ...threadStart(),
+                ...turn("Hello", ...call("call_1", { arguments: { action: "open", title: "La cripta segreta" } }), ...call("call_2", { arguments: '{"Action":"close"}' }), ...call("call_3", { arguments: { action: "open the crypt" } })),
+            ];
+            const { chat, events, until } = play(flow);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(events.filter((event) => event.type === "tool" && event.state === "started")).toEqual([
+                { type: "tool", id: "call_1", name: "scene", kind: "rpg", action: "open", state: "started" },
+                { type: "tool", id: "call_2", name: "scene", kind: "rpg", action: "close", state: "started" },
+                { type: "tool", id: "call_3", name: "scene", kind: "rpg", state: "started" },
+            ]);
+        });
+
         it("numbers a new block for each message and after a tool, and tells a message's whole text where none came in pieces", async () => {
             const tool = [
                 item("started", { type: "mcpToolCall", id: "call_1", server: "rpg", tool: "roll", status: "inProgress" }),

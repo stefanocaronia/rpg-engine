@@ -238,7 +238,8 @@ export interface ChatChoice
  * taken up from the app's own session has no words of the player's yet, never with `cutShort`. `changes` when its model can change while it is open;
  * `efforts`, the levels of thinking of the model it runs, where the app says them only once that model is chosen; beside `why`, the engine's words for
  * why it ended, their `code` and its `values`, "signin" when the app's sign-in ran out. `log`, the file of the table's log on the computer, where it keeps
- * one, which the page names for a report.
+ * one, which the page names for a report. Beside the command, `toolKind`, the kind of tool it is, and `action`, the one a command is called with; in a
+ * turn, `writes` once the master wrote in it, missing from an older table.
  */
 export interface MasterShown
 {
@@ -254,6 +255,9 @@ export interface MasterShown
         code?: string;
         values?: Record<string, string>;
         tool?: string;
+        toolKind?: string;
+        action?: string;
+        writes?: boolean;
         answers?: true;
         changes?: true;
     };

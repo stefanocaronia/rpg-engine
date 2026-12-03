@@ -152,7 +152,7 @@ function readToolCall(state: State, update: Message): void
     if (!turn.started.has(id)) {
         turn.started.set(id, tool);
         turn.toolSince = true;
-        tell(state, { type: "tool", id, name: tool.name, kind: tool.kind, state: "started" });
+        tell(state, { type: "tool", id, name: tool.name, kind: tool.kind, ...(tool.action === undefined ? {} : { action: tool.action }), state: "started" });
     }
 
     if (status === "in_progress") {

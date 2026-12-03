@@ -11,7 +11,7 @@ import { readLog } from "../../core/log.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
 import type { HostAccess } from "../../helpers/index.ts";
-import { type EndCode, isHostName } from "../../master/index.ts";
+import { type EndCode, isHostName, type ToolKind } from "../../master/index.ts";
 import { readBody, sendJson } from "../page/index.ts";
 import { attachedFiles, mostAttached, wordsWithFiles } from "./inbox.ts";
 import type { Served } from "./index.ts";
@@ -98,7 +98,11 @@ export interface PageChat
         why?: string;
         code?: EndCode;
         values?: Record<string, string>;
+        /** The tool the master uses now, its kind and, for a command of the rpg server, the action it is called with; in a turn, whether the master wrote yet. */
         tool?: string;
+        toolKind?: ToolKind;
+        action?: string;
+        writes?: boolean;
         answers?: true;
         changes?: true;
     };
@@ -146,7 +150,6 @@ const mostBody = mostWords * 6 + 1024;
 // What the page reads where it has no table, or one that cannot do what it asks; and of the player's words that find no chat, or the master busy.
 const noTable = refusalWords("The chat with the master in the page needs the campaign's table: start it with rpg table in the campaign's folder.", "no-table");
 const noAccess = refusalWords("This page cannot sign in to the AI apps or install them: open the campaign from RPG Engine, then try again.", "no-access-page");
-const noChange = refusalWords("This page cannot change the model of an open chat: close the chat, then open it with another model.", "no-model-change-page");
 const noChat = refusalWords("No chat with the master is open.", "no-chat");
 const answering = refusalWords("The master is still answering: wait, or stop the turn.", "master-answering");
 // A question waits that the player's own words do not answer, as the dice of a rest.
@@ -216,7 +219,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
     } else if ("open" in wish) {
         answered(response, master, master.open(wish.open));
     } else if ("model" in wish) {
-        answered(response, master, master.changeModel === undefined ? noChange : master.changeModel(wish.model.model, wish.model.effort));
+        answered(response, master, master.changeModel === undefined ? noChange(master) : master.changeModel(wish.model.model, wish.model.effort));
     } else if ("signIn" in wish || "install" in wish || "hosts" in wish) {
         answered(response, master, master.hostWish === undefined ? noAccess : master.hostWish(wish));
     } else {
@@ -300,4 +303,18 @@ async function tellNewRolls(served: Served, fresh: number): Promise<void>
     for (const roll of result.kind === "overview" ? result.rolls : []) {
         served.master.rolled(rollLine(roll), roll);
     }
+}
+
+/** Why this page cannot change the open chat's model: the player disconnects its app and opens the chat again; with no chat open, that none is. */
+function noChange(master: PageMaster): RefusalBody
+{
+    const shown = master.shown();
+    const chat = shown.chat;
+
+    if (chat === undefined) {
+        return noChat;
+    }
+
+    const host = shown.hosts.find((one) => one.id === chat.host)?.name ?? chat.host;
+    return refusalWords(`This page cannot change the model of an open chat: disconnect ${host}, then open the chat with another model.`, "no-model-change-page", { host });
 }

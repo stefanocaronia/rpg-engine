@@ -49,6 +49,8 @@ export function MapSheet({ map, place, question, onPick, onClose }: { map: Shown
             </div>
             <form class="map-sheet-bar" onSubmit={send}>
                 <input type="text" value={typed} maxLength={5} placeholder={selected ?? "E4"} aria-label={t("The square, such as E4")} onInput={(event) => setTyped(event.currentTarget.value)} />
+                {/* The move changes where the character stands: Cancel, quiet, before it; the question stays for later. */}
+                <button type="button" class="act-cancel" onClick={() => dialog.current?.close()}>{t("Cancel")}</button>
                 <button type="submit" class="map-sheet-go" disabled={!standable}>
                     {chosen === undefined ? t("Touch a square") : standable ? t("Move to {square}", { square: chosen }) : t("{square}: no one stands there", { square: chosen })}
                 </button>

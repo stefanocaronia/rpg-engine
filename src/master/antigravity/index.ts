@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { hosts } from "../../core/hosts.ts";
 import { type AcpHost, acpModels, kindOfCall, openAcp, pathsOfCall } from "../acp/index.ts";
-import type { Failure, MasterDriver, ToolKind } from "../chat.ts";
+import { commandAction, type Failure, type MasterDriver, type ToolKind } from "../chat.ts";
 import { fileOnPath, type FoundProgram, lackingServerFile } from "../program.ts";
 
 // What belongs to another chat or shell, never to the master's: the engine's own variables, which the table sets again, and the folders of a shell.
@@ -78,7 +78,7 @@ function antigravityProgram(environment: NodeJS.ProcessEnv, platform: string, ho
  * the protocol's kind, whatever its name or title; then a tool of Antigravity's own by its name; then a command of the rpg server by its own name,
  * whether the host names it or titles it so.
  */
-function toolOf(call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; }
+function toolOf(call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; action?: string; }
 {
     const names = [call.name, call.title].filter((one) => typeof one === "string") as string[];
     const first = names[0] ?? "";
@@ -114,12 +114,13 @@ function toolOf(call: Record<string, unknown>, session: string | undefined): { n
  * allows, listing or stopping them, a timer that wakes the master once, a look at a subagent's task and the end of a task of its own chat, are the agent's. Where its input names them
  * otherwise, the call is of kind other, never allowed.
  */
-function toolOfInput(name: string, call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; }
+function toolOfInput(name: string, call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; action?: string; }
 {
     const input = typeof call.rawInput === "object" && call.rawInput !== null ? call.rawInput as Record<string, unknown> : {};
 
     if (name === "call_mcp_tool") {
-        return input.ServerName === "rpg" ? { name: typeof input.ToolName === "string" ? input.ToolName : name, kind: "rpg" } : { name, kind: "other" };
+        const action = commandAction(input.Arguments);
+        return input.ServerName === "rpg" ? { name: typeof input.ToolName === "string" ? input.ToolName : name, kind: "rpg", ...(action === undefined ? {} : { action }) } : { name, kind: "other" };
     }
 
     if (name === "read_file") {

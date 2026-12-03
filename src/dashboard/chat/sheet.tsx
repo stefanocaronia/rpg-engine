@@ -1,6 +1,6 @@
 // The open chat's own sheet on a phone: what stands under the player's words on a wide screen, here one touch away, so that nothing stands between the
 // field and the keyboard. What the master plays with, whole: the app in words, then the model and its thinking, a button that opens the list of the
-// models where the app lets them change, else words; why it cannot change now, written, as a phone shows no tooltip; and what closes the chat.
+// models where the app lets them change, else words; why it cannot change now, written, as a phone shows no tooltip; and what disconnects the app.
 import type { ComponentChildren } from "preact";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { t } from "../text.ts";
@@ -11,7 +11,9 @@ export const chatSheetNote = "chat-sheet-note";
 /** The label over what the master plays with: the model's button is named by it, then by the model. */
 export const chatSheetLabel = "chat-sheet-label";
 
-export function ChatSheet({ plays, app, model, turn, onClose, onEnd }: {
+export function ChatSheet({ host, plays, app, model, turn, onClose, onEnd }: {
+    /** The name of the app the chat plays in. */
+    host: string;
     /** The app, model and effort the chat plays with, in a line. */
     plays: string;
     /** Where the model can change: the app's name, and the model's button. */
@@ -20,7 +22,7 @@ export function ChatSheet({ plays, app, model, turn, onClose, onEnd }: {
     /** The master answers: the model changes once they have. */
     turn: boolean;
     onClose(): void;
-    /** Closes the chat. */
+    /** Disconnects the app: the chat closes, the story stays. */
     onEnd(): void;
 })
 {
@@ -44,22 +46,26 @@ export function ChatSheet({ plays, app, model, turn, onClose, onEnd }: {
                     )}
                 <p id={chatSheetNote} class="chat-hint">
                     {model === undefined
-                        ? t("To play with another app or model, close the chat: the story stays.")
+                        ? t("To play with another app or model, disconnect {host}: the story stays.", { host })
                         : turn
                         ? t("You can change it when the master has answered.")
-                        : t("Touch the model above to change it. To play with another app, close the chat: the story stays.")}
+                        : t("Touch the model above to change it. To play with another app, disconnect {host}: the story stays.", { host })}
                 </p>
-                <button
-                    type="button"
-                    class="button danger chat-sheet-end"
-                    onClick={(event) => {
-                        // The sheet first, so that the focus goes back to its button and not to the field, which would call the keyboard.
-                        event.currentTarget.closest("dialog")?.close();
-                        onEnd();
-                    }}
-                >
-                    {t("Close the chat")}
-                </button>
+                {/* The sheet tells what the master plays with: Close, quiet, before what disconnects the app. */}
+                <div class="act-buttons chat-sheet-buttons">
+                    <button type="button" class="act-cancel" onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Close")}</button>
+                    <button
+                        type="button"
+                        class="button danger chat-sheet-end"
+                        onClick={(event) => {
+                            // The sheet first, so that the focus goes back to its button and not to the field, which would call the keyboard.
+                            event.currentTarget.closest("dialog")?.close();
+                            onEnd();
+                        }}
+                    >
+                        {t("Disconnect {host}", { host })}
+                    </button>
+                </div>
             </div>
         </PhoneSheet>
     );

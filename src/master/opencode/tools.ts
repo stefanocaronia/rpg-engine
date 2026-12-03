@@ -2,7 +2,7 @@
 // tools, and names the commands it ran only at the end, in the update's metadata.
 import { hosts } from "../../core/hosts.ts";
 import { type AcpHost, pathsOfCall, patternOutside } from "../acp/index.ts";
-import type { ToolKind } from "../chat.ts";
+import { commandAction, type ToolKind } from "../chat.ts";
 import { isObject } from "../lines.ts";
 import { staysInside } from "../paths.ts";
 
@@ -80,10 +80,11 @@ export const openCodeAcp: AcpHost = {
  * A tool's name and kind: a command of the rpg server by its own name; `execute` is the rpg server's when it ran, besides the search of the tools, that
  * server's tools alone, and until it ends when its code reaches that server's tools alone.
  */
-function toolOf(name: string, input: Record<string, unknown>, ran: { tool: string; }[] | undefined): { name: string; kind: ToolKind; }
+function toolOf(name: string, input: Record<string, unknown>, ran: { tool: string; }[] | undefined): { name: string; kind: ToolKind; action?: string; }
 {
     if (name.startsWith(rpgPrefix)) {
-        return commandOf(name);
+        const action = commandAction(input);
+        return { ...commandOf(name), ...(action === undefined ? {} : { action }) };
     }
 
     if (name === codeTool && ran !== undefined) {

@@ -21,6 +21,7 @@ import {
     masterHosts,
     modelKeeper,
     openMaster,
+    type ToolKind,
     traceVariable,
     withoutTrace,
 } from "../../master/index.ts";
@@ -90,6 +91,9 @@ export interface ChatShown extends PageChat
         code?: EndCode;
         values?: Record<string, string>;
         tool?: string;
+        toolKind?: ToolKind;
+        action?: string;
+        writes?: boolean;
         answers?: true;
         changes?: true;
     };
@@ -156,6 +160,9 @@ interface OpenChat
     code?: EndCode;
     values?: Record<string, string>;
     tool?: string;
+    /** The tool's kind, and the action a command of the rpg server is called with: what the page says the master does. */
+    toolKind?: ToolKind;
+    toolAction?: string;
     /** The master's message of this turn, and the block of text it ends with. */
     reply?: Words;
     block?: number;
@@ -394,11 +401,12 @@ export function tableChat(options: TableChatOptions): TableChat
             changeTaken(opened);
         } else if (event.type === "turnStart") {
             // The host goes on by itself, as OpenCode tells a subagent's answer: what the master writes now is a new message, as after every turn's end.
-            Object.assign(opened, { state: "turn", tool: undefined, spoke: undefined, refused: undefined, byHost: true });
+            Object.assign(opened, { state: "turn", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, byHost: true });
         } else if (event.type === "text") {
             prose(opened, event.block, event.text);
         } else if (event.type === "tool") {
-            opened.tool = event.state === "started" ? event.name : undefined;
+            const started = event.state === "started";
+            Object.assign(opened, { tool: started ? event.name : undefined, toolKind: started ? event.kind : undefined, toolAction: started ? event.action : undefined });
         } else if (event.type === "permission") {
             if (!event.allowed) {
                 options.log?.(`The master asked for ${event.name} (${event.kind}), which the table does not give it.`);
@@ -415,7 +423,7 @@ export function tableChat(options: TableChatOptions): TableChat
             }
 
             replyDone(opened);
-            Object.assign(opened, { state: "idle", tool: undefined });
+            Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined });
 
             if (event.reason === "failed") {
                 tableLine(failedLine(event));
@@ -440,7 +448,7 @@ export function tableChat(options: TableChatOptions): TableChat
         } else {
             replyDone(opened);
             const coded = event.code === undefined ? {} : { code: event.code, ...(event.values === undefined ? {} : { values: event.values }) };
-            Object.assign(opened, { state: "ended", why: event.why, tool: undefined, ...coded });
+            Object.assign(opened, { state: "ended", why: event.why, tool: undefined, toolKind: undefined, toolAction: undefined, ...coded });
             options.log?.(`The table's chat with ${hosts[opened.host].name} ended: ${event.why}`);
 
             // The player is no longer signed in: the page reads the hosts' accounts anew, to offer the sign-in.
@@ -567,7 +575,7 @@ export function tableChat(options: TableChatOptions): TableChat
         }
 
         opened.nudged = true;
-        opened.tool = undefined;
+        Object.assign(opened, { tool: undefined, toolKind: undefined, toolAction: undefined });
         const sent = opened.master.send(goOnLine(opened.refused));
 
         if (sent) {
@@ -838,7 +846,7 @@ export function tableChat(options: TableChatOptions): TableChat
         const driver = driverOf(current.host);
 
         if (current.master.setModel === undefined || driver === undefined) {
-            return refusalWords(`${name} cannot change its model in an open chat: close the chat, then open it with another model.`, "no-model-change", { host: name });
+            return refusalWords(`${name} cannot change its model in an open chat: disconnect it, then open the chat with another model.`, "no-model-change", { host: name });
         }
 
         const unnamed = modelUnnamed(name, model);
@@ -1093,6 +1101,10 @@ function chatShown(chat: OpenChat, cutShort: boolean): NonNullable<ChatShown["ch
         ...(chat.code === undefined ? {} : { code: chat.code }),
         ...(chat.values === undefined ? {} : { values: { ...chat.values } }),
         ...(chat.tool === undefined ? {} : { tool: chat.tool }),
+        ...(chat.toolKind === undefined ? {} : { toolKind: chat.toolKind }),
+        ...(chat.toolAction === undefined ? {} : { action: chat.toolAction }),
+        // In a turn, whether the master wrote in it yet: the page says they think until they do.
+        ...(chat.state === "turn" ? { writes: chat.spoke === true } : {}),
         // Its model changes between two turns, where its host's driver lets it.
         ...(chat.state !== "ended" && chat.master.setModel !== undefined ? { changes: true as const } : {}),
     };

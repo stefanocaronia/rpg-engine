@@ -23,6 +23,7 @@ import {
     expiredHost,
     firstAnswerDue,
     firstChoice,
+    heldLine,
     hostFacts,
     hostsFound,
     hostState,
@@ -41,6 +42,7 @@ import {
     tableWords,
     takesSignBack,
     turnDoing,
+    turnLineHold,
     turnWords,
     typedSign,
     typesKey,
@@ -187,13 +189,76 @@ describe("the chat with the master on the page (D-582)", () => {
         expect([nextOn([{}, { off: true }], 0, 1), nextOn([{ off: true }, { off: true }], 0, 1), nextOn([{}, {}, {}], 2, 1)]).toEqual([undefined, undefined, 0]);
     });
 
+    it("says each work of the master's in their turn by its command or its kind of tool, never a name of the story, thinking until they write (T-401)", async () => {
+        await setLanguage("en");
+        const words = (more: Partial<NonNullable<MasterShown["chat"]>>): string | undefined => turnWords({ host: "claudeCode", model: "sonnet", state: "turn", ...more });
+        expect([
+            words({ tool: "status", toolKind: "rpg" }),
+            words({ tool: "mcp__rpg__write", toolKind: "rpg" }),
+            words({ tool: "find" }),
+            words({ tool: "scene", toolKind: "rpg", action: "open" }),
+            words({ tool: "scene", toolKind: "rpg", action: "next" }),
+            words({ tool: "scene", toolKind: "rpg" }),
+            words({ tool: "scene", toolKind: "rpg", action: "close" }),
+            words({ tool: "Read", toolKind: "read" }),
+            words({ tool: "WebSearch", toolKind: "web" }),
+            words({ tool: "Task", toolKind: "agent" }),
+            words({ tool: "Bash", toolKind: "shell" }),
+            words({ tool: "weather", toolKind: "rpg" }),
+            words({ tool: "mood", toolKind: "rpg" }),
+        ]).toEqual([
+            "The master is taking stock…",
+            "The master is updating the sheets…",
+            "The master is going over the notes…",
+            "The master is setting the scene…",
+            "The master is moving the scene along…",
+            "The master is moving the scene along…",
+            "The master is closing the scene…",
+            "The master is going over the notes…",
+            "The master is searching the web…",
+            "The master is giving voice to a character…",
+            "The master is at work…",
+            "The master is at work…",
+            // What the master thinks of people is never told, not even that they weigh it.
+            "The master is updating the sheets…",
+        ]);
+        // No tool: thinking until the master wrote in the turn, then answering; a table that does not say, answering. Rolls and questions as ever.
+        expect([words({ writes: false }), words({ writes: true }), words({}), words({ tool: "roll", toolKind: "rpg" }), words({ tool: "ask", toolKind: "rpg" })]).toEqual([
+            "The master is thinking…",
+            "The master is answering…",
+            "The master is answering…",
+            "The master is rolling the dice…",
+            "The master is waiting for your answer…",
+        ]);
+        await setLanguage("it", italian);
+        expect([words({ tool: "scene", toolKind: "rpg", action: "open" }), words({ tool: "book", toolKind: "rpg" }), words({ writes: false })]).toEqual([
+            "Il master prepara la scena…",
+            "Il master scrive un capitolo del Diario…",
+            "Il master riflette…",
+        ]);
+        await setLanguage("en");
+    });
+
+    it("holds each line of what the master does a second and a half before the next, and then shows the last one wanted, the ones between never (T-401)", () => {
+        const first = heldLine(undefined, "status", 0);
+        expect(first).toEqual({ line: { words: "status", since: 0 } });
+        // Another line wanted early: the first stays, and says when to look again.
+        expect(heldLine(first.line, "write", 400)).toEqual({ line: { words: "status", since: 0 }, again: turnLineHold - 400 });
+        // Its time up, the last one wanted takes its place, and stands its own time from then.
+        const later = heldLine(first.line, "save", turnLineHold);
+        expect(later).toEqual({ line: { words: "save", since: turnLineHold } });
+        expect(heldLine(later.line, "save", turnLineHold + 10_000).line).toBe(later.line);
+        // The turn ends: nothing at once.
+        expect(heldLine(later.line, undefined, turnLineHold + 1)).toEqual({ line: undefined });
+    });
+
     it("says what the master does in their turn in the player's words, never a command's name, whose words a message is and what a chat plays with, in Italian too", async () => {
         await setLanguage("en");
         expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn" })).toBe("The master is answering…");
         expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "roll" })).toBe("The master is rolling the dice…");
         expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "ask" })).toBe("The master is waiting for your answer…");
-        // Any other command is the master answering: its name is never shown.
-        expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view" })).toBe("The master is answering…");
+        // Any other command says what the master does, never its name.
+        expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view" })).toBe("The master is looking at what you know…");
         // A command by its own name, whatever a host puts before it; one that only holds the name is another.
         const doing = (tool?: string): string | undefined => turnDoing({ host: "claudeCode", model: "sonnet", state: "turn", ...(tool === undefined ? {} : { tool }) });
         expect([doing(), doing("ask"), doing("mcp__rpg__ask"), doing("rpg.roll"), doing("rpg ask"), doing("Roll"), doing("task"), doing("reroll"), doing("")]).toEqual([
@@ -221,7 +286,7 @@ describe("the chat with the master on the page (D-582)", () => {
         await setLanguage("it", italian);
         expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn" })).toBe("Il master sta rispondendo…");
         expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "ask" })).toBe("Il master aspetta la tua risposta…");
-        expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "roll" })).toBe("Il master sta tirando i dadi…");
+        expect(turnWords({ host: "claudeCode", model: "sonnet", state: "turn", tool: "roll" })).toBe("Il master tira i dadi…");
         expect([speaker("player"), speaker("master"), speaker("table")]).toEqual(["Tu", "Il master", "Il tavolo"]);
         const ended = (why?: string): string => endedWords(shown({ chat: { host: "claudeCode", model: "sonnet", state: "ended", ...(why === undefined ? {} : { why }) } }));
         expect([ended(), ended("  "), ended("It closed.")]).toEqual(["La chat si è chiusa.", "La chat si è chiusa.", "La chat si è chiusa: It closed."]);

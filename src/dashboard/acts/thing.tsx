@@ -45,6 +45,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     const sendingNow = useRef(false);
     // The text of the thing's page: undefined while it is read, empty for a page of data alone, null when the character knows no page of it.
     const [about, setAbout] = useState<string | null>();
+    const described = typeof about === "string" && about !== "";
     // What the page says of the thing as data, as damage and weight, or a spell's range (D-573, D-581).
     const [data, setData] = useState<SheetValue[]>([]);
     const map = place?.map;
@@ -61,7 +62,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     // A modal dialog lies over everything on the page and closes with Escape by itself; the thing's page is read once, when it opens.
     useEffect(() => {
         dialog.current?.showModal();
-        (verbsBar.current?.querySelector<HTMLElement>("a, button") ?? closer.current)?.focus();
+        (verbsBar.current?.querySelector<HTMLElement>("a, button[data-verb]") ?? closer.current)?.focus();
         let live = true;
         readView(start.page ?? start.item).then(
             (page) => {
@@ -199,7 +200,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
             <ActHead title={verb === undefined ? start.item : actTitle(verb, start.item)} facts={facts} closer={closer} {...(verb === undefined ? {} : { onBack: back })} onClose={close} />
             {verb === undefined && (
                 <>
-                    {/* A page of data alone, as a weapon's, says no more than its data; no page at all, that the character knows only the name. */}
+                    {/* A page of data alone, as a weapon's, says no more than its data; neither, that the master said no more: the sheet's things are the character's. */}
                     {data.length > 0 && (
                         <dl class="act-data">
                             {data.map((value) => (
@@ -210,9 +211,9 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                             ))}
                         </dl>
                     )}
-                    {about !== undefined && about !== "" && (about !== null || data.length === 0) && (
+                    {about !== undefined && (described || data.length === 0) && (
                         <div class="act-about">
-                            {about === null ? <p class="browse-none">{t("Your character knows its name, and nothing more yet.")}</p> : <Markdown text={about} />}
+                            {described ? <Markdown text={about} /> : <p class="browse-none">{t("The master has said nothing more about it yet.")}</p>}
                         </div>
                     )}
                     {(start.verbs.length > 0 || start.document === true) && (
@@ -224,6 +225,8 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                                 </p>
                             )}
                             <div ref={verbsBar} class="act-buttons" role="group" aria-label={t("What you do")}>
+                                {/* The card tells what the thing is: Close, quiet, before what can be done with it, never with the focus. */}
+                                <button type="button" class="act-cancel" onClick={close}>{t("Close")}</button>
                                 {/* A document is read again where the World keeps them, before anything is done with it. */}
                                 {start.document === true && (
                                     <a class="map-sheet-go act-go" href={sectionAddress("world", "documents", start.page ?? start.item)} onClick={close}>

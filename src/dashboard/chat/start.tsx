@@ -9,7 +9,7 @@ import { chatBefore, choiceOf, firstChoice, hostReady, hostState, resumes } from
 import { ChoiceFields } from "./fields.tsx";
 import { useShades } from "./shades.ts";
 
-/** `closed`, a chat was played here and is closed: said in a line, as its messages are not shown. */
+/** `closed`, a chat was played here and its app disconnected: said in a line, with the app's name, as its messages are not shown. */
 export function ChatStart({ shown, sending, closed = false, onOpen, onWish }: {
     shown: MasterShown;
     sending: boolean;
@@ -22,6 +22,8 @@ export function ChatStart({ shown, sending, closed = false, onOpen, onWish }: {
     const [choice, setChoice] = useState(() => (shown.chat?.code === "signin" ? choiceOf(shown, shown.chat.host) : firstChoice(shown)));
     const [opening, setOpening] = useState(false);
     const host = shown.hosts.find((one) => one.id === choice?.host && hostState(one) !== "later");
+    // The app the last chat played in, which the player disconnected.
+    const left = shown.last === undefined ? undefined : (shown.hosts.find((one) => one.id === shown.last?.host)?.name ?? shown.last.host);
     const states = shown.hosts.map((one) => `${one.id}:${hostState(one)}`).join();
 
     // An app ready since, as one just installed or signed in to, with none chosen; or the one chosen gone: the first choice anew.
@@ -60,7 +62,7 @@ export function ChatStart({ shown, sending, closed = false, onOpen, onWish }: {
             >
                 {/* What this place is, until a chat has been played in it. */}
                 {shown.messages.length === 0 && host !== undefined && <p class="chat-about">{t("The master answers here, in your AI app on this computer: open the chat to play.")}</p>}
-                {closed && <p class="chat-about">{t("The chat is closed. The story is saved: take it up when you like.")}</p>}
+                {closed && left !== undefined && <p class="chat-about">{t("{host} is disconnected. The story is saved: take it up when you like.", { host: left })}</p>}
                 <ChoiceFields shown={shown} choice={choice} onChoice={setChoice} onWish={onWish} />
                 {choice !== undefined && host !== undefined && hostReady(host) && (
                     <div class="chat-buttons">

@@ -315,11 +315,125 @@ export function turnDoing(chat: MasterShown["chat"], waiting = false): TurnDoing
     return waiting || command === "ask" ? "asks" : command === "roll" ? "rolls" : "answers";
 }
 
-/** What the master does in their turn, in the player's words, never a command's name; nothing out of a turn. */
+/**
+ * What the master does in their turn, in the player's words: a line for each work of theirs, by the command or the kind of tool, never a name of the
+ * story nor of a command; with none, thinking until they wrote in the turn, then answering. A table that does not say whether they wrote, as an older
+ * one, says answering. Nothing out of a turn.
+ */
 export function turnWords(chat: MasterShown["chat"], waiting = false): string | undefined
 {
     const doing = turnDoing(chat, waiting);
-    return doing === undefined ? undefined : doing === "asks" ? t("The master is waiting for your answer…") : doing === "rolls" ? t("The master is rolling the dice…") : t("The master is answering…");
+
+    if (doing === undefined || chat === undefined) {
+        return undefined;
+    }
+
+    if (doing !== "answers") {
+        return doing === "asks" ? t("The master is waiting for your answer…") : t("The master is rolling the dice…");
+    }
+
+    return toolWords(chat) ?? (chat.writes === false ? t("The master is thinking…") : t("The master is answering…"));
+}
+
+/** How long a line of what the master does stands at least before the next takes its place, in milliseconds: never a flicker. */
+export const turnLineHold = 1500;
+
+/** A line of what the master does, as the chat shows it, and since when. */
+export interface HeldLine
+{
+    words: string;
+    since: number;
+}
+
+/**
+ * The line the chat shows now of what the master does, given the one it shows and the one wanted at `now`: the wanted one once the shown has stood its
+ * time, the last wanted only, the ones between never seen; until then the shown, with `again`, in how many milliseconds to look once more. None at once
+ * when nothing is wanted, as the turn ends.
+ */
+export function heldLine(shown: HeldLine | undefined, wanted: string | undefined, now: number): { line: HeldLine | undefined; again?: number; }
+{
+    if (wanted === undefined) {
+        return { line: undefined };
+    }
+
+    if (shown === undefined || shown.words === wanted) {
+        return { line: shown ?? { words: wanted, since: now } };
+    }
+
+    const left = shown.since + turnLineHold - now;
+    return left <= 0 ? { line: { words: wanted, since: now } } : { line: shown, again: left };
+}
+
+// The words of each command of the game, by its name; scene's by its action.
+const commandWords: Record<string, () => string> = {
+    status: () => t("The master is taking stock…"),
+    show: () => t("The master is going over the notes…"),
+    find: () => t("The master is going over the notes…"),
+    view: () => t("The master is looking at what you know…"),
+    chats: () => t("The master is thinking back on what you said to each other…"),
+    rules: () => t("The master is checking the rules…"),
+    write: () => t("The master is updating the sheets…"),
+    rename: () => t("The master is finding a name…"),
+    move: () => t("The master is putting things in their place…"),
+    trade: () => t("The master is working out the deal…"),
+    change: () => t("The master is keeping the accounts…"),
+    effect: () => t("The master is marking the effects…"),
+    reveal: () => t("The master is showing you something…"),
+    // What the master thinks of the people is never told, not even that they weigh it: as the sheets.
+    mood: () => t("The master is updating the sheets…"),
+    thoughts: () => t("The master is taking notes…"),
+    choices: () => t("The master is preparing some choices for you…"),
+    advance: () => t("The master is letting time pass…"),
+    travel: () => t("The master is charting the journey…"),
+    route: () => t("The master is studying the road…"),
+    book: () => t("The master is writing a chapter of the Journal…"),
+    save: () => t("The master is saving the game…"),
+    image: () => t("The master is drawing…"),
+    validate: () => t("The master is putting the papers in order…"),
+    config: () => t("The master is adjusting the table…"),
+    mode: () => t("The master is opening a new stage…"),
+    instructions: () => t("The master is going over the craft…"),
+    inbox: () => t("The master is opening what you sent…"),
+    import: () => t("The master is reading your document…"),
+    package: () => t("The master is sorting out their toolbox…"),
+    translate: () => t("The master is translating the page…"),
+    init: () => t("The master is setting up the table…"),
+    install: () => t("The master is setting up the table…"),
+};
+
+// The words of a tool that is no command of the game, by its kind.
+const kindWords: Record<string, () => string> = {
+    read: () => t("The master is going over the notes…"),
+    web: () => t("The master is searching the web…"),
+    fetch: () => t("The master is searching the web…"),
+    agent: () => t("The master is giving voice to a character…"),
+    image: () => t("The master is drawing…"),
+};
+
+/** The words of the tool the master uses now; none without one. A command or a tool not known is the master at work. */
+function toolWords(chat: NonNullable<MasterShown["chat"]>): string | undefined
+{
+    if (chat.tool === undefined) {
+        return undefined;
+    }
+
+    // An older table names the tool alone: a command of the game, by its name.
+    if (chat.toolKind !== undefined && chat.toolKind !== "rpg") {
+        return (kindWords[chat.toolKind] ?? atWork)();
+    }
+
+    const command = chat.tool.toLowerCase().split(/__|[.:/\s]/).at(-1) ?? "";
+
+    if (command === "scene") {
+        return chat.action === "open" ? t("The master is setting the scene…") : chat.action === "close" ? t("The master is closing the scene…") : t("The master is moving the scene along…");
+    }
+
+    return (Object.hasOwn(commandWords, command) ? commandWords[command] : atWork)();
+}
+
+function atWork(): string
+{
+    return t("The master is at work…");
 }
 
 // How far a message's own length counts in the mark of what was heard: under a million characters, as the table keeps far fewer.
