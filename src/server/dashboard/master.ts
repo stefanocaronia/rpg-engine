@@ -55,6 +55,11 @@ export interface PageMaster
     untold?(): { id: string; check?: string; } | undefined;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
+    /**
+     * Whether the master's words since the fight's turn that runs began tell it, those after the player's last words for the player's character's turn,
+     * `players`: false while they do not, given a fourth time true. On true, what the master writes next begins the next turn, marked so in the chat.
+     */
+    fightTurnTold?(players: boolean): boolean;
 }
 
 /** A question of the master's as the page's bar shows it: its text and title, and its buttons. */
@@ -114,12 +119,15 @@ export interface PageChat
 
 /**
  * A message of the chat: words of the player's, the master's or the table's, a line of the table marked with what it says; a question of the master's and
- * how it ended; a roll the player may see.
+ * how it ended; a roll the player may see. `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402).
  */
 export type PageMessage =
-    | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; } & LineMark)
-    | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
-    | { id: number; from: "roll"; text: string; roll: ShownRoll; };
+    & (
+        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; } & LineMark)
+        | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
+        | { id: number; from: "roll"; text: string; roll: ShownRoll; }
+    )
+    & { fightTurn?: true; };
 
 /**
  * What a line of the table about the master's model says beside its English, for a page that draws it quietly and in its own language: `model`, the

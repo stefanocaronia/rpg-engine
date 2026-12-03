@@ -1,19 +1,23 @@
 // The table's chat with the master as the page holds it (D-582): read again whenever the server says something changed, and what the player asks of it,
 // each answered with the chat as it is after; an answer that comes after a newer one is left out.
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
 import type { ChatChoice, MasterNow, MasterShown } from "../data.ts";
+import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { attachable, type Attached, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
+import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, turnInSight } from "./fight-turns.ts";
 
 /** The chat as the page shows it, and what the page does with it; its functions never change what they do, for a read() that lives as long as the page. */
 export interface MasterChat
 {
     /** Whether a table keeps a chat: undefined until the page has read it once. */
     table: boolean | undefined;
-    /** The chat, where a table keeps one. */
+    /** The chat, where a table keeps one: its messages but the turns of a fight held back (T-402). */
     shown: MasterShown | undefined;
+    /** The turns of a fight the chat holds back, and what lets them through: none while nothing is held. */
+    held: HeldTurns | undefined;
     /** What went wrong with the last thing the player asked here: in the page's words where the table gave its code, else in the table's. */
     problem: string | undefined;
     /** Something the player asked is on its way. */
@@ -39,6 +43,17 @@ export interface MasterChat
     switchModel(model: string, effort: string | undefined): Promise<boolean>;
     /** What the player asks of an app: to install it, to sign in to it, to look at the apps again. */
     wish(wish: HostWish): Promise<boolean>;
+}
+
+/** The turns of a fight the chat holds back (T-402), and what lets them through. */
+export interface HeldTurns
+{
+    /** Whether the player lets each through with Next; else they come by themselves, one after the other. */
+    byHand: boolean;
+    /** Whether the master's question that waits is among them: the page asks it only once its turn shows. */
+    asks: boolean;
+    next(): void;
+    all(): void;
 }
 
 export function useMasterChat(): MasterChat
@@ -79,9 +94,12 @@ export function useMasterChat(): MasterChat
         return answer.error === undefined;
     };
 
+    const turns = useFightTurns(now?.table === true ? now : undefined);
+
     return {
         table: now?.table,
-        shown: now?.table === true ? now : undefined,
+        shown: turns.shown,
+        held: turns.held,
         problem,
         sending,
         draft,
@@ -155,6 +173,50 @@ export function useMasterChat(): MasterChat
             return answer.error === undefined;
         },
     };
+}
+
+/**
+ * The chat as the player sees it, the turns of a fight that come live held as they chose (T-402): all at once, the next once the one in sight has stood its
+ * reading time, or at each Next. The same chat as read while nothing is held.
+ */
+function useFightTurns(read: MasterShown | undefined): { shown: MasterShown | undefined; held: HeldTurns | undefined; }
+{
+    const [pace] = useChoice(fightTurnsPref);
+    // The last turn let through, by its first message: undefined until the chat is first read, which lets it all through.
+    const [kept, setKept] = useState<number>();
+    const messages = read?.messages;
+    const through = messages === undefined ? kept : pace === "all" ? allTurns(messages) : letThrough(messages, kept);
+    const view = useMemo(() => (messages === undefined || through === undefined ? undefined : heldTurns(messages, through)), [messages, through]);
+    const first = view?.held[0]?.id;
+    // The turn in sight, by its first message, and since when: the pace counts its reading from there. Kept as the chat is drawn, before the timer reads it.
+    const sight = useRef<{ from: number | undefined; since: number; }>({ from: undefined, since: 0 });
+    const inSight = view === undefined ? undefined : turnInSight(view.shown)[0]?.id;
+
+    if (inSight !== sight.current.from) {
+        sight.current = { from: inSight, since: performance.now() };
+    }
+
+    useEffect(() => {
+        if (through !== kept) {
+            setKept(through);
+        }
+    }, [through]);
+
+    // At its pace, the next turn comes once the one in sight has stood its time.
+    useEffect(() => {
+        if (pace !== "paced" || first === undefined || messages === undefined || through === undefined) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => setKept(first), pacedWait(messages, through, sight.current.since, performance.now()) ?? 0);
+        return () => clearTimeout(timer);
+    }, [pace, first, inSight]);
+
+    const shown = useMemo(() => (read === undefined || view === undefined || view.held.length === 0 ? read : { ...read, messages: view.shown }), [read, view]);
+    const held = first === undefined || messages === undefined || view === undefined
+        ? undefined
+        : { byHand: pace === "button", asks: asksHeld(view.held), next: () => setKept(first), all: () => setKept(allTurns(messages)) };
+    return { shown, held };
 }
 
 /**

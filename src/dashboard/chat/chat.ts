@@ -335,6 +335,66 @@ export function turnWords(chat: MasterShown["chat"], waiting = false): string | 
     return toolWords(chat) ?? (chat.writes === false ? t("The master is thinking…") : t("The master is answering…"));
 }
 
+/** How the master's die moves in their turn, by what they do: thinking, reading, taking notes, moving the story, rolling, writing, waiting for the player. */
+export type TurnMotion = "think" | "read" | "note" | "story" | "roll" | "write" | "wait";
+
+/** How the master's die moves now, by the same signs as their words: the tool's command or kind, then whether they wrote. Nothing out of a turn. */
+export function turnMotion(chat: MasterShown["chat"], waiting = false): TurnMotion | undefined
+{
+    const doing = turnDoing(chat, waiting);
+
+    if (doing === undefined || chat === undefined) {
+        return undefined;
+    }
+
+    if (doing !== "answers") {
+        return doing === "asks" ? "wait" : "roll";
+    }
+
+    if (chat.tool === undefined) {
+        return chat.writes === false ? "think" : "write";
+    }
+
+    if (chat.toolKind !== undefined && chat.toolKind !== "rpg") {
+        return chat.toolKind === "read" || chat.toolKind === "web" || chat.toolKind === "fetch" ? "read" : "think";
+    }
+
+    const command = chat.tool.toLowerCase().split(/__|[.:/\s]/).at(-1) ?? "";
+    return Object.hasOwn(commandMotions, command) ? commandMotions[command]! : "think";
+}
+
+// The die's motion of each command of the game; one not here, as drawing or setting the table up, is the master thinking.
+const commandMotions: Record<string, TurnMotion> = {
+    status: "read",
+    show: "read",
+    find: "read",
+    view: "read",
+    chats: "read",
+    rules: "read",
+    instructions: "read",
+    inbox: "read",
+    import: "read",
+    write: "note",
+    rename: "note",
+    move: "note",
+    trade: "note",
+    change: "note",
+    effect: "note",
+    mood: "note",
+    thoughts: "note",
+    book: "note",
+    save: "note",
+    validate: "note",
+    config: "note",
+    scene: "story",
+    advance: "story",
+    travel: "story",
+    route: "story",
+    mode: "story",
+    reveal: "story",
+    choices: "story",
+};
+
 /** How long a line of what the master does stands at least before the next takes its place, in milliseconds: never a flicker. */
 export const turnLineHold = 1500;
 

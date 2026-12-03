@@ -38,6 +38,9 @@ export const conditionsPref: Choice = { key: "rpg-engine.token-conditions", init
 /** Where the chat with the master stands (D-582): in its own section ("tab"), or beside the page at the window's left or right; none until the player chooses. */
 export const chatSidePref: Choice = { key: "rpg-engine.chat-side", initial: "", values: ["tab", "left", "right"] };
 
+/** How the chat shows the turns of the others in a fight that the master tells in one answer (T-402): all at once, one after the other, or at each Next. */
+export const fightTurnsPref: Choice = { key: "rpg-engine.fight-turns", initial: "paced", values: ["all", "paced", "button"] };
+
 /** Whether the chat beside the page is as tall as the window, the page's top beside it, or starts under the page's top. */
 export const chatTallPref: Pref = { key: "rpg-engine.chat-tall", on: false };
 

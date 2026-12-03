@@ -18,6 +18,8 @@
 //   the game was closed, its flow as it was written with a question left without an answer at its end, cut short until the next turn begins; "whole",
 //   its flow ending with the master's words, taken up until the player says something; "empty", taken up with no flow kept, as an old chat)
 //   ooc        an answer with words out of the game, a paragraph of them and some among the story's, and brackets that are the story's
+//   fight      an answer of a fight: the outcome of the player's action, then the turns of two foes and a companion, each a message the table marks as a
+//              turn's first (T-402), a roll in the first; with "ask", the second foe's turn asks the player the demo's first question, as a reaction
 // The apps (test/demo/hosts.ts) are installed and signed in to from the page; the model of an open chat changes between two turns, in every app, and the
 // table's line says so, with its mark, once the app takes it half a second later: until then the chat shows the model before. Haiku 4.5 takes no effort,
 // and the one before is left. Claude Code does not take Fable 5.2, nor the effort max, and the table's one line says that in place of the change's. OpenCode says the efforts of a model a moment after it is chosen, as the host's session event.
@@ -100,6 +102,19 @@ const offGame = [
     "La pioggia batte sulle imposte. L'oste ti guarda le mani *[OOC: qui serve una prova, te la chiedo fra un attimo]* e poi torna al suo boccale, come se niente fosse.",
     "Sulla trave qualcuno ha inciso [non entrare], con la punta di un coltello.\n\nChe cosa fai?",
 ];
+
+// An answer of a fight: the outcome of the player's action, then the turns of the others, from the second paragraph on.
+const fightAnswer = [
+    "La tua lama morde il fianco del brigante, che arretra contro il banco con un grugnito.",
+    "Il brigante ferito si rialza e ti carica con l'ascia alta, gli occhi pieni di rabbia. La lama scende verso la tua spalla.",
+    "L'ascia ti sfiora appena: la senti passare accanto all'orecchio e piantarsi nel legno del tavolo.",
+    "Il secondo brigante, dalla porta, tende l'arco e prende la mira con calma, cercando un varco fra i tavoli rovesciati.",
+    "Lupa scatta prima che lui scocchi: gli azzanna il polso, e la freccia finisce nel soffitto.",
+    "Tocca a te, Ettore. Che cosa fai?",
+];
+
+// Where its turns begin, by paragraph: the second foe's is the fourth paragraph, the companion's the fifth, the player's the sixth.
+const fightTurns = new Set([1, 3, 4, 5]);
 
 const afterAsking = [
     // The mark of the player's roll, which the question's answer made; the master's roll that follows has none, and keeps its line.
@@ -184,6 +199,8 @@ export function demoMaster(
     let lastId = 0;
     let chat: Chat | undefined;
     let last: { host: string; model: string; effort?: string; } | undefined;
+    // Whether the next message of the master's, a roll or a question begins a fight's turn, as the table marks it once the turn before was told (T-402).
+    let turnNext = false;
     // Whether a page listened yet, and whether the chat taken up is still as the closing cut it.
     let pageCame = false;
     // The id of the last roll told, which the master's words mark.
@@ -202,9 +219,16 @@ export function demoMaster(
     hosts.onChange(() => changed());
 
     const add = (from: Words["from"], text: string, files: string[] = []): Words => {
-        const message = { id: ++lastId, from, text, ...(files.length === 0 ? {} : { files }) };
+        const message = { id: ++lastId, from, text, ...(files.length === 0 ? {} : { files }), ...(from === "master" ? turnMark() : {}) };
         messages.push(message);
         return message;
+    };
+
+    // The mark of a fight's turn, on the first message of the master's, roll or question after the turn before was told.
+    const turnMark = (): { fightTurn?: true; } => {
+        const marked = turnNext;
+        turnNext = false;
+        return marked ? { fightTurn: true } : {};
     };
 
     const isOpen = (): boolean => chat !== undefined && chat.state !== "ended";
@@ -331,8 +355,9 @@ export function demoMaster(
 
     // The answer in pieces of a few words, each paragraph a block of its own, after a few commands at its start, as the page says them (T-401), and a
     // moment of thought; with more than one paragraph the master rolls between two of them, about halfway, and what they write after the roll is a
-    // message of its own, as at the table.
-    const tell = (open: Chat, paragraphs: string[]): void => {
+    // message of its own, as at the table. The paragraphs in `turns` each begin a fight's turn, a message of its own the table marks (T-402); `then`
+    // goes on once it is all written, in place of the turn's end.
+    const tell = (open: Chat, paragraphs: string[], turns = new Set<number>(), then?: () => void): void => {
         const rollBefore = paragraphs.length > 1 ? Math.ceil(paragraphs.length / 2) : -1;
         let at = 2400;
         let reply: Words | undefined;
@@ -341,6 +366,17 @@ export function demoMaster(
         later(2200, () => Object.assign(open, { tool: undefined, toolKind: undefined, action: undefined }));
 
         paragraphs.forEach((paragraph, index) => {
+            if (turns.has(index)) {
+                later(at += pieceEvery * 4, () => {
+                    if (reply !== undefined) {
+                        complete(reply);
+                    }
+
+                    reply = undefined;
+                    turnNext = true;
+                });
+            }
+
             if (index === rollBefore) {
                 later(at += pieceEvery, () => {
                     open.tool = "roll";
@@ -379,7 +415,11 @@ export function demoMaster(
                 complete(reply);
             }
 
-            Object.assign(open, { state: "idle", writes: undefined });
+            if (then === undefined) {
+                Object.assign(open, { state: "idle", writes: undefined });
+            } else {
+                then();
+            }
         });
     };
 
@@ -416,6 +456,29 @@ export function demoMaster(
             later(400, () => {
                 chat = undefined;
                 missing = !missing;
+            });
+        } else if (/\bfight\b/.test(said)) {
+            const ask = asker;
+
+            if (!/\bask\b/.test(said) || ask === undefined) {
+                tell(open, fightAnswer, fightTurns);
+                return;
+            }
+
+            // The second foe's turn is a question to the player, a reaction; the rest after the answer.
+            tell(open, fightAnswer.slice(0, 3), new Set([1]), () => {
+                const stopped = new AbortController();
+                asking = stopped;
+                turnNext = true;
+                open.tool = "ask";
+                void ask(0, stopped.signal).then(() => {
+                    if (chat === open && open.state === "turn" && !stopped.signal.aborted) {
+                        asking = undefined;
+                        open.tool = undefined;
+                        tell(open, fightAnswer.slice(4), new Set([0, 1]));
+                        changed();
+                    }
+                });
             });
         } else if (/\bask\b/.test(said) && asker !== undefined) {
             // The master asks and waits, as long as the player takes; then goes on from the answer, unless the turn was stopped meanwhile.
@@ -640,7 +703,15 @@ export function demoMaster(
                 waiting.message.state = "left";
             }
 
-            const message: AskedMessage = { id: ++lastId, from: "asked", text: question.text, ...(question.title === undefined ? {} : { title: question.title }), options: [...question.options], state: "waiting" };
+            const message: AskedMessage = {
+                id: ++lastId,
+                from: "asked",
+                text: question.text,
+                ...(question.title === undefined ? {} : { title: question.title }),
+                options: [...question.options],
+                state: "waiting",
+                ...turnMark(),
+            };
             messages.push(message);
             waiting = { id: question.id, message, ...(answer === undefined ? {} : { answer }) };
             changed();
@@ -656,7 +727,7 @@ export function demoMaster(
         },
         rolled: (text, roll) => {
             if (isOpen()) {
-                messages.push({ id: ++lastId, from: "roll", text, roll });
+                messages.push({ id: ++lastId, from: "roll", text, roll, ...turnMark() });
                 lastRoll = roll.id;
                 changed();
             }

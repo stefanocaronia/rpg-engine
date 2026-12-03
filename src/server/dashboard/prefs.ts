@@ -66,6 +66,7 @@ const sharedKeys = [
     "rpg-engine.rolls-by-hand",
     "rpg-engine.token-symbols",
     "rpg-engine.token-conditions",
+    "rpg-engine.fight-turns",
     "rpg-engine.dice-set",
     "rpg-engine.dice-edges",
     "rpg-engine.coin",

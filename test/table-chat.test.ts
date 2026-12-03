@@ -1449,6 +1449,66 @@ describe("the player's rolls the master has not told in its words yet", () => {
     });
 });
 
+describe("the fight's turns as the master tells them (T-402)", () => {
+    const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", notation: "1d20", total: 12, text: "1d20 = 12", dice: [] };
+
+    it("refuses to pass a turn the master's words tell nothing of, then cuts there: the next turn begins a message marked so", () => {
+        const { chat, master } = opened();
+        chat.say("I swing at the brigand.");
+        expect(chat.fightTurnTold(false)).toBe(false);
+        master.emit({ type: "text", block: 0, text: "[OOC: hit]" });
+        expect(chat.fightTurnTold(false)).toBe(false);
+        master.emit({ type: "text", block: 0, text: " The mace cracks against his shoulder and he reels back." });
+        expect(chat.fightTurnTold(false)).toBe(true);
+        chat.rolled("Brigand: 1d20 = 12", roll);
+        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low." });
+        expect(chat.fightTurnTold(false)).toBe(true);
+        master.emit({ type: "text", block: 0, text: "Your turn." });
+        expect(chat.shown().messages.slice(1).map((message) => [message.from, message.fightTurn])).toEqual([
+            ["master", undefined],
+            ["roll", true],
+            ["master", undefined],
+            ["master", true],
+        ]);
+    });
+
+    it("lets the turn pass a fourth time, untold, and counts again from there", () => {
+        const { chat } = opened();
+        chat.say("I swing.");
+        expect([chat.fightTurnTold(false), chat.fightTurnTold(false), chat.fightTurnTold(false), chat.fightTurnTold(false)]).toEqual([false, false, false, true]);
+        expect(chat.fightTurnTold(false)).toBe(false);
+    });
+
+    it("never refuses with no turn of the master's running or no chat, and forgets the cut as the player speaks again", () => {
+        const { chat, master } = opened();
+        expect(chat.fightTurnTold(false)).toBe(true);
+        chat.say("I swing.");
+        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
+        expect(chat.fightTurnTold(false)).toBe(true);
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.fightTurnTold(false)).toBe(true);
+        chat.say("Again.");
+        master.emit({ type: "text", block: 0, text: "He parries." });
+        expect(chat.shown().messages.at(-1)?.fightTurn).toBeUndefined();
+        expect(chatWith().fightTurnTold(false)).toBe(true);
+    });
+
+    it("counts a foe's turn told before the player spoke, never passed; the player's character's only by what came of it after their words", () => {
+        const { chat, master } = opened();
+        chat.say("I raise my shield.");
+        master.emit({ type: "text", block: 0, text: "The brigand lunges at you, blade low, and Lupa growls." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.say("I hold.");
+        expect(chat.fightTurnTold(false)).toBe(true);
+        master.emit({ type: "text", block: 0, text: "The brigand stands before you, blade raised high." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.say("I strike.");
+        expect(chat.fightTurnTold(true)).toBe(false);
+        master.emit({ type: "text", block: 0, text: "Your mace lands hard on his shoulder and he drops." });
+        expect(chat.fightTurnTold(true)).toBe(true);
+    });
+});
+
 /** Lets the promises settled so far run their callbacks. */
 async function settle(): Promise<void>
 {

@@ -639,8 +639,11 @@ function App()
     const ownPages = useNavPages(modules);
     // Whose portraits an extension's drawing may show (D-510): the party, then those at the place.
     const people: Tokened[] = [...shown.party, ...(shown.place?.here ?? []).filter((one) => !shown.party.some((member) => member.name === one.name))];
+    // The master's question that waits among the turns of a fight the chat holds back, as a reaction in another's turn, is asked nowhere until its turn
+    // shows (T-402).
+    const askHeld = master.held?.asks === true;
     // A package's question is answered from its card alone (D-507).
-    const requested = live ? requestedOf(answering === shown.asked?.id || inCard(shown.asked) ? undefined : shown.asked, (index) => void answerFrom(index)) : undefined;
+    const requested = live && !askHeld ? requestedOf(answering === shown.asked?.id || inCard(shown.asked) ? undefined : shown.asked, (index) => void answerFrom(index)) : undefined;
     // The open scene goes by turns, as a fight, and whether the turn is a player character's (D-314, D-315, D-444); whose, by name, when there are more.
     const fight = hasTurns(shown.openScene);
     const turnOf = fight ? playerNamed(shown.party, shown.openScene?.turn) : undefined;
@@ -680,7 +683,7 @@ function App()
 
     // The master's question that waits is answered in one place alone (D-582): in the table's chat while it keeps it and is in sight; from another section,
     // the chat in its tab, a notice leads there; on the page as ever with no such chat, and for the dice of a rest, a package's card and a square of the map.
-    const waiting = shown.asked ?? shown.pack?.asked;
+    const waiting = askHeld ? undefined : shown.asked ?? shown.pack?.asked;
     const chatWaits = master.shown !== undefined && waitingQuestion(master.shown.messages) !== undefined;
     const chatShown = dockOpen || (inSetup ? setupChat && chatBeside : master.table === true && address.section === "chat");
     const askedAt = questionPlace(
@@ -853,7 +856,7 @@ function App()
                                 )}
                                 {inSetup && <SetupCorner live={live} home={homeWay} />}
                                 <Notices notices={notices} />
-                                {live && shown.pack !== undefined && (
+                                {live && shown.pack !== undefined && !askHeld && (
                                     <AskCard
                                         key={shown.pack.key}
                                         card={shown.pack}
@@ -867,7 +870,7 @@ function App()
                                 )}
                                 {/* A package's question waits for its card, which comes a moment after it; the question alone when its widget gives none (D-507). */}
                                 {/* The dice of a rest asked with no card of a package: a button for each counter of dice, and the one that ends it (ASK-14). */}
-                                {live && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && (
+                                {live && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && !askHeld && (
                                     <AskedDice
                                         key={shown.asked.id}
                                         asked={shown.asked}
@@ -885,7 +888,7 @@ function App()
                                         }}
                                     />
                                 )}
-                                {live && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && (
+                                {live && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && !askHeld && (
                                     <AskedBanner
                                         asked={shown.asked}
                                         yourTurn={yourTurn && (asker === undefined || asker.name === turnOf?.name)}
@@ -925,7 +928,7 @@ function App()
                                                 </a>
                                             )}
                                             {/* The master's question, the chat in its tab and another section in sight: a notice that leads to the chat, never the bar (D-582). */}
-                                            {live && askedAt === "notice" && shown.asked !== undefined && (
+                                            {live && askedAt === "notice" && shown.asked !== undefined && !askHeld && (
                                                 <a class="turn-notice asked-notice" href={sectionAddress("chat")}>
                                                     <Icon name="chat" />
                                                     <span>

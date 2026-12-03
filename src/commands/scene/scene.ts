@@ -5,7 +5,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { sameName } from "../../core/text.ts";
-import { isEmptyField, linkListItems, parsePageReference } from "../../pages/index.ts";
+import { isEmptyField, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
 import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
@@ -19,7 +19,7 @@ import { close, closedText } from "./close.ts";
 import { memberNames, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
 import { type Action, actions, type Brought, type SceneInput, type SceneResult } from "./result.ts";
-import { leave, passTurn, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
+import { isPlayerTurn, leave, passTurn, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
 
 // The parameters each action takes; any other is refused, so that nothing given is silently ignored.
 const actionParameters: Record<Action, string[]> = {
@@ -123,6 +123,7 @@ export const scene = defineCommand({
             case "use":
                 return useOfTurn(root, world, input, context, current);
             default:
+                refuseUntoldTurn(context, world, current);
                 return atTable(context, withActing(root, context, current, passTurn(root, world, context, current)));
         }
     },
@@ -304,6 +305,25 @@ function actingText(acting: string | undefined): string
 function endedText(ended: string[]): string
 {
     return ended.length === 0 ? "" : `\nEnded: ${ended.join(" · ")}.`;
+}
+
+/**
+ * Refused at the table while the master's words tell nothing of the turn that runs: the player's page shows the fight a turn at a time (T-402). The
+ * player's character's turn is told by what came of it after the player's words.
+ */
+function refuseUntoldTurn(context: Context, world: World, current: Scene): void
+{
+    const players = current.turn !== undefined && isPlayerTurn(world, current.turn);
+
+    if (current.order === undefined || current.turn === undefined || context.page?.fightTurnTold?.(players) !== false) {
+        return;
+    }
+
+    const what = players ? `what came of ${current.turn}'s turn since the player spoke` : `${current.turn}'s turn`;
+    throw new Error(
+        `Not passed: nothing you wrote yet tells ${what}, and the player sees the fight a turn at a time, as you write it. `
+            + "Write that turn now as the text of your message, a sentence for a foe or a companion, before any other call; then call scene next again.",
+    );
 }
 
 /** A note on a line of its own, or nothing. */

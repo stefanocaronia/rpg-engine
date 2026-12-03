@@ -1,6 +1,7 @@
 // The Chat section (D-582), there only where the campaign's table keeps the chat with the master: its messages, with the master's questions and the rolls
 // among them, then, while a chat is open, what the master is doing and the player's words, with what sends them or stops the master; with none open, where
-// one is opened, or the line that says a chat opened by hand plays the campaign: never the messages of a chat that is not open (T-307). Its place in
+// one is opened, or the line that says a chat opened by hand plays the campaign: never the messages of a chat that is not open (T-307). While the chat
+// holds back turns of a fight, a line in place of what the master does says so, with what lets them through, and the words wait (T-402). Its place in
 // the page is this section, the panel beside the page, and in the setup, which has no sections, beside its questions or under them.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -29,14 +30,16 @@ import {
     heldLine,
     proposedEffort,
     turnDoing,
+    turnMotion,
     turnWords,
     waitingQuestion,
 } from "./chat.ts";
+import { MasterDie } from "./die/die.tsx";
 import { type ChatGame, ChatLog } from "./log.tsx";
 import { ModelPicker } from "./models.tsx";
 import { ChatOffering } from "./offer.tsx";
 import type { ChatAsking } from "./question.tsx";
-import type { MasterChat } from "./sending.ts";
+import type { HeldTurns, MasterChat } from "./sending.ts";
 import { chatSheetLabel, chatSheetNote } from "./sheet.tsx";
 import { ChatStart } from "./start.tsx";
 import { ChatWords, touchPhone } from "./words.tsx";
@@ -151,6 +154,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     }
 
     const waiting = waitingQuestion(shown.messages) !== undefined;
+    const holding = view === "open" ? chat.held : undefined;
     const waits = turnDoing(shown.chat, waiting) === "asks";
     // What the open chat offers in place of writing; with messages it stands at their end, with none in their place.
     const offer = view === "open" ? chatOffer(shown) : undefined;
@@ -211,10 +215,11 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {/* The messages are the open chat's alone: a chat closed, ended or played elsewhere shows none. */}
                 {some && view === "open" && <ChatLog messages={shown.messages} asking={asking} game={game} app={chatApp(shown)} foot={offering} />}
                 {!some && view === "open" && <div class="chat-empty">{offering}</div>}
-                {turn !== undefined && (
+                {holding !== undefined && <HeldTurnsLine held={holding} />}
+                {holding === undefined && turn !== undefined && (
                     <p class={waits ? "chat-turn waits" : "chat-turn"}>
-                        {/* The master at work, a die that turns; the master waiting for the player, a still light that breathes now and then. */}
-                        {waits ? <span class="chat-waits" aria-hidden="true" /> : <Icon name="dieTurning" />}
+                        {/* The master's die, moving by what they do; waiting for the player it hops, and rests while they write. */}
+                        <MasterDie motion={turnMotion(shown.chat, waiting) ?? "think"} quiet={waits && chat.draft.trim() !== ""} />
                         <span class="chat-turn-words">{turn}</span>
                     </p>
                 )}
@@ -237,8 +242,9 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                     <ChatWords
                         text={chat.draft}
                         state={shown.chat.state}
-                        answers={shown.chat.answers === true && asking?.words !== false}
+                        answers={shown.chat.answers === true && asking?.words !== false && holding === undefined}
                         sending={chat.sending}
+                        holds={holding !== undefined}
                         host={chatApp(shown) ?? shown.chat.host}
                         plays={choiceLine(shown, shown.chat)}
                         app={playing?.name}
@@ -269,6 +275,21 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {(view === "start" || view === "ended") && <ChatStart shown={shown} sending={chat.sending} closed={view === "start" && some} onOpen={(choice, fresh) => chat.open(choice, fresh)} onWish={(wish) => void chat.wish(wish)} />}
             </div>
         </section>
+    );
+}
+
+/** The turns of a fight the chat holds back: why the player's words wait, in place of what the master does, and what lets the turns through (T-402). */
+function HeldTurnsLine({ held }: { held: HeldTurns; })
+{
+    return (
+        <div class="chat-turn chat-held">
+            <Icon name="combat" />
+            <span class="chat-turn-words">{t("The others' turns…")}</span>
+            <span class="chat-held-buttons">
+                {held.byHand && <button type="button" class="button gold chat-next" onClick={held.next}>{t("Next")}</button>}
+                <button type="button" class="button quiet chat-all" onClick={held.all}>{t("Show all")}</button>
+            </span>
+        </div>
     );
 }
 

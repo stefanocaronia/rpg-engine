@@ -63,6 +63,7 @@ export interface TableChat extends PageMaster
     gave(environment: Record<string, string>): boolean;
     untold(): { id: string; check?: string; } | undefined;
     owed(id: string): void;
+    fightTurnTold(players: boolean): boolean;
 }
 
 /** The host, model and effort the player chose for a chat, and whether it starts anew. */
@@ -267,6 +268,9 @@ export function tableChat(options: TableChatOptions): TableChat
     // The player's rolls of the turn whose mark a command handed the master, and how many times each was given as untold.
     const owedRolls = new Set<string>();
     const untoldTimes = new Map<string, number>();
+    // The fight's turn that runs, as the master tells it (T-402): the id after which their words are of it, how many times in a row it was found untold,
+    // and whether the next message of the master's, a roll or a question begins the next turn.
+    const fightTurn: { from?: number; untold: number; next: boolean; } = { untold: 0, next: false };
 
     const programOf = (host: HostId): Program | undefined => hostProgram(host, options, driverOf);
     // The file the host's lines are copied to, for whoever looks into a problem: none unless the table's environment names one.
@@ -310,6 +314,11 @@ export function tableChat(options: TableChatOptions): TableChat
 
     // A message for the page, and in the campaign unless it is not complete yet, as the master's words of a turn.
     const keep = <Kept extends ChatMessage>(message: Kept, complete = true): Kept => {
+        if (fightTurn.next && message.from !== "player" && message.from !== "table") {
+            message.fightTurn = true;
+            fightTurn.next = false;
+        }
+
         messages.push(message);
         messages.splice(0, Math.max(0, messages.length - mostMessages));
 
@@ -692,6 +701,7 @@ export function tableChat(options: TableChatOptions): TableChat
 
         messages.length = 0;
         waiting = undefined;
+        Object.assign(fightTurn, { from: undefined, untold: 0, next: false });
         flow = taken;
         const read = again ? readFlow(options.root, taken, mostMessages) : undefined;
         messages.push(...(read?.messages ?? []));
@@ -949,6 +959,8 @@ export function tableChat(options: TableChatOptions): TableChat
             turnFrom = said.id;
             owedRolls.clear();
             untoldTimes.clear();
+            // A turn of the fight the master told before the player spoke, never passed, stays told: only a pass begins the next.
+            Object.assign(fightTurn, { from: fightTurn.from ?? said.id, untold: 0, next: false });
             current.said = true;
             write(sent.ended ? [said, turnEnded] : [said]);
             options.changed();
@@ -1022,10 +1034,30 @@ export function tableChat(options: TableChatOptions): TableChat
         owed: (id) => {
             owedRolls.add(id);
         },
+        fightTurnTold: (players) => {
+            // The player's character's turn is told by what came of it, after their words.
+            const from = players && fightTurn.from !== undefined && turnFrom !== undefined ? Math.max(fightTurn.from, turnFrom) : fightTurn.from;
+
+            if (chat?.state !== "turn" || from === undefined) {
+                return true;
+            }
+
+            const told = messages.filter((message) => message.id > from && message.from === "master").map((message) => message.text).join("\n");
+
+            if (storyWords(told) < leastStory && fightTurn.untold < mostUntold) {
+                fightTurn.untold += 1;
+                return false;
+            }
+
+            // The turn told closes the master's message: what they write next is the next turn's.
+            between();
+            Object.assign(fightTurn, { from: lastId, untold: 0, next: true });
+            return true;
+        },
     };
 }
 
-// How many times the same roll is given as untold before the question goes through: a master that cannot write its mark is not refused for ever.
+// How many times the same roll, or a fight's turn, is given as untold before the call goes through: a master that cannot tell it is not refused for ever.
 const mostUntold = 3;
 
 /**

@@ -125,6 +125,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **Hosts:** the page lists every host with its account, install state and models ([helpers/access.ts](../src/helpers/access.ts)); a host the player is signed out of is never started.
 - **The master's tools:** rpg commands, web search and page reading, the character subagent; tools that touch the computer are taken away where the host allows, and one run anyway stops the turn.
 - **Marks:** `[roll <id>]`, `[clock <page>]` and `[turns]` in the master's words become data once the message is complete ([server/table/marks.ts](../src/server/table/marks.ts)).
+- **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time.
 - **Log:** `tables/<key>.log` ([server/table/log.ts](../src/server/table/log.ts)), never a word of the chat.
 
 ### The launcher

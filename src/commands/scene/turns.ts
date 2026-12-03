@@ -344,7 +344,7 @@ function severalPlayers(world: World): { several?: true; }
 }
 
 /** Whether the turn is the player's character's, which only the player plays; a dead one's is no one's. */
-function isPlayerTurn(world: World, name: string): boolean
+export function isPlayerTurn(world: World, name: string): boolean
 {
     const page = findPage(world, name);
     return page !== undefined && isPlayerCharacter(page) && page.fields.status !== "dead";

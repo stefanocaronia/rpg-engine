@@ -460,6 +460,12 @@ export interface Player
     untold?(): { id: string; check?: string; } | undefined;
     /** A command handed the master the mark of the player's roll `id`, [roll id]: the surface may then ask the master to tell it. */
     owed?(id: string): void;
+    /**
+     * Whether the master's words told the fight's turn that runs, where the surface knows, as the table's chat does: false while they tell nothing of it, a
+     * few times at most; on true the next turn begins there, for the page to show each in its time (T-402). The player's character's turn, `players`, is
+     * told only by words after the player's.
+     */
+    fightTurnTold?(players: boolean): boolean;
 }
 
 export function defaultContext(folder = process.cwd()): Context

@@ -188,6 +188,8 @@ export interface ChatSaid
     marks?: StoryMarks;
     /** On the player's words, the files they attached, by their names in the campaign's inbox, as inbox/map.png (D-589 (4)). */
     files?: string[];
+    /** The first message of a fight's turn the master passed to after telling the one before (T-402). */
+    fightTurn?: true;
 }
 
 /** What the marks of a master's message stood for: each clock on the table, by the page as the mark names it, with the name written for the player; the turns. */
@@ -211,6 +213,7 @@ export interface ChatAsked
     options: string[];
     state: "waiting" | "answered" | "left";
     answer?: string;
+    fightTurn?: true;
 }
 
 /** A roll the player may see, in the chat: in words, and as the Rolls card gets it. */
@@ -220,6 +223,7 @@ export interface ChatRoll
     from: "roll";
     text: string;
     roll: ShownRoll;
+    fightTurn?: true;
 }
 
 /** The app, model and effort a chat with the master plays with. */

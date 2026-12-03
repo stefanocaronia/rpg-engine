@@ -1,6 +1,7 @@
 // The player's words to the master in the open chat, as an AI app has them: one rounded box with the words, which grows with them and then scrolls, and in
 // its corner what sends them; Enter sends, Shift+Enter starts a new line. While the master answers, what stops them stands there, and the words wait in
-// the field; while the master waits for an answer the player may give in words, the words are that answer, and go. Under the box, small, what the chat plays
+// the field; while the master waits for an answer the player may give in words, the words are that answer, and go; while the chat holds back turns of a
+// fight, they wait too (T-402). Under the box, small, what the chat plays
 // with, and what disconnects its app; where the app lets the model change in an open chat, the model is a button that opens its list (T-290). The app's name is
 // words: to play in another app the player disconnects this one, and chooses where one is opened (T-307). On a phone the box is a bar as wide as the window,
 // and nothing stands under it: one button at its start opens the chat's own sheet, with what it plays with and what disconnects it (T-321); on a phone's
@@ -24,12 +25,14 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, host, plays, app, model, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
     answers: boolean;
     sending: boolean;
+    /** The chat holds back turns of a fight: the words wait until they show. */
+    holds?: boolean;
     /** The name of the app the chat plays in. */
     host: string;
     /** The app, model and effort the chat plays with, in a line. */
@@ -50,7 +53,7 @@ export function ChatWords({ text, state, answers, sending, host, plays, app, mod
     onClose(): void;
 })
 {
-    const words = sending ? undefined : wordsToSend(text, state, answers, attached.length);
+    const words = sending || holds ? undefined : wordsToSend(text, state, answers, attached.length);
     // The file picker, which the button before the words opens.
     const picker = useRef<HTMLInputElement>(null);
     const turn = state === "turn";

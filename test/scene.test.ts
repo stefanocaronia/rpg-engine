@@ -138,6 +138,33 @@ describe("rpg scene", () => {
         expect(await table("scene", "order", "--order", "")).not.toContain("[turns]");
     });
 
+    it("passes no turn the master's words tell nothing of, where the page knows, and the turn stays (T-402)", async () => {
+        let told = false;
+        const asked: boolean[] = [];
+        const page = {
+            choose: async () => undefined,
+            fightTurnTold: (players: boolean) => {
+                asked.push(players);
+                return told;
+            },
+        };
+        const atTable = { ...context, chat: { calls: 0, atTable: true }, page };
+        const write = "Write that turn now as the text of your message, a sentence for a foe or a companion, before any other call; then call scene next again.";
+        await ok("write", "Ennio", "--type", "character", "--set", "role=pc");
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--with", "[[Ennio]]", "--creatures", "Annegato=1");
+        await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1");
+        expect((await runCommandLine(["scene", "next"], atTable)).output).toBe(
+            `Not passed: nothing you wrote yet tells what came of Ennio's turn since the player spoke, and the player sees the fight a turn at a time, as you write it. ${write}`,
+        );
+        told = true;
+        expect((await runCommandLine(["scene", "next"], atTable)).output).toContain("now Annegato 1");
+        told = false;
+        expect((await runCommandLine(["scene", "next"], atTable)).output).toBe(
+            `Not passed: nothing you wrote yet tells Annegato 1's turn, and the player sees the fight a turn at a time, as you write it. ${write}`,
+        );
+        expect(asked).toEqual([true, true, false]);
+    });
+
     it("plays a scene without turns, as in a game without initiative, and status remembers the last scenes", async () => {
         for (const [title, type] of [["Al guado", "social"], ["La palude", "travel"], ["Dal mugnaio", "social"], ["Il lupo", "combat"]]) {
             await ok("scene", "open", "--title", title, "--type", type);

@@ -24,7 +24,6 @@ const iconPaths = {
     // What stops the master's turn, where the player's words are sent from.
     stop: "M7.5 7.5h9v9h-9Z",
     // The master at work in the chat: a d20 seen from a face, the same at each third of a turn, which the chat turns. And the way down to now.
-    dieTurning: "M12 2.5 20.2 7.25v9.5L12 21.5l-8.2-4.75v-9.5Z M12 7 16.6 15H7.4Z M12 2.5V7 M20.2 16.75 16.6 15 M3.8 16.75 7.4 15",
     arrowDown: "M12 5v13 M6.5 12.5l5.5 5.5 5.5-5.5",
     plus: "M12 6v12 M6 12h12",
     // The world map's tools and ways (D-318).

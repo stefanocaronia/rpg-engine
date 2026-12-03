@@ -735,7 +735,7 @@
         font-weight: 600;
     }
 
-    /* The master at work: a die that turns, a third of a turn at a time, still for who asks for less motion. */
+    /* An icon in the line, as the turns held back show. */
     .chat-turn svg.icon {
         flex: none;
         width: 18px;
@@ -743,32 +743,27 @@
         color: var(--accent);
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        .chat-turn svg.icon {
-            animation: chat-die-turns 1.8s var(--ease) infinite;
-        }
+    /* The master's die (T-403): a d20 in the page's gold, the main colour, its faces lit from gold to a brown gold, edged in the chat's ground; it may hop
+       out of its box. */
+    .chat-turn .master-die {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        overflow: visible;
+        stroke-linejoin: round;
     }
 
-    @keyframes chat-die-turns {
-        0% {
-            rotate: 0deg;
-        }
-
-        33% {
-            rotate: 120deg;
-        }
-
-        66% {
-            rotate: 240deg;
-        }
-
-        100% {
-            rotate: 360deg;
-        }
+    .chat-turn .master-die .shade {
+        fill: light-dark(#7a4a00, #6e4c0c);
     }
 
-    /* The master waits for the player: no work under way, so nothing turns. A still light in the gold of what is the player's to do, with a ring that
-       breathes out once in a while; still for who asks for less motion. The words are the player's, not a note. */
+    .chat-turn .master-die .face {
+        fill: var(--gold);
+        stroke: var(--panel);
+        stroke-width: 0.7;
+    }
+
+    /* The master waits for the player: the words are the player's, not a note. */
     .chat-turn.waits {
         color: var(--ink);
     }
@@ -810,6 +805,26 @@
         flex: 1;
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+
+    /* The turns of a fight held back (T-402): the line of what the master does, with what lets them through at its end, small enough to keep the line's
+       height. */
+    .chat-held-buttons {
+        display: flex;
+        flex: none;
+        gap: 4px;
+    }
+
+    .chat-held .button {
+        min-height: 30px;
+        padding-inline: 10px;
+        font-size: 0.85rem;
+    }
+
+    @media (pointer: coarse) {
+        .chat-held .button {
+            min-height: var(--target);
+        }
     }
 
     /* A line that says how things stand: a chat opened by hand, an app that is not on this computer; in red with its icon, that the chat ended. */

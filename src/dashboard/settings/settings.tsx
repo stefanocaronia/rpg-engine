@@ -15,7 +15,7 @@ import { cardIcons, DieSwatch, Icon, iconPath, ThemeSwatch } from "../parts/icon
 import { customLabel, itemLabel, leveledItemLabel, phraseLabel, rateParts, settingLabel, valueLabel } from "../parts/labels.ts";
 import { type Option, Segmented } from "../parts/segmented.tsx";
 import { PageHead } from "../shell/pages.tsx";
-import { byHandPref, conditionsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
+import { byHandPref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
 import { applyGameStyle, gameStyle, installedStyle, sampleMode, systemStylePref } from "../shell/system-style.ts";
 import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
@@ -715,8 +715,8 @@ interface PageRow
 }
 
 /**
- * The page's own settings, the same on every device (D-605), in three cards: its look, the theme and the game's style; the tokens' symbols and conditions; the dice's
- * sound, set and edges, the coins, rolling by hand.
+ * The page's own settings, the same on every device (D-605), in four cards: its look, the theme and the game's style; the tokens' symbols and conditions; the dice's
+ * sound, set and edges, the coins, rolling by hand; the chat with the master, how it shows the turns of the others in a fight (T-402).
  */
 function PageSettings()
 {
@@ -729,6 +729,7 @@ function PageSettings()
     const [byHand, setByHand] = usePref(byHandPref);
     const [symbols, setSymbols] = usePref(tokenSymbolsPref);
     const [conditions, setConditions] = useChoice(conditionsPref);
+    const [fightTurns, setFightTurns] = useChoice(fightTurnsPref);
     const look: PageRow[] = [
         {
             key: "theme",
@@ -812,6 +813,21 @@ function PageSettings()
             pick: (value) => setByHand(value === "hand"),
         },
     ];
+    const chat: PageRow[] = [
+        {
+            key: "fight-turns",
+            name: t("Others' turns in a fight"),
+            about: t("the turns of foes and companions that the master tells in one answer"),
+            options: [
+                { value: "all", label: t("All at once"), means: t("as the master writes them") },
+                { value: "paced", label: t("One after another"), means: t("each once you had the time to read the one before") },
+                { value: "button", label: t("One at a time, with Next"), means: t("each when you press Next") },
+            ],
+            value: fightTurns,
+            pick: setFightTurns,
+            under: true,
+        },
+    ];
     return (
         <>
             <PhoneCard />
@@ -824,6 +840,9 @@ function PageSettings()
             </SettingsCard>
             <SettingsCard name="dice-set" icon={iconPath("dice")} title={t("Dice and coins")}>
                 {dice.map((row) => <PageSetting key={row.key} row={row} />)}
+            </SettingsCard>
+            <SettingsCard name="chat" icon={iconPath("chat")} title={t("Chat with the master")}>
+                {chat.map((row) => <PageSetting key={row.key} row={row} />)}
             </SettingsCard>
         </>
     );
