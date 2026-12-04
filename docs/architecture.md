@@ -63,6 +63,9 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 
 - **One contract** for extensions and systems: [core/packages/api.ts](../src/core/packages/api.ts), exported by [index.ts](../src/index.ts). `PackageEntry` gives `PackageCode`: commands, what happens as time passes, widget hooks, hooks after the engine's writes, the system's first ([commands/shared/packages/hooks.ts](../src/commands/shared/packages/hooks.ts)).
 - **Declarations** of `extension.yaml` and `system.yaml` alike: [core/packages/declarations.ts](../src/core/packages/declarations.ts); [page.ts](../src/page.ts) passes the page side to page code.
+- **Packages that stop the game:** a system or extension the campaign names that cannot be used as it is refuses every
+  command of group `game` but those marked `openWhileStopped`, read fresh at each call
+  ([commands/shared/packages/stops.ts](../src/commands/shared/packages/stops.ts)); `status` and the page's `/api/view` list them.
 - **The API number** (`rpg-engine.api` in `package.json`) goes up with every addition an older engine would refuse or misread, a new key too; not for one it ignores unharmed. The engine reads a range.
 
 ## 3. Mechanisms

@@ -143,10 +143,11 @@ describe("a campaign whose system is one of ours, not installed (D-514 (3))", ()
     it("has validate and status say to install it with package install", async () => {
         writeFileSync(join(folder, "campaign.yaml"), "name: Prova\nlanguage: en\nsystem: 5e\ndifficulty: normal\nlethality: dice\n");
         expect(await runCommandLine(["validate"], context).then((ran) => ran.output)).toContain(
-            "The system 5e is not installed: no creatures, items or rules come from a system. Installed: free (free play, without a game system). "
-                + "Fix: install it, one of RPG Engine's own, with package install 5e; until then, play on without its pages.",
+            "The system 5e is not installed: the game stops until it is. Installed: free (free play, without a game system). Fix: install it, one of RPG Engine's own, with package install 5e.",
         );
-        expect(await ok("status")).toContain("Prova · en · 5e (not installed: install it, one of RPG Engine's own, with package install 5e; until then, play on without its pages) · ");
+        const status = await ok("status");
+        expect(status).toMatch(/^The game stops: [^]*\n- The game system 5e is not installed on this computer\. To fix: install it: package install 5e\./);
+        expect(status).toContain("Prova · en · 5e (not installed: install it, one of RPG Engine's own, with package install 5e) · ");
     });
 });
 
@@ -278,13 +279,13 @@ describe("SYS-10: a campaign whose system is one of ours, not installed, opened 
         expect(
             said.startsWith(
                 `The campaign's game system, 5e, is not on this computer, and could not be installed: ${offline}. Tell the player off-game, in [OOC: …] and in a table's words, that this computer lacks `
-                    + "the 5e rules and could not download them: once it is online, you install them with package install 5e, no yes needed. Until then you play without its pages "
-                    + "and the sheet's worked-out numbers, or wait, as the player chooses.\n\n"
-                    + "Prova · en · 5e (not installed: install it, one of RPG Engine's own, with package install 5e;",
+                    + "the 5e rules and could not download them: once it is online, you install them with package install 5e, no yes needed. "
+                    + "Until then the game stops: only status, instructions, validate and chats run.\n\nThe game stops: ",
             ),
             said,
         ).toBe(true);
-        expect(await call("validate")).toContain("Fix: install it, one of RPG Engine's own, with package install 5e; until then, play on without its pages.");
+        expect(said).toContain("\nProva · en · 5e (not installed: install it, one of RPG Engine's own, with package install 5e) · ");
+        expect(await call("validate")).toContain("Fix: install it, one of RPG Engine's own, with package install 5e.");
         expect(asked).toEqual(["describe @rpgengine/system-5e"]);
         await client.close();
     });
@@ -293,10 +294,10 @@ describe("SYS-10: a campaign whose system is one of ours, not installed, opened 
         const asked: string[] = [];
         plays("pf2e");
         const { client, call } = await host(fakeNpm([], asked));
-        expect(await call("status")).toMatch(/^Prova · en · pf2e \(not installed: ask the player which game you play, then config, setting system, value free\)/);
+        expect(await call("status")).toMatch(/^The game stops: [^]*\nProva · en · pf2e \(not installed: ask the player which game you play, then config, setting system, value free\)/);
         await client.close();
         plays("5e");
-        expect(await ok("status")).toContain("5e (not installed: install it, one of RPG Engine's own, with package install 5e;");
+        expect(await ok("status")).toContain("5e (not installed: install it, one of RPG Engine's own, with package install 5e)");
         expect(asked).toEqual([]);
     });
 

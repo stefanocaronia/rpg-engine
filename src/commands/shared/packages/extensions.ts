@@ -7,7 +7,7 @@ import type { Context } from "../../../core/context.ts";
 import { diskPrint } from "../../../core/files.ts";
 import type { InstructionPart } from "../../../core/instruction-parts.ts";
 import type { FigureSize } from "../../../core/packages/api.ts";
-import { updateEngine } from "../../../core/packages/declarations.ts";
+import { ApiRefusal, apiRemedy } from "../../../core/packages/declarations.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { files, isInside } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
@@ -15,17 +15,19 @@ import { type CodePackage, type Extension, type ExtensionWords, extensionWords, 
 import { isVerified } from "../../../packages/index.ts";
 import { isCoreField } from "../../../pages/index.ts";
 import { type GameSystem, layeredSystemWords, systemApiProblem, systemContentFolders, systemPageModule, systemWords } from "../../../systems/index.ts";
+import type { PackageStop, StopRemedy } from "./stops.ts";
 
-/** The extensions the campaign uses, and what keeps one from being used, with how to fix it. */
+/** The extensions the campaign uses, what keeps one from being used, with how to fix it, and those listed that stop the game (D-613). */
 export interface CampaignExtensions
 {
     extensions: Extension[];
     problems: Problem[];
+    stops: PackageStop[];
 }
 
 /**
  * The extensions campaign.yaml lists (D-27), each as installed on this computer, in the order written: the nearest layer last. One not installed, that does not
- * read, that needs another game system or has the name of another is left out, with its problem: the campaign plays without it.
+ * read, that needs another game system or has the name of another is not among them: it stops the game until it is fixed (D-613), with its problem.
  */
 export function campaignExtensions(root: string, context: Context): CampaignExtensions
 {
@@ -192,9 +194,16 @@ function readCampaignExtensions(root: string, context: Context): CampaignExtensi
 {
     const extensions: Extension[] = [];
     const problems: Problem[] = [];
+    const stops: PackageStop[] = [];
     const system = readTextSetting(root, "system");
 
-    // A list written by hand, or a map that does not read, would leave the campaign without its extensions in silence.
+    // One listed that cannot be used as it is stops the game until it is fixed (D-613), with what fixes it.
+    const stop = (name: string, problem: string, remedy: StopRemedy, fix?: string): void => {
+        problems.push({ path: campaignFileName, message: `${problem} The game stops until it is fixed.`, ...(fix === undefined ? {} : { fix }) });
+        stops.push({ package: name, kind: "extension", problem, remedy });
+    };
+
+    // A list written by hand, or a map that does not read, would leave the campaign without its extensions in silence: the campaign's own file to fix.
     if (extensionsUnread(root)) {
         problems.push({
             path: campaignFileName,
@@ -210,44 +219,44 @@ function readCampaignExtensions(root: string, context: Context): CampaignExtensi
             extension = findExtension(context.extensionFolders ?? [], name);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
+            const remedy = error instanceof ApiRefusal ? apiRemedy(error.api) : "reinstall";
             // One made for a newer API waits for the engine, never for itself.
-            problems.push({ path: campaignFileName, message, ...(message.includes(updateEngine) ? {} : { fix: `install it again with package install ${name}` }) });
+            stop(name, message, remedy, remedy === "update-engine" ? undefined : `install it again with package install ${name}`);
             continue;
         }
 
         if (extension === undefined) {
-            problems.push({ path: campaignFileName, message: `The extension ${name} is not installed on this computer: the campaign plays without it.`, fix: `install it with package install ${name}` });
+            stop(name, `The extension ${name} is not installed on this computer.`, "install", `install it with package install ${name}`);
         } else if (extension.needs.system !== undefined && comparableText(extension.needs.system) !== comparableText(system ?? "")) {
-            problems.push({
-                path: campaignFileName,
-                message: `The extension ${name} needs the game system ${extension.needs.system}, and the campaign plays ${system ?? "none"}: it is left out.`,
-                fix: `take it away with package remove ${extension.name}`,
-            });
+            stop(
+                extension.package,
+                `The extension ${name} needs the game system ${extension.needs.system}, and the campaign plays ${system ?? "none"}.`,
+                "remove",
+                `take it away with package remove ${extension.name}`,
+            );
         } else if (comparableText(extension.name) === comparableText(system ?? "")) {
             // Its state, widgets and pictures go by its name, which the system's would share (D-514).
-            problems.push({
-                path: campaignFileName,
-                message: `The extension ${name} has the name of the game system the campaign plays, ${system ?? ""}: it is left out.`,
-                fix: `take it away with package remove ${extension.package}`,
-            });
+            stop(extension.package, `The extension ${name} has the name of the game system the campaign plays, ${system ?? ""}.`, "remove", `take it away with package remove ${extension.package}`);
         } else if (coreFieldsOf(extension).length > 0) {
-            problems.push({
-                path: campaignFileName,
-                message: `The extension ${name} declares ${coreFieldsOf(extension).join(", ")}, which the engine's own pages hold: it is left out.`,
-                fix: `install another version of it with package install ${extension.name}, or take it away with package remove ${extension.name}`,
-            });
+            stop(
+                extension.package,
+                `The extension ${name} declares ${coreFieldsOf(extension).join(", ")}, which the engine's own pages hold.`,
+                "remove",
+                `take it away with package remove ${extension.name}, or install another version of it with package install ${extension.name}`,
+            );
         } else if (extensions.some((other) => other.name === extension.name)) {
-            problems.push({
-                path: campaignFileName,
-                message: `The extensions ${extensions.find((other) => other.name === extension.name)?.package ?? ""} and ${extension.package} have the same name, ${extension.name}: the second is left out.`,
-                fix: `take one away with package remove ${extension.package}`,
-            });
+            stop(
+                extension.package,
+                `The extensions ${extensions.find((other) => other.name === extension.name)?.package ?? ""} and ${extension.package} have the same name, ${extension.name}.`,
+                "remove",
+                `take one away with package remove ${extension.package}`,
+            );
         } else {
             extensions.push(extension);
         }
     }
 
-    return { extensions, problems };
+    return { extensions, problems, stops };
 }
 
 /** Whether campaign.yaml writes extensions that do not read as a map of package and version, as a list. */

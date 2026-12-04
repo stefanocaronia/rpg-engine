@@ -19,6 +19,7 @@ export const instructions = defineCommand({
         + "Call it before your first reply in every chat, and again after the conversation has been summarized; then call status. "
         + "With part dashboard, only how the player uses their dashboard, when they ask. Read-only.",
     group: "game",
+    openWhileStopped: true,
     readOnly: true,
     alwaysLoad: true,
     input: z.object({

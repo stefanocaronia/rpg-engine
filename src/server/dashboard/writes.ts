@@ -16,6 +16,7 @@ import { exportsFolderName, resetPoints } from "../../commands/shared/campaign/s
 import { campaignSystem, campaignWorld } from "../../commands/shared/campaign/world.ts";
 import { catalog } from "../../commands/shared/packages/catalog.ts";
 import { packageCommands } from "../../commands/shared/packages/code.ts";
+import { gated } from "../../commands/shared/packages/stops.ts";
 import { readOpenScene } from "../../commands/shared/scene/scene.ts";
 import { listedLayer } from "../../commands/view/layers.ts";
 import { write } from "../../commands/write/write.ts";
@@ -212,7 +213,7 @@ export async function changeSaves(request: IncomingMessage, response: ServerResp
                 : change.action === "new chat"
                 ? { action: "new chat" }
                 : { action: "reset", ...(change.to === undefined ? {} : { to: change.to }) };
-            return playerSaveNews(await save.run(save.input.parse(input), { ...served.context, actor: "player" }));
+            return playerSaveNews(await gated(save).run(save.input.parse(input), { ...served.context, actor: "player" }));
         });
         served.events.push(news);
         sendJson(response, 202, {});
@@ -254,7 +255,7 @@ export async function takeLayerOff(request: IncomingMessage, response: ServerRes
                 throw new Refusal(`A scene is being played: take the campaign's change off ${page.name} once it is over.`, "scene-open", { page: page.name });
             }
 
-            return await write.run(write.input.parse({ page: page.name, layer: true, reset: true }), { ...served.context, actor: "player" });
+            return await gated(write).run(write.input.parse({ page: page.name, layer: true, reset: true }), { ...served.context, actor: "player" });
         });
         const followers = done.followers.length === 0 ? "" : ` What reads from it changed with it: ${done.followers.join(", ")}.`;
         served.events.push(`The player, on the dashboard, took the campaign's change off ${done.page}: it reads as the system writes it again.${followers}`);

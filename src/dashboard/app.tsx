@@ -28,6 +28,7 @@ import { PackagesPage } from "./packages/packages.tsx";
 import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, systemPageStyle, useNavPages } from "./packages/page-code.tsx";
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
+import { StopScreen } from "./packages/stops.tsx";
 import { WidgetCards, WidgetsContext } from "./packages/widgets.tsx";
 import { useMedia } from "./parts/card.tsx";
 import { setChangedPages } from "./parts/changed.tsx";
@@ -63,6 +64,9 @@ import { noMenuOnHeldLinks } from "./shell/touch.ts";
 import { fitOpenedWindow } from "./shell/window.ts";
 import { browserLanguage, pageDirection, pageLocale, setLanguage, setSystemWords, t } from "./text.ts";
 import { WorldView } from "./world/world.tsx";
+
+// The sections that stay open while packages stop the game (D-613): those that mend it, say what the page is, and the chat, where the master explains it.
+const openWhileStopped = new Set(["packages", "settings", "help", "about", "chat"]);
 
 // How many of the last rolls the page reads at first, and how many more each time the player asks for older ones (D-302).
 const firstRolls = 20;
@@ -332,6 +336,7 @@ function App()
                         importing: overview.kind === "overview" || overview.kind === "none" ? overview.importing : undefined,
                         textsTranslating: overview.kind === "overview" ? overview.textsTranslating : undefined,
                         layers: overview.kind === "overview" ? overview.layers : undefined,
+                        stops: overview.kind === "overview" || overview.kind === "none" ? overview.stops : undefined,
                         choices: choicesNow ?? before.choices,
                     }, holding.current !== undefined)
                 );
@@ -749,6 +754,10 @@ function App()
     }, [address.section, wide]);
 
     const tableShown = address.section === "table" && !wide;
+    // Packages that stop the game (D-613): in place of the game, and of the setup, a screen that says them and fixes them; the sections that mend it stay.
+    const stops = shown.stops ?? [];
+    const stopped = stops.length > 0;
+    const blocked = stopped && !openWhileStopped.has(address.section);
 
     // The way back to the campaigns of this computer, at a campaign's table alone; and, its table gone, the way to have the campaign opened again (D-582).
     const home = useHome(master.table === true, live);
@@ -767,7 +776,8 @@ function App()
             }]
             : []),
         ...(shown.noCharacter && !inSetup ? [{ kind: "info" as const, text: t("There is no player character yet: the sheet comes when the master writes one.") }] : []),
-        ...gameNotices(shown.problems, shown.textsTranslating),
+        // While packages stop the game its screen says what to fix: the campaign's problems, which count them too, wait until it goes on.
+        ...gameNotices(stopped ? undefined : shown.problems, shown.textsTranslating),
         // In the setup an import under way is with the page's other notices, in the column of its card (D-491 (11)).
         ...(inSetup ? importNotices(shown.importing) : []),
         ...engineNotice,
@@ -815,7 +825,7 @@ function App()
                                 class={[live ? "page" : "page stale", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`, wideWindow && !wide ? "dock-tight" : ""].filter((name) => name !== "").join(" ")}
                                 style={dockSide === undefined ? undefined : { "--dock-width": `${dockRoom}px` }}
                             >
-                                {!inSetup && (
+                                {(!inSetup || stopped) && (
                                     <Top
                                         campaign={shown.campaign}
                                         product={productName}
@@ -833,7 +843,7 @@ function App()
                                         home={homeWay}
                                         table={phone}
                                         folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}
-                                        column={wide
+                                        column={wide && !stopped
                                             ? {
                                                 shown: table,
                                                 turn: () => {
@@ -847,16 +857,16 @@ function App()
                                                 },
                                             }
                                             : undefined}
-                                        fight={fight}
-                                        yourTurn={yourTurn}
+                                        fight={fight && !stopped}
+                                        yourTurn={yourTurn && !stopped}
                                         turnName={turnName}
                                         ownPages={ownPages}
                                         ownShown={address.section === "pkg" && address.tab !== undefined && address.name !== undefined ? ownKey({ package: address.tab, name: address.name }) : undefined}
                                     />
                                 )}
-                                {inSetup && <SetupCorner live={live} home={homeWay} />}
+                                {inSetup && !stopped && <SetupCorner live={live} home={homeWay} />}
                                 <Notices notices={notices} />
-                                {live && shown.pack !== undefined && !askHeld && (
+                                {live && !stopped && shown.pack !== undefined && !askHeld && (
                                     <AskCard
                                         key={shown.pack.key}
                                         card={shown.pack}
@@ -870,7 +880,7 @@ function App()
                                 )}
                                 {/* A package's question waits for its card, which comes a moment after it; the question alone when its widget gives none (D-507). */}
                                 {/* The dice of a rest asked with no card of a package: a button for each counter of dice, and the one that ends it (ASK-14). */}
-                                {live && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && !askHeld && (
+                                {live && !stopped && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && !askHeld && (
                                     <AskedDice
                                         key={shown.asked.id}
                                         asked={shown.asked}
@@ -888,7 +898,7 @@ function App()
                                         }}
                                     />
                                 )}
-                                {live && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && !askHeld && (
+                                {live && !stopped && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && !askHeld && (
                                     <AskedBanner
                                         asked={shown.asked}
                                         yourTurn={yourTurn && (asker === undefined || asker.name === turnOf?.name)}
@@ -901,7 +911,7 @@ function App()
                                         onAnswered={() => void read()}
                                     />
                                 )}
-                                {inSetup
+                                {inSetup && !stopped
                                     ? setupChat
                                         ? (
                                             <div class="setup-with-chat">
@@ -916,7 +926,7 @@ function App()
                                                 /* The player's turn, seen from another section (D-315, D-444): a notice that leads to the Scene, once no question nor a package's card
                                                 is there; the page never goes there by itself. */
                                             }
-                                            {live && yourTurn && address.section !== "scene" && shown.asked === undefined && shown.pack === undefined && (
+                                            {live && !stopped && yourTurn && address.section !== "scene" && shown.asked === undefined && shown.pack === undefined && (
                                                 <a class="turn-notice" href={sectionAddress("scene")}>
                                                     <Icon name="combat" />
                                                     <span>
@@ -928,7 +938,7 @@ function App()
                                                 </a>
                                             )}
                                             {/* The master's question, the chat in its tab and another section in sight: a notice that leads to the chat, never the bar (D-582). */}
-                                            {live && askedAt === "notice" && shown.asked !== undefined && !askHeld && (
+                                            {live && !stopped && askedAt === "notice" && shown.asked !== undefined && !askHeld && (
                                                 <a class="turn-notice asked-notice" href={sectionAddress("chat")}>
                                                     <Icon name="chat" />
                                                     <span>
@@ -940,9 +950,9 @@ function App()
                                             )}
                                             <Notices notices={importing} />
                                             {/* A followed quest that ends is told here for a moment, beside the page over the quests' card when the table holds them. */}
-                                            {!table && !tableShown && <QuestEndings version={shown.version} campaign={shown.campaign} />}
+                                            {!stopped && !table && !tableShown && <QuestEndings version={shown.version} campaign={shown.campaign} />}
                                             {/* The party's strip is the Party section's own (D-310): it leads to each one's sheet. */}
-                                            {address.section === "party" && (
+                                            {!blocked && address.section === "party" && (
                                                 <PartyStrip
                                                     party={shown.party}
                                                     chosen={shown.chosen}
@@ -952,15 +962,16 @@ function App()
                                             )}
                                             <div class="body">
                                                 <main>
+                                                    {blocked && <StopScreen stops={stops} version={shown.version} onChanged={() => void read()} />}
                                                     {address.section === "about" && <About product={productName} system={shown.system} />}
                                                     {address.section === "help" && <Help />}
-                                                    {tableShown && <TableSection>{tableCards}</TableSection>}
+                                                    {!blocked && tableShown && <TableSection>{tableCards}</TableSection>}
                                                     {address.section === "chat" && master.table === true && dockSide === undefined && (
                                                         <ChatPage chat={master} entering={ledToChat.current} asking={asking} game={chatGame} tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />} />
                                                     )}
                                                     {/* The quest the player follows, small, where the story goes on (D-367), when the table does not hold it. */}
-                                                    {!table && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
-                                                    {address.section === "scene" && (
+                                                    {!blocked && !table && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
+                                                    {!blocked && address.section === "scene" && (
                                                         <SceneView
                                                             place={shown.place}
                                                             scene={shown.openScene}
@@ -982,9 +993,9 @@ function App()
                                                             }}
                                                         />
                                                     )}
-                                                    {address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
+                                                    {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
                                                     {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
-                                                    {address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
+                                                    {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
                                                     {address.section === "packages" && (
                                                         <PackagesPage
                                                             version={shown.version}
@@ -995,8 +1006,8 @@ function App()
                                                             onChanged={() => void read()}
                                                         />
                                                     )}
-                                                    {address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
-                                                    {address.section === "choices" && (
+                                                    {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
+                                                    {!blocked && address.section === "choices" && (
                                                         <ChoicesPage
                                                             who={choicesWho(address.tab, shown.choices, shown.party)}
                                                             open={address.name}
@@ -1007,8 +1018,8 @@ function App()
                                                             onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
                                                         />
                                                     )}
-                                                    {address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} />}
-                                                    {address.section === "party" && member && (
+                                                    {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} />}
+                                                    {!blocked && address.section === "party" && member && (
                                                         // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
                                                         <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
                                                             <MemberSheet
@@ -1029,7 +1040,9 @@ function App()
                                                         </PlayerActsContext.Provider>
                                                     )}
                                                 </main>
-                                                {table
+                                                {stopped
+                                                    ? null
+                                                    : table
                                                     ? (
                                                         <PlayTable entering={tableMoved}>
                                                             {tableCards}
@@ -1048,7 +1061,7 @@ function App()
                                         </>
                                     )}
                                 <DiceTray
-                                    away={phone && !inSetup && !tableShown}
+                                    away={stopped || (phone && !inSetup && !tableShown)}
                                     requested={thrown}
                                     sheetThrow={sheetThrow}
                                     party={shown.party}

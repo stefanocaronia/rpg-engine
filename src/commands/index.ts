@@ -24,6 +24,7 @@ import { roll } from "./roll/roll.ts";
 import { rules } from "./rules.ts";
 import { save } from "./save.ts";
 import { scene } from "./scene/scene.ts";
+import { gated } from "./shared/packages/stops.ts";
 import { show } from "./show.ts";
 import { status } from "./status.ts";
 import { thoughts } from "./thoughts.ts";
@@ -35,8 +36,8 @@ import { validate } from "./validate.ts";
 import { view } from "./view/view.ts";
 import { write } from "./write/write.ts";
 
-/** Every command of rpg-engine. */
-export const commands: Command<any, any>[] = [
+/** Every command of rpg-engine; those of the game refused while the campaign's packages stop it (D-613). */
+export const commands: Command<any, any>[] = ([
     init,
     config,
     instructions,
@@ -72,4 +73,4 @@ export const commands: Command<any, any>[] = [
     translate,
     install,
     packageCommand,
-];
+] as Command<any, any>[]).map((command) => gated(command));

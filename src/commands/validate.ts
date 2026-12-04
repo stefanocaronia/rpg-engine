@@ -12,6 +12,7 @@ export const validate = defineCommand({
         + "It checks unreadable files, standard fields, links to missing pages, sections or secrets, missing pictures, things in two places, repeated names, the settings and the log. "
         + "Use it when status reports problems, or after pages were changed by hand. Read-only, no parameters.",
     group: "game",
+    openWhileStopped: true,
     readOnly: true,
     input: z.object({}),
 

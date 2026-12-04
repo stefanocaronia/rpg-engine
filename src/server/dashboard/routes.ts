@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
 import type { PlayerSetting } from "../../commands/config/dashboard.ts";
+import { type PackageStop, packageStops } from "../../commands/shared/packages/stops.ts";
 import { campaignWidgets, packageWidget } from "../../commands/shared/packages/widgets.ts";
 import { view } from "../../commands/view/view.ts";
 import { refusalWords } from "../../core/refusal.ts";
@@ -298,11 +299,32 @@ async function runCommand(name: string, parameters: URLSearchParams, response: S
         sendJson(
             response,
             200,
-            isSetup(result) ? { ...result, left: result.questions.filter((question) => served.left.has(question.name) && question.value === undefined && question.items === undefined).map((question) => question.name) } : result,
+            isSetup(result)
+                ? { ...result, left: result.questions.filter((question) => served.left.has(question.name) && question.value === undefined && question.items === undefined).map((question) => question.name) }
+                : isGameView(result)
+                ? { ...result, stops: stopsOf(served) }
+                : result,
         );
     } catch (error) {
         sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
     }
+}
+
+/**
+ * The packages of the campaign that stop the game (D-613), which the page's view of the game carries for its stop screen: the view itself runs, for what is
+ * behind it.
+ */
+function stopsOf(served: Served): PackageStop[]
+{
+    const root = findCampaign(served.context.folder);
+    return root === undefined ? [] : withFiles(served.session, () => packageStops(root, served.context));
+}
+
+/** Whether a command's result is the view of the game the page reads, with its rolls and whom it focuses, or before there is a character: what carries the stops. */
+function isGameView(result: unknown): result is { kind: "overview" | "none"; }
+{
+    const kind = typeof result === "object" && result !== null ? (result as { kind?: unknown; }).kind : undefined;
+    return kind === "overview" || kind === "none";
 }
 
 /** Whether a command's result is the setup, as view gives it with setup. */

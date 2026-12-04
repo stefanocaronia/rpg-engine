@@ -682,7 +682,8 @@ describe("MCP server, starting a session (D-194)", () => {
 
 describe("rpg mcp, as a host starts it", () => {
     beforeEach(async () => {
-        await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], testContext(folder));
+        // A system the server in a new process has, as the fake one of the tests is not: a campaign whose system is missing stops the game (D-613).
+        await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "free", "--difficulty", "normal", "--lethality", "dice"], testContext(folder));
     });
 
     /** The server in a new process, as a host starts it, initialized by a host with these capabilities; what it writes goes in `output`. */

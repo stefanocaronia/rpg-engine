@@ -81,6 +81,23 @@ export function keepUpdate(updated: EngineUpdated | undefined): void
     }
 }
 
+// Asked from outside the Packages page, as the game's stop screen: the focus goes to the engine's card once the page shows it.
+let engineWished = false;
+
+/** Asks the Packages page, about to open, for the focus on the engine's card. */
+export function wishEngine(): void
+{
+    engineWished = true;
+}
+
+/** Whether the focus on the engine's card was asked from outside: once. */
+export function takeEngineWish(): boolean
+{
+    const wished = engineWished;
+    engineWished = false;
+    return wished;
+}
+
 /** The focus to the engine's card: its Update, else its title. */
 export function focusEngine(): void
 {

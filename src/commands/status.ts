@@ -25,8 +25,9 @@ import { campaignSystem, campaignWorld, countedByGame, playedSettingValue, syste
 import { livingMood, masterMood } from "./shared/characters/moods.ts";
 import { quotedOrders } from "./shared/characters/orders.ts";
 import { installableSystems } from "./shared/packages/catalog.ts";
-import { packageCodeProblems } from "./shared/packages/code.ts";
+import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code.ts";
 import { extensionsLine } from "./shared/packages/extensions.ts";
+import { packageStops, stopsText } from "./shared/packages/stops.ts";
 import { packageUpdates } from "./shared/packages/updates.ts";
 import { surroundings, surroundingsText } from "./shared/places/environment.ts";
 import { journeyText, readJourney } from "./shared/places/journey.ts";
@@ -67,6 +68,7 @@ export const status = defineCommand({
         + "Call it right after instructions at the start of every chat and after a summary, and whenever you need to check where things stand. "
         + "It shows names and numbers only: read pages with show. Read-only, no parameters.",
     group: "game",
+    openWhileStopped: true,
     readOnly: true,
     alwaysLoad: true,
     input: z.object({}),
@@ -74,177 +76,32 @@ export const status = defineCommand({
     async run(input, context)
     {
         const root = requireCampaign(context.folder);
-        const codeProblems = await packageCodeProblems(root, context);
-        const settings = readSettings(root);
+        // The packages that stop the game come first; with a game system that does not read, alone (D-613).
+        await loadCampaignCode(context);
+        const stops = packageStops(root, context);
 
-        // An engine's setting as the game plays it, none where it plays one value alone, which is no choice to show (DAT-16).
-        const played = (name: string): string | undefined => {
-            const value = isFixedSetting(root, context, name) ? undefined : playedEngineSetting(root, context, name);
-            return typeof value === "string" ? value : undefined;
-        };
+        try {
+            return { stops, ...(await campaignStatus(root, context)) };
+        } catch (error) {
+            if (stops.length === 0) {
+                throw error;
+            }
 
-        // The load is counted by its own level when the rigor is custom (T-132).
-        const rigor = playedRigor(root, context, "load");
-        const world = campaignWorld(root, context);
-        const characters = world.pages.filter((page) => page.type === "character");
-        const players = playerCharacters(world);
-        // The player characters the party follows: the living, else the first one (VIEW-12).
-        const living = players.filter((page) => page.fields.status !== "dead");
-        const followed = living.length > 0 ? living : players.slice(0, 1);
-        const place = followed.length > 0 ? placeOf(world, followed[0]) : undefined;
-        const placesOfPlayers = new Set(followed.map((player) => placeOf(world, player)).filter((at) => at !== undefined));
-        // The player character someone is with, in the same place; and what holds around each place of theirs.
-        const withPlayer = (page: Page): Page | undefined => (isPlayerCharacter(page) ? undefined : followed.find((player) => placeOf(world, player) !== undefined && placeOf(world, player) === placeOf(world, page)));
-        const nearestPlace = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
-        const around = [...new Set(followed.map(nearestPlace))].flatMap((at) => {
-            const there = followed.filter((player) => nearestPlace(player) === at);
-            const text = surroundingsText(surroundings(world, there[0]));
-            return text === "" ? [] : [{ who: there.map(characterName), text }];
-        });
-        const { coins } = campaignCoins(root, context);
-        const system = campaignSystem(root, context);
-        const openScene = readOpenScene(root);
-
-        const member = (page: Page): Member => {
-            const mood = livingMood(page);
-            const player = withPlayer(page);
-            return {
-                name: characterName(page),
-                where: locate(world, page).chain.map((holder) => holder.name),
-                ...(player === undefined ? {} : { with: characterName(player) }),
-                // Under the rigor «rules» or «simulation», a load over the limit (LOAD-3).
-                counters: [
-                    ...Object.entries(partyCounters(world, page, coins, system)).map(([field, value]) => countersText({ [field]: value })),
-                    ...(rigor === "rules" || rigor === "simulation" ? [overLoad(world, system, page) ?? ""].filter((text) => text !== "") : []),
-                ],
-                effects: [...effectsOf(page).map((effect) => effectShown(world, effect)), ...keptEffects(world, openScene.scene, page.name).map((kept) => `keeps ${kept}`)],
-                ...(mood === "neutral" ? {} : { mood }),
-            };
-        };
-
-        const present = readPresent(root);
-        const now = present.date;
-        const events = plannedEvents(world);
-        const facts = worldFacts(world);
-        const due = events.filter((event) => isDue(event, now, facts));
-        const closed = closedScenes(root);
-        const mode = campaignMode(root, world);
-        // Before a system is chosen, those this computer can install, beside its own (D-513 (1)).
-        const installable = settings.system === undefined ? await installableSystems(context) : [];
-        // The opening of an evening, once in a chat: notes said while the master read the game reached the player (playtests 15, 16).
-        const opening = firstInChat(context, "opening");
-        // At the start of a session, the campaign's packages npm has newer (D-569): once in a chat, at every status on the command line.
-        const updates = opening || context.told === undefined ? await packageUpdates(root, context) : undefined;
-        return {
-            campaign: [
-                settings.name,
-                settings.language,
-                systemInStatus(root, context),
-                named("difficulty", played("difficulty")),
-                named("lethality", played("lethality")),
-                named("saves", played("saves")),
-                // What the master follows in play (D-241).
-                named("rigor", played("rigor")),
-                named("dice", played("dice")),
-                named("units", played("units")),
-                // How much the master teaches, only when they do (D-347).
-                named("mentor", settings.mentor === "off" ? undefined : settings.mentor),
-                // What the system adds to the setup, as advancement xp (DAT-10).
-                // The version of the rules is in the system's own words above (VER-1).
-                ...heldSystemSettings(root, context).filter((setting) => setting.name !== rulesetSetting).map((setting) => named(setting.name, playedSettingValue(root, context, setting))),
-                named("mode", mode),
-            ].filter((part) => part !== undefined),
-            // What the chosen difficulty and rigor mean in play, one line each (D-263).
-            meanings: (["difficulty", "rigor"] as const).flatMap((name) => {
-                const value = played(name);
-                const meaning = settingMeaning(name, value, countedByGame(system), readOneSetting(root, customSettings[name]));
-                return meaning === undefined ? [] : [`${name.charAt(0).toUpperCase()}${name.slice(1)} ${value}: ${meaning}.`];
-            }),
-            // Before play, what the next mode needs and how to enter it; in play, the settings still missing (MOD-7).
-            note: campaignNote(root, context),
-            systems: installable.length === 0
-                ? undefined
-                : `Game systems to install, if the player wants one: ${installable.map((one) => `${one.name} (${one.title}${one.verified ? "" : ", not verified"})`).join(", ")}. `
-                    + "Install the one chosen with package install and its name, then set it with config system: the campaign keeps it once it has a player character.",
-            premise: settings.premise === undefined ? undefined : `${settings.premise}${premiseWays(settings.preparation, settings.length)}`,
-            // How the master writes, as the player chose it, under the eyes at every start (D-395).
-            writing: [
-                named("prose", settings.author === undefined ? settings.prose : undefined),
-                named("story", settings.story),
-                settings.author === undefined ? undefined : `like ${settings.author}`,
-                settings.style === undefined ? undefined : `the player's words: "${settings.style}"`,
-            ].filter((part) => part !== undefined),
-            lines: settings.lines ?? [],
-            veils: settings.veils ?? [],
-            table: settings.table ?? [],
-            precedents: settings.precedents ?? [],
-            // The extensions it uses, each with what it brings (D-28).
-            extensions: extensionsLine(root, context),
-            updates,
-            houseRules: bookTitles(readRuleBook(join(root, houseRulesFolderName), "house rules")),
-            players: players.map(member),
-            companions: characters.filter((page) => page.fields.role === "companion").map(member),
-            // The player's standing orders to the companions, in play, for those who come later too (D-563).
-            orders: mode === "play" ? settings.orders ?? [] : [],
-            dashboard: context.dashboard,
-            // What the player does on a page another chat serves reaches that chat, not this one (D-577).
-            dashboardHeld: context.dashboardHeld === true,
-            // The chat's first status opens with the dashboard, for the master to offer it in their first answer (D-353).
-            offerDashboard: offerDashboard(context),
-            // The table's own chat is part of the dashboard's page: the player needs no link to it.
-            atTable: context.chat?.atTable === true,
-            // Whether to ask for the places' pictures, or to have this one made (D-308).
-            pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(followed[0])),
-            // The player's document being made an adventure, or ready to install (D-489).
-            importing: importLine(root),
-            // The player's own files, attached in the chat or put in the inbox, for the master to look at (D-589 (4)).
-            inbox: inboxLine(root),
-            // In the setup, the dashboard translated in the chat where nothing here does it in the background (D-423).
-            translation: mode === "setup" ? translationOffer(root, context) : undefined,
-            mood: masterMood(root),
-            place,
-            alsoThere: characters.filter((page) => !isPartyMember(page) && placesOfPlayers.has(placeOf(world, page) ?? "")).map(characterName),
-            around,
-            scene: sceneText(world, openScene.scene),
-            journey: journeyText(world, roadsOf(world), readJourney(root), measuresOf(root, system)),
-            lastScenes: closed.slice(0, shownNames).map((scene) => `${scene.title} (${scene.type}): ${scene.summary}`),
-            sceneCounts: sceneCounts(closed),
-            // The book's chapters left behind, once it has begun (T-227).
-            book: bookBehind(root),
-            openQuests: openQuests(world, now),
-            now: now === undefined ? undefined : datedText(root, context, now),
-            // In play, the game time to let pass when the last move is an hour old or more and the time runs between sessions (D-133).
-            betweenSessions: mode === "play" && now !== undefined ? timeBetweenSessions(root, context, now) : undefined,
-            dateProblem: present.problem === undefined ? undefined : problemText(present.problem),
-            datedEvents: events.some(isDated),
-            dueEvents: due.map(dueText),
-            plannedEvents: events.filter((event) => !due.includes(event)).map((event) => plannedText(event, now)),
-            clocks: clocksToMove(world, now, facts),
-            problems: campaignProblems(root, world, context).length + codeProblems.length,
-            // Every contradiction of the state, always, told for the turns that follow (CHK-3).
-            contradictions: toldContradictions(context, allStateChecks(root, context)),
-            opening,
-            // In play, how the session opens, and the adventure to build or to prepare (D-530 (8)).
-            sessionParts: opening && mode === "play" ? sessionParts(context, system, world, settings.preparation) : [],
-            // A load that stopped halfway leaves the campaign between two times (SAV-5).
-            halfLoaded: interruptedLoad(root)?.number,
-            sheet: system === undefined ? undefined : sheetSummary(system),
-            // A dead character's sheet is no longer kept (D-190); before play, the checklist says what it lacks.
-            incompleteSheets: mode !== "play" ? [] : characters.filter(isInParty).flatMap((page) => {
-                const missing = missingSheetFields(system, world, page);
-                return missing.length === 0 ? [] : [`${characterName(page)}'s sheet still lacks, by these names: ${missing.join(", ")}.`];
-            }),
-            // A level the points reach, until the classes rise (PRO-6).
-            // The choices on the player's dashboard (D-556).
-            choices: choicesNotes(root, context, world, system),
-            levelsDue: characters.filter(isInParty).flatMap((page) => levelDueNote(characterName(page), experienceOf(world, effectiveFields(world, page)), page.fields.role === "companion", levelWay(root, context, page.name)) ?? []),
-        };
+            return { stops };
+        }
     },
 
     format(result)
     {
+        const stopped = result.stops.length === 0 ? "" : stopsText(result.stops);
+
+        if (!("campaign" in result)) {
+            return stopped;
+        }
+
         const companion = (member: Member): string => `${member.name}${member.with === undefined ? whereabouts(member) : `, with ${member.with}`}${memberCounters(member)}`;
         const state = [
+            stopped,
             result.dashboardHeld
                 ? `The dashboard at ${
                     result.dashboard ?? ""
@@ -304,6 +161,176 @@ export const status = defineCommand({
         return [state.filter((line) => line !== "").join("\n"), ...result.sessionParts, threats, opening].filter((block) => block !== "").join("\n\n");
     },
 });
+
+/** Where the game stands, for status: it throws when the campaign or its game system does not read. */
+async function campaignStatus(root: string, context: Context)
+{
+    const codeProblems = await packageCodeProblems(root, context);
+    const settings = readSettings(root);
+
+    // An engine's setting as the game plays it, none where it plays one value alone, which is no choice to show (DAT-16).
+    const played = (name: string): string | undefined => {
+        const value = isFixedSetting(root, context, name) ? undefined : playedEngineSetting(root, context, name);
+        return typeof value === "string" ? value : undefined;
+    };
+
+    // The load is counted by its own level when the rigor is custom (T-132).
+    const rigor = playedRigor(root, context, "load");
+    const world = campaignWorld(root, context);
+    const characters = world.pages.filter((page) => page.type === "character");
+    const players = playerCharacters(world);
+    // The player characters the party follows: the living, else the first one (VIEW-12).
+    const living = players.filter((page) => page.fields.status !== "dead");
+    const followed = living.length > 0 ? living : players.slice(0, 1);
+    const place = followed.length > 0 ? placeOf(world, followed[0]) : undefined;
+    const placesOfPlayers = new Set(followed.map((player) => placeOf(world, player)).filter((at) => at !== undefined));
+    // The player character someone is with, in the same place; and what holds around each place of theirs.
+    const withPlayer = (page: Page): Page | undefined => (isPlayerCharacter(page) ? undefined : followed.find((player) => placeOf(world, player) !== undefined && placeOf(world, player) === placeOf(world, page)));
+    const nearestPlace = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
+    const around = [...new Set(followed.map(nearestPlace))].flatMap((at) => {
+        const there = followed.filter((player) => nearestPlace(player) === at);
+        const text = surroundingsText(surroundings(world, there[0]));
+        return text === "" ? [] : [{ who: there.map(characterName), text }];
+    });
+    const { coins } = campaignCoins(root, context);
+    const system = campaignSystem(root, context);
+    const openScene = readOpenScene(root);
+
+    const member = (page: Page): Member => {
+        const mood = livingMood(page);
+        const player = withPlayer(page);
+        return {
+            name: characterName(page),
+            where: locate(world, page).chain.map((holder) => holder.name),
+            ...(player === undefined ? {} : { with: characterName(player) }),
+            // Under the rigor «rules» or «simulation», a load over the limit (LOAD-3).
+            counters: [
+                ...Object.entries(partyCounters(world, page, coins, system)).map(([field, value]) => countersText({ [field]: value })),
+                ...(rigor === "rules" || rigor === "simulation" ? [overLoad(world, system, page) ?? ""].filter((text) => text !== "") : []),
+            ],
+            effects: [...effectsOf(page).map((effect) => effectShown(world, effect)), ...keptEffects(world, openScene.scene, page.name).map((kept) => `keeps ${kept}`)],
+            ...(mood === "neutral" ? {} : { mood }),
+        };
+    };
+
+    const present = readPresent(root);
+    const now = present.date;
+    const events = plannedEvents(world);
+    const facts = worldFacts(world);
+    const due = events.filter((event) => isDue(event, now, facts));
+    const closed = closedScenes(root);
+    const mode = campaignMode(root, world);
+    // Before a system is chosen, those this computer can install, beside its own (D-513 (1)).
+    const installable = settings.system === undefined ? await installableSystems(context) : [];
+    // The opening of an evening, once in a chat: notes said while the master read the game reached the player (playtests 15, 16).
+    const opening = firstInChat(context, "opening");
+    // At the start of a session, the campaign's packages npm has newer (D-569): once in a chat, at every status on the command line.
+    const updates = opening || context.told === undefined ? await packageUpdates(root, context) : undefined;
+    return {
+        campaign: [
+            settings.name,
+            settings.language,
+            systemInStatus(root, context),
+            named("difficulty", played("difficulty")),
+            named("lethality", played("lethality")),
+            named("saves", played("saves")),
+            // What the master follows in play (D-241).
+            named("rigor", played("rigor")),
+            named("dice", played("dice")),
+            named("units", played("units")),
+            // How much the master teaches, only when they do (D-347).
+            named("mentor", settings.mentor === "off" ? undefined : settings.mentor),
+            // What the system adds to the setup, as advancement xp (DAT-10).
+            // The version of the rules is in the system's own words above (VER-1).
+            ...heldSystemSettings(root, context).filter((setting) => setting.name !== rulesetSetting).map((setting) => named(setting.name, playedSettingValue(root, context, setting))),
+            named("mode", mode),
+        ].filter((part) => part !== undefined),
+        // What the chosen difficulty and rigor mean in play, one line each (D-263).
+        meanings: (["difficulty", "rigor"] as const).flatMap((name) => {
+            const value = played(name);
+            const meaning = settingMeaning(name, value, countedByGame(system), readOneSetting(root, customSettings[name]));
+            return meaning === undefined ? [] : [`${name.charAt(0).toUpperCase()}${name.slice(1)} ${value}: ${meaning}.`];
+        }),
+        // Before play, what the next mode needs and how to enter it; in play, the settings still missing (MOD-7).
+        note: campaignNote(root, context),
+        systems: installable.length === 0
+            ? undefined
+            : `Game systems to install, if the player wants one: ${installable.map((one) => `${one.name} (${one.title}${one.verified ? "" : ", not verified"})`).join(", ")}. `
+                + "Install the one chosen with package install and its name, then set it with config system: the campaign keeps it once it has a player character.",
+        premise: settings.premise === undefined ? undefined : `${settings.premise}${premiseWays(settings.preparation, settings.length)}`,
+        // How the master writes, as the player chose it, under the eyes at every start (D-395).
+        writing: [
+            named("prose", settings.author === undefined ? settings.prose : undefined),
+            named("story", settings.story),
+            settings.author === undefined ? undefined : `like ${settings.author}`,
+            settings.style === undefined ? undefined : `the player's words: "${settings.style}"`,
+        ].filter((part) => part !== undefined),
+        lines: settings.lines ?? [],
+        veils: settings.veils ?? [],
+        table: settings.table ?? [],
+        precedents: settings.precedents ?? [],
+        // The extensions it uses, each with what it brings (D-28).
+        extensions: extensionsLine(root, context),
+        updates,
+        houseRules: bookTitles(readRuleBook(join(root, houseRulesFolderName), "house rules")),
+        players: players.map(member),
+        companions: characters.filter((page) => page.fields.role === "companion").map(member),
+        // The player's standing orders to the companions, in play, for those who come later too (D-563).
+        orders: mode === "play" ? settings.orders ?? [] : [],
+        dashboard: context.dashboard,
+        // What the player does on a page another chat serves reaches that chat, not this one (D-577).
+        dashboardHeld: context.dashboardHeld === true,
+        // The chat's first status opens with the dashboard, for the master to offer it in their first answer (D-353).
+        offerDashboard: offerDashboard(context),
+        // The table's own chat is part of the dashboard's page: the player needs no link to it.
+        atTable: context.chat?.atTable === true,
+        // Whether to ask for the places' pictures, or to have this one made (D-308).
+        pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(followed[0])),
+        // The player's document being made an adventure, or ready to install (D-489).
+        importing: importLine(root),
+        // The player's own files, attached in the chat or put in the inbox, for the master to look at (D-589 (4)).
+        inbox: inboxLine(root),
+        // In the setup, the dashboard translated in the chat where nothing here does it in the background (D-423).
+        translation: mode === "setup" ? translationOffer(root, context) : undefined,
+        mood: masterMood(root),
+        place,
+        alsoThere: characters.filter((page) => !isPartyMember(page) && placesOfPlayers.has(placeOf(world, page) ?? "")).map(characterName),
+        around,
+        scene: sceneText(world, openScene.scene),
+        journey: journeyText(world, roadsOf(world), readJourney(root), measuresOf(root, system)),
+        lastScenes: closed.slice(0, shownNames).map((scene) => `${scene.title} (${scene.type}): ${scene.summary}`),
+        sceneCounts: sceneCounts(closed),
+        // The book's chapters left behind, once it has begun (T-227).
+        book: bookBehind(root),
+        openQuests: openQuests(world, now),
+        now: now === undefined ? undefined : datedText(root, context, now),
+        // In play, the game time to let pass when the last move is an hour old or more and the time runs between sessions (D-133).
+        betweenSessions: mode === "play" && now !== undefined ? timeBetweenSessions(root, context, now) : undefined,
+        dateProblem: present.problem === undefined ? undefined : problemText(present.problem),
+        datedEvents: events.some(isDated),
+        dueEvents: due.map(dueText),
+        plannedEvents: events.filter((event) => !due.includes(event)).map((event) => plannedText(event, now)),
+        clocks: clocksToMove(world, now, facts),
+        problems: campaignProblems(root, world, context).length + codeProblems.length,
+        // Every contradiction of the state, always, told for the turns that follow (CHK-3).
+        contradictions: toldContradictions(context, allStateChecks(root, context)),
+        opening,
+        // In play, how the session opens, and the adventure to build or to prepare (D-530 (8)).
+        sessionParts: opening && mode === "play" ? sessionParts(context, system, world, settings.preparation) : [],
+        // A load that stopped halfway leaves the campaign between two times (SAV-5).
+        halfLoaded: interruptedLoad(root)?.number,
+        sheet: system === undefined ? undefined : sheetSummary(system),
+        // A dead character's sheet is no longer kept (D-190); before play, the checklist says what it lacks.
+        incompleteSheets: mode !== "play" ? [] : characters.filter(isInParty).flatMap((page) => {
+            const missing = missingSheetFields(system, world, page);
+            return missing.length === 0 ? [] : [`${characterName(page)}'s sheet still lacks, by these names: ${missing.join(", ")}.`];
+        }),
+        // A level the points reach, until the classes rise (PRO-6).
+        // The choices on the player's dashboard (D-556).
+        choices: choicesNotes(root, context, world, system),
+        levelsDue: characters.filter(isInParty).flatMap((page) => levelDueNote(characterName(page), experienceOf(world, effectiveFields(world, page)), page.fields.role === "companion", levelWay(root, context, page.name)) ?? []),
+    };
+}
 
 /**
  * The parts of a session that opens in play (D-530 (8)): how to open it; how to build an adventure when no quest is open or planned, or, with the preparation

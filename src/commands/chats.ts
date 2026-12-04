@@ -18,6 +18,7 @@ export const chats = defineCommand({
         + "Give words to find the passages that hold them, the newest first; a day, as find gives it, to read that day's chats in order; nothing to list the days. "
         + "What a loaded save undid is left out: it did not happen. The chat going on is yours already, and may be a few minutes behind here.",
     group: "game",
+    openWhileStopped: true,
     readOnly: true,
     positionals: ["text"],
     input: z.object({

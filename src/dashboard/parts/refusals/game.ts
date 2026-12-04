@@ -18,6 +18,8 @@ export const gameRefusals: Phrases = {
     "story-not-whole": () => t("The story did not arrive whole: it may be too long, so shorten it."),
     "no-character": () => t("There is no player character yet: make one with the master first."),
     "story-whose": (values) => t("Your characters are now {names}: reload the page.", values),
+    // A package of the campaign that cannot be used as it is stops the game until it is fixed (D-613).
+    "packages-incompatible": (values) => t("The game is stopped until {packages} are fixed: fix them in Packages.", values),
     // The way in for the phone.
     "listen": (values) => t("Phone access could not open at {address} ({why}): check this computer's network, then try again.", values),
 };

@@ -181,17 +181,19 @@ export function systemOccasions(root: string, context: Context): { system: strin
     return system === undefined ? undefined : { system: system.name, names: occasionsOf(system) };
 }
 
-/** A game system named in campaign.yaml that is not installed (SYS-1, D-167): the commands go on without its pages. */
+/** A game system named in campaign.yaml that is not installed (SYS-1): it stops the game until it is installed (D-613). */
 export function systemProblems(root: string, context: Context): Problem[]
 {
     const name = readTextSetting(root, "system");
     const found = name === undefined ? undefined : systemOf(root, context);
 
-    // What an extension or the campaign adds that does not read: the campaign plays without it (CAM-3).
+    // What the campaign adds that does not read is played without (CAM-3); what an extension adds stops the game (D-613).
     if (found !== undefined && found.refused.length > 0) {
         return found.refused.map(({ from, problem }) => ({
             path: campaignFileName,
-            message: `What ${from} adds to the system ${name ?? ""} does not read, so the campaign plays without it: ${problem}`,
+            message: from === campaignFileName
+                ? `What ${from} adds to the system ${name ?? ""} does not read, so the campaign plays without it: ${problem}`
+                : `What ${from} adds to the system ${name ?? ""} does not read, so the game stops until it is fixed: ${problem}`,
             fix: from === campaignFileName
                 ? "fix it first, with the config command or by hand: until then validate does not check what the system works out on the pages"
                 : `install another version of it with package install ${from.replace(/^the extension /, "")}, or take it away with package remove`,
@@ -204,9 +206,16 @@ export function systemProblems(root: string, context: Context): Problem[]
 
     return [{
         path: "campaign.yaml",
-        message: `The system ${name} is not installed: no creatures, items or rules come from a system. ${installedText(context)}`,
+        message: `The system ${name} is not installed: the game stops until it is. ${installedText(context)}`,
         fix: missingSystemFix(name, context),
     }];
+}
+
+/** What the campaign's extensions add to its game system that does not read (CAM-3), by the extension: it stops the game (D-613). Empty while the system does not read. */
+export function refusedExtensionLayers(root: string, context: Context): { extension: Extension; problem: string; }[]
+{
+    const refused = readTextSetting(root, "system") === undefined ? [] : systemOf(root, context).refused;
+    return campaignExtensions(root, context).extensions.flatMap((extension) => refused.filter(({ from }) => from === extensionLayer(extension.name)).map(({ problem }) => ({ extension, problem })));
 }
 
 /** The name of an installed game system, as it is installed; refused, with those that are, when none has it (D-167). */
@@ -418,7 +427,7 @@ function missingSystemFix(name: string, context: Context): string
     const ours = ourSystems.find((one) => comparableText(one.name) === comparableText(name.trim()));
 
     if (ours !== undefined) {
-        return `install it, one of RPG Engine's own, with package install ${ours.name}; until then, play on without its pages`;
+        return `install it, one of RPG Engine's own, with package install ${ours.name}`;
     }
 
     const [first] = readableSystems(context.systemFolders);

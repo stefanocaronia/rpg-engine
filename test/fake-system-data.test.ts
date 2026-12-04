@@ -289,14 +289,15 @@ describe("recipes (DAT-4, DAT-5)", () => {
     });
 });
 
-describe("a game system that is not installed, or not chosen yet (SYS-1, D-167)", () => {
+describe("a game system that is not installed, or not chosen yet (SYS-1, D-167, D-613)", () => {
     it("comes first in the fixes of an occasion and of a link that may be its own, and in the message of a duration that does not read", async () => {
         await ok("effect", "add", "Ennio", "Prosciugato", "--for", "night's sleep");
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: fake", "system: faux"));
         expect(await ok("validate")).toContain(
             'Fix: if it is an occasion of the system faux, which is not installed, fix the system first, as the problem on campaign.yaml says; otherwise effect end Ennio "Prosciugato"',
         );
-        expect(await refused("effect", "add", "Ennio", "Ombra", "--for", "breather")).toContain("The campaign's system, faux, is not installed");
+        // Not installed, it stops the game (D-613); not chosen yet, the game goes on without it.
+        expect(await refused("effect", "add", "Ennio", "Ombra", "--for", "breather")).toMatch(/^The game stops: [^]*\n- The game system faux is not installed on this computer\./);
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: faux\n", ""));
         expect(await refused("show", "Bog Hound")).toContain("The campaign has no game system yet, so none of its pages can be found: choose it with config.");
         expect(await refused("change", "--recipe", "night's sleep")).toBe('The campaign has no game system, so it has no recipe "night\'s sleep". Nothing changed.');

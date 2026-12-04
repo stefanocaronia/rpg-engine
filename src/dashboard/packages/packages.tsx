@@ -36,7 +36,7 @@ import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
 import { AddField, CatalogList, entryOf, entryTitle, languageEntryOf, newerOf, newerVersion, themeEntryOf, updateCount } from "./catalog.tsx";
 import { ChangedPages } from "./changes.tsx";
-import { EngineCard, engineName, type EngineUpdated, focusEngine, keepUpdate, keptUpdate, NeedsEngine } from "./engine.tsx";
+import { EngineCard, engineName, type EngineUpdated, focusEngine, keepUpdate, keptUpdate, NeedsEngine, takeEngineWish } from "./engine.tsx";
 import { AdventureRow, ExtensionRow, LanguageRow, languageTitle, MissingRow, SystemRow, ThemeRow } from "./installed.tsx";
 import { libraryReading, LibraryTab } from "./library.tsx";
 import { addedText, doneText, engineFailure, failure, uninstallText } from "./outcomes.tsx";
@@ -144,6 +144,13 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     useEffect(readShelves, [version]);
     useEffect(() => askCatalog(false), []);
     useEffect(askEngine, []);
+
+    // Come from the game's stop screen to update RPG Engine: the focus on its card, once it is read.
+    useEffect(() => {
+        if (!engine.asking && takeEngineWish()) {
+            window.setTimeout(focusEngine);
+        }
+    }, [engine.asking]);
 
     // While books are being read in their own process, their counts are read again now and then.
     useEffect(() => {

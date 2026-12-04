@@ -59,7 +59,12 @@ An unknown key is refused by name.
 
 - Layers: the system, the extensions in `campaign.yaml`'s order, the campaign; the nearest wins.
 - `fields`, `tables`, `computed`, `counters`, `condition-icons` replace a same-named entry below; a recipe adds to the one below; `values` adds names to lists.
-- Naming a core field (`role`, `status`, `contains`) leaves the extension out; additions the system cannot read are left out. `validate` reports both.
+- Naming a core field (`role`, `status`, `contains`), or additions the system cannot read, stop the game (below).
+  `validate` reports both.
+- A package `campaign.yaml` names that the engine cannot use as it is stops the game: missing, made for another API,
+  not read, its code refused, made for another system or with a taken name. The game's commands are refused
+  (`packages-incompatible`) until it is fixed; `status`, `instructions`, `validate`, `chats` and the campaign's commands
+  run ([stops.ts](../src/commands/shared/packages/stops.ts)).
 
 ### Widgets
 

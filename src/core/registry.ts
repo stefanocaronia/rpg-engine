@@ -23,6 +23,8 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     forPlayer?: boolean;
     /** The command may wait for the player's answer, as an extension's that asks (D-505): the MCP server reports so meanwhile, and it runs everywhere. */
     waitsForPlayer?: boolean;
+    /** It runs while the campaign's packages stop the game (D-613): the commands that show or mend it. */
+    openWhileStopped?: true;
     /** The command may take minutes, as an installation: the MCP server reports its progress meanwhile, so that a host does not give up on it. */
     slow?: boolean;
     run(input: z.infer<Schema>, context: Context): Result | Promise<Result>;

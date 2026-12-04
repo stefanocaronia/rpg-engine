@@ -816,7 +816,8 @@ describe("the dashboard's server (D-270, D-272)", () => {
         const overview = await get("/api/view");
         expect(overview.status).toBe(200);
         expect(overview.headers["content-type"]).toBe("application/json; charset=utf-8");
-        expect(JSON.parse(overview.body)).toEqual(JSON.parse(await ok("view", "--json")));
+        // With the packages that stop the game, none here, for the page's stop screen (D-613).
+        expect(JSON.parse(overview.body)).toEqual({ ...JSON.parse(await ok("view", "--json")), stops: [] });
         const varro = await get("/api/view?page=Varro");
         expect(JSON.parse(varro.body)).toMatchObject({ kind: "page", title: "Varro (character)" });
         expect(varro.body).not.toContain("fratello");

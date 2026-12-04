@@ -263,15 +263,13 @@ describe("the rules command, beyond a system's own (RUL-2)", () => {
         expect(await ok("rules", "flanking")).toBe('No rule matches "flanking".');
     });
 
-    it("says when the campaign's system is not installed, and still reads the house rules", async () => {
+    it("stops with the game while the campaign's system is not installed (D-613)", async () => {
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: fake", "system: 4e"));
         mkdirSync(join(folder, "rules"));
         writeFileSync(join(folder, "rules", "Meteo.md"), "Ogni mattina si tira il tempo.\n");
-        const output = await ok("rules", "tempo");
-        expect(output.startsWith("The campaign's system, 4e, is not installed")).toBe(true);
-        expect(output).toContain("Meteo (house rule):\nOgni mattina si tira il tempo.");
-        expect(await ok("rules")).toBe("The campaign's system, 4e, is not installed, so its rules cannot be read: validate says how to fix it.\nHouse rules of the campaign: Meteo.");
-        expect(await ok("rules", "flanking")).not.toContain("config, setting precedents");
+        const result = await runCommandLine(["rules", "tempo"], context);
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toMatch(/^The game stops: [^]*\n- The game system 4e is not installed on this computer\./);
     });
 
     it("reads the rules of the campaign's own system only: the fake's in a campaign of the fake, none of them in one of free play", async () => {

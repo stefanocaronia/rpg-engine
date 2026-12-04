@@ -1,5 +1,5 @@
 // What the page shows as last read, held back while a card's dice fly, and whose sheet it reads when the address names no one.
-import type { Asked, CalendarDay, ChoicesNow, Member, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene } from "../data.ts";
+import type { Asked, CalendarDay, ChoicesNow, Member, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
 import type { PackCard } from "../packages/card.ts";
 import { hasTurns } from "../play/turns.tsx";
 
@@ -53,6 +53,8 @@ export interface Shown
     choices?: ChoicesNow;
     /** The pages of the game system the campaign changed (D-564). */
     layers?: ShownLayer[] | undefined;
+    /** The packages that stop the game until they are fixed (D-613): while there are any, the page shows them in place of the game. */
+    stops?: ShownStop[] | undefined;
 }
 
 /** The page as read now; while a card's dice fly, with the sheet and the fight as they were, what the roll changed kept until they land (D-461). */

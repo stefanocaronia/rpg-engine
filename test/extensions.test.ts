@@ -8,17 +8,20 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { tonesOf } from "../src/commands/ask.ts";
+import { commands } from "../src/commands/index.ts";
 import { campaignPageModules } from "../src/commands/shared/packages/extensions.ts";
+import { packageStops } from "../src/commands/shared/packages/stops.ts";
 import { campaignWidgets, widgetCard } from "../src/commands/shared/packages/widgets.ts";
 import { hasConsent, recordConsent } from "../src/core/consents.ts";
 import type { Context, Rows } from "../src/core/context.ts";
 import { readsApi } from "../src/core/packages/declarations.ts";
+import { Refusal } from "../src/core/refusal.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { findExtension, installedExtensions, packageFingerprint, readExtension } from "../src/extensions/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { type GameSystem, loadSystemCode, systemPageModule } from "../src/systems/index.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, testExtensionFolders } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, testExtensionFolders, testSystemFolders } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -133,14 +136,21 @@ describe("a campaign's extensions", () => {
         expect((await rpg("advance", "--by", "3d")).output).toBe("day 2, 06:00 → day 5, 06:00.\nOmen of 3 dawns: a white stag.");
     });
 
-    it("are left out when not installed or made for another game system, and validate says how to fix it; the campaign plays without them (D-27, D-163)", async () => {
+    it("stop the game when not installed or made for another game system, and validate and status say how to fix it (D-27, D-163, D-613)", async () => {
         await campaign("free", { "@test/nowhere": "1.0.0", "seasons-of-the-test": "0.1.0" });
         const problems = (await rpg("validate")).output;
-        expect(problems).toContain("The extension @test/nowhere is not installed on this computer: the campaign plays without it.");
+        expect(problems).toContain("The extension @test/nowhere is not installed on this computer. The game stops until it is fixed.");
         expect(problems).toContain("install it with package install @test/nowhere");
-        expect(problems).toContain("The extension seasons-of-the-test needs the game system fake, and the campaign plays free: it is left out.");
-        expect((await rpg("status")).output).not.toContain("Extensions:");
-        expect((await rpg("advance", "--to", "day 1, 18:00")).exitCode).toBe(0);
+        expect(problems).toContain("The extension seasons-of-the-test needs the game system fake, and the campaign plays free. The game stops until it is fixed.");
+        const status = await rpg("status");
+        expect(status.exitCode).toBe(0);
+        expect(status.output).toMatch(/^The game stops: /);
+        expect(status.output).toContain("- The extension @test/nowhere is not installed on this computer. To fix: install it: package install @test/nowhere.");
+        expect(status.output).toContain("To fix: take it out of the campaign: package remove seasons-of-the-test.");
+        expect(status.output).not.toContain("Extensions:");
+        const advance = await rpg("advance", "--to", "day 1, 18:00");
+        expect(advance.exitCode).toBe(1);
+        expect(advance.output).toMatch(/^The game stops: /);
     });
 
     it("bring their months in place of the real ones, and the campaign's own months take theirs (TIM-8)", async () => {
@@ -393,15 +403,15 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect((await rpg("change", "Kira", "--recipe", "sojourn")).output).toContain("ward-charges 0/3 → 3/3");
     });
 
-    it("are left out when they do not read, named by validate, and the campaign plays with the other layers (CAM-3)", async () => {
+    it("stop the game when what they add does not read, named by validate and status; the campaign's setup stays open (CAM-3, D-613)", async () => {
         context = { ...context, extensionFolders: [adding(join(folder, "packages"), "cracked", "fields:\n  crack: number\ncomputed:\n  crack: 1 +"), ...testExtensionFolders] };
         await warded({ "@rpgengine/cracked": "1.0.0" });
         const problems = (await rpg("validate")).output;
-        expect(problems).toContain('What the extension cracked adds to the system fake does not read, so the campaign plays without it: computed.crack: "1 +" is not a formula');
+        expect(problems).toContain('What the extension cracked adds to the system fake does not read, so the game stops until it is fixed: computed.crack: "1 +" is not a formula');
         expect(problems).toContain("install another version of it with package install cracked, or take it away with package remove");
-        expect((await read("Kira", "--field", "ward-bonus")).page.value).toBe(4);
+        expect((await rpg("status")).output).toContain('- What the extension cracked adds to the game system does not read: computed.crack: "1 +" is not a formula');
+        expect((await rpg("wards", "Kira", "--field", "ward-bonus")).output).toMatch(/^The game stops: /);
         expect((await rpg("config", "counters", "nerve: {min: -6, max: ward-bonus}")).exitCode).toBe(0);
-        expect((await read("Kira", "--field", "nerve")).page.value).toBe("2/4");
     });
 
     it("read a page with its effects and what the system works out, the party, and the scene with its round and turn", async () => {
@@ -439,10 +449,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect((await read("Kira")).scene).toEqual({ title: "Agguato", round: 1, turn: "Kira" });
     });
 
-    it("are left out when they declare a field the core's pages hold, as role or status, which validate says (D-505)", async () => {
+    it("stop the game when they declare a field the core's pages hold, as role or status, which validate says (D-505, D-613)", async () => {
         context = { ...context, extensionFolders: [adding(join(folder, "packages"), "usurper", "fields:\n  role: text\n  hostile: text\n  usurped: number"), ...testExtensionFolders] };
         await campaign("free", { "@rpgengine/usurper": "1.0.0" });
-        expect((await rpg("validate")).output).toContain("The extension @rpgengine/usurper declares role, hostile, which the engine's own pages hold: it is left out.");
+        expect((await rpg("validate")).output).toContain("The extension @rpgengine/usurper declares role, hostile, which the engine's own pages hold. The game stops until it is fixed.");
         expect((await rpg("status")).output).not.toContain("Extensions:");
     });
 
@@ -595,19 +605,19 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 12, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([false, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false]);
+    it("read packages made for the API 1 to 13, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, false]);
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, true, false]);
         expect(findExtension(testExtensionFolders, "omens")?.adds).toEqual({});
         expect(findExtension(testExtensionFolders, "skies")?.name).toBe("skies");
         expect(findExtension(testExtensionFolders, "wards")?.adds.counters).toEqual({ "ward-charges": { max: "wit-bonus + 1" }, nerve: { min: -6, max: 8 } });
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 13 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 14 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 13, and this rpg-engine reads the API 1 to 12 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 14, and this rpg-engine reads the API 1 to 13 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
         );
     });
 });
@@ -907,5 +917,69 @@ describe("a campaign's extensions through MCP", () => {
             vi.useRealTimers();
             await client.close();
         }
+    });
+});
+
+describe("packages that stop the game (D-613)", () => {
+    /** The command of rpg-engine by this name, as the command line and the MCP server run it. */
+    const command = (name: string) => commands.find((one) => one.name === name)!;
+
+    /** The refusal a command gives, or undefined when it runs. */
+    async function refusal(name: string, input: object = {}): Promise<Refusal | undefined>
+    {
+        try {
+            await command(name).run(command(name).input.parse(input), context);
+            return undefined;
+        } catch (error) {
+            return error instanceof Refusal ? error : undefined;
+        }
+    }
+
+    it("refuse the game's commands while an extension listed is missing, leave status, validate and package open, and lift once it is taken out", async () => {
+        await campaign("free", { "@test/nowhere": "1.0.0" });
+        const refused = await refusal("roll", { notation: "1d6" });
+        expect(refused?.code).toBe("packages-incompatible");
+        expect(refused?.values).toEqual({ packages: "@test/nowhere" });
+        expect(refused?.message).toContain("Tell the player, and ask them to fix it on the Packages page of their dashboard");
+        expect(await refusal("status")).toBeUndefined();
+        expect(await refusal("validate")).toBeUndefined();
+        expect((await rpg("package", "list")).exitCode).toBe(0);
+
+        // Taken out of campaign.yaml, the game goes on in the same context.
+        writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace(/extensions:\n.*\n/, ""));
+        expect(packageStops(folder, context)).toEqual([]);
+        expect(await refusal("roll", { notation: "1d6" })).toBeUndefined();
+    });
+
+    it("ask the engine updated for an extension made for a newer API, and the extension updated for an older one", async () => {
+        const packages = join(folder, "packages");
+
+        for (const [name, api] of [["newer", 99], ["older", 0]] as const) {
+            mkdirSync(join(packages, name), { recursive: true });
+            writeFileSync(join(packages, name, "package.json"), JSON.stringify({ name: `@rpgengine/${name}`, version: "1.0.0", "rpg-engine": { kind: "extension", api } }));
+            writeFileSync(join(packages, name, "extension.yaml"), `title: ${name}\nabout: ${name} for the tests\nlanguage: en\n`);
+        }
+
+        context = { ...context, extensionFolders: [packages, ...testExtensionFolders] };
+        await campaign("free", { "@rpgengine/newer": "1.0.0", "@rpgengine/older": "1.0.0" });
+        expect(packageStops(folder, context).map(({ package: name, kind, remedy }) => ({ name, kind, remedy }))).toEqual([
+            { name: "@rpgengine/newer", kind: "extension", remedy: "update-engine" },
+            { name: "@rpgengine/older", kind: "extension", remedy: "update-package" },
+        ]);
+        expect((await refusal("roll", { notation: "1d6" }))?.values).toEqual({ packages: "@rpgengine/newer, @rpgengine/older" });
+    });
+
+    it("stop the game while its game system is not installed, and go on once it is, in the same context", async () => {
+        const systems = join(folder, "systems");
+        mkdirSync(systems);
+        await campaign("fake", {});
+        context = { ...context, systemFolders: [systems] };
+        expect(packageStops(folder, context)).toEqual([{ package: "fake", kind: "system", problem: "The game system fake is not installed on this computer.", remedy: "install" }]);
+        expect((await refusal("roll", { notation: "1d6" }))?.code).toBe("packages-incompatible");
+        expect((await rpg("status")).output).toMatch(/^The game stops: .*\n- The game system fake is not installed on this computer. To fix: ask the player which game they play/);
+
+        cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
+        expect(packageStops(folder, context)).toEqual([]);
+        expect(await refusal("roll", { notation: "1d6" })).toBeUndefined();
     });
 });

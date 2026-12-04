@@ -137,32 +137,36 @@ describe("the hooks of a package (D-514)", () => {
         expect(after).toContain("omens hears Tamsin.");
     });
 
-    it("leave out an extension whose command has the name of one of the engine's, and validate says so", async () => {
+    it("stop the game for an extension whose command has the name of one of the engine's, which stays the engine's, and validate says so (D-613)", async () => {
         extension("roll", [
             "export default ({ z }) => ({",
             '    commands: [{ name: "roll", description: "Rolls its own way.", input: z.object({}), run: () => "the package rolled" }],',
             "});",
         ]);
         expect((await runCommandLine(["validate"], context)).output).toContain("its command roll has the name of another command");
-        expect(await ok("roll", "1d6")).not.toContain("the package rolled");
+        const rolled = await runCommandLine(["roll", "1d6"], context);
+        expect(rolled.output).toContain("- The code of the extension roll cannot be used: its command roll has the name of another command. To fix: install it again");
+        expect(rolled.output).not.toContain("the package rolled");
     });
 
-    it("leave out the hooks of an extension whose commands are refused, said once, as of a system's code refused", async () => {
+    it("stop the game for an extension whose commands are refused, its hooks never called (D-613)", async () => {
         extension("crooked", [
             "export default ({ z }) => ({",
             '    commands: [{ name: "straight", description: "Misnamed.", input: z.object({}), run: () => "no" }],',
             "    counterChanged: () => ['crooked hears it.'],",
             "});",
         ]);
-        const first = await ok("change", "Tamsin", "grit", "--by=-1");
-        expect(first).toContain("The extension crooked's code is left out (its command straight must be named crooked, or start with crooked-): validate says how to fix it");
-        expect(first).not.toContain("crooked hears it.");
-        expect(await ok("change", "Tamsin", "grit", "--by=-1")).not.toContain("crooked");
+        const first = await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], context);
+        expect(first.exitCode).toBe(1);
+        expect(first.output).toContain("- The code of the extension crooked cannot be used: its command straight must be named crooked, or start with crooked-. To fix: install it again");
+        expect(first.output).not.toContain("crooked hears it.");
+    });
 
+    it("stop the game for a system's code refused, and say at each change a system's code loaded at another version than the one installed", async () => {
         const refused = { ...context, systemCode: { fake: { refused: "is not ours, and the player has not said yes to it, as a test says", version: "1.0.0" } } };
-        const said = async (): Promise<string> => (await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], refused)).output;
-        expect(await said()).toContain("The game system fake's code is not ours, and the player has not said yes to it, as a test says, so nothing of it followed this change;");
-        expect(await said()).not.toContain("as a test says");
+        expect((await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], refused)).output).toContain(
+            "- The code of the game system fake is not ours, and the player has not said yes to it, as a test says. To fix: install it again",
+        );
         // Loaded at another version than the one installed now: said each time, until the server starts again.
         const stale = { ...context, systemCode: { fake: { ...context.systemCode?.fake, version: "0.9.0" } } as Context["systemCode"] };
         expect((await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], stale)).output).toContain(
@@ -174,7 +178,7 @@ describe("the hooks of a package (D-514)", () => {
 describe("what a package's code loads and declares (D-514, D-515)", () => {
     it("refuses code that gives null, with a clear line, and says to update the engine, with no fix of its own, for one made for a newer API", async () => {
         extension("hollow", ["export default () => null;"]);
-        extension("tomorrow", ["export default () => ({});"], 13);
+        extension("tomorrow", ["export default () => ({});"], 14);
         const problems = await ok("validate");
         expect(problems).toMatch(/The code of the extension @rpgengine\/hollow cannot be used: [^\n]*hollow[^\n]*index\.ts's default export gave null, not its code: give an object, such as \{ commands: \[\] \}\./);
         expect(problems).not.toContain("file://");
@@ -196,7 +200,7 @@ describe("what a package's code loads and declares (D-514, D-515)", () => {
         const system = join(makeTempFolder(), "future");
         mkdirSync(join(system, "page"), { recursive: true });
         writeFileSync(join(system, "page", "page.js"), "export default {};\n");
-        writeFileSync(join(system, "package.json"), JSON.stringify({ name: "@test/system-future", version: "2.0.0", "rpg-engine": { kind: "system", api: 13, page: "page/page.js" } }));
+        writeFileSync(join(system, "package.json"), JSON.stringify({ name: "@test/system-future", version: "2.0.0", "rpg-engine": { kind: "system", api: 14, page: "page/page.js" } }));
         expect(campaignPageModules(folder, context, { folder: system, language: "en", figures: {} } as unknown as GameSystem)).toEqual([]);
     });
 });

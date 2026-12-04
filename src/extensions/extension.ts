@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { z } from "zod";
 import { installedFromFolder, packageFoldersIn, realPath } from "../core/files.ts";
 import { type InstructionPart, readParts } from "../core/instruction-parts.ts";
-import { apiProblem, type DeclaredWidget, declaredWidgets, type FigureSize, packagePartsIssues, packagePartsShape } from "../core/packages/declarations.ts";
+import { apiProblem, ApiRefusal, type DeclaredWidget, declaredWidgets, type FigureSize, packagePartsIssues, packagePartsShape } from "../core/packages/declarations.ts";
 import { files, isInside } from "../core/store.ts";
 import { comparableText, wordCount } from "../core/text.ts";
 import { readYamlValues } from "../core/yaml-file.ts";
@@ -146,7 +146,7 @@ export function readExtension(folder: string): Extension
     const unread = apiProblem(marker.api, "extension");
 
     if (unread !== undefined) {
-        throw new Error(`${owner} cannot be used, because ${unread}.`);
+        throw new ApiRefusal(`${owner} cannot be used, because ${unread}.`, marker.api);
     }
 
     const declared = extensionSchema.safeParse(readYamlValues(where(extensionFileName), "what the extension is, such as title: ..."));

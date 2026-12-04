@@ -35,6 +35,7 @@ import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
 import { formulaValue } from "../sheet/formula-scope.ts";
 import { calendarDayOf, newDatedLogEntry, presentDate } from "../time/time.ts";
 import { campaignExtensions, packageWords, runsCode } from "./extensions.ts";
+import { gated } from "./stops.ts";
 import { widgetCard } from "./widgets.ts";
 
 /** The folder of the campaign where a package keeps its own files, its state among them (D-433, D-436): an extension's, or its game system's. */
@@ -447,6 +448,12 @@ export function codeRefused(code: CodePackage, context: Context): boolean
     return isExtension(code) ? refused.has(codeKey(code)) : loaded !== undefined && "refused" in loaded;
 }
 
+/** Why an extension's code is left out, its commands refused or its import failed, once it was loaded; undefined when it is not, or not loaded yet. */
+export function extensionCodeRefusal(extension: Extension): string | undefined
+{
+    return refused.get(codeKey(extension));
+}
+
 /** The names of rpg-engine's own commands, which no package's command may take; read when needed, as the list of commands holds this module. */
 async function engineCommandNames(): Promise<string[]>
 {
@@ -503,7 +510,7 @@ function asCommand(code: CodePackage, command: PackageCommand, taken: string[]):
         throw new Error(`its command ${name} has a description of ${words} words, and ${descriptionWords} at most are read`);
     }
 
-    return defineCommand({
+    return gated(defineCommand({
         name,
         description: command.description,
         group: "game",
@@ -533,7 +540,7 @@ function asCommand(code: CodePackage, command: PackageCommand, taken: string[]):
             }
         },
         format: (result) => result.text,
-    });
+    }));
 }
 
 /** What a command's game.ask left for after it: the card of its last question, and the lines the core's ask would add after each roll. */

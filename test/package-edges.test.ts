@@ -19,7 +19,8 @@ describe("packages at their edges, in npm's real layout", () => {
 
         for (const command of ["status", "config", "validate"]) {
             const ran = await runCommandLine([command], context);
-            expect(ran.exitCode).toBe(1);
+            // status still runs, and says the game stops until it is fixed (D-613).
+            expect(ran.exitCode).toBe(command === "status" ? 0 : 1);
             expect(ran.output).toContain(`The game system later cannot be read, because ${file} is not valid: system.yaml is not valid YAML; fix it by hand:`);
             // Its file is npm's, not the player's: the remedy that works is installing it again.
             expect(ran.output).toContain("It came from npm: install it again with package install @test/system-later, which brings its files back.");
@@ -36,13 +37,15 @@ describe("packages at their edges, in npm's real layout", () => {
         expect((await runCommandLine(["package", "install", "@test/system-later"], context)).exitCode).toBe(0);
         expect((await runCommandLine(["config", "system", "later"], context)).exitCode).toBe(0);
         writeFileSync(join(modules, "@test", "system-later", "system.yaml"), "title: [unclosed\n");
-        expect((await runCommandLine(["status"], context)).exitCode).toBe(1);
+        expect((await runCommandLine(["status"], context)).output).toMatch(/^The game stops: /);
 
         expect((await runCommandLine(["package", "install", "@test/system-later"], context)).exitCode).toBe(0);
 
         for (const command of ["status", "config", "validate"]) {
             expect((await runCommandLine([command], context)).exitCode).toBe(0);
         }
+
+        expect((await runCommandLine(["status"], context)).output).not.toContain("The game stops");
     });
 
     it("tells only to fix by hand a system in an author's folder, not npm's, that stops reading", async () => {
@@ -56,7 +59,7 @@ describe("packages at their edges, in npm's real layout", () => {
         writeFileSync(file, "title: [unclosed\n");
 
         const ran = await runCommandLine(["status"], writing);
-        expect(ran.exitCode).toBe(1);
+        expect(ran.output).toMatch(/^The game stops: /);
         expect(ran.output).toContain(`The game system later cannot be read, because ${file} is not valid: system.yaml is not valid YAML; fix it by hand:`);
         expect(ran.output).not.toContain("package install");
     });
@@ -71,7 +74,7 @@ describe("packages at their edges, in npm's real layout", () => {
         writeFileSync(join(authors, "system.yaml"), "title: [unclosed\n");
 
         const ran = await runCommandLine(["status"], context);
-        expect(ran.exitCode).toBe(1);
+        expect(ran.output).toMatch(/^The game stops: /);
         expect(ran.output).toContain("is not valid: system.yaml is not valid YAML; fix it by hand:");
         expect(ran.output).not.toContain("package install");
     });

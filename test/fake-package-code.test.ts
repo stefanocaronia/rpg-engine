@@ -243,9 +243,9 @@ describe("an extension's code under the same contract (D-511, D-514)", () => {
         }]);
     });
 
-    it("may not have the name of the campaign's game system: validate leaves it out, and it is not added (D-514)", async () => {
+    it("may not have the name of the campaign's game system: validate says it stops the game, and it is not added (D-514, D-613)", async () => {
         extension("fake", "export default () => ({});\n");
-        expect(await ok("validate")).toContain("The extension @rpgengine/fake has the name of the game system the campaign plays, fake: it is left out.");
+        expect(await ok("validate")).toContain("The extension @rpgengine/fake has the name of the game system the campaign plays, fake. The game stops until it is fixed.");
         const npm = { describe: () => Promise.resolve({ name: "@rpgengine/fake", version: "1.0.0", kind: "extension", api: 5 }), install: () => Promise.resolve(undefined) };
         const added = await runCommandLine(["package", "install", "fake"], { ...context, packages: npm as unknown as Context["packages"] });
         expect(added.output).toContain("fake is installed on this computer, but it has the name of the game system the campaign plays: the campaign does not use it.");
