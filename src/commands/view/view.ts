@@ -6,8 +6,9 @@ import type { Context } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
+import type { Coin } from "../../money/index.ts";
 import { isPartyMember, isPlayerCharacter, locate, type Page, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
-import type { SystemWords } from "../../systems/index.ts";
+import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
 import { type PlayerSetting, setupQuestions, shownPlayerSettings } from "../config/dashboard.ts";
@@ -231,35 +232,7 @@ export const view = defineCommand({
             return { kind: "map", ...shownMap(sight, measuresOf(root, system), readSettings(root).name) };
         }
 
-        // Where someone is, as far as the character knows the places: elsewhere when it knows none of them (D-254).
-        const member = (page: Page): PartyMember => {
-            const chain = locate(world, page).chain;
-            const where = chain.filter((holder) => knowsPage(knowledge, holder)).map((holder) => holder.name);
-            // In no place at all while a journey stopped in the open (TRV-13).
-            const place = where.length > 0 ? where : chain.length > 0 ? "elsewhere" : open ? "open" : undefined;
-            const image = shownImage(root, context, world, page, (base) => knowsPage(knowledge, base));
-            const mood = livingMood(page);
-            const down = isDown(world, system, page);
-            const headline = sheetHeadline(world, system, page, memberWords);
-            const icon = tokenIcon(world, system, page);
-            return {
-                name: page.name,
-                role: isPlayerCharacter(page) ? "pc" : "companion",
-                dead: page.fields.status === "dead",
-                ...(image === undefined ? {} : { image }),
-                ...(icon === undefined ? {} : { icon }),
-                ...(place === undefined ? {} : { place }),
-                counters: lineValues(world, page, lineCounters(world, page, coins, system)).map((value) => fightMarks(world, system, page, valueCoins(value, coins, system))),
-                effects: effectsOf(page).map((effect) => {
-                    const burns = fuelLeft(system, world, page, effect.name);
-                    return { ...seenEffect(sight, effect), ...(burns === undefined ? {} : { burns }) };
-                }),
-                ...(mood === "neutral" ? {} : { mood }),
-                ...(down ? { down: true as const } : {}),
-                ...(headline === undefined ? {} : { headline }),
-            };
-        };
-
+        const member = partyMember(sight, system, coins, memberWords, open);
         const now = readPresent(root).date;
         const named = (name: unknown): string | undefined => shownName(world, knowledge, name);
 
@@ -388,10 +361,76 @@ export function playerScene(root: string, context: Context): ShownScene | undefi
     return knowledge === undefined ? undefined : shownScene(playerSight(root, context, world, knowledge, playerCharacters(world), systemWordsHere(root, context)));
 }
 
+/**
+ * What the player's view shows now of the party, the place, the open scene and the master's face, as the whole view gives them, for who keeps it a while,
+ * as the table's chat as a turn of a fight passes; none before a player character.
+ */
+export function playerSightNow(root: string, context: Context): SightNow | undefined
+{
+    const world = campaignWorld(root, context);
+    const knowledge = playerKnowledge(root, world);
+
+    if (knowledge === undefined) {
+        return undefined;
+    }
+
+    const players = playerCharacters(world).toSorted((one, other) => Number(one.fields.status === "dead") - Number(other.fields.status === "dead"));
+    const words = systemWordsHere(root, context);
+    const sight = playerSight(root, context, world, knowledge, players, words);
+    const member = partyMember(sight, campaignSystem(root, context), campaignCoins(root, context).coins, words, readJourney(root)?.at !== undefined);
+    const moment = lastMoment(readLog(root).filter((entry) => entry.visibility === "public"));
+    const place = shownPlace(sight);
+    const openScene = shownScene(sight);
+    return {
+        master: { mood: masterMood(root), ...(moment === undefined ? {} : { moment }) },
+        party: sight.party.map(member),
+        ...(players.filter((page) => page.fields.status !== "dead").length > 1 ? { foreground: knowledge.pc.name } : {}),
+        ...(place === undefined ? {} : { place }),
+        ...(openScene === undefined ? {} : { openScene }),
+    };
+}
+
+/** The parts of the player's view a turn of a fight changes. */
+export type SightNow = Pick<Extract<ViewResult, { kind: "overview"; }>, "master" | "party" | "foreground" | "place" | "openScene">;
+
 /** What the player's view reads to show the place and the scene: the party of the player characters given and the companions, and the system's words. */
 function playerSight(root: string, context: Context, world: World, knowledge: Knowledge, players: Page[], words: SystemWords | undefined): PlaceSight
 {
     return { root, context, world, knowledge, party: [...players, ...companionsOf(world)], ...(words === undefined ? {} : { words: words.words }) };
+}
+
+/** Someone of the party as the player sees them (VIEW-1): where they are as far as the character knows the places, elsewhere when it knows none (D-254). */
+function partyMember(sight: PlaceSight, system: GameSystem | undefined, coins: Coin[] | undefined, words: SystemWords | undefined, open: boolean): (page: Page) => PartyMember
+{
+    const { root, context, world, knowledge } = sight;
+
+    return (page) => {
+        const chain = locate(world, page).chain;
+        const where = chain.filter((holder) => knowsPage(knowledge, holder)).map((holder) => holder.name);
+        // In no place at all while a journey stopped in the open (TRV-13).
+        const place = where.length > 0 ? where : chain.length > 0 ? "elsewhere" : open ? "open" : undefined;
+        const image = shownImage(root, context, world, page, (base) => knowsPage(knowledge, base));
+        const mood = livingMood(page);
+        const down = isDown(world, system, page);
+        const headline = sheetHeadline(world, system, page, words);
+        const icon = tokenIcon(world, system, page);
+        return {
+            name: page.name,
+            role: isPlayerCharacter(page) ? "pc" : "companion",
+            dead: page.fields.status === "dead",
+            ...(image === undefined ? {} : { image }),
+            ...(icon === undefined ? {} : { icon }),
+            ...(place === undefined ? {} : { place }),
+            counters: lineValues(world, page, lineCounters(world, page, coins, system)).map((value) => fightMarks(world, system, page, valueCoins(value, coins, system))),
+            effects: effectsOf(page).map((effect) => {
+                const burns = fuelLeft(system, world, page, effect.name);
+                return { ...seenEffect(sight, effect), ...(burns === undefined ? {} : { burns }) };
+            }),
+            ...(mood === "neutral" ? {} : { mood }),
+            ...(down ? { down: true as const } : {}),
+            ...(headline === undefined ? {} : { headline }),
+        };
+    };
 }
 
 /** The game system's words in the campaign's language, where it has both. */

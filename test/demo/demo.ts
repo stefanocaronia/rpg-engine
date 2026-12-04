@@ -17,9 +17,9 @@ import { SessionStore } from "../../src/core/session-store.ts";
 import { withFiles } from "../../src/core/store.ts";
 import { hostPictures, hostWriter } from "../../src/helpers/index.ts";
 import { npmPackages } from "../../src/packages/index.ts";
-import { type Dashboard, startDashboard } from "../../src/server/dashboard/index.ts";
+import { type Dashboard, startDashboard, type TurnSight } from "../../src/server/dashboard/index.ts";
 import { removeLauncher, writeLauncher } from "../../src/server/launcher/place.ts";
-import { type ResolvedMarks, storyMarks } from "../../src/server/table/marks.ts";
+import { type ResolvedMarks, storyMarks, turnSight } from "../../src/server/table/marks.ts";
 import { loadSystemCode } from "../../src/systems/index.ts";
 import { inPlay } from "../support.ts";
 import { demoHosts, type DemoHostsState } from "./hosts.ts";
@@ -231,7 +231,9 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     const takes = chat === "resumed" ? "cut" : chat === "taken-up" ? "whole" : chat === "taken-up-empty" ? "empty" : undefined;
     // The marks of the master's words resolved as the table resolves them, from the demo's campaign.
     const marks = (text: string): ResolvedMarks => withFiles(session, () => storyMarks(folder, { ...context, files: session }, text));
-    const master = chat !== false || fake !== undefined ? demoMaster({ hosts: apps, takes, marks }) : undefined;
+    // The player's view in the demo's fight, as the table reads it as a turn passes (T-408).
+    const sight = (): TurnSight | undefined => withFiles(session, () => turnSight(folder, { ...context, files: session }));
+    const master = chat !== false || fake !== undefined ? demoMaster({ hosts: apps, takes, marks, sight }) : undefined;
     // As a table, the door to the phone opens by itself where the demo's player left it on, kept in the demo's own data folder (D-597).
     const dashboard = await startDashboard({ ...context, files: session }, session, {
         ports,
@@ -300,6 +302,17 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
 
     // The demo's master asks the page one of the demo's questions, as a master does with ask, and rolls for Lupa where the player may see.
     master?.onAsk((question, stopped) => askPage(questions[question % questions.length], stopped));
+    master?.onPass(async () => {
+        await session.ready();
+        await runCommandLine(["scene", "next"], { ...context, files: session });
+    });
+    master?.onAct(async (paragraph) => {
+        await session.ready();
+
+        for (const args of fightActs(system)[paragraph] ?? []) {
+            await runCommandLine(args, { ...context, files: session });
+        }
+    });
     master?.onRoll(() => rollAsMaster(system === "5e" ? "1d20+4" : "1d6", "--who", "Lupa", "--check", "Fiuto", "--why", "il fiuto di Lupa"));
     await session.ready();
     await tellRolls();
@@ -841,13 +854,36 @@ async function makeDemoFight(rpg: (...args: string[]) => Promise<void>, folder: 
     await rpg("scene", "open", "--title", "Rissa alla locanda", "--type", "combat", "--place", "Locanda del Guado", "--creatures", "Brigante=2", "--seen", "Brigante=brigante incappucciato", "--now", now);
     await rpg("move", "Brigante 1", "--at", "I4");
     await rpg("move", "Brigante 2", "--at", "G7");
-    await rpg("scene", "order", "--order", "Ettore", "--order", "Brigante 1", "--order", "Lupa", "--order", "Brigante 2");
+    // The order the demo master's fight tells its turns in (test/demo/master.ts).
+    await rpg("scene", "order", "--order", "Ettore", "--order", "Brigante 1", "--order", "Brigante 2", "--order", "Lupa");
     await rpg("scene", "hostile", "--who", "Brigante 1", "--who", "Brigante 2");
 
     // Ettore has swung once in the 5e: his action is used, the bonus action and the reaction free (D-453); free play counts no uses of a turn.
     if (system === "5e") {
         await rpg("scene", "use", "--who", "Ettore", "--uses", "attack");
     }
+}
+
+/**
+ * What each paragraph of the demo master's fight changes before its words (test/demo/master.ts), as a master's commands: Ettore's blow, which puts the
+ * fight back as it began, so that it can be told again and again; the first brigand's charge, a token moved; his axe, Ettore hurt and the master's face;
+ * the second brigand, a token moved; Lupa's bite, her token moved and, in the 5e, the brigand hurt.
+ */
+function fightActs(system: DemoSystem): string[][][]
+{
+    const fifth = system === "5e";
+    return [
+        [
+            ["move", "Brigante 1", "--at", "I4"],
+            ["move", "Brigante 2", "--at", "G7"],
+            ["move", "Lupa", "--at", "F6"],
+            ...(fifth ? [["change", "Ettore", "hp", "--to", "14"], ["change", "Brigante 1", "hp", "--to", "7"], ["change", "Brigante 2", "hp", "--to", "11"]] : [["effect", "end", "Ettore", "Spalla ferita"]]),
+        ],
+        [["move", "Brigante 1", "--at", "F5"]],
+        [fifth ? ["change", "Ettore", "hp", "--to", "9"] : ["effect", "add", "Ettore", "Spalla ferita"], ["mood", "master", "worried", "--moment"]],
+        [["move", "Brigante 2", "--at", "H6"]],
+        [["move", "Lupa", "--at", "G7"], ...(fifth ? [["change", "Brigante 2", "hp", "--to", "4"]] : [])],
+    ];
 }
 
 /**

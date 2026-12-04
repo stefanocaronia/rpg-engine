@@ -30,7 +30,7 @@ import { campaignPorts, type DashboardAt, dashboardAt } from "./ports.ts";
 import { admittedBy, answer } from "./routes.ts";
 import type { PackageAction, PackagePhase } from "./writes.ts";
 
-export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks } from "./master.ts";
+export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight } from "./master.ts";
 export { showPage } from "./opener.ts";
 export { campaignPorts, dashboardAt, dashboardPorts } from "./ports.ts";
 export { pageRoutes } from "./routes.ts";

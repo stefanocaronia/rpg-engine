@@ -19,7 +19,7 @@ import { type TableChat, tableChat, type TableChatOptions } from "./chat.ts";
 import { type Door, welcome } from "./door.ts";
 import { probeTable } from "./hello.ts";
 import { tableLog, tableLogFile } from "./log.ts";
-import { storyMarks } from "./marks.ts";
+import { storyMarks, turnSight } from "./marks.ts";
 import { knock, makeTablesFolder, newToken, readPlace, removePlace, removeRefusal, removeSocketFile, type TablePlace, type TableRefusal, tableSocket, writePlace, writeRefusal } from "./place.ts";
 import { type Seat, tableSeat } from "./seat.ts";
 import { programsWait, turnStopWait } from "./stop.ts";
@@ -260,6 +260,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         npmProgram: (host) => hostCommand(host, environment),
         // The marks of the master's words, read through the table's files as its commands read them.
         marks: (text) => withFiles(session, () => storyMarks(root, context, text)),
+        sight: () => withFiles(session, () => turnSight(root, context)),
         ...options.master,
         // A chat sits that the table's own never gave a token: one opened by hand.
         elsewhere: () => seat?.taken() === true && !chat.gave(seat.environment()),

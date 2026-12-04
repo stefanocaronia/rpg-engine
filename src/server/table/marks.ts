@@ -1,12 +1,12 @@
 // The engine's marks in the master's words at the table's own chat, resolved once their message is complete (D-586): what each clock on the table and the
 // turns stood for then, from the campaign as it is, kept with the message so that it keeps those values. A mark that stands for nothing gets no data, and the
-// page shows nothing there. A roll's mark needs none: the chat holds the roll itself.
+// page shows nothing there. A roll's mark needs none: the chat holds the roll itself. The player's view kept as a turn of a fight passes (T-408) is read here too.
 import { clockOnTable } from "../../commands/shared/campaign/table-marks.ts";
 import { campaignWorld } from "../../commands/shared/campaign/world.ts";
-import { playerScene } from "../../commands/view/view.ts";
+import { playerScene, playerSightNow } from "../../commands/view/view.ts";
 import type { Context } from "../../core/context.ts";
 import { comparableText } from "../../core/text.ts";
-import type { MarkedClock, MarkedTurns, StoryMarks } from "../dashboard/index.ts";
+import type { MarkedClock, MarkedTurns, StoryMarks, TurnSight } from "../dashboard/index.ts";
 
 /** What a message's marks stand for, none where it has none that resolve, and the marks that stand for nothing, as written. */
 export interface ResolvedMarks
@@ -30,6 +30,28 @@ export function storyMarks(root: string, context: Context, text: string): Resolv
     const marks: StoryMarks = { ...(resolved.length === 0 ? {} : { clocks: resolved }), ...(turns === undefined ? {} : { turns }) };
     const unresolved = [...clocks.filter(({ clock }) => clock === undefined).map(({ page }) => `[clock ${page}]`), ...(found.turns && turns === undefined ? ["[turns]"] : [])];
     return { ...(Object.keys(marks).length === 0 ? {} : { marks }), unresolved };
+}
+
+/**
+ * The player's view now, as the page shows it while it holds the turns of a fight after this one (T-408): of the place only who is there and where they stand,
+ * which a turn changes, as the rest the page keeps reading; none before a player character.
+ */
+export function turnSight(root: string, context: Context): TurnSight | undefined
+{
+    const sight = playerSightNow(root, context);
+
+    if (sight === undefined) {
+        return undefined;
+    }
+
+    const { place, ...rest } = sight;
+    const map = place?.map;
+    return {
+        ...rest,
+        ...(place === undefined ? {} : {
+            place: { name: place.name, here: place.here, ...(map === undefined ? {} : { at: map.at, ...(map.reach === undefined ? {} : { reach: map.reach }) }) },
+        }),
+    };
 }
 
 // A mark as the page reads it: its word in any case, any space around it and what it names, a colon after the word, a backslash before each bracket. A clock

@@ -1,9 +1,10 @@
 // The turns of the others in a fight, shown one at a time (T-402): a turn from a message marked `fightTurn` to the one before the next mark; what the chat
 // held as the page first read it all shown; the turns that come live held until the one in sight has stood its reading time, or Next, or Show all; the
-// master's question in a held turn asked nowhere until it shows.
+// master's question in a held turn asked nowhere until it shows. Meanwhile the rest of the page shows the player's view as the turn in sight passed
+// (T-408), and the master's rolls fly as their turn shows (T-406).
 import { describe, expect, it } from "vitest";
-import { allTurns, asksHeld, heldTurns, letThrough, nextTurn, pacedWait, readingTime, turnInSight } from "../src/dashboard/chat/fight-turns.ts";
-import type { ChatMessage } from "../src/dashboard/data.ts";
+import { allTurns, asksHeld, heldTurns, letThrough, nextTurn, pacedWait, readingTime, rollsDue, rollsIn, sightOf, turnInSight, worldInSight } from "../src/dashboard/chat/fight-turns.ts";
+import type { ChatMessage, Member, ShownPlace, ShownRoll, ShownScene, TurnSight } from "../src/dashboard/data.ts";
 
 const player = (id: number, text = "I attack the goblin."): ChatMessage => ({ id, from: "player", text });
 const master = (id: number, text: string, turn = false): ChatMessage => ({ id, from: "master", text, ...(turn ? { fightTurn: true as const } : {}) });
@@ -101,5 +102,86 @@ describe("the turns of the others in a fight (T-402)", () => {
         expect(asksHeld([asked(7, "answered")])).toBe(false);
         // A question that begins a turn is held with it.
         expect(asksHeld(heldTurns([player(1), asked(2, "waiting", true)], 0).held)).toBe(true);
+    });
+});
+
+describe("the rest of the page while the chat holds turns of a fight (T-406, T-408)", () => {
+    const ettore = (hp: number): Member => ({ name: "Ettore", role: "pc", dead: false, counters: [{ field: "hp", text: `${hp}/12`, counter: { value: hp, max: 12 }, marks: 0 }], effects: [] });
+    const scene = (turn: string, health: string): ShownScene => ({
+        title: "Ambush",
+        type: "combat",
+        who: [],
+        turn,
+        round: 1,
+        fighters: [{ name: "Ettore", role: "pc", effects: [] }, { name: "Brigand", role: "other", effects: [], health }],
+    });
+    const map = (square: string): NonNullable<ShownPlace["map"]> => ({
+        columns: 4,
+        rows: 4,
+        lines: ["....", "....", "....", "...."],
+        legend: [],
+        ground: "plain",
+        exits: [],
+        at: [{ name: "Brigand", role: "other", square }],
+        reach: ["a1", "a2"],
+    });
+    const place = (square: string): ShownPlace => ({ name: "Ford", within: [], around: [], text: "A ford.", here: [{ name: "Brigand", role: "other", effects: [{ name: "Prone", text: "Prone" }] }], map: map(square) });
+    // The page as read now, after the brigand's turn the chat still holds: Ettore hit, the brigand moved, the master angry.
+    const read = { party: [ettore(5)], place: place("c3"), openScene: scene("Ettore", "hurt"), masterMood: "angry" as const, masterMoment: { id: "m2", mood: "angry" as const }, version: 3 };
+    // The view as Ettore's turn passed.
+    const sight: TurnSight = {
+        master: { mood: "focused", moment: { id: "m1", mood: "focused" } },
+        party: [ettore(9)],
+        place: { name: "Ford", here: [{ name: "Brigand", role: "other", effects: [] }], at: [{ name: "Brigand", role: "other", square: "b2" }] },
+        openScene: scene("Brigand", "bloodied"),
+    };
+
+    it("shows the party, the scene, the master's face and who stands where as the turn in sight passed, the rest as read", () => {
+        const shown = worldInSight(read, sight);
+        expect(shown.party).toEqual([ettore(9)]);
+        expect(shown.openScene).toEqual(scene("Brigand", "bloodied"));
+        expect(shown).toMatchObject({ masterMood: "focused", masterMoment: { id: "m1" }, version: 3 });
+        expect(shown.place).toMatchObject({ name: "Ford", text: "A ford.", here: sight.place?.here, map: { lines: map("c3").lines, at: sight.place?.at } });
+        // The squares the player character could still reach were not theirs to reach then.
+        expect(shown.place?.map?.reach).toBeUndefined();
+        expect(worldInSight(read, { ...sight, place: { ...sight.place!, reach: ["b1"] } }).place?.map?.reach).toEqual(["b1"]);
+    });
+
+    it("keeps the place as read where the party is no longer at the one kept, and the page as read with no view kept", () => {
+        expect(worldInSight(read, { ...sight, place: { name: "Hill", here: [] } }).place).toBe(read.place);
+        const bare = worldInSight(read, { party: [ettore(9)] });
+        expect([bare.masterMood, bare.masterMoment, bare.openScene]).toEqual(["angry", undefined, undefined]);
+        expect(worldInSight(read, undefined)).toBe(read);
+    });
+
+    it("takes the view the first turn held keeps; with none held, the one the master passed with; none as every turn comes at once", () => {
+        const passed = { ...sight, party: [ettore(8)] };
+        const held = [{ ...master(3, "The brigand lunges.", true), sight }, master(4, "He misses.")];
+        expect(sightOf({ passed }, held, false)).toBe(sight);
+        expect(sightOf({ passed }, [], false)).toBe(passed);
+        expect(sightOf({}, [], false)).toBeUndefined();
+        expect(sightOf({ passed }, held, true)).toBeUndefined();
+        // A turn held without a view kept, as one the table could not read: the page as read.
+        expect(sightOf({ passed }, [master(3, "The brigand lunges.", true)], false)).toBeUndefined();
+    });
+
+    it("knows the rolls among the messages held", () => {
+        expect(rollsIn(heldTurns(answer, 2).held)).toEqual(["r1"]);
+        expect(rollsIn(heldTurns(answer, 3).held)).toEqual([]);
+    });
+
+    it("lets a roll of the master's fly once the chat shows it, never while it holds its turn, and one the chat never has after a while", () => {
+        const roll = (id: string): ShownRoll => ({ id, at: "2026-12-04T10:00:00.000Z", by: "master", notation: "1d20", total: 9, text: "1d20 = 9", dice: [{ sides: 20, value: 9 }] });
+        const waiting = [{ roll: roll("shown"), since: 1000 }, { roll: roll("held"), since: 1000 }, { roll: roll("coming"), since: 1000 }];
+        const soon = rollsDue(waiting, ["shown"], ["held"], 1500);
+        expect(soon.due.map((one) => one.id)).toEqual(["shown"]);
+        expect(soon.still.map((one) => one.roll.id)).toEqual(["held", "coming"]);
+        expect(soon.retry).toBe(1500);
+        // The one the chat never had flies after its wait; the held one waits on, with nothing to retry.
+        const late = rollsDue(soon.still, [], ["held"], 3000);
+        expect(late.due.map((one) => one.id)).toEqual(["coming"]);
+        expect(late).toMatchObject({ still: [{ roll: { id: "held" } }] });
+        expect(late.retry).toBeUndefined();
+        expect(rollsDue([], [], [], 0)).toEqual({ due: [], still: [] });
     });
 });

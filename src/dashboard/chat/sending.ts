@@ -2,12 +2,12 @@
 // each answered with the chat as it is after; an answer that comes after a newer one is left out.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
-import type { ChatChoice, MasterNow, MasterShown } from "../data.ts";
+import type { ChatChoice, MasterNow, MasterShown, TurnSight } from "../data.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { attachable, type Attached, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
-import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, turnInSight } from "./fight-turns.ts";
+import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, rollsIn, sightOf, turnInSight } from "./fight-turns.ts";
 
 /** The chat as the page shows it, and what the page does with it; its functions never change what they do, for a read() that lives as long as the page. */
 export interface MasterChat
@@ -18,6 +18,8 @@ export interface MasterChat
     shown: MasterShown | undefined;
     /** The turns of a fight the chat holds back, and what lets them through: none while nothing is held. */
     held: HeldTurns | undefined;
+    /** The player's view the rest of the page shows in place of what it reads while the chat holds turns of a fight, or the master goes on to one (T-408). */
+    sight: TurnSight | undefined;
     /** What went wrong with the last thing the player asked here: in the page's words where the table gave its code, else in the table's. */
     problem: string | undefined;
     /** Something the player asked is on its way. */
@@ -52,6 +54,8 @@ export interface HeldTurns
     byHand: boolean;
     /** Whether the master's question that waits is among them: the page asks it only once its turn shows. */
     asks: boolean;
+    /** The rolls held, by id (T-406). */
+    rolls: string[];
     next(): void;
     all(): void;
 }
@@ -100,6 +104,7 @@ export function useMasterChat(): MasterChat
         table: now?.table,
         shown: turns.shown,
         held: turns.held,
+        sight: turns.sight,
         problem,
         sending,
         draft,
@@ -179,7 +184,7 @@ export function useMasterChat(): MasterChat
  * The chat as the player sees it, the turns of a fight that come live held as they chose (T-402): all at once, the next once the one in sight has stood its
  * reading time, or at each Next. The same chat as read while nothing is held.
  */
-function useFightTurns(read: MasterShown | undefined): { shown: MasterShown | undefined; held: HeldTurns | undefined; }
+function useFightTurns(read: MasterShown | undefined): { shown: MasterShown | undefined; held: HeldTurns | undefined; sight: TurnSight | undefined; }
 {
     const [pace] = useChoice(fightTurnsPref);
     // The last turn let through, by its first message: undefined until the chat is first read, which lets it all through.
@@ -213,10 +218,16 @@ function useFightTurns(read: MasterShown | undefined): { shown: MasterShown | un
     }, [pace, first, inSight]);
 
     const shown = useMemo(() => (read === undefined || view === undefined || view.held.length === 0 ? read : { ...read, messages: view.shown }), [read, view]);
-    const held = first === undefined || messages === undefined || view === undefined
-        ? undefined
-        : { byHand: pace === "button", asks: asksHeld(view.held), next: () => setKept(first), all: () => setKept(allTurns(messages)) };
-    return { shown, held };
+    const held = useMemo(() => {
+        return first === undefined || messages === undefined || view === undefined ? undefined : {
+            byHand: pace === "button",
+            asks: asksHeld(view.held),
+            rolls: rollsIn(view.held),
+            next: () => setKept(first),
+            all: () => setKept(allTurns(messages)),
+        };
+    }, [view, pace]);
+    return { shown, held, sight: sightOf(read, view?.held ?? [], pace === "all") };
 }
 
 /**

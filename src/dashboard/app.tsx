@@ -11,6 +11,7 @@ import { type Address, readAddress, redirectCombat, sectionAddress } from "./add
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
+import { rollsDue, rollsIn, type WaitingRoll, worldInSight } from "./chat/fight-turns.ts";
 import type { ChatGame } from "./chat/log.tsx";
 import { ChatPage } from "./chat/page.tsx";
 import { ChatPanel, ChatPlaces, useChatDock } from "./chat/panel.tsx";
@@ -79,7 +80,8 @@ const longestHold = 15_000;
 
 function App()
 {
-    const [shown, setShown] = useState<Shown>({ party: [], sheet: [], text: "", rolls: [], rollsTotal: 0, version: 0 });
+    // The page as last read; what it shows is `shown`, below.
+    const [lastRead, setShown] = useState<Shown>({ party: [], sheet: [], text: "", rolls: [], rollsTotal: 0, version: 0 });
     const [live, setLive] = useState(false);
     // Whether the page has listened to the server's events once: from then on it reads the table's chat.
     const listening = useRef(false);
@@ -98,6 +100,9 @@ function App()
     // The last roll whose dice landed: a roll thrown and not landed yet is in the air.
     const [landed, setLanded] = useState<string>();
     const [fresh, setFresh] = useState<Set<string>>(new Set());
+    // The master's rolls read while the table's chat is open, which fly only once the chat shows them: never in a turn of the fight it holds (T-406).
+    const [arriving, setArriving] = useState<WaitingRoll[]>([]);
+    const chatGates = useRef(false);
     // How many of the last rolls the page reads: more when the player asks for older ones (D-302).
     const rollsAsked = useRef(firstRolls);
     // The robot's face for a moment (D-305): the master's last moment once it is new, or a new roll's reaction, whichever came last.
@@ -261,24 +266,25 @@ function App()
                 const newestSeen = rolls.findLastIndex((roll) => seen.current?.has(roll.id) === true);
                 const added = seen.current === undefined ? [] : rolls.slice(newestSeen + 1);
                 const asking = added.filter((roll) => roll.by === "player" && roll.check !== undefined && roll.toss === undefined).at(-1);
+                // The master's wait for the chat, the rest come now.
+                const later = chatGates.current ? added.filter((roll) => roll.by === "master") : [];
+                const now = added.filter((roll) => !later.includes(roll));
                 // A roll shown that the master throws in the tray, as a check's dice, a toss unless the master says not (VIEW-13).
-                const throwing = asking ?? added.filter(flies).at(-1);
+                const throwing = asking ?? now.filter(flies).at(-1);
                 seen.current = new Set(rolls.map((roll) => roll.id));
                 // A roll stays new through the readings that come while its dice roll, until it shows (D-303); the list draws it new once.
                 const addedIds = new Set(added.map((roll) => roll.id));
                 setFresh((before) => new Set(rolls.map((roll) => roll.id).filter((id) => before.has(id) || addedIds.has(id))));
                 // The robot reacts to a new roll as it comes in, to a check of the player's as its dice go; the master's own moment comes after it (D-305).
-                const coming = added.filter((roll) => roll.id !== throwing?.id).at(-1);
+                const coming = now.filter((roll) => roll.id !== throwing?.id).at(-1);
 
                 if (coming !== undefined) {
                     react(coming, party);
                 }
 
-                const told = overview.kind === "overview" ? overview.master?.moment : undefined;
-
-                if (told !== undefined && told.id !== toldMoment.current) {
-                    toldMoment.current = told.id;
-                    setMoment(told);
+                if (later.length > 0) {
+                    const since = performance.now();
+                    setArriving((before) => [...before, ...later.map((roll) => ({ roll, since }))]);
                 }
 
                 if (throwing !== undefined) {
@@ -325,6 +331,7 @@ function App()
                         rolls,
                         rollsTotal: overview.kind === "overview" ? overview.rollsTotal ?? rolls.length : 0,
                         masterMood: overview.kind === "overview" ? overview.master?.mood : undefined,
+                        masterMoment: overview.kind === "overview" ? overview.master?.moment : undefined,
                         place: overview.kind === "overview" ? overview.place : undefined,
                         openScene: overview.kind === "overview" ? overview.openScene : undefined,
                         asked,
@@ -576,6 +583,29 @@ function App()
         };
     }, []);
 
+    // The table's chat with the master (D-582); read() reads it again, by a function that never changes what it does.
+    const master = useMasterChat();
+    // While the chat holds turns of a fight, the page as the turn in sight left it: what the turns after it change shows only as the chat tells them (T-408).
+    const shown = useMemo(() => worldInSight(lastRead, master.sight), [lastRead, master.sight]);
+    // Whether a turn of a fight held what the page read since the master's last moment showed: their moment then shows as its turn does, however late.
+    const momentHeld = useRef(false);
+    momentHeld.current ||= master.sight !== undefined;
+
+    // The master's last moment once it is new (D-305), after a new roll's reaction.
+    useEffect(() => {
+        const told = shown.masterMoment;
+        const late = momentHeld.current;
+
+        if (master.sight === undefined) {
+            momentHeld.current = false;
+        }
+
+        if (told !== undefined && told.id !== toldMoment.current) {
+            toldMoment.current = told.id;
+            setMoment(late ? { id: told.id, mood: told.mood } : told);
+        }
+    }, [shown.masterMoment?.id, master.sight === undefined]);
+
     // Each campaign's free rolls, as this browser kept them.
     useEffect(() => setFree(readFree(shown.campaign)), [shown.campaign]);
 
@@ -599,8 +629,38 @@ function App()
         member,
         several,
     });
-    // The table's chat with the master (D-582); read() reads it again, by a function that never changes what it does.
-    const master = useMasterChat();
+    const chatRolls = useMemo(() => rollsIn(master.shown?.messages ?? []), [master.shown?.messages]);
+    const heldRolls = master.held?.rolls;
+
+    // A roll of the master's that waited flies as the chat shows it, or once the chat let it be a while: as a roll read now would (VIEW-13).
+    useEffect(() => {
+        if (arriving.length === 0) {
+            return undefined;
+        }
+
+        const { due, still, retry } = rollsDue(arriving, chatRolls, heldRolls ?? [], performance.now());
+
+        if (due.length > 0) {
+            setArriving(still);
+            const throwing = due.filter(flies).at(-1);
+
+            if (throwing !== undefined) {
+                setThrown(throwing);
+                setHeld(throwing.id);
+            }
+
+            const coming = due.filter((roll) => roll.id !== throwing?.id).at(-1);
+
+            if (coming !== undefined) {
+                react(coming, shown.party);
+            }
+
+            return undefined;
+        }
+
+        const timer = retry === undefined ? undefined : window.setTimeout(() => setArriving((list) => [...list]), retry);
+        return () => window.clearTimeout(timer);
+    }, [arriving, chatRolls, heldRolls]);
 
     // Its address where no table keeps a chat leads to the party, as an address the page does not know.
     useEffect(() => {
@@ -681,10 +741,13 @@ function App()
     // Beside the chat the page keeps its own table beside it only while both fit: else its cards go back into the page, as on a narrow screen.
     const wide = wideWindow && tableFits(dock.windowWidth, dockRoom);
     const table = wide && !tableAway;
-    // What the master said while the player was in another section, the chat in its own: a dot on its tab, until they go there.
+    // What the master said while the player was in another section, the chat in its own: a dot on its tab, until they go there; and while turns of a fight
+    // wait there for the player's Next (T-408).
     const seenWords = useRef<number | undefined>(undefined);
-    const words = unseenWords(master.shown === undefined ? undefined : seenWords.current, lastHeard(master.shown), address.section === "chat" || dockOpen);
+    const inChatNow = address.section === "chat" || dockOpen;
+    const words = unseenWords(master.shown === undefined ? undefined : seenWords.current, lastHeard(master.shown), inChatNow);
     seenWords.current = master.shown === undefined ? undefined : words.seen;
+    const chatNews = words.unseen || (master.held?.byHand === true && !inChatNow);
 
     // The master's question that waits is answered in one place alone (D-582): in the table's chat while it keeps it and is in sight; from another section,
     // the chat in its tab, a notice leads there; on the page as ever with no such chat, and for the dice of a rest, a package's card and a square of the map.
@@ -724,6 +787,7 @@ function App()
 
     const inChat = master.table === true && (address.section === "chat" || inSetup || dockOpen);
     const chatOpen = master.shown !== undefined && chatView(master.shown) === "open";
+    chatGates.current = chatOpen;
     const leftSetup = useRef(false);
     // The page led to the chat's section as the setup ended: the player's words take the focus there, which went with the setup.
     const ledToChat = useRef(false);
@@ -788,7 +852,7 @@ function App()
     const rolls = (
         <RollLog
             key={shown.campaign}
-            rolls={held === undefined ? shown.rolls : shown.rolls.filter((roll) => roll.id !== held)}
+            rolls={shown.rolls.filter((roll) => roll.id !== held && !arriving.some((one) => one.roll.id === roll.id))}
             free={free}
             unread={shown.rollsTotal > shown.rolls.length}
             campaign={shown.campaign}
@@ -839,7 +903,7 @@ function App()
                                         asleep={!live && shown.readAt !== undefined}
                                         section={address.section === "choices" ? "party" : address.section}
                                         choices={(shown.choices?.sets ?? []).some(waits)}
-                                        chat={master.table !== true || dockSide !== undefined ? undefined : words.unseen ? "new" : "there"}
+                                        chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
                                         home={homeWay}
                                         table={phone}
                                         folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}

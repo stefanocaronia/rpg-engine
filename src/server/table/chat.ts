@@ -25,7 +25,7 @@ import {
     traceVariable,
     withoutTrace,
 } from "../../master/index.ts";
-import type { ChatQuestion, HostWish, LineMark, ModelMark, PageChat, PageMaster, PageMessage } from "../dashboard/index.ts";
+import type { ChatQuestion, HostWish, LineMark, ModelMark, PageChat, PageMaster, PageMessage, TurnSight } from "../dashboard/index.ts";
 import { newFlowName, readFlow, turnEnded, writeFlow } from "./flow.ts";
 import { type LastChat, readLastChat, writeLastChat } from "./last-chat.ts";
 import type { ResolvedMarks } from "./marks.ts";
@@ -142,6 +142,8 @@ export interface TableChatOptions
     logFile?: string;
     /** What the engine's marks in a master's message stand for once it is complete, from the campaign as it is then (D-586); none where not given. */
     marks?: (text: string) => ResolvedMarks;
+    /** The player's view now, from the campaign as it is, kept as a turn of a fight passes (T-408); none where not given. */
+    sight?: () => TurnSight | undefined;
 }
 
 /** The open chat: the choice, the token its server says hello with, and how its turn stands. */
@@ -269,8 +271,8 @@ export function tableChat(options: TableChatOptions): TableChat
     const owedRolls = new Set<string>();
     const untoldTimes = new Map<string, number>();
     // The fight's turn that runs, as the master tells it (T-402): the id after which their words are of it, how many times in a row it was found untold,
-    // and whether the next message of the master's, a roll or a question begins the next turn.
-    const fightTurn: { from?: number; untold: number; next: boolean; } = { untold: 0, next: false };
+    // and whether the next message of the master's, a roll or a question begins the next turn, with the player's view as the one told passed (T-408).
+    const fightTurn: { from?: number; untold: number; next: boolean; sight?: TurnSight | undefined; } = { untold: 0, next: false };
 
     const programOf = (host: HostId): Program | undefined => hostProgram(host, options, driverOf);
     // The file the host's lines are copied to, for whoever looks into a problem: none unless the table's environment names one.
@@ -294,14 +296,15 @@ export function tableChat(options: TableChatOptions): TableChat
         now,
     });
 
-    // Lines at the end of the chat's file in the campaign, in one write; what cannot be written is logged, and the chat goes on.
+    // Lines at the end of the chat's file in the campaign, in one write; what cannot be written is logged, and the chat goes on. The player's view a turn
+    // kept is not written: a chat read back shows all it holds, and holds nothing.
     const write = (lines: (ChatMessage | typeof turnEnded)[]): void => {
         if (flow === undefined) {
             return;
         }
 
         try {
-            writeFlow(options.root, flow, [...corrected, ...lines], now(), mend);
+            writeFlow(options.root, flow, [...corrected, ...lines].map(withoutSight), now(), mend);
             mend = false;
             corrected = [];
         } catch (error) {
@@ -316,7 +319,13 @@ export function tableChat(options: TableChatOptions): TableChat
     const keep = <Kept extends ChatMessage>(message: Kept, complete = true): Kept => {
         if (fightTurn.next && message.from !== "player" && message.from !== "table") {
             message.fightTurn = true;
-            fightTurn.next = false;
+
+            if (fightTurn.sight !== undefined) {
+                message.sight = fightTurn.sight;
+                forgetOldSights();
+            }
+
+            Object.assign(fightTurn, { next: false, sight: undefined });
         }
 
         messages.push(message);
@@ -358,6 +367,25 @@ export function tableChat(options: TableChatOptions): TableChat
             }
         } catch (error) {
             options.log?.(`The table could not read the marks of a message of its chat: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    };
+
+    // The player's view now; what cannot be read is logged, and the turn passes all the same.
+    const sightNow = (): TurnSight | undefined => {
+        try {
+            return options.sight?.();
+        } catch (error) {
+            options.log?.(`The table could not read the player's view as a turn of the fight passed: ${error instanceof Error ? error.message : String(error)}`);
+            return undefined;
+        }
+    };
+
+    // Only the latest turns keep the player's view, which the page reads at each reading of the chat: one turns held long ago no longer need.
+    const forgetOldSights = (): void => {
+        const kept = messages.filter((message) => message.sight !== undefined);
+
+        for (const message of kept.slice(0, Math.max(0, kept.length - mostSights + 1))) {
+            delete message.sight;
         }
     };
 
@@ -701,7 +729,7 @@ export function tableChat(options: TableChatOptions): TableChat
 
         messages.length = 0;
         waiting = undefined;
-        Object.assign(fightTurn, { from: undefined, untold: 0, next: false });
+        Object.assign(fightTurn, { from: undefined, untold: 0, next: false, sight: undefined });
         flow = taken;
         const read = again ? readFlow(options.root, taken, mostMessages) : undefined;
         messages.push(...(read?.messages ?? []));
@@ -911,6 +939,8 @@ export function tableChat(options: TableChatOptions): TableChat
                 ...(last === undefined ? {} : { last: { host: last.host, model: last.model, ...(last.effort === undefined ? {} : { effort: last.effort }), resumable: last.session !== undefined } }),
                 ...(chat === undefined ? {} : { chat: { ...chatShown(chat, cutShort), ...(isOpen() && waiting?.answer !== undefined ? { answers: true as const } : {}) } }),
                 messages: messages.map((message) => ({ ...message })),
+                // A turn passed that the master goes on to tell, not begun in the chat yet: the page shows the view as it passed, not what comes of the next.
+                ...(chat?.state === "turn" && fightTurn.next && fightTurn.sight !== undefined ? { passed: fightTurn.sight } : {}),
                 elsewhere: options.elsewhere(),
                 ...(options.logFile === undefined ? {} : { log: options.logFile }),
             };
@@ -960,7 +990,7 @@ export function tableChat(options: TableChatOptions): TableChat
             owedRolls.clear();
             untoldTimes.clear();
             // A turn of the fight the master told before the player spoke, never passed, stays told: only a pass begins the next.
-            Object.assign(fightTurn, { from: fightTurn.from ?? said.id, untold: 0, next: false });
+            Object.assign(fightTurn, { from: fightTurn.from ?? said.id, untold: 0, next: false, sight: undefined });
             current.said = true;
             write(sent.ended ? [said, turnEnded] : [said]);
             options.changed();
@@ -1049,9 +1079,10 @@ export function tableChat(options: TableChatOptions): TableChat
                 return false;
             }
 
-            // The turn told closes the master's message: what they write next is the next turn's.
+            // The turn told closes the master's message: what they write next is the next turn's, with the player's view read before it passes.
             between();
-            Object.assign(fightTurn, { from: lastId, untold: 0, next: true });
+            Object.assign(fightTurn, { from: lastId, untold: 0, next: true, sight: sightNow() });
+            options.changed();
             return true;
         },
     };
@@ -1059,6 +1090,20 @@ export function tableChat(options: TableChatOptions): TableChat
 
 // How many times the same roll, or a fight's turn, is given as untold before the call goes through: a master that cannot tell it is not refused for ever.
 const mostUntold = 3;
+// How many messages at most keep the player's view as their turn passed: more turns than a round of a large fight tells in one answer.
+const mostSights = 12;
+
+/** A message as the chat's file keeps it, without the player's view its turn kept. */
+function withoutSight<Line extends object>(line: Line): Line
+{
+    if (!("sight" in line)) {
+        return line;
+    }
+
+    const kept: { sight?: unknown; } = { ...line };
+    delete kept.sight;
+    return kept as Line;
+}
 
 /**
  * The first roll of the player's after the message `from`, among those whose mark a command handed the master, that no words of the master's after `from`

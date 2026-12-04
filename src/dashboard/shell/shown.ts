@@ -1,5 +1,5 @@
 // What the page shows as last read, held back while a card's dice fly, and whose sheet it reads when the address names no one.
-import type { Asked, CalendarDay, ChoicesNow, Member, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
+import type { Asked, CalendarDay, ChoicesNow, Member, Moment, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
 import type { PackCard } from "../packages/card.ts";
 import { hasTurns } from "../play/turns.tsx";
 
@@ -30,6 +30,8 @@ export interface Shown
     rollsTotal: number;
     /** The master's mood, on the robot (D-305). */
     masterMood?: Mood;
+    /** The master's last moment, which the robot shows for a moment once it is new (D-305). */
+    masterMoment?: Moment;
     /** Where the party is, and the open scene (VIEW-6). */
     place?: ShownPlace;
     openScene?: ShownScene;

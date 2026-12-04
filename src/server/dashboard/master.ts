@@ -3,9 +3,10 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
 import type { InboxFile } from "../../commands/shared/campaign/inbox.ts";
+import type { ShownGrid, ShownPlace } from "../../commands/view/place.ts";
 import type { ShownRoll } from "../../commands/view/result.ts";
 import { rollLine } from "../../commands/view/story.ts";
-import { view } from "../../commands/view/view.ts";
+import { type SightNow, view } from "../../commands/view/view.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { readLog } from "../../core/log.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
@@ -112,6 +113,8 @@ export interface PageChat
         changes?: true;
     };
     messages: PageMessage[];
+    /** The player's view as the master passed a fight's turn they go on to tell, until the turn's first message carries it (T-408). */
+    passed?: TurnSight;
     elsewhere: boolean;
     /** The file of the table's log on this computer, where it keeps one: what the page names with a chat that ended by an error, for a report. */
     log?: string;
@@ -119,7 +122,8 @@ export interface PageChat
 
 /**
  * A message of the chat: words of the player's, the master's or the table's, a line of the table marked with what it says; a question of the master's and
- * how it ended; a roll the player may see. `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402).
+ * how it ended; a roll the player may see. `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
+ * `sight`, beside it, the player's view as that one passed, which the page shows while it holds this one back (T-408).
  */
 export type PageMessage =
     & (
@@ -127,7 +131,13 @@ export type PageMessage =
         | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
         | { id: number; from: "roll"; text: string; roll: ShownRoll; }
     )
-    & { fightTurn?: true; };
+    & { fightTurn?: true; sight?: TurnSight; };
+
+/**
+ * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
+ * its map; the player character in the foreground, with more.
+ */
+export type TurnSight = Omit<SightNow, "place"> & { place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; }; };
 
 /**
  * What a line of the table about the master's model says beside its English, for a page that draws it quietly and in its own language: `model`, the

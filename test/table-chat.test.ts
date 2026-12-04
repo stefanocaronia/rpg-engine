@@ -7,10 +7,11 @@ import type { Context } from "../src/core/context.ts";
 import type { HostId } from "../src/core/hosts.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import type { Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions } from "../src/master/index.ts";
+import type { TurnSight } from "../src/server/dashboard/index.ts";
 import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat.ts";
 import { readFlow } from "../src/server/table/flow.ts";
 import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
-import { type ResolvedMarks, storyMarks } from "../src/server/table/marks.ts";
+import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";
 import { tableFile } from "../src/server/table/place.ts";
 import { drivenHelpers } from "./fake-helpers.ts";
 import { inPlay, makeTempFolder, testContext } from "./support.ts";
@@ -1472,6 +1473,81 @@ describe("the fight's turns as the master tells them (T-402)", () => {
         ]);
     });
 
+    // The player's view as a turn passes, as the table reads it: here only who acts and their hit points, which the turn changed.
+    const sightOf = (turn: string, hp: number): TurnSight => ({
+        master: { mood: "neutral" },
+        party: [{ name: "Ettore", role: "pc", dead: false, counters: [], effects: [] }],
+        openScene: { title: "Ambush", type: "combat", who: [], turn, fighters: [{ name: turn, role: "other", effects: [], health: `${hp}` }] },
+    });
+
+    it("keeps with a turn's first message the player's view as the turn before passed, read before it did, never in the chat's file (T-408)", () => {
+        const sights = [sightOf("Ettore", 7), sightOf("Brigand", 4)];
+        const { chat, master } = opened({ sight: () => sights.shift() });
+        chat.say("I swing at the brigand.");
+        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
+        expect(chat.fightTurnTold(true)).toBe(true);
+        chat.rolled("Brigand: 1d20 = 12", roll);
+        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low, and misses by a hair." });
+        expect(chat.fightTurnTold(false)).toBe(true);
+        master.emit({ type: "text", block: 0, text: "Your turn." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.from, message.sight])).toEqual([
+            ["master", undefined],
+            ["roll", sightOf("Ettore", 7)],
+            ["master", undefined],
+            ["master", sightOf("Brigand", 4)],
+        ]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFileSync(join(root, "sessions", "table-chats", flow), "utf8")).not.toContain("sight");
+    });
+
+    it("shows the view a turn passed with while the master goes on to the next, until its first message carries it or the master's turn ends", () => {
+        const { chat, master } = opened({ sight: () => sightOf("Ettore", 7) });
+        chat.say("I swing at the brigand.");
+        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
+        expect(chat.shown().passed).toBeUndefined();
+        expect(chat.fightTurnTold(true)).toBe(true);
+        expect(chat.shown().passed).toEqual(sightOf("Ettore", 7));
+        master.emit({ type: "text", block: 0, text: "The brigand lunges at you, blade low." });
+        expect(chat.shown().passed).toBeUndefined();
+        expect(chat.fightTurnTold(false)).toBe(true);
+        expect(chat.shown().passed).toEqual(sightOf("Ettore", 7));
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().passed).toBeUndefined();
+    });
+
+    it("keeps the view only with the latest turns, as the page reads them all at each reading", () => {
+        let hp = 30;
+        const { chat, master } = opened({ sight: () => sightOf("Brigand", hp--) });
+        chat.say("I swing at the brigand.");
+
+        for (let turn = 0; turn < 14; turn++) {
+            master.emit({ type: "text", block: 0, text: `Turn ${turn}: the blades ring against each other.` });
+            expect(chat.fightTurnTold(false)).toBe(true);
+        }
+
+        master.emit({ type: "text", block: 0, text: "Your turn." });
+        const kept = chat.shown().messages.filter((message) => message.sight !== undefined);
+        expect(kept).toHaveLength(12);
+        expect(kept.at(-1)?.sight).toEqual(sightOf("Brigand", 17));
+    });
+
+    it("passes the turn all the same when the player's view cannot be read, the turn's first message without it", () => {
+        const { chat, master } = opened({
+            sight: () => {
+                throw new Error("the scene is torn");
+            },
+        });
+        chat.say("I swing at the brigand.");
+        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
+        expect(chat.fightTurnTold(true)).toBe(true);
+        expect(chat.shown().passed).toBeUndefined();
+        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low." });
+        expect(chat.shown().messages.at(-1)).toMatchObject({ from: "master", fightTurn: true });
+        expect(chat.shown().messages.at(-1)?.sight).toBeUndefined();
+        expect(logged.at(-1)).toContain("the scene is torn");
+    });
+
     it("lets the turn pass a fourth time, untold, and counts again from there", () => {
         const { chat } = opened();
         chat.say("I swing.");
@@ -2017,5 +2093,20 @@ describe("what the marks of clocks and turns stand for in the campaign (D-586)",
         const shown = ((await view.run({}, context)) as { openScene?: { order?: string[]; turn?: string; round?: number; }; }).openScene;
         expect(marked("Ennio moves. [turns]")).toEqual({ marks: { turns: { order: shown?.order, turn: "Ennio", round: 1 } }, unresolved: [] });
         expect(shown?.order).toHaveLength(2);
+    });
+
+    it("reads the player's view a turn of a fight keeps as the whole view gives it, of the place only who is there and where they stand (T-408)", async () => {
+        const sight = (): TurnSight | undefined => withFiles(new FileStore(context.systemFolders), () => turnSight(folder, context));
+        await runCommandLine(["scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1"], context);
+        await runCommandLine(["scene", "order", "--order", "Annegato 1", "--order", "Ennio"], context);
+        await runCommandLine(["change", "Ennio", "hp", "--by=-2"], context);
+        const whole = (await view.run({}, context)) as Extract<Awaited<ReturnType<typeof view.run>>, { kind: "overview"; }>;
+        expect(sight()).toEqual({ master: whole.master, party: whole.party, place: { name: "Ossario", here: whole.place?.here }, openScene: whole.openScene });
+        expect(sight()?.openScene?.turn).toBe(whole.openScene?.turn);
+    });
+
+    it("reads no view before a player character", () => {
+        const empty = makeTempFolder();
+        expect(withFiles(new FileStore(context.systemFolders), () => turnSight(empty, testContext(empty)))).toBeUndefined();
     });
 });

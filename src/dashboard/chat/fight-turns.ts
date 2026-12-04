@@ -1,8 +1,9 @@
 // The turns of the others in a fight that the master tells in one answer, shown one at a time (T-402). A turn starts at a message the table marks
 // `fightTurn` and runs to the one before the next mark. From the first turn the page has not let through, that message and all after it are held, until
 // the turn before has stood in sight long enough to read, the player presses Next, or at once, as the player chose. What the chat held as the page first
-// read it is all shown: only what comes live is held.
-import type { ChatMessage } from "../data.ts";
+// read it is all shown: only what comes live is held. Meanwhile the rest of the page follows the turn in sight (T-406, T-408): it shows the player's view
+// as that turn passed, which the table keeps with the first message of the next, and a roll of the master's flies only once its turn shows.
+import type { ChatMessage, MasterShown, Member, Moment, Mood, ShownPlace, ShownRoll, ShownScene, TurnSight } from "../data.ts";
 
 /** How the chat shows the turns of the others: all at once, one after the other at a pace to read them, or one at each Next of the player's. */
 export type FightTurnsPace = "all" | "paced" | "button";
@@ -69,10 +70,106 @@ export function asksHeld(held: ChatMessage[]): boolean
     return held.some((message) => message.from === "asked" && message.state === "waiting");
 }
 
+/** The ids of the rolls among these messages. */
+export function rollsIn(messages: ChatMessage[]): string[]
+{
+    return messages.flatMap((message) => (message.from === "roll" ? [message.roll.id] : []));
+}
+
+/**
+ * The player's view the rest of the page shows while the chat holds turns of a fight (T-408): the one the first turn held keeps, as the turn in sight
+ * passed; with none held, the one the master passed with, while they go on to a turn the chat has not begun. None as every turn comes at once, or with
+ * nothing held: the page shows what it reads.
+ */
+export function sightOf(read: Pick<MasterShown, "passed"> | undefined, held: ChatMessage[], allAtOnce: boolean): TurnSight | undefined
+{
+    if (allAtOnce) {
+        return undefined;
+    }
+
+    return held.length > 0 ? held[0]?.sight : read?.passed;
+}
+
+/** What the page reads that a turn of a fight changes: the party, the place, the open scene and the master's face. */
+export interface TurnWorld
+{
+    party: Member[];
+    place?: ShownPlace;
+    openScene?: ShownScene;
+    masterMood?: Mood;
+    masterMoment?: Moment;
+}
+
+/**
+ * The page as read, with what a turn changes as the player's view kept shows it (T-408): the party, the open scene, the master's face, who is at the place
+ * and where they stand, the rest of the place as read; the place as read where the party is no longer at the one kept.
+ */
+export function worldInSight<World extends TurnWorld>(world: World, sight: TurnSight | undefined): World
+{
+    if (sight === undefined) {
+        return world;
+    }
+
+    const shown: World = { ...world, party: sight.party };
+    delete shown.openScene;
+    delete shown.masterMoment;
+
+    if (sight.openScene !== undefined) {
+        shown.openScene = sight.openScene;
+    }
+
+    if (sight.master !== undefined) {
+        shown.masterMood = sight.master.mood;
+
+        if (sight.master.moment !== undefined) {
+            shown.masterMoment = sight.master.moment;
+        }
+    }
+
+    const place = world.place;
+    const kept = sight.place;
+
+    if (place !== undefined && kept !== undefined && kept.name === place.name) {
+        shown.place = { ...place, here: kept.here, ...(place.map === undefined ? {} : { map: mapInSight(place.map, kept) }) };
+    }
+
+    return shown;
+}
+
+/** A roll of the master's the page read while the chat was open, which waits for the chat to show it before its dice fly, and since when. */
+export interface WaitingRoll
+{
+    roll: ShownRoll;
+    since: number;
+}
+
+/**
+ * Of the rolls that wait, those due now (T-406): each the chat shows, and each it has not had for `chatWait`, as a roll it never tells; those in a turn it holds
+ * wait on, the others until then, `retry` the milliseconds to the first of them.
+ */
+export function rollsDue(waiting: WaitingRoll[], shown: string[], held: string[], now: number): { due: ShownRoll[]; still: WaitingRoll[]; retry?: number; }
+{
+    const due = waiting.filter(({ roll, since }) => shown.includes(roll.id) || (!held.includes(roll.id) && now - since >= chatWait));
+    const still = waiting.filter((one) => !due.includes(one));
+    const untold = still.filter(({ roll }) => !held.includes(roll.id)).map(({ since }) => since + chatWait - now);
+    return { due: due.map(({ roll }) => roll), still, ...(untold.length === 0 ? {} : { retry: Math.max(0, Math.min(...untold)) }) };
+}
+
+// How long a roll of the master's waits for the chat to have it: the page reads the chat and the rolls apart, and either may come first.
+const chatWait = 2000;
+
 // A turn's reading: a moment per word, about 330 words a minute, as the eye runs through a story it follows; never under two seconds and a half, nor over six.
 const perWord = 180;
 const leastReading = 2500;
 const mostReading = 6000;
+
+/** The map of the place as read, with who stands where and the squares the player character can still reach as the view kept has them. */
+function mapInSight(map: NonNullable<ShownPlace["map"]>, kept: NonNullable<TurnSight["place"]>): NonNullable<ShownPlace["map"]>
+{
+    const shown = { ...map, at: kept.at ?? map.at };
+    delete shown.reach;
+    return kept.reach === undefined ? shown : { ...shown, reach: kept.reach };
+}
 
 function lastId(messages: ChatMessage[]): number
 {

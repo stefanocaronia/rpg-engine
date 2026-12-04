@@ -205,6 +205,8 @@ export interface ChatSaid
     files?: string[];
     /** The first message of a fight's turn the master passed to after telling the one before (T-402). */
     fightTurn?: true;
+    /** Beside `fightTurn`, the player's view as the turn before passed, which the page shows while it holds this one back (T-408). */
+    sight?: TurnSight;
 }
 
 /** What the marks of a master's message stood for: each clock on the table, by the page as the mark names it, with the name written for the player; the turns. */
@@ -229,6 +231,7 @@ export interface ChatAsked
     state: "waiting" | "answered" | "left";
     answer?: string;
     fightTurn?: true;
+    sight?: TurnSight;
 }
 
 /** A roll the player may see, in the chat: in words, and as the Rolls card gets it. */
@@ -239,6 +242,20 @@ export interface ChatRoll
     text: string;
     roll: ShownRoll;
     fightTurn?: true;
+    sight?: TurnSight;
+}
+
+/**
+ * The player's view as a turn of a fight passed (T-408): the party, the open scene, the master's face, and of the place who is there and where they stand on
+ * its map; the player character in the foreground, with more.
+ */
+export interface TurnSight
+{
+    master?: { mood: Mood; moment?: Moment; };
+    party: Member[];
+    foreground?: string;
+    place?: Pick<ShownPlace, "name" | "here"> & { at?: ShownGrid["at"]; reach?: string[]; };
+    openScene?: ShownScene;
 }
 
 /** The app, model and effort a chat with the master plays with. */
@@ -281,6 +298,8 @@ export interface MasterShown
         changes?: true;
     };
     messages: ChatMessage[];
+    /** The player's view as the master passed a fight's turn they go on to tell, until the turn's first message carries it (T-408). */
+    passed?: TurnSight;
     elsewhere: boolean;
     log?: string;
 }
