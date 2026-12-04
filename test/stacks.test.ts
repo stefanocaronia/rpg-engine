@@ -144,13 +144,14 @@ describe("STK-2, STK-10: what write counts, and how", () => {
         await ok("write", "Lena", "--add", "inventory=[[Balestra]]");
     });
 
-    it("refuses a place a page still to write too (CON-13), a name of a kind's with its stack, and leaves the links alone while the system is missing or not chosen (STK-10, D-167)", async () => {
+    it("refuses a place a page still to write too (CON-13), a name of a kind's with its stack, stops the game while the system is missing, and leaves the links alone while it is not chosen (STK-10, D-167, D-613)", async () => {
         expect(await refused("write", "Mulino", "--add", "contains=[[Bruna]]", "--add", "contains=[[Cantina]]")).toContain(
             '"[[Bruna]]" and "[[Cantina]]" are no pages: contains lists only pages that exist',
         );
         expect(await refused("write", "Mulino", "--add", "contains=[[Reed Darts (10)]]")).toContain("but it is a name of Reed Darts");
+        // A system missing stops the game (D-613); one not chosen yet leaves the links alone.
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: fake", "system: faux"));
-        await ok("write", "Lena", "--add", "inventory=[[Balestra]]");
+        expect(await refused("write", "Lena", "--add", "inventory=[[Balestra]]")).toMatch(/^The game stops: /);
         writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("system: faux\n", ""));
         await ok("write", "Lena", "--add", "inventory=[[Corda]]");
         expect(file("characters/Lena.md")).toContain("[[Corda]]");

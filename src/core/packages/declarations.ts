@@ -38,6 +38,24 @@ export function readsApi(api: number | undefined, kind: ApiKind): boolean
 /** What a package made for a newer API asks of the player, said where it is refused. */
 export const updateEngine = "rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat";
 
+/** What a package made for an API this rpg-engine does not read asks: the engine updated, for a newer API; the package, for an older one or none. */
+export function apiRemedy(api: number | undefined): "update-engine" | "update-package"
+{
+    return api !== undefined && api > packageApi ? "update-engine" : "update-package";
+}
+
+/** A package refused for the API it is made for, with that API, for apiRemedy. */
+export class ApiRefusal extends Error
+{
+    readonly api: number | undefined;
+
+    constructor(message: string, api: number | undefined)
+    {
+        super(message);
+        this.api = api;
+    }
+}
+
 /** Why this rpg-engine does not read a package made for this API, with what to do; undefined when it reads it. */
 export function apiProblem(api: number | undefined, kind: ApiKind): string | undefined
 {
