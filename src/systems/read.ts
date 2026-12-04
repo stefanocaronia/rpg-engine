@@ -60,7 +60,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
     // What a counter shields is no limit of it: a counter with only that has none (DAT-14).
     const limited = Object.entries(data.counters ?? {}).flatMap(([counter, { min, max, refill }]) => min === undefined && max === undefined && refill === undefined ? [] : [[counter, { min, max, refill }] as const]);
     const formulas = systemFormulas({ ...data, counters: Object.fromEntries(limited) }, name, path);
-    const kindOf = (field: string): FieldKind | undefined => Object.entries(data.fields ?? {}).find(([declared]) => comparableText(declared) === comparableText(field))?.[1];
+    const kindOf = fieldKindOf(data.fields ?? {});
     const stray = strayOccasion(data, formulas) ?? ownerProblem(formulas, data.fields ?? {}, loadLimitOf(data.load?.limit));
 
     if (stray !== undefined) {
@@ -683,13 +683,27 @@ function systemFormulas(data: FormulaData, name: string, path: string): SystemFo
     }
 }
 
+/** The kind of a declared field by its name, however written; indexed once, as the checks ask it for every field they read. */
+function fieldKindOf(fields: Record<string, FieldKind>): (field: string) => FieldKind | undefined
+{
+    const kinds = new Map<string, FieldKind>();
+
+    for (const [declared, kind] of Object.entries(fields)) {
+        if (!kinds.has(comparableText(declared))) {
+            kinds.set(comparableText(declared), kind);
+        }
+    }
+
+    return (field) => kinds.get(comparableText(field));
+}
+
 /**
  * Why a computed field says not whose it is (FOR-11): it needs a field every page has, a bonus or a factor, or it has a value on a page with no fields; undefined
  * when each says it.
  */
 function ownerProblem(formulas: SystemFormulas, fields: Record<string, FieldKind>, loadLimit: Formula | undefined): string | undefined
 {
-    const kindOf = (field: string): FieldKind | undefined => Object.entries(fields).find(([declared]) => comparableText(declared) === comparableText(field))?.[1];
+    const kindOf = fieldKindOf(fields);
     // A field of who has a sheet, for the example: its first counter.
     const example = Object.entries(fields).find(([, kind]) => kind === "counter")?.[0] ?? "a field";
 
