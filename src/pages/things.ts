@@ -7,8 +7,11 @@ import { canHold, containerFieldOf } from "./standard-fields.ts";
 import type { PageType } from "./types.ts";
 import { type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, titlesOf, type World } from "./world.ts";
 
-/** What an entry of text names: the one page, with the entry written as a link to it, or the pages it may be, of which none is picked. */
-export type NamedEntry = { page: Page; link: string; } | { pages: Page[]; };
+/**
+ * What an entry of text names: the one page, with the entry written as a link to it and, for a section several pages share, the holder's list that chose it
+ * (D-616); or the pages it may be, of which none is picked.
+ */
+export type NamedEntry = { page: Page; link: string; by?: string; } | { pages: Page[]; };
 
 /** An entry of a list of things that names no page (CON-13): its words, the count a text gives, and the pages it may mean, at most five. */
 export interface StrayThing

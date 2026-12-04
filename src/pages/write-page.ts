@@ -76,7 +76,7 @@ export function writePage(world: World, name: string, type: PageType | undefined
         checkStandardFields(pageType, fields, changedFields);
         checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields, requested.opened ?? {});
         checkEquipped(world, existing, existing?.name ?? name, fields, changedFields);
-        checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body }, fields, changedFields);
+        checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body, fields }, fields, changedFields);
     }
 
     const newText = joinPageFile({ frontmatter, body });

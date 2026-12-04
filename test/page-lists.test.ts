@@ -111,6 +111,42 @@ describe("SYS-14: a list of sections", () => {
     });
 });
 
+describe("SYS-14: a section several pages have is that of the one the holder lists (D-616)", () => {
+    beforeEach(async () => {
+        // Mano ferma is a section of Warden, by its translation, and of a vocation of the campaign.
+        await ok("write", "Pastore", "--type", "topic", "--set", "category=vocation", "--text", "Il Pastore.\n\n## Mano ferma\n\nUn sasso.");
+    });
+
+    it("picks the section of the page the holder lists in its other page lists, and says which list chose it", async () => {
+        await ok("write", "Ettore", "--add", "vocations=[[Warden]] 1");
+        expect(await ok("write", "Ettore", "--add", "knacks=Mano ferma")).toContain('"Mano ferma" is the section of Warden, which vocations lists: written as [[Warden#Steady Hand|Mano ferma]].');
+        await ok("write", "Lena", "--type", "character", "--set", "role=companion", "--add", "vocations=Pastore 1");
+        expect(await ok("write", "Lena", "--add", "knacks=Mano ferma")).toContain("written as [[Pastore#Mano ferma]].");
+        expect(ettore()).toContain('knacks:\n  - "[[Warden#Steady Hand|Mano ferma]]"');
+    });
+
+    it("reads the lists the same write gives, by their names in the campaign's language too", async () => {
+        expect(await ok("write", "Bruna", "--type", "character", "--set", "role=npc", "--add", "vocations=Guardiano 1", "--add", "knacks=Mano ferma")).toContain(
+            "[[Warden#Steady Hand|Mano ferma]]",
+        );
+    });
+
+    it("refuses with the candidates when the holder lists none of those pages, or more than one", async () => {
+        expect(await refused("write", "Ettore", "--add", "knacks=Mano ferma")).toContain('"Mano ferma" is a section of more than one page');
+        await ok("write", "Ettore", "--add", "vocations=[[Warden]] 1", "--add", "vocations=[[Pastore]] 1");
+        const both = await refused("write", "Ettore", "--add", "knacks=Mano ferma");
+        expect(both).toContain('"Mano ferma" may be [[Pastore#Mano ferma]], [[Warden#Steady Hand]]');
+        expect(both).toContain("Nothing changed.");
+    });
+
+    it("has validate give the link of the holder's own, for an entry written by hand", async () => {
+        await ok("write", "Ettore", "--add", "vocations=[[Warden]] 1");
+        const path = join(folder, "world", "characters", "Ettore.md");
+        writeFileSync(path, ettore().replace("---\n\nUn pastore", "knacks: [Mano ferma]\n---\n\nUn pastore"));
+        expect((await rpg("validate")).output).toContain('add knacks="[[Warden#Steady Hand|Mano ferma]]"');
+    });
+});
+
 describe("SYS-14: the dashboard leads each entry to its page or section", () => {
     it("gives the sheet's list the page or the section of each entry, and the section reads in the campaign's language", async () => {
         await ok("write", "Ettore", "--add", "vocations=Guardiano 2", "--add", "knacks=Mano ferma", "--add", "knacks=Occhio lesto");

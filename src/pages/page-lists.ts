@@ -6,14 +6,18 @@ import { links, sectionTitles } from "./markdown.ts";
 import { pageNamedQuietly } from "./stacks/kinds.ts";
 import { candidatesText, linkTo, type NamedEntry, namedEntry, pagesMeant, type StrayThing, strayThing, thingListsOf } from "./things.ts";
 import type { PageType } from "./types.ts";
-import { type Page, pagesWithName, systemPageNamed, systemPagesTitled, type World } from "./world.ts";
+import { type Page, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, type World } from "./world.ts";
 
-/** Who holds a list: its name and type, and its text, where a bare name in a list of sections is one of its sections (SYS-14). */
+/**
+ * Who holds a list: its name and type; its text, where a bare name in a list of sections is one of its sections; and its fields, whose page lists say which of
+ * the pages that share a section's name is its own (SYS-14, D-616).
+ */
 export interface ListHolder
 {
     name: string;
     type?: PageType;
     body?: string;
+    fields?: Record<string, unknown>;
 }
 
 /** The type of the pages a list of the system holds, or section, as page-lists declares it (SYS-14); undefined for any other list. */
@@ -112,7 +116,7 @@ function strayListed(world: World, holder: ListHolder, type: string, entry: stri
     const read = readListed(entry);
 
     if (type === "section") {
-        return namesSection(world, holder, read) ? undefined : withSections(world, entry, read);
+        return namesSection(world, holder, read) ? undefined : withSections(world, holder, entry, read);
     }
 
     const page = read.link === undefined || read.link.section !== undefined ? undefined : pagesWithName(world, read.link.page)[0] ?? systemPageNamed(world, read.link.page);
@@ -137,8 +141,16 @@ function listedEntry(world: World, holder: ListHolder, type: string, entry: stri
 
     if (type === "section") {
         const found = namesSection(world, holder, read) ? [] : sectionsNamed(world, read.words);
-        const [one] = found;
-        return found.length === 0 ? undefined : found.length > 1 ? { pages: found.map((each) => each.page) } : { page: one.page, link: `${sectionLink(one, read.words)}${read.tail}` };
+        const own = found.length > 1 ? ownSections(world, holder, found) : [];
+        const [one]: { page: Page; section: string; by?: string; }[] = own.length === 1 ? own : found;
+
+        if (found.length === 0) {
+            return undefined;
+        }
+
+        return found.length > 1 && own.length !== 1
+            ? { pages: found.map((each) => each.page) }
+            : { page: one.page, link: `${sectionLink(one, read.words)}${read.tail}`, ...(one.by === undefined ? {} : { by: one.by }) };
     }
 
     const named = pageNamedQuietly(world, read.words);
@@ -160,11 +172,42 @@ function namesSection(world: World, holder: ListHolder, read: ReturnType<typeof 
 }
 
 /** A stray entry of a list of sections, with the sections of that name the pages have, in their language or the campaign's, the one there is as the example. */
-function withSections(world: World, entry: string, read: ReturnType<typeof readListed>): StrayThing
+function withSections(world: World, holder: ListHolder, entry: string, read: ReturnType<typeof readListed>): StrayThing
 {
-    const found = read.other ? [] : sectionsNamed(world, read.words).slice(0, 5);
-    const example = found.length === 1 ? `${sectionLink(found[0], read.words)}${read.tail}` : undefined;
+    const all = read.other ? [] : sectionsNamed(world, read.words);
+    const found = all.slice(0, 5);
+    const own = all.length > 1 ? ownSections(world, holder, all) : [];
+    const one = found.length === 1 ? found[0] : own.length === 1 ? own[0] : undefined;
+    const example = one === undefined ? undefined : `${sectionLink(one, read.words)}${read.tail}`;
     return { entry: entry.trim(), words: read.words, candidates: found.map((one) => one.page), sections: found.map((one) => one.section), ...(example === undefined ? {} : { example }) };
+}
+
+/**
+ * Of the sections that share a name, those of a page the holder lists in its other page lists, or one of them derives from, as a fighter's Defense of the
+ * Fighter it lists in classes (D-616): each with the list that names its page.
+ */
+function ownSections(world: World, holder: ListHolder, found: { page: Page; section: string; }[]): { page: Page; section: string; by: string; }[]
+{
+    const listed = ownPages(world, holder);
+    return found.flatMap((one) => {
+        const by = listed.find(({ page }) => page === one.page || baseChain(world, page).includes(one.page))?.field;
+        return by === undefined ? [] : [{ ...one, by }];
+    });
+}
+
+/** The pages the holder lists in its page lists that are not of sections, as its classes: by their link, or by their name or name in the language (SYS-13). */
+function ownPages(world: World, holder: ListHolder): { page: Page; field: string; }[]
+{
+    return Object.entries(holder.fields ?? {}).flatMap(([field, value]) => {
+        const type = pageListType(world, field);
+        return type === undefined || type === "section" ? [] : textsIn(value).flatMap((entry) => {
+            const read = readListed(entry);
+            const page = read.link === undefined ? undefined : pagesWithName(world, read.link.page)[0] ?? systemPageNamed(world, read.link.page);
+            const named = page === undefined && read.link === undefined ? listedEntry(world, holder, type, entry) : undefined;
+            const found = page ?? (named !== undefined && "page" in named ? named.page : undefined);
+            return found === undefined ? [] : [{ page: found, field }];
+        });
+    });
 }
 
 /** The title in the campaign's language of a section of a page of the system, as Tiro for Fighter#Archery; undefined when its translation has none (SYS-14). */

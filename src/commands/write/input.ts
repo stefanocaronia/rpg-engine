@@ -145,9 +145,12 @@ export function listsWithoutComputed(world: World, target: Page | undefined, lis
 export function linkedThings(world: World, type: PageType | undefined, change: FieldChange, target: Page | undefined): { change: FieldChange; notes: string[]; }
 {
     const notes: string[] = [];
+    // The fields as the write leaves them, whose page lists, as the classes, say which of the pages that share a section's name is the holder's (D-616).
+    const added = Object.entries(change.add ?? {}).map(([field, values]) => [field, [...textsIn(target?.fields[field]), ...values]]);
+    const fields = { ...target?.fields, ...change.set, ...Object.fromEntries(added) };
 
     const linked = (field: string, entry: unknown): unknown => {
-        const named = typeof entry === "string" ? nameOfEntry(world, type, target, field, entry) : undefined;
+        const named = typeof entry === "string" ? nameOfEntry(world, type, target, fields, field, entry) : undefined;
 
         // Text that may be more than one page stays as given: the write refuses it, naming them (CON-13).
         if (named === undefined || typeof entry !== "string" || "pages" in named) {
@@ -155,7 +158,13 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
         }
 
         const words = entry.trim();
-        notes.push(named.link.includes("|") ? `${words} is ${named.page.name}: written as ${named.link}.` : `"${words}" written as a link, ${named.link}.`);
+        notes.push(
+            named.by !== undefined
+                ? `"${words}" is the section of ${named.page.name}, which ${named.by} lists: written as ${named.link}.`
+                : named.link.includes("|")
+                ? `${words} is ${named.page.name}: written as ${named.link}.`
+                : `"${words}" written as a link, ${named.link}.`,
+        );
         return named.link;
     };
 
@@ -164,21 +173,21 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
     const set = each(change.set, (field, value) => (Array.isArray(value) ? value.map((entry: unknown) => linked(field, entry)) : linked(field, value)));
     const add = each(change.add, (field, values) => values.map((entry) => linked(field, entry)));
     const listed = (field: string, entry: unknown): boolean => typeof entry === "string" && textsIn(target?.fields[field]).some((item) => item.trim() === entry.trim());
-    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, target, field, entry))));
+    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, target, fields, field, entry))));
     return { change: { ...change, set, add, remove: removed }, notes };
 }
 
 /** An entry of text to remove from a list of things as the link add would have written for it (SYS-13), or as given. */
-function linkedQuietly(world: World, type: PageType | undefined, target: Page | undefined, field: string, entry: unknown): unknown
+function linkedQuietly(world: World, type: PageType | undefined, target: Page | undefined, fields: Record<string, unknown>, field: string, entry: unknown): unknown
 {
-    const named = typeof entry === "string" ? nameOfEntry(world, type, target, field, entry) : undefined;
+    const named = typeof entry === "string" ? nameOfEntry(world, type, target, fields, field, entry) : undefined;
     return named !== undefined && "link" in named ? named.link : entry;
 }
 
-/** What an entry of text names in a list of things (SYS-13) or in a page list of the system (SYS-14); undefined in any other field. */
-function nameOfEntry(world: World, type: PageType | undefined, target: Page | undefined, field: string, entry: string): NamedEntry | undefined
+/** What an entry of text names in a list of things (SYS-13) or in a page list of the system (SYS-14), for a holder with those fields; undefined in any other field. */
+function nameOfEntry(world: World, type: PageType | undefined, target: Page | undefined, fields: Record<string, unknown>, field: string, entry: string): NamedEntry | undefined
 {
-    const holder = { name: target?.name ?? "", ...(type === undefined ? {} : { type }), body: target?.body ?? "" };
+    const holder = { name: target?.name ?? "", ...(type === undefined ? {} : { type }), body: target?.body ?? "", fields };
     return isThingList(field) || pageListType(world, field) !== undefined ? entryNamed(world, holder, field, entry) : undefined;
 }
 
