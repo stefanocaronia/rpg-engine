@@ -120,6 +120,7 @@ export const ask = defineCommand({
 
         refuseWhileUnseen(context);
         refuseWhileUntold(context);
+        refuseWithoutStory(context);
 
         if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
             throw new Error("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
@@ -291,6 +292,17 @@ function refuseWhileUnseen(context: Context): void
 {
     if (context.page?.unseen?.() === true) {
         throw new Error("This turn is not shown to the player: write into the campaign, do not ask.");
+    }
+}
+
+/** Refused where the page knows the master wrote no story since the player's words: the player would answer what they were never shown. */
+function refuseWithoutStory(context: Context): void
+{
+    if (context.page?.storyTold?.() === false) {
+        throw new Error(
+            "Not asked. Nothing you wrote since the player's words tells the story yet, and only what you write reaches the player: first write, as the "
+                + "text of your message, what they see or hear that this question is about; then call ask again.",
+        );
     }
 }
 

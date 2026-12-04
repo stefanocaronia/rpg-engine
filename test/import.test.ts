@@ -1,7 +1,7 @@
 // The importer (D-483 (10), D-484, D-489): the player's document read by a helper outside the chat piece after piece, the starts proposed, the world set at the
 // one chosen, the pictures its pages show and the license the document gives kept, and an adventure that package install takes.
 import { zipSync } from "fflate";
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -158,6 +158,18 @@ describe("import of the player's document (D-489)", () => {
         expect(installed.exitCode).toBe(0);
         expect(existsSync(join(folder, "world", "characters", "The King", "Dravot.md"))).toBe(true);
         expect((await rpg("status")).output).not.toContain("Imported and not installed");
+    });
+
+    it("says where an import done is from the folder it is in, even where the folder's name is no longer its title's", async () => {
+        context.reader = fakeReader();
+        await rpg("import", book(), "--title", "The King");
+        await rpg("import", "--start", "2", "--character", "Dravot");
+        await rpg("import");
+        renameSync(work(), join(folder, ".imports", "Renamed"));
+        const told = await rpg("import");
+        expect(told.exitCode, told.output).toBe(0);
+        expect(told.output).toContain("The King is ready");
+        expect(told.output).toContain(join(".imports", "Renamed"));
     });
 
     it("keeps a document of no open license to the player, and starts a module at its own start without asking", async () => {

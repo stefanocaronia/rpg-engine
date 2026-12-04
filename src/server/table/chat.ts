@@ -65,6 +65,7 @@ export interface TableChat extends PageMaster
     gave(environment: Record<string, string>): boolean;
     untold(): { id: string; check?: string; } | undefined;
     unseen(): boolean;
+    storyTold(): boolean;
     owed(id: string): void;
     fightTurnTold(players: boolean): boolean;
 }
@@ -196,6 +197,8 @@ interface OpenChat
     used?: number;
     /** Whether the turn that runs is the last before a new chat, which the page never shows. */
     renewing?: true;
+    /** The line of a change taken in that turn, the new chat's: written in this chat's file only where the player stops the turn and the chat stays. */
+    renewLine?: Line;
 }
 
 /** A line of the table in the chat: its words, and beside them what it says for a page that says it in its own language. */
@@ -286,6 +289,8 @@ export function tableChat(options: TableChatOptions): TableChat
     // The player's rolls of the turn whose mark a command handed the master, and how many times each was given as untold.
     const owedRolls = new Set<string>();
     const untoldTimes = new Map<string, number>();
+    // How many times in the turn a question was found with no story of the master's before it.
+    let unstoried = 0;
     // The fight's turn that runs, as the master tells it (T-402): the id after which their words are of it, how many times in a row it was found untold,
     // and whether the next message of the master's, a roll or a question begins the next turn, with the player's view as the one told passed (T-408).
     const fightTurn: { from?: number; untold: number; next: boolean; sight?: TurnSight | undefined; } = { untold: 0, next: false };
@@ -536,9 +541,15 @@ export function tableChat(options: TableChatOptions): TableChat
     // The last turn of a chat the player renews ended: the chat closes, and a new one opens in the same host, model and effort, a change asked and not
     // taken yet included. Stopped by the player, nothing is renewed: the chat stays open, between two turns.
     const renewed = (opened: OpenChat, end: Extract<MasterEvent, { type: "turnEnd"; }> | undefined): void => {
+        const line = opened.renewLine;
         delete opened.renewing;
+        delete opened.renewLine;
 
         if (end?.reason === "interrupted") {
+            if (line !== undefined) {
+                tableLine(line);
+            }
+
             Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, nudged: undefined });
             options.changed();
             options.idle();
@@ -636,8 +647,10 @@ export function tableChat(options: TableChatOptions): TableChat
         opened.model = pending.model;
         chooseEffort(opened, pending.effort);
 
-        // Taken in the last turn before a new chat, it is the new chat's: the old chat's file says nothing of it.
-        if (opened.renewing !== true) {
+        // Taken in the last turn before a new chat, it is the new chat's: the old chat's file says it only if that chat stays.
+        if (opened.renewing === true) {
+            opened.renewLine = pending.line;
+        } else {
             tableLine(pending.line);
         }
     };
@@ -1088,6 +1101,7 @@ export function tableChat(options: TableChatOptions): TableChat
             turnFrom = said.id;
             owedRolls.clear();
             untoldTimes.clear();
+            unstoried = 0;
             // A turn of the fight the master told before the player spoke, never passed, stays told: only a pass begins the next.
             Object.assign(fightTurn, { from: fightTurn.from ?? said.id, untold: 0, next: false, sight: undefined });
             current.said = true;
@@ -1161,6 +1175,22 @@ export function tableChat(options: TableChatOptions): TableChat
             return roll;
         },
         unseen: () => chat?.renewing === true,
+        storyTold: () => {
+            const from = turnFrom;
+
+            if (chat?.state !== "turn" || from === undefined) {
+                return true;
+            }
+
+            const told = messages.filter((message) => message.id > from && message.from === "master").map((message) => message.text).join("\n");
+
+            if (storyWords(told) < leastStory && unstoried < mostUntold) {
+                unstoried += 1;
+                return false;
+            }
+
+            return true;
+        },
         owed: (id) => {
             owedRolls.add(id);
         },

@@ -460,6 +460,8 @@ export interface Player
     untold?(): { id: string; check?: string; } | undefined;
     /** Whether the turn that runs is one the player never sees, where the surface knows, as the master's last before a new chat at the table. */
     unseen?(): boolean;
+    /** Whether the master's words told some story since the player's, where the surface knows, as the table's chat does; false a few times at most. */
+    storyTold?(): boolean;
     /** A command handed the master the mark of the player's roll `id`, [roll id]: the surface may then ask the master to tell it. */
     owed?(id: string): void;
     /**

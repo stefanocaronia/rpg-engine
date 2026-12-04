@@ -58,6 +58,8 @@ export interface PageMaster
     untold?(): { id: string; check?: string; } | undefined;
     /** Whether the turn that runs is one the player never sees, as the master's last before a new chat. */
     unseen?(): boolean;
+    /** Whether the master's words since the player's last tell some story: false while they tell none, a few times at most. */
+    storyTold?(): boolean;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
     /**

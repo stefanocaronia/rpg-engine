@@ -76,14 +76,15 @@ export function openImport(root: string): { folder: string; state: ImportState; 
         .flatMap((found) => (found.state === undefined || found.state.phase === "done" ? [] : [{ folder: found.folder, state: found.state }]))[0];
 }
 
-/** The titles of the imports done, which package install may add. */
-export function doneImports(root: string): string[]
+/** The imports done, which package install may add: each with the folder it was found in, whatever its title. */
+export function doneImports(root: string): { folder: string; state: ImportState; }[]
 {
     const imports = join(root, importsFolderName);
     return existsSync(imports)
         ? readdirSync(imports, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => {
-            const state = readImportState(join(imports, entry.name));
-            return state?.phase === "done" && state.inChat !== true ? [state.title] : [];
+            const folder = join(imports, entry.name);
+            const state = readImportState(folder);
+            return state?.phase === "done" && state.inChat !== true ? [{ folder, state }] : [];
         })
         : [];
 }

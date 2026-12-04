@@ -1451,6 +1451,31 @@ describe("the player's rolls the master has not told in its words yet", () => {
     });
 });
 
+describe("a question of the master's after some story of theirs (T-417)", () => {
+    it("finds no story while the master's words since the player's say nothing, a few times at most, and some once they tell it", () => {
+        const { chat, master } = opened();
+        expect(chat.storyTold()).toBe(true);
+        chat.say("I watch the dark water.");
+        expect(chat.storyTold()).toBe(false);
+        master.emit({ type: "text", block: 0, text: "[OOC: Perception]" });
+        expect(chat.storyTold()).toBe(false);
+        master.emit({ type: "text", block: 0, text: " A boat without a lantern slides out of the fog." });
+        expect(chat.storyTold()).toBe(true);
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.storyTold()).toBe(true);
+        expect(chatWith().storyTold()).toBe(true);
+    });
+
+    it("lets the question through the fourth time, and counts again from the player's next words", () => {
+        const { chat, master } = opened();
+        chat.say("I watch.");
+        expect([chat.storyTold(), chat.storyTold(), chat.storyTold(), chat.storyTold()]).toEqual([false, false, false, true]);
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.say("Again.");
+        expect(chat.storyTold()).toBe(false);
+    });
+});
+
 describe("the fight's turns as the master tells them (T-402)", () => {
     const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", notation: "1d20", total: 12, text: "1d20 = 12", dice: [] };
 
@@ -2282,5 +2307,21 @@ describe("a new chat while another model is asked (D-618)", () => {
         expect(masters[1].options).toMatchObject({ model: "opus", effort: "high" });
         expect(oldFlow === undefined ? "" : readFlow(root, oldFlow, 50).messages.map((message) => message.text).join("\n")).not.toContain("From now on");
         expect(flowText()).not.toContain("From now on");
+    });
+
+    it("writes the change taken in the last turn into the chat's file where the player stops that turn and the chat stays", async () => {
+        const { chat, master } = await openedKnowing();
+        chat.say("Hello");
+        master.emit({ type: "text", block: 0, text: "Welcome." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.changeModel("opus", "high")).toBeUndefined();
+        expect(chat.renew()).toBeUndefined();
+        master.emit({ type: "changeTaken", model: "opus" });
+        chat.stop();
+        master.emit({ type: "turnEnd", reason: "interrupted" });
+        expect(masters).toHaveLength(1);
+        expect(chat.shown().chat).toMatchObject({ model: "opus", effort: "high", state: "idle" });
+        expect(chat.shown().messages.map((message) => message.from)).toEqual(["player", "master", "table"]);
+        expect(flowText()).toContain("From now on");
     });
 });

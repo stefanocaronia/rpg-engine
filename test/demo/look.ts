@@ -87,6 +87,8 @@ try {
     await page.goto(`${start}${values.query === undefined ? "" : `/?${values.query}`}${values.section === undefined ? "" : `#/${values.section}`}`);
     // The page has read view when it shows a sheet, or the section asked, or says why not.
     await page.waitForSelector(".band, .notice, .setup, main > *", { timeout: 10_000 });
+    // The served page's loading screen covers it until the page's code takes it away, once faded (shell/loading.ts).
+    await page.waitForSelector("#loading", { state: "detached", timeout: 10_000 });
 
     // The demo asks on the page, and the call waits for the click of the steps: what it said comes at the end.
     const question = values.ask === undefined || demo === undefined ? undefined : demo.questions[(Number(values.ask) - 1) % demo.questions.length];

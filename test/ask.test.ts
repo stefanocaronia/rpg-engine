@@ -480,6 +480,16 @@ describe("at the table's own chat, the player's roll told with its mark before t
         expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: pageWith(undefined) })).toEqual({ kind: "chose", answer: "Sì" });
     });
 
+    it("refuses a question before any story of the master's since the player's words, and asks once there is (T-417)", async () => {
+        const unstoried: Player = { ...pageWith(undefined), storyTold: () => false };
+        const expected = "Not asked. Nothing you wrote since the player's words tells the story yet";
+        await expect(ask.run(ask.input.parse(wall), { ...atTable(), page: unstoried })).rejects.toThrow(expected);
+        await expect(ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: unstoried })).rejects.toThrow(expected);
+        expect(readLogFile(folder).filter((entry) => entry.type === "roll" || entry.type === "asked")).toHaveLength(0);
+        const storied: Player = { ...pageWith(undefined), storyTold: () => true };
+        expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: storied })).toEqual({ kind: "chose", answer: "Sì" });
+    });
+
     it("names to the page the rolls whose mark it handed the master, at the table only, and never the dice of a rest", async () => {
         const owed: string[] = [];
         const page: Player = { ...pageWith(undefined), owed: (id) => owed.push(id) };

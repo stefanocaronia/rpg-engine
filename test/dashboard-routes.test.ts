@@ -531,6 +531,9 @@ describe("what the engine tells the table's chat: the master's questions on the 
     let hear: (event: MasterEvent) => void = () => undefined;
 
     const wall = { question: "Scavalcare il muro prima della ronda", options: ["Atletica 1d20+5", "Acrobazia 1d20-1"], who: "Ettore" };
+    // The master's story before a question: without it, the table refuses the question (T-417).
+    const story = "Il muro è alto, e i passi della ronda si avvicinano.";
+    const tellStory = (): void => hear({ type: "text", block: 0, text: story });
 
     beforeEach(async () => {
         const ok = async (...args: string[]): Promise<void> => {
@@ -623,13 +626,15 @@ describe("what the engine tells the table's chat: the master's questions on the 
         const page = await listenTo(masterPort);
 
         try {
+            tellStory();
             const asking = ask.run(ask.input.parse(wall), table);
             const asked = await waitAsked();
             const waiting = await shown();
             expect(waiting.chat?.answers).toBe(true);
             expect(waiting.messages).toEqual([
                 { id: 1, from: "player", text: "Scavalco il muro." },
-                { id: 2, from: "asked", text: wall.question, title: "Tiro", options: asked.labels, state: "waiting" },
+                { id: 2, from: "master", text: story },
+                { id: 3, from: "asked", text: wall.question, title: "Tiro", options: asked.labels, state: "waiting" },
             ]);
             expect((await json("POST", masterPort, { asked: asked.id, choice: 0 }, "/api/answer")).status).toBe(202);
             await asking;
@@ -638,9 +643,9 @@ describe("what the engine tells the table's chat: the master's questions on the 
             expect(after.chat?.answers).toBeUndefined();
             const rolls = ((await json("GET", masterPort, undefined, "/api/view?rolls=1")).body as { rolls: unknown[]; }).rolls;
             expect(rolls).toHaveLength(1);
-            expect(after.messages.slice(1)).toEqual([
-                { id: 2, from: "asked", text: wall.question, title: "Tiro", options: asked.labels, state: "answered", answer: asked.labels[0] },
-                { id: 3, from: "roll", text: expect.stringMatching(/^Ettore: /) as unknown, roll: rolls[0] },
+            expect(after.messages.slice(2)).toEqual([
+                { id: 3, from: "asked", text: wall.question, title: "Tiro", options: asked.labels, state: "answered", answer: asked.labels[0] },
+                { id: 4, from: "roll", text: expect.stringMatching(/^Ettore: /) as unknown, roll: rolls[0] },
             ]);
         } finally {
             page.close();
@@ -667,15 +672,16 @@ describe("what the engine tells the table's chat: the master's questions on the 
         const page = await listenTo(masterPort);
 
         try {
+            tellStory();
             const asking = ask.run(ask.input.parse(wall), table);
             await waitAsked();
             const said = await json("POST", masterPort, { say: "Aspetto che la ronda passi." });
             expect(said.status).toBe(202);
             expect(ask.format(await asking)).toContain("Aspetto che la ronda passi.");
             expect(sent).toEqual(["Scavalco il muro."]);
-            expect((await shown()).messages.slice(1)).toEqual([
-                { id: 2, from: "asked", text: wall.question, title: "Tiro", options: expect.any(Array) as unknown, state: "answered", answer: "Aspetto che la ronda passi." },
-                { id: 3, from: "player", text: "Aspetto che la ronda passi." },
+            expect((await shown()).messages.slice(2)).toEqual([
+                { id: 3, from: "asked", text: wall.question, title: "Tiro", options: expect.any(Array) as unknown, state: "answered", answer: "Aspetto che la ronda passi." },
+                { id: 4, from: "player", text: "Aspetto che la ronda passi." },
             ]);
 
             const stopped = new AbortController();
@@ -684,7 +690,7 @@ describe("what the engine tells the table's chat: the master's questions on the 
             stopped.abort();
             await Promise.resolve(again).catch(() => undefined);
             const left = (await shown()).messages.at(-1);
-            expect(left).toMatchObject({ id: 4, from: "asked", state: "left" });
+            expect(left).toMatchObject({ id: 5, from: "asked", state: "left" });
             expect(left).not.toHaveProperty("answer");
         } finally {
             page.close();
@@ -706,6 +712,7 @@ describe("what the engine tells the table's chat: the master's questions on the 
         const page = await listenTo(masterPort);
 
         try {
+            tellStory();
             const asking = ask.run(ask.input.parse({ question: "Una sosta: quanti dadi spendi?", recipe: "breather" }), table);
             const asked = await waitAsked();
             expect((await shown()).chat?.answers).toBeUndefined();

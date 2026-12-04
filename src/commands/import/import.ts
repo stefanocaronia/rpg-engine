@@ -124,14 +124,13 @@ export const importCommand = defineCommand({
 
         if (open === undefined) {
             const installed = new Set(installedAdventures(root).map((adventure) => adventure.title));
-            const ready = doneImports(root).find((title) => !installed.has(title));
+            const ready = doneImports(root).find((done) => !installed.has(done.state.title));
 
             if (ready === undefined || input.start !== undefined) {
                 throw new Error("No import is under way: give the player's document with document. Nothing changed.");
             }
 
-            const folder = importFolder(root, adventureFolderName(ready));
-            return resultOf(root, folder, readImportState(folder)!);
+            return resultOf(root, ready.folder, ready.state);
         }
 
         if (open.state.inChat === true) {
@@ -209,7 +208,7 @@ export function importLine(root: string): string
 
     if (open === undefined) {
         const installed = new Set(installedAdventures(root).map((adventure) => adventure.title));
-        const ready = doneImports(root).filter((title) => !installed.has(title));
+        const ready = doneImports(root).map((done) => done.state.title).filter((title) => !installed.has(title));
         return ready.length === 0 ? "" : `Imported and not installed: ${ready.join(", ")}; import says where, package install adds one.`;
     }
 
