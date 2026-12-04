@@ -561,7 +561,7 @@ describe("the master in OpenCode", () => {
             host.says(update({ sessionUpdate: "usage_update", used: 10 }).msg);
             host.says(update({ sessionUpdate: "available_commands_update", availableCommands: [] }).msg);
             await ticksUntil(() => host.done());
-            expect(events.at(-1)).toEqual({ type: "turnEnd", reason: "done" });
+            expect(events.slice(-2)).toEqual([{ type: "turnEnd", reason: "done" }, { type: "context", used: 10 }]);
 
             host.says(update({ sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Bertoldo answered." } }).msg);
             await until((all) => all.at(-1)?.type === "turnStart");

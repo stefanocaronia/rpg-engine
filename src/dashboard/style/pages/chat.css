@@ -814,14 +814,16 @@
         gap: 4px;
     }
 
-    .chat-held .button {
+    .chat-held .button,
+    .chat-renew .button {
         min-height: 30px;
         padding-inline: 10px;
         font-size: 0.85rem;
     }
 
     @media (pointer: coarse) {
-        .chat-held .button {
+        .chat-held .button,
+        .chat-renew .button {
             min-height: var(--target);
         }
     }
@@ -1081,6 +1083,7 @@
     }
 
     .chat-foot {
+        container: chat-foot / inline-size;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -1092,12 +1095,78 @@
 
     /* The app, the model and the effort in one line: cut with dots where the panel is narrow, whole in its tooltip. */
     .chat-plays {
-        flex: 1;
+        flex: 0 1 auto;
         min-width: 0;
         overflow: hidden;
         text-align: start;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    /* How much of the chat the master keeps in mind (D-618): a ring and its word beside the model, its numbers in the tooltip; almost full in the
+       alert's colour, the ring nearly closed. */
+    .chat-memory {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        min-height: 28px;
+        padding-inline: 6px;
+        border-radius: var(--radius-s);
+        color: var(--muted);
+        white-space: nowrap;
+        cursor: default;
+    }
+
+    .chat-memory.full,
+    .chat-renew .memory-ring {
+        color: var(--warn);
+    }
+
+    .memory-ring {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        rotate: -90deg;
+    }
+
+    .memory-ring circle {
+        fill: none;
+        stroke-width: 3;
+    }
+
+    .memory-ring .track {
+        stroke: color-mix(in srgb, currentColor 30%, transparent);
+    }
+
+    .memory-ring .fill {
+        stroke: currentColor;
+        stroke-linecap: round;
+    }
+
+    .chat-renew .memory-ring {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* In the phone's sheet the numbers are written beside the ring, which a tooltip cannot show to a finger. */
+    .chat-memory.written {
+        align-items: flex-start;
+        gap: 8px;
+        padding: 0;
+        font-size: 0.85rem;
+        white-space: normal;
+    }
+
+    .chat-memory.written .memory-ring {
+        margin-block-start: 1px;
+    }
+
+    /* Too short for the app, the model, the memory and Disconnect with the app's name: the name, already at the foot's start, leaves the button. */
+    @container chat-foot (max-width: 520px) {
+        .chat-foot:has(.chat-memory) .chat-close-host {
+            display: none;
+        }
     }
 
     .chat-close {
@@ -1720,6 +1789,22 @@
         .chat-tune[aria-expanded="true"] {
             background: color-mix(in srgb, var(--ink) 10%, transparent);
             color: var(--ink);
+        }
+
+        /* The master's memory almost full: a dot on what opens the sheet that says so (D-618). */
+        .chat-tune {
+            position: relative;
+        }
+
+        .chat-tune-due {
+            position: absolute;
+            inset-block-start: 9px;
+            inset-inline-end: 9px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--warn);
+            box-shadow: 0 0 0 2px var(--float);
         }
 
         .chat-words .chat-field-box::before,
@@ -2434,6 +2519,16 @@
 
     .chat-sheet .model-button {
         height: 48px;
+    }
+
+    .chat-sheet-memory {
+        display: grid;
+        gap: 6px;
+        margin-block-start: 6px;
+    }
+
+    .chat-sheet-memory .eyebrow {
+        margin: 0;
     }
 
     /* In the master's turn the model waits: dimmed, as its small button under the words is, the line under it saying until when. */

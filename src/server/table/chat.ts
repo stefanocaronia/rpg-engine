@@ -41,6 +41,8 @@ export interface TableChat extends PageMaster
     hostWish(wish: HostWish): RefusalBody | undefined;
     /** Another model, and effort where given, for the open chat between two turns; why not, as a refusal. */
     changeModel(model: string, effort?: string): RefusalBody | undefined;
+    /** A new chat in the same host and model, after the master's last turn writes into the campaign what is open; why not, as a refusal. */
+    renew(): RefusalBody | undefined;
     /**
      * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
      * the player attached, by their names in the campaign's inbox.
@@ -62,6 +64,7 @@ export interface TableChat extends PageMaster
     /** Whether a chat's hello carries a token this table's chat gave a host, open or not: its server, never a chat opened by hand. */
     gave(environment: Record<string, string>): boolean;
     untold(): { id: string; check?: string; } | undefined;
+    unseen(): boolean;
     owed(id: string): void;
     fightTurnTold(players: boolean): boolean;
 }
@@ -97,6 +100,8 @@ export interface ChatShown extends PageChat
         writes?: boolean;
         answers?: true;
         changes?: true;
+        memory?: { used: number; limit: number; };
+        renewing?: true;
     };
     messages: ChatMessage[];
     /** A chat opened by hand sits at the table: the table's own cannot open. */
@@ -187,6 +192,10 @@ interface OpenChat
      * for it, never written for a change the host did not take; and the host's name for it and its efforts, where the host said them before it took it.
      */
     pending?: { model: string; effort?: string; line: Line; runs?: string; efforts?: string[]; };
+    /** The tokens in the master's context, as the host last said them. */
+    used?: number;
+    /** Whether the turn that runs is the last before a new chat, which the page never shows. */
+    renewing?: true;
 }
 
 /** A line of the table in the chat: its words, and beside them what it says for a page that says it in its own language. */
@@ -223,6 +232,12 @@ const failedLine = (failed: { why?: string; code?: EndCode; values?: Record<stri
     return { text: failed.why, mark: failed.code === undefined ? {} : { code: failed.code, ...(failed.values === undefined ? {} : { values: failed.values }) } };
 };
 
+/** The tokens of the master's context at which the host summarizes the chat by itself, where it can be told, and the page's ring is full (D-618). */
+export const contextLimit = 200_000;
+// What the table writes to the master in the last turn of a chat the player renews.
+const closingLine = "The player started a new chat; this turn is not shown to anyone. Do not address the player or ask anything. With the rpg tools, write into the "
+    + "campaign what is open and not yet written: the scene in progress, the question or choice open to the player word for word, promises and threats pending, the voices "
+    + "of the NPCs present. Then end the turn without a reply.";
 // What the log's file keeps of a mark the page cannot show: that there was one, never the mark, which is the master's words.
 const unreadMark = "The master wrote a mark in the story which stands for nothing the page can show: it shows nothing there.";
 // What the table writes to the master, once in a turn of the player's, where the host ended a turn without a word after a tool it was refused.
@@ -237,6 +252,7 @@ const chatOpen = refusalWords("A chat with the master is open already: close it 
 const chatByHand = refusalWords("A chat opened by hand plays this campaign: close it, then open the chat here.", "chat-by-hand");
 const noChat = refusalWords("No chat with the master is open: open one first.", "no-chat");
 const gettingReady = refusalWords("The master is getting ready: change the model in a moment.", "master-getting-ready");
+const renewWhileAnswering = refusalWords("The master is answering: start a new chat once they have finished.", "renew-while-answering");
 
 /** The table's chat with the master, for the campaign at `options.root`. */
 export function tableChat(options: TableChatOptions): TableChat
@@ -341,6 +357,8 @@ export function tableChat(options: TableChatOptions): TableChat
     const add = (from: Words["from"], text: string, complete = true, files: string[] = []): Words => keep({ id: ++lastId, from, text: text.slice(0, mostText), ...(files.length === 0 ? {} : { files: [...files] }) }, complete);
 
     const isOpen = (): boolean => chat !== undefined && chat.state !== "ended";
+    // Whether what the engine tells reaches the page: never in the master's last turn before a new chat, which the page never shows.
+    const shownTurn = (): boolean => isOpen() && chat?.renewing !== true;
 
     // The master's message of this turn is complete: its marks resolved, it is kept in the campaign, and what they write after it starts a new one.
     const replyDone = (opened: OpenChat): void => {
@@ -439,8 +457,13 @@ export function tableChat(options: TableChatOptions): TableChat
         } else if (event.type === "turnStart") {
             // The host goes on by itself, as OpenCode tells a subagent's answer: what the master writes now is a new message, as after every turn's end.
             Object.assign(opened, { state: "turn", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, byHost: true });
+        } else if (event.type === "context") {
+            opened.used = event.used;
         } else if (event.type === "text") {
-            prose(opened, event.block, event.text);
+            // The last turn before a new chat writes into the campaign: the page reads none of it.
+            if (opened.renewing !== true) {
+                prose(opened, event.block, event.text);
+            }
         } else if (event.type === "tool") {
             const started = event.state === "started";
             Object.assign(opened, { tool: started ? event.name : undefined, toolKind: started ? event.kind : undefined, toolAction: started ? event.action : undefined });
@@ -450,6 +473,9 @@ export function tableChat(options: TableChatOptions): TableChat
                 opened.refused = event.name;
             }
 
+            return;
+        } else if (event.type === "turnEnd" && opened.renewing === true) {
+            renewed(opened, event);
             return;
         } else if (event.type === "turnEnd") {
             // A turn the host began by itself answers no words of the player's: it is never followed, nor said empty.
@@ -496,9 +522,76 @@ export function tableChat(options: TableChatOptions): TableChat
             forgetLostSession(opened);
             options.left?.(opened.token);
             options.switched?.();
+
+            // Its last turn ended with the host: the new chat opens all the same.
+            if (opened.renewing === true) {
+                renewed(opened, undefined);
+                return;
+            }
         }
 
         options.changed();
+    };
+
+    // The last turn of a chat the player renews ended: the chat closes, and a new one opens in the same host, model and effort, a change asked and not
+    // taken yet included. Stopped by the player, nothing is renewed: the chat stays open, between two turns.
+    const renewed = (opened: OpenChat, end: Extract<MasterEvent, { type: "turnEnd"; }> | undefined): void => {
+        delete opened.renewing;
+
+        if (end?.reason === "interrupted") {
+            Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, nudged: undefined });
+            options.changed();
+            options.idle();
+            return;
+        }
+
+        if (end?.reason === "failed") {
+            options.log?.(`The master's last turn before a new chat failed in ${hosts[opened.host].name}: ${end.why ?? "the host did not say why."}`);
+        }
+
+        const wanted = opened.pending ?? opened;
+        const choice = { host: opened.host, model: wanted.model, ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), fresh: true };
+
+        // One whose host ended has nothing left to close.
+        if (opened.state !== "ended") {
+            closeChat(false);
+        }
+
+        const refused = openChat(choice);
+
+        // The old chat is never taken up again, as one the player closed, and the page reads why no new one opened.
+        if (refused !== undefined) {
+            options.log?.(`The table could not open the new chat: ${refused.error}`);
+            remember({ closed: true });
+            tableLine({ text: refused.error, mark: { ...(refused.code === undefined ? {} : { code: refused.code }), ...(refused.values === undefined ? {} : { values: refused.values }) } });
+        }
+
+        options.changed();
+        options.idle();
+    };
+
+    // A new chat at the player's word, between two turns: the master writes into the campaign what is open in a turn the page never shows, then the chat
+    // closes and a new one opens; at once where the host does not take that turn.
+    const renew = (): RefusalBody | undefined => {
+        const current = chat;
+
+        if (current === undefined || current.state === "ended") {
+            return noChat;
+        }
+
+        if (current.state === "turn") {
+            return renewWhileAnswering;
+        }
+
+        Object.assign(current, { state: "turn", renewing: true, reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
+
+        if (!current.master.send(closingLine)) {
+            renewed(current, undefined);
+            return undefined;
+        }
+
+        options.changed();
+        return undefined;
     };
 
     // The efforts the model in play takes, as the host says them once it is chosen: an effort it does not take was left out, and the choice forgets it.
@@ -542,7 +635,11 @@ export function tableChat(options: TableChatOptions): TableChat
         takeShown(opened, pending.model, pending);
         opened.model = pending.model;
         chooseEffort(opened, pending.effort);
-        tableLine(pending.line);
+
+        // Taken in the last turn before a new chat, it is the new chat's: the old chat's file says nothing of it.
+        if (opened.renewing !== true) {
+            tableLine(pending.line);
+        }
     };
 
     // What the chat shows of the model it runs from now: another model's name and efforts as the host said them meanwhile, none where it did not; the same
@@ -706,6 +803,7 @@ export function tableChat(options: TableChatOptions): TableChat
                 ...(choice.effort === undefined ? {} : { effort: choice.effort }),
                 ...(session === undefined ? {} : { session }),
                 allowed: [...allowed],
+                compactAt: contextLimit,
                 environment: { ...withoutTrace(driver.environment(options.environment)), RPG_TABLE_MASTER: token },
                 failed: (error) => options.log?.(`The table's chat failed while hearing the master: ${error instanceof Error ? error.message : String(error)}`),
                 ...(options.log === undefined ? {} : { log: options.log }),
@@ -948,6 +1046,7 @@ export function tableChat(options: TableChatOptions): TableChat
         open: openChat,
         hostWish,
         changeModel,
+        renew,
         say: (text, shown, files) => {
             const current = chat;
 
@@ -1009,7 +1108,7 @@ export function tableChat(options: TableChatOptions): TableChat
         owns: (environment) => chat !== undefined && chat.state !== "ended" && environment.RPG_TABLE_MASTER === chat.token,
         gave: (environment) => environment.RPG_TABLE_MASTER !== undefined && tokens.has(environment.RPG_TABLE_MASTER),
         askBegins: (question, answer) => {
-            if (!isOpen()) {
+            if (!shownTurn()) {
                 return;
             }
 
@@ -1035,7 +1134,7 @@ export function tableChat(options: TableChatOptions): TableChat
             options.changed();
         },
         rolled: (text, roll) => {
-            if (!isOpen()) {
+            if (!shownTurn()) {
                 return;
             }
 
@@ -1061,6 +1160,7 @@ export function tableChat(options: TableChatOptions): TableChat
 
             return roll;
         },
+        unseen: () => chat?.renewing === true,
         owed: (id) => {
             owedRolls.add(id);
         },
@@ -1184,5 +1284,8 @@ function chatShown(chat: OpenChat, cutShort: boolean): NonNullable<ChatShown["ch
         ...(chat.state === "turn" ? { writes: chat.spoke === true } : {}),
         // Its model changes between two turns, where its host's driver lets it.
         ...(chat.state !== "ended" && chat.master.setModel !== undefined ? { changes: true as const } : {}),
+        // How full the master's context is, toward the point at which the host summarizes it; and the last turn before a new chat.
+        ...(chat.used === undefined ? {} : { memory: { used: chat.used, limit: contextLimit } }),
+        ...(chat.renewing === true ? { renewing: true as const } : {}),
     };
 }

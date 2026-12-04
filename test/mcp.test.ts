@@ -13,7 +13,7 @@ import type { Context, PictureMaker, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { FileStore } from "../src/core/store.ts";
 import { hostPictures } from "../src/helpers/index.ts";
-import { startInstructions } from "../src/instructions/index.ts";
+import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
 import { unpackFiles } from "../src/saves/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
@@ -669,7 +669,8 @@ describe("MCP server, starting a session (D-194)", () => {
 
         try {
             await vi.waitFor(() => expect(readFileSync(agents, "utf8")).toBe(`${current}\nParla come un bardo.\n`));
-            expect(readFileSync(join(folder, "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
+            expect(readFileSync(join(folder, "CLAUDE.md"), "utf8")).toMatch(/^@AGENTS\.md\n\n<!-- rpg: /);
+            expect(readFileSync(join(folder, "CLAUDE.md"), "utf8")).toContain(`## Compact Instructions\n\n${hostInstructions().compact.trim()}\n<!-- rpg: end -->\n`);
             expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8"))).toMatchObject({ autoMemoryEnabled: false, permissions: { allow: ["mcp__rpg"] } });
             expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toContain("use_memories = false");
             expect(existsSync(join(folder, ".gemini"))).toBe(false);

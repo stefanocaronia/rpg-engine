@@ -81,6 +81,8 @@ export type MasterEvent =
     | { type: "tool"; id: string; name: string; kind: ToolKind; action?: string; state: "started" | "done" | "failed"; }
     /** A permission the host asked and the chat answered by its `allowed` kinds. */
     | { type: "permission"; name: string; kind: ToolKind; allowed: boolean; }
+    /** How many tokens the master's context holds now, as the host last reported them. */
+    | { type: "context"; used: number; }
     /** The turn ended: done, stopped by interrupt(), or failed, with why in words a player can read, and beside them their code and its values. */
     | { type: "turnEnd"; reason: "done" | "interrupted" | "failed"; why?: string; code?: EndCode; values?: Record<string, string>; }
     /** The host's process is gone: nothing comes after. Why, in words, with their code and its values. */
@@ -125,6 +127,8 @@ export interface MasterOptions
     allowed: ToolKind[];
     /** The environment of the host's process. */
     environment: NodeJS.ProcessEnv;
+    /** The tokens of context at which the host summarizes the chat by itself, where it can be told; the host's own point where not given. */
+    compactAt?: number;
     /** What the chat's listener threw, which never stops the chat; by default a warning of this process. */
     failed?: (error: unknown) => void;
     /** What the chat tells the table's log, never the player: as a wait over that went on without what it waited for. */

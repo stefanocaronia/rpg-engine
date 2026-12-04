@@ -130,7 +130,9 @@ function openThread(state: State): void
     // The web is searched only where the table allows it; the sandbox lets Codex's commands write nothing, so that a write must ask.
     // The player's own MCP servers are turned off for this thread (not yet tried on a thread taken up, nor on a subagent's).
     const servers = state.others.length === 0 ? {} : { mcp_servers: Object.fromEntries(state.others.map((name) => [name, { enabled: false }])) };
-    const config = { ...(effort === undefined ? {} : { model_reasoning_effort: effort }), ...(state.allowed.includes("web") ? {} : { web_search: "disabled" }), ...servers };
+    // Codex summarizes the thread by itself past the point the table gives.
+    const compact = state.compactAt === undefined ? {} : { model_auto_compact_token_limit: state.compactAt };
+    const config = { ...(effort === undefined ? {} : { model_reasoning_effort: effort }), ...(state.allowed.includes("web") ? {} : { web_search: "disabled" }), ...compact, ...servers };
     const options = { cwd: state.folder, model: state.model.asked, approvalPolicy: "on-request", sandbox: "read-only", config };
     const resumed = state.resumed;
 

@@ -22,6 +22,8 @@ export interface HostInstructions
 {
     start: string;
     character: string;
+    /** What Claude Code keeps of the chat as it summarizes it. */
+    compact: string;
 }
 
 /** A file to write, with its new text; without one, a file that goes, as the character agent's when the master voices every character (D-490). */
@@ -139,7 +141,7 @@ function hostFiles(root: string, instructions: HostInstructions, platform: strin
     return [
         () => agentsFile(root, instructions.start),
         () => claudeServerFile(root, platform),
-        () => claudeFile(root),
+        () => claudeFile(root, instructions.compact),
         () => claudeSettingsFile(root),
         ...hostIds.map((host) => () => (host === "codex" ? codexRoleFile(root, platform, codex, instructions.character) : characterAgentFile(root, host, instructions.character))),
         () => codexConfigFile(root, platform),
@@ -765,17 +767,24 @@ function codexRoleFile(root: string, platform: string, codex: CodexPlaces | unde
     return characterAgentFile(root, "codex", instructions);
 }
 
-/** CLAUDE.md, which Claude Code reads, importing AGENTS.md: added first to one that does not. */
-function claudeFile(root: string): HostFile | undefined
+/**
+ * CLAUDE.md, which Claude Code reads, importing AGENTS.md, added first to one that does not; and what Claude Code keeps of the chat as it summarizes it,
+ * between rpg's marks, rewritten when it changed and added last to a file that has none.
+ */
+function claudeFile(root: string, compact: string): HostFile | undefined
 {
     const path = join(root, "CLAUDE.md");
     const text = files().fresh(path);
+    const block = [startMark, "## Compact Instructions", "", compact.trim(), endMark].join("\n");
 
     if (text === undefined) {
-        return { path, text: "@AGENTS.md\n" };
+        return { path, text: `@AGENTS.md\n\n${block}\n` };
     }
 
-    return text.split(/\r?\n/).some((line) => line.trim() === "@AGENTS.md") ? undefined : { path, text: `@AGENTS.md\n${text}` };
+    const lines = text.replace(/\r\n/g, "\n");
+    const imported = lines.split("\n").some((line) => line.trim() === "@AGENTS.md") ? lines : `@AGENTS.md\n${lines}`;
+    const updated = markedBlock.test(imported) ? imported.replace(markedBlock, () => block) : `${imported.trimEnd()}\n\n${block}\n`;
+    return updated === lines ? undefined : { path, text: text.includes("\r\n") ? updated.replace(/\n/g, "\r\n") : updated };
 }
 
 /**
@@ -791,8 +800,6 @@ function claudeSettingsFile(root: string, effort = chosenEffort(root) as Effort 
     const permissions = isObject(settings.permissions) ? settings.permissions : {};
     const environment = isObject(settings.env) ? settings.env : {};
     const hooks = isObject(settings.hooks) ? settings.hooks : {};
-    const stops = Array.isArray(hooks.Stop) ? hooks.Stop as unknown[] : [];
-    const belled = stops.some((entry) => isObject(entry) && Array.isArray(entry.hooks) && entry.hooks.some((hook) => isObject(hook) && hook.command === bellHook.command));
     const wanted: Record<string, unknown> = {
         ...settings,
         autoMemoryEnabled: settings.autoMemoryEnabled ?? false,
@@ -800,9 +807,9 @@ function claudeSettingsFile(root: string, effort = chosenEffort(root) as Effort 
         permissions: { ...permissions, allow: permissions.allow ?? ["mcp__rpg"] },
         // The character agent answers within the master's turn, never after it (D-490): no task of the chat runs in the background.
         env: { ...environment, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: environment.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS ?? "1" },
-        // The doorbell of the player's sentences on the dashboard (D-495), put back beside the player's own hooks whenever it is missing; a Stop of theirs
-        // that is no list stays theirs.
-        hooks: hooks.Stop !== undefined && !Array.isArray(hooks.Stop) ? hooks : { ...hooks, Stop: belled ? stops : [...stops, { hooks: [bellHook] }] },
+        // The doorbell of the player's sentences on the dashboard (D-495), and the last scenes given back after a summary (D-618 (4)), each put back beside
+        // the player's own hooks whenever it is missing.
+        hooks: withHook(withHook(hooks, "Stop", { hooks: [bellHook] }), "SessionStart", { matcher: "compact", hooks: [scenesHook] }),
         ...(effort === undefined || effort === "app" ? {} : { effortLevel: effort }),
     };
 
@@ -816,6 +823,23 @@ function claudeSettingsFile(root: string, effort = chosenEffort(root) as Effort 
 // Claude Code's Stop hook for the doorbell (D-495): it waits in the background from the end of each turn, and wakes the chat only for a sentence the player
 // said on the dashboard; a day at most, until the next turn starts another.
 const bellHook = { type: "command", command: "rpg --listen", asyncRewake: true, timeout: 86_400 };
+
+// Claude Code's hook as it ends summarizing the chat: it gives the master back the last scenes word for word (D-618 (4)).
+const scenesHook = { type: "command", command: "rpg --scenes", timeout: 30 };
+
+/** Claude Code's hooks with rpg's `group` for `event` beside the player's own, where none of theirs runs its command; an event of theirs that is no list stays theirs. */
+function withHook(hooks: Record<string, unknown>, event: string, group: { matcher?: string; hooks: { command: string; }[]; }): Record<string, unknown>
+{
+    const groups = hooks[event];
+
+    if (groups !== undefined && !Array.isArray(groups)) {
+        return hooks;
+    }
+
+    const command = group.hooks[0]?.command;
+    const there = (groups ?? []).some((entry) => isObject(entry) && Array.isArray(entry.hooks) && entry.hooks.some((hook) => isObject(hook) && hook.command === command));
+    return there ? hooks : { ...hooks, [event]: [...(groups ?? []), group] };
+}
 
 /**
  * Codex's settings for the campaign, read when the player trusts the folder: the rpg server, its tools approved and its calls waiting for the player's click

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { codeAndBase } from "../../core/language.ts";
 import type { RefusalBody } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
-import { builtPage, send, sendJson } from "../page/index.ts";
+import { builtPage, loadingHtml, send, sendJson } from "../page/index.ts";
 
 /** The page of the wait, served until its window took what it waited for. */
 export interface WaitingPage
@@ -38,7 +38,7 @@ export const waitingRefusals = new Map([
 export async function serveWaitingPage(language: string = systemLanguage(), keep = keepWait, built: string = builtPage): Promise<WaitingPage>
 {
     const words = waitingWords(language, built);
-    const page = waitingHtml(words.text, words.language);
+    const page = waitingHtml(words.text, words.language, built);
     let answer: { url: string; } | (RefusalBody & { said: string; }) | undefined;
     let taken = (): void => undefined;
     const ended = new Promise<void>((done) => (taken = done));
@@ -129,9 +129,9 @@ function systemLanguage(): string
     return Intl.DateTimeFormat().resolvedOptions().locale;
 }
 
-// The page: the launcher's colours and title, its words, and the few lines that ask whether the launcher was reached, then go there with what the
-// address asked, or say why not. Its policy runs only that script, by its hash.
-function waitingHtml(text: string, language: string): { html: string; policy: string; }
+// The page: the launcher's colours and title, its loading screen, where the launcher's own takes over without a move, its words under it, and the few
+// lines that ask whether the launcher was reached, then go there with what the address asked, or say why not. Its policy runs only that script, by its hash.
+function waitingHtml(text: string, language: string, built: string): { html: string; policy: string; }
 {
     const script = [
         `const ask = () => fetch("/ready").then((r) => r.json()).then((a) => {`,
@@ -149,21 +149,25 @@ function waitingHtml(text: string, language: string): { html: string; policy: st
         '<meta name="color-scheme" content="light dark">',
         "<title>RPG Engine</title>",
         "<style>",
-        "html { height: 100%; }",
-        "body { margin: 0; height: 100%; display: grid; place-content: center; gap: 1.5rem; justify-items: center; font: 1.05rem system-ui, sans-serif;",
-        "  color: light-dark(#182c4c, #eff0fa); background: light-dark(#f3ede2, #06132b); }",
-        ".die { width: 3.5rem; height: 3.5rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; animation: roll 1.6s ease-in-out infinite; }",
-        ".failed .die { display: none; }",
-        "p { margin: 0; max-width: 32rem; text-align: center; padding: 0 1.5rem; }",
-        // A die that tumbles, a short hop at each turn, and rests a moment.
-        "@keyframes roll { 0% { transform: rotate(0) translateY(0); } 35% { transform: rotate(200deg) translateY(-0.4rem); }",
-        "  70%, 100% { transform: rotate(360deg) translateY(0); } }",
-        "@media (prefers-reduced-motion: reduce) { .die { animation-duration: 4s; } }",
+        // The page's ground and the rules of its loading screen (parts/loading.css), the same sizes and place, with the page's colours as values.
+        "body { margin: 0; font: 1.05rem system-ui, sans-serif; color: light-dark(#182c4c, #eff0fa);",
+        "  background: radial-gradient(1200px 400px at 50% -200px, light-dark(rgb(66 104 178 / 0.1), rgb(66 104 178 / 0.22)), transparent), light-dark(#f3ede2, #06132b); }",
+        ".loading { position: fixed; inset: 0; display: grid; place-items: center; }",
+        ".loading-art { position: relative; width: 192px; }",
+        ".loading-art .robot { display: block; width: 100%; height: auto; }",
+        ".loading-art .robot-die { display: none; }",
+        ".loading-die { position: absolute; inset-inline: 30%; top: 54%; aspect-ratio: 1; overflow: hidden; }",
+        ".loading-frames { display: block; width: 100%; height: auto; }",
+        ".loading-frames .shade { fill: light-dark(#7a4a00, #6e4c0c); }",
+        ".loading-frames .face { fill: #f5c63e; stroke: #4268b2; stroke-width: 0.45; stroke-linejoin: round; }",
+        "@media (prefers-reduced-motion: no-preference) { .loading-frames { animation: loading-spin 960ms steps(24) infinite; } }",
+        ".failed .loading-frames { animation: none; }",
+        "@keyframes loading-spin { to { transform: translateY(-100%); } }",
+        // The words under the robot, which stays where the launcher's page shows it.
+        "p { position: fixed; inset-inline: 0; top: calc(50% + 96px + 1.5rem); margin: 0 auto; max-width: 32rem; text-align: center; padding: 0 1.5rem; }",
+        "@media (max-width: 600px) { .loading-art { width: 136px; } p { top: calc(50% + 68px + 1.5rem); } }",
         "</style>",
-        // A twenty-sided die as seen from above: its outline, the face in front and the edges to its corners.
-        '<body><svg class="die" viewBox="0 0 24 24" aria-hidden="true">',
-        '<path d="M12 2 20.7 7v10L12 22 3.3 17V7Z"/><path d="M12 7.5 16.5 15h-9Z"/>',
-        '<path d="M12 2v5.5M20.7 7 16.5 15M20.7 17 16.5 15M12 22l4.5-7M12 22l-4.5-7M3.3 17l4.2-2M3.3 7l4.2 8M3.3 7 12 7.5l8.7-.5"/></svg>',
+        `<body>${loadingHtml(built)}`,
         `<p role="status">${escaped(text)}</p>`,
         `<script>${script}</script>`,
         "",

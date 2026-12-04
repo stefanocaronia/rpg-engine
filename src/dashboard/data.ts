@@ -296,6 +296,10 @@ export interface MasterShown
         writes?: boolean;
         answers?: true;
         changes?: true;
+        /** How much of the chat the master keeps in mind, in tokens, and the limit the host summarizes it at (D-618): none where the host says nothing. */
+        memory?: { used: number; limit: number; };
+        /** The master's last turn before a new chat, which the page does not show, is under way (D-618). */
+        renewing?: true;
     };
     messages: ChatMessage[];
     /** The player's view as the master passed a fight's turn they go on to tell, until the turn's first message carries it (T-408). */

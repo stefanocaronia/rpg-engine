@@ -34,6 +34,7 @@
 @import "parts/changed.css";
 @import "parts/clock.css";
 @import "parts/picture.css";
+@import "parts/loading.css";
 @import "pages/settings.css";
 @import "pages/saves.css";
 @import "pages/journal.css";

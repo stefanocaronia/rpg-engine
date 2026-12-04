@@ -153,6 +153,7 @@ export function pagePlayer(served: Served): Player
             return chosen === 0 || chosen === "absent" ? chosen : undefined;
         },
         untold: () => served.master?.untold?.(),
+        unseen: () => served.master?.unseen?.() === true,
         owed: (id) => served.master?.owed?.(id),
         fightTurnTold: (players) => served.master?.fightTurnTold?.(players) ?? true,
     };

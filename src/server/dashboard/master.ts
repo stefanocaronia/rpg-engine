@@ -33,6 +33,8 @@ export interface PageMaster
     hostWish?(wish: HostWish): RefusalBody | undefined;
     /** Another model, and effort where given, for the open chat between two turns; why not. */
     changeModel?(model: string, effort?: string): RefusalBody | undefined;
+    /** A new chat in the same host and model, after a last turn of the master's the page never shows; why not. */
+    renew?(): RefusalBody | undefined;
     /**
      * The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it, and the names of the `files` the
      * player attached to it, in the campaign's inbox.
@@ -54,6 +56,8 @@ export interface PageMaster
      * it is nothing instead, and that roll is no longer owed: a master that cannot write the mark is never refused for ever.
      */
     untold?(): { id: string; check?: string; } | undefined;
+    /** Whether the turn that runs is one the player never sees, as the master's last before a new chat. */
+    unseen?(): boolean;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
     /**
@@ -77,7 +81,8 @@ export interface ChatQuestion
  * chosen and the host's own name for the one it runs, whether it was cut short as the table that wrote it ended or was taken up with nothing said in it yet,
  * how its turn stands and whether the player's words now answer the question that waits, its messages, and whether a chat opened by hand plays the campaign.
  * Each host comes with its account, its sign-in and its installation where the table knows them; the open chat says when its model changes between turns,
- * the efforts of the model it runs where the host says them only once it is chosen, and the code of why it ended where it has one.
+ * the efforts of the model it runs where the host says them only once it is chosen, and the code of why it ended where it has one. `memory`, the tokens
+ * in the master's context toward the point at which the host summarizes it; `renewing`, while the master's last turn before a new chat runs.
  */
 export interface PageChat
 {
@@ -111,6 +116,8 @@ export interface PageChat
         writes?: boolean;
         answers?: true;
         changes?: true;
+        memory?: { used: number; limit: number; };
+        renewing?: true;
     };
     messages: PageMessage[];
     /** The player's view as the master passed a fight's turn they go on to tell, until the turn's first message carries it (T-408). */
@@ -170,6 +177,7 @@ const noTable = refusalWords("The chat with the master in the page needs the cam
 const noAccess = refusalWords("This page cannot sign in to the AI apps or install them: open the campaign from RPG Engine, then try again.", "no-access-page");
 const noChat = refusalWords("No chat with the master is open.", "no-chat");
 const answering = refusalWords("The master is still answering: wait, or stop the turn.", "master-answering");
+const noRenew = refusalWords("This page cannot start a new chat with the master: close the chat, then open a new one.", "no-renew");
 // A question waits that the player's own words do not answer, as the dice of a rest.
 const questionWaits = refusalWords("The master asks a question its buttons answer: answer it there.", "question-waits");
 
@@ -186,6 +194,7 @@ const asked = z.union([
         open: z.object({ host: hostAsked, model: modelAsked, effort: z.string().min(1).max(100).optional(), fresh: z.boolean().optional() }).strict(),
     }).strict(),
     z.object({ close: z.literal(true) }).strict(),
+    z.object({ renew: z.literal(true) }).strict(),
     z.object({ model: z.object({ model: modelAsked, effort: z.string().min(1).max(100).optional() }).strict() }).strict(),
     z.object({ signIn: z.object({ host: hostAsked, cancel: z.literal(true).optional() }).strict() }).strict(),
     z.object({ install: z.object({ host: hostAsked }).strict() }).strict(),
@@ -199,7 +208,7 @@ export function masterNow(response: ServerResponse, served: Served): void
 }
 
 /**
- * What the page asks of the chat: the player's words, stop the turn, open a chat or close it, another model for it; or of an AI app: its sign-in, its
+ * What the page asks of the chat: the player's words, stop the turn, open a chat, close it or renew it, another model for it; or of an AI app: its sign-in, its
  * installation, a look again. Each answered with the chat as it is after it; how a sign-in or an installation goes on reaches the page as the chat's change.
  */
 export async function changeMaster(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
@@ -208,7 +217,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
 
     if (!parsed.success) {
         sendJson(response, 400, {
-            error: `Send { say, files? } with the player's words, up to ${mostWords} characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, `
+            error: `Send { say, files? } with the player's words, up to ${mostWords} characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, `
                 + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
         });
         return;
@@ -236,6 +245,8 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
         sendJson(response, said === "sent" ? 202 : 409, said === "sent" ? shown(master) : { ...refused[said], ...shown(master) });
     } else if ("open" in wish) {
         answered(response, master, master.open(wish.open));
+    } else if ("renew" in wish) {
+        answered(response, master, master.renew === undefined ? noRenew : master.renew());
     } else if ("model" in wish) {
         answered(response, master, master.changeModel === undefined ? noChange(master) : master.changeModel(wish.model.model, wish.model.effort));
     } else if ("signIn" in wish || "install" in wish || "hosts" in wish) {

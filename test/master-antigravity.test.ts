@@ -47,6 +47,14 @@ describe("the master in Antigravity", () => {
         expect(host.problems).toEqual([]);
     });
 
+    it("tells the tokens of the session's context after each request, and none of a 0 (D-618)", async () => {
+        const usage = (used: number): FlowEntry => update({ sessionUpdate: "usage_update", used, size: 1_048_576 });
+        const { chat, events, until } = play([...handshake, ...newSession(), ...turn("Hello", usage(30_000), text("The rain falls.", "m1"), usage(0), usage(31_500))]);
+        chat.send("Hello");
+        await until(() => turnEnds(events).length === 1);
+        expect(events.filter((event) => event.type === "context")).toEqual([{ type: "context", used: 30_000 }, { type: "context", used: 31_500 }]);
+    });
+
     it("takes a chat up with session/load, which replays nothing, and sets the model again", async () => {
         const { chat, host, events, until } = play(flows.resumed(), { session });
         chat.send("Again");

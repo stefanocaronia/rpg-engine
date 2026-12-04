@@ -88,6 +88,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.
 - **Days**: rows of ten, never seven: the game has no weeks.
+- **Loading**: until the page's code has something to show, the served page shows the robot, the master's die spinning on its screen (`.loading`); no words, as the language is not known yet.
 - **Empty and waiting**: one muted sentence that says what will fill the place and who fills it; never a blank, never a spinner alone.
 - **More than one player character**: each is named, never "you"; with one, the page stays as it is.
 

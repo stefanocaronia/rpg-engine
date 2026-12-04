@@ -1,9 +1,11 @@
 // The open chat's own sheet on a phone: what stands under the player's words on a wide screen, here one touch away, so that nothing stands between the
 // field and the keyboard. What the master plays with, whole: the app in words, then the model and its thinking, a button that opens the list of the
-// models where the app lets them change, else words; why it cannot change now, written, as a phone shows no tooltip; and what disconnects the app.
+// models where the app lets them change, else words; why it cannot change now, written, as a phone shows no tooltip; how much of the chat the master
+// keeps in mind, its numbers written beside its ring (D-618); and what disconnects the app.
 import type { ComponentChildren } from "preact";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { t } from "../text.ts";
+import { MemoryRing, type MemoryShown } from "./memory.tsx";
 
 /** The line under what the master plays with, which says how it changes: the model's button is described by it. */
 export const chatSheetNote = "chat-sheet-note";
@@ -11,7 +13,7 @@ export const chatSheetNote = "chat-sheet-note";
 /** The label over what the master plays with: the model's button is named by it, then by the model. */
 export const chatSheetLabel = "chat-sheet-label";
 
-export function ChatSheet({ host, plays, app, model, turn, onClose, onEnd }: {
+export function ChatSheet({ host, plays, app, model, memory, turn, onClose, onEnd }: {
     /** The name of the app the chat plays in. */
     host: string;
     /** The app, model and effort the chat plays with, in a line. */
@@ -19,6 +21,8 @@ export function ChatSheet({ host, plays, app, model, turn, onClose, onEnd }: {
     /** Where the model can change: the app's name, and the model's button. */
     app?: string | undefined;
     model?: ComponentChildren;
+    /** How much of the chat the master keeps in mind, where the table says. */
+    memory?: MemoryShown | undefined;
     /** The master answers: the model changes once they have. */
     turn: boolean;
     onClose(): void;
@@ -51,6 +55,12 @@ export function ChatSheet({ host, plays, app, model, turn, onClose, onEnd }: {
                         ? t("You can change it when the master has answered.")
                         : t("Touch the model above to change it. To play with another app, disconnect {host}: the story stays.", { host })}
                 </p>
+                {memory !== undefined && (
+                    <div class="chat-sheet-memory">
+                        <p class="eyebrow">{t("The master's memory")}</p>
+                        <MemoryRing memory={memory} written />
+                    </div>
+                )}
                 {/* The sheet tells what the master plays with: Close, quiet, before what disconnects the app. */}
                 <div class="act-buttons chat-sheet-buttons">
                     <button type="button" class="act-cancel" onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Close")}</button>

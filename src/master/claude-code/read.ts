@@ -182,6 +182,10 @@ function readAssistant(state: State, message: Message): void
         return;
     }
 
+    if (body !== undefined && !ofSubagent(message)) {
+        tellContext(state, body.usage);
+    }
+
     if (turn === undefined || body === undefined || !Array.isArray(body.content)) {
         return;
     }
@@ -269,6 +273,21 @@ function readResult(state: State, message: Message): void
     }
 }
 
+/** The tokens of the master's context as a message of theirs leaves it: what it read anew, what it wrote to the cache and what it read from there; none of a subagent's. */
+function tellContext(state: State, usage: unknown): void
+{
+    if (!isObject(usage)) {
+        return;
+    }
+
+    const used = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"].map((key) => usage[key]).reduce<number>((sum, value) => sum + (typeof value === "number" ? value : 0), 0);
+
+    // A message the host writes itself, as an error of the API, used none.
+    if (used > 0) {
+        tell(state, { type: "context", used });
+    }
+}
+
 function tellWholeText(state: State, turn: Turn, id: string | undefined, text: string): void
 {
     const key = `${id ?? ""}\n${text}`;
@@ -286,6 +305,10 @@ function tellWholeText(state: State, turn: Turn, id: string | undefined, text: s
 /** The turn a message of the master belongs to: none between turns, for a turn failing, or for a subagent's message. */
 function masterTurn(state: State, message: Message): Turn | undefined
 {
-    const subagent = message.parent_tool_use_id !== undefined && message.parent_tool_use_id !== null;
-    return subagent ? undefined : playing(state);
+    return ofSubagent(message) ? undefined : playing(state);
+}
+
+function ofSubagent(message: Message): boolean
+{
+    return message.parent_tool_use_id !== undefined && message.parent_tool_use_id !== null;
 }

@@ -38,4 +38,7 @@ export const chatRefusals: Phrases = {
     "no-model-change": (values) => t("{host} cannot change model in an open chat: disconnect it, then open the chat with another model.", values),
     "no-model-change-page": (values) => t("The model cannot be changed in an open chat here: disconnect {host}, then open the chat with another model.", values),
     "master-getting-ready": () => t("The master is getting ready: change the model in a moment."),
+    // A new chat for the open one.
+    "renew-while-answering": () => t("The master is answering: start a new chat when they have finished."),
+    "no-renew": () => t("A new chat cannot be started here: close the chat, then open a new one."),
 };

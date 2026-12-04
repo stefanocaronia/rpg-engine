@@ -7,6 +7,7 @@ import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { files, type FileStore, isInside, withFiles } from "../../core/store.ts";
 import { decoded, securityHeaders, send, sendTagged } from "./http.ts";
+import { loadingHtml } from "./loading.ts";
 
 // From src/ and from dist/ alike, the built page is in dist/dashboard, one level up.
 export const builtPage = fileURLToPath(new URL("../../../dist/dashboard/", import.meta.url));
@@ -106,9 +107,13 @@ export function sendFile(file: string | undefined, path: string, request: Incomi
     sendTagged(request, response, bytes, { "Content-Type": type, "Content-Security-Policy": type.startsWith("image/") ? picturePolicy : securityHeaders["Content-Security-Policy"] });
 }
 
-/** The page's shell, with its policy's import map and style, loading the entry given; `first`, the scripts of the page's own that run before its first drawing. */
+/**
+ * The page's shell, with its policy's import map and style, loading the entry given; `first`, the scripts of the page's own that run before its first drawing.
+ * Its loading screen shows over the page, busy until its code has something to show.
+ */
 function pageShell(entry: string, first: string[] = []): string
 {
+    const loading = loadingHtml(builtPage);
     return [
         "<!doctype html>",
         // The page writes in the player's language, and the story in the campaign's: never a browser's translation over them.
@@ -128,7 +133,7 @@ function pageShell(entry: string, first: string[] = []): string
         ...first.map((script) => `<script src="${script}"></script>`),
         `<script type="importmap">${importMap}</script>`,
         `<script type="module" src="${entry}"></script>`,
-        '<div id="app"></div>',
+        ...(loading === "" ? ['<div id="app"></div>'] : [loading, '<div id="app" aria-busy="true"></div>']),
         "",
     ].join("\n");
 }

@@ -210,6 +210,7 @@ describe("the table's chat with the master", () => {
             program: { command: "claude-program", args: [] },
             model: "sonnet",
             allowed: ["rpg", "web", "fetch", "agent", "image"],
+            compactAt: 200_000,
             environment: { PATH: "/bin", DRIVER: "yes", RPG_TABLE_MASTER: "token-1" },
             failed: expect.any(Function) as unknown,
             log: expect.any(Function) as unknown,
@@ -2108,5 +2109,178 @@ describe("what the marks of clocks and turns stand for in the campaign (D-586)",
     it("reads no view before a player character", () => {
         const empty = makeTempFolder();
         expect(withFiles(new FileStore(context.systemFolders), () => turnSight(empty, testContext(empty)))).toBeUndefined();
+    });
+});
+
+describe("the master's context and a new chat (D-618)", () => {
+    /** Every text the campaign holds, its chats' files included. */
+    const campaignText = (): string => readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8")).join("\n");
+
+    it("shows how full the master's context is, as the host last said it, against the limit at which the host summarizes it", () => {
+        const { chat, master } = opened();
+        expect(chat.shown().chat?.memory).toBeUndefined();
+        const before = changes;
+        master.emit({ type: "context", used: 12_345 });
+        expect(chat.shown().chat?.memory).toEqual({ used: 12_345, limit: 200_000 });
+        expect(changes).toBe(before + 1);
+        master.emit({ type: "context", used: 150_000 });
+        expect(chat.shown().chat?.memory).toEqual({ used: 150_000, limit: 200_000 });
+    });
+
+    it("renews the chat: the master's last turn writes into the campaign unseen, then a new chat opens in the same host, model and effort", () => {
+        const chat = chatWith();
+        expect(chat.open({ ...choice, effort: "high" })).toBeUndefined();
+        const master = masters[0];
+        master.emit({ type: "session", session: "s-1", model: "sonnet" });
+        expect(chat.say("Hi")).toBe("sent");
+        master.emit({ type: "text", block: 0, text: "Welcome to the inn." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        master.emit({ type: "context", used: 170_000 });
+        const shownBefore = chat.shown().messages;
+
+        expect(chat.renew()).toBeUndefined();
+        expect(master.sent.at(-1)).toContain("The player started a new chat");
+        expect(chat.shown().chat).toMatchObject({ state: "turn", renewing: true });
+        master.emit({ type: "tool", id: "t1", name: "write", kind: "rpg", state: "started" });
+        master.emit({ type: "text", block: 0, text: "Notes the player never reads." });
+        master.emit({ type: "tool", id: "t1", name: "write", kind: "rpg", state: "done" });
+        expect(chat.shown().messages).toEqual(shownBefore);
+
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(master.closed).toBe(true);
+        expect(masters).toHaveLength(2);
+        expect(masters[1].options).toMatchObject({ model: "sonnet", effort: "high" });
+        expect(masters[1].options.session).toBeUndefined();
+        const shown = chat.shown();
+        expect(shown.chat).toEqual({ host: "claudeCode", model: "sonnet", effort: "high", state: "idle" });
+        expect(shown.messages).toEqual([]);
+        expect(campaignText()).not.toContain("Notes the player never reads.");
+        expect(campaignText()).not.toContain("The player started a new chat");
+    });
+
+    it("refuses to renew while the master answers, or with no chat open", () => {
+        expect(chatWith().renew()?.code).toBe("no-chat");
+        const { chat, master } = opened();
+        expect(chat.say("Hi")).toBe("sent");
+        expect(chat.renew()?.code).toBe("renew-while-answering");
+        expect(master.sent).toEqual(["Hi"]);
+        expect(masters).toHaveLength(1);
+    });
+
+    it("opens the new chat all the same where the last turn failed, the host ended, or the host did not take the last turn", () => {
+        const failing = opened();
+        expect(failing.chat.renew()).toBeUndefined();
+        failing.master.emit({ type: "turnEnd", reason: "failed", why: "Too many requests." });
+        expect(masters).toHaveLength(2);
+        expect(failing.chat.shown().chat?.state).toBe("idle");
+        expect(failing.chat.shown().messages).toEqual([]);
+        expect(logged.some((line) => line.includes("Too many requests."))).toBe(true);
+
+        const ending = opened();
+        expect(ending.chat.renew()).toBeUndefined();
+        ending.master.emit({ type: "ended", why: "The program ended." });
+        expect(masters).toHaveLength(4);
+        expect(ending.chat.shown().chat?.state).toBe("idle");
+
+        const busy = opened();
+        busy.master.refuses = true;
+        expect(busy.chat.renew()).toBeUndefined();
+        expect(busy.master.closed).toBe(true);
+        expect(masters).toHaveLength(6);
+        expect(busy.chat.shown().chat).toMatchObject({ state: "idle" });
+        expect(busy.chat.shown().chat?.renewing).toBeUndefined();
+    });
+
+    it("keeps no roll and no question of the master's last turn, which the page never shows, and says the turn is unseen", () => {
+        const roll = { id: "r9", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", notation: "1d20", total: 12, text: "1d20 = 12", dice: [] };
+        const { chat } = opened();
+        expect(chat.unseen()).toBe(false);
+        expect(chat.renew()).toBeUndefined();
+        expect(chat.unseen()).toBe(true);
+        const before = changes;
+        chat.rolled("Ettore: 1d20 = 12, the roll of the closing turn", roll);
+        chat.askBegins({ id: "q9", text: "Which door, in the closing turn?", options: ["Left", "Right"] }, () => undefined);
+        expect(chat.shown().messages).toEqual([]);
+        expect(chat.shown().chat?.answers).toBeUndefined();
+        expect(changes).toBe(before);
+
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+        expect(chat.unseen()).toBe(false);
+        expect(campaignText()).not.toContain("closing turn");
+    });
+
+    it("tells the page why the new chat did not open, and never takes the old chat up again", async () => {
+        const { chat, master } = opened();
+        master.emit({ type: "session", session: "s-1", model: "sonnet" });
+        expect(chat.renew()).toBeUndefined();
+        found = false;
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(master.closed).toBe(true);
+        expect(masters).toHaveLength(1);
+        const shown = chat.shown();
+        expect(shown.chat).toBeUndefined();
+        expect(shown.messages).toEqual([
+            { id: 1, from: "table", text: "Claude Code is not on this computer: install it, then try again.", code: "app-missing", values: { host: "Claude Code" } },
+        ]);
+        expect(logged.some((line) => line.startsWith("The table could not open the new chat"))).toBe(true);
+        expect(readLastChat(home, root)).toMatchObject({ session: "s-1", closed: true });
+
+        found = true;
+        await listen(chatWith());
+        expect(masters).toHaveLength(1);
+    });
+
+    it("renews nothing where the player stops the last turn: the chat stays open, between two turns; a failed one renews", () => {
+        const { chat, master } = opened();
+        expect(chat.renew()).toBeUndefined();
+        chat.stop();
+        expect(master.interrupted).toBe(1);
+        master.emit({ type: "turnEnd", reason: "interrupted" });
+        expect(masters).toHaveLength(1);
+        expect(master.closed).toBe(false);
+        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "idle" });
+        expect(chat.shown().messages).toEqual([]);
+        expect(chat.unseen()).toBe(false);
+        expect(chat.say("Hi")).toBe("sent");
+        expect(master.sent.at(-1)).toBe("Hi");
+    });
+});
+
+describe("a new chat while another model is asked (D-618)", () => {
+    const flowText = (): string => {
+        const flow = readLastChat(home, root)?.flow;
+        return flow === undefined ? "" : readFlow(root, flow, 50).messages.map((message) => message.text).join("\n");
+    };
+
+    beforeEach(() => {
+        changing = true;
+        listed = [{ id: "opus", name: "Opus 5.5", efforts: ["low", "high"] }, { id: "sonnet", name: "Sonnet", efforts: ["low", "high"] }];
+    });
+
+    it("opens the new chat with the model asked, which the host had not taken yet", async () => {
+        const { chat, master } = await openedKnowing();
+        chat.say("Hello");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.changeModel("opus", "high")).toBeUndefined();
+        expect(chat.renew()).toBeUndefined();
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(masters[1].options).toMatchObject({ model: "opus", effort: "high" });
+        expect(chat.shown().chat).toMatchObject({ model: "opus", effort: "high", state: "idle" });
+    });
+
+    it("writes nothing of a change the host takes in the last turn into the old chat's file", async () => {
+        const { chat, master } = await openedKnowing();
+        chat.say("Hello");
+        master.emit({ type: "text", block: 0, text: "Welcome." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        const oldFlow = readLastChat(home, root)?.flow;
+        expect(chat.changeModel("opus", "high")).toBeUndefined();
+        expect(chat.renew()).toBeUndefined();
+        master.emit({ type: "changeTaken", model: "opus" });
+        expect(chat.shown().messages.map((message) => message.from)).toEqual(["player", "master"]);
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(masters[1].options).toMatchObject({ model: "opus", effort: "high" });
+        expect(oldFlow === undefined ? "" : readFlow(root, oldFlow, 50).messages.map((message) => message.text).join("\n")).not.toContain("From now on");
+        expect(flowText()).not.toContain("From now on");
     });
 });

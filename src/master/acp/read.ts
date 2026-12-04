@@ -103,8 +103,18 @@ function readUpdate(state: State, params: Message): void
             return readToolCall(state, update);
         case "config_option_update":
             return readConfig(state, update);
+        case "usage_update":
+            return readUsage(state, update);
         default:
             return undefined;
+    }
+}
+
+/** The tokens in the session's context, as OpenCode says them at a turn's end and Antigravity after each request. */
+function readUsage(state: State, update: Message): void
+{
+    if (typeof update.used === "number" && update.used > 0) {
+        tell(state, { type: "context", used: update.used });
     }
 }
 

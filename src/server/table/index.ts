@@ -3,6 +3,7 @@
 // The table itself, with the MCP server and the page, loads only when asked for: a chat's pipe starts without them.
 import type { Opened, RunOptions, TableOptions } from "./serve.ts";
 
+export { readFlow } from "./flow.ts";
 export { type Probed, probeTable } from "./hello.ts";
 export { type LastChat, readLastChat, writeLastChat } from "./last-chat.ts";
 export { tableLog, tableLogFile, tableLogWritten } from "./log.ts";

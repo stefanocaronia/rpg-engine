@@ -37,6 +37,7 @@ function openCodex(options: MasterOptions): MasterChat
         requests: new Requests((line) => shared.process.write(line)),
         ...(options.session === undefined ? {} : { resumed: options.session }),
         model: { asked: options.model, ...(options.effort === undefined ? {} : { effort: options.effort }) },
+        ...(options.compactAt === undefined ? {} : { compactAt: options.compactAt }),
         agents: new Set(),
         others: [],
         protocol: {

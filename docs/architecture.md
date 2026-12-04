@@ -129,6 +129,11 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **The master's tools:** rpg commands, web search and page reading, the character subagent; tools that touch the computer are taken away where the host allows, and one run anyway stops the turn.
 - **Marks:** `[roll <id>]`, `[clock <page>]` and `[turns]` in the master's words become data once the message is complete ([server/table/marks.ts](../src/server/table/marks.ts)).
 - **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time, and the rest of the page as it stood then: the table keeps the player's view as each turn passes (`sight` on the next turn's first message, `passed` until it comes).
+- **Context:** each driver tells the tokens in the master's context (a `context` event); the page reads them as `chat.memory` against 200,000, where Claude
+  Code and Codex summarize the chat by themselves (`compactAt`). `{ renew: true }` gives the master a last turn the page never shows, to write what is open
+  into the campaign (`chat.renewing`), then opens a new chat in the same host and model.
+  After Claude Code summarizes, its `SessionStart` hook `rpg --scenes` ([server/scenes.ts](../src/server/scenes.ts)) gives the master back
+  the last scenes word for word, at most 10,000 characters: from the table's chat file, or from the transcript of a chat opened by hand.
 - **Log:** `tables/<key>.log` ([server/table/log.ts](../src/server/table/log.ts)), never a word of the chat.
 
 ### The launcher

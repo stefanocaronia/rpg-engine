@@ -348,7 +348,7 @@ describe("the chat with the master in the page", () => {
             const answer = await json("POST", masterPort, body);
             expect(answer.status, JSON.stringify(body).slice(0, 80)).toBe(400);
             expect((answer.body as { error: string; }).error).toBe(
-                "Send { say, files? } with the player's words, up to 20000 characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, "
+                "Send { say, files? } with the player's words, up to 20000 characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
                     + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
             );
         }
@@ -377,6 +377,37 @@ describe("the chat with the master in the page", () => {
 
         await json("POST", masterPort, { close: true });
         expect((await json("GET", masterPort, undefined, "/api/act")).body).toMatchObject({ bell: false });
+    });
+
+    it("renews the chat at the page's word, between turns alone: the master's last turn unseen, then a new chat (D-618)", async () => {
+        expect(await json("POST", masterPort, { renew: true })).toMatchObject({ status: 409, body: { code: "no-chat" } });
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        masters[0].emit({ type: "context", used: 165_000 });
+        expect((await json("GET", masterPort)).body).toMatchObject({ chat: { memory: { used: 165_000, limit: 200_000 } } });
+        await json("POST", masterPort, { say: "Hello" });
+        expect(await json("POST", masterPort, { renew: true })).toMatchObject({ status: 409, body: { code: "renew-while-answering" } });
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+
+        expect(await json("POST", masterPort, { renew: true })).toMatchObject({ status: 200, body: { chat: { state: "turn", renewing: true } } });
+        masters[0].emit({ type: "text", block: 0, text: "Notes for the campaign." });
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+        const after = (await json("GET", masterPort)).body as { chat: Record<string, unknown>; messages: unknown[]; };
+        expect(masters).toHaveLength(2);
+        expect(after.chat).toMatchObject({ host: "claudeCode", model: "sonnet", state: "idle" });
+        expect(after.chat.memory).toBeUndefined();
+        expect(after.messages).toEqual([]);
+    });
+
+    it("stops the master's last turn before a new chat at the page's word, and keeps the chat open with no new one", async () => {
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        expect(await json("POST", masterPort, { renew: true })).toMatchObject({ status: 200, body: { chat: { state: "turn", renewing: true } } });
+        expect(await json("POST", masterPort, { stop: true })).toMatchObject({ status: 200 });
+        expect(masters[0].interrupted).toBe(1);
+        masters[0].emit({ type: "turnEnd", reason: "interrupted" });
+        const after = (await json("GET", masterPort)).body as { chat: Record<string, unknown>; };
+        expect(masters).toHaveLength(1);
+        expect(after.chat).toMatchObject({ state: "idle" });
+        expect(after.chat.renewing).toBeUndefined();
     });
 
     it("tells the pages of the chat alone as the master's prose comes, once for pieces that come together", async () => {
@@ -496,6 +527,8 @@ describe("what the engine tells the table's chat: the master's questions on the 
     let table: Context;
     let served: Served | undefined;
     let sent: string[];
+    // What the master's host tells the table's chat.
+    let hear: (event: MasterEvent) => void = () => undefined;
 
     const wall = { question: "Scavalcare il muro prima della ronda", options: ["Atletica 1d20+5", "Acrobazia 1d20-1"], who: "Ettore" };
 
@@ -516,7 +549,7 @@ describe("what the engine tells the table's chat: the master's questions on the 
                 sent.push(text);
                 return true;
             },
-            onEvent: () => undefined,
+            onEvent: (given) => (hear = given),
             interrupt: () => undefined,
             close: () => undefined,
         };
@@ -656,6 +689,17 @@ describe("what the engine tells the table's chat: the master's questions on the 
         } finally {
             page.close();
         }
+    });
+
+    it("refuses the master a question in their last turn before a new chat, and the page keeps no roll of it", async () => {
+        hear({ type: "text", block: 0, text: "La ronda si avvicina." });
+        hear({ type: "turnEnd", reason: "done" });
+        expect((await json("POST", masterPort, { renew: true })).status).toBe(200);
+        await expect(Promise.resolve(ask.run(ask.input.parse(wall), table))).rejects.toThrow("This turn is not shown to the player: write into the campaign, do not ask.");
+        expect(((await json("GET", masterPort, undefined, "/api/asked")).body as { asked: unknown; }).asked).toBeNull();
+        expect((await runCommandLine(["roll", "1d20", "--who", "Ettore"], table)).exitCode).toBe(0);
+        await callEnds();
+        expect((await shown()).messages.map((message) => message.from)).toEqual(["player", "master"]);
     });
 
     it("refuses the player's words while a question that takes none waits, saying to answer from its buttons", async () => {

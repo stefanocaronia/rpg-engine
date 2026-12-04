@@ -458,6 +458,8 @@ export interface Player
     cardEnded?(card: CardAsked): void;
     /** The roll of the player's the master has not told in its words yet, where the surface knows, as the table's chat does; the same roll a few times at most. */
     untold?(): { id: string; check?: string; } | undefined;
+    /** Whether the turn that runs is one the player never sees, where the surface knows, as the master's last before a new chat at the table. */
+    unseen?(): boolean;
     /** A command handed the master the mark of the player's roll `id`, [roll id]: the surface may then ask the master to tell it. */
     owed?(id: string): void;
     /**

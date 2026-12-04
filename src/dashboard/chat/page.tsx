@@ -2,7 +2,8 @@
 // among them, then, while a chat is open, what the master is doing and the player's words, with what sends them or stops the master; with none open, where
 // one is opened, or the line that says a chat opened by hand plays the campaign: never the messages of a chat that is not open (T-307). While the chat
 // holds back turns of a fight, a line in place of what the master does says so, with what lets them through, and the words wait (T-402). Its place in
-// the page is this section, the panel beside the page, and in the setup, which has no sections, beside its questions or under them.
+// the page is this section, the panel beside the page, and in the setup, which has no sections, beside its questions or under them. Once the master's
+// memory is almost full, at a turn's end, that line offers a new chat; while the master closes this one, it says the new one is being prepared (D-618).
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { MasterShown } from "../data.ts";
@@ -36,6 +37,7 @@ import {
 } from "./chat.ts";
 import { MasterDie } from "./die/die.tsx";
 import { type ChatGame, ChatLog } from "./log.tsx";
+import { MemoryFigure, memoryOf, renewDue } from "./memory.tsx";
 import { ModelPicker } from "./models.tsx";
 import { ChatOffering } from "./offer.tsx";
 import type { ChatAsking } from "./question.tsx";
@@ -147,7 +149,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     });
 
     // What the master does, each line standing its time before the next.
-    const turn = useHeldLine(shown === undefined ? undefined : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined));
+    const turn = useHeldLine(shown === undefined ? undefined : shown.chat?.renewing === true ? t("The master is preparing the new chat…") : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined));
 
     if (shown === undefined || view === undefined) {
         return <PageHead section="chat" id="chat-title" />;
@@ -155,6 +157,8 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
 
     const waiting = waitingQuestion(shown.messages) !== undefined;
     const holding = view === "open" ? chat.held : undefined;
+    const memory = view === "open" ? memoryOf(shown.chat) : undefined;
+    const renews = view === "open" && holding === undefined && renewDue(shown);
     const waits = turnDoing(shown.chat, waiting) === "asks";
     // What the open chat offers in place of writing; with messages it stands at their end, with none in their place.
     const offer = view === "open" ? chatOffer(shown) : undefined;
@@ -216,7 +220,8 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {some && view === "open" && <ChatLog messages={shown.messages} asking={asking} game={game} app={chatApp(shown)} foot={offering} />}
                 {!some && view === "open" && <div class="chat-empty">{offering}</div>}
                 {holding !== undefined && <HeldTurnsLine held={holding} />}
-                {holding === undefined && turn !== undefined && (
+                {renews && memory !== undefined && <RenewLine share={memory.share} sending={chat.sending} onRenew={() => void chat.renew()} />}
+                {holding === undefined && !renews && turn !== undefined && (
                     <p class={waits ? "chat-turn waits" : "chat-turn"}>
                         {/* The master's die, moving by what they do; waiting for the player it hops, and rests while they write. */}
                         <MasterDie motion={turnMotion(shown.chat, waiting) ?? "think"} quiet={waits && chat.draft.trim() !== ""} />
@@ -244,11 +249,12 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         state={shown.chat.state}
                         answers={shown.chat.answers === true && asking?.words !== false && holding === undefined}
                         sending={chat.sending}
-                        holds={holding !== undefined}
+                        holds={holding !== undefined || shown.chat.renewing === true}
                         host={chatApp(shown) ?? shown.chat.host}
                         plays={choiceLine(shown, shown.chat)}
                         app={playing?.name}
                         model={switcher}
+                        memory={memory}
                         sheet={phone ? sheet : undefined}
                         attached={chat.attached}
                         onSheet={setSheet}
@@ -288,6 +294,20 @@ function HeldTurnsLine({ held }: { held: HeldTurns; })
             <span class="chat-held-buttons">
                 {held.byHand && <button type="button" class="button gold chat-next" onClick={held.next}>{t("Next")}</button>}
                 <button type="button" class="button quiet chat-all" onClick={held.all}>{t("Show all")}</button>
+            </span>
+        </div>
+    );
+}
+
+/** The master's memory almost full, at a turn's end: what lets the story go on in a new chat, in place of what the master does (D-618). */
+function RenewLine({ share, sending, onRenew }: { share: number; sending: boolean; onRenew(): void; })
+{
+    return (
+        <div class="chat-turn chat-renew">
+            <MemoryFigure share={share} />
+            <span class="chat-turn-words">{t("The master's memory is almost full: the story goes on in a new chat.")}</span>
+            <span class="chat-held-buttons">
+                <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onRenew()}>{t("New chat")}</button>
             </span>
         </div>
     );

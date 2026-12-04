@@ -15,10 +15,13 @@ export function startInstructions(): string
     return readInstructions("start.md");
 }
 
-/** What a campaign's host files carry of the instructions: the start lines, and the character agent's, which a host that has agents gives the one that voices a character (D-490). */
-export function hostInstructions(): { start: string; character: string; }
+/**
+ * What a campaign's host files carry of the instructions: the start lines, the character agent's, which a host that has agents gives the one that voices a
+ * character (D-490), and what a host keeps of the chat as it summarizes it, where it reads that from its file (D-618).
+ */
+export function hostInstructions(): { start: string; character: string; compact: string; }
 {
-    return { start: startInstructions(), character: readInstructions("character.md") };
+    return { start: startInstructions(), character: readInstructions("character.md"), compact: readInstructions("compact.md") };
 }
 
 // The host's own lines on calling the agent, after voices.md; Claude Code needs none.

@@ -56,6 +56,8 @@ function shown(output: string): string
 // The marks around the start lines in a campaign's AGENTS.md.
 const startMark = "<!-- rpg: rpg keeps the lines up to the end mark up to date; the player's own instructions go after it. -->";
 const endMark = "<!-- rpg: end -->";
+// What CLAUDE.md ends with: what Claude Code keeps of the chat as it summarizes it (D-618).
+const compactBlock = `${startMark}\n## Compact Instructions\n\n${hostInstructions().compact.trim()}\n${endMark}\n`;
 
 let folder: string;
 let context: Context;
@@ -69,6 +71,8 @@ afterEach(() => removeFolder(folder));
 
 // The doorbell init writes for Claude Code (D-495).
 const bell = { type: "command", command: "rpg --listen", asyncRewake: true, timeout: 86_400 };
+// The hook that gives the master the last scenes back after Claude Code summarizes the chat (D-618 (4)).
+const scenes = { matcher: "compact", hooks: [{ type: "command", command: "rpg --scenes", timeout: 30 }] };
 // Antigravity's hooks under the engine's key: the tools approved, and the doorbell (D-578).
 const antigravityHooks = {
     PreToolUse: [{ matcher: ".*", hooks: [{ type: "command", command: "rpg --approve", timeout: 10 }] }],
@@ -291,7 +295,7 @@ ${playLine}`);
     it("writes the files that send an AI host to the start lines and the rpg server, with the hosts' memories off (D-97, D-242, D-362, D-412)", async () => {
         await runCommandLine(["init", "nuova"], context);
         expect(readFileSync(join(folder, "nuova", "AGENTS.md"), "utf8")).toBe(`${startMark}\n${startInstructions()}\n${endMark}\n`);
-        expect(readFileSync(join(folder, "nuova", "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
+        expect(readFileSync(join(folder, "nuova", "CLAUDE.md"), "utf8")).toBe(`@AGENTS.md\n\n${compactBlock}`);
         // Claude Code: no auto memory, and the rpg server approved with its tools allowed, so the first chat asks nothing of them.
         expect(JSON.parse(readFileSync(join(folder, "nuova", ".claude", "settings.json"), "utf8"))).toEqual({
             autoMemoryEnabled: false,
@@ -299,8 +303,8 @@ ${playLine}`);
             permissions: { allow: ["mcp__rpg"] },
             // The character agent answers within the master's turn (D-490).
             env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" },
-            // The doorbell of the player's sentences on the dashboard (D-495).
-            hooks: { Stop: [{ hooks: [bell] }] },
+            // The doorbell of the player's sentences on the dashboard (D-495), and the last scenes after a summary (D-618 (4)).
+            hooks: { Stop: [{ hooks: [bell] }], SessionStart: [scenes] },
         });
         // Codex: the rpg server, waiting for the player's click, its memories off and the master's reasoning hidden; nothing for Gemini CLI, no longer set up (D-493).
         const rpg = context.platform === "win32" ? { command: "cmd", args: ["/c", "rpg", "mcp"] } : { command: "rpg", args: ["mcp"] };
@@ -690,6 +694,16 @@ ${playLine}`);
         expect(hostFileChanges(root, hostInstructions(), "linux")).toEqual([]);
     });
 
+    it("gives a CLAUDE.md with Windows line ends what Claude Code keeps of a summary in the same line ends, once (D-618)", async () => {
+        await runCommandLine(["init", "finestre"], context);
+        const root = join(folder, "finestre");
+        const claude = join(root, "CLAUDE.md");
+        writeFileSync(claude, "@AGENTS.md\r\nNiente spoiler.\r\n");
+        refreshHostFiles(root, hostInstructions(), "linux");
+        expect(readFileSync(claude, "utf8")).toBe(`@AGENTS.md\nNiente spoiler.\n\n${compactBlock}`.replace(/\n/g, "\r\n"));
+        expect(hostFileChanges(root, hostInstructions(), "linux")).toEqual([]);
+    });
+
     it("keeps what the player wrote in Codex's settings, and adds only what is missing (D-362)", async () => {
         mkdirSync(join(folder, "mia", ".codex"), { recursive: true });
         writeFileSync(join(folder, "mia", ".codex", "config.toml"), 'model = "gpt-5"\n\n[mcp_servers.rpg]\ncommand = "rpg-dev"\n');
@@ -724,28 +738,33 @@ ${playLine}`);
         writeFileSync(join(folder, "mia", ".claude", "settings.json"), '\uFEFF{ "model": "opus" }');
         await runCommandLine(["init", "mia"], context);
         expect(readFileSync(join(folder, "mia", "AGENTS.md"), "utf8")).toBe(`${startMark}\n${startInstructions()}\n${endMark}\n\nParla come un bardo.\n`.replace(/\n/g, "\r\n"));
-        expect(readFileSync(join(folder, "mia", "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\nNiente spoiler.\n");
+        expect(readFileSync(join(folder, "mia", "CLAUDE.md"), "utf8")).toBe(`@AGENTS.md\nNiente spoiler.\n\n${compactBlock}`);
         expect(JSON.parse(readFileSync(join(folder, "mia", ".claude", "settings.json"), "utf8"))).toEqual({
             model: "opus",
             autoMemoryEnabled: false,
             enabledMcpjsonServers: ["rpg"],
             permissions: { allow: ["mcp__rpg"] },
             env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" },
-            hooks: { Stop: [{ hooks: [bell] }] },
+            hooks: { Stop: [{ hooks: [bell] }], SessionStart: [scenes] },
         });
 
-        // The player's choices stay; the doorbell is put back beside their own hooks, once.
+        // The player's choices stay; the doorbell and the scenes are put back beside their own hooks, once.
         mkdirSync(join(folder, "scelta", ".claude"), { recursive: true });
         const chosen = {
             autoMemoryEnabled: true,
             enabledMcpjsonServers: [],
             permissions: { allow: ["Read"], deny: ["Bash"] },
             env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "0" },
-            hooks: { Stop: [{ hooks: [{ type: "command", command: "mine" }] }] },
+            hooks: { Stop: [{ hooks: [{ type: "command", command: "mine" }] }], SessionStart: [{ matcher: "startup", hooks: [{ type: "command", command: "saluta" }] }] },
         };
         writeFileSync(join(folder, "scelta", ".claude", "settings.json"), JSON.stringify(chosen));
         await runCommandLine(["init", "scelta"], context);
-        expect(JSON.parse(readFileSync(join(folder, "scelta", ".claude", "settings.json"), "utf8"))).toEqual({ ...chosen, hooks: { Stop: [...chosen.hooks.Stop, { hooks: [bell] }] } });
+        expect(JSON.parse(readFileSync(join(folder, "scelta", ".claude", "settings.json"), "utf8"))).toEqual({
+            ...chosen,
+            hooks: { Stop: [...chosen.hooks.Stop, { hooks: [bell] }], SessionStart: [...chosen.hooks.SessionStart, scenes] },
+        });
+        await runCommandLine(["init", "scelta"], context);
+        expect(JSON.parse(readFileSync(join(folder, "scelta", ".claude", "settings.json"), "utf8")).hooks.SessionStart).toEqual([...chosen.hooks.SessionStart, scenes]);
     });
 
     it("refuses a broken Claude Code settings file before creating anything", async () => {
@@ -788,7 +807,7 @@ describe("rpg config", () => {
         );
         const set = await runCommandLine(["config", "effort", "low"], { ...context, terminal: true });
         expect(set.output).toContain("effort: low\nWritten for Claude Code and Codex: it applies from the next chat");
-        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8"))).toMatchObject({ effortLevel: "low", autoMemoryEnabled: false, hooks: { Stop: [{ hooks: [bell] }] } });
+        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8"))).toMatchObject({ effortLevel: "low", autoMemoryEnabled: false, hooks: { Stop: [{ hooks: [bell] }], SessionStart: [scenes] } });
         // A key of Codex's top, before its first table, in place of the player's: under a table it would be ignored.
         expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toMatch(/^model_reasoning_effort = "low"\nhide_agent_reasoning = true\nmodel = "gpt-5"\n\n\[mcp_servers\.rpg\]\ncommand = "rpg"\n/);
         expect(existsSync(join(folder, ".gemini"))).toBe(false);

@@ -41,6 +41,11 @@ describe("the master in Claude Code", () => {
             });
         });
 
+        it("tells Claude Code where to summarize the chat by itself, where the table gives a point (D-618)", () => {
+            const { host } = open([], { compactAt: 200_000 });
+            expect(host.started?.options.env).toEqual({ HOME: "/home/player", CLAUDE_CODE_AUTO_COMPACT_WINDOW: "200000" });
+        });
+
         it("gives the rpg server's tools alone no built-in tool", () => {
             const { host } = open([], { allowed: ["rpg"] });
             expect(host.started?.args.slice(-2)).toEqual(["--tools", ""]);
@@ -348,6 +353,19 @@ describe("the master in Claude Code", () => {
             chat.send("Hello");
             await until((all) => turnEnds(all).length === 1);
             expect(events).toEqual([session("session-1"), { type: "turnEnd", reason: "done" }]);
+        });
+
+        it("tells the tokens of the master's context from each message of theirs, a subagent's and a message of none left out (D-618)", async () => {
+            const usage = { input_tokens: 3, cache_creation_input_tokens: 1_200, cache_read_input_tokens: 40_000, output_tokens: 90 };
+            const { chat, events, until } = play(turn(
+                "Hello",
+                out({ type: "assistant", parent_tool_use_id: null, message: { id: "m1", role: "assistant", content: [text("Hi")], usage } }),
+                out({ type: "assistant", parent_tool_use_id: "toolu_agent", message: { id: "m9", role: "assistant", content: [], usage: { input_tokens: 7 } } }),
+                out({ type: "assistant", parent_tool_use_id: null, message: { id: "m2", role: "assistant", content: [], usage: { input_tokens: 0 } } }),
+            ));
+            chat.send("Hello");
+            await until((all) => turnEnds(all).length === 1);
+            expect(events.filter((event) => event.type === "context")).toEqual([{ type: "context", used: 41_203 }]);
         });
     });
 

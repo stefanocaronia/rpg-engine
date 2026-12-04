@@ -18,17 +18,27 @@ export function projectName(root: string): string
     return resolve(root).replace(/[^a-zA-Z0-9]/g, "-");
 }
 
-function claudeCodeChat(path: string, id: string): Chat
+/** The player's and the master's messages of the Claude Code chat in the file at `path`, in order. */
+export function claudeCodeMessages(path: string): ChatMessage[]
 {
-    return { host: "claude-code", id, messages: joinedMessages(jsonLines(path).flatMap(message)) };
+    return joinedMessages(jsonLines(path).flatMap(message));
 }
 
-/** The player's words or the master's of an event; none for a tool's call or result, the master's reasoning, a subagent's, or what Claude Code adds itself. */
+function claudeCodeChat(path: string, id: string): Chat
+{
+    return { host: "claude-code", id, messages: claudeCodeMessages(path) };
+}
+
+/**
+ * The player's words or the master's of an event; none for a tool's call or result, the master's reasoning, a subagent's, or what Claude Code adds itself,
+ * as its summary of the chat.
+ */
 function message(line: unknown): ChatMessage[]
 {
-    const event = line as { type?: unknown; isSidechain?: unknown; isMeta?: unknown; timestamp?: unknown; message?: { content?: unknown; }; };
+    const event = line as { type?: unknown; isSidechain?: unknown; isMeta?: unknown; isCompactSummary?: unknown; timestamp?: unknown; message?: { content?: unknown; }; };
+    const added = event.isSidechain === true || event.isMeta === true || event.isCompactSummary === true;
 
-    if ((event.type !== "user" && event.type !== "assistant") || event.isSidechain === true || event.isMeta === true || typeof event.timestamp !== "string") {
+    if ((event.type !== "user" && event.type !== "assistant") || added || typeof event.timestamp !== "string") {
         return [];
     }
 

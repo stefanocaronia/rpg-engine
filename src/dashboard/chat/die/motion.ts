@@ -82,6 +82,23 @@ export function faces(turn: Turn): string
     return drawn;
 }
 
+/**
+ * The die spinning as it thinks, drawn before any script runs (the page's loading screen): `count` frames of a fifth of a turn about its top corner, after
+ * which the die looks as it began, one under the other in boxes of 24.
+ */
+export function spinFrames(count: number): string
+{
+    const axis = normalized(corners[0]!);
+    const shown = about(cross(axis, tiltedUp), Math.acos(dot(axis, normalized(tiltedUp))));
+    let drawn = "";
+
+    for (let frame = 0; frame < count; frame++) {
+        drawn += `<g transform="translate(0 ${String(frame * 24)})">${faces(multiply(shown, about(axis, (frame / count) * step)))}</g>\n`;
+    }
+
+    return drawn;
+}
+
 /** The product of two rotations: `first` after `second`. */
 export function multiply(first: Turn, second: Turn): Turn
 {

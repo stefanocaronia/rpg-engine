@@ -8,14 +8,16 @@
 // keyboard Enter starts a new line and the button alone sends, and what is touched beside the field leaves the keyboard where it is. As the player types,
 // `<<`, `>>` and `--` become the signs of a story's dialogue, «, » and —, which a keyboard lacks; Backspace right after gives the two keys back (T-326).
 // Before the words, what attaches a file, a picture or a document, as a paste of one does; those attached stand over the box, and go with the words (D-589).
+// Beside the model, how much of the chat the master keeps in mind; on a phone in the sheet, a dot on its button once almost full (D-618).
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
-import { t } from "../text.ts";
+import { t, tParts } from "../text.ts";
 import { type Attached, attachedAccept, droppedFiles } from "./attach.ts";
 import { sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
 import type { TypedSign } from "./chat.ts";
 import { AttachedFiles } from "./files.tsx";
+import { MemoryRing, type MemoryShown } from "./memory.tsx";
 import { useShades } from "./shades.ts";
 import { ChatSheet } from "./sheet.tsx";
 
@@ -25,7 +27,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -40,6 +42,8 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     /** Where the model can change: the app's name, and the model's button after it. */
     app?: string | undefined;
     model?: ComponentChildren;
+    /** How much of the chat the master keeps in mind, where the table says. */
+    memory?: MemoryShown | undefined;
     /** On a phone's width, where what stands under the box is in the chat's sheet, which a button of the box opens: whether the sheet is open. */
     sheet?: boolean | undefined;
     /** The files attached to the words, which go with them. */
@@ -114,8 +118,16 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
             <div class={`chat-field-box ${shades}`}>
                 {phone && (
-                    <button type="button" class="icon-button chat-tune" aria-label={t("The chat: model, close")} aria-haspopup="dialog" aria-expanded={sheet} onClick={() => onSheet?.(true)}>
+                    <button
+                        type="button"
+                        class="icon-button chat-tune"
+                        aria-label={memory?.full === true ? t("The chat: model, memory almost full, close") : t("The chat: model, close")}
+                        aria-haspopup="dialog"
+                        aria-expanded={sheet}
+                        onClick={() => onSheet?.(true)}
+                    >
                         <Icon name="tune" />
+                        {memory?.full === true && <span class="chat-tune-due" />}
                     </button>
                 )}
                 <button type="button" class="icon-button chat-attach" aria-label={t("Attach a file")} data-tip={t("Attach a file")} onClick={() => picker.current?.click()}>
@@ -188,10 +200,14 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                             {model}
                         </span>
                     )}
-                    <button type="button" class="chat-close" onClick={onClose}>{t("Disconnect {host}", { host })}</button>
+                    {memory !== undefined && <MemoryRing memory={memory} />}
+                    {/* Where the foot is short for the memory's ring, the app's name, already at its start, leaves the button; never its spoken name. */}
+                    <button type="button" class="chat-close" aria-label={t("Disconnect {host}", { host })} onClick={onClose}>
+                        {tParts("Disconnect {host}", { host: <span class="chat-close-host">{host}</span> })}
+                    </button>
                 </div>
             )}
-            {sheet === true && <ChatSheet host={host} plays={plays} app={app} model={model} turn={turn} onClose={() => onSheet?.(false)} onEnd={onClose} />}
+            {sheet === true && <ChatSheet host={host} plays={plays} app={app} model={model} memory={memory} turn={turn} onClose={() => onSheet?.(false)} onEnd={onClose} />}
         </form>
     );
 }

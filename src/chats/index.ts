@@ -4,8 +4,10 @@ import { join } from "node:path";
 import type { ChatFolders } from "../core/context.ts";
 
 export { type Chat, type ChatMessage, chatText, undoneAt, type UndoneStretch } from "./chat.ts";
+export { claudeCodeMessages } from "./claude-code.ts";
 export { codexThreadBirth, codexThreadFolder } from "./codex.ts";
 export { keepChats, keptChats } from "./keep.ts";
+export { lastScenes, mostScenesLength, type ScenesSource } from "./scenes.ts";
 
 /** Where Claude Code and Codex keep their chats, in the player's home unless the environment moves them. */
 export function chatFolders(environment: Record<string, string | undefined>, home: string): ChatFolders

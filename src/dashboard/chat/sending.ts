@@ -41,6 +41,8 @@ export interface MasterChat
     say(text: string): Promise<boolean>;
     stop(): Promise<boolean>;
     close(): Promise<boolean>;
+    /** A new chat in the same app, as the master's memory is almost full (D-618): the master closes this one with a last turn first. */
+    renew(): Promise<boolean>;
     /** Another model, or another level of thinking, for the open chat, between two turns. */
     switchModel(model: string, effort: string | undefined): Promise<boolean>;
     /** What the player asks of an app: to install it, to sign in to it, to look at the apps again. */
@@ -165,6 +167,7 @@ export function useMasterChat(): MasterChat
         },
         stop: () => ask({ stop: true }),
         close: () => ask({ close: true }),
+        renew: () => ask({ renew: true }),
         switchModel: (model, effort) => ask({ model: { model, ...(effort === undefined ? {} : { effort }) } }),
         // Looking at the apps again is no request of the player's: what went wrong stays said, and nothing waits on it.
         wish: async (wish) => {

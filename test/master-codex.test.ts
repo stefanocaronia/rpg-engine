@@ -105,6 +105,12 @@ describe("the master in Codex", () => {
             expect(host.written[4].params).toEqual({ cwd: folder, model, approvalPolicy: "on-request", sandbox: "read-only", config: { model_reasoning_effort: "low", web_search: "disabled" } });
         });
 
+        it("opens the thread with the point at which Codex summarizes it by itself, where the table gives one (D-618)", async () => {
+            const { host, until } = play([...begin(), ...threadStart()], { compactAt: 200_000 });
+            await until(() => host.written.some(isThreadRequest));
+            expect((host.written.find(isThreadRequest)?.params as Message).config).toEqual({ web_search: "disabled", model_auto_compact_token_limit: 200_000 });
+        });
+
         it("opens the thread with the player's own MCP servers turned off, rpg alone left on", async () => {
             const servers = { rpg: { command: "rpg" }, github: { command: "gh-mcp" }, "my.notes": { url: "http://localhost:9" } };
             const { host, until } = play([...begin(), ...threadStart()], {}, { servers });
@@ -265,6 +271,18 @@ describe("the master in Codex", () => {
     });
 
     describe("the master's prose and tools", () => {
+        it("tells the tokens of the thread's context from its last request, never the thread's total, and no 0 after a summary (D-618)", async () => {
+            const usage = (last: number): FlowEntry =>
+                notice("thread/tokenUsage/updated", {
+                    turnId: "turn_1",
+                    tokenUsage: { total: { inputTokens: 900_000, totalTokens: 950_000 }, last: { inputTokens: last, cachedInputTokens: 0, totalTokens: last + 10 }, modelContextWindow: 258_400 },
+                });
+            const { chat, events, until } = play([...begin(), ...threadStart(), ...turn("Hello", usage(48_000), item("completed", { type: "contextCompaction", id: "c1" }), usage(0), usage(21_000))]);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            expect(events.filter((event) => event.type === "context")).toEqual([{ type: "context", used: 48_000 }, { type: "context", used: 21_000 }]);
+        });
+
         it("tells the rpg commands by their own names, started and done, and nothing of Codex's warnings", async () => {
             const flow = loadFlow("codex/new");
             const { chat, events, until } = play(flow, { allowed: ["rpg"] });

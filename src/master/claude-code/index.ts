@@ -39,7 +39,7 @@ function openClaudeCode(options: MasterOptions): MasterChat
     }
 
     const state: State = {
-        ...startHost(options, hosts.claudeCode.name, programArguments(options)),
+        ...startHost({ ...options, environment: compactingEnvironment(options) }, hosts.claudeCode.name, programArguments(options)),
         requests: 0,
         model: { asked: options.model, request: "" },
         ...(options.effort === undefined ? {} : { effort: options.effort }),
@@ -52,6 +52,12 @@ function openClaudeCode(options: MasterOptions): MasterChat
         },
     };
     return heldChat(state, () => askModel(state));
+}
+
+/** The host's environment, with the point at which Claude Code summarizes the chat by itself where the table gives one. */
+function compactingEnvironment(options: MasterOptions): NodeJS.ProcessEnv
+{
+    return options.compactAt === undefined ? options.environment : { ...options.environment, CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(options.compactAt) };
 }
 
 /**

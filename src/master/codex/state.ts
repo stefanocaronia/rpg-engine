@@ -14,6 +14,8 @@ export interface State extends ChatState<Turn>
     others: string[];
     /** The model and effort asked, and the model Codex confirmed; for another asked in the open chat, those Codex ran before, until its settings confirm it. */
     model: { asked: string; effort?: string; confirmed?: string; before?: { asked: string; effort?: string; confirmed?: string; }; };
+    /** The tokens of context at which Codex summarizes the thread by itself, where the table gives them. */
+    compactAt?: number;
     /** The subagents' threads whose role the chat asked Codex: each asked once. */
     agents: Set<string>;
 }

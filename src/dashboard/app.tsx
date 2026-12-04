@@ -51,6 +51,7 @@ import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
 import { PageFoot } from "./shell/footer.tsx";
 import { useHome } from "./shell/home.ts";
+import { useLoadingGone } from "./shell/loading.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
 import { About } from "./shell/pages.tsx";
 import { takeSharedPrefs } from "./shell/prefs.ts";
@@ -83,6 +84,8 @@ function App()
     // The page as last read; what it shows is `shown`, below.
     const [lastRead, setShown] = useState<Shown>({ party: [], sheet: [], text: "", rolls: [], rollsTotal: 0, version: 0 });
     const [live, setLive] = useState(false);
+    // The served page's loading screen stays until the game was read once, or why it could not be.
+    useLoadingGone(lastRead.readAt !== undefined || lastRead.problem !== undefined);
     // Whether the page has listened to the server's events once: from then on it reads the table's chat.
     const listening = useRef(false);
     // The section the address names, and whose sheet (D-276, D-309).

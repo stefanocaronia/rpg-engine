@@ -1504,7 +1504,7 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         expect(opened).toEqual(["http://127.0.0.1:5750"]);
     });
 
-    it("serves the page of the wait in the computer's language, with a rolling die, until the window took where to go", async () => {
+    it("serves the page of the wait in the computer's language, with the page's loading screen, until the window took where to go", async () => {
         expect(waitingWords("it-IT", pageFolder)).toEqual({ text: "Apro RPG Engine: può volerci qualche secondo…", language: "it" });
         expect(waitingWords("xx", pageFolder)).toEqual({ text: "Opening RPG Engine: it can take a few seconds…", language: "en" });
         // As the launcher's page reads a language: Norwegian as Bokmål, and Chinese in traditional characters never as the simplified.
@@ -1521,7 +1521,8 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         const page = await serveWaitingPage("it", 5000, pageFolder);
         const html = await (await fetch(page.url)).text();
         expect(html).toContain("Apro RPG Engine");
-        expect(html).toContain('class="die"');
+        expect(html).toContain('<div id="loading" class="loading" aria-hidden="true">');
+        expect(html).toContain('class="loading-frames"');
         expect(await (await fetch(`${page.url}ready`)).json()).toEqual({ waiting: true });
 
         page.reached({ url: "http://127.0.0.1:5750" });

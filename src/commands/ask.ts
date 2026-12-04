@@ -118,6 +118,7 @@ export const ask = defineCommand({
             throw new Error("Give the question: for a roll, what is at stake either way; for a choice, what the player chooses.");
         }
 
+        refuseWhileUnseen(context);
         refuseWhileUntold(context);
 
         if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
@@ -222,6 +223,7 @@ export async function askedRoll(
     targetGiven?: string,
 ): Promise<AskResult>
 {
+    refuseWhileUnseen(context);
     const who = playerCharacter(loadWorld(root), given);
     const worked = sheetChecks(root, context, checks, who);
     const target = targetGiven === undefined ? undefined : askedTarget(root, context, targetGiven, worked, who);
@@ -282,6 +284,14 @@ function tellRoll(result: { id: string; atTable?: true; }): string
     return result.atTable === true
         ? `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides: the page shows the roll there, so never write its numbers yourself.`
         : "Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.";
+}
+
+/** Refused in a turn the player never sees, as the master's last before a new chat: no one would answer, and the turn would wait. */
+function refuseWhileUnseen(context: Context): void
+{
+    if (context.page?.unseen?.() === true) {
+        throw new Error("This turn is not shown to the player: write into the campaign, do not ask.");
+    }
 }
 
 /** Refused while a roll of the player's waits for the master to tell it, where the page knows: a new question would leave it untold. */

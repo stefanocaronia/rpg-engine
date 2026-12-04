@@ -1,0 +1,85 @@
+/* The loading screen (server/page/loading.ts), before the page's code: over the page, on its own ground, the robot of the top, and on the master's screen in
+   front of it, in place of the drawn die, the master's die of the chat spinning as it thinks, its frames one under the other. It fades once the page has
+   something to show (shell/loading.ts); under reduced motion the die stands and the screen goes at once. */
+@layer parts {
+    .loading {
+        position: fixed;
+        inset: 0;
+        /* Over every layer of the page's own, which is drawn under it meanwhile. */
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        /* The body's ground, its light and the game's texture: nothing changes but the robot leaving. */
+        background: inherit;
+        pointer-events: none;
+    }
+
+    .loading.gone {
+        opacity: 0;
+    }
+
+    .loading-art {
+        position: relative;
+        width: 192px;
+    }
+
+    .loading-art .robot {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .loading-art .robot-die {
+        display: none;
+    }
+
+    /* The master's screen's front is the drawing's middle 48%, from 55% to 93% of its height: the die as large as it takes with a little room around it. */
+    .loading-die {
+        position: absolute;
+        inset-inline: 30%;
+        top: 54%;
+        aspect-ratio: 1;
+        overflow: hidden;
+    }
+
+    .loading-frames {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    /* As the chat's die, edged in the screen's blue, its ground here; four times as large, so a thinner edge, which leaves the faces seen aslant whole. */
+    .loading-frames .shade {
+        fill: light-dark(#7a4a00, #6e4c0c);
+    }
+
+    .loading-frames .face {
+        fill: var(--gold);
+        stroke: #4268b2;
+        stroke-width: 0.45;
+        stroke-linejoin: round;
+    }
+
+    @media (max-width: 600px) {
+        .loading-art {
+            width: 136px;
+        }
+    }
+
+    /* A fifth of a turn, after which the die looks as it began, in the time the chat's die takes to turn as much. */
+    @media (prefers-reduced-motion: no-preference) {
+        .loading-frames {
+            animation: loading-spin 960ms steps(24) infinite;
+        }
+
+        .loading.gone {
+            transition: opacity var(--short) var(--ease-in);
+        }
+    }
+
+    @keyframes loading-spin {
+        to {
+            transform: translateY(-100%);
+        }
+    }
+}

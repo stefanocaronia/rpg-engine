@@ -6,6 +6,7 @@ const args = process.argv.slice(2);
 // "rpg mcp" turns the process into a server for an AI host, or, where its campaign's table is on, a pipe to it; "rpg table" is that table, which serves
 // the campaign's page with no chat open and runs its chats' commands (D-582), "rpg table --stop" asks it to end; "rpg --read-library" reads the player's books apart, as rules starts it (LIB-3);
 // "rpg --listen" is the doorbell for the player's sentences on the dashboard (D-495), Claude Code's, or with its host's name another's (D-578);
+// "rpg --scenes" is Claude Code's hook that gives the master the last scenes back after a summary (D-618 (4));
 // "rpg --approve" is Antigravity's hook that lets the rpg tools run, "rpg --approve codex" Codex's that fences the character agent (T-256), "rpg --fence" the hook that fences Antigravity's importer; everything else is a command.
 if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     // A run of the engine's helper gets no rpg server, not even one with no tools, which would empty its host's tool cache (D-579 (1)).
@@ -53,6 +54,9 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
 } else if (args[0] === "--read-library") {
     const { readLibraryHere } = await import("../commands/shared/books/library-reader.ts");
     await readLibraryHere();
+} else if (args.length === 1 && args[0] === "--scenes") {
+    const { scenesHere } = await import("../server/scenes.ts");
+    await scenesHere();
 } else if (args[0] === "--listen" && process.env.RPG_TABLE_MASTER !== undefined) {
     // In a chat the table opened, what the player does on the page reaches the master as a message the table sends: the hook has nothing to wait for, and
     // lets the turn end with its host's answer of no ring, Antigravity's empty one.

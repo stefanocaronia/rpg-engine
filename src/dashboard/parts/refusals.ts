@@ -37,10 +37,13 @@ export function failureText(code: string | undefined, values: Values | undefined
     return named === undefined ? undefined : phraseOf(failures, code, { ...values, host: named });
 }
 
-/** A line of the table's among the chat's messages in the page's words by its code: the table's own, or why a turn failed; none for a code the page does not know. */
+/**
+ * A line of the table's among the chat's messages in the page's words by its code: the table's own, why a turn failed, or what kept a new chat from opening;
+ * none for a code the page does not know.
+ */
 export function tableLineText(code: string | undefined, values: Values | undefined, host: string | undefined): string | undefined
 {
-    return phraseOf(tableLines, code, values) ?? failureText(code, values, host);
+    return phraseOf(tableLines, code, values) ?? failureText(code, values, host) ?? phraseOf(refusals, code, values);
 }
 
 /** Why an app's last sign-in did not finish, to say after that it did not; none for a code the page does not know. `host`, the app's name. */

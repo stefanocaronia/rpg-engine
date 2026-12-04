@@ -115,6 +115,8 @@ const refusalCodes: Record<string, string> = {
     "no-model-change": "host",
     "no-model-change-page": "host",
     "master-getting-ready": "",
+    "renew-while-answering": "",
+    "no-renew": "",
     // The AI apps.
     "no-access-table": "",
     "no-access-page": "",
@@ -248,7 +250,7 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         expect(codes.filter((code, index) => codes.indexOf(code) !== index)).toEqual([]);
     });
 
-    it("says the table's lines in the chat: a turn without a word, one that failed with why, and the table's own words for a code it does not know", () => {
+    it("says the table's lines in the chat: a turn without a word, one that failed with why, a new chat refused, the table's own words for a code it does not know", () => {
         const line = (mark: Partial<ChatSaid>): ChatSaid => ({ id: 9, from: "table", text: "The table's English.", ...mark });
         expect(tableWords(line({ code: "turn-silent" }), "Claude Code")).toBe("Il master ha chiuso il turno senza scrivere niente: scrivigli di nuovo.");
         expect(tableWords(line({ code: "turn-silent-tool", values: { tool: "Bash" } }), "Claude Code"))
@@ -259,6 +261,8 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         expect(tableWords(line({ code: "model-not-taken", values: { model: "opus" } }), "Claude Code")).toBe("Claude Code non ha preso il modello opus.");
         expect(tableWords(line({ code: "model-other", values: { asked: "opus" } }), "Claude Code")).toBe("Claude Code doveva giocare con il modello opus, e gioca con un altro.");
         expect(tableWords(line({ code: "model-switched", values: { asked: "opus", model: "" } }), "Claude Code")).toBe("Claude Code non gioca più con il modello opus.");
+        // What kept the new chat from opening, as the refusal says it.
+        expect(tableWords(line({ code: "app-missing", values: { host: "Codex" } }), "Codex")).toBe("Codex non è su questo computer: installala, poi riprova.");
         // A code the page does not know, a line with none, and why a turn failed with no app to name: the table's own words.
         expect(tableWords(line({ code: "tomorrow's", values: { why: "x" } }), "Claude Code")).toBe("The table's English.");
         expect(tableWords(line({}), "Claude Code")).toBe("The table's English.");

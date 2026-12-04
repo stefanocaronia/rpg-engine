@@ -9,6 +9,7 @@ import { anyHostReady } from "../chat/chat.ts";
 import { useLookAgain } from "../chat/start.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { LogFile } from "../parts/log-file.tsx";
+import { useLoadingGone } from "../shell/loading.ts";
 import { Master } from "../shell/master.tsx";
 import { productName } from "../shell/product.ts";
 import { ThemeCorner } from "../shell/theme-switch.tsx";
@@ -49,6 +50,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const heading = useRef<HTMLHeadingElement>(null);
     const creates = useRef<HTMLButtonElement>(null);
     const viewed = useRef(view);
+    // The served page's loading screen stays until the campaigns were read, or the launcher did not answer.
+    useLoadingGone(launcher !== undefined || away !== undefined);
 
     const read = (): void => {
         const reading = ++reads.current;

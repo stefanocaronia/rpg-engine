@@ -25,6 +25,8 @@
 // The apps (test/demo/hosts.ts) are installed and signed in to from the page; the model of an open chat changes between two turns, in every app, and the
 // table's line says so, with its mark, once the app takes it half a second later: until then the chat shows the model before. Haiku 4.5 takes no effort,
 // and the one before is left. Claude Code does not take Fable 5.2, nor the effort max, and the table's one line says that in place of the change's. OpenCode says the efforts of a model a moment after it is chosen, as the host's session event.
+// The master's context grows as the app says it at the table, from about 30K at the first turn by 45K a turn, so that the page's ring is almost full
+// after four; a new chat closes it with a last turn the page never shows, as the table's does, and opens one in the same app and model (D-618).
 // A question the demo asks, by the chat or by its own means (look.ts --ask), and the rolls the player may see stand among its messages, as the table's
 // chat keeps them: a question waits, then is answered or left; the player's words in the chat answer the one that takes them. In the middle of an answer
 // the master rolls where the player may see, where the demo gives it the means, and its words after hold the engine's mark of that roll, [roll <id>].
@@ -68,6 +70,9 @@ interface Chat
     toolKind?: string;
     action?: string;
     writes?: boolean;
+    /** The tokens of the master's context, as the app says them once it speaks; and whether its last turn before a new chat runs. */
+    used?: number;
+    renewing?: true;
 }
 
 /** A change of model asked of the open chat, before its app answers: what was asked, the chat before it, and the table's line once it is taken. */
@@ -88,6 +93,13 @@ const sessionAfter = 500;
 // The model and the effort the demo's Claude Code does not take in an open chat.
 const refusedModel = "claude-fable-5-2";
 const refusedEffort = "max";
+// The master's context in tokens: at the first turn, what each turn adds, the last turn before a new chat, and the table's limit (D-618).
+const contextFirst = 30_000;
+const contextEachTurn = 45_000;
+const contextClosing = 600;
+const contextLimit = 200_000;
+// How long the master's last turn before a new chat takes.
+const closingFor = 3000;
 // The file of the table's log, as a table the launcher started names it.
 const logFile = String.raw`C:\Users\Ada\AppData\Roaming\rpg-engine\tables\9f2c41d07ab3e5c8.log`;
 
@@ -383,6 +395,25 @@ export function demoMaster(
         pending = undefined;
     };
 
+    // The app says the context a moment after the turn begins, as it does after the model's first answer.
+    const grow = (open: Chat, by: number): void => {
+        later(1000, () => (open.used = open.used === undefined ? contextFirst : Math.min(contextLimit, open.used + by)));
+    };
+
+    // The last turn before a new chat ended: the chat closes, and one opens in the same app, model and effort, empty, with no context until it speaks.
+    const renewed = (open: Chat): void => {
+        if (chat !== open) {
+            return;
+        }
+
+        halt();
+        messages.length = 0;
+        waiting = undefined;
+        chat = { host: open.host, model: open.model, ...(open.effort === undefined ? {} : { effort: open.effort }), state: "idle" };
+        sessionTold(chat);
+        changed();
+    };
+
     // The answer in pieces of a few words, each paragraph a block of its own, after a few commands at its start, as the page says them (T-401), and a
     // moment of thought; with more than one paragraph the master rolls between two of them, about halfway, and what they write after the roll is a
     // message of its own, as at the table. The paragraphs in `turns` each begin a fight's turn, a message of its own the table marks (T-402); `then`
@@ -617,7 +648,8 @@ export function demoMaster(
                     ? {}
                     : {
                         chat: {
-                            ...chat,
+                            ...withoutUsed(chat),
+                            ...(chat.used === undefined ? {} : { memory: { used: chat.used, limit: contextLimit } }),
                             ...(cutShort ? { cutShort: true as const } : {}),
                             ...(takenUp ? { takenUp: true as const } : {}),
                             ...(isOpen() && waiting?.answer !== undefined ? { answers: true as const } : {}),
@@ -701,10 +733,35 @@ export function demoMaster(
             takenUp = false;
             open.state = "turn";
             heard(open, text);
+            grow(open, contextEachTurn);
             changed();
             return "sent";
         },
+        // A new chat between two turns, refused as the table refuses it: the master's last turn writes nothing the page shows, then the new chat opens.
+        renew: () => {
+            const open = chat;
+
+            if (open === undefined || open.state === "ended") {
+                return refusalWords("No chat with the master is open: open one first.", "no-chat");
+            }
+
+            if (open.state === "turn") {
+                return refusalWords("The master is answering: start a new chat once they have finished.", "renew-while-answering");
+            }
+
+            Object.assign(open, { state: "turn", renewing: true, tool: "scene", toolKind: "rpg", action: "now", writes: false });
+            later(1200, () => (open.used = Math.min(contextLimit, (open.used ?? 0) + contextClosing)));
+            later(closingFor, () => renewed(open));
+            changed();
+            return undefined;
+        },
         stop: () => {
+            // Stopped, the last turn before a new chat ends all the same, as at the table.
+            if (chat?.renewing === true) {
+                renewed(chat);
+                return;
+            }
+
             if (chat?.state === "turn") {
                 halt();
                 Object.assign(chat, { state: "idle", tool: undefined });
@@ -770,4 +827,10 @@ export function demoMaster(
             }
         },
     };
+}
+
+// The chat as the page reads it: its context is said as the master's memory, never as the demo keeps it.
+function withoutUsed({ used: _used, ...shown }: Chat): Omit<Chat, "used">
+{
+    return shown;
 }

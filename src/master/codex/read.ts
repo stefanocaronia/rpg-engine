@@ -72,8 +72,24 @@ function readNotification(state: State, method: string, params: Message): void
             return readSettings(state, isObject(params.threadSettings) ? params.threadSettings : {});
         case "model/rerouted":
             return readModel(state, params.toModel, undefined);
+        case "thread/tokenUsage/updated":
+            return readTokenUsage(state, params);
         default:
             return undefined;
+    }
+}
+
+/**
+ * The tokens of the thread's context: those its last request read, never the sum of the thread's. Right after a summary Codex says none, which is not the
+ * context: it is left until the next request.
+ */
+function readTokenUsage(state: State, params: Message): void
+{
+    const usage = isObject(params.tokenUsage) ? params.tokenUsage : {};
+    const used = isObject(usage.last) ? usage.last.inputTokens : undefined;
+
+    if (typeof used === "number" && used > 0) {
+        tell(state, { type: "context", used });
     }
 }
 
