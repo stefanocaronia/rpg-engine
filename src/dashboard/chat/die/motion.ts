@@ -7,14 +7,6 @@ export type Turn = number[][];
 /** How the die moves, a step between two of its shows: a motion of the master's, or the roll settling before the next. */
 export type DieMotion = TurnMotion | "landed";
 
-/** Where the waiting die stands in its hop: how high, and how squashed as it lands. */
-export interface Hop
-{
-    y: number;
-    sx: number;
-    sy: number;
-}
-
 /** The die as it rests before it ever moves: tilted, so that it shows three faces. */
 export const restingTurn: Turn = multiply(about([1, 0, 0], 0.35), multiply(about([0, 1, 0], 0.4), about([0, 0, 1], 0.2)));
 
@@ -43,8 +35,11 @@ export function nextMotion(shown: DieMotion, wanted: TurnMotion, since: number):
     return since >= (shown === "landed" ? landingTime : motionHold) ? wanted : shown;
 }
 
-/** The waiting die's hop at `time` of its waiting: three hops, then one now and then; none before its time starts or between hops. */
-export function hopAt(time: number): Hop | undefined
+/**
+ * How high the waiting die is at `time` of its waiting, in its own units: three hops, then one now and then, each a high bounce and a low one; none before
+ * its time starts or between hops. A die is rigid: it rises and falls, never squashed.
+ */
+export function hopAt(time: number): number | undefined
 {
     const phase = hopPhase(time);
 
@@ -52,18 +47,15 @@ export function hopAt(time: number): Hop | undefined
         return undefined;
     }
 
-    const p = phase.part;
-    // In the die's own units, about a fifth and a fifteenth of its height: a few pixels in the chat's line.
-    const y = rise(p, 0.04, 0.26, 4.5) + rise(p, 0.31, 0.42, 1.5);
-    const squash = rise(p, 0, 0.04, 0.06) + rise(p, 0.26, 0.31, 0.1) + rise(p, 0.42, 0.47, 0.04);
-    return { y: -y, sx: 1 + squash * 0.6, sy: 1 - squash };
+    // About a fifth and a fifteenth of its height: a few pixels in the chat's line.
+    return rise(phase.part, 0.04, 0.26, 4.5) + rise(phase.part, 0.26, 0.37, 1.5);
 }
 
 /** Whether the waiting die is on the ground at `time`, where it may stop. */
 export function grounded(time: number): boolean
 {
     const phase = hopPhase(time);
-    return phase === undefined || phase.part >= 0.47;
+    return phase === undefined || phase.part >= backDown;
 }
 
 /** The faces of the die turned by `turn`, as SVG polygons in a box from -12 to 12, lit from above on the left; their edges drawn in the ground's colour. */
@@ -167,9 +159,14 @@ function hopTurn(time: number): number
     return (phase.hop + easeInOut(Math.min(Math.max((phase.part - 0.04) / 0.22, 0), 1))) * step;
 }
 
+// Where the second bounce ends and the die is on the ground again, as a part of a hop's time.
+const backDown = 0.37;
+
+// A bounce from `from` to `to` of a hop's time: up and down as a thrown thing falls, a parabola.
 function rise(part: number, from: number, to: number, height: number): number
 {
-    return part >= from && part < to ? height * Math.sin(((part - from) / (to - from)) * Math.PI) : 0;
+    const along = (part - from) / (to - from);
+    return part >= from && part < to ? height * 4 * along * (1 - along) : 0;
 }
 
 function smooth(period: number): (time: number) => number

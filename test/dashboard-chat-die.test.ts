@@ -42,7 +42,7 @@ describe("the master's die", () => {
             let up = false;
 
             for (let time = from; time < to; time += 10) {
-                const high = (hopAt(time)?.y ?? 0) < -3;
+                const high = (hopAt(time) ?? 0) > 3;
                 count += high && !up ? 1 : 0;
                 up = high;
             }

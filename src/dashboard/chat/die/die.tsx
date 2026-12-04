@@ -39,7 +39,7 @@ export function MasterDie({ motion, quiet = false }: { motion: TurnMotion; quiet
 
             const hop = shown === "wait" && !reduced.matches ? hopAt(since) : undefined;
             group.innerHTML = faces(turn);
-            group.setAttribute("transform", hop === undefined ? "" : `translate(0 ${(hop.y + 9.8).toFixed(2)}) scale(${hop.sx.toFixed(3)} ${hop.sy.toFixed(3)}) translate(0 -9.8)`);
+            group.setAttribute("transform", hop === undefined ? "" : `translate(0 ${(-hop).toFixed(2)})`);
         };
 
         const tick = (now: number): void => {
