@@ -1,7 +1,7 @@
 // What the vocations of a character give (D-201, D-219, PRO-1–PRO-4, PRO-7), through the commands on the fake system: the row of each vocation's table at its
 // rank, the knacks up to it with an oath's, the rites an oath adds, and what validate says of a table that gives nothing. The same with the 5e's classes is
 // in the 5e's repository.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -87,7 +87,9 @@ describe("what the vocations give, through the commands (PRO-1–PRO-4, PRO-7)",
     it("has validate report a vocation without a rank or without a page, without a table or a row, and an oath that gives nothing", async () => {
         await ok("write", "Brann", "--set", "vocations=[[Warden]]");
         expect(await ok("validate")).toContain("Warden in vocations on Brann has no level, so it gives nothing. Fix: write Brann, set vocations with each level, such as [[Warden]] 1.");
-        await ok("write", "Brann", "--set", "vocations=Guardiano 3");
+        // write takes only pages (SYS-14): one written by hand, or whose page went away.
+        const brann = join(folder, "world", "characters", "Brann.md");
+        writeFileSync(brann, readFileSync(brann, "utf8").replace('"[[Warden]]"', '"Guardiano 3"'));
         expect(await ok("validate")).toContain("vocations on Brann names Guardiano, which has no page, so it gives nothing.");
         await ok("write", "Mendicante", "--type", "topic", "--set", "category=vocation", "--text", "No table here.");
         await ok("write", "Oath of Nothing", "--type", "topic", "--set", "category=oath", "--set", "knacks=[Empty Hands]");

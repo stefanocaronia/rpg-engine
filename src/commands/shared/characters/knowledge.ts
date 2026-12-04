@@ -18,6 +18,7 @@ import {
     playerCharacters,
     readSection,
     secretNames,
+    sectionInLanguage,
     stacksOf,
     systemPageNamed,
     textParts,
@@ -313,7 +314,11 @@ function knownParts(world: World, knowledge: Knowledge, page: Page, name: string
         }
 
         const whole = isSecretText(part.text) ? part.text : (readSection(holder.body, part.name) ?? part.text);
-        return isSecretText(part.text) ? [part] : partsOf({ ...holder, body: whole }).map((inner) => ({ ...inner, holder })).filter((inner) => isShown(knowledge, page, inner));
+        const kept = isSecretText(part.text) ? [part] : partsOf({ ...holder, body: whole }).map((inner) => ({ ...inner, holder })).filter((inner) => isShown(knowledge, page, inner));
+        // A system's page in the campaign's language where it has the section (D-542), as Fighter#Archery read as Tiro (SYS-14); a system's page has no secrets.
+        const title = holder.translated === undefined || isSecretText(part.text) ? undefined : sectionInLanguage(world, holder, part.name);
+        const translated = title === undefined ? undefined : readSection(holder.translated ?? "", title);
+        return translated === undefined ? kept : [{ name: part.name, text: translated, holder }];
     }
 
     return undefined;

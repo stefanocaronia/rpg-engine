@@ -1,12 +1,12 @@
 // Stacks of goods (MECCANICHE, STK-1–STK-13): the cases of the table, through the commands, in a campaign played in Italian with the fake system and coins
 // of its own, and one of free play, whose goods are the campaign's own kinds; the 5e's bundles and words are in the 5e's repository.
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { countedText, readEntry, withStackCount } from "../src/pages/index.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, testSystemFolders } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -97,7 +97,7 @@ describe("STK-1: how an entry of a container reads", () => {
         writeFileSync(join(folder, "world", "places", "Mulino.md"), '---\ncontains: ["[[Ettore]]", "[[Lena]]", "[[Lembas]]"]\n---\n');
         expect(await ok("validate")).toBe(
             "1 problem:\n- world/places/Mulino.md: Mulino lists Lembas in contains without a count, while other entries count it, so it is a kind, read here as 1. "
-                + 'Fix: if Lembas is a kind, write Mulino, remove contains=[[Lembas]], add contains="[[Lembas]] 1"; if it is one thing with a story of its own, take its counts away where others count it.',
+                + 'Fix: if Lembas is a kind, write Mulino, remove contains=[[Lembas]], then write Mulino, add contains="[[Lembas]] 1"; if it is one thing with a story of its own, take its counts away where others count it.',
         );
         expect(await refused("write", "Lembas", "--type", "character")).toBe("Lembas is a kind, counted in stacks: as a character those stacks would count nothing. Give the stacks another kind first.");
     });
@@ -360,6 +360,42 @@ describe("STK-11, STK-13: a kind equipped, and validate", () => {
         await ok("write", "Lembas", "--type", "item");
         await ok("write", "Ettore", "--add", "inventory=[[Lembas]] 3");
         expect(await refused("write", "Fame", "--type", "event", "--set", "when=[[Lembas]] in party")).toContain("[[Lembas]] is a kind, counted in stacks: never anywhere, so the condition on it can never hold.");
+    });
+});
+
+describe("STK-14: a pack is what it holds", () => {
+    beforeEach(() => {
+        const systems = makeTempFolder();
+        cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
+        writeFileSync(join(systems, "fake", "world", "items", "Fen Pack.md"), '---\nopens: ["[[Rushlight]] 10", "[[Hollow Sack]] 1", "[[Hardtack]] 5"]\n---\n\nWhat a fen walker takes.\n');
+        mkdirSync(join(systems, "fake", "translations", "it", "world", "items"), { recursive: true });
+        writeFileSync(join(systems, "fake", "translations", "it", "world", "items", "Fen Pack.md"), "---\nname: Fagotto della palude\n---\n\nCiò che porta chi cammina nella palude.\n");
+        context = { ...context, systemFolders: [systems, ...context.systemFolders] };
+    });
+
+    it("writes its contents times how many, merged with the stacks there, and says so", async () => {
+        const output = await ok("write", "Ettore", "--add", "inventory=[[Fen Pack]] 2");
+        expect(output).toContain("Fen Pack ×2 opened into what they hold, written in inventory: [[Rushlight]] 20 (now 27), [[Hollow Sack]] 2, [[Hardtack]] 10.");
+        expect(file("characters/Ettore.md")).toContain('inventory:\n  - "[[Rushlight]] 27"\n  - "[[Hollow Sack]] 2"\n  - "[[Hardtack]] 10"\n');
+        expect(file("characters/Ettore.md")).not.toContain("Fen Pack");
+    });
+
+    it("opens one given by its name in the campaign's language, and one given to a new page", async () => {
+        await ok("write", "Lena", "--add", "inventory=Fagotto della palude");
+        expect(file("characters/Lena.md")).toContain('inventory:\n  - "[[Rushlight]] 10"\n  - "[[Hollow Sack]] 1"\n  - "[[Hardtack]] 5"\n');
+        expect(await ok("write", "Bruna", "--type", "character", "--set", "role=npc", "--set", "inventory=[[Fen Pack]]")).toContain("Fen Pack opened into what it holds");
+        expect(file("characters/Bruna.md")).toContain('inventory:\n  - "[[Rushlight]] 10"');
+    });
+
+    it("has validate report a pack written by hand, and its fix opens it", async () => {
+        writeFileSync(join(folder, "world", "characters", "Lena.md"), '---\nrole: companion\ninventory:\n  - "[[Hardtack]] 2"\n  - "[[Fen Pack]] 1"\n---\n');
+        const problems = await ok("validate");
+        expect(problems).toContain(
+            'Lena lists the pack Fen Pack in inventory: a pack is what it holds, [[Rushlight]] 10, [[Hollow Sack]] 1, [[Hardtack]] 5, never a thing of a list. Fix: write Lena, remove inventory="[[Fen Pack]] 1", add inventory="[[Fen Pack]] 1", which write opens into what it holds.',
+        );
+        await ok("write", "Lena", "--remove", "inventory=[[Fen Pack]] 1", "--add", "inventory=[[Fen Pack]] 1");
+        expect(file("characters/Lena.md")).toContain('inventory:\n  - "[[Hardtack]] 7"\n  - "[[Rushlight]] 10"\n  - "[[Hollow Sack]] 1"\n');
+        expect(await ok("validate")).toBe("No problems.");
     });
 });
 

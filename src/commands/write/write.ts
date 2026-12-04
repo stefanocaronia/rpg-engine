@@ -25,6 +25,7 @@ import {
     isPlayerCharacter,
     isStandardField,
     misspelledStandardField,
+    openPacks,
     ownFieldChange,
     type Page,
     pageCalled,
@@ -61,7 +62,7 @@ import { newDatedLogEntry } from "../shared/time/time.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
 import { holderOf, placeIn } from "./held.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
-import { baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
+import { bareItemNote, baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
 import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
@@ -167,7 +168,9 @@ export const write = defineCommand({
             add: added.lists,
             remove: removed.lists,
         }, target);
-        let fields: FieldChange = things.change;
+        // A pack put in a list of things is what it holds, merged with the stacks there (STK-14).
+        const packs = openPacks(world, target, input.type ?? target?.type, things.change);
+        let fields: FieldChange = packs.change;
         const computedNotes = [given?.note, added.note, removed.note].filter((note) => note !== undefined);
 
         // Only fields the system works out, and nothing else to write: said as such.
@@ -175,7 +178,7 @@ export const write = defineCommand({
             throw new Error(`${computedNotes.join(" ")} Nothing changed.`);
         }
 
-        const moneyNotes = [...computedNotes, ...things.notes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
+        const moneyNotes = [...computedNotes, ...things.notes, ...packs.notes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
 
         if (input.in !== undefined && (input.layer === true || input.here === true || (open.scene !== undefined && copy !== undefined))) {
             throw new Error("in puts a new page of the campaign into the page that holds it: leave it out with layer, with here, which places the page itself, and for a copy in the open scene. Nothing changed.");
@@ -227,7 +230,7 @@ export const write = defineCommand({
         checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
         // The page that holds a new page, checked as move checks it before anything is written (CON-13).
         const holder = input.in === undefined ? undefined : holderOf(world, input.in, { name: reference.name, type, existing }, fields);
-        const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret });
+        const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added });
         const { created, changed, mode, retyped } = written;
 
         if (changed) {
@@ -261,7 +264,7 @@ export const write = defineCommand({
         const notes = !changed
             ? []
             : existing === undefined
-            ? baseNotesOrWeight(system, now, page)
+            ? [...baseNotesOrWeight(system, now, page), ...bareItemNote(now, page, holder)]
             : [...keepersNotes(now, existing, page), ...ownValuesNote(now, existing, page, coins)];
         const dropped = changed ? [...droppedFromBaseNotes(now, page, fields.set), ...bondNotes(now, system, existing, page)] : [];
         const story = changed && changedFieldNames(fields).length > 0 ? storyNotes(root, context, world, now, existing, page) : [];

@@ -12,7 +12,7 @@ import { comparableText, linkTargetName } from "../../../core/text.ts";
 import { isNewerVersion } from "../../../core/version.ts";
 import { shortName } from "../../../extensions/index.ts";
 import { findImage, imageFileName, largestImage } from "../../../images/index.ts";
-import { candidateText, linksIn, locate, type Page, pageFromText, pageNamed, pageNamedQuietly, readFields, splitPageFile, strayThing, textsIn, thingListsOf, type World, worldFolderName } from "../../../pages/index.ts";
+import { candidatesText, linksIn, locate, namingListsOf, type Page, pageFromText, pageNamed, pageNamedQuietly, readFields, splitPageFile, strayEntry, textsIn, thingListsOf, type World, worldFolderName } from "../../../pages/index.ts";
 import { readRuleBook, ruleSections } from "../../../rules/index.ts";
 import { unpackFiles } from "../../../saves/index.ts";
 import { formatGameDate, readGameDate } from "../../../time/index.ts";
@@ -185,8 +185,8 @@ export function installAdventure(root: string, context: Context, adventure: Adve
 }
 
 /**
- * The entries of the lists of things on an adventure's pages, by their paths from the campaign's folder, that name no page of the adventure, the campaign or its game
- * system (CON-13): "Bruna, inventory: "una spada" (may be Longsword «Spada lunga» (item))", at most ten and how many more.
+ * The entries of the lists of things and of the system's page lists on an adventure's pages, by their paths from the campaign's folder, that name no page of the
+ * adventure, the campaign or its game system (CON-13, SYS-14): "Bruna, inventory: "una spada" (may be Longsword «Spada lunga» (item))", at most ten and how many more.
  */
 export function strayThingsOf(world: World, written: Record<string, Uint8Array>): string[]
 {
@@ -194,10 +194,10 @@ export function strayThingsOf(world: World, written: Record<string, Uint8Array>)
     const paths = new Set(pages.map((page) => page.path));
     const after: World = { ...world, pages: [...world.pages.filter((page) => !paths.has(page.path)), ...pages] };
     const strays = pages.flatMap((page) =>
-        thingListsOf(page.type).flatMap((field) =>
+        namingListsOf(after, page).flatMap((field) =>
             textsIn(page.fields[field]).flatMap((entry) => {
-                const stray = strayThing(after, page, field, entry);
-                const meant = stray === undefined || stray.candidates.length === 0 ? "" : ` (may be ${stray.candidates.map(candidateText).join(", ")})`;
+                const stray = strayEntry(after, page, field, entry);
+                const meant = stray === undefined || stray.candidates.length === 0 ? "" : ` (may be${candidatesText(stray).replace(/\.$/, "")})`;
                 return stray === undefined ? [] : [`${page.name}, ${field}: "${stray.entry}"${meant}`];
             })
         )

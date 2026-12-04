@@ -5,6 +5,7 @@ import { holdRefusal } from "./containers.ts";
 import { changeFields, type FieldChange, holdsNestedList, joinPageFile, readFields, splitPageFile } from "./file.ts";
 import { baseChain, baseFieldOf, baseValue, derivedPages, ownFieldChange, sameAsBase } from "./inheritance.ts";
 import { introductionText, partContent, readSection, repeatedNames, secretNames, sectionTitles, type TextMode, writeText } from "./markdown.ts";
+import { type ListHolder, pageListType, strayEntry, strayListedMessage } from "./page-lists.ts";
 import { isKind, notKindReason } from "./stacks/kinds.ts";
 import { checkStackEdits, checkStacks, isKindNamed } from "./stacks/writes.ts";
 import { canHold, checkStandardFields, containerFieldOf, containerFields, isFieldName, isStandardField, misspelledStandardField, newPageFields } from "./standard-fields.ts";
@@ -23,6 +24,8 @@ export interface PageChange extends FieldChange
     append?: boolean;
     /** Create the missing `section` as a secret block, `> [!secret] Name`, instead of a heading. */
     secret?: boolean;
+    /** By list, what the packs a write opened add to stacks already there, by kind (STK-14): those counts grow by it, as openPacks merged them. */
+    opened?: Record<string, Record<string, number>>;
 }
 
 /**
@@ -71,8 +74,9 @@ export function writePage(world: World, name: string, type: PageType | undefined
     if (changedFields.length > 0) {
         const fields = readFields(frontmatter, path);
         checkStandardFields(pageType, fields, changedFields);
-        checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields);
+        checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields, requested.opened ?? {});
         checkEquipped(world, existing, existing?.name ?? name, fields, changedFields);
+        checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body }, fields, changedFields);
     }
 
     const newText = joinPageFile({ frontmatter, body });
@@ -335,7 +339,7 @@ function sectionAndSecretNames(body: string): string[]
  * A container lists only what it can hold, never what holds it, nor what is already elsewhere (CON-1, CON-3, CON-7). Only the entries a write adds are checked:
  * the others are validate's.
  */
-function checkContainers(world: World, existing: Page | undefined, page: { name: string; type?: PageType; }, fields: Record<string, unknown>, changedFields: string[]): void
+function checkContainers(world: World, existing: Page | undefined, page: { name: string; type?: PageType; }, fields: Record<string, unknown>, changedFields: string[], opened: Record<string, Record<string, number>>): void
 {
     const own = containerFieldOf(page.type);
 
@@ -353,7 +357,7 @@ function checkContainers(world: World, existing: Page | undefined, page: { name:
         }
 
         const holder = existing ?? { ...page, path: "", fields: {}, body: "" };
-        checkStacks(world, holder, field, existing?.fields[field], fields[field]);
+        checkStacks(world, holder, field, existing?.fields[field], fields[field], opened[field] ?? {});
 
         // A link alone to a kind is a stack of 1 (STK-1), never a page in this container.
         for (const target of added.filter((name) => !isKindNamed(world, name))) {
@@ -362,6 +366,20 @@ function checkContainers(world: World, existing: Page | undefined, page: { name:
             if (problem !== undefined) {
                 throw new Error(problem);
             }
+        }
+    }
+}
+
+/** The entries a write adds to the system's page lists (SYS-14): pages of the list's type that exist, or sections; the others refused at once, with what each may mean. */
+function checkPageLists(world: World, existing: Page | undefined, holder: ListHolder, fields: Record<string, unknown>, changedFields: string[]): void
+{
+    for (const field of changedFields) {
+        const type = pageListType(world, field);
+        const written = new Set(textsIn(existing?.fields[field]).map((entry) => entry.trim()));
+        const strays = type === undefined ? [] : textsIn(fields[field]).filter((entry) => !written.has(entry.trim())).flatMap((entry) => strayEntry(world, holder, field, entry) ?? []);
+
+        if (type !== undefined && strays.length > 0) {
+            throw new Error(`${strayListedMessage(holder, field, type, strays)} Nothing changed.`);
         }
     }
 }

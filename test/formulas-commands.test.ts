@@ -288,7 +288,7 @@ describe("a system whose formulas do not read (FOR-9)", () => {
 describe("whose a computed field is (FOR-11)", () => {
     const read = (yaml: string): string => {
         try {
-            findSystem([madeSystem("owner", { "system.yaml": `title: a test system\nlanguage: en\nfields: {hp: counter, body: number, armor: bonus, gear: list}\n${yaml}` })], "owner");
+            findSystem([madeSystem("owner", { "system.yaml": `title: a test system\nlanguage: en\nfields: {hp: counter, body: number, armor: bonus, gear: list}\npage-lists: {gear: item}\n${yaml}` })], "owner");
             return "";
         } catch (error) {
             return error instanceof Error ? error.message : String(error);

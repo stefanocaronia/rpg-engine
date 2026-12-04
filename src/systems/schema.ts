@@ -308,6 +308,9 @@ export const systemSchema = z.object({
         error: "write it as lists of entries without pages, each with the formula every entry gives, where the list's name reads as the entry's number, such as languages: int + languages",
     }).optional(),
     "always-in": z.record(z.string().min(1), z.array(z.string().min(1)).min(1), { error: "write it as lists, each with the names of the pages in it, such as equipped: [Unarmed Strike]" }).optional(),
+    "page-lists": z.record(z.string().min(1), z.string().min(1), {
+        error: "write it as the lists whose entries are pages, each with the type of its pages, or section for the sections of a page, such as {classes: topic, features: section}",
+    }).optional(),
     computed: z.record(
         z.string(),
         z.union([computedFormulasSchema, z.object({ needs: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]), formula: computedFormulasSchema }).strict()], {

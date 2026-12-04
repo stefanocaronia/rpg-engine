@@ -182,6 +182,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | `entry-formulas` | formulas for entries without pages, as `languages: int + languages` |
 | `always-in` | pages every sheet has in a list |
 | `bonus-lists` | lists whose pages add `bonus` fields and raise `at-least` fields |
+| `page-lists` | lists whose entries are pages, each with its type, as `classes: topic`, or `section`, as `[[Fighter#Archery]]` |
 | `icons`, `widgets`, `figures` | as in an [`extension.yaml`](extensions.md#2-extensionyaml) |
 
 ## 3. Formulas
@@ -204,16 +205,22 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - Formulas also read `effects`, `rigor`, `load` and `load-limit`.
 - A missing field, division by zero or missing row gives no value; the page's own is read.
 - Lists read by `has`, `count` and `item`, `bonus` and `factor` fields and `rigor` are never missing.
+- A list read as pages (`count` or `sum` with a condition, `highest`, `lowest`, `item-formulas`, `item-columns`, `bonus-lists`,
+  `progression`) is declared in `page-lists`, or the system is refused. `has` and `item` read the entry's name, a section's for `[[Page#Section]]`.
+- An entry of a page list names a page of its type that exists, or a section; a bare name in a `section` list is one of its holder's.
+  `write` links words that name one, by its translated name too, and refuses the rest, as `validate` reports them.
 - A computed field has no value on a page with no fields, or the system is refused; `needs` names the fields
   a page must have when its formula reads none, as an armor penalty of who has a `body`.
 - A page is read in layers: its bases, the page, its effects, then the system's computations.
 
 ## 4. Pages, rules, words and instructions
 
-- **Pages**: `world/<folder>/<Name>.md`, the folder giving the type: `characters`, `places`, `factions`, `quests`, `items`, `events`, `topics`, `creatures`. Names are unique; quote signed numbers and links. A system's pages hold no secrets. An item is a kind, counted in stacks, unless it has a counter.
+- **Pages**: `world/<folder>/<Name>.md`, the folder giving the type: `characters`, `places`, `factions`, `quests`, `items`, `events`, `topics`, `creatures`. Names are unique; quote signed numbers and links. A system's pages hold no secrets. An item is a kind, counted in stacks, unless it has a counter. An item with `opens`, a pack, lists its contents as stacks (`["[[Torch]] 10"]`): `write` puts them in a list in its place.
 - **Rules**: `rules/*.md`, each chapter opening with a heading; sections are headings, bold titles and table captions. Titles hold no `›`, `>` or `/`.
 - **Words**: `words/<code>.yaml` with `groups`, `fields`, `words`, `names` (full names of short fields) and `headline`.
-- **Translations**: `translations/<code>/world/...` (frontmatter only `name`) and `translations/<code>/rules/...`, by English file name; read in place of English, while the sheet is worked out from English. Commands, `find` and the things `write` adds find a page by its translated `name` too; links and bases only by the English one.
+- **Translations**: `translations/<code>/world/...` (frontmatter only `name`, and `aliases`, other names players use) and `translations/<code>/rules/...`,
+  by English file name; read in place of English, while the sheet is worked out from English. Commands, `find` and the things `write` adds find a page by
+  its translated `name` and `aliases` too, whole; links and bases only by the English one.
 - **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, and `<setting>-<value>`, which follows `play` while that value plays.
 
 ## 5. What a campaign adds

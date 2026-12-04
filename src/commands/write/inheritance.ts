@@ -10,6 +10,7 @@ import {
     baseFieldOf,
     baseValue,
     concernsPlayer,
+    containerFieldOf,
     declaredKind,
     derivedPages,
     type FieldChange,
@@ -28,6 +29,7 @@ import {
     partContent,
     removedFieldName,
     sectionFollowersOf,
+    systemLabel,
     systemPageNamed,
     textParts,
     withPage,
@@ -142,6 +144,30 @@ export function baseNotesOrWeight(system: GameSystem | undefined, now: World, pa
 {
     const notes = [...derivesFromNothingNote(now, page), ...noBaseNote(now, page)];
     return notes.length > 0 ? notes : weightlessNote(system, now, page);
+}
+
+/**
+ * For an item created with only its base, a page of the system, and nothing of its own, not even text: the system's page listed with the master's words as its
+ * label shows it so, and a page of its own is for a thing with a story (CON-13). A note, never a refusal; with the holder `in` gave, the call that swaps them.
+ */
+export function bareItemNote(now: World, page: Page, holder: Page | undefined): string[]
+{
+    const base = page.type === "item" ? baseChain(now, page)[0] : undefined;
+    const own = Object.keys(page.fields).filter((field) => comparableText(field) !== "item");
+
+    if (base?.system === undefined || own.length > 0 || page.body.trim() !== "") {
+        return [];
+    }
+
+    const field = holder === undefined ? undefined : containerFieldOf(holder.type);
+    const entry = `[[${base.name}|${page.name}]]`;
+    const swap = holder === undefined || field === undefined
+        ? `inventory="${entry}" where it is held`
+        : `write ${holder.name}, remove ${field}="[[${page.name}]]", add ${field}="${entry}"`;
+    return [
+        `${page.name} has nothing of its own beyond ${base.name}, ${systemLabel(base)}: a thing with no story of its own is listed as the system's page with your words `
+        + `as its label, such as ${swap}; a page of its own is for a thing with a story, which its text tells.`,
+    ];
 }
 
 /** A page created with a name that other pages give as their creature or item, though it is not one: they derive from nothing (INH-2). */

@@ -67,7 +67,8 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
         readView(start.page ?? start.item).then(
             (page) => {
                 if (live) {
-                    setAbout(page.kind === "page" ? page.text.trim() : null);
+                    // A section, as a class's feature, without its heading: the card's title names it (SYS-14).
+                    setAbout(page.kind === "page" ? page.text.trim() : page.kind === "section" ? page.text.replace(/^#+ [^\n]*\n/, "").trim() : null);
                     setData(page.kind === "page" ? page.sheet.flatMap((group) => group.values) : []);
                 }
             },

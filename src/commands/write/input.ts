@@ -3,7 +3,7 @@ import { numberOf } from "../../core/formula.ts";
 import type { Problem } from "../../core/problem.ts";
 import { comparableText } from "../../core/text.ts";
 import { type Coin, formatAmount, namesCoins, readAmount } from "../../money/index.ts";
-import { declaredKind, type FieldChange, isThingList, linkListItems, listFieldNames, namedEntry, type Page, type PageType, readFieldValue, textsIn, type World } from "../../pages/index.ts";
+import { declaredKind, entryNamed, type FieldChange, isThingList, linkListItems, listFieldNames, type NamedEntry, type Page, pageListType, type PageType, readFieldValue, textsIn, type World } from "../../pages/index.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { computedField, directBonuses } from "../shared/sheet/worked-out.ts";
 import { signedText } from "../shared/sheet/worked-text.ts";
@@ -147,7 +147,7 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
     const notes: string[] = [];
 
     const linked = (field: string, entry: unknown): unknown => {
-        const named = typeof entry === "string" && isThingList(field) ? namedEntry(world, type, entry) : undefined;
+        const named = typeof entry === "string" ? nameOfEntry(world, type, target, field, entry) : undefined;
 
         // Text that may be more than one page stays as given: the write refuses it, naming them (CON-13).
         if (named === undefined || typeof entry !== "string" || "pages" in named) {
@@ -164,15 +164,22 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
     const set = each(change.set, (field, value) => (Array.isArray(value) ? value.map((entry: unknown) => linked(field, entry)) : linked(field, value)));
     const add = each(change.add, (field, values) => values.map((entry) => linked(field, entry)));
     const listed = (field: string, entry: unknown): boolean => typeof entry === "string" && textsIn(target?.fields[field]).some((item) => item.trim() === entry.trim());
-    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, field, entry))));
+    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, target, field, entry))));
     return { change: { ...change, set, add, remove: removed }, notes };
 }
 
 /** An entry of text to remove from a list of things as the link add would have written for it (SYS-13), or as given. */
-function linkedQuietly(world: World, type: PageType | undefined, field: string, entry: unknown): unknown
+function linkedQuietly(world: World, type: PageType | undefined, target: Page | undefined, field: string, entry: unknown): unknown
 {
-    const named = typeof entry === "string" && isThingList(field) ? namedEntry(world, type, entry) : undefined;
+    const named = typeof entry === "string" ? nameOfEntry(world, type, target, field, entry) : undefined;
     return named !== undefined && "link" in named ? named.link : entry;
+}
+
+/** What an entry of text names in a list of things (SYS-13) or in a page list of the system (SYS-14); undefined in any other field. */
+function nameOfEntry(world: World, type: PageType | undefined, target: Page | undefined, field: string, entry: string): NamedEntry | undefined
+{
+    const holder = { name: target?.name ?? "", ...(type === undefined ? {} : { type }), body: target?.body ?? "" };
+    return isThingList(field) || pageListType(world, field) !== undefined ? entryNamed(world, holder, field, entry) : undefined;
 }
 
 /** Money given to set, written as the engine writes it (MON-2): from the coin worth most, by first names. A field the game system declares is never money (SYS-8). */

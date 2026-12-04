@@ -383,6 +383,8 @@ export interface GameSystem
     entryFormulas: Record<string, Formula>;
     /** By list, the pages every character who keeps the sheet has in it without writing them, as the unarmed strike in equipped (DAT-13, D-235). */
     alwaysIn: Record<string, string[]>;
+    /** By list whose entries are pages, the type of its pages, or section for the sections of a page, as classes: topic and features: section (SYS-14). */
+    pageLists: Record<string, string>;
     /** The counters that come back with a rest, by name or by a name ending in *: a character has them full until it spends them (DAT-9). */
     uses: string[];
     /** The settings it adds to the setup (DAT-10). */

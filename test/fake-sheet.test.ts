@@ -239,6 +239,8 @@ describe("the columns of an item's own page beside what it gives (PRO-5, T-346)"
         "  weapons: [attack, damage]",
         "item-columns:",
         "  weapons: [magazine, rate]",
+        "page-lists:",
+        "  weapons: item",
         "",
     ].join("\n");
 

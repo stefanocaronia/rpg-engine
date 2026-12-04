@@ -2,11 +2,12 @@
 import { join } from "node:path";
 import type { z } from "zod";
 import type { FieldKind } from "../core/field-kind.ts";
-import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, type FormulaData, formulaOf, readFormulas, type SystemFormulas } from "../core/formula.ts";
+import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, type FormulaData, formulaOf, listsOpened, readFormulas, type SystemFormulas } from "../core/formula.ts";
 import { frozen } from "../core/frozen.ts";
 import { readParts } from "../core/instruction-parts.ts";
 import { readLength, readSpeed } from "../core/length.ts";
 import { declaredWidgets, packagePartsIssues } from "../core/packages/declarations.ts";
+import { pageTypeNames } from "../core/page-types.ts";
 import type { ProgressionRule } from "../core/progression-rule.ts";
 import { comparableText, sameName } from "../core/text.ts";
 import { readYamlValues } from "../core/yaml-file.ts";
@@ -248,7 +249,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: progression.experience.table: there is no table ${experience} in tables.`);
     }
 
-    return frozen({
+    const system: GameSystem = frozen({
         name,
         folder,
         ...(version === undefined ? {} : { version: { name: version.name, ...(version.title === undefined ? {} : { title: version.title }), folder: version.folder } }),
@@ -371,6 +372,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         itemColumns: data["item-columns"] ?? {},
         entryFormulas: Object.fromEntries(Object.entries(data["entry-formulas"] ?? {}).map(([list, formula]) => [list, formulaAt(formula, `entry-formulas.${list}`, name, path)])),
         alwaysIn: data["always-in"] ?? {},
+        pageLists: data["page-lists"] ?? {},
         uses: usesOf(data),
         // The versions first, as the setup asks them before what they may change; one alone is no choice, and no setting (VER-1).
         settings: [...(Object.keys(data.versions ?? {}).filter((key) => key !== "about").length < 2 ? [] : [[rulesetSetting, data.versions ?? {}] as const]), ...Object.entries(data.settings ?? {})].map(([setting, values]) => ({
@@ -397,6 +399,92 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         // A part of its version takes the place of its own of that name (VER-3).
         parts: { ...readParts(folder, `The game system ${name}`), ...(version === undefined ? {} : readParts(version.folder, `The game system ${name}, its version ${version.name},`)) },
     });
+    const listed = pageListsProblem(system, kindOf);
+
+    if (listed !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${listed}`);
+    }
+
+    return system;
+}
+
+// The lists of things, which hold only pages already (CON-13): a system never declares them among its page-lists.
+const thingLists = ["inventory", "contains", "equipped"];
+
+/**
+ * What keeps a system's page-lists from reading (SYS-14, FOR-9): a type of page that is none, a list of things, a list that fields does not declare as one or
+ * whose entries are words, with values, entry-formulas or marks; and a list its formulas or its keys open as pages without declaring it.
+ */
+function pageListsProblem(system: GameSystem, kindOf: (field: string) => FieldKind | undefined): string | undefined
+{
+    const declared = Object.entries(system.pageLists);
+    const isIn = (names: string[], list: string): boolean => names.some((one) => comparableText(one) === comparableText(list));
+    const typeless = declared.find(([, type]) => type !== "section" && !(pageTypeNames as readonly string[]).includes(type));
+    const things = declared.find(([list]) => thingLists.includes(comparableText(list)));
+    const unlisted = declared.find(([list]) => kindOf(list) !== "list");
+    const words = declared.find(([list]) => isIn([...Object.keys(system.values), ...Object.keys(system.sheetValues), ...Object.keys(system.entryFormulas), ...system.marks], list));
+    const opened = openedLists(system).find((one) => !isIn(declared.map(([list]) => list), one.list) && !thingLists.includes(comparableText(one.list)));
+
+    if (typeless !== undefined) {
+        return `page-lists.${typeless[0]}: ${typeless[1]} is no type of page; give one of ${pageTypeNames.join(", ")}, or section for the sections of a page.`;
+    }
+
+    if (things !== undefined) {
+        return `page-lists.${things[0]}: ${things[0]} is a list of things, which holds only pages already; leave it out.`;
+    }
+
+    if (unlisted !== undefined) {
+        return `page-lists.${unlisted[0]}: ${unlisted[0]} is not declared as a list in fields; declare it so, or leave it out.`;
+    }
+
+    if (words !== undefined) {
+        return `page-lists.${words[0]}: ${words[0]} has values, entry-formulas or marks, which make its entries words, not pages; leave it out, or take those away.`;
+    }
+
+    return opened === undefined ? undefined : `${opened.where}: ${opened.list} is read as pages; declare it in page-lists with the type of its pages, such as ${opened.list}: topic.`;
+}
+
+/**
+ * The lists a system reads as pages (SYS-14), each with where: those its formulas open, as count and sum with a field and a value, highest and lowest, and
+ * those of item-formulas, item-columns, bonus-lists and progression.
+ */
+function openedLists(system: GameSystem): { list: string; where: string; }[]
+{
+    const counters = Object.entries(system.formulas.counters).flatMap(([counter, limits]): [string, Formula | undefined][] => [
+        [`counters.${counter}.min`, limits.min],
+        [`counters.${counter}.max`, limits.max],
+        ...Object.entries(limits.refill ?? {}).map(([occasion, formula]): [string, Formula] => [`counters.${counter}.refill.${occasion}`, formula]),
+    ]);
+    const formulas: [string, Formula | undefined][] = [
+        ...system.formulas.computed.map(([field, formula]): [string, Formula] => [`computed.${field}`, formula]),
+        ...counters,
+        ["load.limit", system.load?.limit],
+        ...(system.load?.stages ?? []).map((stage): [string, Formula] => [`load.stages.${stage.name}`, stage.formula]),
+        ...(system.sheetOdds?.when ?? []).flatMap((when): [string, Formula | undefined][] => [["sheet-odds.when", when.better], ["sheet-odds.when", when.worse]]),
+        ...system.thresholds.map((threshold): [string, Formula | undefined] => [`thresholds.${threshold.field}`, threshold.at?.formula]),
+        ...system.recipes.flatMap((recipe) =>
+            [...Object.entries(recipe.regain), ...Object.entries(recipe.lower), ...Object.entries(recipe.spend).map(([field, rule]): [string, Formula] => [field, rule.adds])].map((
+                [field, formula],
+            ): [string, Formula] => [`recipes.${recipe.name}.${field}`, formula])
+        ),
+        ...Object.entries(system.turnUses).flatMap(([use, rule]): [string, Formula | undefined][] => [[`turn-uses.${use}.most`, rule.most], [`turn-uses.${use}.needs`, rule.needs], [
+            `turn-uses.${use}.note-when`,
+            rule.noteWhen,
+        ]]),
+        ...Object.entries(system.atMost).map(([field, formula]): [string, Formula] => [`at-most.${field}`, formula]),
+        ...(system.combat?.inWordsFor ?? []).map((kind, index): [string, Formula] => [`combat.in-words-for.${index + 1}.when`, kind.when]),
+        ...Object.entries(system.entryFormulas).map(([list, formula]): [string, Formula] => [`entry-formulas.${list}`, formula]),
+        ...system.checks.flatMap((check) => [check.when, check.needs]).flatMap((atom): [string, Formula][] => ("effect" in atom ? [] : [["checks", atom.left], ["checks", atom.right]])),
+    ];
+    const progression = system.progression;
+    return [
+        ...formulas.flatMap(([where, formula]) => (formula === undefined ? [] : listsOpened(formula).map((list) => ({ list, where })))),
+        ...Object.keys(system.itemFormulas).map((list) => ({ list, where: "item-formulas" })),
+        ...Object.keys(system.itemColumns).map((list) => ({ list, where: "item-columns" })),
+        ...system.bonusLists.map((list) => ({ list, where: "bonus-lists" })),
+        ...(progression === undefined ? [] : [{ list: progression.list, where: "progression.list" }]),
+        ...(progression?.parts === undefined ? [] : [{ list: progression.parts.list, where: "progression.parts.list" }]),
+    ];
 }
 
 // A field named in the headline under a character's name: {level} (D-288).

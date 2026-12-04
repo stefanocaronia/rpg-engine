@@ -15,7 +15,8 @@ let context: Context;
 beforeEach(async () => {
     const systems = makeTempFolder();
     cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
-    translate(systems, "world/items/Rushlight.md", "Torcia di giunco");
+    // Another name players use, an alias the translation gives (T-395).
+    translate(systems, "world/items/Rushlight.md", "Torcia di giunco", ["Lume di giunco"]);
     // Two pages of two types by one name, as Scudo the item and the spell in the 5e's Italian.
     translate(systems, "world/items/Buckler.md", "Scudo");
     translate(systems, "world/topics/Warden.md", "Scudo");
@@ -36,11 +37,12 @@ beforeEach(async () => {
     await ok("write", "Fune di Lena", "--type", "item", "--set", "aliases=[Rotolo di corda]");
 });
 
-function translate(systems: string, path: string, name: string): void
+function translate(systems: string, path: string, name: string, aliases: string[] = []): void
 {
     const file = join(systems, "fake", "translations", "it", path);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `---\nname: ${name}\n---\n\nTesto in italiano.\n`);
+    const aliasLines = aliases.length === 0 ? "" : `aliases:\n${aliases.map((alias) => `  - ${alias}\n`).join("")}`;
+    writeFileSync(file, `---\nname: ${name}\n${aliasLines}---\n\nTesto in italiano.\n`);
 }
 
 async function rpg(...args: string[]): Promise<{ exitCode: number; output: string; }>
@@ -71,6 +73,7 @@ describe("SYS-13: a page of the system by its name in the campaign's language", 
     it.each([
         ["the key", "Rushlight", "Rushlight (item of the system fake"],
         ["the name in the language, in any case", "torcia di GIUNCO", "Rushlight (item of the system fake"],
+        ["an alias of the translation", "lume di giunco", "Rushlight (item of the system fake"],
         ["an alias before the name in the language", "Rotolo di corda", "Fune di Lena (item"],
         ["a key before the name in the language", "Tallow", "Tallow (item of the system fake"],
     ])("show finds a page by %s", async (_case, name, shown) => {
@@ -91,6 +94,7 @@ describe("SYS-13: a page of the system by its name in the campaign's language", 
 
     it("finds the pages of the system in their names in the language, beside their own", async () => {
         expect(await ok("find", "torcia")).toContain("Rushlight «Torcia di giunco» (item, system fake)");
+        expect(await ok("find", "lume")).toContain("Rushlight «Torcia di giunco» (item, system fake)");
         const none = await ok("find", "nientedituttoquesto");
         expect(none).toContain("find looks for the pages of the system fake in their names, in English and in Italian, and in their fields.");
     });
@@ -102,6 +106,7 @@ describe("SYS-13: write links a thing given by its name", () => {
         ["the key", "Rushlight", "[[Rushlight]]", '"Rushlight" written as a link, [[Rushlight]].'],
         ["an alias", "Rotolo di corda", "[[Fune di Lena|Rotolo di corda]]", "Rotolo di corda is Fune di Lena: written as [[Fune di Lena|Rotolo di corda]]."],
         ["a count of a kind", "Torcia di giunco 3", "[[Rushlight|Torcia di giunco]] 3", "Torcia di giunco 3 is Rushlight: written as [[Rushlight|Torcia di giunco]] 3."],
+        ["an alias of the translation, counted", "Lume di giunco 2", "[[Rushlight|Lume di giunco]] 2", "Lume di giunco 2 is Rushlight: written as [[Rushlight|Lume di giunco]] 2."],
         ["a name two types share, of the one type an inventory holds", "Scudo", "[[Buckler|Scudo]]", "Scudo is Buckler: written as [[Buckler|Scudo]]."],
     ])("writes %s as a link to the page's name", async (_case, given, written, note) => {
         expect(await ok("write", "Lena", "--add", `inventory=${given}`)).toContain(note);

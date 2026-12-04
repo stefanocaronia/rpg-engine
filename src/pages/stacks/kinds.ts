@@ -182,6 +182,16 @@ export function goodsNamed(world: World, name: string): Page | undefined
     return names.map((candidate) => pageNamedQuietly(world, candidate)).find((page) => page !== undefined && (isKind(world, page) || canCount(world, page)));
 }
 
+/**
+ * The goods a link to no page means, as goodsNamed finds them (STK-10); never a page the link names by an alias that is no kind, one thing with a story, which a
+ * link gives by its own name, with the alias as its label (LNK-4, CON-13).
+ */
+export function goodsLinked(world: World, name: string): Page | undefined
+{
+    const aliased = pageNamedQuietly(world, name);
+    return aliased !== undefined && !isKind(world, aliased) ? undefined : goodsNamed(world, name);
+}
+
 /** The name a kind goes by in a stack: its label, else its own name (STK-12). */
 export function stackName(stack: Stack): string
 {

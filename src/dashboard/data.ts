@@ -18,7 +18,9 @@ export interface SheetValue
     /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
     look?: "marks" | "bar";
     items?: string[];
-    always?: { from: string[]; items: string[]; };
+    /** For a list of pages of the system, where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
+    pages?: string[];
+    always?: { from: string[]; items: string[]; pages?: string[]; };
     marks: number;
     /** For money, its coins from the largest, each with its metal when the game names it, as the dashboard draws them (D-431). */
     coins?: { coin: string; count: number; metal?: string; }[];

@@ -80,8 +80,9 @@ export function progressionOf(world: World, fields: Record<string, unknown>): Pr
 
         // What it adds to the character's lists up to its item's level, as a domain's spells, always prepared (PRO-7).
         for (const list of rule.parts?.lists ?? []) {
-            const items = levelledFeatures(listItemsOf(valueNamed(part.page.fields, list)));
-            given.push(...items.flatMap((item) => (item === undefined || item.level > part.level ? [] : [{ list, name: item.name, page: part.page }])));
+            // Each a link to its page with the level after it, as [[Bless]] 1 (SYS-14).
+            const items = listItems(valueNamed(part.page.fields, list));
+            given.push(...items.flatMap((item) => (item.number === undefined || item.number > part.level ? [] : [{ list, name: item.name, page: part.page }])));
         }
     }
 

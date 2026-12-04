@@ -153,11 +153,12 @@ describe("what a fight follows on the dashboard (D-314)", () => {
     });
 
     it("reads a check's formulas on both sides, with a comparison inside a function's brackets, and computed fields; refuses a formula with no comparison (CHK-2)", () => {
-        const computed = `${base}computed: {tetto: pf * 2}\n`;
-        system(near, "nostro", `${computed}checks: [{when: "pf + pf > tetto", needs: "count(pf, a = b) >= 0", say: "{page} con {tetto}"}]\n`);
+        // A list a formula opens as pages is declared in page-lists (SYS-14).
+        const computed = `${base.replace("forza: number", "forza: number, doni: list")}page-lists: {doni: item}\ncomputed: {tetto: pf * 2}\n`;
+        system(near, "nostro", `${computed}checks: [{when: "pf + pf > tetto", needs: "count(doni, a = b) >= 0", say: "{page} con {tetto}"}]\n`);
         const [check] = installedSystems([near])[0].checks;
         expect(check.when).toEqual({ text: "pf + pf > tetto", left: parseFormula("pf + pf"), op: ">", right: parseFormula("tetto") });
-        expect(check.needs).toMatchObject({ left: parseFormula("count(pf, a = b)"), op: ">=" });
+        expect(check.needs).toMatchObject({ left: parseFormula("count(doni, a = b)"), op: ">=" });
         system(near, "nostro", `${base}checks: [{when: Prono, needs: "max(pf, 1)", say: "{page}"}]\n`);
         expect(() => installedSystems([near])).toThrow('checks: "max(pf, 1)" is neither a comparison nor an effect\'s name: write a formula');
     });

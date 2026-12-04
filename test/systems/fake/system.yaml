@@ -131,6 +131,11 @@ item-formulas:
   equipped: [parry]
 always-in:
   kit: [Bare Hands]
+# The lists whose entries are pages, with the type of their pages (SYS-14).
+page-lists:
+  vocations: topic
+  oaths: topic
+  bound: item
 marks: [skilled]
 status-line: [level, grit, ward?, resolve, guard, stamina-d6, stamina-d4, fading?]
 thresholds:

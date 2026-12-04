@@ -12,11 +12,13 @@ import {
     declaredKind,
     entryKind,
     entryPage,
+    entryReference,
     inheritedFields,
     isEmptyField,
     isStandardField,
     linksIn,
     type Page,
+    pageListType,
     readEntry,
     stackName,
     stacksOf,
@@ -32,7 +34,7 @@ import { effectiveFields } from "./effect-layer.ts";
 import { carriedIn } from "./effect-values.ts";
 import { experienceOf, experienceText, type LevelNeed, levelNeed } from "./experience.ts";
 import { formulaValue } from "./formula-scope.ts";
-import { givenItems, progressionOf } from "./progression.ts";
+import { featureSource, givenItems, type Progression, progressionOf } from "./progression.ts";
 import { hasSheet, isUse, itemList } from "./system-fields.ts";
 import { counterLimits, entryLines, itemLines, workedFields, workedMaximum } from "./worked-out.ts";
 import { signedText, workedLine, workedPartList, workedParts } from "./worked-text.ts";
@@ -121,13 +123,15 @@ export interface SheetValue
     look?: "marks" | "bar";
     /** The names of a list, links read as their names. */
     items?: string[];
+    /** For a list of pages of the system (SYS-14), where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
+    pages?: string[];
     /**
      * For a list the system works out entry by entry, as languages [Streetslang 2] (PRO-8): each entry with its number, the value its formula gives, what that
      * value comes from (FOR-8), as [int 5, Streetslang 2 in languages], and its free roll.
      */
     entries?: { item: string; number?: number; value: number; text: string; from: string[]; roll?: SheetRoll; }[];
-    /** What the parts of the character add to a list, apart and not counted with it, such as a domain's spells (PRO-7). */
-    always?: { from: string[]; items: string[]; };
+    /** What the parts of the character add to a list, apart and not counted with it, such as a domain's spells (PRO-7); in a list of pages, the page of each. */
+    always?: { from: string[]; items: string[]; pages?: string[]; };
     /** How many marks it earns: one for each list of the system's marks it reads, as a proficiency (D-217). */
     marks: number;
     /** For money, its coins from the largest, each with its metal when the game names it, as the dashboard draws them (D-431). */
@@ -257,7 +261,9 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
             const given = givenItems(progression, entry.field);
 
             if (given.length > 0) {
-                return [givenValue(world, entry.field, value, given)];
+                const listed = givenValue(world, entry.field, value, given);
+                const pages = itemPages(world, page, entry.field, listed.items ?? [], progression);
+                return [pages === undefined || listed.always === undefined ? listed : { ...listed, pages, always: { ...listed.always, pages: listed.always.items } }];
             }
 
             const beside = besideValue(world, fields, entry);
@@ -265,8 +271,10 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
             const progress = experienceProgress(world, fields, entry.field);
             const need = experienceNeed(world, fields, entry.field);
             const entries = isEmptyField(value) ? undefined : entriesOf(world, system, fields, entry.field, value);
+            const pages = Array.isArray(value) ? itemPages(world, page, entry.field, value.map(String), progression) : undefined;
             return isEmptyField(value) ? [] : [{
                 ...sheetValue(world, fields, entry.field, value),
+                ...(pages === undefined ? {} : { pages }),
                 ...entries,
                 marks: marks.get(comparableText(entry.field)) ?? 0,
                 ...(beside === undefined ? {} : { beside }),
@@ -991,10 +999,27 @@ function valueText(world: World, field: string, value: unknown): string
     return typeof value === "object" && value !== null ? JSON.stringify(value) : linkText(String(value).trim());
 }
 
-/** "Cleric 3" for "[[Cleric]] 3": a sheet reads as on paper, with the name or label of a link. */
+/** "Cleric 3" for "[[Cleric]] 3": a sheet reads as on paper, with the label of a link, or the name of its section or page, as Archery for [[Fighter#Archery]]. */
 function linkText(text: string): string
 {
-    return text.replace(/\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/g, "$1");
+    return text.replace(/\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g, (_, page: string, section: string | undefined, label: string | undefined) => label ?? section ?? page);
+}
+
+/**
+ * For a list of pages of the system (SYS-14), where each item leads: its page, or its section, a feature the character's progression gives by the page that
+ * gives it (PRO-4); "" for one that leads nowhere. Undefined for any other list.
+ */
+function itemPages(world: World, page: Page, field: string, items: string[], progression: Progression | undefined): string[] | undefined
+{
+    if (pageListType(world, field) === undefined) {
+        return undefined;
+    }
+
+    return items.map((item) => {
+        const feature = /\[\[/.test(item) ? undefined : featureSource(progression, item.trim());
+        const [first] = feature?.pages ?? [];
+        return first === undefined || feature === undefined ? entryReference(world, page, field, item) ?? "" : `${first.name}#${feature.title}`;
+    });
 }
 
 /** The items of a list that the game system does not take, by the names they are read as (SYS-8); none for a field without values. */

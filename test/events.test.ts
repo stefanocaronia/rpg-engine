@@ -337,8 +337,8 @@ describe("firing, case by case (EVT-1, EVT-4, EVT-5)", () => {
         // And links separated by commas in any field, such as a list of the game system (T-167).
         write.run(write.input.parse({ page: "Diario", set: { readers: "[[Varro]], [[Ennio]]" } }), context);
         expect(readFileSync(join(folder, "world", "items", "Diario.md"), "utf8")).toContain('readers:\n  - "[[Varro]]"\n  - "[[Ennio]]"');
-        write.run(write.input.parse({ page: "Diario", set: { oaths: "[[Varro]], [[Ennio]]" } }), context);
-        expect(readFileSync(join(folder, "world", "items", "Diario.md"), "utf8")).toContain('oaths:\n  - "[[Varro]]"\n  - "[[Ennio]]"');
+        write.run(write.input.parse({ page: "Diario", set: { rites: "[[Varro]], [[Ennio]]" } }), context);
+        expect(readFileSync(join(folder, "world", "items", "Diario.md"), "utf8")).toContain('rites:\n  - "[[Varro]]"\n  - "[[Ennio]]"');
     });
 });
 

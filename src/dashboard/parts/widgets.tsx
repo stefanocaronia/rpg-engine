@@ -129,33 +129,39 @@ export function Chips({ value, fields }: { value: SheetValue; fields?: ReadonlyS
 {
     return (
         <span class="chips-block">
-            <Items items={value.items ?? []} field={value.field} fields={fields} />
+            <Items items={value.items ?? []} pages={value.pages} field={value.field} fields={fields} />
             {value.always && (
                 <span class="always">
                     <span class="always-from">{t("Always, from {sources}", { sources: value.always.from.map((source) => itemLabel(source)).join(` ${t("and")} `) })}</span>
-                    <Items items={value.always.items} field={value.field} fields={fields} />
+                    <Items items={value.always.items} pages={value.always.pages} field={value.field} fields={fields} />
                 </span>
             )}
         </span>
     );
 }
 
-/** A list's items, each a button that acts when the system names verbs for its field (D-495). */
-function Items({ items, field, fields }: { items: string[]; field: string; fields?: ReadonlySet<string>; })
+/** A list's items, each a button that acts when the system names verbs for its field (D-495), or, in a list of pages, that opens its page to read (SYS-14). */
+function Items({ items, pages, field, fields }: { items: string[]; pages?: string[] | undefined; field: string; fields?: ReadonlySet<string>; })
 {
-    const verbs = usePlayerActs()?.actions[field];
+    const acts = usePlayerActs();
+    const verbs = acts?.actions[field];
     // A thing's verbs are the same wherever the sheet has it (D-581 (D)); outside a sheet, those of the list.
     const verbsOf = useContext(ThingVerbsContext);
     const acting = verbs !== undefined && verbs.length > 0;
     const sentences = items.some((item) => item.trim().split(/\s+/).length >= sentenceWords);
     return (
         <ul class={[sentences ? "notes" : "chips", acting ? "acting" : ""].filter((name) => name !== "").join(" ")}>
-            {items.map((item) => {
+            {items.map((item, index) => {
                 const label = itemLabel(item, fields);
+                const page = pages?.[index] === "" ? undefined : pages?.[index];
                 // An item is only a name: one of a page of the game system the campaign changed has the asterisk after it (D-564).
                 return (
                     <li key={item}>
-                        {acting ? <ActName verbs={verbsOf?.get(thingKey(item)) ?? verbs} item={label} page={item}>{label}</ActName> : label}
+                        {acting
+                            ? <ActName verbs={verbsOf?.get(thingKey(item)) ?? verbs} item={label} page={page ?? item}>{label}</ActName>
+                            : page !== undefined && acts !== undefined
+                            ? <ActName verbs={[]} item={label} page={page}>{label}</ActName>
+                            : label}
                         {isChanged(item) && <ChangedMark />}
                     </li>
                 );

@@ -2,10 +2,10 @@
 // it may mean, which the engine never links by itself.
 import { comparableText } from "../core/text.ts";
 import { countedText, readEntry, stackEntry } from "./stacks/entry.ts";
-import { canCount, goodsNamed, isKind, pageNamedQuietly } from "./stacks/kinds.ts";
+import { canCount, goodsLinked, isKind, pageNamedQuietly } from "./stacks/kinds.ts";
 import { canHold, containerFieldOf } from "./standard-fields.ts";
 import type { PageType } from "./types.ts";
-import { type Page, pageNamed, pagesWithNameOrAlias, systemPageNamed, systemPagesTitled, textsIn, type World } from "./world.ts";
+import { type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, titlesOf, type World } from "./world.ts";
 
 /** What an entry of text names: the one page, with the entry written as a link to it, or the pages it may be, of which none is picked. */
 export type NamedEntry = { page: Page; link: string; } | { pages: Page[]; };
@@ -23,6 +23,8 @@ export interface StrayThing
     example?: string;
     /** Whether that example is goods with how many, never the words as its label: due torce in a label is one torch (STK-3). */
     goods?: boolean;
+    /** In a list of sections, the section of each candidate the entry may mean, as Archery of Fighter for Tiro (SYS-14). */
+    sections?: string[];
 }
 
 // The fewest letters a word of an entry and a name begin with alike, for the name to be a candidate: torce gives Torcia (CON-13).
@@ -74,7 +76,8 @@ export function namedEntry(world: World, holder: PageType | undefined, entry: st
 
 /**
  * An entry a list of things holds that names no page (CON-13): text, or a link alone to a page that is not there, with the pages it may mean. Undefined for an entry
- * that names one, a stack, what the stacks' own checks say (a count inside a text that names a kind, a name of goods) and while the campaign's system is missing.
+ * that names one by its own name, a stack, what the stacks' own checks say (a count inside a text that names a kind, a name of goods in a container's list) and while
+ * the campaign's system is missing.
  */
 export function strayThing(world: World, holder: { name: string; type?: PageType; }, field: string, entry: string): StrayThing | undefined
 {
@@ -84,14 +87,18 @@ export function strayThing(world: World, holder: { name: string; type?: PageType
         return undefined;
     }
 
-    if (read.shape === "link") {
-        const there = pagesWithNameOrAlias(world, read.page).length > 0 || systemPageNamed(world, read.page) !== undefined;
+    // Only a container's own list counts goods: what a character has equipped is links alone (STK-1).
+    const counts = comparableText(field) === containerFieldOf(holder.type);
 
-        if (there || goodsNamed(world, read.page) !== undefined || comparableText(read.page) === comparableText(holder.name)) {
+    if (read.shape === "link") {
+        // A link leads to a page's own name, never to an alias (LNK-4): goods by an alias are the stacks' checks', in their units (STK-10).
+        const there = pagesWithName(world, read.page).length > 0 || systemPageNamed(world, read.page) !== undefined;
+
+        if (there || (counts && goodsLinked(world, read.page) !== undefined) || comparableText(read.page) === comparableText(holder.name)) {
             return undefined;
         }
 
-        return withExample(world, { entry: entry.trim(), words: read.label ?? read.page, ...candidatesFor(world, holder, field, `${read.page} ${read.label ?? ""}`) });
+        return withExample(world, { entry: entry.trim(), words: read.label ?? read.page, ...candidatesFor(world, holder, field, `${read.page} ${read.label ?? ""}`) }, counts);
     }
 
     const counted = countedText(entry);
@@ -102,7 +109,7 @@ export function strayThing(world: World, holder: { name: string; type?: PageType
     }
 
     const words = counted?.name ?? entry.trim();
-    return withExample(world, { entry: entry.trim(), words, ...(counted === undefined ? {} : { count: counted.count }), ...candidatesFor(world, holder, field, entry) });
+    return withExample(world, { entry: entry.trim(), words, ...(counted === undefined ? {} : { count: counted.count }), ...candidatesFor(world, holder, field, entry) }, counts);
 }
 
 /**
@@ -125,7 +132,7 @@ export function candidateText(page: Page): string
 /** " Lantern «Lanterna» (item).", or by a word alike, none sure, with no entry ready: what follows "may be" for a stray thing's candidates (CON-13). */
 export function candidatesText(stray: StrayThing): string
 {
-    const pages = stray.candidates.map(candidateText).join(", ");
+    const pages = stray.candidates.map((page, index) => (stray.sections === undefined ? candidateText(page) : `[[${page.name}#${stray.sections[index]}]]`)).join(", ");
     const count = stray.count === undefined ? "" : ` ${stray.count}`;
     return stray.alike === true ? `, by a word alike: ${pages}; none is sure: give the one meant as [[<name>|<your words>]]${count}, or find "${stray.words}".` : ` ${pages}.`;
 }
@@ -160,6 +167,15 @@ function candidatesFor(world: World, holder: { name: string; type?: PageType; },
 {
     const holds = comparableText(field) === "equipped" ? "character" : holder.type;
     const fits = (page: Page): boolean => canHold(holds, page.type) && (page.system === undefined || page.type === "item") && comparableText(page.name) !== comparableText(holder.name);
+    return pagesMeant(world, fits, words);
+}
+
+/**
+ * The pages `fits` takes that an entry may mean (CON-13, SYS-14): those whose name, an alias or its name in the campaign's language is whole inside the words, the
+ * longest first; when none is, those with a word alike, of which none is sure. At most five.
+ */
+export function pagesMeant(world: World, fits: (page: Page) => boolean, words: string): { candidates: Page[]; alike?: boolean; }
+{
     const text = comparableText(words.trim());
     const pages = [...world.pages, ...(world.system?.pages ?? [])].filter(fits);
     const inside = pages.flatMap((page) => {
@@ -207,8 +223,9 @@ function heldCandidates(world: World, holder: PageType | undefined, words: strin
 /**
  * A stray thing with the entry its first candidate would be: a stack for a count, goods with how many to write, else a link with the words as its label. Of several
  * candidates each may be a part of what the words tell, as the rope in a pack described at length: the label is then the page's own name, never the whole entry.
+ * Goods with how many only in a list that counts them.
  */
-function withExample(world: World, stray: StrayThing): StrayThing
+function withExample(world: World, stray: StrayThing, counts: boolean): StrayThing
 {
     const page = stray.candidates[0];
 
@@ -216,7 +233,7 @@ function withExample(world: World, stray: StrayThing): StrayThing
         return stray;
     }
 
-    if (stray.count === undefined && isKind(world, page)) {
+    if (counts && stray.count === undefined && isKind(world, page)) {
         return { ...stray, example: `${linkTo(page, page.title ?? page.name)} <how many>`, goods: true };
     }
 
@@ -227,7 +244,7 @@ function withExample(world: World, stray: StrayThing): StrayThing
 /** A page's names as they are compared: its own, its aliases and its name in the campaign's language. */
 function namesOf(page: Page): string[]
 {
-    return [page.name, ...textsIn(page.fields.aliases), ...(page.title === undefined ? [] : [page.title])].map((name) => comparableText(name.trim())).filter((name) => name !== "");
+    return [page.name, ...textsIn(page.fields.aliases), ...titlesOf(page)].map((name) => comparableText(name.trim())).filter((name) => name !== "");
 }
 
 /** Whether a name is in a text whole: with no letter of the same word beside it, but in a script written without spaces. */
@@ -258,7 +275,7 @@ function sameBeginning(word: string, name: string): number
 }
 
 /** [[Chain Mail|Cotta di maglia]]: the link to a page with the words given as its label, unless they are its name. */
-function linkTo(page: Page, words: string): string
+export function linkTo(page: Page, words: string): string
 {
     return comparableText(words) === comparableText(page.name) && words === page.name ? `[[${page.name}]]` : `[[${page.name}|${words}]]`;
 }

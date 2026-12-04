@@ -3,10 +3,10 @@ import { comparableText } from "../../core/text.ts";
 import { bundleOf } from "../load.ts";
 import { containerFieldOf } from "../standard-fields.ts";
 import { newThingCall, strayThing, strayThingsMessage } from "../things.ts";
-import { type Page, pageNamed, pagesWithNameOrAlias, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
+import { type Page, pageNamed, pagesWithName, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
 import type { PageChange } from "../write-page.ts";
 import { countedText, countOf, readEntry, stackEntry } from "./entry.ts";
-import { canCount, entryKind, entryPage, goodsNamed, isKind, notKindReason, stacksOf } from "./kinds.ts";
+import { canCount, entryKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, stacksOf } from "./kinds.ts";
 
 /**
  * A stack's count changes with change, never with write (STK-10): adding a kind the container counts already is refused, and so is taking away a stack by another count
@@ -41,10 +41,10 @@ export function checkStackEdits(world: World, existing: Page | undefined, reques
 }
 
 /**
- * The stacks a write adds to a container's list (STK-10): only where a kind is counted, one for each kind, and with a count changed only by change. The entries it does not
- * add are validate's.
+ * The stacks a write adds to a container's list (STK-10): only where a kind is counted, one for each kind, and with a count changed only by change, or by what a pack
+ * it opened adds, `opened` by kind (STK-14). The entries it does not add are validate's.
  */
-export function checkStacks(world: World, holder: Page, field: string, before: unknown, after: unknown): void
+export function checkStacks(world: World, holder: Page, field: string, before: unknown, after: unknown, opened: Record<string, number> = {}): void
 {
     const was = textsIn(before).map((entry) => entry.trim());
     const now = textsIn(after).map((entry) => entry.trim());
@@ -86,7 +86,7 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
             throw new Error(`${holder.name} would list ${kind} ${listed} times: a container has one stack of each kind, such as ${field}="[[${kind}]] ${count}". Nothing changed.`);
         }
 
-        if (old.length > 0 && total(old) !== total(fresh)) {
+        if (old.length > 0 && total(old) + (opened[kind] ?? 0) !== total(fresh)) {
             const by = total(fresh) - total(old);
             throw new Error(`${holder.name} has ${total(old)} ${kind} already: a stack's count changes with change, such as change ${holder.name}, ${kind}, by ${by > 0 ? "+" : ""}${by}. Nothing changed.`);
         }
@@ -183,9 +183,10 @@ function entryProblem(world: World, holder: Page, field: string, entry: string):
  */
 function missingLinkProblem(world: World, holder: Page, field: string, name: string): string | undefined
 {
-    const exists = pagesWithNameOrAlias(world, name).length > 0 || systemPageNamed(world, name) !== undefined;
+    // A link leads to a page's own name, never to an alias (LNK-4).
+    const exists = pagesWithName(world, name).length > 0 || systemPageNamed(world, name) !== undefined;
 
-    if (exists || world.noSystem === true || world.missingSystem !== undefined || goodsNamed(world, name) === undefined) {
+    if (exists || world.noSystem === true || world.missingSystem !== undefined || goodsLinked(world, name) === undefined) {
         return undefined;
     }
 

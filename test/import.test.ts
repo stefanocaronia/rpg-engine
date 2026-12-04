@@ -22,10 +22,12 @@ const work = () => join(folder, ".imports", "The King");
 const masterContext = (at: string): Context => ({ ...testContext(at), confirm: { ask: () => Promise.resolve("yes") } });
 
 /**
- * A helper that writes what each brief asks, as a model would, and keeps the briefs; it fails once, writes a manifest the check refuses (once or always), or
- * waits until it is stopped, when told to.
+ * A helper that writes what each brief asks, as a model would, and keeps the briefs; it fails once, writes a manifest the check refuses (once or always), gives a
+ * character a thing that names no page (once or always), or waits until it is stopped, when told to.
  */
-function fakeReader(options: { starts?: number; license?: string; failOnce?: boolean; badManifest?: "once" | "always"; waits?: boolean; } = {}): DocumentReader & { briefs: string[]; }
+function fakeReader(
+    options: { starts?: number; license?: string; failOnce?: boolean; badManifest?: "once" | "always"; strays?: "once" | "always"; waits?: boolean; } = {},
+): DocumentReader & { briefs: string[]; }
 {
     const briefs: string[] = [];
     let failed = false;
@@ -71,6 +73,12 @@ function fakeReader(options: { starts?: number; license?: string; failOnce?: boo
                 put(root, "notes/source.yaml", `title: The Man Who Would Be King\nauthor: Rudyard Kipling\nlicense: ${options.license ?? "public domain"}\n`);
                 put(root, "notes/invented.md", "- the name of the pass\n");
                 put(root, "notes/start.yaml", "date: 14 April 1885\n");
+
+                if (options.strays !== undefined) {
+                    const stray = options.strays === "always" || !brief.includes("failed the engine's check");
+                    const inventory = stray ? "inventory: [una pietra lucente]\n" : "";
+                    put(root, "adventure/world/characters/Dravot.md", `---\nrole: npc\n${inventory}---\n\nA loafer.\n`);
+                }
             }
 
             return Promise.resolve({ said: "done" });
@@ -267,6 +275,22 @@ describe("an import that goes wrong (D-489, Matteo's review of 20 October)", () 
         const stopped = await rpg("import", book(), "--title", "The King");
         expect(stopped.output).toContain("stopped: the adventure is not right: ");
         expect(stopped.output).toContain("Call import to write its opening again, or cancel.");
+    });
+
+    it("checks the lists of things at the end as an install does, writes the opening again once with what names no page, and stops when it stays (CON-13)", async () => {
+        const reader = fakeReader({ starts: 1, strays: "once" });
+        context.reader = reader;
+        expect((await rpg("import", book(), "--title", "The King")).output).toContain("The King is ready");
+        expect(reader.briefs.at(-1)).toContain('names no page: Dravot, inventory: "una pietra lucente"');
+        expect(readFileSync(join(work(), "adventure", "world", "characters", "Dravot.md"), "utf8")).not.toContain("inventory");
+
+        const stubborn = join(makeTempFolder(), "c");
+        context = masterContext(stubborn);
+        await rpg("init", stubborn, "--name", "Prova", "--language", "it", "--system", "fake");
+        context = masterContext(stubborn);
+        context.reader = fakeReader({ starts: 1, strays: "always" });
+        const stopped = await rpg("import", book(), "--title", "The King");
+        expect(stopped.output).toContain('stopped: the adventure is not right: what a character carries, or a place or an item holds, names no page: Dravot, inventory: "una pietra lucente"');
     });
 
     it("reads the last piece again when the reading gave no starting point", async () => {

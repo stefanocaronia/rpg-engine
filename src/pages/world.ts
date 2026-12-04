@@ -42,6 +42,8 @@ export interface Page
     system?: string;
     /** A system page's name in the campaign's language, from the system's translation (D-542), as Palla di fuoco for Fireball; links still use its name. */
     title?: string;
+    /** A system page's other names in the campaign's language, from its translation's aliases, as Zaino da esploratore: found whole, as its title is (SYS-13). */
+    titleAliases?: string[];
     /** A system page's text in the campaign's language, for who reads it (D-542); `body` stays the system's, which the sheet's features are read from. */
     translated?: string;
     /** For a system page the campaign changes with a layer, what the layer changed (SYS-11): the page stays the system's. */
@@ -107,6 +109,8 @@ export interface SystemInfo
     bonusLists?: string[];
     /** By bonus list, the list its pages must be in too, as an attuned ring worn (BND-4). */
     bonusWhile?: Record<string, string>;
+    /** By list whose entries are pages, the type of its pages, or section for the sections of a page (SYS-14). */
+    pageLists?: Record<string, string>;
 }
 
 /** The pages of the campaign's game system, read-only (SYS-2). */
@@ -172,14 +176,14 @@ export function loadWorld(
     // The campaign's layers last, over the version and the translations, and never kept in the maps of a process: they are the campaign's.
     const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields);
     const systemPages = layered ?? { ...shipped, stray: [] };
-    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile } = system;
+    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists } = system;
     const problems = [...campaign.problems, ...systemPages.problems];
     return frozen({
         ...(systemPages.stray.length === 0 ? {} : { strayLayers: systemPages.stray }),
         root,
         pages: campaign.pages,
         problems,
-        system: { name, title, language: system.language, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pages: systemPages.pages },
+        system: { name, title, language: system.language, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, pages: systemPages.pages },
         language,
         ...(words === undefined ? {} : { words }),
         ...(rigor === undefined ? {} : { rigor }),
@@ -306,7 +310,7 @@ export function searchSystemPages(world: World, query: { text?: string; type?: P
 {
     const text = comparableText(query.text?.trim() ?? "");
     // A page is found by its name in the campaign's language as by its own (SYS-13).
-    const names = (page: Page): string[] => [page.name, ...(page.title === undefined ? [] : [page.title])].map(comparableText);
+    const names = (page: Page): string[] => [page.name, ...titlesOf(page)].map(comparableText);
     const found = (world.system?.pages ?? []).filter((page) => query.type === undefined || page.type === query.type).flatMap((page): PageMatch[] => {
         if (text === "" || names(page).some((name) => name.includes(text))) {
             return [{ page }];
@@ -551,15 +555,22 @@ export function systemPagesTitled(world: World, title: string): Page[]
     if (titles === undefined) {
         titles = new Map();
 
-        for (const page of world.system.pages.filter((candidate) => candidate.title !== undefined)) {
-            const key = comparableText(page.title ?? "");
-            titles.set(key, [...(titles.get(key) ?? []), page]);
+        for (const page of world.system.pages) {
+            for (const key of new Set(titlesOf(page).map(comparableText))) {
+                titles.set(key, [...(titles.get(key) ?? []), page]);
+            }
         }
 
         systemTitles.set(world.system, titles);
     }
 
     return titles.get(comparableText(title.trim())) ?? [];
+}
+
+/** A system page's names in the campaign's language: its title, then the aliases its translation gives; none for a page without a translation. */
+export function titlesOf(page: Page): string[]
+{
+    return page.title === undefined ? [] : [page.title, ...(page.titleAliases ?? [])];
 }
 
 /** "Scudo is the name in the campaign's language of the item Shield and the topic Shield (spell): give the one meant by its own name, such as Shield." */
@@ -713,7 +724,8 @@ function withTranslations(read: { pages: Page[]; problems: string[]; }, translat
         // A translation made on this computer from a text the system has since changed is no longer the page's.
         const other = printed && found?.fields.source !== textPrint(page.body) ? undefined : found;
         const title = typeof other?.fields.name === "string" && other.fields.name.trim() !== "" ? other.fields.name.trim() : undefined;
-        return other === undefined ? page : frozen({ ...page, translated: other.body, ...(title === undefined ? {} : { title }) });
+        const aliases = title === undefined ? [] : textsIn(other?.fields.aliases).map((alias) => alias.trim()).filter((alias) => alias !== "");
+        return other === undefined ? page : frozen({ ...page, translated: other.body, ...(title === undefined ? {} : { title }), ...(aliases.length === 0 ? {} : { titleAliases: aliases }) });
     });
     // A file of this computer's that does not read is no problem of the campaign's: the page is translated again, over it.
     return { pages, problems: printed ? read.problems : [...read.problems, ...translations.problems] };

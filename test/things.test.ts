@@ -187,6 +187,59 @@ describe("CON-13: a new thing written in the hands of who holds it, with in", ()
     });
 });
 
+describe("CON-13: after the game of Elena, 3 December (T-394)", () => {
+    it("notes an item born with only a base of the system and nothing of its own, with the system's page to list instead; followed, validate is clean", async () => {
+        const note = "Lume has nothing of its own beyond Lantern, an item of the system fake: a thing with no story of its own is listed as the system's page with your words as its label, such as ";
+        const born = await ok("write", "Lume", "--type", "item", "--set", "item=[[Lantern]]", "--in", "Lena");
+        expect(born).toContain(`${note}write Lena, remove inventory="[[Lume]]", add inventory="[[Lantern|Lume]]"; a page of its own is for a thing with a story, which its text tells.`);
+        await ok("write", "Lena", "--remove", "inventory=[[Lume]]", "--add", "inventory=[[Lantern|Lume]]");
+        expect(await ok("validate")).toBe("No problems.");
+        // A note, never a refusal; with no holder, where it is held.
+        expect(await ok("write", "Lucerna", "--type", "item", "--set", "item=[[Lantern]]")).toContain('such as inventory="[[Lantern|Lucerna]]" where it is held;');
+        // A text, a field of its own, or a base of the campaign: a thing with a story, said nothing.
+        expect(await ok("write", "Lanterna del faro", "--type", "item", "--set", "item=[[Lantern]]", "--text", "Ha guidato le barche per trent'anni.")).not.toContain("nothing of its own");
+        expect(await ok("write", "Lanterna cieca", "--type", "item", "--set", "item=[[Lantern]]", "--set", "weight=2")).not.toContain("nothing of its own");
+        expect(await ok("write", "Lucernina", "--type", "item", "--set", "item=[[Lucerna]]")).not.toContain("nothing of its own");
+    });
+
+    it("refuses a link to an alias in every list of things, as validate tells it, with the link to the page's name and the alias as its label (LNK-4)", async () => {
+        await ok("write", "Spada corta di Aldo", "--type", "item", "--set", "aliases=[Spadino]", "--text", "La spada di Aldo.");
+        await ok("write", "Bertoldo", "--type", "character", "--set", "role=npc", "--set", "aliases=[Berto]");
+        const lena = file("characters/Lena.md");
+        expect(await refused("write", "Lena", "--add", "inventory=[[Spadino]]")).toContain('may be Spada corta di Aldo (item). Give the one meant as a link with your words as its label, such as inventory="[[Spada corta di Aldo|Spadino]]"');
+        expect(await refused("write", "Lena", "--add", "equipped=[[Spadino]]")).toContain('such as equipped="[[Spada corta di Aldo|Spadino]]"');
+        expect(await refused("write", "Mulino", "--add", "contains=[[Berto]]")).toContain('such as contains="[[Bertoldo|Berto]]"');
+        expect(file("characters/Lena.md")).toBe(lena);
+        // The same entry by hand: validate tells it once, and its remedy is one write takes.
+        writeFileSync(join(folder, "world", "characters", "Lena.md"), "---\nrole: companion\ninventory: ['[[Spadino]]']\n---\n");
+        const problems = await ok("validate");
+        expect(problems).toContain('Lena lists "[[Spadino]]" in inventory, which is no page: inventory lists only pages that exist. It may be Spada corta di Aldo (item).');
+        expect(problems).toContain('such as write Lena, remove inventory="[[Spadino]]", add inventory="[[Spada corta di Aldo|Spadino]]"');
+        expect(problems).toMatch(/^1 problem:/);
+        await ok("write", "Lena", "--remove", "inventory=[[Spadino]]", "--add", "inventory=[[Spada corta di Aldo|Spadino]]");
+        expect(await ok("validate")).toBe("No problems.");
+    });
+
+    it("gives what a character has equipped as a link alone, never goods with how many (STK-1)", async () => {
+        expect(await refused("write", "Lena", "--add", "equipped=una lanterna")).toContain('such as equipped="[[Lantern|una lanterna]]"');
+    });
+
+    it("fixes a kind listed twice and a kind of the campaign without its count in two calls write takes, keeping the master's word (STK-10, STK-13)", async () => {
+        await ok("write", "Pane", "--type", "item");
+        await ok("write", "Mulino", "--add", "contains=[[Pane]] 3");
+        writeFileSync(join(folder, "world", "characters", "Lena.md"), "---\nrole: companion\ninventory: ['[[Rushlight|Torcia]]', '[[Rushlight]] 2']\n---\n");
+        writeFileSync(join(folder, "world", "characters", "Ettore.md"), "---\nrole: pc\ninventory: ['[[Pane]]']\n---\n");
+        const problems = await ok("validate");
+        expect(problems).toContain('Fix: write Lena, remove inventory=[[Rushlight]], which takes every entry of it, then write Lena, add inventory="[[Rushlight|Torcia]] 3".');
+        expect(problems).toContain('Fix: if Pane is a kind, write Ettore, remove inventory=[[Pane]], then write Ettore, add inventory="[[Pane]] 1"; if it is one thing');
+        await ok("write", "Lena", "--remove", "inventory=[[Rushlight]]");
+        await ok("write", "Lena", "--add", "inventory=[[Rushlight|Torcia]] 3");
+        await ok("write", "Ettore", "--remove", "inventory=[[Pane]]");
+        await ok("write", "Ettore", "--add", "inventory=[[Pane]] 1");
+        expect(await ok("validate")).toBe("No problems.");
+    });
+});
+
 describe("CON-13: validate", () => {
     it("tells text and links to no page in the lists of things, with the pages each may mean, once each", async () => {
         writeFileSync(join(folder, "world", "characters", "Lena.md"), "---\nrole: companion\ninventory: ['una lanterna', '[[Pietra]]']\nequipped: ['[[Pietra]]']\n---\n");

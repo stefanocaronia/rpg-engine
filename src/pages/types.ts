@@ -1,18 +1,6 @@
-/** The types of page the core knows, each with its folder in the world. Systems will add their own. */
-export const pageTypes = {
-    character: "characters",
-    place: "places",
-    faction: "factions",
-    quest: "quests",
-    item: "items",
-    event: "events",
-    topic: "topics",
-    creature: "creatures",
-} as const;
+import { type PageType, pageTypeNames, pageTypes } from "../core/page-types.ts";
 
-export type PageType = keyof typeof pageTypes;
-
-export const pageTypeNames = Object.keys(pageTypes) as [PageType, ...PageType[]];
+export { type PageType, pageTypeNames, pageTypes };
 
 /** The campaign folder that holds the world's pages. */
 export const worldFolderName = "world";
