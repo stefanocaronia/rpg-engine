@@ -3,7 +3,7 @@ import { numberOf } from "../../core/formula.ts";
 import type { Problem } from "../../core/problem.ts";
 import { comparableText } from "../../core/text.ts";
 import { type Coin, formatAmount, namesCoins, readAmount } from "../../money/index.ts";
-import { declaredKind, entryNamed, type FieldChange, isThingList, linkListItems, listFieldNames, type NamedEntry, type Page, pageListType, type PageType, readFieldValue, textsIn, type World } from "../../pages/index.ts";
+import { changedFields, declaredKind, entryNamed, type FieldChange, isThingList, linkListItems, listFieldNames, type NamedEntry, type Page, pageListType, type PageType, readFieldValue, textsIn, type World } from "../../pages/index.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { computedField, directBonuses } from "../shared/sheet/worked-out.ts";
 import { signedText } from "../shared/sheet/worked-text.ts";
@@ -146,8 +146,7 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
 {
     const notes: string[] = [];
     // The fields as the write leaves them, whose page lists, as the classes, say which of the pages that share a section's name is the holder's (D-616).
-    const added = Object.entries(change.add ?? {}).map(([field, values]) => [field, [...textsIn(target?.fields[field]), ...values]]);
-    const fields = { ...target?.fields, ...change.set, ...Object.fromEntries(added) };
+    const fields = fieldsAfter(target?.fields ?? {}, change);
 
     const linked = (field: string, entry: unknown): unknown => {
         const named = typeof entry === "string" ? nameOfEntry(world, type, target, fields, field, entry) : undefined;
@@ -173,8 +172,18 @@ export function linkedThings(world: World, type: PageType | undefined, change: F
     const set = each(change.set, (field, value) => (Array.isArray(value) ? value.map((entry: unknown) => linked(field, entry)) : linked(field, value)));
     const add = each(change.add, (field, values) => values.map((entry) => linked(field, entry)));
     const listed = (field: string, entry: unknown): boolean => typeof entry === "string" && textsIn(target?.fields[field]).some((item) => item.trim() === entry.trim());
-    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, target, fields, field, entry))));
+    const removed = each(change.remove, (field, values) => values.map((entry) => (listed(field, entry) ? entry : linkedQuietly(world, type, target, target?.fields ?? {}, field, entry))));
     return { change: { ...change, set, add, remove: removed }, notes };
+}
+
+/** The fields with the write's change applied; as they are when the change does not apply, which the write then refuses with its own words. */
+function fieldsAfter(fields: Record<string, unknown>, change: FieldChange): Record<string, unknown>
+{
+    try {
+        return changedFields(fields, change);
+    } catch {
+        return fields;
+    }
 }
 
 /** An entry of text to remove from a list of things as the link add would have written for it (SYS-13), or as given. */

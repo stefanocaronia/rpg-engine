@@ -135,8 +135,27 @@ describe("SYS-14: a section several pages have is that of the one the holder lis
         expect(await refused("write", "Ettore", "--add", "knacks=Mano ferma")).toContain('"Mano ferma" is a section of more than one page');
         await ok("write", "Ettore", "--add", "vocations=[[Warden]] 1", "--add", "vocations=[[Pastore]] 1");
         const both = await refused("write", "Ettore", "--add", "knacks=Mano ferma");
-        expect(both).toContain('"Mano ferma" may be [[Pastore#Mano ferma]], [[Warden#Steady Hand]]');
+        expect(both).toContain('"Mano ferma" may be [[Warden#Steady Hand]], [[Pastore#Mano ferma]]');
         expect(both).toContain("Nothing changed.");
+    });
+
+    it("reads the lists as the write leaves them, unset and remove too", async () => {
+        await ok("write", "Ettore", "--add", "vocations=[[Warden]] 1");
+        expect(await refused("write", "Ettore", "--unset", "vocations", "--add", "knacks=Mano ferma")).toContain("is a section of more than one page");
+        expect(await ok("write", "Ettore", "--remove", "vocations=[[Warden]] 1", "--add", "vocations=[[Pastore]] 1", "--add", "knacks=Mano ferma")).toContain(
+            "written as [[Pastore#Mano ferma]].",
+        );
+    });
+
+    it("reads the lists the holder inherits, and takes of a page and its base, both with the section, the page", async () => {
+        await ok("write", "Guardia", "--type", "creature", "--add", "vocations=[[Warden]] 1");
+        expect(await ok("write", "Bruna", "--type", "character", "--set", "role=npc", "--set", "creature=[[Guardia]]", "--add", "knacks=Mano ferma")).toContain(
+            "[[Warden#Steady Hand|Mano ferma]]",
+        );
+        await ok("write", "Ferro", "--type", "item", "--text", "Un ferro.\n\n## Presa\n\nSalda.");
+        await ok("write", "Ferro vecchio", "--type", "item", "--set", "item=[[Ferro]]", "--set", "binding=true", "--text", "Arrugginito.\n\n## Presa\n\nScivola.");
+        await ok("write", "Ettore", "--add", "bound=[[Ferro vecchio]]");
+        expect(await ok("write", "Ettore", "--add", "knacks=Presa")).toContain("written as [[Ferro vecchio#Presa]].");
     });
 
     it("has validate give the link of the holder's own, for an entry written by hand", async () => {

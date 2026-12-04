@@ -1,7 +1,7 @@
 // The system's lists of pages (SYS-14, D-614): page-lists gives each the type of its pages, or section for the sections of a page. An entry names one that exists,
 // as in a list of things (CON-13), with a number or a value after it when the list has one; a bare name in a list of sections is a section of who holds it.
 import { comparableText } from "../core/text.ts";
-import { baseChain } from "./inheritance.ts";
+import { baseChain, inheritedFields } from "./inheritance.ts";
 import { links, sectionTitles } from "./markdown.ts";
 import { pageNamedQuietly } from "./stacks/kinds.ts";
 import { candidatesText, linkTo, type NamedEntry, namedEntry, pagesMeant, type StrayThing, strayThing, thingListsOf } from "./things.ts";
@@ -175,9 +175,10 @@ function namesSection(world: World, holder: ListHolder, read: ReturnType<typeof 
 function withSections(world: World, holder: ListHolder, entry: string, read: ReturnType<typeof readListed>): StrayThing
 {
     const all = read.other ? [] : sectionsNamed(world, read.words);
-    const found = all.slice(0, 5);
     const own = all.length > 1 ? ownSections(world, holder, all) : [];
-    const one = found.length === 1 ? found[0] : own.length === 1 ? own[0] : undefined;
+    // The holder's own first, so that the five named hold them.
+    const found = [...own, ...all.filter((one) => !own.some((mine) => mine.page === one.page && mine.section === one.section))].slice(0, 5);
+    const one = all.length === 1 ? all[0] : own.length === 1 ? own[0] : undefined;
     const example = one === undefined ? undefined : `${sectionLink(one, read.words)}${read.tail}`;
     return { entry: entry.trim(), words: read.words, candidates: found.map((one) => one.page), sections: found.map((one) => one.section), ...(example === undefined ? {} : { example }) };
 }
@@ -188,24 +189,29 @@ function withSections(world: World, holder: ListHolder, entry: string, read: Ret
  */
 function ownSections(world: World, holder: ListHolder, found: { page: Page; section: string; }[]): { page: Page; section: string; by: string; }[]
 {
-    const listed = ownPages(world, holder);
-    return found.flatMap((one) => {
-        const by = listed.find(({ page }) => page === one.page || baseChain(world, page).includes(one.page))?.field;
-        return by === undefined ? [] : [{ ...one, by }];
+    // Of each page listed, the nearest of it and its bases that has the section: a page derived from another, both having it, is one.
+    const nearest = ownPages(world, holder).flatMap(({ page, field }) => {
+        const one = [page, ...baseChain(world, page)].flatMap((each) => found.filter((candidate) => candidate.page === each))[0];
+        return one === undefined ? [] : [{ ...one, by: field }];
     });
+    return nearest.filter((one, index) => nearest.findIndex((other) => other.page === one.page && other.section === one.section) === index);
 }
 
-/** The pages the holder lists in its page lists that are not of sections, as its classes: by their link, or by their name or name in the language (SYS-13). */
+/**
+ * The pages of their type the holder lists in its page lists that are not of sections, as its classes, its own or from what it derives from (INH-4): by their
+ * link, or by their name or name in the language (SYS-13).
+ */
 function ownPages(world: World, holder: ListHolder): { page: Page; field: string; }[]
 {
-    return Object.entries(holder.fields ?? {}).flatMap(([field, value]) => {
+    const fields = inheritedFields(world, { name: holder.name, ...(holder.type === undefined ? {} : { type: holder.type }), path: "", body: holder.body ?? "", fields: holder.fields ?? {} });
+    return Object.entries(fields).flatMap(([field, value]) => {
         const type = pageListType(world, field);
         return type === undefined || type === "section" ? [] : textsIn(value).flatMap((entry) => {
             const read = readListed(entry);
-            const page = read.link === undefined ? undefined : pagesWithName(world, read.link.page)[0] ?? systemPageNamed(world, read.link.page);
-            const named = page === undefined && read.link === undefined ? listedEntry(world, holder, type, entry) : undefined;
-            const found = page ?? (named !== undefined && "page" in named ? named.page : undefined);
-            return found === undefined ? [] : [{ page: found, field }];
+            const linked = read.link === undefined || read.link.section !== undefined ? undefined : pagesWithName(world, read.link.page)[0] ?? systemPageNamed(world, read.link.page);
+            const named = read.link === undefined ? listedEntry(world, holder, type, entry) : undefined;
+            const found = linked ?? (named !== undefined && "page" in named ? named.page : undefined);
+            return found === undefined || found.type !== type ? [] : [{ page: found, field }];
         });
     });
 }
