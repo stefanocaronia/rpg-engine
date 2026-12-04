@@ -44,11 +44,23 @@ export function stretchesOf(road: string, stops: string[], lengths: number[]): S
  */
 export function quickestWay(stretches: Stretch[], start: Start, goal: string, speed: Speed): Way | undefined
 {
+    const found = quickestAmong(stretches, [start], [goal], speed);
+    return found === undefined ? undefined : { steps: found.steps, minutes: found.minutes, length: found.length };
+}
+
+/**
+ * The quickest way from any of several starts to any of several stops (TRV-4, ROA-5), in one search that ends at the first stop reached: the least time, then
+ * the least length, then the first by the order of the stretches; with the index of its start and the stop it reaches. Undefined when no way leads to any.
+ */
+export function quickestAmong(stretches: Stretch[], starts: Start[], goals: string[], speed: Speed): (Way & { start: number; goal: string; }) | undefined
+{
     const order = new Map(stretches.map((stretch, position) => [stretch, position]));
-    const labels = new Map<string, Label>();
+    const leaving = leavingOf(stretches);
+    const wanted = new Set(goals);
+    const labels = new Map<string, Label & { start: number; }>();
     const settled = new Set<string>();
 
-    const offer = (stop: string, label: Label): void => {
+    const offer = (stop: string, label: Label & { start: number; }): void => {
         const known = labels.get(stop);
 
         if (!settled.has(stop) && (known === undefined || before(label, known))) {
@@ -56,12 +68,17 @@ export function quickestWay(stretches: Stretch[], start: Start, goal: string, sp
         }
     };
 
-    for (const [stop, label] of startLabels(start, speed, order)) {
-        offer(stop, label);
+    for (const [index, start] of starts.entries()) {
+        for (const [stop, label] of startLabels(start, speed, order)) {
+            offer(stop, { ...label, start: index });
+        }
     }
 
     for (;;) {
-        const next = [...labels].filter(([stop]) => !settled.has(stop)).reduce<[string, Label] | undefined>((best, entry) => (best === undefined || before(entry[1], best[1]) ? entry : best), undefined);
+        const next = [...labels].filter(([stop]) => !settled.has(stop)).reduce<[string, Label & { start: number; }] | undefined>(
+            (best, entry) => (best === undefined || before(entry[1], best[1]) ? entry : best),
+            undefined,
+        );
 
         if (next === undefined) {
             return undefined;
@@ -69,24 +86,35 @@ export function quickestWay(stretches: Stretch[], start: Start, goal: string, sp
 
         const [stop, label] = next;
 
-        if (stop === goal) {
-            return { steps: label.steps, minutes: label.minutes, length: label.length };
+        if (wanted.has(stop)) {
+            return { steps: label.steps, minutes: label.minutes, length: label.length, start: label.start, goal: stop };
         }
 
         settled.add(stop);
 
-        for (const stretch of stretches) {
-            for (const forward of [true, false]) {
-                if ((forward ? stretch.from : stretch.to) === stop) {
-                    const step = stepAlong(stretch, forward, stretch.length, speed, order);
+        for (const [stretch, forward] of leaving.get(stop) ?? []) {
+            const step = stepAlong(stretch, forward, stretch.length, speed, order);
 
-                    if (step !== undefined) {
-                        offer(forward ? stretch.to : stretch.from, extended(label, step));
-                    }
-                }
+            if (step !== undefined) {
+                offer(forward ? stretch.to : stretch.from, { ...extended(label, step), start: label.start });
             }
         }
     }
+}
+
+/** The stretches that leave each stop, forward from their from and back from their to, in the order of the stretches. */
+function leavingOf(stretches: Stretch[]): Map<string, [Stretch, boolean][]>
+{
+    const leaving = new Map<string, [Stretch, boolean][]>();
+
+    for (const stretch of stretches) {
+        for (const forward of [true, false]) {
+            const stop = forward ? stretch.from : stretch.to;
+            leaving.set(stop, [...(leaving.get(stop) ?? []), [stretch, forward]]);
+        }
+    }
+
+    return leaving;
 }
 
 /** What reaches a stop: the steps, their time and length, and the order of their stretches, which decides between ways as quick and as long. */

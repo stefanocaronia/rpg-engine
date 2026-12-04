@@ -4,10 +4,12 @@ import { readTextSetting, unitSystems } from "../../../campaign/index.ts";
 import { formatLength, formatSpeed, type ImperialUnits, readSpeed, speedHelp, trueImperialUnits, type UnitSystem } from "../../../core/length.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, sameName } from "../../../core/text.ts";
-import { quickestWay, type Speed, type Start, type Step, type Stretch, stretchesOf, type Way } from "../../../map/index.ts";
-import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, pagesWithName, playerCharacters, readStops, type World } from "../../../pages/index.ts";
+import { quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../map/index.ts";
+import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, pagesWithName, playerCharacters, type World } from "../../../pages/index.ts";
 import type { GameSystem, TravelKind } from "../../../systems/index.ts";
 import { effectiveFields } from "../sheet/effect-layer.ts";
+import { builtRegionOf, gatesOf } from "./built.ts";
+import { measuredStops } from "./placed.ts";
 
 /** The roads of the world (ROA-4): their stretches, in the order of the pages and of their stops; the page of each road by its name; the names of the stops. */
 export interface Roads
@@ -23,6 +25,20 @@ export interface Going
     pace?: { name?: string; speed: number; };
     vehicle?: Page;
 }
+
+/**
+ * Where a journey starts or ends (ROA-5, CIT-5): the spot, the nearest page of the chain that is a stop, or else the town, by its gates; the stops there, the
+ * quickest of which the way takes; and in a town, its gates, when the stop of the chain leads nowhere.
+ */
+export interface RoadEnd
+{
+    spot: Page;
+    stops: Page[];
+    gates?: Page[];
+}
+
+/** A way found from one of several starts to one of several stops (ROA-5): the start and the stop it took. */
+export type FoundWay = Way & { start: Start; goal: Page; };
 
 /** How the story measures (D-262): the campaign's units, and what the game's mile and foot are worth. */
 export interface Measures
@@ -129,10 +145,28 @@ export function moversOf(world: World, system: GameSystem | undefined, traveller
     return { movers: movers.filter((page, index) => movers.indexOf(page) === index) };
 }
 
-/** The stop a journey starts from or ends at (ROA-5): the nearest page of the chain of `page`, itself first, that is a stop of a road. */
-export function stopOf(world: World, roads: Roads, page: Page): Page | undefined
+/**
+ * Where a journey from or to a page starts or ends (ROA-5, CIT-5): the nearest page of its chain, itself first, that is a stop of a road. Inside a town, the
+ * outermost built region of the chain (CIT-1), its gates too: in place of a stop when the chain has none, after it when it leads nowhere. Out of a town, no
+ * other. Undefined when there is none.
+ */
+export function roadEndOf(world: World, roads: Roads, page: Page): RoadEnd | undefined
 {
-    return [page, ...locate(world, page).chain].find((holder) => roads.stops.has(holder.name));
+    const stop = [page, ...locate(world, page).chain].find((holder) => roads.stops.has(holder.name));
+    const town = builtRegionOf(world, page)?.page;
+    const gates = town === undefined ? [] : gatesOf(world, roads.pages.values(), town).filter((gate) => gate !== stop);
+
+    if (stop !== undefined) {
+        return { spot: stop, stops: [stop], ...(gates.length === 0 ? {} : { gates }) };
+    }
+
+    return town === undefined || gates.length === 0 ? undefined : { spot: town, stops: gates };
+}
+
+/** Where a journey may start from a page's gates, when the stop of its chain leads nowhere (ROA-5). */
+export function gateStarts(end: RoadEnd | undefined): Start[]
+{
+    return (end?.gates ?? []).map((gate) => ({ stop: gate.name }));
 }
 
 /** The outer of two places that are one spot for a journey (ROA-5): the same, or one inside the other; undefined when they are not. */
@@ -192,19 +226,23 @@ export function speedOf(world: World, system: GameSystem | undefined, roads: Roa
     };
 }
 
-/** The quickest way from a start to a stop for those who go so (TRV-4). */
-export function wayFor(world: World, system: GameSystem | undefined, roads: Roads, start: Start, goal: Page, going: Going): Way | undefined
+/**
+ * The quickest way from one of the starts to one of the stops of an end for those who go so (TRV-4, ROA-5): the least time, then the least length, then the
+ * first; where none leads there, from the gates too, to the gates too.
+ */
+export function wayFor(world: World, system: GameSystem | undefined, roads: Roads, starts: Start[], end: RoadEnd, going: Going, gates: Start[] = []): FoundWay | undefined
 {
-    return quickestWay(roads.stretches, start, goal.name, speedOf(world, system, roads, going));
+    return quickestOf(roads, starts, end, speedOf(world, system, roads, going), gates);
 }
 
 /**
  * Why no way leads to the goal for those who go so (TRV-4): the kinds of road a way would need, when one exists for another way of going, such as by river in a
  * vehicle; else that no road joins them.
  */
-export function noWayText(world: World, system: GameSystem | undefined, roads: Roads, start: Start, goal: Page, going: Going): string
+export function noWayText(world: World, system: GameSystem | undefined, roads: Roads, starts: Start[], end: RoadEnd, going: Going, gates: Start[] = []): string
 {
-    const any = quickestWay(roads.stretches, start, goal.name, () => 1);
+    const any = quickestOf(roads, starts, end, () => 1, gates);
+    const goal = end.stops.length === 1 ? end.stops[0] : end.spot;
 
     if (any === undefined) {
         return `No road leads to ${goal.name} from there: write one, a place with stops, such as write "Strada del passo", type place, set stops=[[A]], 8 km, [[${goal.name}]].`;
@@ -330,8 +368,8 @@ export function roadProblems(world: World, system: GameSystem | undefined): Prob
 
     return [...roadsOf(world).pages.values()].flatMap((road) => {
         const { name, kind } = kindOf(system, road);
-        // A road and a passage between maps are the engine's own kinds (ROA-2, ROA-8).
-        return kind !== undefined || name === "road" || name === "portal"
+        // A road, a passage between maps and a town's ways are the engine's own kinds (ROA-2, ROA-8, CIT-4).
+        return kind !== undefined || ["road", "portal", ...streetKinds].includes(comparableText(name))
             ? []
             : [{
                 path: road.path,
@@ -366,6 +404,19 @@ export function terrainFactor(world: World, system: GameSystem | undefined, road
     const factors = system?.travel?.terrain ?? {};
     const value = terrain === undefined ? undefined : sameName(Object.keys(factors), terrain);
     return value === undefined ? 1 : factors[value];
+}
+
+/** The quickest way from the starts to the stops of an end, in one search (TRV-4); where none leads there, from the starts and gates to the stops and gates (ROA-5). */
+function quickestOf(roads: Roads, starts: Start[], end: RoadEnd, speed: Speed, gates: Start[]): FoundWay | undefined
+{
+    const search = (from: Start[], to: Page[]): FoundWay | undefined => {
+        const found = quickestAmong(roads.stretches, from, to.map((page) => page.name), speed);
+        const goal = found === undefined ? undefined : to.find((page) => page.name === found.goal);
+        return found === undefined || goal === undefined ? undefined : { steps: found.steps, minutes: found.minutes, length: found.length, start: from[found.start], goal };
+    };
+
+    const wider = gates.length > 0 || (end.gates ?? []).length > 0;
+    return search(starts, end.stops) ?? (wider ? search([...starts, ...gates], [...end.stops, ...(end.gates ?? [])]) : undefined);
 }
 
 /** The living player characters that are somewhere, in a place or on the journey, and the first of them, else the first living, else the first. */
@@ -420,14 +471,15 @@ function readRoads(world: World): Roads
     };
 
     for (const road of world.pages.filter((page) => page.type === "place" && page.system === undefined && !isEmptyField(page.fields.stops))) {
-        const read = readStops(road.fields.stops);
+        const read = measuredStops(world, road);
 
-        if ("problem" in read) {
+        if (read === undefined) {
             continue;
         }
 
+        // A length left out that cannot be measured leads nowhere, as validate says (CIT-4).
         const names = read.stops.map((name) => placeNamed(name)?.name ?? "");
-        const own = stretchesOf(road.name, names, read.lengths).filter((stretch) => stretch.from !== "" && stretch.to !== "");
+        const own = stretchesOf(road.name, names, read.lengths.map((length) => length ?? 0)).filter((stretch) => stretch.from !== "" && stretch.to !== "" && read.lengths[stretch.index] !== undefined);
         pages.set(road.name, road);
         stretches.push(...own);
         own.forEach((stretch) => stops.add(stretch.from).add(stretch.to));

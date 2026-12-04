@@ -9,7 +9,9 @@ import type { Scene } from "../scene/index.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { type KnownLink, knownLink, knownLinks } from "./shared/characters/knowledge.ts";
 import { textList, textsOf } from "./shared/inputs.ts";
-import { placedPosition } from "./shared/places/positions.ts";
+import { roadToTown } from "./shared/places/built.ts";
+import { chainOnMap, placedPosition, regionsOf } from "./shared/places/placed.ts";
+import { roadsOf } from "./shared/places/roads.ts";
 import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
@@ -25,6 +27,8 @@ interface RevealResult
     /** Those the open scene gave by what the character sees of them, now by name (D-568). */
     named?: string[];
     unplaced?: { places: string[]; from?: string; };
+    /** The places whose map they found (REV-4): what each learned and knew is then told by how many of each kind, never by name. */
+    map?: string[];
 }
 
 export const reveal = defineCommand({
@@ -32,12 +36,14 @@ export const reveal = defineCommand({
     description: "Record what characters learn: a secret, as Page#Secret, or a whole page they did not know. "
         + "It adds the links to their knows and answers without the text: read a secret with show before you tell it. "
         + "A whole page the player's character learns that the open scene gives by seen goes by its name again, known before or not. "
+        + "With map, they find a map of the place: they learn what it shows, its regions, ways and places with a point, never a secret. "
         + "Example: page [Coppa#Veleno, Varro], to [Ettore, Bruna].",
     group: "game",
     positionals: ["page"],
     input: z.object({
         page: textList.describe("what they learn: Page#Secret, or a whole Page; one or a list"),
         to: textList.optional().describe("who learns it: one or more characters, companions too when they learn it; the player's character alone if left out"),
+        map: z.boolean().optional().describe("they find a map of these places: they learn each place and the regions, ways and places with a point it holds, never a secret"),
     }),
 
     run(input, context): RevealResult
@@ -54,7 +60,7 @@ export const reveal = defineCommand({
         // An empty to, as an MCP client may send it, is left out.
         const to = textsOf(input.to);
         const learners = to.length === 0 ? [playerCharacter(world)] : [...new Set(to.map((name) => learnerOf(world, scene, name)))];
-        const found = asked.map((item) => learnableOf(root, world, item));
+        const found = input.map === true ? asked.flatMap((item) => mapLearnables(world, learnableOf(root, world, item), item)) : asked.map((item) => learnableOf(root, world, item));
         const known = found.filter((item) => item.kind === "known").filter((item, index, all) => all.findIndex((other) => sameLink(other.link, item.link)) === index);
         learners.forEach(checkKnows);
         const result: RevealResult = { learned: [], known: [], notSecret: found.filter((item) => item.kind === "public").map((item) => ({ what: item.shown, page: item.page })) };
@@ -92,19 +98,34 @@ export const reveal = defineCommand({
         logLearned(root, context, world, lines);
         const named = learners.some(isPlayerCharacter) ? namedInScene(root, context, scene, known.map((item) => item.link)) : [];
         const unplaced = unplacedPlaces(world, lines);
-        return { ...result, ...(named.length === 0 ? {} : { named }), ...(unplaced === undefined ? {} : { unplaced }) };
+        // From a map, how many of each kind, never the list (REV-4).
+        const counted = (entries: RevealResult["learned"]): RevealResult["learned"] => entries.map((entry) => ({ ...entry, what: kindCounts(world, entry.what) }));
+        const map = input.map === true ? { learned: counted(result.learned), known: counted(result.known), map: asked.map((item) => pageNamed(world, parsePageReference(item).name)?.name ?? item) } : {};
+        return { ...result, ...map, ...(named.length === 0 ? {} : { named }), ...(unplaced === undefined ? {} : { unplaced }) };
     },
 
     format(result)
     {
-        const learned = result.learned.map((entry) => `${entry.who} now knows ${entry.what.join(", ")}.`);
-        const known = result.known.length === 0 ? "" : `Already known: ${result.known.map((entry) => `${entry.who}: ${entry.what.join(", ")}`).join("; ")}.`;
+        const from = result.map === undefined ? "" : ` from the ${result.map.length === 1 ? "map" : "maps"} of ${andList(result.map)}`;
+        const learned = result.learned.map((entry) => `${entry.who} now knows${from === "" ? "" : `${from}:`} ${entry.what.join(", ")}.`);
+        // From a map, who knew what, each in a sentence of its own; else as ever, who and what after one lead.
+        const known = result.known.length === 0
+            ? ""
+            : from === ""
+            ? `Already known: ${result.known.map((entry) => `${entry.who}: ${entry.what.join(", ")}`).join("; ")}.`
+            : result.known.map((entry) => `${entry.who} already knew,${from}: ${entry.what.join(", ")}.`).join(" ");
         const notSecret = result.notSecret.length === 0 ? "" : `Not secrets, nothing to record: ${result.notSecret.map((entry) => `${entry.what} (whoever knows ${entry.page} knows it)`).join(", ")}.`;
         const unplaced = result.unplaced === undefined ? "" : placesNote(result.unplaced.places, result.unplaced.from);
         const named = result.named === undefined ? "" : `The open scene now gives ${result.named.join(", ")} by name: the player sees it, no longer what the character saw.`;
         return [...(learned.length === 0 && named === "" ? ["Nothing new to record."] : learned), known, notSecret, named, unplaced].filter((line) => line !== "").join(" ");
     },
 });
+
+/** "A, B and C": names in a sentence. */
+function andList(names: string[]): string
+{
+    return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 /**
  * Takes out of the open scene's seen the pages the player's character learns whole (D-568): from now the player sees their name; a hidden line of the log
@@ -203,6 +224,51 @@ function learnableOf(root: string, world: World, item: string): Learnable
 
     const shown = `${part.holder.name}#${part.title}`;
     return part.secret ? { kind: "known", link: `[[${shown}]]`, shown, asked: part.holder === page ? undefined : page.name } : { kind: "public", shown: `${page.name}#${part.title}`, page: page.name };
+}
+
+/** What a found map of a place teaches (REV-4): the place, and what it shows, each as a whole page; a secret or a page that is no place has no map. */
+function mapLearnables(world: World, learnable: Learnable, item: string): Learnable[]
+{
+    const page = learnable.kind === "known" && parsePageReference(item).section === undefined ? pageNamed(world, parsePageReference(item).name) : undefined;
+
+    if (page?.type !== "place") {
+        throw new Error(`map reveals what a map of a place shows, and ${item} is no place: give the place, such as page Vellmar, map; a secret goes without map. Nothing recorded.`);
+    }
+
+    return mapShows(world, page).map((shown) => ({ kind: "known", link: `[[${shown.name}]]`, shown: shown.name }));
+}
+
+/**
+ * What a map of a place shows (REV-4): the place, and the regions and places with a point it holds, at every level and on its own map, and the ways with every
+ * stop in it; never a road that leaves it, nor what a place without a radius holds, as the rooms of an inn.
+ */
+function mapShows(world: World, place: Page): Page[]
+{
+    const regions = new Set(regionsOf(world).map((region) => region.page));
+    const roads = roadsOf(world).pages;
+
+    // Held by the place on its map, through regions alone.
+    const held = (page: Page): boolean => {
+        const chain = chainOnMap(world, page).slice(1);
+        const at = chain.indexOf(place);
+        return at >= 0 && chain.slice(0, at + 1).every((holder) => regions.has(holder));
+    };
+
+    const inside = world.pages.filter((page) => page.type === "place" && page.system === undefined && !roads.has(page.name) && held(page) && placedPosition(world, page) !== undefined);
+    const ways = [...roads.values()].filter((road) => road !== place && roadToTown(world, road, place) === "way");
+    return [place, ...inside, ...ways];
+}
+
+/** "2 regions", "3 ways", "1 place": the pages named, by kind (REV-4). */
+function kindCounts(world: World, names: string[]): string[]
+{
+    const regions = new Set(regionsOf(world).map((region) => region.page.name));
+    const roads = roadsOf(world).pages;
+    const kinds = names.map((name) => (regions.has(name) ? "region" : roads.has(name) ? "way" : "place"));
+    return ["region", "way", "place"].flatMap((kind) => {
+        const count = kinds.filter((one) => one === kind).length;
+        return count === 0 ? [] : [`${count} ${kind}${count === 1 ? "" : "s"}`];
+    });
 }
 
 /** What a page that lacks a secret has instead, and how to give it one: its secrets and those of its bases, and those without a name. */

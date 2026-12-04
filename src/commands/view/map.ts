@@ -1,5 +1,5 @@
 // The world map as the player character knows it, for the dashboard (VIEW-7, D-316, D-318, D-320): the maps it knows; on each, the places it knows with their
-// kind and where they are, the regions with their biome, the roads as far as it knows their stops, the party and its trail. Never a place it does not know,
+// kind and where they are, the regions with their biome and fabric, the roads as far as it knows their stops, the party and its trail. Never a place it does not know,
 // neither its name nor its point.
 import { formatLength, trueImperialUnits } from "../../core/length.ts";
 import { readLog } from "../../core/log.ts";
@@ -10,8 +10,10 @@ import { shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { moversMap, moversNamed, moversPosition, readJourney } from "../shared/places/journey.ts";
-import { chainOnMap, placedPosition, positionOf, regionsOf } from "../shared/places/positions.ts";
+import { chainOnMap, measuredStops, placedPosition, regionsOf } from "../shared/places/placed.ts";
+import { positionOf } from "../shared/places/positions.ts";
 import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
+import { type BeenAt, passesBeside, quarterCell, wayPoint } from "../shared/places/town.ts";
 import type { PlaceSight } from "./place.ts";
 
 /** A point of a map, in km east and north of its centre; with the map it is on, by the place that holds it, none for the main map (POS-8). */
@@ -24,8 +26,8 @@ export interface MapPoint
 
 /**
  * A place the character knows: its kind, its point when it is drawn on its map (a position of its own or from its road), the places it knows that hold it,
- * the nearest first; for a region its radius in km, biome and terrain; where it is from the party, on the party's map: the km and the point of the compass, none
- * closer than 50 m, which the dashboard writes in its language.
+ * the nearest first; for a region its radius in km, biome, fabric and terrain, and for a quarter its cell (CIT-8); where it is from the party, on the party's map: the km and the point of the compass,
+ * none for the party's own place and those that hold it (CIT-2), which the dashboard writes in its language.
  */
 export interface MapPlace
 {
@@ -37,6 +39,8 @@ export interface MapPlace
     within: string[];
     radius?: number;
     biome?: string;
+    fabric?: string;
+    cell?: { x: number; y: number; }[];
     terrain?: string;
     from?: { km: number; direction?: string; };
     image?: { file: string; version: number; };
@@ -92,10 +96,14 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
     const known = (page: Page): boolean => page.system === undefined && knowsPage(knowledge, page);
     const journey = readJourney(sight.root);
     const movers = journey === undefined ? travellingParty(world, knowledge.pc, []) : moversNamed(world, journey);
-    const partyAt = moversPosition(world, roads, journey, movers) ?? positionOf(world, knowledge.pc);
+    // Right in a way with no journey, as a street of a town, the party stands on its line (POS-4).
+    const inWay = journey === undefined ? wayPoint(sight.root, world, knowledge.pc)?.point : undefined;
+    const partyAt = inWay ?? moversPosition(world, roads, journey, movers) ?? positionOf(world, knowledge.pc);
     const partyMap = moversMap(world, journey, movers);
     const partyPlace = locate(world, knowledge.pc).chain.find((holder) => isDrawn(world, roads, holder) && known(holder));
-    const party = partyAt === undefined ? undefined : { at: partyAt, map: partyMap?.path ?? "" };
+    // Here is the party's place and what holds it, never a neighbour, however near (CIT-2).
+    const here = new Set(locate(world, knowledge.pc).chain);
+    const party = partyAt === undefined ? undefined : { at: partyAt, map: partyMap?.path ?? "", here };
     const places = world.pages.filter((page) => page.type === "place" && known(page) && !roads.pages.has(page.name)).flatMap((page) => {
         const shown = mapPlace(sight, roads, page, known, party);
         return shown === undefined ? [] : [shown];
@@ -105,10 +113,7 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
         unit: measures.units === "imperial" ? { name: "mi", km: measures.imperial.mile / 1000, foot: measures.imperial.foot } : { name: "km", km: 1 },
         maps: knownMaps(world, places, known, campaign),
         places: nearestFirst(places, partyAt, partyMap?.name),
-        roads: [...roads.pages.values()].filter(known).flatMap((road) => {
-            const course = roadCourse(world, road, known);
-            return course === undefined ? [] : [{ name: road.name, kind: kindOf(system, road).name, ...course }];
-        }),
+        roads: [...roads.pages.values()].filter(known).flatMap((road) => roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? []).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))),
         ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyMap), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
         trail: trailOf(sight, roads).map(({ at, page }) => mapPoint(at, mapOf(world, page).root)),
     };
@@ -146,7 +151,7 @@ export function placeKind(page: Page): string | undefined
 }
 
 /** A place as the map shows it; none for one neither drawn nor held by a place that is. Its distance from the party only on the party's map. */
-function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, party: { at: Point; map: string; } | undefined): MapPlace | undefined
+function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, party: { at: Point; map: string; here: Set<Page>; } | undefined): MapPlace | undefined
 {
     const { world } = sight;
     const at = placedPosition(world, page);
@@ -162,6 +167,8 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
     const image = shownImage(sight.root, sight.context, world, page, (base) => knowsPage(sight.knowledge, base));
     const map = mapOf(world, page).root;
     const near = at !== undefined && party !== undefined && mapKey(world, page) === party.map;
+    // Worked out with every sister, known or not, but only its own corners are given: never another's name, centre or radius (CIT-8).
+    const cell = region === undefined ? undefined : quarterCell(world, region);
     return {
         name: page.name,
         ...(kind === undefined ? {} : { kind }),
@@ -170,8 +177,10 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
         within: holders.map((holder) => holder.name),
         ...(region === undefined ? {} : { radius: km(region.radius) }),
         ...(region === undefined || voice("biome") === undefined ? {} : { biome: voice("biome") }),
+        ...(region === undefined || voice("fabric") === undefined ? {} : { fabric: voice("fabric") }),
         ...(region === undefined || voice("terrain") === undefined ? {} : { terrain: voice("terrain") }),
-        ...(near ? { from: relationFrom(party.at, at) } : {}),
+        ...(cell === undefined ? {} : { cell: cell.map((corner) => ({ x: km(corner.east), y: km(corner.north) })) }),
+        ...(near ? { from: party.here.has(page) ? { km: 0 } : relationFrom(party.at, at) } : {}),
         ...(image === undefined ? {} : { image }),
     };
 }
@@ -212,50 +221,87 @@ function nearestFirst(places: MapPlace[], partyAt: Point | undefined, partyMap: 
     return [...places].sort((first, second) => distance(first) - distance(second));
 }
 
-/** A known road's course from its first known stop with a point to its last, an unknown stop as a point alone, and the beginnings toward unknown ones beyond. */
-function roadCourse(world: World, road: Page, known: (page: Page) => boolean): Omit<MapRoad, "name" | "kind"> | undefined
+/**
+ * A known road's course (VIEW-7): from its first known stop with a point to its last, an unknown stop as a point alone, and the beginnings toward unknown ones
+ * beyond; in a town, also the stretches between two stops that pass beside where the character has been (CIT-7). A piece for each run of stretches.
+ */
+function roadCourse(world: World, road: Page, known: (page: Page) => boolean, beside: BeenAt[]): Omit<MapRoad, "name" | "kind">[]
 {
-    const read = readStops(road.fields.stops);
+    const read = measuredStops(world, road);
 
-    if ("problem" in read) {
-        return undefined;
+    if (read === undefined) {
+        return [];
     }
 
-    const stops = read.stops.map((name, index) => {
-        const page = pagesWithName(world, name)[0];
-        return { page, at: page === undefined ? undefined : placedPosition(world, page), metres: index === 0 ? 0 : read.lengths[index - 1] ?? 0 };
-    });
-    const isKnownPoint = (stop: (typeof stops)[number]): boolean => stop.page !== undefined && stop.at !== undefined && known(stop.page);
-    const first = stops.findIndex(isKnownPoint);
-    const last = stops.findLastIndex(isKnownPoint);
+    const stops = pointedStops(world, read);
+    const first = stops.findIndex((stop) => known(stop.page));
+    const last = stops.findLastIndex((stop) => known(stop.page));
 
-    if (first < 0) {
-        return undefined;
-    }
+    // The stretch that ends at a stop: between the known ones, or beside a place it has been at on the same map.
+    const shown = (index: number): boolean => {
+        const [from, to] = [stops[index - 1], stops[index]];
+        return from !== undefined && to !== undefined
+            && ((first >= 0 && index > first && index <= last) || beside.some((been) => been.map === to.map && been.map === from.map && passesBeside(road, [from.at, to.at], been.point)));
+    };
 
-    const points: MapRoad["points"] = [];
-    let metres = 0;
+    const pieces: Omit<MapRoad, "name" | "kind">[] = [];
 
-    for (const [index, stop] of stops.entries()) {
-        if (index > first && index <= last) {
-            metres += stop.metres;
+    for (let start = 0; start < stops.length; start++) {
+        if (shown(start) || (!known(stops[start].page) && !shown(start + 1))) {
+            continue;
         }
 
-        if (index >= first && index <= last && stop.at !== undefined && stop.page !== undefined) {
-            points.push({ ...(known(stop.page) ? { name: stop.page.name } : {}), ...mapPoint(stop.at, mapOf(world, stop.page).root), km: km(metres) });
+        let end = start;
+
+        while (shown(end + 1)) {
+            end++;
+        }
+
+        const run = stops.slice(start, end + 1);
+        const points = run.map((stop, index) => ({ ...(known(stop.page) ? { name: stop.page.name } : {}), ...mapPoint(stop.at, mapOf(world, stop.page).root), km: index === 0 ? 0 : km(stop.metres) }));
+
+        // From a known end toward the next stop beyond it on the same map, a beginning only.
+        const beyond = (stop: PointedStop, others: PointedStop[]): MapPoint | undefined => {
+            const next = others.find((other) => other.map === stop.map)?.at;
+            return !known(stop.page) || next === undefined ? undefined : stub(stop.at, next, mapOf(world, stop.page).root);
+        };
+
+        const before = beyond(stops[start], stops.slice(0, start).reverse());
+        const after = beyond(stops[end], stops.slice(end + 1));
+        pieces.push({ points, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) });
+        start = end;
+    }
+
+    return pieces;
+}
+
+/** A road's stop with a point, its map's key, and the metres from the stop with a point before it. */
+interface PointedStop
+{
+    page: Page;
+    at: Point;
+    map: string;
+    metres: number;
+}
+
+/** A road's stops that have a point, in order, the lengths of those between them summed. */
+function pointedStops(world: World, read: { stops: string[]; lengths: (number | undefined)[]; }): PointedStop[]
+{
+    const stops: PointedStop[] = [];
+    let metres = 0;
+
+    for (const [index, name] of read.stops.entries()) {
+        metres += index === 0 ? 0 : read.lengths[index - 1] ?? 0;
+        const page = pagesWithName(world, name)[0];
+        const at = page === undefined ? undefined : placedPosition(world, page);
+
+        if (page !== undefined && at !== undefined) {
+            stops.push({ page, at, map: mapKey(world, page), metres: stops.length === 0 ? 0 : metres });
             metres = 0;
         }
     }
 
-    // From an end of the course toward the next stop beyond it with a point on the same map, a beginning only.
-    const beyond = (end: (typeof stops)[number], others: typeof stops): MapPoint | undefined => {
-        const next = others.find((stop) => stop.at !== undefined && stop.page !== undefined && end.page !== undefined && mapKey(world, stop.page) === mapKey(world, end.page))?.at;
-        return end.at === undefined || end.page === undefined || next === undefined ? undefined : stub(end.at, next, mapOf(world, end.page).root);
-    };
-
-    const before = beyond(stops[first], stops.slice(0, first).reverse());
-    const after = beyond(stops[last], stops.slice(last + 1));
-    return { points, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) };
+    return stops;
 }
 
 /** The beginning of a road from a point toward another: at most stubMetres, at most half the way. */
@@ -379,11 +425,11 @@ function mapPoint(point: Point, map?: Page): MapPoint
     return { x: km(point.east), y: km(point.north), ...(map === undefined ? {} : { map: map.name }) };
 }
 
-/** Where a place is from the party (D-318): the km and the point of the compass; none of them closer than 50 m. */
+/** Where a place that is not the party's is from the party (D-318): the km and the point of the compass, however near (CIT-2); at the same point, to the metre, no way. */
 function relationFrom(from: Point, to: Point): MapPlace["from"]
 {
     const metres = distanceBetween(from, to);
-    return metres < 50 ? { km: 0 } : { km: km(metres), direction: directionName(directionTo(from, to)) };
+    return metres < 0.5 ? { km: 0 } : { km: km(metres), direction: directionName(directionTo(from, to)) };
 }
 
 /** "12 km north-east", "60 m north" or "200 feet south", in the player's units, or "here": where a place is from the party, in the chat's words. */
@@ -393,8 +439,8 @@ function fromText(from: NonNullable<MapPlace["from"]>, unit: ShownMap["unit"]): 
     return from.direction === undefined ? "here" : `${formatLength(from.km * 1000, unit.name === "mi" ? "imperial" : "metric", imperial)} ${from.direction}`;
 }
 
-/** Metres as km with two decimals. */
+/** Metres as km to the metre (CIT-2). */
 function km(metres: number): number
 {
-    return Math.round(metres / 10) / 100;
+    return Math.round(metres) / 1000;
 }

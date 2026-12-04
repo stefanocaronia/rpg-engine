@@ -684,7 +684,7 @@ export interface MapPoint
     map?: string;
 }
 
-/** A place the character knows on the map (VIEW-7): its kind, its point when it is drawn, the known places that hold it, a region's radius, biome and terrain, where it is from the party. */
+/** A place the character knows on the map (VIEW-7): its kind, its point when it is drawn, the known places that hold it, a region's radius, biome, fabric and terrain, where it is from the party. */
 export interface MapPlace
 {
     name: string;
@@ -695,8 +695,11 @@ export interface MapPlace
     within: string[];
     radius?: number;
     biome?: string;
+    fabric?: string;
+    /** A quarter's cell among its sisters, cut to its town's circle (CIT-8): the corners in km, as x and y. */
+    cell?: { x: number; y: number; }[];
     terrain?: string;
-    /** Where it is from the party: the km and the point of the compass, none closer than 50 m. */
+    /** Where it is from the party: the km and the point of the compass; none for the party's place and those that hold it. */
     from?: { km: number; direction?: string; };
     image?: { file: string; version: number; };
 }

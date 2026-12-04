@@ -5,9 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { readMap, readWorld, type WorldView as World } from "../api.ts";
-import type { Member, WorldMap } from "../data.ts";
+import type { MapPlace, Member, WorldMap } from "../data.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
-import { biomeLabel } from "../parts/map-symbols.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
@@ -15,8 +14,8 @@ import { CalendarTab } from "./calendar.tsx";
 import { wayLabel } from "./key.tsx";
 import { DocumentsTab, LoreTab } from "./lore.tsx";
 import { MapCard } from "./map-card.tsx";
-import { mapLayout, mapNameOf, mapPart } from "./map.ts";
-import { PlacesList } from "./places.tsx";
+import { isBuilt, mapLayout, mapNameOf, mapPart } from "./map.ts";
+import { areaWords, PlacesList } from "./places.tsx";
 
 // The section's tabs, the map's first: its address is the section's own.
 const worldTabs = ["map", "lore", "documents", "calendar"] as const;
@@ -67,7 +66,7 @@ export function WorldView({ version, lead, players, tab, item }: { version: numb
     // What a region or a way is, by its name, as the map's list says it, for the lore (D-548).
     const kinds = useMemo(() =>
         new Map<string, string>([
-            ...(map?.places ?? []).filter((one) => one.radius !== undefined).map((one): [string, string] => [one.name, [t("Region"), biomeLabel(one.biome)].filter((part) => part !== undefined).join(" · ")]),
+            ...(map?.places ?? []).filter((one) => one.radius !== undefined).map((one): [string, string] => [one.name, areaWords(one, isQuarter(one, map?.places ?? []))]),
             ...(map?.roads ?? []).map((road): [string, string] => [road.name, wayLabel(road.kind)]),
         ]), [map]);
 
@@ -155,4 +154,10 @@ function mapHolding(map: WorldMap, name: string): string | undefined
     const points = map.roads.find((road) => road.name === name)?.points;
     const point = map.places.find((one) => one.name === name && one.x !== undefined) ?? points?.[Math.floor(points.length / 2)];
     return point === undefined ? undefined : mapNameOf(map, point);
+}
+
+/** Whether a region is a town's quarter: built, and held by a place built too (CIT-1). */
+function isQuarter(place: MapPlace, places: MapPlace[]): boolean
+{
+    return isBuilt(place) && place.within.some((holder) => places.some((one) => one.name === holder && one.fabric !== undefined));
 }

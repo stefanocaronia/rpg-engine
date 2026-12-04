@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatLength, formatStep, lengthsInUnits, readFirstLength, readLength, readSpeed } from "../src/core/length.ts";
 import { crossingAlong, directionName, directionTo, distanceBetween, meanPoint, pointAlong, pointFrom, quickestWay, readDirection, type Stretch, stretchesOf, type Way } from "../src/map/index.ts";
-import { readStops } from "../src/pages/index.ts";
+import { formatPosition, type Position, readPosition, readStops } from "../src/pages/index.ts";
 
 describe("lengths and speeds (ROA-1, TRV-1, D-262)", () => {
     it.each([
@@ -62,11 +62,16 @@ describe("a road's stops (ROA-1)", () => {
         expect(readStops(["[[A]]", "3 km", "[[B]]", "3 km", "[[A]]"])).toEqual({ stops: ["A", "B", "A"], lengths: [3000, 3000] });
     });
 
+    it("CIT-4, ROA-1: a length left out between two stops reads as undefined, to be measured from their positions", () => {
+        expect(readStops(["[[A]]", "[[B]]"])).toEqual({ stops: ["A", "B"], lengths: [undefined] });
+        expect(readStops(["[[Porta]]", "[[Piazza]]", "120 m", "[[Molo]]", "[[Faro]]"])).toEqual({ stops: ["Porta", "Piazza", "Molo", "Faro"], lengths: [undefined, 120, undefined] });
+    });
+
     it.each([
         [["[[A]]"], "start and end with a stop and have at least two"],
         [["[[A]]", "3 km"], "start and end with a stop"],
         [["[[A]]", "3 km", "[[B]]", "2 km"], "start and end with a stop"],
-        [["[[A]]", "[[B]]"], "where the length of a stretch goes"],
+        [["[[A]]", "3 km", "4 km", "[[B]]"], "where a stop goes"],
         [["[[A]]", "3 miles", "[[B]]"], "in km or m"],
         [["A", "3 km", "[[B]]"], "where a stop goes"],
         [["[[A]]", "3 km", "[[a]]"], "twice in a row"],
@@ -117,6 +122,56 @@ function allWays(stretches: Stretch[], from: string, to: string, speed: (stretch
     walk(from, [from], { steps: [], minutes: 0, length: 0 });
     return ways;
 }
+
+// The format of a position before CIT-2, to the ten metres: what a round position is still written as.
+function tenMetres(position: Position): string
+{
+    const km = (metres: number): string => `${Math.round(Math.abs(metres) / 10) / 100} km`;
+    return `${km(position.east)} ${position.east < -5 ? "W" : "E"}, ${km(position.north)} ${position.north < -5 ? "S" : "N"}`;
+}
+
+describe("positions to the metre (CIT-2, POS-1)", () => {
+    it.each([
+        [{ east: 310, north: -85 }, "0.31 km E, 0.085 km S"],
+        [{ east: 8500, north: -3000 }, "8.5 km E, 3 km S"],
+        [{ east: -85, north: 0 }, "0.085 km W, 0 km N"],
+        [{ east: -4, north: 4 }, "0.004 km W, 0.004 km N"],
+        [{ east: -0.4, north: -0.49 }, "0 km E, 0 km N"],
+        [{ east: -0.6, north: 17878.68 }, "0.001 km W, 17.879 km N"],
+        [{ east: 0, north: 0 }, "0 km E, 0 km N"],
+    ])("CIT-2: %j is written %s: km with up to three decimals, the way turning only past half a metre", (position, written) => {
+        expect(formatPosition(position)).toBe(written);
+    });
+
+    it.each([
+        ["85 m W, 0 m N", { east: -85, north: 0 }],
+        ["0.085 km W, 0.000 km N", { east: -85, north: 0 }],
+        ["0 km E, 0 km N", { east: 0, north: 0 }],
+        ["8.5 km E, 3 km S", { east: 8500, north: -3000 }],
+    ])("CIT-2: %s reads in metres, in m and in km, a zero with its decimals too", (written, position) => {
+        expect(readPosition(written)).toEqual(position);
+    });
+
+    const metres = fc.double({ min: -200000, max: 200000, noNaN: true });
+
+    it("CIT-2: written and read again, a position comes back to the metre, and writes the same again", () => {
+        fc.assert(fc.property(metres, metres, (east, north) => {
+            const written = formatPosition({ east, north });
+            const read = readPosition(written);
+            expect(read).toBeDefined();
+            expect(Math.abs((read?.east ?? Infinity) - east)).toBeLessThanOrEqual(0.5);
+            expect(Math.abs((read?.north ?? Infinity) - north)).toBeLessThanOrEqual(0.5);
+            expect(formatPosition(read as Position)).toBe(written);
+        }));
+    });
+
+    it("CIT-2: a position to the ten metres is written as it was before positions went to the metre", () => {
+        const tens = fc.integer({ min: -20000, max: 20000 }).map((count) => count * 10);
+        fc.assert(fc.property(tens, tens, (east, north) => {
+            expect(formatPosition({ east, north })).toBe(tenMetres({ east, north }));
+        }));
+    });
+});
 
 describe("points of the map (POS-2, POS-4)", () => {
     const point = fc.record({ east: fc.integer({ min: -50000, max: 50000 }), north: fc.integer({ min: -50000, max: 50000 }) });

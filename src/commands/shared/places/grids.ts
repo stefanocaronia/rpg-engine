@@ -149,7 +149,7 @@ export function noMapNote(place: Page | undefined): string | undefined
         return undefined;
     }
 
-    return `${place.name} has no map, and where everyone stands matters here: before you tell anything, draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r <its name, in the campaign's language>: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
+    return `${place.name} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. Draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r <its name, in the campaign's language>: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
 }
 
 /** Takes copies of the open scene off the map of its place (GRD-3), as they leave, or the scene closes or goes elsewhere. */

@@ -6,7 +6,7 @@ import { checkWorld, mapProblems, type World } from "../../../pages/index.ts";
 import { campaignExtensions } from "../packages/extensions.ts";
 import { extensionWordsProblems } from "../packages/widgets.ts";
 import { gridProblems } from "../places/grids.ts";
-import { shortRoadProblems } from "../places/positions.ts";
+import { shortRoadProblems, unmeasuredProblems } from "../places/positions.ts";
 import { passageProblems, roadProblems } from "../places/roads.ts";
 import { effectProblems } from "../scene/effects.ts";
 import { readOpenScene, sceneProblems } from "../scene/scene.ts";
@@ -48,6 +48,7 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...mapProblems(world),
         ...gridProblems(world, readOpenScene(root).scene),
         ...shortRoadProblems(world),
+        ...unmeasuredProblems(world),
         ...timeProblems(root, context),
         ...campaignExtensions(root, context).problems,
         ...extensionWordsProblems(root, context),

@@ -78,7 +78,7 @@ describe("positions (POS-1–POS-5)", () => {
         expect(page("places/Rocca.md")).toBe("---\nposition: 20 km E, 0 km N\n---\n");
         expect(page("places/Guadoscuro.md")).toContain("position: 0 km E, 0 km N");
         await ok("write", "Pozzo", "--type", "place", "--set", "position=3 km south-west of [[Rocca]]");
-        expect(page("places/Pozzo.md")).toBe("---\nposition: 17.88 km E, 2.12 km S\n---\n");
+        expect(page("places/Pozzo.md")).toBe("---\nposition: 17.879 km E, 2.121 km S\n---\n");
         await ok("write", "Cava", "--type", "place", "--set", "position=8.5 km W, 3 km N");
         expect(page("places/Cava.md")).toBe("---\nposition: 8.5 km W, 3 km N\n---\n");
     });
@@ -211,7 +211,7 @@ describe("a place where the party is (TRV-14)", () => {
         );
         expect(await ok("status")).toContain("Journey: to Torre, in Brughiera, 2.9 km south-west of Torre; 3h of travel since the last rest. To go on: travel to Torre, across.");
         expect(await ok("write", "Accampamento", "--type", "place", "--here")).toContain("Ettore, Lena are now in Accampamento, in Brughiera; the journey goes on from there.");
-        expect(page("places/Accampamento.md")).toBe('---\nposition: 9.75 km E, 8.12 km N\ncontains:\n  - "[[Ettore]]"\n  - "[[Lena]]"\n---\n');
+        expect(page("places/Accampamento.md")).toBe('---\nposition: 9.749 km E, 8.124 km N\ncontains:\n  - "[[Ettore]]"\n  - "[[Lena]]"\n---\n');
         expect(page("places/Brughiera.md")).toContain('contains:\n  - "[[Accampamento]]"');
         expect(await ok("travel", "Torre", "--across")).toContain("straight from Accampamento to Torre, 2.9 km through Brughiera (2.9 km); 1h 18m of travel.\nArrived at day 3, 12:18: now in Torre.");
     });

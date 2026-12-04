@@ -1,21 +1,30 @@
 // The world map's key: the ways, the trail and the party, the land's biomes and the fog, the kinds of place; and the names of the kinds of way.
 import type { WorldMap } from "../data.ts";
-import { biomeLabel, biomes, placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
+import { biomeLabel, biomes, fabricLabel, placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
 import { t } from "../text.ts";
 import { biomeLook, PlaceSymbol, wayLook, wayRank } from "./drawing.tsx";
 import type { MapLayout } from "./map.ts";
+import { fabricLook, fabrics } from "./town/blocks.ts";
+import { TownPatterns } from "./town/drawing.tsx";
 
-/** The key under the map: the ways, the trail and the party; the land's biomes, difficult terrain and the fog; the kinds of place on this map. */
+/**
+ * The key under the map: the ways, the trail and the party; the land's biomes, difficult terrain and the fog; the towns' fabrics and what is not explored
+ * yet; the kinds of place on this map.
+ */
 export function Key({ map, layout, narrow, trail, passages }: { map: WorldMap; layout: MapLayout; narrow: boolean; trail: boolean; passages: boolean; })
 {
     // A passage is no line on the map: its ring says it (ROA-8).
     const ways = [...new Set(map.roads.filter((road) => road.kind !== "portal").map((road) => wayLook(road.kind)))].sort((first, second) => wayRank(first) - wayRank(second));
     const lands = [...new Set(layout.regions.map((region) => biomeLook(region.biome)))].filter((look) => look !== "open");
-    const kinds = [...new Set(layout.spots.map((spot) => (spot.kind !== undefined && placeKinds[spot.kind] !== undefined ? spot.kind : "other")))];
+    // A town without a kind of its own is drawn as a town.
+    const kindOf = (spot: MapLayout["spots"][number]): string | undefined => spot.kind ?? (layout.towns.some((town) => town.name === spot.name) ? "town" : undefined);
+    const kinds = [...new Set(layout.spots.map((spot) => kindOf(spot)).map((kind) => (kind !== undefined && placeKinds[kind] !== undefined ? kind : "other")))];
+    // The fabrics of the towns' quarters, in the hatching the map draws them with (CIT-8).
+    const fabricsShown = fabrics.filter((fabric) => [...layout.towns, ...layout.quarters].some((area) => fabricLook(area.fabric) === fabric));
     return (
         <details class="map-key" open={!narrow}>
             <summary>{t("Key")}</summary>
-            <div class="key-groups">
+            <div class={layout.towns.length > 0 ? "key-groups with-towns" : "key-groups"}>
                 <div class="key-group">
                     <h4 class="eyebrow key-title">{t("Ways")}</h4>
                     <ul>
@@ -30,6 +39,8 @@ export function Key({ map, layout, narrow, trail, passages }: { map: WorldMap; l
                                         </>
                                     )}
                                     {(look === "path" || look === "other") && <path class={`${look}-ink`} d="M2 9q7-4 13-1t13-1" stroke-width={1.4} />}
+                                    {look === "canal" && <path class="canal-water" d="M2 8h26" stroke-width={3} />}
+                                    {["avenue", "street", "alley", "stairs"].includes(look) && <path class={`${look}-ink`} d="M2 8h26" stroke-width={{ avenue: 3.4, street: 2.2, alley: 1.3, stairs: 4 }[look]} />}
                                 </svg>
                                 {wayLabel(look)}
                             </li>
@@ -76,6 +87,33 @@ export function Key({ map, layout, narrow, trail, passages }: { map: WorldMap; l
                         </li>
                     </ul>
                 </div>
+                {layout.towns.length > 0 && (
+                    <div class="key-group">
+                        <h4 class="eyebrow key-title">{t("Towns")}</h4>
+                        <svg class="key-defs" width={0} height={0} aria-hidden="true">
+                            <defs>
+                                <TownPatterns prefix="key" />
+                            </defs>
+                        </svg>
+                        <ul>
+                            {fabricsShown.map((fabric) => (
+                                <li key={fabric}>
+                                    <svg class={`key-swatch fabric-${fabric}`} viewBox="0 0 22 16" aria-hidden="true">
+                                        <rect class="key-block" x={1} y={1} width={20} height={14} rx={2} fill={`url(#key-block-${fabric})`} />
+                                    </svg>
+                                    {fabricLabel(fabric)}
+                                </li>
+                            ))}
+                            <li>
+                                <svg class="key-swatch fabric-neutral" viewBox="0 0 22 16" aria-hidden="true">
+                                    <rect class="town-fog" x={1} y={1} width={20} height={14} rx={2} />
+                                    <rect class="key-unexplored" x={1} y={1} width={20} height={14} rx={2} fill="url(#key-hatch-dense)" />
+                                </svg>
+                                {t("Not explored yet")}
+                            </li>
+                        </ul>
+                    </div>
+                )}
                 <div class="key-group">
                     <h4 class="eyebrow key-title">{t("Places")}</h4>
                     <ul>
@@ -108,6 +146,17 @@ export function BiomeSwatch({ look }: { look: string; })
 /** A kind of way by its name in the page's language: River, Road, Path. */
 export function wayLabel(kind: string): string
 {
-    const labels: Record<string, string> = { river: t("River"), road: t("Road"), path: t("Path"), portal: t("Portal"), other: t("Other way") };
+    const labels: Record<string, string> = {
+        river: t("River"),
+        road: t("Road"),
+        path: t("Path"),
+        portal: t("Portal"),
+        avenue: t("Avenue"),
+        street: t("Street"),
+        alley: t("Alley"),
+        canal: t("Canal"),
+        stairs: t("Stairs"),
+        other: t("Other way"),
+    };
     return labels[kind] ?? `${kind[0]?.toUpperCase() ?? ""}${kind.slice(1)}`;
 }

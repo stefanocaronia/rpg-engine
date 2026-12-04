@@ -2,9 +2,10 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText } from "../../core/text.ts";
-import { type FieldChange, formatPosition, type Page, pagesWithName, type Position, readStops, withPage, type World, writePage } from "../../pages/index.ts";
+import { type FieldChange, formatPosition, type Page, pagesWithName, type Position, withPage, type World, writePage } from "../../pages/index.ts";
 import { type Journey, journeyPoint, journeyStart, moversMap, moversNamed, type OnRoad, readJourney, saveJourney } from "../shared/places/journey.ts";
 import { movePages } from "../shared/places/moves.ts";
+import { measuredStops } from "../shared/places/placed.ts";
 import { positionFromWrite, regionAt } from "../shared/places/positions.ts";
 import { lengthText, roadsOf } from "../shared/places/roads.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
@@ -53,7 +54,7 @@ export function hereOf(root: string, world: World, name: string, existing: Page 
     }
 
     // The road's stops worked out now, so that one that cannot take the place refuses before the page is written.
-    const stops = on === undefined ? undefined : splitStops(pagesWithName(world, on.road)[0], on, name);
+    const stops = on === undefined ? undefined : splitStops(world, pagesWithName(world, on.road)[0], on, name);
     return { journey, movers, on, ...(stops === undefined ? {} : { stops }), at };
 }
 
@@ -75,7 +76,7 @@ export function placeHere(root: string, context: Context, world: World, page: Pa
 
     if (here.on !== undefined) {
         const road = pagesWithName(now, here.on.road)[0];
-        const stops = here.stops ?? splitStops(road, here.on, page.name);
+        const stops = here.stops ?? splitStops(now, road, here.on, page.name);
         now = withPage(now, road, writePage(now, road.name, undefined, { set: { stops } }).page);
         appendLogEntry(root, newDatedLogEntry(root, context, "page-updated", "hidden", { page: road.name, set: { stops }, why: `${page.name} written where the journey stopped` }));
         notes.push(`${page.name} is now a stop of ${road.name}: ${stops.join(", ")}.`);
@@ -107,7 +108,8 @@ export function positionToWrite(world: World, name: string, change: FieldChange)
 
     const { position, spread, origin, map } = positionFromWrite(world, value, name);
     const notes = [
-        spread >= 100 ? `The relations given are up to ${Math.round(spread / 100) / 10} km apart: ${name} is at their middle. If one is wrong, write the position again.` : "",
+        // Said to the ten metres (CIT-2): relations in a town may disagree by a street.
+        spread >= 10 ? `The relations given are up to ${lengthText(spread, { units: "metric", imperial: { mile: 0, foot: 0 } })} apart: ${name} is at their middle. If one is wrong, write the position again.` : "",
         origin === undefined ? "" : `${origin.name} is now the centre of the map, at 0 km E, 0 km N: every other position is given from a place that has one.`,
         // A place given its position from another map is on that map only once that map's place holds it (POS-8).
         map === undefined ? "" : `${name} has its position on the map of ${map.name}, but nothing holds it there yet: put it in, such as write ${map.name}, add contains=[[${name}]].`,
@@ -123,12 +125,15 @@ export function writeOrigin(root: string, context: Context, world: World, origin
     return withPage(world, origin, written);
 }
 
-/** A road's stops with a new one splitting the stretch where a journey stopped, the rest as written: the two lengths make the one before, to the metre. */
-function splitStops(road: Page, on: OnRoad, name: string): string[]
+/**
+ * A road's stops with a new one splitting the stretch where a journey stopped, the rest as written: the two lengths make the one before, to the metre, written
+ * where it was left out too (CIT-4).
+ */
+function splitStops(world: World, road: Page, on: OnRoad, name: string): string[]
 {
-    const read = readStops(road.fields.stops);
+    const read = measuredStops(world, road);
 
-    if ("problem" in read || !Array.isArray(road.fields.stops)) {
+    if (read === undefined || !Array.isArray(road.fields.stops)) {
         throw new Error(`${road.name}'s stops do not read: fix them first. Nothing changed.`);
     }
 
@@ -136,7 +141,7 @@ function splitStops(road: Page, on: OnRoad, name: string): string[]
     const joins = (at: number): boolean => at >= 0 && at < read.stops.length - 1 && ((same(read.stops[at], on.from) && same(read.stops[at + 1], on.toward)) || (same(read.stops[at], on.toward) && same(read.stops[at + 1], on.from)));
     // The stretch by its place in the road, so that a road through the same two stops twice splits the right one.
     const index = joins(on.index) ? on.index : read.stops.findIndex((_, at) => joins(at));
-    const length = read.lengths[index];
+    const length = read.lengths[index] ?? 0;
 
     if (length < 2) {
         throw new Error(`The stretch of ${road.name} where the party stopped is ${Math.round(length)} m long, too short to hold a place: write the place at one of its ends. Nothing changed.`);
@@ -147,7 +152,9 @@ function splitStops(road: Page, on: OnRoad, name: string): string[]
     const first = length < 200 ? Math.min(Math.max(Math.round(along), 1), length - 1) : Math.min(Math.max(Math.round(along / 100) * 100, 100), length - 100);
     const metres = (value: number): string => (value % 100 === 0 ? lengthText(value, { units: "metric", imperial: { mile: 0, foot: 0 } }) : `${Math.round(value)} m`);
     const written = road.fields.stops.map(String);
-    // The stop at `index` is item 2 * index of the list; the length after it, 2 * index + 1.
-    written.splice(2 * index + 1, 1, metres(first), `[[${name}]]`, metres(length - first));
+    // The item of the stop at `index`, counting the stops; after it, its length, or the next stop where the length is left out.
+    const isStop = (text: string | undefined): boolean => text !== undefined && /^\s*\[\[/.test(text);
+    const item = written.flatMap((text, at) => (isStop(text) ? [at] : []))[index];
+    written.splice(item + 1, isStop(written[item + 1]) ? 0 : 1, metres(first), `[[${name}]]`, metres(length - first));
     return written;
 }

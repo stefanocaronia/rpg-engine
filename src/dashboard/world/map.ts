@@ -12,12 +12,18 @@ export interface MapView
     s: number;
 }
 
-/** What the map draws: the places as points, the regions as areas, the places each one holds, and the point of the party's place. */
+/**
+ * What the map draws: the places as points, a town among them (CIT-1, CIT-7); the regions as areas of hexes; a town's quarters; the places each one holds,
+ * the town a place is in, and the point of the party's place.
+ */
 export interface MapLayout
 {
     spots: Spot[];
     regions: Area[];
+    towns: Area[];
+    quarters: Area[];
     inside: (name: string) => MapPlace[];
+    townOf: (place: MapPlace) => Area | undefined;
     partySpot?: Spot;
 }
 
@@ -143,16 +149,160 @@ const placeReach = 5;
 const lineReach = 3.4;
 // The narrowest a hex is drawn, in pixels: past it, the hexes double.
 const narrowestHex = 20;
-// The nearest and the farthest the map goes, in pixels a km.
-export const nearest = 60;
+// The nearest and the farthest the map goes, in pixels a km: near, two pixels a metre, a town's street (CIT-7).
+export const nearest = 2000;
 export const farthest = 0.05;
+// The nearest the map went before towns: up to it the drawing's lengths in km hold as they are; nearer, they shrink with the zoom, to keep their size on the
+// screen, so that the fog, the tails and the beginnings of the ways measure metres in a town.
+export const worldNearest = 60;
+// How wide a town's radius is on the screen, in pixels, when its symbol opens into its quarters, ways and places (CIT-7); when its places have room for their
+// symbols and names, and its quarters for theirs.
+export const townOpens = 60;
+export const townRoomy = 170;
+// How many square pixels of a town a place's symbol and name take, so that a big town far is not a wall of names.
+export const labelRoom = 14000;
+// How wide the column of the map's tools is on its right edge, in pixels: what a view framed for the player leaves free.
+export const toolsWidth = 64;
+// The width of water in a town, in metres, as the engine's (map/placing.ts), which a test checks: a place set on its bank stays out of it on the map too.
+export const waterWidths: Record<string, number> = { river: 30, canal: 14 };
+// The kinds of a town's ways (CIT-4), the engine's streetKinds: they go straight through their stops.
+export const streetKinds = ["avenue", "street", "alley", "canal", "stairs"];
 
 export function mapLayout(map: WorldMap): MapLayout
 {
-    const spots = map.places.filter((place): place is Spot => place.x !== undefined && place.y !== undefined && place.radius === undefined);
-    const regions = map.places.filter((place): place is Area => place.x !== undefined && place.y !== undefined && place.radius !== undefined);
+    const areas = map.places.filter((place): place is Area => place.x !== undefined && place.y !== undefined && place.radius !== undefined);
+    const builtNames = new Set(areas.filter(isBuilt).map((area) => area.name));
+
+    // A town is a built region inside no other: from far its symbol; what it holds, a quarter or a place, appears as it opens.
+    const townOf = (place: MapPlace): Area | undefined => {
+        const name = [...place.within].reverse().find((holder) => builtNames.has(holder));
+        return areas.find((area) => area.name === name);
+    };
+
+    const towns = areas.filter((area) => isBuilt(area) && townOf(area) === undefined);
+    const quarters = areas.filter((area) => townOf(area) !== undefined);
+    const spots = map.places.filter((place): place is Spot => place.x !== undefined && place.y !== undefined && (place.radius === undefined || towns.includes(place as Area)));
+    const regions = areas.filter((area) => !towns.includes(area) && !quarters.includes(area));
     const partySpot = spots.find((spot) => spot.name === map.party?.place);
-    return { spots, regions, inside: (name) => map.places.filter((place) => place.within[0] === name), ...(partySpot === undefined ? {} : { partySpot }) };
+    return { spots, regions, towns, quarters, inside: (name) => map.places.filter((place) => place.within[0] === name), townOf, ...(partySpot === undefined ? {} : { partySpot }) };
+}
+
+/** How many places the character knows on a map: those it draws, the regions, the towns and their quarters among them (T-353). */
+export function placesKnown(map: WorldMap): number
+{
+    return map.places.filter((place) => place.x !== undefined && place.y !== undefined).length;
+}
+
+/** Whether a region is built (CIT-1): a fabric is what says it. */
+export function isBuilt(place: MapPlace): boolean
+{
+    return place.fabric !== undefined && place.radius !== undefined;
+}
+
+/** Whether a town is open at a zoom: its radius wide enough on the screen for what it holds (CIT-7). */
+export function townOpen(town: Area, s: number): boolean
+{
+    return town.radius * s >= townOpens;
+}
+
+/** The places drawn at a zoom: a town as its symbol until it opens, what it holds once it has; every other place always. */
+export function shownSpots(layout: MapLayout, s: number): Spot[]
+{
+    return layout.spots.filter((spot) => {
+        if (layout.towns.includes(spot as Area)) {
+            return !townOpen(spot as Area, s);
+        }
+
+        const town = layout.townOf(spot);
+        return town === undefined || townOpen(town, s);
+    });
+}
+
+/** The town a point stands in, of those drawn; none outside them. */
+export function townAt(layout: MapLayout, point: MapPoint): Area | undefined
+{
+    return layout.towns.find((town) => Math.hypot(point.x - town.x, point.y - town.y) <= town.radius);
+}
+
+/** The town a way belongs to: the one that holds all its stops; none for a way that leaves it, as a road out of a gate. */
+export function wayTown(layout: MapLayout, points: MapPoint[]): Area | undefined
+{
+    const town = points[0] === undefined ? undefined : townAt(layout, points[0]);
+    return town !== undefined && points.every((point) => Math.hypot(point.x - town.x, point.y - town.y) <= town.radius) ? town : undefined;
+}
+
+/** The town a name of the map stands in: a place's, a quarter's or a way's; none for a name outside every town. */
+export function townOfName(layout: MapLayout, roads: WorldMap["roads"], name: string): Area | undefined
+{
+    const place = [...layout.spots, ...layout.quarters].find((one) => one.name === name);
+
+    if (place !== undefined) {
+        return layout.townOf(place);
+    }
+
+    const pieces = roads.filter((road) => road.name === name);
+    const towns = pieces.map((road) => wayTown(layout, road.points));
+    return pieces.length > 0 && towns.every((town) => town !== undefined && town === towns[0]) ? towns[0] : undefined;
+}
+
+/** The view that shows a town whole, in the part of the map the tools on its right edge leave free. */
+export function townView(town: Area, width: number, height: number): MapView
+{
+    const s = clampScale(Math.min(width - toolsWidth, height) / (town.radius * 2) * 0.9);
+    return { x: town.x + toolsWidth / 2 / s, y: town.y, s };
+}
+
+/** The town still closed at a zoom whose symbol stands for the party in it (CIT-7); none when the party is drawn where it is. */
+export function partyTown(layout: MapLayout, party: MapPoint, s: number): Area | undefined
+{
+    return layout.towns.find((town) => !townOpen(town, s) && (layout.partySpot === town || Math.hypot(party.x - town.x, party.y - town.y) <= town.radius));
+}
+
+/** Where the party is drawn at a zoom: at its town's symbol while the town is closed, elsewhere where it is. */
+export function partyDrawnAt(layout: MapLayout, party: MapPoint, s: number): MapPoint
+{
+    return partyTown(layout, party, s) ?? party;
+}
+
+/** A length in km of the world's drawing at a zoom: as it is up to worldNearest, nearer the same on the screen as there. */
+export function nearReach(km: number, s: number): number
+{
+    return s <= worldNearest ? km : km * worldNearest / s;
+}
+
+/** How strong the hexes' lines are at a zoom: whole up to worldNearest, gone by four times nearer, where a town's streets are drawn. */
+export function hexStrength(s: number): number
+{
+    return s <= worldNearest ? 1 : Math.max(0, 1 - Math.log(s / worldNearest) / Math.log(4));
+}
+
+/** Whether a lake or a sea is drawn by its circle at a zoom: near, a hex of 6 km would cut its shore by kilometres. */
+export function waterAsCircles(s: number): boolean
+{
+    return s > worldNearest * 2;
+}
+
+/** A line cut where it has gone `km` along: the tail of a way at a zoom. */
+export function cutLine(points: MapPoint[], km: number): MapPoint[]
+{
+    const out = points.slice(0, 1);
+    let left = km;
+
+    for (let index = 1; index < points.length && left > 0; index++) {
+        const [from, to] = [points[index - 1], points[index]];
+        const length = Math.hypot(to.x - from.x, to.y - from.y);
+
+        // A hair past the end is the end: a tail as long as its cut is drawn as it was.
+        if (length <= left + 1e-9) {
+            out.push(to);
+        } else {
+            out.push({ x: from.x + (to.x - from.x) * left / length, y: from.y + (to.y - from.y) * left / length });
+        }
+
+        left -= length;
+    }
+
+    return out;
 }
 
 /** What the fog lifts: around the places and over the regions, along the ways as drawn and their beginnings toward the unknown, and along the trail. */
@@ -173,11 +323,15 @@ export function wayShapes(map: WorldMap): WayShape[]
 {
     const water = waterOf(map);
     const banks = sharedStretches(map.roads);
+    // A town's ways go straight through their stops, and so do a river and a canal inside a town (CIT-8): a place set on them stays beside them.
+    const towns = map.places.filter((place): place is Area => isBuilt(place) && place.x !== undefined && place.y !== undefined);
+    const inTown = (point: MapPoint): boolean => towns.some((town) => Math.hypot(point.x - town.x, point.y - town.y) <= town.radius + 0.001);
     return map.roads.map((road) => {
         // A river may run into a lake and out of it; a road or a path goes round it. Between two places a river and a way share, each keeps to its bank.
         const around = road.kind === "river" ? [] : water;
         const side = (from: MapPoint, to: MapPoint): number => banks.has(stretchKey(from, to)) ? (road.kind === "river" ? 1 : -1) * (pointKey(from) < pointKey(to) ? 1 : -1) : 0;
-        const { course, stops } = meander(road.points, road.kind, road.name, around, side);
+        const straight = (from: MapPoint, to: MapPoint): boolean => streetKinds.includes(road.kind) || (inTown(from) && inTown(to));
+        const { course, stops } = meander(road.points, road.kind, road.name, around, side, straight);
 
         const tail = (end: MapPoint | undefined, toward: MapPoint | undefined, from: "before" | "after"): WayShape["tails"] => {
             const length = end === undefined || toward === undefined ? 0 : Math.hypot(toward.x - end.x, toward.y - end.y);
@@ -187,7 +341,7 @@ export function wayShapes(map: WorldMap): WayShape[]
             }
 
             const far = { x: end.x + (toward.x - end.x) / length * tailKm, y: end.y + (toward.y - end.y) / length * tailKm };
-            return [{ from, course: meander([end, far], road.kind, `${road.name} ${from}`, around).course }];
+            return [{ from, course: meander([end, far], road.kind, `${road.name} ${from}`, around, undefined, straight).course }];
         };
 
         return { name: road.name, kind: road.kind, course, stops, tails: [...tail(road.points[0], road.before, "before"), ...tail(road.points.at(-1), road.after, "after")] };
@@ -199,7 +353,14 @@ export function wayShapes(map: WorldMap): WayShape[]
  * the same seed; one that would cross a lake or a sea of `around` goes round it, and one that `sideOf` gives a side, 1 or -1, keeps to that side of its line.
  * Returns the course and the place of each point in it.
  */
-export function meander(points: MapPoint[], kind: string, seed: string, around: Water[] = [], sideOf = (from: MapPoint, to: MapPoint): number => 0): {
+export function meander(
+    points: MapPoint[],
+    kind: string,
+    seed: string,
+    around: Water[] = [],
+    sideOf = (from: MapPoint, to: MapPoint): number => 0,
+    straight = (from: MapPoint, to: MapPoint): boolean => false,
+): {
     course: MapPoint[];
     stops: number[];
 }
@@ -212,7 +373,7 @@ export function meander(points: MapPoint[], kind: string, seed: string, around: 
     for (const [index, point] of points.entries()) {
         const from = points[index - 1];
 
-        if (from !== undefined) {
+        if (from !== undefined && !straight(from, point)) {
             course.push(...stretch(from, point, around, style, random, sideOf(from, point)));
         }
 
@@ -310,6 +471,25 @@ export function zoomedView(view: MapView, factor: number, at: { x: number; y: nu
     const x = view.x + (at.x - width / 2) / view.s - (at.x - width / 2) / s;
     const y = view.y - (at.y - height / 2) / view.s + (at.y - height / 2) / s;
     return { x, y, s };
+}
+
+/**
+ * The view at a new zoom that keeps a point of the world where the screen shows it now; `then`, where the same thing is drawn at the new zoom when it moves,
+ * as the party from its town's symbol to its place.
+ */
+export function heldView(view: MapView, s: number, point: MapPoint, then: MapPoint, width: number, height: number): MapView
+{
+    const at = { x: width / 2 + (point.x - view.x) * view.s, y: height / 2 - (point.y - view.y) * view.s };
+    const scale = clampScale(s);
+    return { x: then.x - (at.x - width / 2) / scale, y: then.y + (at.y - height / 2) / scale, s: scale };
+}
+
+/** The view of a pinch: the point of the world between the fingers at the start stays between them, at the zoom their spread gives. */
+export function pinchedView(start: MapView, from: { x: number; y: number; }, to: { x: number; y: number; }, s: number, width: number, height: number): MapView
+{
+    const point = { x: start.x + (from.x - width / 2) / start.s, y: start.y - (from.y - height / 2) / start.s };
+    const scale = clampScale(s);
+    return { x: point.x - (to.x - width / 2) / scale, y: point.y + (to.y - height / 2) / scale, s: scale };
 }
 
 export function clampScale(s: number): number
@@ -420,26 +600,37 @@ export function hexCorners(hex: MapPoint, across: number): MapPoint[]
 }
 
 /**
- * The labels where they fit, heaviest first: right of the mark, left, above, below; a label that finds no room on the screen, or that would cover another
- * label, a mark or a reserved box, is hidden. Widths are estimated from the text.
+ * The labels where they fit, heaviest first: right of the mark, left, above, below, then at its corners; a label that finds no room on the screen, or that
+ * would cover another label, a mark or a reserved box, is hidden. Where it can, a label keeps off the `lines` too, the ways in a town, which a name across
+ * would hide. Widths are estimated from the text.
  */
-export function placeLabels(wishes: LabelWish[], marks: Box[], reserved: Box[], width: number, height: number): PlacedLabel[]
+export function placeLabels(wishes: LabelWish[], marks: Box[], reserved: Box[], width: number, height: number, lines: MapPoint[][] = []): PlacedLabel[]
 {
     const taken = [...reserved, ...marks];
     const placed = new Map<LabelWish, PlacedLabel>();
 
     for (const wish of [...wishes].sort((first, second) => second.weight - first.weight)) {
         const textWidth = wish.text.length * wish.size * 0.56;
+        const [up, down] = [wish.y - wish.r * 0.7 - 2, wish.y + wish.r * 0.7 + wish.size];
         const tries: [number, number, PlacedLabel["anchor"]][] = [
             [wish.x + wish.r + 4, wish.y + wish.size * 0.35, "start"],
             [wish.x - wish.r - 4, wish.y + wish.size * 0.35, "end"],
             [wish.x, wish.y - wish.r - 5, "middle"],
             [wish.x, wish.y + wish.r + wish.size, "middle"],
+            [wish.x + wish.r * 0.7 + 2, up, "start"],
+            [wish.x + wish.r * 0.7 + 2, down, "start"],
+            [wish.x - wish.r * 0.7 - 2, up, "end"],
+            [wish.x - wish.r * 0.7 - 2, down, "end"],
         ];
-        const fit = tries.find(([x, y, anchor]) => {
-            const box = labelBox(x, y, anchor, textWidth, wish.size);
-            return box.x > 4 && box.y > 4 && box.x + box.width < width - 4 && box.y + box.height < height - 4 && !taken.some((other) => overlaps(box, other));
-        });
+        const free = (box: Box): boolean => box.x > 4 && box.y > 4 && box.x + box.width < width - 4 && box.y + box.height < height - 4 && !taken.some((other) => overlaps(box, other));
+        const clear = (box: Box): boolean => !lines.some((line) => crosses(box, line));
+        const boxOf = ([x, y, anchor]: [number, number, PlacedLabel["anchor"]]): Box => labelBox(x, y, anchor, textWidth, wish.size);
+        // The corners only where there are lines to keep off, and with none clear, the place covering the least of them: elsewhere the names stay where they
+        // always went.
+        const fit = tries.slice(0, 4).find((tried) => free(boxOf(tried)) && clear(boxOf(tried)))
+            ?? (lines.length > 0 ? tries.find((tried) => free(boxOf(tried)) && clear(boxOf(tried))) : undefined)
+            ?? (lines.length > 0 ? leastCrossed(tries.filter((tried) => free(boxOf(tried))), (tried) => crossing(boxOf(tried), lines)) : undefined)
+            ?? tries.slice(0, 4).find((tried) => free(boxOf(tried)));
 
         if (fit !== undefined) {
             taken.push(labelBox(fit[0], fit[1], fit[2], textWidth, wish.size));
@@ -460,15 +651,22 @@ export interface AreaLabelWish
     height: number;
 }
 
-/** The areas' names where they fit, at the first height that leaves the marks free and stays on the screen; none where none does. */
-export function placeAreaLabels(wishes: AreaLabelWish[], marks: Box[], reserved: Box[], width: number, height: number): ({ x: number; y: number; } | undefined)[]
+/**
+ * The areas' names where they fit, at the first height that leaves the marks free and stays on the screen, and keeps off the `lines` where one does; none
+ * where none does.
+ */
+export function placeAreaLabels(wishes: AreaLabelWish[], marks: Box[], reserved: Box[], width: number, height: number, lines: MapPoint[][] = []): ({ x: number; y: number; } | undefined)[]
 {
     const taken = [...reserved, ...marks];
     return wishes.map((wish) => {
-        const y = wish.ys.find((candidate) => {
-            const box = { x: wish.x - wish.width / 2 - 3, y: candidate - 15, width: wish.width + 6, height: wish.height };
+        const boxAt = (candidate: number): Box => ({ x: wish.x - wish.width / 2 - 3, y: candidate - 15, width: wish.width + 6, height: wish.height });
+
+        const free = (candidate: number): boolean => {
+            const box = boxAt(candidate);
             return box.x > 4 && box.y > 4 && box.x + box.width < width - 4 && box.y + box.height < height - 4 && !taken.some((other) => overlaps(box, other));
-        });
+        };
+
+        const y = wish.ys.find((candidate) => free(candidate) && !lines.some((line) => crosses(boxAt(candidate), line))) ?? wish.ys.find(free);
 
         if (y === undefined) {
             return undefined;
@@ -493,6 +691,41 @@ export function nameRun(points: MapPoint[], stops: number[], minimum: number): M
     }
 
     return (longest[0]?.x ?? 0) <= (longest.at(-1)?.x ?? 0) ? longest : [...longest].reverse();
+}
+
+/** The longest part of a line on the screen that the screen shows, cut at its edges less a margin: where a way's name goes once the map is near. */
+export function visiblePart(points: MapPoint[], width: number, height: number, margin = 24): MapPoint[]
+{
+    const runs: MapPoint[][] = [];
+
+    for (let index = 1; index < points.length; index++) {
+        const piece = clipSegment(points[index - 1], points[index], margin, margin, width - margin, height - margin);
+
+        if (piece === undefined) {
+            continue;
+        }
+
+        const last = runs.at(-1);
+        const joined = last !== undefined && Math.hypot((last.at(-1)?.x ?? 0) - piece[0].x, (last.at(-1)?.y ?? 0) - piece[0].y) < 1e-6;
+        joined ? last.push(piece[1]) : runs.push(piece);
+    }
+
+    return runs.sort((first, second) => lengthOf(second) - lengthOf(first))[0] ?? [];
+}
+
+/** The box a placed name takes on the screen, as placeLabels measured it. */
+export function placedBox(label: PlacedLabel, size: number): Box
+{
+    return labelBox(label.x, label.y, label.anchor, label.text.length * size * 0.56, size);
+}
+
+/**
+ * The ways' names that leave the other names free: a way's name, centred on its run, that would cover a place's or an area's is dropped, to come back as the
+ * map comes nearer (T-353).
+ */
+export function freeWayNames(runs: (MapPoint[] | undefined)[], widths: number[], names: Box[]): (MapPoint[] | undefined)[]
+{
+    return runs.map((run, index) => (run === undefined || names.some((box) => overlaps(wayNameBox(run, widths[index]), box)) ? undefined : run));
 }
 
 /** A line on the screen as an SVG path. */
@@ -624,11 +857,22 @@ export function lengthText(km: number, unit: WorldMap["unit"]): string
     return value >= 1 ? value === 1 ? t("1 mile") : t("{count} miles", { count: numberText(value) }) : t("{count} feet", { count: numberText(Math.round(km * 1000 / (unit.foot ?? 0.3048))) });
 }
 
-/** The scale bar: a round number of the player's units about as wide as `about` pixels, and its width in pixels. */
-export function scaleBar(s: number, unit: WorldMap["unit"], about = 96): { value: number; width: number; }
+/**
+ * The scale bar: a round number of the player's units about as wide as `about` pixels, and its width in pixels; where a whole unit is far wider, a round
+ * number of metres, or of feet for miles, `small`.
+ */
+export function scaleBar(s: number, unit: WorldMap["unit"], about = 96): { value: number; width: number; small?: true; }
 {
+    const rounds = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
     const perUnit = s * unit.km;
-    const value = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((candidate) => candidate * perUnit >= about * 0.7) ?? 5000;
+
+    if (perUnit > about * 1.4) {
+        const perSmall = s * (unit.name === "km" ? 0.001 : (unit.foot ?? 0.3048) / 1000);
+        const value = rounds.slice(1).find((candidate) => candidate * perSmall >= about * 0.7) ?? 5000;
+        return { value, width: value * perSmall, small: true };
+    }
+
+    const value = rounds.find((candidate) => candidate * perUnit >= about * 0.7) ?? 5000;
     return { value, width: value * perUnit };
 }
 
@@ -738,7 +982,7 @@ function stepsAlong(length: number): number
 }
 
 /** Numbers that look random, the same for the same seed: mulberry32 over a hash of the seed. */
-function seeded(seed: string): () => number
+export function seeded(seed: string): () => number
 {
     let state = [...seed].reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16777619), 2166136261) >>> 0;
 
@@ -791,6 +1035,162 @@ function labelBox(x: number, y: number, anchor: PlacedLabel["anchor"], width: nu
 function overlaps(first: Box, second: Box): boolean
 {
     return first.x < second.x + second.width && second.x < first.x + first.width && first.y < second.y + second.height && second.y < first.y + first.height;
+}
+
+/** About the box of a way's name, written along its run from the middle and just above it: the text's width turned as the run turns there. */
+function wayNameBox(run: MapPoint[], textWidth: number): Box
+{
+    let left = lengthOf(run) / 2;
+    let index = 1;
+
+    while (index < run.length - 1 && Math.hypot(run[index].x - run[index - 1].x, run[index].y - run[index - 1].y) < left) {
+        left -= Math.hypot(run[index].x - run[index - 1].x, run[index].y - run[index - 1].y);
+        index++;
+    }
+
+    const [from, to] = [run[index - 1], run[index] ?? run[index - 1]];
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length];
+    const middle = { x: from.x + dx * Math.min(left, length), y: from.y + dy * Math.min(left, length) };
+    const across = 16;
+    const width = Math.abs(dx) * textWidth + Math.abs(dy) * across;
+    const height = Math.abs(dy) * textWidth + Math.abs(dx) * across;
+    return { x: middle.x - width / 2, y: middle.y - height / 2 - 6, width, height };
+}
+
+/** Whether a line on the screen passes through a box. */
+function crosses(box: Box, line: MapPoint[]): boolean
+{
+    return line.slice(1).some((to, index) => clipSegment(line[index], to, box.x, box.y, box.x + box.width, box.y + box.height) !== undefined);
+}
+
+/** How much of the lines runs inside a box, in pixels: a name across a street covers less of it than one along it. */
+function crossing(box: Box, lines: MapPoint[][]): number
+{
+    return lines.reduce((sum, line) =>
+        sum + line.slice(1).reduce((inside, to, index) => {
+            const part = clipSegment(line[index], to, box.x, box.y, box.x + box.width, box.y + box.height);
+            return inside + (part === undefined ? 0 : Math.hypot(part[1].x - part[0].x, part[1].y - part[0].y));
+        }, 0), 0);
+}
+
+/** The first of the tries with the least of a cost. */
+function leastCrossed<T>(tries: T[], cost: (tried: T) => number): T | undefined
+{
+    const costs = tries.map(cost);
+    const least = Math.min(...costs);
+    return tries[costs.indexOf(least)];
+}
+
+/**
+ * Which places of the towns open take their symbol and name at a zoom: the heaviest, as many as the towns' part of the screen has room for, one each
+ * `labelRoom` square pixels; the others stay dots until the map comes nearer.
+ */
+export function namedInTowns(weights: { name: string; weight: number; }[], townPixels: number): Set<string>
+{
+    const room = Math.max(1, Math.floor(townPixels / labelRoom));
+    return new Set([...weights].sort((first, second) => second.weight - first.weight || first.name.localeCompare(second.name)).slice(0, room).map((one) => one.name));
+}
+
+/**
+ * Which marks a heavier one covers on the screen, the heaviest kept first: those a symbol would hide by more than half, to show as dots until the map comes
+ * nearer.
+ */
+export function coveredMarks(marks: { x: number; y: number; r: number; weight: number; }[]): boolean[]
+{
+    const kept: { x: number; y: number; r: number; }[] = [];
+    const covered = new Set<number>();
+    const order = marks.map((_, index) => index).sort((first, second) => marks[second].weight - marks[first].weight);
+
+    for (const index of order) {
+        const mark = marks[index];
+
+        if (kept.some((other) => Math.hypot(other.x - mark.x, other.y - mark.y) < (other.r + mark.r) * 0.6)) {
+            covered.add(index);
+        } else {
+            kept.push(mark);
+        }
+    }
+
+    return marks.map((_, index) => covered.has(index));
+}
+
+/**
+ * Symbols that overlap on the screen set apart, as a printed map sets crowded marks aside: each at most `reach` pixels from its place, a fixed one, as the
+ * party's token, where it is. The same marks are always set the same way.
+ */
+export function spreadMarks(marks: { x: number; y: number; r: number; fixed?: boolean; }[], reach: number, gap = 2): MapPoint[]
+{
+    const at = marks.map((mark) => ({ x: mark.x, y: mark.y }));
+
+    for (let round = 0; round < 24; round++) {
+        let moved = false;
+
+        for (let first = 0; first < marks.length; first++) {
+            for (let second = first + 1; second < marks.length; second++) {
+                moved = pushApart(marks, at, first, second, gap) || moved;
+            }
+        }
+
+        for (const [index, mark] of marks.entries()) {
+            const away = Math.hypot(at[index].x - mark.x, at[index].y - mark.y);
+
+            if (away > reach) {
+                at[index] = { x: mark.x + (at[index].x - mark.x) * reach / away, y: mark.y + (at[index].y - mark.y) * reach / away };
+            }
+        }
+
+        if (!moved) {
+            break;
+        }
+    }
+
+    return at;
+}
+
+/** Two marks pushed apart where they overlap, the fixed one staying; two on the same point part along an angle of their own. */
+function pushApart(marks: { r: number; fixed?: boolean; }[], at: MapPoint[], first: number, second: number, gap: number): boolean
+{
+    const [one, other] = [at[first], at[second]];
+    const apart = Math.hypot(other.x - one.x, other.y - one.y);
+    const need = marks[first].r + marks[second].r + gap - apart;
+
+    if (need <= 0.01 || (marks[first].fixed === true && marks[second].fixed === true)) {
+        return false;
+    }
+
+    const angle = apart > 0.01 ? Math.atan2(other.y - one.y, other.x - one.x) : (first + second) * 2.39996;
+    const [shareOne, shareOther] = marks[first].fixed === true ? [0, 1] : marks[second].fixed === true ? [1, 0] : [0.5, 0.5];
+    at[first] = { x: one.x - Math.cos(angle) * need * shareOne, y: one.y - Math.sin(angle) * need * shareOne };
+    at[second] = { x: other.x + Math.cos(angle) * need * shareOther, y: other.y + Math.sin(angle) * need * shareOther };
+    return true;
+}
+
+/** A segment cut to a box (Liang and Barsky), none when it lies outside. */
+function clipSegment(from: MapPoint, to: MapPoint, left: number, top: number, right: number, bottom: number): [MapPoint, MapPoint] | undefined
+{
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    let [enter, leave] = [0, 1];
+
+    for (const [p, q] of [[-dx, from.x - left], [dx, right - from.x], [-dy, from.y - top], [dy, bottom - from.y]]) {
+        if (p === 0) {
+            if (q < 0) {
+                return undefined;
+            }
+
+            continue;
+        }
+
+        const share = q / p;
+
+        if (p < 0) {
+            enter = Math.max(enter, share);
+        } else {
+            leave = Math.min(leave, share);
+        }
+    }
+
+    return enter > leave ? undefined : [{ x: from.x + dx * enter, y: from.y + dy * enter }, { x: from.x + dx * leave, y: from.y + dy * leave }];
 }
 
 function lengthOf(points: MapPoint[]): number

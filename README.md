@@ -22,7 +22,7 @@ An AI is a wonderful storyteller, but a storyteller tends to make the world fit 
 - **Roll real dice**, on the page or your own at the table: the master cannot bend them.
 - **Keep secrets secret**: the master never reveals what your character has not discovered.
 - **Live in a world that moves**: time passes, and threats advance while you rest or travel.
-- **Fight and explore** in scenes with turns, on maps of places and of the world, travelling by road or across country.
+- **Fight and explore** in scenes with turns, on maps of places and of the world, down to a city's streets, travelling by road or across country.
 - **Follow quests** with goals and deadlines, and a **journal** that tells your story in chapters.
 - **Save**, as in a video game: at the end of every scene, to go back or start over as you choose.
 - **Choose how you play**: difficulty, lethality, how much the master teaches the rules, its style, your lines and veils.

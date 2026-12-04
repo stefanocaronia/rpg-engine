@@ -2,7 +2,9 @@
 import { crossingAlong, distanceBetween, pointAlong } from "../../map/index.ts";
 import { mapKey, type Page, pagesWithName, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
-import { placedPosition, positionOf, regionAt, relationText } from "../shared/places/positions.ts";
+import { builtRegionOf } from "../shared/places/built.ts";
+import { placedPosition } from "../shared/places/placed.ts";
+import { positionOf, regionAt, relationText } from "../shared/places/positions.ts";
 import { lengthText, type Measures, type Roads, terrainFactor } from "../shared/places/roads.ts";
 
 /** A leg of a straight line across country: the region it runs in, none in the open, its length in metres and the metres a minute at the pace there. */
@@ -57,8 +59,16 @@ export function crossedRoads(world: World, roads: Roads, from: Position, to: Pos
             return page === undefined || mapKey(world, page) !== map ? undefined : placedPosition(world, page);
         });
         const along = start === undefined || end === undefined ? undefined : crossingAlong(from, to, start, end);
-        // A road that starts or ends where the line does is not crossed.
-        return along === undefined || along * length < 50 || along * length > length - 50 ? [] : [{ road: stretch.road, metres: along * length }];
+        // A road that starts or ends where the line does is not crossed: within 50 m, or in a town within a metre, as positions are written there (CIT-2).
+        const near = along === undefined ? 0 : inTown(world, pointAlong(from, to, along), map) ? 1 : 50;
+        return along === undefined || along * length < near || along * length > length - near ? [] : [{ road: stretch.road, metres: along * length }];
     }).sort((first, second) => first.metres - second.metres);
     return crossings.filter((crossing, index) => crossings.findIndex((other) => other.road === crossing.road) === index).map((crossing) => `${crossing.road}, ${lengthText(crossing.metres, measures)} out`);
+}
+
+/** Whether a point of a map is in a built region (CIT-1), a town or one of its quarters. */
+function inTown(world: World, point: Position, map: string): boolean
+{
+    const region = regionAt(world, point, map);
+    return region !== undefined && builtRegionOf(world, region.page) !== undefined;
 }

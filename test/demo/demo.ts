@@ -44,12 +44,15 @@ export interface DemoOptions
     page?: string;
     /** How the AI apps of the chat and the launcher start (test/demo/hosts.ts). */
     hosts?: DemoHostsState;
+    /** The party in Vallerana, a town west of Guadoscuro, with its quarters and its streets (CIT-1 to CIT-8), in place of the fight at the inn. */
+    town?: boolean;
 }
 
-/** The folder of each demo campaign; the one still in its setup has its own. */
-export function demoFolderOf(system: DemoSystem, setup = false): string
+/** The folder of each demo campaign; the one still in its setup has its own, and the one with the party in a town. */
+export function demoFolderOf(system: DemoSystem, setup = false, town = false): string
 {
-    return join(import.meta.dirname, "..", "..", "tmp", setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e");
+    const name = setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e";
+    return join(import.meta.dirname, "..", "..", "tmp", town && !setup ? `${name}-town` : name);
 }
 
 /** The demo of free, the engine's own system. */
@@ -160,9 +163,9 @@ export interface DemoDashboard extends Dashboard
  * anew each time it is served, as a campaign leaves its setup as its questions are answered. With `launcher`, a launcher of the demo's own is served too
  * (test/demo/launcher.ts), which opens this campaign's page, and the page finds it as a table's page finds the real one.
  */
-export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts }: DemoOptions = {}): Promise<DemoDashboard>
+export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false }: DemoOptions = {}): Promise<DemoDashboard>
 {
-    const folder = demoFolderOf(system, setup);
+    const folder = demoFolderOf(system, setup, town);
     const missing = system === "5e" ? fifthEditionMissing() : undefined;
 
     if (missing !== undefined) {
@@ -205,7 +208,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     } else if (!existsSync(join(folder, "campaign.yaml"))) {
         // The 5e's code works out the sheet as Ettore is written.
         context.systemCode = await loadSystemCode(context.systemFolders);
-        await makeDemo(context, folder, system);
+        await makeDemo(context, folder, system, town);
     }
 
     const lockpicking = linkDemoExtensions(folder, linked, join(packages, "node_modules"), system).includes("@rpgengine/lockpicking");
@@ -611,7 +614,7 @@ const caveMap = [
  * coins of the campaign. In the 5e a cleric of the third level, whose chain mail and pack make him encumbered, a night at the camp eats a ration, and the
  * torch he lit on the road still burns; attuned to two of three things.
  */
-async function makeDemo(context: Context, folder: string, system: DemoSystem): Promise<void>
+async function makeDemo(context: Context, folder: string, system: DemoSystem, town: boolean): Promise<void>
 {
     const rpg = async (...args: string[]): Promise<void> => {
         const result = await runCommandLine(args, context);
@@ -661,7 +664,7 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem): P
 
     // The torch he lights on the road: the 5e's, which burns down (UPK-3); in free play an effect of the campaign's words.
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
-    await makeDemoFight(rpg, folder, system);
+    await (town ? makeDemoTown(rpg) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
 }
 
@@ -838,6 +841,123 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
     // In from the village by the door, then by the fire.
     await rpg("move", "Ettore", "--at", "E6");
     await rpg("move", "Lupa", "--at", "F6");
+}
+
+/**
+ * Vallerana, a town of 1.1 km 9 km west of Guadoscuro among the hills, built dense, its west on a bay: the Borgo Vecchio east, with its square and the gate the
+ * road from Guadoscuro reaches; the Darsena west, of docks, along its canal; the Mercato Nuovo north; the Giardini south, a park the character has never seen;
+ * the ways through their stops; the other places written as the master writes them, on a way, near a place or only in their quarter, for the engine to find
+ * their point (CIT-3). The character knows half the town; the party at the inn on the square. Then Corvinia, a big modern city 30 km south, every street of
+ * it known, as from a map: its weight on the page (CIT-8).
+ */
+async function makeDemoTown(rpg: (...args: string[]) => Promise<void>): Promise<void>
+{
+    const place = (name: string, ...fields: string[]): Promise<void> =>
+        rpg("write", name, "--type", "place", ...fields.flatMap((field) => field.startsWith("--") ? [field.slice(0, field.indexOf("=")), field.slice(field.indexOf("=") + 1)] : ["--set", field]));
+    await place("Vallerana", "position=9 km W of [[Guadoscuro]]", "radius=1.1 km", "kind=town", 'environment=["fabric: dense", "biome: plains"]', "--in=Colli del Guado");
+    await place("Baia di Vallerana", "position=1.6 km W of [[Vallerana]]", "radius=700 m", "environment=biome: water", "--in=Colli del Guado");
+    await place("Borgo Vecchio", "position=450 m E of [[Vallerana]]", "radius=650 m", "--in=Vallerana");
+    await place("Darsena", "position=500 m W of [[Vallerana]]", "radius=450 m", "--add=environment=fabric: docks", "--in=Vallerana");
+    await place("Mercato Nuovo", "position=550 m N of [[Vallerana]]", "radius=350 m", "--add=environment=fabric: market", "--in=Vallerana");
+    await place("Giardini", "position=600 m S of [[Vallerana]]", "radius=350 m", "--add=environment=fabric: park", "--in=Vallerana");
+    await place("Porta del Guado", "position=1.08 km E of [[Vallerana]]", "kind=gate", "--in=Borgo Vecchio");
+    await place("Piazza Grande", "position=300 m E of [[Vallerana]]", "kind=square", "--in=Borgo Vecchio");
+    await place("Torre dell'Orologio", "position=250 m N of [[Piazza Grande]]", "kind=hall", "--in=Borgo Vecchio");
+    await place("Molo Lungo", "position=850 m W of [[Vallerana]]", "kind=port", "--in=Darsena");
+    await place("Bacino", "position=600 m SW of [[Vallerana]]", "--in=Darsena");
+    await place("Chiusa", "position=900 m WSW of [[Vallerana]]", "--in=Darsena");
+    await place("Piazza del Mercato", "position=600 m N of [[Vallerana]]", "kind=square", "--in=Mercato Nuovo");
+    await place("Fontana Antica", "position=650 m S of [[Vallerana]]", "--in=Giardini");
+    await place("Corso Maggiore", "kind=avenue", "stops=[[Porta del Guado]], [[Piazza Grande]], [[Molo Lungo]]");
+    await place("Via dell'Orologio", "kind=street", "stops=[[Piazza Grande]], [[Torre dell'Orologio]]");
+    await place("Via del Mercato", "kind=street", "stops=[[Piazza Grande]], [[Piazza del Mercato]]");
+    await place("Scalinata della Torre", "kind=stairs", "stops=[[Torre dell'Orologio]], [[Piazza del Mercato]]");
+    await place("Canale dei Pescatori", "kind=canal", "stops=[[Chiusa]], [[Bacino]], [[Molo Lungo]]");
+    await place("Viale dei Giardini", "kind=avenue", "stops=[[Piazza Grande]], [[Fontana Antica]]");
+    await place("Via del Guado", "stops=[[Guadoscuro]], [[Porta del Guado]]");
+    // Written as the master writes them: on a way, near a place, or only in their quarter.
+    await place("Locanda della Lanterna", "position=near [[Piazza Grande]]", "kind=inn", "--in=Borgo Vecchio");
+    await place("Bottega del Cordaio", "position=on [[Corso Maggiore]]", "kind=shop", "--in=Borgo Vecchio");
+    await place("Stazione delle Diligenze", "position=near [[Porta del Guado]]", "kind=station", "--in=Borgo Vecchio");
+    await place("Casa del Console", "position=on [[Via dell'Orologio]]", "kind=house", "--in=Borgo Vecchio");
+    await place("Tempio della Luce", "kind=temple", "--in=Borgo Vecchio");
+    await place("Pescheria", "position=on [[Canale dei Pescatori]]", "kind=shop", "--in=Darsena");
+    await place("Casa di Mira", "kind=house", "--in=Darsena");
+    await place("Magazzini del Sale", "position=near [[Molo Lungo]]", "--in=Darsena");
+    await place("Bottega dello Speziale", "position=on [[Via del Mercato]]", "kind=shop", "--in=Mercato Nuovo");
+    await place("Banco dei Cambi", "position=near [[Piazza del Mercato]]", "kind=hall", "--in=Mercato Nuovo");
+    await place("Serra", "position=near [[Fontana Antica]]", "--in=Giardini");
+    const known = [
+        ...["Vallerana", "Baia di Vallerana", "Borgo Vecchio", "Darsena", "Mercato Nuovo", "Porta del Guado", "Piazza Grande", "Torre dell'Orologio", "Molo Lungo"],
+        ...["Bacino", "Chiusa", "Piazza del Mercato", "Corso Maggiore", "Via dell'Orologio", "Via del Mercato", "Scalinata della Torre", "Canale dei Pescatori"],
+        ...["Via del Guado", "Locanda della Lanterna", "Bottega del Cordaio", "Stazione delle Diligenze", "Casa del Console", "Tempio della Luce", "Banco dei Cambi"],
+    ];
+    await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
+    await makeDemoCity(place, rpg);
+
+    for (const stop of ["Via del Guado", "Porta del Guado", "Locanda della Lanterna"]) {
+        await rpg("move", "Ettore", "Lupa", "--to", stop);
+    }
+}
+
+/**
+ * Corvinia, a big modern city 3 km wide in radius 30 km south of Guadoscuro: a centre and eight quarters round it, of every fabric; a grid of avenues and
+ * streets through crossings, and places in each quarter; the character knows it all, as from a map, and the way from Guadoscuro.
+ */
+async function makeDemoCity(place: (name: string, ...fields: string[]) => Promise<void>, rpg: (...args: string[]) => Promise<void>): Promise<void>
+{
+    const [x0, y0] = [-10, -30];
+    const at = (x: number, y: number): string => `position=${Math.abs(x0 + x).toFixed(3)} km ${x0 + x < 0 ? "W" : "E"}, ${Math.abs(y0 + y).toFixed(3)} km ${y0 + y < 0 ? "S" : "N"}`;
+    const fabrics = ["industrial", "dense", "sparse", "park", "market", "docks", "slum", "ruins"];
+    const quarters = fabrics.map((fabric, index) => ({ name: `Corvinia ${index + 1}`, fabric, x: 1.9 * Math.cos(index * Math.PI / 4), y: 1.9 * Math.sin(index * Math.PI / 4) }));
+    const known = ["Corvinia", "Centro di Corvinia", ...quarters.map((quarter) => quarter.name)];
+    await place("Corvinia", at(0, 0), "radius=3 km", "kind=city", 'environment=["fabric: dense", "biome: plains"]');
+    await place("Centro di Corvinia", at(0, 0), "radius=1.1 km", "--in=Corvinia");
+
+    for (const quarter of quarters) {
+        await place(quarter.name, at(quarter.x, quarter.y), "radius=1.1 km", `--add=environment=fabric: ${quarter.fabric}`, "--in=Corvinia");
+    }
+
+    // The crossings of the grid, 600 m apart, each in the quarter whose centre is nearest, and the ways through them, a row or a column at a time.
+    const holder = (x: number, y: number): string => [{ name: "Centro di Corvinia", x: 0, y: 0 }, ...quarters].sort((one, other) => Math.hypot(one.x - x, one.y - y) - Math.hypot(other.x - x, other.y - y))[0].name;
+    const steps = [-2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4];
+    const crossings = new Map<string, string>();
+
+    for (const x of steps) {
+        for (const y of steps) {
+            if (Math.hypot(x, y) < 2.8) {
+                const name = `Incrocio ${steps.indexOf(x) + 1}-${steps.indexOf(y) + 1}`;
+                crossings.set(`${x} ${y}`, name);
+                await place(name, at(x, y), `--in=${holder(x, y)}`);
+                known.push(name);
+            }
+        }
+    }
+
+    for (const [index, value] of steps.entries()) {
+        for (const [axis, kind] of [["row", index % 2 === 0 ? "avenue" : "street"], ["column", index % 2 === 0 ? "street" : "avenue"]] as const) {
+            const stops = steps.map((other) => crossings.get(axis === "row" ? `${other} ${value}` : `${value} ${other}`)).filter((name) => name !== undefined);
+
+            if (stops.length >= 2) {
+                const name = `${kind === "avenue" ? "Viale" : "Via"} ${index + 1} di Corvinia`;
+                await place(name, `kind=${kind}`, `stops=${stops.map((stop) => `[[${stop}]]`).join(", ")}`);
+                known.push(name);
+            }
+        }
+    }
+
+    // A few places in each quarter, set by the engine on its ways.
+    for (const [index, quarter] of quarters.entries()) {
+        for (const [at, kind] of ["shop", "house", "hall", "station"].entries()) {
+            const name = `${["Bottega", "Casa", "Sala", "Stazione"][at]} ${index + 1} di Corvinia`;
+            await place(name, `kind=${kind}`, `--in=${quarter.name}`);
+            known.push(name);
+        }
+    }
+
+    await place("Strada di Corvinia", "stops=[[Guadoscuro]], [[Incrocio 5-1]]");
+    known.push("Strada di Corvinia");
+    await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
 }
 
 /**

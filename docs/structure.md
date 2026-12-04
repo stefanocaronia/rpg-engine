@@ -60,7 +60,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `importer` | The import's folder: a document in pieces, how far it is, the adventure the helper writes |
 | `library` | The player's books: their text indexed once in the local data folder, read apart one at a time |
 | `confirm` | A yes or no asked in a window of the operating system, and a folder chosen in another |
-| `map` | The world map: roads, quickest way, compass, distances |
+| `map` | The world map: roads, quickest way, compass, distances; a town's plane geometry: cells, lines, the free points a place can take |
 | `grid` | The map of a place: squares, legend, reach, adjacency |
 | `saves` | Saves as zips |
 | `git` | Git in a folder through the computer's git, never asking: commit, push, remotes, the engine's `.gitignore` block, GitHub's device flow |

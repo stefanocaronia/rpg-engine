@@ -31,6 +31,13 @@ export const placeKinds: Record<string, PlaceKind> = {
     mine: { label: "Mine", size: 1, glyph: "M5 20 15 10 M10 5c4-1.5 8 .5 10 5 M19 20 9 10 M14 5c-4-1.5-8 .5-10 5" },
     peak: { label: "Peak", size: 1, glyph: "M2 20 9.5 6l3.5 5 2.5-3.5L22 20Z M7.2 10.3 9 12l1.8-1.6 1.2 1.5" },
     camp: { label: "Camp", size: 0, glyph: "M3 20 12 5l9 15Z M9 20l3-6 3 6" },
+    // A town's own places (CIT-1).
+    gate: { label: "Gate", size: 1, glyph: "M3 21V8h18v13 M8 21v-6a4 4 0 0 1 8 0v6 M3 8V4h3v2h3V4h6v2h3V4h3v4" },
+    square: { label: "Square", size: 0, glyph: "M3 6h18v12H3Z M12 9.5v5 M9.5 12h5" },
+    shop: { label: "Shop", size: 0, glyph: "M3 9l2-5h14l2 5Z M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 M5 11v9h14v-9 M10 20v-5h4v5" },
+    hall: { label: "Hall", size: 1, glyph: "M5 21V9h14v12 M3 9l9-6 9 6 M12 12.5a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4 M3 21h18" },
+    station: { label: "Station", size: 1, glyph: "M6 4h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M4 11h16 M8 17l-2 4 M16 17l2 4" },
+    house: { label: "House", size: 0, glyph: "M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-5h4v5" },
 };
 
 /** A biome: its name in the key, and the mark scattered over its land, so that colour is never the only sign. */
@@ -72,6 +79,12 @@ export function placeKindLabel(kind: string | undefined): string | undefined
         mine: t("Mine"),
         peak: t("Peak"),
         camp: t("Camp"),
+        gate: t("Gate"),
+        square: t("Square"),
+        shop: t("Shop"),
+        hall: t("Hall"),
+        station: t("Station"),
+        house: t("House"),
     };
     return kind === undefined ? undefined : labels[kind];
 }
@@ -91,4 +104,20 @@ export function biomeLabel(biome: string | undefined): string | undefined
         water: t("Water"),
     };
     return biome === undefined ? undefined : labels[biome];
+}
+
+/** A town's fabric (CIT-1) by its name in the page's language; undefined for one the page does not know. */
+export function fabricLabel(fabric: string | undefined): string | undefined
+{
+    const labels: Record<string, string> = {
+        dense: t("Close-built"),
+        sparse: t("Scattered houses"),
+        market: t("Market"),
+        docks: t("Docks"),
+        industrial: t("Industry"),
+        park: t("Park"),
+        ruins: t("Ruins"),
+        slum: t("Slums"),
+    };
+    return fabric === undefined ? undefined : labels[fabric];
 }

@@ -17,6 +17,7 @@ const dashboard = await serveDemo(port === undefined ? undefined : [Number(port)
     setup: process.argv.includes("--setup"),
     launcher: process.argv.includes("--launcher") ? (process.argv.includes("--empty") ? "empty" : true) : false,
     hosts: hostsState(process.argv[process.argv.indexOf("--hosts") + 1]),
+    town: process.argv.includes("--town"),
 });
 
 if (dashboard.launcher !== undefined) {

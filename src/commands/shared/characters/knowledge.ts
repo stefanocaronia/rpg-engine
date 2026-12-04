@@ -29,6 +29,7 @@ import {
     type World,
 } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
+import { type BeenAt, waysBesidePlaces } from "../places/town.ts";
 import { readOpenScene } from "../scene/scene.ts";
 
 /** What a character knows: the pages, and the secrets by the page that writes them. */
@@ -39,6 +40,8 @@ export interface Knowledge
     pages: Set<Page>;
     /** "coppa#veleno": the secrets it discovered, by the page that writes them and their name, as comparable text. */
     secrets: Set<string>;
+    /** The ways of a town it knows by having been beside them (CIT-7), each with the points of those places, for the stretches the map shows; none known so if left out. */
+    waysBeside?: Map<Page, BeenAt[]>;
     /** With more than one player character, what each of them knows (VIEW-12): the pages and secrets above are what any of them knows. */
     each?: Knowledge[];
 }
@@ -73,7 +76,13 @@ export function playerKnowledge(root: string, world: World, wanted?: string): Kn
     // A dead one knows what it knew at its death (D-480 (1)), while one of them lives.
     const living = players.some((player) => player.fields.status !== "dead");
     const each = players.map((player) => knowledgeOf(root, world, player, read, living && player.fields.status === "dead"));
-    return { pc, pages: new Set(each.flatMap((one) => [...one.pages])), secrets: new Set(each.flatMap((one) => [...one.secrets])), each };
+    const waysBeside = new Map<Page, BeenAt[]>();
+
+    for (const [way, points] of each.flatMap((one) => [...(one.waysBeside ?? [])])) {
+        waysBeside.set(way, [...(waysBeside.get(way) ?? []), ...points]);
+    }
+
+    return { pc, pages: new Set(each.flatMap((one) => [...one.pages])), secrets: new Set(each.flatMap((one) => [...one.secrets])), waysBeside, each };
 }
 
 /** The knowledge with these pages known too, by each player character. */
@@ -110,6 +119,9 @@ export function knowledgeOf(root: string, world: World, pc: Page, read?: LogRead
     const known = knownLinks(world, pc);
     const secrets = new Set(known.flatMap((link) => (link.secret === undefined ? [] : [secretKey(link.name, link.secret)])));
     const member = isPartyMember(pc);
+    const where = atDeath ? placesAtDeath(lived, world, pc) : locate(world, pc).chain;
+    const been = livedOf(atDeath ? untilDeath(lived, pc) : lived, world, pc);
+    const waysBeside = waysBesidePlaces(world, [...where, ...been].filter((page) => page.type === "place"));
     const pages = new Set<Page>([
         pc,
         // A secret discovered makes its page known, but a creature's: the secret is known, the creature's numbers stay the master's (D-254).
@@ -124,11 +136,13 @@ export function knowledgeOf(root: string, world: World, pc: Page, read?: LogRead
         ...carried.filter((page) => page !== pc),
         // The kinds of the stacks it carries, as the campaign's Lembas (STK-12).
         ...carried.flatMap((holder) => stacksOf(world, holder).map((stack) => stack.kind)).filter((kind) => kind.system === undefined),
-        ...(atDeath ? placesAtDeath(lived, world, pc) : locate(world, pc).chain),
+        ...where,
         // The places it was in, and those that hold them, as the regions it crossed (D-316).
-        ...livedOf(atDeath ? untilDeath(lived, pc) : lived, world, pc).flatMap((page) => (page.type === "place" ? [page, ...locate(world, page).chain] : page.type === "character" ? [page] : [])),
+        ...been.flatMap((page) => (page.type === "place" ? [page, ...locate(world, page).chain] : page.type === "character" ? [page] : [])),
+        // In a town, the ways beside where it has been, with no reveal (CIT-7).
+        ...waysBeside.keys(),
     ]);
-    return { pc, pages, secrets };
+    return { pc, pages, secrets, waysBeside };
 }
 
 /** Whether the player character knows a page: one of the campaign it knows, or one of the game system but a creature (D-250). */

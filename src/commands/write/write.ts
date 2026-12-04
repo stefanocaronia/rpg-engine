@@ -24,6 +24,7 @@ import {
     isPartyMember,
     isPlayerCharacter,
     isStandardField,
+    locate,
     misspelledStandardField,
     openPacks,
     ownFieldChange,
@@ -52,7 +53,9 @@ import { diaryDueLine } from "../shared/characters/thoughts.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
 import { gridNotes } from "../shared/places/grids.ts";
-import { mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
+import { checkLeftOutLengths, mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
+import { measuresOf } from "../shared/places/roads.ts";
+import { waterNotes } from "../shared/places/town.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
@@ -67,6 +70,7 @@ import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLis
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
+import { placeHeld, spotToWrite } from "./spot.ts";
 
 /** What a write did, on a page or on a copy in the open scene. */
 interface WriteResult
@@ -108,6 +112,8 @@ export const write = defineCommand({
         + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
         + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
         + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
+        + 'A town is written at once, such as set kind=city, radius=1 km, add environment=["fabric: dense", "biome: plains"]; a quarter of it with in=Guadoscuro, '
+        + 'the parameter that names what holds it, and set radius=300 m, add environment="fabric: docks". In a town, a region with a fabric, the engine chooses the point of a place written in it, or follows a hint, such as position="on [[Via Larga]]" or "near [[Molo]]". '
         + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
         + "a passage between maps is a road with kind=portal. Moving someone or something goes with move, what a character learns with reveal, conditions and forms with effect. "
         + 'Example: page Bruna, type character, set role=npc, text "A ferry keeper who knows every current of the river."',
@@ -223,13 +229,25 @@ export const write = defineCommand({
         }
 
         const type = input.type ?? existing?.type;
-        // A place written where the journey stopped, and a position given as relations, turned into the coordinates to write (TRV-14, POS-2).
-        const here = input.here === true ? hereOf(root, world, reference.name, existing, type, fields) : undefined;
-        const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? fields : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
-        fields = positioned.change;
-        checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
         // The page that holds a new page, checked as move checks it before anything is written (CON-13).
         const holder = input.in === undefined ? undefined : holderOf(world, input.in, { name: reference.name, type, existing }, fields);
+        // A place written where the journey stopped, and a position given as relations, turned into the coordinates to write (TRV-14, POS-2).
+        const here = input.here === true ? hereOf(root, world, reference.name, existing, type, fields) : undefined;
+        // In a town, a hint or no position at all: the engine chooses the point (CIT-3).
+        const measures = measuresOf(root, system);
+        const placing = { name: reference.name, page: existing, holder: holder ?? (existing === undefined ? undefined : locate(world, existing).chain[0]), kind: fields.set?.kind ?? existing?.fields.kind };
+        const spot = type === "place" && here === undefined ? spotToWrite(world, measures, placing, fields) : { change: fields, notes: [] };
+        const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
+        fields = positioned.change;
+
+        // A length left out between stops without a point is refused before anything is written (CIT-4), on the world with the road written, as a gate takes
+        // its point from it (CIT-5).
+        if (type === "place" && fields.set?.stops !== undefined) {
+            const draft: Page = { name: reference.name, type: "place", path: "", body: "", ...existing, fields: { ...existing?.fields, ...fields.set } };
+            checkLeftOutLengths(withPage(world, existing, draft), reference.name, fields.set.stops);
+        }
+
+        checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
         const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added });
         const { created, changed, mode, retyped } = written;
 
@@ -253,7 +271,10 @@ export const write = defineCommand({
         const hereDone = here === undefined || !changed ? undefined : placeHere(root, context, placed, page, here);
         const settled = hereDone?.world ?? placed;
         const heldDone = holder === undefined || !created ? undefined : placeIn(root, context, settled, settled.pages.find((one) => one.path === page.path) ?? page, holder);
-        const now = heldDone?.world ?? settled;
+        // The places that come into a place of a town without a position get their points there (CIT-3).
+        const comingIn = changed && page.type === "place" ? (fields.add?.contains ?? []) : [];
+        const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String));
+        const now = pointed?.world ?? heldDone?.world ?? settled;
         const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
 
         if (changed && existing !== undefined) {
@@ -314,8 +335,11 @@ export const write = defineCommand({
                 ...positioned.placed.notes,
                 ...(hereDone?.notes ?? []),
                 ...(heldDone?.notes ?? []),
+                ...spot.notes,
+                ...(pointed?.notes ?? []),
                 ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
                 ...mapLookNotes(world, existing, now, page),
+                ...waterNotes(world, existing, now, page, measures),
                 ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
             ]
             : [];

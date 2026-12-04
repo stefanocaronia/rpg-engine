@@ -9,24 +9,29 @@ import { placeKindLabel } from "../parts/map-symbols.ts";
 import { plainLine } from "../parts/markdown.tsx";
 import { PictureButton } from "../parts/picture.tsx";
 import { t } from "../text.ts";
-import { lengthText, type MapLayout, type Spot, waysOf } from "./map.ts";
+import { type Area, lengthText, type MapLayout, type Spot, waysOf } from "./map.ts";
 
-/** The card of a place: its picture, what it is and where, its text as the character knows it, what it holds, its ways, the scene when the party is there. */
+/**
+ * The card of a place: its picture, what it is and where, its text as the character knows it, what it holds, its ways, the scene when the party is there; a
+ * town's, the way to open it on the map.
+ */
 export function PlaceCard(
-    { place, map, layout, narrow, onClose, onGo, readMore }: {
+    { place, map, layout, narrow, onClose, onGo, onOpenTown, readMore }: {
         place: Spot;
         map: WorldMap;
         layout: MapLayout;
         narrow: boolean;
         onClose: () => void;
         onGo: (map: string, place?: string) => void;
+        onOpenTown: (town: Area) => void;
         readMore?: string | undefined;
     },
 )
 {
     const [text, setText] = useState<string>();
     const here = place === layout.partySpot;
-    const region = layout.regions.find((one) => place.within.includes(one.name));
+    const town = layout.towns.find((one) => one === place);
+    const where = whereOf(place, layout);
     const inside = layout.inside(place.name);
     const ways = waysOf(map, place.name);
     const closer = useRef<HTMLButtonElement>(null);
@@ -44,7 +49,7 @@ export function PlaceCard(
         };
     }, [place.name]);
 
-    const eyebrow = [placeKindLabel(place.kind) ?? t("Place"), region?.name, here || place.from?.direction === undefined ? undefined : t("{distance} from you", { distance: fromLabel(place.from, (km) => lengthText(km, map.unit)) })].filter((
+    const eyebrow = [placeKindLabel(place.kind) ?? t("Place"), where, here || place.from?.direction === undefined ? undefined : t("{distance} from you", { distance: fromLabel(place.from, (km) => lengthText(km, map.unit)) })].filter((
         part,
     ) => part !== undefined);
     return (
@@ -67,6 +72,12 @@ export function PlaceCard(
                             <span class="here-dot" aria-hidden="true" />
                             {t("Your party is here")}
                         </p>
+                    )}
+                    {town !== undefined && (
+                        <button type="button" class="pc-scene pc-open-town" onClick={() => onOpenTown(town)}>
+                            <Icon name="plus" />
+                            <span>{t("Open the town")}</span>
+                        </button>
                     )}
                     {text !== undefined && <p class="pc-text">{text}</p>}
                     {readMore !== undefined && <a class="pc-more md-link" href={readMore}>{t("Read all you know")}</a>}
@@ -118,6 +129,20 @@ export function PlaceCard(
             </div>
         </div>
     );
+}
+
+/** Where a place is: in a town, its quarter and the town, as the line of the places above the page says; elsewhere its region. */
+function whereOf(place: Spot, layout: MapLayout): string | undefined
+{
+    const town = layout.townOf(place);
+
+    if (town === undefined) {
+        return layout.regions.find((one) => place.within.includes(one.name))?.name;
+    }
+
+    // The nearest quarter that holds it: `within` goes from the place outwards.
+    const quarter = place.within.map((name) => layout.quarters.find((one) => one.name === name)).find((one) => one !== undefined);
+    return quarter === undefined ? town.name : t("{quarter}, {town}", { quarter: quarter.name, town: town.name });
 }
 
 function wayIcon(kind: string): IconName

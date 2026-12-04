@@ -13,6 +13,19 @@ type ModeOwn = Record<"low" | "on-low" | "warn" | "gold" | "gold-ink" | "accent"
 
 // The page's own colours of the biomes, whose hue a theme's land keeps a little of, so that a forest still tells from a moor.
 const biomes = { forest: "#bcd3a8", swamp: "#b3c9b4", moor: "#d9c4d7", hills: "#e3d7a8", mountains: "#cdc5ba", plains: "#e6ebc2", desert: "#f0dfb0", snow: "#f2f5f8", water: "#b5d1ea" };
+// The page's own colours of a town's fabrics (CIT-1), each kept a little on a theme's land as the biomes are, and of its trees.
+const fabrics = {
+    neutral: "#dad2c2",
+    dense: "#d7c6a2",
+    sparse: "#dfe3bb",
+    market: "#e9cf98",
+    docks: "#cdc5b6",
+    industrial: "#c8bcae",
+    park: "#bcd3a8",
+    ruins: "#d9ceb8",
+    slum: "#d6b996",
+};
+const tree = "#7d9a68";
 
 // The blue the water has where a theme names none, into its floor; the reds and golds of the page's own maps, for a mark that the mode's does not let read.
 const blue = "#5b9bd5";
@@ -105,5 +118,12 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
         "map-passage": reading(land, [own.accent, ink], 3),
         ...Object.fromEntries(Object.entries(lands).map(([biome, colour]) => [`bio-${biome}`, colour])),
         ...Object.fromEntries(["forest", "swamp", "hills", "mountains", "water"].map((biome) => [`map-edge-${biome}`, mix(ink, lands[biome], 0.6)])),
+        // A town's: its fabrics, the ground between its blocks and their edge, the paving of its streets between their edges, a park's trees.
+        ...Object.fromEntries(Object.entries(fabrics).map(([fabric, hue]) => [`map-fabric-${fabric}`, mix(hue, land, night ? 0.25 : 0.7)])),
+        "map-town-ground": mix(things, land, 0.12),
+        "map-block-edge": mix(ink, land, 0.7),
+        "map-street": night ? mix(ink, land, 0.12) : mix("#ffffff", land, 0.6),
+        "map-street-edge": mix(ink, land, 0.6),
+        "map-tree": mix(tree, land, night ? 0.5 : 0.9),
     };
 }

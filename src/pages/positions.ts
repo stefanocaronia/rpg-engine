@@ -23,7 +23,7 @@ export function readPosition(value: unknown): Position | undefined
     }
 
     const [[, eastText, eastWay], [, northText, northWay]] = [parts[0], parts[1]];
-    const [east, north] = [readLength(eastText) ?? (/^0(\s*k?m)?$/i.test(eastText.trim()) ? 0 : undefined), readLength(northText) ?? (/^0(\s*k?m)?$/i.test(northText.trim()) ? 0 : undefined)];
+    const [east, north] = [readLength(eastText) ?? (zeroPattern.test(eastText.trim()) ? 0 : undefined), readLength(northText) ?? (zeroPattern.test(northText.trim()) ? 0 : undefined)];
 
     if (east === undefined || north === undefined || !/^[EW]$/i.test(eastWay) || !/^[NS]$/i.test(northWay)) {
         return undefined;
@@ -32,9 +32,12 @@ export function readPosition(value: unknown): Position | undefined
     return { east: /^W$/i.test(eastWay) ? -east : east, north: /^S$/i.test(northWay) ? -north : north };
 }
 
-/** A position as the engine writes it, to the ten metres: 8.5 km E, 3 km S; 0 km E, 0 km N at the centre. */
+/** A position as the engine writes it, to the metre (CIT-2): 8.5 km E, 3 km S; 0.31 km E, 0.085 km S; 0 km E, 0 km N at the centre. */
 export function formatPosition(position: Position): string
 {
-    const km = (metres: number): string => `${Math.round(Math.abs(metres) / 10) / 100} km`;
-    return `${km(position.east)} ${position.east < -5 ? "W" : "E"}, ${km(position.north)} ${position.north < -5 ? "S" : "N"}`;
+    const [east, north] = [Math.round(Math.abs(position.east)), Math.round(Math.abs(position.north))];
+    // The way turns only past half a metre, where the metres written are no longer 0.
+    return `${east / 1000} km ${position.east < 0 && east > 0 ? "W" : "E"}, ${north / 1000} km ${position.north < 0 && north > 0 ? "S" : "N"}`;
 }
+
+const zeroPattern = /^0+(\.0+)?(\s*k?m)?$/i;

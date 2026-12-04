@@ -187,6 +187,8 @@ The window where you see your game. It shows only what your character knows.
 - **Settings**: how you play, and how the page looks.
 - **Packages**: the game system, extensions, your manuals, and updates: when a new RPG Engine is out, it says so here.
 
+On the **World** map a city is a symbol from afar: zoom in and it opens into its quarters, streets and blocks, with the places inside. You see only the streets and places your character knows: the streets beside where you have been, and the whole city once you find its map.
+
 If the page says it is not connected, press **Reopen the campaign**.
 
 To play from your phone, a tablet or another computer, at home: in **Settings**, **Dashboard**, turn on **Phone access** and frame the code with the device, on the same Wi-Fi as the computer. You do it once: the device stays paired, and you can keep the page among its bookmarks. From then on the access opens by itself at every game, until you turn it off; **Forget the devices** unpairs them all. Windows may ask whether Node.js can use the network: allow it on private networks, and set the Wi-Fi as a private network. The game travels unencrypted: use it only on a network you trust, as your home's; never on a public, hotel or office Wi-Fi. The game ends with the computer's last window. If the router gives the computer another address, the bookmark no longer opens the game: frame the code again.

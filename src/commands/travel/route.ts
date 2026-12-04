@@ -11,6 +11,7 @@ import { pointText, positionOf } from "../shared/places/positions.ts";
 import {
     dayHours,
     durationText,
+    gateStarts,
     type Going,
     goingText,
     lengthText,
@@ -20,26 +21,29 @@ import {
     noWayText,
     paceOf,
     partyLead,
+    roadEndOf,
     roadsOf,
     sameSpot,
-    stopOf,
     travellingParty,
     unknownOnRoad,
     wayFor,
     wayText,
 } from "../shared/places/roads.ts";
+import { townRoute } from "./in-town.ts";
 import { acrossHint, openLegs } from "./open.ts";
 
 /** What route found, as its output tells it (TRV-5). */
 type RouteResult =
     | { kind: "way"; way: string; going: string; time: string; then?: string; }
     | { kind: "there"; text: string; }
+    | { kind: "town"; text: string; }
     | { kind: "none"; text: string; };
 
 export const route = defineCommand({
     name: "route",
     description: "How far a place is by road, and how long the journey takes: the stops and roads of the quickest way, the distance and the days, at the party's pace or another. "
-        + "With across, straight across country, through the regions and their terrain. It moves no one and lets no time pass: to make the journey, use travel. "
+        + "With across, straight across country, through the regions and their terrain. Between two places of one town, the straight line, the time on foot, the quarters and ways it crosses. "
+        + "It moves no one and lets no time pass: to make the journey, use travel; in a town, move. "
         + "Example: to Rocca, from Guadoscuro, pace fast; or to Torre, across.",
     group: "game",
     readOnly: true,
@@ -70,44 +74,54 @@ export const route = defineCommand({
 
         const { movers, vehicle } = travellers.length === 0 ? { movers: [origin], vehicle: undefined } : moversOf(world, system, travellers);
         const onRoad = journey === undefined ? undefined : journeyStart(world, roads, journey, movers);
-        const departure = stopOf(world, roads, origin);
-        const arrival = stopOf(world, roads, destination);
+        const departure = roadEndOf(world, roads, origin);
+        const arrival = roadEndOf(world, roads, destination);
 
         if (input.across === true) {
             return acrossRoute(world, system, measures, journey === undefined ? positionOf(world, origin) : moversPosition(world, roads, journey, movers), origin, destination, input.pace);
         }
 
+        // Between two places of one town: as the crow flies, the time on foot as a fact, no time passing; and by its ways, when they join them (CIT-6).
+        const inTown = onRoad === undefined ? townRoute(world, system, measures, origin, destination) : undefined;
+        const finish = (result: RouteResult): RouteResult =>
+            inTown === undefined
+                ? result
+                : { kind: "town", text: [...inTown.lines, ...(result.kind === "way" ? [`By its ways: ${result.way}. ${result.going[0].toUpperCase()}${result.going.slice(1)}: ${result.time}.`] : []), inTown.close].join("\n") };
+        const paced = input.pace !== undefined || vehicle !== undefined || (system?.travel?.pace !== undefined && system.travel.paces[system.travel.pace] !== undefined);
         const lost = onRoad === undefined ? unknownOnRoad(world, roads, origin) : undefined;
 
         if (lost !== undefined) {
-            return { kind: "none", text: lost };
+            return finish({ kind: "none", text: lost });
         }
 
         if (arrival === undefined) {
-            return { kind: "none", text: `${offRoadText(world, destination, "to")}${acrossHint(world, origin, destination, measures)}` };
+            return finish({ kind: "none", text: `${offRoadText(world, destination, "to")}${acrossHint(world, origin, destination, measures)}` });
         }
 
         if (onRoad === undefined && departure === undefined) {
-            return { kind: "none", text: `${offRoadText(world, origin, "from")}${acrossHint(world, origin, destination, measures)}` };
+            return finish({ kind: "none", text: `${offRoadText(world, origin, "from")}${acrossHint(world, origin, destination, measures)}` });
         }
 
-        const spot = onRoad === undefined && departure !== undefined ? sameSpot(world, departure, arrival) : undefined;
+        const spot = onRoad === undefined && departure !== undefined ? sameSpot(world, departure.spot, arrival.spot) : undefined;
 
-        if (spot !== undefined) {
-            return { kind: "there", text: `${origin.name} and ${destination.name} are one spot for a journey, in ${spot.name}: no road to travel, move is enough.` };
+        if (spot !== undefined || (inTown !== undefined && !paced)) {
+            return finish({ kind: "there", text: `${origin.name} and ${destination.name} are one spot for a journey, in ${spot?.name}: no road to travel, move is enough.` });
         }
 
         const going: Going = { pace: paceOf(system, input.pace, vehicle), vehicle };
-        const start: Start = onRoad ?? { stop: departure?.name ?? "" };
-        const way = wayFor(world, system, roads, start, arrival, going);
+        const starts: Start[] = onRoad === undefined ? (departure?.stops ?? []).map((stop) => ({ stop: stop.name })) : [onRoad];
+        const gates = onRoad === undefined ? gateStarts(departure) : [];
+        const way = wayFor(world, system, roads, starts, arrival, going, gates);
 
         if (way === undefined) {
-            return { kind: "none", text: `${noWayText(world, system, roads, start, arrival, going)}${acrossHint(world, origin, destination, measures)}` };
+            return finish({ kind: "none", text: `${noWayText(world, system, roads, starts, arrival, going, gates)}${acrossHint(world, origin, destination, measures)}` });
         }
 
+        const { start } = way;
         const from = "stop" in start ? start.stop : `${start.stretch.road}, ${lengthText(start.done, measures)} past ${start.stretch.from}`;
-        const down = arrival === destination ? "" : `, then into ${destination.name}`;
-        return { kind: "way", way: `${wayText(way, from, measures)}${down}`, going: goingText(world, system, going, measures), time: durationText(way.minutes, dayHours(system, roads, way, going, undefined)) };
+        // Into the destination only when the stop is not one it holds, where the party stays (ROA-5).
+        const down = way.goal === destination || locate(world, way.goal).chain.includes(destination) ? "" : `, then into ${destination.name}`;
+        return finish({ kind: "way", way: `${wayText(way, from, measures)}${down}`, going: goingText(world, system, going, measures), time: durationText(way.minutes, dayHours(system, roads, way, going, undefined)) });
     },
 
     format(result)

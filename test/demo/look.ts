@@ -1,7 +1,8 @@
 // Looks at the dashboard in Chrome as a player would (D-272): a screenshot, what the console said (errors of the page and of its policy included), and with --aria
 // the page as a screen reader reads it. `npm run build`, then, for one:
 //   node --experimental-strip-types test/demo/look.ts --system 5e --width 360 --theme light --click "text=Combat" --click ".rows >> text=insight" --out tmp/look/combat.png
-// --click takes a Playwright selector, --press a key (Tab, ArrowRight), --type words for what has the focus, --wait milliseconds, in the order given; --full takes the whole page, --still reduces
+// --click takes a Playwright selector, --dblclick one clicked twice in a row on the same point, --press a key (Tab, ArrowRight), --type words for what has the focus, --wait milliseconds, --wheel notches over the map
+// (in above 0; "12@.party-mark" over what a selector finds), --pinch a spread of two fingers on it (nearer above 1), in the order given; --full takes the whole page, --still reduces
 // motion; --ask 1 has the demo ask the page the first of its questions (D-279), as with --ask 1 --click ".asked-check" --wait 900 for a die in the air.
 // --chat gives the page the chat with a master of the demo's own (test/demo/master.ts), which answers each sentence typed; --resumed, a chat the campaign
 // takes up, cut as the game was closed; --taken-up, one taken up whole, and --taken-up-empty, one with no flow kept; --section opens the page at a
@@ -12,11 +13,12 @@
 // --hosts key, Claude Code signed in with an API key; --hosts busy, as none, with Claude Code's first install and sign-in under way in another window,
 // which looking again finds done. --touch looks under a finger, as a phone does: the page's manners of a touch screen, with --width 375.
 // Without --url it serves the demo campaign of tmp/dashboard-demo on a free port, of free play, or with --system 5e the 5e's of tmp/dashboard-demo-5e, with
-// the 5e's repository beside this one. It uses the Chrome installed. Not part of the tests.
+// the 5e's repository beside this one; with --town, the one of tmp/dashboard-demo-town, the party in a town (CIT-7). It uses the Chrome installed. Not part
+// of the tests.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { chromium } from "playwright-core";
+import { chromium, type Page } from "playwright-core";
 import { serveDemo } from "./demo.ts";
 import { hostsState } from "./hosts.ts";
 
@@ -27,9 +29,12 @@ const { values, tokens } = parseArgs({
         height: { type: "string", default: "900" },
         theme: { type: "string", default: "dark" },
         click: { type: "string", multiple: true },
+        dblclick: { type: "string", multiple: true },
         press: { type: "string", multiple: true },
         type: { type: "string", multiple: true },
         wait: { type: "string", multiple: true },
+        wheel: { type: "string", multiple: true },
+        pinch: { type: "string", multiple: true },
         out: { type: "string", default: "tmp/look/page.png" },
         full: { type: "boolean" },
         still: { type: "boolean" },
@@ -49,11 +54,12 @@ const { values, tokens } = parseArgs({
         section: { type: "string" },
         hosts: { type: "string" },
         touch: { type: "boolean" },
+        town: { type: "boolean" },
     },
     tokens: true,
 });
 
-const steps = tokens.flatMap((token) => (token.kind === "option" && ["click", "press", "type", "wait"].includes(token.name) ? [{ name: token.name, value: token.value ?? "" }] : []));
+const steps = tokens.flatMap((token) => (token.kind === "option" && ["click", "dblclick", "press", "type", "wait", "wheel", "pinch"].includes(token.name) ? [{ name: token.name, value: token.value ?? "" }] : []));
 const demo = values.url === undefined
     ? await serveDemo([0], values.system === "5e" ? "5e" : "free", {
         chat: values.resumed === true ? "resumed" : values["taken-up"] === true ? "taken-up" : values["taken-up-empty"] === true ? "taken-up-empty" : values.chat === true,
@@ -61,6 +67,7 @@ const demo = values.url === undefined
         launcher: values.launcher === true ? (values.empty === true ? "empty" : true) : false,
         ...(values.page === undefined ? {} : { page: resolve(values.page) }),
         hosts: hostsState(values.hosts),
+        town: values.town === true,
     })
     : undefined;
 const browser = await chromium.launch({ channel: "chrome" });
@@ -71,7 +78,7 @@ try {
         colorScheme: values.theme === "light" ? "light" : "dark",
         reducedMotion: values.still ? "reduce" : "no-preference",
         ...(values.locale === undefined ? {} : { locale: values.locale }),
-        ...(values.touch === true ? { hasTouch: true } : {}),
+        ...(values.touch === true || values.pinch !== undefined ? { hasTouch: true } : {}),
     });
     const said: string[] = [];
     page.on("console", (message) => said.push(`${message.type()}: ${message.text()}`));
@@ -92,10 +99,16 @@ try {
     for (const step of steps) {
         if (step.name === "click") {
             await page.locator(step.value).first().click();
+        } else if (step.name === "dblclick") {
+            await page.locator(step.value).first().dblclick();
         } else if (step.name === "press") {
             await page.keyboard.press(step.value);
         } else if (step.name === "type") {
             await page.keyboard.type(step.value);
+        } else if (step.name === "wheel") {
+            await wheel(page, Number(step.value.split("@")[0]), step.value.split("@")[1]);
+        } else if (step.name === "pinch") {
+            await pinch(page, Number(step.value));
         } else {
             await page.waitForTimeout(Number(step.value));
         }
@@ -121,4 +134,43 @@ try {
 } finally {
     await browser.close();
     await demo?.close();
+}
+
+/** Turns the wheel over the middle of the map, or of what `over` selects on it: each notch in when the count is above 0, out below it. */
+async function wheel(page: Page, notches: number, over = ".map-svg"): Promise<void>
+{
+    const box = await page.locator(over).first().boundingBox();
+
+    if (box === null) {
+        throw new Error("No map to turn the wheel over: open the World section first (--section world).");
+    }
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+    for (let notch = 0; notch < Math.abs(notches); notch++) {
+        await page.mouse.wheel(0, notches > 0 ? -100 : 100);
+        await page.waitForTimeout(30);
+    }
+}
+
+/** Two fingers on the middle of the map, spread apart by the factor (above 1 nearer, below farther), as a phone's pinch. */
+async function pinch(page: Page, factor: number): Promise<void>
+{
+    const box = await page.locator(".map-svg").first().boundingBox();
+
+    if (box === null) {
+        throw new Error("No map to pinch: open the World section first (--section world).");
+    }
+
+    const session = await page.context().newCDPSession(page);
+    const [x, y, from] = [box.x + box.width / 2, box.y + box.height / 2, 30];
+    const fingers = (spread: number) => [{ x: x - spread, y, id: 0 }, { x: x + spread, y, id: 1 }];
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(from) });
+
+    for (let step = 1; step <= 10; step++) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(from * (1 + (factor - 1) * step / 10)) });
+        await page.waitForTimeout(20);
+    }
+
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
