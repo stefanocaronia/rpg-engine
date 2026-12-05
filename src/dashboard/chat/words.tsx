@@ -9,8 +9,8 @@
 // `<<`, `>>` and `--` become the signs of a story's dialogue, «, » and —, which a keyboard lacks; Backspace right after gives the two keys back (T-326).
 // Before the words, what attaches a file, a picture or a document, as a paste of one does; those attached stand over the box, and go with the words (D-589).
 // Beside the model, how much of the chat the master keeps in mind; on a phone in the sheet, a dot on its button once almost full (D-618).
-// After what attaches, OOC: pressed, the words go out of the game, in [OOC: …], and the box says so with the dashed edge of such words; once they go it
-// lets go (T-420).
+// After what attaches, a dashed bubble: pressed, the words go out of the game, in [OOC: …], and the box says so with the dashed edge of such words; once
+// they go it lets go (T-420). On a phone what attaches is in the chat's sheet, to leave the bar to the words.
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
@@ -71,7 +71,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     // The words to send go out of the game.
     const [offGame, setOffGame] = useState(false);
     // What the field is, said where it is empty: the player's words, out of the game or not, or the answer in words to what the master asks.
-    const what = offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Your words to the master");
+    const what = offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Write what you want to say or do…");
     // The sign that last took the place of two keys typed, while Backspace still gives them back.
     const sign = useRef<TypedSign | undefined>(undefined);
 
@@ -141,20 +141,21 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         {memory?.full === true && <span class="chat-tune-due" />}
                     </button>
                 )}
-                <button type="button" class="icon-button chat-attach" aria-label={t("Attach a file")} data-tip={t("Attach a file")} onClick={() => picker.current?.click()}>
-                    <Icon name="attach" />
-                </button>
+                {!phone && (
+                    <button type="button" class="icon-button chat-attach" aria-label={t("Attach a file")} data-tip={t("Attach a file")} onClick={() => picker.current?.click()}>
+                        <Icon name="attach" />
+                    </button>
+                )}
                 <button
                     type="button"
-                    class="chat-off-game"
-                    dir="ltr"
+                    class="icon-button chat-off-game"
                     aria-label={t("Out of the game")}
                     aria-pressed={offGame}
                     data-tip={t("Out of the game")}
                     onMouseDown={keepKeyboard}
                     onClick={toggleOffGame}
                 >
-                    OOC
+                    <Icon name="offGame" />
                 </button>
                 <input
                     ref={picker}
@@ -230,7 +231,19 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                     </button>
                 </div>
             )}
-            {sheet === true && <ChatSheet host={host} plays={plays} app={app} model={model} memory={memory} turn={turn} onClose={() => onSheet?.(false)} onEnd={onClose} />}
+            {sheet === true && (
+                <ChatSheet
+                    host={host}
+                    plays={plays}
+                    app={app}
+                    model={model}
+                    memory={memory}
+                    turn={turn}
+                    onAttach={() => picker.current?.click()}
+                    onClose={() => onSheet?.(false)}
+                    onEnd={onClose}
+                />
+            )}
         </form>
     );
 }

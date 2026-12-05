@@ -116,7 +116,7 @@ Write what your character does or says:
 
 You say what you try; the master says what happens. It never decides for your character.
 
-Out of the story, write `[OOC: …]` (out of character): *[OOC: How does grappling work?]* You can ask the master the rules, or how the dashboard works.
+Out of the story, press the dashed bubble beside the field before you write, or write `[OOC: …]` (out of character): *[OOC: How does grappling work?]* You can ask the master the rules, or how the dashboard works.
 
 When the master asks you something, answer with its buttons or in your own words. You can also act from your sheet: click a weapon, a spell or an item, and choose what to do.
 

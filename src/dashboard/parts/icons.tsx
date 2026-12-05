@@ -99,6 +99,8 @@ const iconPaths = {
     share: "M12 15V3.5 M7.5 8 12 3.5 16.5 8 M8 11H5v9.5h14V11h-3",
     // Help's parts (D-409): the chat with the master, and the dice.
     chat: "M4.5 5h15v10.5H10l-4.5 3.5v-3.5h-1Z M8 9h8 M8 12h5",
+    // The player's words out of the game (T-420): an empty bubble, which the chat draws dashed, as such words are.
+    offGame: "M6.5 5h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H11l-4.5 3.5V16h0a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z",
     dice: diePaths[20],
     // The table, a section on a phone: where the dice are, and the rolls.
     table: diePaths[20],

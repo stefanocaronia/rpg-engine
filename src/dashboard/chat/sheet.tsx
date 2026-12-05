@@ -1,8 +1,10 @@
 // The open chat's own sheet on a phone: what stands under the player's words on a wide screen, here one touch away, so that nothing stands between the
 // field and the keyboard. What the master plays with, whole: the app in words, then the model and its thinking, a button that opens the list of the
 // models where the app lets them change, else words; why it cannot change now, written, as a phone shows no tooltip; how much of the chat the master
-// keeps in mind, its numbers written beside its ring (D-618); and what disconnects the app.
+// keeps in mind, its numbers written beside its ring (D-618); what attaches a file to the words, which the bar leaves to them (T-420); and what disconnects
+// the app.
 import type { ComponentChildren } from "preact";
+import { Icon } from "../parts/icons.tsx";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { t } from "../text.ts";
 import { MemoryRing, type MemoryShown } from "./memory.tsx";
@@ -13,7 +15,7 @@ export const chatSheetNote = "chat-sheet-note";
 /** The label over what the master plays with: the model's button is named by it, then by the model. */
 export const chatSheetLabel = "chat-sheet-label";
 
-export function ChatSheet({ host, plays, app, model, memory, turn, onClose, onEnd }: {
+export function ChatSheet({ host, plays, app, model, memory, turn, onAttach, onClose, onEnd }: {
     /** The name of the app the chat plays in. */
     host: string;
     /** The app, model and effort the chat plays with, in a line. */
@@ -25,6 +27,8 @@ export function ChatSheet({ host, plays, app, model, memory, turn, onClose, onEn
     memory?: MemoryShown | undefined;
     /** The master answers: the model changes once they have. */
     turn: boolean;
+    /** Opens the file picker: the sheet closes, the files chosen stand over the words. */
+    onAttach(): void;
     onClose(): void;
     /** Disconnects the app: the chat closes, the story stays. */
     onEnd(): void;
@@ -61,6 +65,17 @@ export function ChatSheet({ host, plays, app, model, memory, turn, onClose, onEn
                         <MemoryRing memory={memory} written />
                     </div>
                 )}
+                <button
+                    type="button"
+                    class="button chat-sheet-attach"
+                    onClick={(event) => {
+                        event.currentTarget.closest("dialog")?.close();
+                        onAttach();
+                    }}
+                >
+                    <Icon name="attach" />
+                    {t("Attach a file")}
+                </button>
                 {/* The sheet tells what the master plays with: Close, quiet, before what disconnects the app. */}
                 <div class="act-buttons chat-sheet-buttons">
                     <button type="button" class="act-cancel" onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Close")}</button>
