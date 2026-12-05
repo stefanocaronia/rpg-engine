@@ -353,7 +353,8 @@ export function durationText(minutes: number, hours: number): string
 /** A time in hours and minutes, never days, as travel counts it: 24h 40m, 45m. */
 export function hoursText(minutes: number): string
 {
-    const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+    const whole = Math.round(minutes);
+    const [hours, rest] = [Math.floor(whole / 60), whole % 60];
     return [hours > 0 ? `${hours}h` : "", rest > 0 || hours === 0 ? `${rest}m` : ""].filter((part) => part !== "").join(" ");
 }
 

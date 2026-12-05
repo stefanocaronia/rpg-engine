@@ -122,6 +122,8 @@ When the master asks you something, answer with its buttons or in your own words
 
 **Standing orders**: tell your companions something that should last, such as *From now on, always leave one alive*. The master keeps it until you lift it.
 
+**The ring** under the field, beside the model, shows how much of the chat the master has in front of them. Past it, they summarize the chat and go on; when it is nearly full, the page offers a new chat, and the master starts again from the campaign.
+
 ### 3.2 Rolls
 
 The master asks for a roll only when the outcome is uncertain and matters. A banner shows the roll: click it and the dice fall.

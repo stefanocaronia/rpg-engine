@@ -292,6 +292,13 @@ describe("what a review found (TRV-7–TRV-9)", () => {
         expect(await ok("travel", "Capitale")).toContain("They already travelled 1h today, the day's 1 h");
     });
 
+    it("TRV-8: hours that are not whole minutes move the clock by whole minutes", async () => {
+        const output = await ok("travel", "Capitale", "--hours", "0.0534");
+        expect(output).toContain("at day 3, 08:03, after 3m of travel today");
+        // The hours stay as given; no minute of the clock is a long decimal.
+        expect(output).not.toMatch(/\d\.\d{6,}/);
+    });
+
     it("TRV-9: one journey at a time: another group cannot travel while the party is stopped on a road", async () => {
         await ok("write", "Agguato", "--type", "event", "--set", "date=day 3, 09:00");
         await ok("travel", "Rocca");

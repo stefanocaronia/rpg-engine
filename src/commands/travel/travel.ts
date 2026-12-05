@@ -171,12 +171,12 @@ export const travel = defineCommand({
         const marching = (vehicle === undefined || !isVehicleOnly(world, system, vehicle)) && plan.hours >= (system?.travel?.hours ?? 8);
         const told = { who: namesText(travellers), alone: travellers.length === 1, goal, call, way: plan.way, going: plan.going, hours: plan.hours, beyond: marching ? system?.travel?.beyond : undefined };
 
-        if (before >= plan.hours * 60) {
+        if (before >= dayMinutes(plan.hours)) {
             return { ...told, reached: [], date: formatGameDate(now), travelled: before, hoursLeft: 0, ending: { kind: "spent" }, around: [], notes: [] };
         }
 
         const why = plan.goal.to === undefined ? `travel ${plan.goal.heading}` : `travel to ${plan.goal.to.name}`;
-        const walked = walk(root, context, world, movers, plan, now, plan.hours * 60 - before, why);
+        const walked = walk(root, context, world, movers, plan, now, dayMinutes(plan.hours) - before, why);
         world = walked.world;
         const { stop, here, covered, date } = walked;
         const travelled = before + minutesBetween(now, date);
@@ -203,7 +203,7 @@ export const travel = defineCommand({
             reached: walked.reached,
             date: formatGameDate(date),
             travelled,
-            hoursLeft: Math.max(0, plan.hours * 60 - travelled),
+            hoursLeft: Math.max(0, dayMinutes(plan.hours) - travelled),
             ending,
             around,
             time,
@@ -646,6 +646,12 @@ function readHours(value: number | string | undefined): number | undefined
     }
 
     return hours;
+}
+
+// The minutes of a day's travel, whole: hours such as 0.0534 move the clock by whole minutes, never 3.204 of them, and by one at least.
+function dayMinutes(hours: number): number
+{
+    return Math.max(1, Math.round(hours * 60));
 }
 
 /** "on Sentiero dei colli, 8 km past Bivio, toward Ponte, at day 3, 13:00"; "at Bivio at day 3, 10:30"; "in Brughiera Nera, 3 km west of Torre, at day 5, 16:00". */

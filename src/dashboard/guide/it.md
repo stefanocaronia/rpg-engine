@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,b90a6591. Change the English, then run it again. -->
 # RPG Engine: la guida completa
 
 **RPG Engine** ti permette di giocare a un gioco di ruolo da tavolo con una **IA come master**. Giochi nella **dashboard**, una finestra sul tuo computer con la tua scheda, i dadi, le mappe, il tuo diario e la **chat** con il master.
@@ -111,65 +111,67 @@ Da sapere:
 
 ### 3.1 Parlare con il master
 
-Scrivi cosa fa o dice il tuo personaggio:
+Scrivi cosa fa o cosa dice il tuo personaggio:
 
-> Chiedo all'oste chi altro è passato stanotte.
+> Chiedo alla locandiera chi altro è passato di qui stanotte.
 
-Tu dici cosa tenti; il master dice cosa succede. Non decide mai al posto del tuo personaggio.
+Tu dici cosa provi a fare; il master dice cosa succede. Il master non decide mai per il tuo personaggio.
 
-Fuori dalla storia, premi il fumetto tratteggiato accanto al campo prima di scrivere, oppure scrivi `[OOC: …]` (fuori dal personaggio): *[OOC: Come funziona la lotta?]* Puoi chiedere al master le regole, o come funziona la dashboard.
+Per parlare fuori dalla storia, premi il fumetto tratteggiato accanto al campo prima di scrivere, oppure scrivi `[OOC: …]` (out of character, cioè fuori dal personaggio): *[OOC: Come funziona la lotta?]* Puoi chiedere al master le regole, o come funziona la dashboard.
 
-Quando il master ti chiede qualcosa, rispondi coi suoi pulsanti o con parole tue. Puoi anche agire dalla scheda: clicca un'arma, un incantesimo o un oggetto, e scegli cosa farci.
+Quando il master ti chiede qualcosa, rispondi con i suoi pulsanti o con parole tue. Puoi anche agire dalla scheda: clicca su un'arma, un incantesimo o un oggetto e scegli cosa fare.
 
-**Ordini permanenti**: di' ai tuoi compagni qualcosa che deve durare, per esempio *D'ora in poi, lasciatene sempre uno vivo*. Il master lo ricorda finché non lo ritiri.
+**Ordini permanenti**: dì ai tuoi compagni qualcosa che deve valere a lungo, per esempio *D'ora in poi, lascia sempre in vita qualcuno*. Il master lo ricorda finché non lo revochi.
 
-### 3.2 I tiri
+**L'anello** sotto il campo, accanto al modello, mostra quanta parte della chat il master ha davanti. Oltre quel punto, il master riassume la chat e va avanti; quando è quasi piena, la pagina propone una nuova chat e il master riparte dalla campagna.
 
-Il master chiede un tiro solo quando l'esito è incerto e conta. Un banner ti mostra il tiro: cliccalo e i dadi cadono.
+### 3.2 Tiri
 
-I dadi sono di RPG Engine, non del master. Puoi sempre chiedere *[Quel tiro era vero?]*: anche per un tiro segreto, il master può provare che era stato fatto prima della tua domanda.
+Il master chiede un tiro solo quando l'esito è incerto e conta. Un banner mostra il tiro: cliccalo e i dadi cadono.
 
-Con l'impostazione **Dadi** su fisici, tiri i tuoi dadi e scrivi il risultato: *[Ho fatto 14.]* I tiri che fai per gioco, dalla scheda o con **Tiro libero**, non contano mai.
+I dadi sono quelli di RPG Engine, non del master. Puoi sempre chiedere *[OOC: Quel tiro era vero?]*: anche per un tiro segreto, il master può dimostrare che è stato fatto prima che tu chiedessi.
+
+Con l'impostazione **Dadi** su fisici, tira i tuoi dadi e scrivi il risultato: *[Ho tirato 14.]* I tiri che fai per gioco, dalla scheda o con **Tiro libero**, non contano mai.
 
 ### 3.3 Scene, scontri e viaggi
 
-La storia procede per **scene**: uno scontro, una conversazione, un viaggio, un riposo. Alla fine di ogni scena il gioco salva da solo, e la scena entra nel tuo diario.
+La storia procede per **scene**: uno scontro, un dialogo, un viaggio, un riposo. Alla fine di ogni scena il gioco salva da solo e la scena entra nel tuo diario.
 
-In uno scontro il master gioca ogni turno che non è tuo, e si ferma quando devi decidere tu.
+In uno scontro il master gioca tutti i turni che non sono tuoi e si ferma quando devi decidere tu.
 
-Di' dove andate, *Prendiamo la strada a nord verso Rocca*: RPG Engine calcola la distanza e i giorni, e si ferma se lungo la strada succede qualcosa. Intanto i piani dei cattivi vanno avanti, e tu ne vedi i segni.
+Di' dove vai, *Prendiamo la strada a nord verso Rocca*: RPG Engine calcola la distanza e i giorni, e si ferma se succede qualcosa lungo il cammino. Intanto i piani dei cattivi vanno avanti, e ne vedi i segni.
 
 ### 3.4 Salvataggi
 
 RPG Engine salva la campagna alla fine di ogni scena. L'impostazione **Salvataggi** decide quando puoi tornare indietro:
 
-- **morte permanente**: mai.
-- **checkpoint**: all'ultimo salvataggio, solo se il tuo personaggio muore.
-- **libero**: a qualsiasi salvataggio, e puoi salvare quando vuoi.
+- **Morte permanente**: mai.
+- **Checkpoint**: all'ultimo salvataggio, solo quando il tuo personaggio muore.
+- **libera**: a qualsiasi salvataggio, e puoi salvare quando vuoi.
 
-In ogni modalità puoi ricominciare da capo, in chat o in **Salvataggi**.
+In ogni modalità puoi ricominciare da capo, nella chat o in **Salvataggi**.
 
-Dopo essere tornato indietro, apri una chat nuova, perché quella vecchia ricorda ciò che hai annullato:
+Dopo essere tornato indietro, apri una nuova chat, perché la vecchia ricorda ciò che è stato annullato:
 
-1. Premi **Disconnetti Claude Code** (o la tua app), poi **Nuova chat**. Nella chat della tua app, apri una conversazione nuova (`/clear` in Claude Code).
-2. Scrivi *continua*.
+1. Premi **Disconnect Claude Code** (o la tua app), poi **Nuova chat**. Nella chat della tua app AI, apri una nuova conversazione (`/clear` in Claude Code).
+2. Scrivi *Continua*.
 3. Premi **Ho aperto una chat nuova** in Salvataggi. Fino ad allora il master aspetta.
 
 ### 3.5 Fermarsi e riprendere
 
-Fermati quando vuoi: è già tutto salvato. Chiudi la finestra della dashboard, e poco dopo il gioco si ferma. Non si perde niente.
+Fermati quando vuoi: è già tutto salvato. Chiudi la finestra della dashboard e poco dopo il gioco si ferma. Non si perde nulla.
 
-Per tornare, apri RPG Engine dall'icona e clicca la tua campagna. Premi **Riprendi la chat** e scrivi al master: la storia continua da dove l'avevate lasciata. La volta dopo puoi anche scegliere un'altra app di IA.
+Per tornare, apri RPG Engine dalla sua icona e clicca sulla tua campagna. Premi **Riprendi la chat** e scrivi al master: la storia riprende da dove l'avevi lasciata. La prossima volta puoi anche scegliere un'altra app AI.
 
 ### 3.6 Limiti e stop
 
-Ciò che metti in **Mai nel gioco** non compare mai; ciò che metti in **Solo fuori scena** succede senza essere mostrato. Li scegli nelle **Impostazioni**.
+Le **Mai nel gioco** (le linee) non compaiono mai nel gioco; i temi **Solo fuori scena** (i veli) accadono solo fuori scena. Li imposti in **Impostazioni**.
 
-In qualsiasi momento scrivi *[stop]*: il master lascia quel contenuto e lo aggiunge a **Mai nel gioco**.
+In qualsiasi momento scrivi *[stop]*: il master lascia quel contenuto e lo aggiunge alle tue linee.
 
 ### 3.7 Immagini
 
-Il master può far fare immagini dei luoghi, delle missioni e delle persone, come dice l'impostazione **Immagini**, e un ritratto del tuo personaggio quando lo chiedi. Le fa la tua app di IA, sul tuo piano. Se non ne compaiono, le **Impostazioni** dicono se questo computer può farle.
+Il master può far creare immagini di luoghi, missioni e persone, come dice l'impostazione **Immagini**, e un ritratto del tuo personaggio quando lo chiedi. La tua app AI le crea, con il tuo piano. Se non ne compare nessuna, **Impostazioni** dice se questo computer può crearle.
 
 Puoi anche dare al tuo personaggio, o a una pagina del mondo, un'immagine tua, dalla pagina stessa.
 
