@@ -15,6 +15,7 @@ import type { ShownChapter, ShownQuest, ShownThought } from "./journal.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
 import type { ShownPlace, ShownScene } from "./place.ts";
+import type { StreetsShown } from "./streets.ts";
 import type { KnownEntry, ShownCalendar, ShownDocument } from "./world.ts";
 
 /** What the player may see: the party, the open quests and scene and the diary; a page as the player character knows it, whole or one section; or nothing. */
@@ -122,6 +123,7 @@ export type ViewResult =
     }
     /** The world map as the player character knows it (VIEW-7). */
     | ({ kind: "map"; } & ShownMap)
+    | ({ kind: "streets"; } & StreetsShown)
     /** The player's settings, which the dashboard changes (D-341). */
     | { kind: "settings"; settings: PlayerSetting[]; }
     /** The setup (D-370): the mode, the campaign's name and whether it is still its folder's, what the next mode still needs, and the setup's questions. */

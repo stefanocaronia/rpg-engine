@@ -2,9 +2,10 @@
 // where a place may go, and the words that say where a point is, places and ways first, the metres in brackets.
 import { readLog } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
-import { cellOf, distanceBetween, distanceToLine, type Ground, isAlike, nearestOnLine, type Point, spacingOf, type TownWay, waterWidths } from "../../../map/index.ts";
+import { cellOf, distanceBetween, distanceToLine, type Ground, isAlike, joinLines, nearestOnLine, type Point, type RealGround, spacingOf, type TownWay, waterWidths } from "../../../map/index.ts";
 import { environmentAt, locate, mapKey, type Page, pagesWithName, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
+import { type LaidReal, realLaid, realWaysBeside, realWaysNamed } from "../real/lines.ts";
 import { builtRegionOf, roadToTown } from "./built.ts";
 import { isInside, measuredStops, placedPosition, type Region, regionsOf } from "./placed.ts";
 import { ownFabric, pointOf, relationText } from "./positions.ts";
@@ -17,6 +18,14 @@ export interface LaidWay
     way: TownWay;
 }
 
+/** A way a place is put on (CIT-3, CIT-11): its name, its page when it has one, its lines, the pieces of a real street. */
+export interface NamedWay
+{
+    name: string;
+    page?: Page;
+    ways: TownWay[];
+}
+
 // How near a way passes for a place to be said beside it, and how near the places said around one are (CIT-3, CIT-6).
 const besideMetres = 20;
 const aroundMetres = 150;
@@ -24,7 +33,10 @@ const aroundMetres = 150;
 // A person's walk, 4.5 km an hour, in metres: only for the minutes on foot in a town whose system gives no pace, never a rule of a game.
 const walkingSpeed = 4500;
 
-/** The ways of a map, by its key (POS-8): each road with two stops or more with a point there, as a line through them in order, water with its width. */
+/**
+ * The ways of a map, by its key (POS-8): each road with two stops or more with a point there, as a line through them in order, water with its width; a way of
+ * a real city named as a real one, along that one's line (CIT-12).
+ */
 export function townWays(world: World, map: string): LaidWay[]
 {
     let byMap = laidWays.get(world);
@@ -34,21 +46,34 @@ export function townWays(world: World, map: string): LaidWay[]
         laidWays.set(world, byMap);
     }
 
+    const real = realLaid(world, map);
     const known = byMap.get(map);
 
-    if (known !== undefined) {
-        return known;
+    // A real city's file written since keeps the world's pages, never its ways.
+    if (known !== undefined && known.real.length === real.length && known.real.every((laid, index) => laid === real[index])) {
+        return known.ways;
     }
 
     const ways = [...roadsOf(world).pages.values()].filter((road) => mapKey(world, road) === map || stopPages(world, road).some((stop) => mapKey(world, stop) === map)).flatMap((road) => {
-        const line = stopPages(world, road).filter((stop) => mapKey(world, stop) === map).flatMap((stop) => placedPosition(world, stop) ?? []);
+        const line = realRoadLine(world, road)?.line ?? stopPages(world, road).filter((stop) => mapKey(world, stop) === map).flatMap((stop) => placedPosition(world, stop) ?? []);
         return line.length < 2 ? [] : [{ page: road, way: { line, water: waterWidthOf(road) } }];
     });
-    byMap.set(map, ways);
+    byMap.set(map, { real, ways });
     return ways;
 }
 
-const laidWays = new WeakMap<World, Map<string, LaidWay[]>>();
+const laidWays = new WeakMap<World, Map<string, { real: LaidReal[]; ways: LaidWay[]; }>>();
+
+/**
+ * The line of a way of a real city that has the name of one of that city's streets (CIT-12), with its town: its pieces joined, the longest run; undefined for
+ * any other road.
+ */
+export function realRoadLine(world: World, road: Page): { town: Region; line: Point[]; } | undefined
+{
+    const town = stopPages(world, road).map((stop) => builtRegionOf(world, stop)).find((one) => one !== undefined);
+    const pieces = town === undefined || roadToTown(world, road, town.page) !== "way" ? [] : realWaysNamed(world, town.page, road.name);
+    return town === undefined || pieces.length === 0 ? undefined : { town, line: joinLines(pieces.map((piece) => piece.line.points))[0] };
+}
 
 /** How wide a way of water is by its kind, in metres; 0 for any other way. */
 function waterWidthOf(road: Page): number
@@ -119,14 +144,18 @@ export function groundOf(world: World, region: Region, except: Page[], hinted: b
     const around = [region.page, ...locate(world, region.page).chain];
     // A bay or a lake: a region of the map whose biome is water, but the one the place goes in and those that hold it.
     const waters = regionsOf(world).filter((other) => mapKey(world, other.page) === map && !around.includes(other.page) && biomeOf(world, other.page) === "water");
+    // A real city's ways and water too (CIT-12): its rivers as the town's, to keep a place on its bank; the rest by a grid.
+    const real = realLaid(world, map);
+    const ground: RealGround = { near: (point, reach) => real.flatMap((one) => one.ground.near(point, reach)), waters: real.flatMap((one) => one.ground.waters), islands: real.flatMap((one) => one.ground.islands) };
     return {
         area: { centre: region.centre, radius: region.radius },
         ...(cell === undefined ? {} : { cell }),
         smaller: smaller.map((sister) => ({ centre: sister.centre, radius: sister.radius })),
         held: heldQuarters(world, region).map((quarter) => quarterCell(world, quarter)).filter((one) => one !== undefined),
         points: townPoints(world, map, except).map((place) => place.point),
-        ways: laid.map((one) => one.way),
+        ways: [...laid.map((one) => one.way), ...real.flatMap((one) => one.rivers)],
         waters: waters.map((water) => ({ centre: water.centre, radius: water.radius })),
+        ...(real.length === 0 ? {} : { real: ground }),
         laid,
         spacing: hinted ? spacingOf(0) : spacingOf(region.radius),
     };
@@ -134,15 +163,21 @@ export function groundOf(world: World, region: Region, except: Page[], hinted: b
 
 /**
  * Where a point is, in words the master repeats (CIT-3): "on the north side of Via Larga, near Molo (80 m west)": the way it is on, or one within 20 m, then
- * the nearest place with a point within 150 m; the region's middle when there is neither. `on` names the ways it was put on.
+ * the nearest place with a point within 150 m; the region's middle when there is neither. `on` names the ways it was put on. In a real city, its ways too.
  */
-export function whereText(world: World, point: Point, region: Region, measures: Measures, except: Page[], on: Page[] = []): string
+export function whereText(world: World, point: Point, region: Region, measures: Measures, except: Page[], on: NamedWay[] = []): string
 {
     const map = mapKey(world, region.page);
     const laid = townWays(world, map);
     // Only a place a walk away is "near": past 150 m the region's middle says it better.
     const nearest = townPoints(world, map, except).filter((place) => distanceBetween(place.point, point) <= aroundMetres).sort((first, second) => distanceBetween(first.point, point) - distanceBetween(second.point, point))[0];
-    const way = on.length === 2 ? `at the corner of ${on[0].name} and ${on[1].name}` : sideText(point, on.length === 1 ? laid.find((one) => one.page === on[0]) : besideWays(laid, point)[0]);
+    const beside = besideWays(laid, point)[0];
+    const real = beside === undefined ? realWaysBeside(world, map, point, besideMetres)[0] : undefined;
+    const way = on.length === 2
+        ? `at the corner of ${on[0].name} and ${on[1].name}`
+        : on.length === 1
+        ? sideText(point, nearestPiece(on[0], point))
+        : sideText(point, beside === undefined ? real : { name: beside.page.name, way: beside.way });
     const near = nearest === undefined ? "" : `near ${nearest.page.name} (${relationText(nearest.point, point, measures)})`;
     const parts = [way, near].filter((part) => part !== "");
     return parts.length > 0 ? parts.join(", ") : `in ${region.page.name} (${relationText(region.centre, point, measures)} of its middle)`;
@@ -163,7 +198,10 @@ export function aroundText(world: World, page: Page, point: Point | undefined, m
     const map = mapKey(world, page);
     // Not the place itself, what it holds, nor what holds it.
     const holders = locate(world, page).chain;
-    const ways = point === undefined ? [] : besideWays(townWays(world, map), point).map((one) => one.page.name);
+    const own = point === undefined ? [] : besideWays(townWays(world, map), point).map((one) => one.page.name);
+    // A real city's ways within 20 m, each name once, those a page has already named left out (CIT-12).
+    const real = point === undefined ? [] : realWaysBeside(world, map, point, besideMetres).map((one) => one.name).filter((name) => !own.some((other) => comparableText(other) === comparableText(name)));
+    const ways = [...own, ...real];
     const near = point === undefined
         ? []
         : townPoints(world, map, [page])
@@ -242,7 +280,7 @@ function besideWays(laid: LaidWay[], point: Point): LaidWay[]
 }
 
 /** "on the north side of Via Larga", "on the west bank of Fiume", or "on Via Larga" on its line; nothing without a way. */
-function sideText(point: Point, laid: LaidWay | undefined): string
+function sideText(point: Point, laid: { name: string; way: TownWay; } | undefined): string
 {
     const nearest = laid === undefined ? undefined : nearestOnLine(point, laid.way.line);
 
@@ -251,13 +289,20 @@ function sideText(point: Point, laid: LaidWay | undefined): string
     }
 
     if (nearest.distance < 0.5) {
-        return `on ${laid.page.name}`;
+        return `on ${laid.name}`;
     }
 
     // The side by the eight points of the compass: a street has a north side, not a north-north-east one.
     const degrees = (Math.atan2(point.east - nearest.point.east, point.north - nearest.point.north) * 180) / Math.PI;
     const side = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][((Math.round(degrees / 45) % 8) + 8) % 8];
-    return `on the ${side} ${laid.way.water > 0 ? "bank" : "side"} of ${laid.page.name}`;
+    return `on the ${side} ${laid.way.water > 0 ? "bank" : "side"} of ${laid.name}`;
+}
+
+/** The piece of a way nearest a point, with the way's name. */
+function nearestPiece(named: NamedWay, point: Point): { name: string; way: TownWay; } | undefined
+{
+    const way = [...named.ways].sort((first, second) => distanceToLine(point, first.line) - distanceToLine(point, second.line))[0];
+    return way === undefined ? undefined : { name: named.name, way };
 }
 
 /**

@@ -15,6 +15,7 @@ import { positionOf } from "../shared/places/positions.ts";
 import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
 import { type BeenAt, passesBeside, quarterCell, wayPoint } from "../shared/places/town.ts";
 import type { PlaceSight } from "./place.ts";
+import { realCitiesShown, type RealCityShown, realRoadCourses } from "./streets.ts";
 
 /** A point of a map, in km east and north of its centre; with the map it is on, by the place that holds it, none for the main map (POS-8). */
 export interface MapPoint
@@ -81,6 +82,8 @@ export interface ShownMap
     roads: MapRoad[];
     party?: MapPoint & { place?: string; };
     trail: MapPoint[];
+    /** The real cities the character knows, each with the version of their streets, which view's streets gives once (CIT-12). */
+    real?: RealCityShown[];
 }
 
 // How far a road toward a stop the character does not know is drawn, at most: a beginning, never where the stop is.
@@ -109,13 +112,17 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
         return shown === undefined ? [] : [shown];
     });
     const system = campaignSystem(sight.root, sight.context);
+    const real = realCitiesShown(sight);
     return {
         unit: measures.units === "imperial" ? { name: "mi", km: measures.imperial.mile / 1000, foot: measures.imperial.foot } : { name: "km", km: 1 },
         maps: knownMaps(world, places, known, campaign),
         places: nearestFirst(places, partyAt, partyMap?.name),
-        roads: [...roads.pages.values()].filter(known).flatMap((road) => roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? []).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))),
+        roads: [...roads.pages.values()].filter(known).flatMap((road) =>
+            (realRoadCourses(sight, road) ?? roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? [])).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))
+        ),
         ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyMap), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
         trail: trailOf(sight, roads).map(({ at, page }) => mapPoint(at, mapOf(world, page).root)),
+        ...(real.length === 0 ? {} : { real }),
     };
 }
 

@@ -24,10 +24,10 @@ Show or change the campaign settings.
 
 Read-only: no. Positional parameters: `setting`, `value`.
 
-- `setting` (`string`, optional): setting to show or change: name, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, effort, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, widgets, or one the game system adds
+- `setting` (`string`, optional): setting to show or change: name, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, effort, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, widgets, or one the game system adds
 - `value` (`string`, optional): new value of the setting
-- `add` (`string[]`, optional): items to add to a list setting (lines, veils, orders, table, precedents, learned, library, status-line), repeatable
-- `remove` (`string[]`, optional): items to remove from a list setting (lines, veils, orders, table, precedents, learned, library, status-line), repeatable
+- `add` (`string[]`, optional): items to add to a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable
+- `remove` (`string[]`, optional): items to remove from a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable
 - `computer` (`boolean`, optional): with library and remove: off this computer too, out of every campaign, its books' text deleted
 
 ### translate
@@ -211,6 +211,7 @@ Read-only: yes. Positional parameters: `page`.
 - `diary` (`string`, optional): how many lines of the diary, from the last; 10 if left out; all only when the player asks for the whole story
 - `rolls` (`string`, optional): for the dashboard: how many of the last public rolls; 20 if left out
 - `map` (`boolean`, optional): the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions
+- `streets` (`string`, optional): for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes
 - `settings` (`boolean`, optional): for the dashboard: the player's settings and what each value means
 - `saves` (`boolean`, optional): for the dashboard: the saves, and what the player may do with each
 - `setup` (`boolean`, optional): for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions

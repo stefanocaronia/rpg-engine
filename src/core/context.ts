@@ -55,8 +55,10 @@ export interface Context
     engine?: EngineUpdater;
     /** A window of the player's operating system, for a yes the master cannot give (D-478); only where a player sits, never in the tests. */
     confirm?: Confirm;
-    /** Downloads a file over https, at most `most` bytes (ADV-1); missing where nothing reaches the web, as in the tests. */
-    download?(url: string, most: number, signal?: AbortSignal): Promise<Uint8Array>;
+    /** Downloads a file over https, at most `most` bytes (ADV-1), with the headers given, as a User-Agent and a Range (CIT-10, CIT-13); missing where nothing reaches the web, as in the tests. */
+    download?(url: string, most: number, signal?: AbortSignal, headers?: Record<string, string>): Promise<Uint8Array>;
+    /** Waits, as between two searches of OpenStreetMap's geocoder (CIT-11); a pause of real time where missing. */
+    pause?(milliseconds: number): Promise<void>;
     /** GitHub, where the player connects the campaign's repository from the page (D-598); missing where nothing reaches the web, and a server of their own in tests. */
     github?: GitHubServer;
     /** The files as the MCP server keeps them for a whole session (D-137, D-193); without it, each call reads them afresh. */

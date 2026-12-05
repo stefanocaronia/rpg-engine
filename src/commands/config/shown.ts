@@ -1,5 +1,5 @@
 // A setting as config shows it
-import { type CampaignSettings, entrySettingNames, listSettingNames, readTextSetting, settingMeaning, type SettingName, setupSettingNames } from "../../campaign/index.ts";
+import { type CampaignSettings, entrySettingNames, listSettingNames, readTextSetting, realServers, settingMeaning, type SettingName, setupSettingNames } from "../../campaign/index.ts";
 import { type Context, engineSystemsFolder } from "../../core/context.ts";
 import { isInside } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
@@ -22,6 +22,11 @@ export function shownValue(root: string, context: Context, settings: CampaignSet
     // The library with what is read of each entry, and what is skipped (LIB-5).
     if (name === "library") {
         return libraryShown(root, context);
+    }
+
+    // A real city's servers, unset: the public ones in Europe; none is no server at all (CIT-13).
+    if (name === "street-maps" && settings[name] == null) {
+        return `${realServers.streets.join(", ")} (unset)`;
     }
 
     // Lines and veils not yet answered are missing: [] is the answer none (MOD-3).
@@ -48,6 +53,8 @@ export function shownValue(root: string, context: Context, settings: CampaignSet
         git: "off (unset: the player's to choose where the campaign's folder is a git repository)",
         "git-saves": "out (unset)",
         "git-sessions": "out (unset)",
+        // OpenStreetMap's server for a real city's places, unset: the public one in Europe (CIT-13).
+        "place-server": `${realServers.places} (unset)`,
     };
 
     if (settings[name] === undefined && Object.hasOwn(own, name)) {

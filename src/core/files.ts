@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { largestRange } from "./download.ts";
 import { codeAndBase } from "./language.ts";
 
 /** The full paths of `folder` and of the folders inside it, however deep; none when there is no such folder. */
@@ -216,5 +217,22 @@ export function isProgramStub(file: string): boolean
         if (handle !== undefined) {
             closeSync(handle);
         }
+    }
+}
+
+/** `length` bytes of a file from `offset`, fewer at its end, as a map's archive is read by ranges (CIT-10); throws, saying why, when it cannot be read. */
+export function fileRange(file: string, offset: number, length: number): Uint8Array
+{
+    if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0 || length > largestRange) {
+        throw new Error(`${file} is asked for ${Math.round(length / 1024)} KB at once, more than a range is read in`);
+    }
+
+    const bytes = Buffer.alloc(length);
+    const handle = openSync(file, "r");
+
+    try {
+        return new Uint8Array(bytes.subarray(0, readSync(handle, bytes, 0, length, offset)));
+    } finally {
+        closeSync(handle);
     }
 }

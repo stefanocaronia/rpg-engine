@@ -6,21 +6,27 @@ import { biomeLook, PlaceSymbol, wayLook, wayRank } from "./drawing.tsx";
 import type { MapLayout } from "./map.ts";
 import { fabricLook, fabrics } from "./town/blocks.ts";
 import { TownPatterns } from "./town/drawing.tsx";
+import { isWaterKind, type RealCity } from "./town/real.ts";
 
 /**
  * The key under the map: the ways, the trail and the party; the land's biomes, difficult terrain and the fog; the towns' fabrics and what is not explored
  * yet; the kinds of place on this map.
  */
-export function Key({ map, layout, narrow, trail, passages }: { map: WorldMap; layout: MapLayout; narrow: boolean; trail: boolean; passages: boolean; })
+export function Key({ map, layout, narrow, trail, passages, real }: { map: WorldMap; layout: MapLayout; narrow: boolean; trail: boolean; passages: boolean; real: RealCity[]; })
 {
-    // A passage is no line on the map: its ring says it (ROA-8).
-    const ways = [...new Set(map.roads.filter((road) => road.kind !== "portal").map((road) => wayLook(road.kind)))].sort((first, second) => wayRank(first) - wayRank(second));
-    const lands = [...new Set(layout.regions.map((region) => biomeLook(region.biome)))].filter((look) => look !== "open");
+    // A passage is no line on the map: its ring says it (ROA-8). A real city on the map adds its kinds of way, its railways, water and parks (CIT-12).
+    const realLines = real.flatMap((city) => [...city.lines.keys()]);
+    const realAreas = new Set(real.flatMap((city) => [...city.areas.keys()]));
+    const roadLooks = map.roads.filter((road) => road.kind !== "portal").map((road) => wayLook(road.kind));
+    const ways = [...new Set([...roadLooks, ...realLines.filter((kind) => kind !== "rail").map(wayLook)])].sort((first, second) => wayRank(first) - wayRank(second));
+    const rail = realLines.includes("rail");
+    const water = realAreas.has("water") || realLines.some(isWaterKind) ? ["water"] : [];
+    const lands = [...new Set([...layout.regions.map((region) => biomeLook(region.biome)), ...water])].filter((look) => look !== "open");
     // A town without a kind of its own is drawn as a town.
     const kindOf = (spot: MapLayout["spots"][number]): string | undefined => spot.kind ?? (layout.towns.some((town) => town.name === spot.name) ? "town" : undefined);
     const kinds = [...new Set(layout.spots.map((spot) => kindOf(spot)).map((kind) => (kind !== undefined && placeKinds[kind] !== undefined ? kind : "other")))];
     // The fabrics of the towns' quarters, in the hatching the map draws them with (CIT-8).
-    const fabricsShown = fabrics.filter((fabric) => [...layout.towns, ...layout.quarters].some((area) => fabricLook(area.fabric) === fabric));
+    const fabricsShown = fabrics.filter((fabric) => [...layout.towns, ...layout.quarters].some((area) => fabricLook(area.fabric) === fabric) || (fabric === "park" && realAreas.has("park")));
     return (
         <details class="map-key" open={!narrow}>
             <summary>{t("Key")}</summary>
@@ -45,6 +51,15 @@ export function Key({ map, layout, narrow, trail, passages }: { map: WorldMap; l
                                 {wayLabel(look)}
                             </li>
                         ))}
+                        {rail && (
+                            <li>
+                                <svg class="key-way" viewBox="0 0 30 16" aria-hidden="true">
+                                    <path class="rail-bed" d="M2 8h26" stroke-width={2.6} />
+                                    <path class="rail-ties" d="M2 8h26" stroke-width={1.2} />
+                                </svg>
+                                {t("Railway")}
+                            </li>
+                        )}
                         {trail && (
                             <li>
                                 <svg class="key-way" viewBox="0 0 30 16" aria-hidden="true">

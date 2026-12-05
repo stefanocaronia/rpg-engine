@@ -3,6 +3,7 @@
 import { type Circle, insidePolygon } from "./cells.ts";
 import { directionTo, distanceBetween, type Point, pointFrom } from "./geometry.ts";
 import { crossesLine, crossingOfLines, distanceToLine, lineLength, nearestOnLine, pointAtLength } from "./lines.ts";
+import { insideArea } from "./real/queries.ts";
 
 /** The widths of the kinds of way that are water, in metres (CIT-3): a place stays on their bank. A route by sea is no bank. */
 export const waterWidths: Record<string, number> = { river: 30, canal: 14 };
@@ -28,6 +29,16 @@ export interface Ground
     ways: TownWay[];
     waters: Circle[];
     spacing: number;
+    real?: RealGround;
+}
+
+/** A real city's ways and areas of water (CIT-12), which a place keeps clear of as of the town's: its ways near a point, found by a grid, and its water areas. */
+export interface RealGround
+{
+    near(point: Point, reach: number): TownWay[];
+    waters: Point[][];
+    /** The holes of the water areas: an island in a lake is ground. */
+    islands: Point[][];
 }
 
 // How far a place stays from the line of a way, and how far from it one put on the way stands; from the bank on water.
@@ -51,7 +62,7 @@ export function roadsideOf(way: TownWay): number
 
 /**
  * Whether a point is free (CIT-3): in the region's circle and cell, in none of its smaller sisters' circles nor of the cells of the regions it holds, at the spacing from every other place, clear
- * of every way but those it is on, out of the water, and on the bank of the region's centre: the line from the centre crosses no water.
+ * of every way but those it is on, a real city's too, out of the water, and on the bank of the region's centre: the line from the centre crosses no water.
  */
 export function isFree(point: Point, ground: Ground, on: TownWay[] = []): boolean
 {
@@ -62,7 +73,15 @@ export function isFree(point: Point, ground: Ground, on: TownWay[] = []): boolea
         && ground.points.every((other) => distanceBetween(point, other) >= ground.spacing - 1e-6)
         && ground.ways.every((way) => on.includes(way) || distanceToLine(point, way.line) >= way.water / 2 + clearance)
         && ground.ways.every((way) => way.water === 0 || !crossesLine(ground.area.centre, point, way.line))
-        && ground.waters.every((water) => distanceToLine(water.centre, [ground.area.centre, point]) > water.radius);
+        && ground.waters.every((water) => distanceToLine(water.centre, [ground.area.centre, point]) > water.radius)
+        && (ground.real === undefined || clearOfReal(point, ground.real, on));
+}
+
+/** Whether a point keeps clear of a real city's ways, but those it is on, and out of its water areas (CIT-12). */
+function clearOfReal(point: Point, real: RealGround, on: TownWay[]): boolean
+{
+    return real.near(point, clearance + waterWidths.river / 2).every((way) => on.includes(way) || distanceToLine(point, way.line) >= way.water / 2 + clearance)
+        && (real.waters.every((area) => !insideArea(point, area)) || real.islands.some((island) => insideArea(point, island)));
 }
 
 /** The first free candidate; undefined when none is. */

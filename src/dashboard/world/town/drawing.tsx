@@ -5,6 +5,8 @@ import type { MapPoint } from "../../data.ts";
 import type { MapView } from "../map.ts";
 import { type Block, blocksOf, fabricLook, fabrics, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "./blocks.ts";
 import { area, centroid, circle, distance } from "./polygons.ts";
+import { RealGround } from "./real-drawing.tsx";
+import { type RealCity, sightOf } from "./real.ts";
 
 /**
  * The hatching of each fabric, once in the map's defs, alone for the quarters' tiles and on the fabric's tone for the blocks, which so take one path: the
@@ -43,7 +45,7 @@ export interface TownWeight
 
 /** A town open, at the level its zoom asks for. `weigh` is told what it drew. */
 export function TownDrawing(
-    { scene, index, view, size, line, X, Y, chosen, weigh }: {
+    { scene, index, view, size, line, X, Y, chosen, weigh, real, transform }: {
         scene: TownScene;
         index: number;
         view: MapView;
@@ -53,18 +55,23 @@ export function TownDrawing(
         Y: (y: number) => number;
         chosen?: string | undefined;
         weigh?: ((weight: TownWeight) => void) | undefined;
+        /** A real city (CIT-12): its ground in place of the blocks; "waiting" while its streets come, with no blocks meanwhile. */
+        real?: RealCity | "waiting" | undefined;
+        /** The transform of the real city's lines, from km to the screen. */
+        transform: string;
     },
 )
 {
     const { town } = scene;
     const level = townLevel(view.s);
+    const invented = real === undefined;
     const ring = `${line(circle(town, town.radius, 160))}Z`;
     // Where two quarters' tiles overlap the ground is the smaller's (CIT-8): the larger drawn first, and none of it under a smaller one that overlaps it.
     const tiles = [...scene.quarters].sort((first, second) => second.radius - first.radius).map((quarter) => ({ quarter, d: `${line(quarter.cell ?? circle(quarter, quarter.radius, 72))}Z` }));
     const over = tiles.map(({ quarter }, at) => tiles.slice(at + 1).filter((other) => other.quarter.radius < quarter.radius && distance(other.quarter, quarter) < other.quarter.radius + quarter.radius));
     const under = (at: number): { mask?: string; } => over[at].length === 0 ? {} : { mask: `url(#map-quarter-${index}-${at})` };
     const box = { left: view.x - size.width / 2 / view.s, right: view.x + size.width / 2 / view.s, low: view.y - size.height / 2 / view.s, high: view.y + size.height / 2 / view.s };
-    const made = level === "scheme" ? { blocks: [], cells: 0, made: 0 } : blocksOf(scene, box, view.s);
+    const made = level === "scheme" || !invented ? { blocks: [], cells: 0, made: 0 } : blocksOf(scene, box, view.s);
     weigh?.({ blocks: made.blocks.length, cells: made.cells, made: made.made });
     // How far the ground is lit, on the screen: as the blocks are, never less than a few pixels.
     const reach = Math.max(8, placeReach * view.s);
@@ -131,7 +138,8 @@ export function TownDrawing(
                         <path class="quarter-edge" d={d} filter="url(#map-ink)" />
                     </g>
                 ))}
-                {level !== "scheme" && <TownBlocks blocks={made.blocks} s={view.s} polygonPath={polygonPath} />}
+                {level !== "scheme" && invented && <TownBlocks blocks={made.blocks} s={view.s} polygonPath={polygonPath} />}
+                {real !== undefined && real !== "waiting" && <RealGround city={real} index={index} view={view} sight={sightOf(view, size)} transform={transform} />}
                 {tiles.filter(({ quarter }) => quarter.name === chosen).map(({ d }) => <path key="chosen" class="quarter-edge selected" d={d} />)}
             </g>
             {town.name === chosen && <path class="town-limit selected" d={ring} />}

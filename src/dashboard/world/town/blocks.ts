@@ -35,6 +35,9 @@ export const wayReach = 0.07;
 // How wide each kind of way is, in km, as the engine's water (map/placing.ts) and the page's streets; a pavement each side.
 export const wayWidths: Record<string, number> = { avenue: 0.022, street: 0.012, alley: 0.006, stairs: 0.007, canal: 0.014, river: 0.03, road: 0.01, path: 0.004 };
 const pavement = 0.002;
+// A town's streets far, as lines by their kind: their weight on the screen, not their width in metres; near, at least this wide in pixels.
+export const streetWeights: Record<string, number> = { avenue: 3.4, street: 2.2, alley: 1.3, stairs: 4 };
+export const streetLeast: Record<string, number> = { avenue: 5, street: 3.6, alley: 2.4, stairs: 3 };
 // How wide an alley of the texture is drawn at most, in pixels: near, the blocks' gaps stay hairlines, so that only the ways read as streets.
 const alleyPixels = 2.6;
 // Where the blocks begin to thin toward the town's edge, as a share of its radius, and how many are left at the edge: a town fades, it has no wall.

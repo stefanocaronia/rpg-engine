@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { MapPoint, Member, WorldMap } from "../data.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
-import { t } from "../text.ts";
+import { OutLink } from "../parts/out-link.tsx";
+import { pageDirection, t } from "../text.ts";
 import { Drawing } from "./drawing.tsx";
 import { Key } from "./key.tsx";
 import {
@@ -31,6 +32,7 @@ import {
     zoomedView,
 } from "./map.ts";
 import { PlaceCard } from "./place-card.tsx";
+import { useRealCities } from "./town/real-streets.ts";
 
 // How wide the map shows around the party at first on a phone, in km; how much a step of the zoom and of the keys moves.
 const phoneSpan = 46;
@@ -81,6 +83,11 @@ export function MapCard(
     // When a town was last opened whole: the card its first click asked for no longer moves the map after it.
     const townOpened = useRef(-Infinity);
     const narrow = size !== undefined && size.width < 600;
+    // The real cities' streets, asked once for each version (CIT-12); their credit whenever one of them is on this map.
+    const real = useRealCities(map.real);
+    const realHere = (map.real ?? []).filter((one) => layout.towns.some((town) => town.name === one.town));
+    const credits = [...new Set(realHere.map((one) => one.credit))];
+    const realCities = realHere.flatMap((one) => real.get(one.town) ?? []);
 
     // The map's size, as the window changes it.
     useEffect(() => {
@@ -326,6 +333,7 @@ export function MapCard(
                         size={size}
                         narrow={narrow}
                         chosen={chosen}
+                        real={real}
                     />
                 )}
                 <div class="map-tools" role="toolbar" aria-label={t("Map")}>
@@ -339,6 +347,7 @@ export function MapCard(
                     <Tool name="fit" label={t("All you know")} onClick={() => size !== undefined && setView(fitView(lifted, size.width, size.height))} />
                 </div>
                 <p id="map-help" class="visually-hidden">{t("Arrows move the map, plus and minus zoom, Escape closes a place's card. The list of places below says the same.")}</p>
+                {credits.length > 0 && <MapCredit credits={credits} narrow={narrow} />}
                 {spot !== undefined && (
                     <PlaceCard
                         place={spot}
@@ -352,10 +361,32 @@ export function MapCard(
                     />
                 )}
             </div>
-            <Key map={map} layout={layout} narrow={narrow} trail={trails.length > 0} passages={part.passages.length > 0} />
+            <Key map={map} layout={layout} narrow={narrow} trail={trails.length > 0} passages={part.passages.length > 0} real={realCities} />
         </section>
     );
 }
+
+/**
+ * The credit of a real city's map (CIT-12), in a corner, always in sight while one is on the map: OpenStreetMap's, in the player's language, with the link to
+ * its terms; another, as its data gives it. Clicking it never moves the map.
+ */
+function MapCredit({ credits, narrow }: { credits: string[]; narrow: boolean; })
+{
+    const stop = (event: Event): void => event.stopPropagation();
+    // In the map's corner, but written in the page's language, which the map, drawn left to right, does not follow.
+    return (
+        <p class={narrow ? "map-credit narrow" : "map-credit"} dir={pageDirection()} onPointerDown={stop} onPointerUp={stop}>
+            {credits.map((credit) =>
+                credit === osmCredit
+                    ? <OutLink key={credit} href="https://www.openstreetmap.org/copyright">{t("© {name} contributors", { name: "OpenStreetMap" })}</OutLink>
+                    : <span key={credit}>{credit}</span>
+            )}
+        </p>
+    );
+}
+
+// The credit OpenStreetMap asks for, as the engine gives it.
+const osmCredit = "© OpenStreetMap contributors";
 
 function Tool({ name, label, onClick }: { name: IconName; label: string; onClick: () => void; })
 {

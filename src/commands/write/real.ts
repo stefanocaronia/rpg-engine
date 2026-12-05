@@ -1,0 +1,273 @@
+// What write asks OpenStreetMap in a real city (CIT-9–CIT-11), and only then: before a place is written, the search of its name or of the address `at` gives;
+// after a city or a quarter of a large one is written, its centre and its streets. Saved in the region's file; a failure leaves the city as invented, and says so.
+import type { Context } from "../../core/context.ts";
+import { files } from "../../core/store.ts";
+import { comparableText } from "../../core/text.ts";
+import { boundsAround, distanceBetween, type Found, type Point, type RealFile, realFileText, realKinds } from "../../map/index.ts";
+import { isEmptyField, locate, type Page, pageCalled, parsePageReference, type World } from "../../pages/index.ts";
+import { builtRegionOf } from "../shared/places/built.ts";
+import { placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
+import { readRegionFile, realFilePath, realOf, savedSearch } from "../shared/real/file.ts";
+import { mapPointOf, realTownOf } from "../shared/real/lines.ts";
+import { fetchExtract, reasonOf, searchPlaces, sourcesOf } from "../shared/real/network.ts";
+
+/** A place about to be written, as the search before it needs it: its name, its page when it exists, the name of what will hold it, its fields. */
+export interface RealPlacing
+{
+    name: string;
+    existing?: Page;
+    holder?: string;
+    position: unknown;
+    stops: unknown;
+}
+
+// Up to this radius a city takes every way; past it, its main ways, and each quarter its own (CIT-10).
+export const allDetailRadius = 3000;
+
+// What a failed download says the player can do (CIT-13).
+const ownMap = "The player can give a map of their own in campaign.yaml's street-maps, first in the list: the https address of a .pmtiles file, or one of this computer by its full path.";
+
+// How long the requests of one write may take in all, in ms.
+const networkTime = 40_000;
+
+// How many places a search gives, at most: the first inside the city's circle is taken.
+const searchLimit = 10;
+
+/** The time the requests of a write may take, and the call's own cancel. */
+export function networkSignal(context: Context): AbortSignal
+{
+    return AbortSignal.any([...(context.signal === undefined ? [] : [context.signal]), AbortSignal.timeout(networkTime)]);
+}
+
+/** The text a place is searched by in a real city (CIT-11): an address `at` gives, or a new place's name when it has no position; undefined for any other. */
+export function searchedText(placing: RealPlacing): string | undefined
+{
+    const at = typeof placing.position === "string" ? /^\s*at\s+(.+?)\s*$/i.exec(placing.position) : null;
+
+    if (at !== null) {
+        return at[1];
+    }
+
+    return placing.existing === undefined && placing.position === undefined && isEmptyField(placing.stops) ? placing.name : undefined;
+}
+
+/**
+ * The search before a place is written in a real city (CIT-11), saved in the city's file, the places that found nothing too; what write says when it could not
+ * search. Nothing for a place outside one, or one already searched.
+ */
+export async function searchBeforeWrite(world: World, context: Context, placing: RealPlacing, signal: AbortSignal): Promise<string[]>
+{
+    const text = searchedText(placing);
+    const holder = placing.holder === undefined ? (placing.existing === undefined ? undefined : locate(world, placing.existing).chain[0]) : pageCalled(world, parsePageReference(placing.holder).name);
+    // Only a place a region holds gets a point; what an inn holds stands where the inn is (CIT-3).
+    const region = holder !== undefined && regionsOf(world).some((one) => one.page === holder);
+    const real = text === undefined || holder === undefined || !region ? undefined : realTownOf(world, holder);
+
+    if (text === undefined || real === undefined || savedSearch(real.file, text) !== undefined) {
+        return [];
+    }
+
+    const { town, anchor } = real;
+    const invented = `${placing.name} is placed as in an invented town`;
+
+    if (anchor === undefined) {
+        return [`${town.page.name} has no centre from OpenStreetMap yet, so ${text} was not searched: ${invented}. Writing ${town.page.name} again looks for it.`];
+    }
+
+    const server = sourcesOf(world.root).places;
+
+    if (server === undefined || context.download === undefined) {
+        return [server === undefined ? `campaign.yaml turns the search of places off (place-server: off): ${invented}.` : `Here the engine does not reach OpenStreetMap: ${invented}.`];
+    }
+
+    try {
+        const found = await searchPlaces(context, server, text, searchLimit, signal, boundsAround(anchor, { east: 0, north: 0 }, town.radius));
+        saveSearch(world.root, town.page, real.file, text, found);
+        return [];
+    } catch (error) {
+        return [`OpenStreetMap's search failed (${reasonOf(error)}): ${invented}. To look again, write ${placing.name}, set position="at ${text}".`];
+    }
+}
+
+/**
+ * What a city's saved search found for a text (CIT-11): the first place inside its circle, with its point on the city's map; none when it found none there;
+ * undefined when it was never made, or the city has no centre yet.
+ */
+export function foundInTown(world: World, holder: Page, text: string): { found?: { place: Found; point: Point; }; town: Region; } | undefined
+{
+    const real = realTownOf(world, holder);
+    const saved = real === undefined ? undefined : savedSearch(real.file, text);
+
+    if (real?.anchor === undefined || saved === undefined) {
+        return undefined;
+    }
+
+    const { town, anchor } = real;
+    const found = saved.map((place) => ({ place, point: mapPointOf({ town, anchor }, place.at) })).find((one) => distanceBetween(one.point, town.centre) <= town.radius);
+    return { ...(found === undefined ? {} : { found }), town };
+}
+
+/**
+ * After a city or a quarter is written (CIT-9, CIT-10): for a city with `real`, its centre once and its streets, every way up to 3 km of radius, past it the
+ * main ones; for a quarter of a city past 3 km, its own circle's. What write says: how many ways came and their credit, or that the city stays invented and
+ * the next write tries again.
+ */
+export async function downloadAfterWrite(world: World, context: Context, page: Page, signal: AbortSignal): Promise<string[]>
+{
+    const real = realTownOf(world, page);
+    const town = builtRegionOf(world, page);
+
+    // real belongs to the town: a quarter takes its city's streets, never its own.
+    const own = realOf(page);
+    const fix = real === undefined ? `write ${town?.page.name}, set real="${own}", and take real off ${page.name}` : `${town?.page.name} has its own already: take real off ${page.name}`;
+    const misplaced = own === undefined || town === undefined || town.page === page ? [] : [`${page.name} is in ${town.page.name}, and only the town that holds its quarters takes real, its quarters its streets: ${fix}.`];
+
+    if (real === undefined) {
+        return own === undefined || misplaced.length > 0 ? misplaced : [`${page.name} has real, but only a built town takes streets from OpenStreetMap: give its environment a fabric, as add environment="fabric: dense".`];
+    }
+
+    if (real.town.page.path === page.path) {
+        return townDownload(world, context, real, signal);
+    }
+
+    const quarter = regionsOf(world).find((region) => region.page.path === page.path);
+    const streets = quarter === undefined || real.anchor === undefined || real.town.radius <= allDetailRadius ? [] : await quarterDownload(world, context, quarter, { town: real.town, anchor: real.anchor }, signal);
+    return [...misplaced, ...streets];
+}
+
+/** The centre and the streets of a city, as needed: the centre once for what `real` names, the streets when they are missing or for another circle. */
+async function townDownload(world: World, context: Context, real: NonNullable<ReturnType<typeof realTownOf>>, signal: AbortSignal): Promise<string[]>
+{
+    const { town } = real;
+    const name = town.page.name;
+    const servers = sourcesOf(world.root);
+    let file = real.file;
+    let anchor = real.anchor;
+    const searched = file?.real !== undefined && comparableText(file.real) === comparableText(real.real);
+    const stays = `${name} works as an invented town meanwhile, and the next write of ${name} tries again`;
+
+    if (anchor === undefined && searched) {
+        return [`OpenStreetMap knows no ${real.real}: ${name} stays an invented town. Give real a place it knows, such as a district and its city.`];
+    }
+
+    if (anchor === undefined) {
+        if (context.download === undefined) {
+            return [`Here the engine does not reach the web, where OpenStreetMap finds ${real.real}: ${name} works as an invented town until a write of it where it does.`];
+        }
+
+        if (servers.places === undefined) {
+            return [`campaign.yaml turns the search of places off (place-server: off), so the engine cannot find where ${real.real} is: ${name} stays an invented town.`];
+        }
+
+        let found: Found[];
+
+        try {
+            found = await searchPlaces(context, servers.places, real.real, 1, signal);
+        } catch (error) {
+            return [`OpenStreetMap's search failed (${reasonOf(error)}): ${stays}.`];
+        }
+
+        anchor = found[0]?.at;
+        // Another city's searches go with it: they found its places, not this one's.
+        file = { searches: { [comparableText(real.real)]: found }, real: real.real, ...(anchor === undefined ? {} : { anchor }) };
+        writeFile(world.root, town.page, file);
+
+        if (anchor === undefined) {
+            return [`OpenStreetMap knows no ${real.real}: ${name} stays an invented town. Give real a place it knows, such as a district and its city.`];
+        }
+    }
+
+    const before = needsStreets(file, anchor, { east: 0, north: 0 }, town.radius) ? await streetsOf(world, context, servers.streets, town, anchor, { east: 0, north: 0 }, signal) : undefined;
+
+    if (before !== undefined && "failed" in before) {
+        return [`The streets of ${name} did not come (${before.failed}): ${stays}. ${ownMap}`, ...newlyReal(world, real, anchor)];
+    }
+
+    if (before !== undefined) {
+        writeFile(world.root, town.page, { ...(file ?? { searches: {} }), extract: before.extract });
+    }
+
+    const came = before === undefined ? [] : [cameText(name, before.extract.lines, town.radius > allDetailRadius), `New places in ${name}: no position, or at their address, never a distance.`];
+    return [...came, ...newlyReal(world, real, anchor)];
+}
+
+/** A quarter's own streets, in a city past 3 km of radius (CIT-10). */
+async function quarterDownload(world: World, context: Context, quarter: Region, real: { town: Region; anchor: { lat: number; lon: number; }; }, signal: AbortSignal): Promise<string[]>
+{
+    const file = readRegionFile(world.root, quarter.page);
+    const around = { east: quarter.centre.east - real.town.centre.east, north: quarter.centre.north - real.town.centre.north };
+
+    if (!needsStreets(file, real.anchor, around, quarter.radius)) {
+        return [];
+    }
+
+    const came = await streetsOf(world, context, sourcesOf(world.root).streets, quarter, real.anchor, around, signal);
+
+    if ("failed" in came) {
+        return [`The streets of ${quarter.page.name} did not come (${came.failed}): it has only the main ways of ${real.town.page.name} meanwhile, and the next write of ${quarter.page.name} tries again. ${ownMap}`];
+    }
+
+    writeFile(world.root, quarter.page, { searches: {}, anchor: real.anchor, extract: came.extract });
+    return [cameText(quarter.page.name, came.extract.lines, false)];
+}
+
+/** The streets of a circle, every way, or the main ones for a city past 3 km; why they did not come. */
+async function streetsOf(
+    world: World,
+    context: Context,
+    servers: string[],
+    region: Region,
+    anchor: { lat: number; lon: number; },
+    around: { east: number; north: number; },
+    signal: AbortSignal,
+): Promise<{ extract: Awaited<ReturnType<typeof fetchExtract>>; } | { failed: string; }>
+{
+    const isTown = around.east === 0 && around.north === 0 && realTownOf(world, region.page)?.town.page === region.page;
+    const detail = isTown && region.radius > allDetailRadius ? "main" : "all";
+
+    try {
+        return { extract: await fetchExtract(context, servers, { anchor, around, radius: region.radius, detail }, signal) };
+    } catch (error) {
+        return { failed: reasonOf(error) };
+    }
+}
+
+/** Whether a region's file lacks the streets of its circle: none yet, or of another anchor, centre or radius. */
+function needsStreets(file: RealFile | undefined, anchor: { lat: number; lon: number; }, around: { east: number; north: number; }, radius: number): boolean
+{
+    const extract = file?.extract;
+    return extract === undefined || extract.anchor.lat !== anchor.lat || extract.anchor.lon !== anchor.lon || Math.abs(extract.around.east - around.east) >= 1
+        || Math.abs(extract.around.north - around.north) >= 1 || Math.abs(extract.radius - radius) >= 1;
+}
+
+/** "Camden has 1,520 lines from OpenStreetMap: 840 ways, 310 of them named, …": what came, and its credit (CIT-10). */
+function cameText(name: string, lines: { kind: string; name?: string; }[], main: boolean): string
+{
+    const ways = lines.filter((line) => realKinds.indexOf(line.kind as (typeof realKinds)[number]) < 4);
+    const named = new Set(ways.flatMap((line) => (line.name === undefined ? [] : [comparableText(line.name)])));
+    const others = lines.length - ways.length;
+    const part = main ? " Over 3 km across, it holds its main ways alone: each quarter written in it brings its own streets." : "";
+    return `${name} takes its streets from OpenStreetMap: ${ways.length} ways, ${named.size} streets by name, ${others} lines of water, parks and railways (© OpenStreetMap contributors, ODbL).${part}`;
+}
+
+/** Once, as a city becomes real with places already written: they keep their points, and how to bring one where it really is (CIT-11). */
+function newlyReal(world: World, real: NonNullable<ReturnType<typeof realTownOf>>, anchor: { lat: number; lon: number; }): string[]
+{
+    if (real.anchor !== undefined && real.anchor.lat === anchor.lat && real.anchor.lon === anchor.lon) {
+        return [];
+    }
+
+    const placed = world.pages.some((page) => page !== real.town.page && page.type === "place" && placedPosition(world, page) !== undefined && locate(world, page).chain.includes(real.town.page));
+    return placed ? [`Places written before in ${real.town.page.name} keep their points: to bring one where it really is, write it, set position="at <its name or address>".`] : [];
+}
+
+/** A city's file with a search added. */
+function saveSearch(root: string, town: Page, file: RealFile | undefined, text: string, found: Found[]): void
+{
+    writeFile(root, town, { ...(file ?? { searches: {} }), searches: { ...file?.searches, [comparableText(text)]: found } });
+}
+
+function writeFile(root: string, page: Page, file: RealFile): void
+{
+    files().write(realFilePath(root, page), realFileText(file));
+}

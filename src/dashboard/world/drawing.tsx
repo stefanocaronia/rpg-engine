@@ -44,9 +44,11 @@ import {
     type WayShape,
     worldNearest,
 } from "./map.ts";
-import { blocksFrom, type TownScene, wayWidths } from "./town/blocks.ts";
+import { blocksFrom, streetLeast, streetWeights, type TownScene, wayWidths } from "./town/blocks.ts";
 import { TownDrawing, TownPatterns, type TownWeight } from "./town/drawing.tsx";
 import { circle, distance, inside } from "./town/polygons.ts";
+import { realTransform, type RealWayParts, realWayParts } from "./town/real-drawing.tsx";
+import { boxesAlong, placeRealNames, type RealCity, sightOf } from "./town/real.ts";
 
 // The ways in the order they are drawn, the rivers under the roads and a town's streets over them.
 const wayOrder = ["river", "canal", "road", "path", "avenue", "street", "stairs", "alley"];
@@ -63,7 +65,7 @@ const shoreSwell = 0.05;
  * and the scale.
  */
 export function Drawing(
-    { map, layout, ways, trails, lifted, ghost, passages, lead, view, size, narrow, chosen, weigh }: {
+    { map, layout, ways, trails, lifted, ghost, passages, lead, view, size, narrow, chosen, weigh, real }: {
         map: WorldMap;
         layout: MapLayout;
         ways: WayShape[];
@@ -78,6 +80,8 @@ export function Drawing(
         chosen?: string;
         /** Told what each open town drew, for the page's weight (test/demo/look.ts). */
         weigh?: (weight: TownWeight) => void;
+        /** The real cities' streets come so far, by the city's name (CIT-12). */
+        real?: Map<string, RealCity>;
     },
 )
 {
@@ -143,7 +147,13 @@ export function Drawing(
 
     // What the labels must leave free: the tools, the compass, the scale, the places' symbols and the party's token; the regions' names go first, below their
     // middle, above, across it.
-    const reserved: Box[] = [{ x: width - 64, y: 0, width: 64, height: 220 }, { x: 0, y: 0, width: 80, height: 86 }, { x: 0, y: height - 50, width: 210, height: 50 }];
+    const reserved: Box[] = [
+        { x: width - 64, y: 0, width: 64, height: 220 },
+        { x: 0, y: 0, width: 80, height: 86 },
+        { x: 0, y: height - 50, width: 210, height: 50 },
+        // The credit of a real city's map, in its corner, on a phone over the scale (map-card.tsx).
+        ...((map.real ?? []).some((one) => layout.towns.some((town) => town.name === one.town)) ? [narrow ? { x: 0, y: height - 72, width: 200, height: 20 } : { x: width - 210, y: height - 28, width: 210, height: 28 }] : []),
+    ];
     const markBoxes = [
         ...marked.map((spot) => ({ x: at(spot).x - radiusOf(spot, tiny(spot)), y: at(spot).y - radiusOf(spot, tiny(spot)), width: radiusOf(spot, tiny(spot)) * 2, height: radiusOf(spot, tiny(spot)) * 2 })),
         ...(partyAt === undefined ? [] : [{ x: X(partyAt.x) - 19, y: Y(partyAt.y) - 19, width: 38, height: 38 }]),
@@ -184,7 +194,7 @@ export function Drawing(
     // A way's name along its longest run between two stops on the screen, following its bends, when the run holds it and leaves the other names free.
     const wayRuns = drawn.map((way) => {
         const minimum = way.name.length * 7.5 + 60;
-        const whole = nameRun(screen(way.course), way.stops, minimum);
+        const whole = nameRun(screen(way.course), way.nameStops, minimum);
         // Near a town, a street runs off the screen: its name goes on the part in sight.
         const seen = whole === undefined || view.s <= worldNearest ? whole : visiblePart(whole, width, height);
         const run = seen === undefined || seen.length < 2 || lengthOfRun(seen) < minimum ? undefined : seen;
@@ -208,6 +218,21 @@ export function Drawing(
     );
     const nameBoxes = [...areaBoxes, ...labels.flatMap((label, index) => label.hidden ? [] : [placedBox(label, big(named[index]) ? 16 : 13.5)])];
     const wayNames = freeWayNames(wayRuns, drawn.map((way) => way.name.length * 7.5), nameBoxes);
+    // The real cities open (CIT-12): their streets in place of the blocks, once come; their names where they fit, after every other name, and never one a
+    // way of the page writes already, as a street page that is a real street.
+    const transform = realTransform(view, size);
+    const sight = sightOf(view, size);
+    const realTowns = openTowns.flatMap((town, index) => {
+        const city = realState(map, real, town.name);
+        return city === undefined || city === "waiting" ? [] : [{ town, index, city }];
+    });
+    const written = new Set(drawn.map((way) => way.name.toLocaleLowerCase()));
+    const taken = [...reserved, ...markBoxes, ...nameBoxes, ...wayNames.flatMap((run) => run === undefined ? [] : boxesAlong(run, 12))];
+    const streetNames = realTowns.flatMap(({ city }) => {
+        const placed = placeRealNames(city, view.s, screen, size, taken, written, sight);
+        taken.push(...placed.flatMap((one) => boxesAlong(one.run, 12)));
+        return placed;
+    });
     return (
         <svg class="map-svg" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
             <defs>
@@ -229,6 +254,7 @@ export function Drawing(
                     <circle r={13} />
                 </clipPath>
                 {wayNames.map((run, index) => run === undefined ? null : <path key={index} id={`world-way-name-${index}`} d={pathOf(run)} />)}
+                {streetNames.map((one, index) => <path key={`real ${index}`} id={`world-street-name-${index}`} d={pathOf(one.run)} />)}
                 {openTowns.length > 0 && <TownPatterns />}
             </defs>
             <rect class="map-fog" width={width} height={height} />
@@ -276,6 +302,8 @@ export function Drawing(
                     Y={Y}
                     chosen={chosen}
                     weigh={weigh}
+                    real={realState(map, real, town.name)}
+                    transform={transform}
                 />
             ))}
             {circled.map((water) => <path key={water.name} class={`water-body${water.name === chosen ? " selected" : ""}`} d={`${line(byTown(water) ? shoreOf(water) : circleOf(water, 96))}Z`} filter="url(#map-ink)" />)}
@@ -292,8 +320,21 @@ export function Drawing(
                 </g>
             )}
             {openTowns.length > 0
-                ? <WaysJoined ways={drawn} screen={screen} weight={weight} s={view.s} />
+                ? (
+                    <WaysJoined
+                        ways={drawn}
+                        screen={screen}
+                        weight={weight}
+                        s={view.s}
+                        real={realTowns.map(({ index, city }) => ({ mask: `url(#map-town-edge-${index})`, ...realWayParts(city, view, sight, weight, transform) }))}
+                    />
+                )
                 : drawn.map((way, index) => <WayDrawing key={`${way.name} ${index}`} way={way} look={wayLook(way.kind)} screen={screen} weight={weight} s={view.s} />)}
+            {streetNames.map((one, index) => (
+                <text key={`${one.name} ${index}`} class={`way-label street-name ${one.kind}`} dy="0.35em">
+                    <textPath href={`#world-street-name-${index}`} startOffset="50%" text-anchor="middle">{one.name}</textPath>
+                </text>
+            ))}
             {drawn.map((way, index) =>
                 wayNames[index] === undefined ? null : (
                     <text key={`${way.name} ${index}`} class={`way-label ${wayLook(way.kind)}`} dy={wayLook(way.kind) === "river" ? -Math.max(16, riverWidth(view.s, weight).to / 2 + 6) : -6}>
@@ -437,22 +478,49 @@ function WayDrawing({ way, look, screen, weight, s }: { way: WayShape; look: str
  * With a town open, the ways as a road map draws them: the water first, then the land, each in two passes, every edge and then every paving, so that where
  * two meet their pavings join and only their outer sides keep an edge; a street crossing a canal passes over it as a bridge.
  */
-function WaysJoined({ ways, screen, weight, s }: { ways: WayShape[]; screen: (points: MapPoint[]) => MapPoint[]; weight: number; s: number; })
+function WaysJoined(
+    { ways, screen, weight, s, real }: {
+        ways: WayShape[];
+        screen: (points: MapPoint[]) => MapPoint[];
+        weight: number;
+        s: number;
+        /** The real cities' ways (CIT-12), each under the fading edge of its town, joined with the page's. */
+        real: ({ mask: string; } & RealWayParts)[];
+    },
+)
 {
     const parts = ways.map((way) => ({ water: ["river", "canal"].includes(wayLook(way.kind)), ...wayParts(way, wayLook(way.kind), screen, weight, s) }));
+    const ofReal = (water: boolean, pass: "under" | "over") =>
+        real.map((city, index) => {
+            const some = city[water ? "water" : "land"][pass];
+            return some.length === 0 ? null : <g key={`real ${index}`} mask={city.mask}>{some}</g>;
+        });
     return (
         <g class="ways-joined">
             {[true, false].map((water) => {
                 const some = parts.filter((part) => part.water === water);
                 return (
                     <g key={water ? "water" : "land"}>
+                        {ofReal(water, "under")}
                         {some.map((part) => part.under)}
+                        {ofReal(water, "over")}
                         {some.map((part) => part.over)}
                     </g>
                 );
             })}
         </g>
     );
+}
+
+/** A town's real city as the drawing has it: none for an invented town, or a real one whose streets did not come (CIT-10); "waiting" while they come. */
+function realState(map: WorldMap, real: Map<string, RealCity> | undefined, town: string): RealCity | "waiting" | undefined
+{
+    if (!(map.real ?? []).some((one) => one.town === town)) {
+        return undefined;
+    }
+
+    const city = real?.get(town);
+    return city === undefined ? "waiting" : city.lines.size + city.areas.size === 0 ? undefined : city;
 }
 
 /** A way's drawing in two parts: what goes under every way met, its tails and its edges, and what goes over, its paving or its water. */
@@ -493,10 +561,6 @@ function wayParts(way: WayShape, look: string, screen: (points: MapPoint[]) => M
     ];
     return { under, over };
 }
-
-// A town's streets far, as lines by their kind: their weight on the screen, not their width in metres; near, at least this wide in pixels.
-const streetWeights: Record<string, number> = { avenue: 3.4, street: 2.2, alley: 1.3, stairs: 4 };
-const streetLeast: Record<string, number> = { avenue: 5, street: 3.6, alley: 2.4, stairs: 3 };
 
 /** How wide a river is drawn at its source and at its mouth, in pixels: by hand from far, its width in metres near (waterWidths). */
 function riverWidth(s: number, weight: number): { from: number; to: number; }

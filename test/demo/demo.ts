@@ -25,6 +25,7 @@ import { inPlay } from "../support.ts";
 import { demoHosts, type DemoHostsState } from "./hosts.ts";
 import { serveDemoLauncher } from "./launcher.ts";
 import { demoMaster } from "./master.ts";
+import { demoRealCity, writeDemoRealCity } from "./real-city.ts";
 
 /** The game systems a demo plays: free, which the engine brings, or the 5e of its repository. */
 export type DemoSystem = "free" | "5e";
@@ -664,7 +665,7 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, to
 
     // The torch he lights on the road: the 5e's, which burns down (UPK-3); in free play an effect of the campaign's words.
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
-    await (town ? makeDemoTown(rpg) : makeDemoFight(rpg, folder, system));
+    await (town ? makeDemoTown(rpg, folder) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
 }
 
@@ -848,9 +849,9 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
  * road from Guadoscuro reaches; the Darsena west, of docks, along its canal; the Mercato Nuovo north; the Giardini south, a park the character has never seen;
  * the ways through their stops; the other places written as the master writes them, on a way, near a place or only in their quarter, for the engine to find
  * their point (CIT-3). The character knows half the town; the party at the inn on the square. Then Corvinia, a big modern city 30 km south, every street of
- * it known, as from a map: its weight on the page (CIT-8).
+ * it known, as from a map: its weight on the page (CIT-8); and Altamarea, a real city of invented streets, 30 km north-east (CIT-12).
  */
-async function makeDemoTown(rpg: (...args: string[]) => Promise<void>): Promise<void>
+async function makeDemoTown(rpg: (...args: string[]) => Promise<void>, folder: string): Promise<void>
 {
     const place = (name: string, ...fields: string[]): Promise<void> =>
         rpg("write", name, "--type", "place", ...fields.flatMap((field) => field.startsWith("--") ? [field.slice(0, field.indexOf("=")), field.slice(field.indexOf("=") + 1)] : ["--set", field]));
@@ -894,6 +895,7 @@ async function makeDemoTown(rpg: (...args: string[]) => Promise<void>): Promise<
     ];
     await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
     await makeDemoCity(place, rpg);
+    await makeDemoRealCity(place, rpg, folder);
 
     for (const stop of ["Via del Guado", "Porta del Guado", "Locanda della Lanterna"]) {
         await rpg("move", "Ettore", "Lupa", "--to", stop);
@@ -958,6 +960,27 @@ async function makeDemoCity(place: (name: string, ...fields: string[]) => Promis
     await place("Strada di Corvinia", "stops=[[Guadoscuro]], [[Incrocio 5-1]]");
     known.push("Strada di Corvinia");
     await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
+}
+
+/**
+ * Altamarea, a real city 30 km north-east of Guadoscuro (CIT-9–CIT-12), with no web: its file of invented streets first (test/demo/real-city.ts), so that
+ * the engine finds its centre and its streets there; its places by their positions or beside a place or a real way, never searched; a street page with a
+ * real street's name, and one of its own. The character knows it all.
+ */
+async function makeDemoRealCity(place: (name: string, ...fields: string[]) => Promise<void>, rpg: (...args: string[]) => Promise<void>, folder: string): Promise<void>
+{
+    const { name, real } = demoRealCity;
+    writeDemoRealCity(folder);
+    await place(name, "position=30 km NE of [[Guadoscuro]]", `radius=${demoRealCity.radius} m`, "kind=city", 'environment=["fabric: dense", "biome: plains"]', `real=${real}`);
+    await place("Faro di Altamarea", `position=300 m E of [[${name}]]`, "kind=tower", `--in=${name}`);
+    await place("Taverna della Marea", "position=near [[Faro di Altamarea]]", "kind=inn", `--in=${name}`);
+    await place("Mercato del Pesce", `position=250 m W of [[${name}]]`, "kind=square", `--in=${name}`);
+    await place("Stazione di Altamarea", "position=on [[Ferrovia Costiera]]", "kind=station", `--in=${name}`);
+    await place("Casa della Vedova", "position=on [[Via del Vento]]", "kind=house", `--in=${name}`);
+    await place("Vicolo dei Pescatori", "kind=alley", "stops=[[Stazione di Altamarea]], [[Mercato del Pesce]]");
+    await place("Corso del Faro", "kind=avenue", "stops=[[Mercato del Pesce]], [[Faro di Altamarea]]");
+    const known = [name, "Faro di Altamarea", "Taverna della Marea", "Mercato del Pesce", "Stazione di Altamarea", "Casa della Vedova", "Vicolo dei Pescatori", "Corso del Faro"];
+    await rpg("write", "Ettore", ...known.flatMap((one) => ["--add", `knows=[[${one}]]`]));
 }
 
 /**

@@ -56,6 +56,7 @@ import { gridNotes } from "../shared/places/grids.ts";
 import { checkLeftOutLengths, mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
 import { measuresOf } from "../shared/places/roads.ts";
 import { waterNotes } from "../shared/places/town.ts";
+import { realCitiesOf } from "../shared/real/lines.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
@@ -70,6 +71,7 @@ import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLis
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
+import { downloadAfterWrite, networkSignal, searchBeforeWrite } from "./real.ts";
 import { placeHeld, spotToWrite } from "./spot.ts";
 
 /** What a write did, on a page or on a copy in the open scene. */
@@ -114,12 +116,33 @@ export const write = defineCommand({
         + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
         + 'A town is written at once, such as set kind=city, radius=1 km, add environment=["fabric: dense", "biome: plains"]; a quarter of it with in=Guadoscuro, '
         + 'the parameter that names what holds it, and set radius=300 m, add environment="fabric: docks". In a town, a region with a fabric, the engine chooses the point of a place written in it, or follows a hint, such as position="on [[Via Larga]]" or "near [[Molo]]". '
+        + 'A town of the real world takes real, where it is, such as set real="<district>, <city>": the engine fetches its streets once and finds each new place '
+        + 'where it really is, or at a name or address, position="at <it>". '
         + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
         + "a passage between maps is a road with kind=portal. Moving someone or something goes with move, what a character learns with reveal, conditions and forms with effect. "
         + 'Example: page Bruna, type character, set role=npc, text "A ferry keeper who knows every current of the river."',
     group: "game",
     positionals: ["page"],
-    input: z.object({
+    input: writeInput(),
+
+    run(input, context): WriteResult | Promise<WriteResult>
+    {
+        const root = requireCampaign(context.folder);
+        const world = campaignWorld(root, context);
+        // Outside a real city a write never waits for the network (CIT-13): the same call as before.
+        return mayBeReal(world, input) ? writeInRealCity(root, context, world, input) : writtenPage(input, context, []);
+    },
+
+    format(result)
+    {
+        return formatWrite(result);
+    },
+});
+
+/** What write takes. */
+function writeInput()
+{
+    return z.object({
         page: z.string().describe("name of the page, or of a copy in the open scene; Page#Name writes one section or one secret"),
         type: z.enum(pageTypeNames).optional().describe(`type of a new page, or the new type of one that exists: ${pageTypeNames.map(typeText).join(", ")}`),
         set: fieldValues.optional().describe('fields to set: field=value, repeatable, or an object such as {"role": "npc"}. A link is [[Page]], links are [[A]], [[B]], a list is [a, b]'),
@@ -135,272 +158,309 @@ export const write = defineCommand({
         layer: z.boolean().optional().describe("change a page of the game system for the whole campaign, in a layer that holds only what differs; unset or empty text gives back the system's"),
         reset: z.boolean().optional().describe("with layer, alone: take the whole layer off the page"),
         why: z.string().optional().describe("what the change is for, kept in the master's log"),
-    }),
+    });
+}
 
-    run(input, context): WriteResult
-    {
-        const root = requireCampaign(context.folder);
-        const reference = parsePageReference(input.page);
+type WriteInput = z.infer<ReturnType<typeof writeInput>>;
 
-        if (input.section !== undefined && reference.section !== undefined) {
-            throw new Error("Give the section either in the page name (Page#Section) or as section, not both.");
+/** Whether a write may ask OpenStreetMap (CIT-9, CIT-11): in a campaign with a real city, or one that writes `real`. */
+function mayBeReal(world: World, input: WriteInput): boolean
+{
+    try {
+        return realCitiesOf(world).length > 0 || Object.keys(readFields(input.set ?? {})).some((field) => comparableText(field) === "real");
+    } catch {
+        // A set that does not read is refused by the write itself, with its reason.
+        return false;
+    }
+}
+
+/** A write in a campaign with a real city (CIT-11, CIT-10): the search a new place needs first, then the page, then the streets a city or a quarter needs. */
+async function writeInRealCity(root: string, context: Context, world: World, input: WriteInput): Promise<WriteResult>
+{
+    const signal = networkSignal(context);
+    const name = parsePageReference(input.page).name;
+    const existing = findPage(world, name);
+    const fields = (() => {
+        try {
+            return readFields(input.set ?? {});
+        } catch {
+            return {};
         }
+    })();
+    const isPlace = (input.type ?? existing?.type) === "place" && input.here !== true && input.layer !== true;
+    const searched = isPlace ? await searchBeforeWrite(world, context, { name, existing, holder: input.in, position: fields.position, stops: fields.stops ?? existing?.fields.stops }, signal) : [];
+    const result = writtenPage(input, context, searched);
+    const now = campaignWorld(root, context);
+    const page = findPage(now, result.page);
+    const fetched = page === undefined || page.type !== "place" ? [] : await downloadAfterWrite(now, context, page, signal);
+    return { ...result, notes: [...result.notes, ...fetched] };
+}
 
-        const section = input.section ?? reference.section;
+/** A write, its page written at once; `real` is what the search before it says (CIT-11). */
+function writtenPage(input: WriteInput, context: Context, real: string[]): WriteResult
+{
+    const root = requireCampaign(context.folder);
+    const reference = parsePageReference(input.page);
 
-        if (input.reset === true) {
-            checkReset(input, reference.name, section);
-        }
+    if (input.section !== undefined && reference.section !== undefined) {
+        throw new Error("Give the section either in the page name (Page#Section) or as section, not both.");
+    }
 
-        if ((section !== undefined || input.append) && input.text === undefined) {
-            throw new Error("Give the text to write.");
-        }
+    const section = input.section ?? reference.section;
 
-        const why = input.why?.trim() === "" ? undefined : input.why;
-        const { coins, problem: coinsProblem } = campaignCoins(root, context);
-        const world = campaignWorld(root, context);
-        const system = campaignSystem(root, context);
-        const open = readOpenScene(root);
-        const copy = copyName(world, open.scene, reference.name);
-        // A field the game system works out is never written, on a page or a copy: the rest is (FOR-7, D-200).
-        const target = open.scene !== undefined && copy !== undefined ? copyPage(copy, open.scene.copies[copy]) : findPage(world, reference.name);
-        const given = input.set === undefined ? undefined : withoutComputed(world, target, oneItemLists(world, readFields(input.set), input.type ?? target?.type), reference.name, input.type);
-        const added = listsWithoutComputed(world, target, input.add === undefined ? undefined : readListItems(input.add));
-        const removed = listsWithoutComputed(world, target, input.remove === undefined ? undefined : readListItems(input.remove));
-        // A thing given by its name, an alias or its name in the campaign's language is written as a link to its name (SYS-13).
-        const things = linkedThings(world, input.type ?? target?.type, {
-            set: given === undefined || Object.keys(given.set).length === 0 ? undefined : asAmounts(world, given.set, coins),
-            unset: input.unset,
-            add: added.lists,
-            remove: removed.lists,
-        }, target);
-        // A pack put in a list of things is what it holds, merged with the stacks there (STK-14).
-        const packs = openPacks(world, target, input.type ?? target?.type, things.change);
-        let fields: FieldChange = packs.change;
-        const computedNotes = [given?.note, added.note, removed.note].filter((note) => note !== undefined);
+    if (input.reset === true) {
+        checkReset(input, reference.name, section);
+    }
 
-        // Only fields the system works out, and nothing else to write: said as such.
-        if (computedNotes.length > 0 && [fields.set, fields.add, fields.remove, input.type, input.unset, input.text].every((part) => part === undefined)) {
-            throw new Error(`${computedNotes.join(" ")} Nothing changed.`);
-        }
+    if ((section !== undefined || input.append) && input.text === undefined) {
+        throw new Error("Give the text to write.");
+    }
 
-        const moneyNotes = [...computedNotes, ...things.notes, ...packs.notes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
+    const why = input.why?.trim() === "" ? undefined : input.why;
+    const { coins, problem: coinsProblem } = campaignCoins(root, context);
+    const world = campaignWorld(root, context);
+    const system = campaignSystem(root, context);
+    const open = readOpenScene(root);
+    const copy = copyName(world, open.scene, reference.name);
+    // A field the game system works out is never written, on a page or a copy: the rest is (FOR-7, D-200).
+    const target = open.scene !== undefined && copy !== undefined ? copyPage(copy, open.scene.copies[copy]) : findPage(world, reference.name);
+    const given = input.set === undefined ? undefined : withoutComputed(world, target, oneItemLists(world, readFields(input.set), input.type ?? target?.type), reference.name, input.type);
+    const added = listsWithoutComputed(world, target, input.add === undefined ? undefined : readListItems(input.add));
+    const removed = listsWithoutComputed(world, target, input.remove === undefined ? undefined : readListItems(input.remove));
+    // A thing given by its name, an alias or its name in the campaign's language is written as a link to its name (SYS-13).
+    const things = linkedThings(world, input.type ?? target?.type, {
+        set: given === undefined || Object.keys(given.set).length === 0 ? undefined : asAmounts(world, given.set, coins),
+        unset: input.unset,
+        add: added.lists,
+        remove: removed.lists,
+    }, target);
+    // A pack put in a list of things is what it holds, merged with the stacks there (STK-14).
+    const packs = openPacks(world, target, input.type ?? target?.type, things.change);
+    let fields: FieldChange = packs.change;
+    const computedNotes = [given?.note, added.note, removed.note].filter((note) => note !== undefined);
 
-        if (input.in !== undefined && (input.layer === true || input.here === true || (open.scene !== undefined && copy !== undefined))) {
-            throw new Error("in puts a new page of the campaign into the page that holds it: leave it out with layer, with here, which places the page itself, and for a copy in the open scene. Nothing changed.");
-        }
+    // Only fields the system works out, and nothing else to write: said as such.
+    if (computedNotes.length > 0 && [fields.set, fields.add, fields.remove, input.type, input.unset, input.text].every((part) => part === undefined)) {
+        throw new Error(`${computedNotes.join(" ")} Nothing changed.`);
+    }
 
-        if (input.layer === true) {
-            const layered = writeCampaignLayer(root, context, world, open, { name: reference.name, type: input.type, text: input.text, section, append: input.append, secret: input.secret, why, copy, reset: input.reset }, fields, coins);
-            return { ...layered, created: false, add: [], remove: [], notes: [...layered.notes, ...moneyNotes], problems: world.problems };
-        }
+    const moneyNotes = [...computedNotes, ...things.notes, ...packs.notes, ...moneyNotesOf(world, reference.name, fields.set, coins, coinsProblem)];
 
-        if (open.scene !== undefined && copy !== undefined) {
-            checkNoEffects(fields, copyPage(copy, open.scene.copies[copy]));
-            const written = writeCopy(root, world, context, open.scene, copy, { type: input.type, text: input.text, section, why }, fields, coins);
-            return { ...written, notes: [...written.notes, ...moneyNotes] };
-        }
+    if (input.in !== undefined && (input.layer === true || input.here === true || (open.scene !== undefined && copy !== undefined))) {
+        throw new Error("in puts a new page of the campaign into the page that holds it: leave it out with layer, with here, which places the page itself, and for a copy in the open scene. Nothing changed.");
+    }
 
-        const existing = findPage(world, reference.name);
+    if (input.layer === true) {
+        const layered = writeCampaignLayer(root, context, world, open, { name: reference.name, type: input.type, text: input.text, section, append: input.append, secret: input.secret, why, copy, reset: input.reset }, fields, coins);
+        return { ...layered, created: false, add: [], remove: [], notes: [...layered.notes, ...moneyNotes], problems: world.problems };
+    }
 
-        // The campaign only reads the pages of its game system, and never hides one with a page of its own (SYS-4, SYS-6).
-        if (existing?.system !== undefined) {
-            const given = givenFields(fields.set, baseFieldOf(input.type ?? existing.type));
-            throw new Error(input.type === undefined || alwaysInList(world, existing) !== undefined ? readOnlyMessage(existing, given, world, true) : hidingMessage(existing, input.type, given));
-        }
+    if (open.scene !== undefined && copy !== undefined) {
+        checkNoEffects(fields, copyPage(copy, open.scene.copies[copy]));
+        const written = writeCopy(root, world, context, open.scene, copy, { type: input.type, text: input.text, section, why }, fields, coins);
+        return { ...written, notes: [...written.notes, ...moneyNotes] };
+    }
 
-        checkNoEffects(fields, existing);
+    const existing = findPage(world, reference.name);
 
-        if (existing === undefined && input.type === undefined) {
-            const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
-            const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read, so a copy in it cannot be written: validate shows how to fix it.";
-            const aliased = pageCalled(world, reference.name);
-            // An alias of a page of the system, or its name in the campaign's language (SYS-13), leads to a page that is read-only (SYS-6).
-            const readOnly = aliased?.system === undefined ? "" : ` ${readOnlyMessage(aliased, [], undefined, true).replace(/ Nothing changed\.$/, "")}`;
-            const how = pageNamed(world, reference.name) === undefined ? "the name in the campaign's language" : "an alias";
-            const alias = aliased === undefined
-                ? ""
-                : readOnly !== ""
-                ? ` ${reference.name} is ${how} of ${aliased.name}.${readOnly}`
-                : ` ${reference.name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
-            throw new Error(
-                `There is no page named ${reference.name}${copies}.${alias}${bracketsHint(reference.name)} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`,
-            );
-        }
+    // The campaign only reads the pages of its game system, and never hides one with a page of its own (SYS-4, SYS-6).
+    if (existing?.system !== undefined) {
+        const given = givenFields(fields.set, baseFieldOf(input.type ?? existing.type));
+        throw new Error(input.type === undefined || alwaysInList(world, existing) !== undefined ? readOnlyMessage(existing, given, world, true) : hidingMessage(existing, input.type, given));
+    }
 
-        const type = input.type ?? existing?.type;
-        // The page that holds a new page, checked as move checks it before anything is written (CON-13).
-        const holder = input.in === undefined ? undefined : holderOf(world, input.in, { name: reference.name, type, existing }, fields);
-        // A place written where the journey stopped, and a position given as relations, turned into the coordinates to write (TRV-14, POS-2).
-        const here = input.here === true ? hereOf(root, world, reference.name, existing, type, fields) : undefined;
-        // In a town, a hint or no position at all: the engine chooses the point (CIT-3).
-        const measures = measuresOf(root, system);
-        const placing = { name: reference.name, page: existing, holder: holder ?? (existing === undefined ? undefined : locate(world, existing).chain[0]), kind: fields.set?.kind ?? existing?.fields.kind };
-        const spot = type === "place" && here === undefined ? spotToWrite(world, measures, placing, fields) : { change: fields, notes: [] };
-        const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
-        fields = positioned.change;
+    checkNoEffects(fields, existing);
 
-        // A length left out between stops without a point is refused before anything is written (CIT-4), on the world with the road written, as a gate takes
-        // its point from it (CIT-5).
-        if (type === "place" && fields.set?.stops !== undefined) {
-            const draft: Page = { name: reference.name, type: "place", path: "", body: "", ...existing, fields: { ...existing?.fields, ...fields.set } };
-            checkLeftOutLengths(withPage(world, existing, draft), reference.name, fields.set.stops);
-        }
+    if (existing === undefined && input.type === undefined) {
+        const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
+        const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read, so a copy in it cannot be written: validate shows how to fix it.";
+        const aliased = pageCalled(world, reference.name);
+        // An alias of a page of the system, or its name in the campaign's language (SYS-13), leads to a page that is read-only (SYS-6).
+        const readOnly = aliased?.system === undefined ? "" : ` ${readOnlyMessage(aliased, [], undefined, true).replace(/ Nothing changed\.$/, "")}`;
+        const how = pageNamed(world, reference.name) === undefined ? "the name in the campaign's language" : "an alias";
+        const alias = aliased === undefined
+            ? ""
+            : readOnly !== ""
+            ? ` ${reference.name} is ${how} of ${aliased.name}.${readOnly}`
+            : ` ${reference.name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
+        throw new Error(
+            `There is no page named ${reference.name}${copies}.${alias}${bracketsHint(reference.name)} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`,
+        );
+    }
 
-        checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
-        const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added });
-        const { created, changed, mode, retyped } = written;
+    const type = input.type ?? existing?.type;
+    // The page that holds a new page, checked as move checks it before anything is written (CON-13).
+    const holder = input.in === undefined ? undefined : holderOf(world, input.in, { name: reference.name, type, existing }, fields);
+    // A place written where the journey stopped, and a position given as relations, turned into the coordinates to write (TRV-14, POS-2).
+    const here = input.here === true ? hereOf(root, world, reference.name, existing, type, fields) : undefined;
+    // In a town, a hint or no position at all: the engine chooses the point (CIT-3).
+    const measures = measuresOf(root, system);
+    const placing = { name: reference.name, page: existing, holder: holder ?? (existing === undefined ? undefined : locate(world, existing).chain[0]), kind: fields.set?.kind ?? existing?.fields.kind };
+    const spot = type === "place" && here === undefined ? spotToWrite(world, measures, placing, fields) : { change: fields, notes: [] };
+    const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
+    fields = positioned.change;
 
-        if (changed) {
-            const data = { page: written.page.name, type: written.page.type, was: retyped?.type, ...fields, section, secret: input.secret, text: input.text, mode, why };
-            appendLogEntry(root, newDatedLogEntry(root, context, created ? "page-created" : "page-updated", "hidden", data));
-        }
+    // A length left out between stops without a point is refused before anything is written (CIT-4), on the world with the road written, as a gate takes
+    // its point from it (CIT-5).
+    if (type === "place" && fields.set?.stops !== undefined) {
+        const draft: Page = { name: reference.name, type: "place", path: "", body: "", ...existing, fields: { ...existing?.fields, ...fields.set } };
+        checkLeftOutLengths(withPage(world, existing, draft), reference.name, fields.set.stops);
+    }
 
-        // The maximum of a counter follows what the game system works out from the page as it is now (FOR-6).
-        // While what campaign.yaml adds does not read, the maxima are not judged by the system alone (CAM-3).
-        const additionsRead = systemProblems(root, context).length === 0;
-        const limits = changed && additionsRead ? workedLimitsChange(system, world, existing, withPage(world, existing, written.page), written.page) : { set: {}, unset: [], notes: [] };
-        const worked = Object.keys(limits.set).length > 0 || limits.unset.length > 0;
-        const page = worked ? writePage(withPage(world, existing, written.page), written.page.name, undefined, { set: limits.set, unset: limits.unset }).page : written.page;
+    checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
+    const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added });
+    const { created, changed, mode, retyped } = written;
 
-        if (page !== written.page) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "page-updated", "hidden", { page: page.name, set: limits.set, unset: limits.unset, why: "worked out by the game system" }));
-        }
+    if (changed) {
+        const data = { page: written.page.name, type: written.page.type, was: retyped?.type, ...fields, section, secret: input.secret, text: input.text, mode, why };
+        appendLogEntry(root, newDatedLogEntry(root, context, created ? "page-created" : "page-updated", "hidden", data));
+    }
 
-        const placed = positioned.placed.origin === undefined ? withPage(world, existing, page) : writeOrigin(root, context, withPage(world, existing, page), positioned.placed.origin);
-        const hereDone = here === undefined || !changed ? undefined : placeHere(root, context, placed, page, here);
-        const settled = hereDone?.world ?? placed;
-        const heldDone = holder === undefined || !created ? undefined : placeIn(root, context, settled, settled.pages.find((one) => one.path === page.path) ?? page, holder);
-        // The places that come into a place of a town without a position get their points there (CIT-3).
-        const comingIn = changed && page.type === "place" ? (fields.add?.contains ?? []) : [];
-        const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String));
-        const now = pointed?.world ?? heldDone?.world ?? settled;
-        const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
+    // The maximum of a counter follows what the game system works out from the page as it is now (FOR-6).
+    // While what campaign.yaml adds does not read, the maxima are not judged by the system alone (CAM-3).
+    const additionsRead = systemProblems(root, context).length === 0;
+    const limits = changed && additionsRead ? workedLimitsChange(system, world, existing, withPage(world, existing, written.page), written.page) : { set: {}, unset: [], notes: [] };
+    const worked = Object.keys(limits.set).length > 0 || limits.unset.length > 0;
+    const page = worked ? writePage(withPage(world, existing, written.page), written.page.name, undefined, { set: limits.set, unset: limits.unset }).page : written.page;
 
-        if (changed && existing !== undefined) {
-            const self: [Page, Page][] = changedNames(existing, page).some((field) => comparableText(field) === baseFieldOf(page.type)) ? [[existing, page]] : [];
-            logCounterChanges(root, context, world, now, [...self, ...followers.pages.map((follower): [Page, Page] => [follower, follower])], coins);
-        }
+    if (page !== written.page) {
+        appendLogEntry(root, newDatedLogEntry(root, context, "page-updated", "hidden", { page: page.name, set: limits.set, unset: limits.unset, why: "worked out by the game system" }));
+    }
 
-        const notes = !changed
-            ? []
-            : existing === undefined
-            ? [...baseNotesOrWeight(system, now, page), ...bareItemNote(now, page, holder)]
-            : [...keepersNotes(now, existing, page), ...ownValuesNote(now, existing, page, coins)];
-        const dropped = changed ? [...droppedFromBaseNotes(now, page, fields.set), ...bondNotes(now, system, existing, page)] : [];
-        const story = changed && changedFieldNames(fields).length > 0 ? storyNotes(root, context, world, now, existing, page) : [];
-        const was = retyped === undefined ? undefined : `${retyped.type ?? "free page"} (${retyped.path})`;
-        const result = { page: page.name, type: page.type, path: page.path, created, changed, ...writtenNames(world, existing, fields, page), section, mode, was };
-        // Said when the character joins the party, here or by being created in it; then status says it until the sheet is whole (DAT-2).
-        const joined = changed && (created || existing?.fields.role !== page.fields.role);
-        const sheet = joined ? joiningNotes(system, now, page, context) : [];
-        const gained = changed && existing !== undefined ? progressionNotes(context, system, world, now, existing, page, Object.keys(fields.set ?? {})) : [];
-        const thresholds = changed && isPartyMember(page) ? writtenThresholdNotes(root, system, world, now, existing, page, fields.set ?? {}) : [];
-        // Points that reach a level the classes have not, or fall short of the level's (PRO-6); a field the settings leave out (DAT-10).
-        const [before, after] = [existing === undefined ? undefined : experienceOf(world, effectiveFields(world, existing)), experienceOf(now, effectiveFields(now, page))];
-        const companion = page.fields.role === "companion";
-        const levelUp = (): string => situationPart("level-up", context, system);
+    const placed = positioned.placed.origin === undefined ? withPage(world, existing, page) : writeOrigin(root, context, withPage(world, existing, page), positioned.placed.origin);
+    const hereDone = here === undefined || !changed ? undefined : placeHere(root, context, placed, page, here);
+    const settled = hereDone?.world ?? placed;
+    const heldDone = holder === undefined || !created ? undefined : placeIn(root, context, settled, settled.pages.find((one) => one.path === page.path) ?? page, holder);
+    // The places that come into a place of a town without a position get their points there (CIT-3).
+    const comingIn = changed && page.type === "place" ? (fields.add?.contains ?? []) : [];
+    const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String));
+    const now = pointed?.world ?? heldDone?.world ?? settled;
+    const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
 
-        if (changed && isPartyMember(page)) {
-            settleChoices(root, page.name, before, after);
-        }
+    if (changed && existing !== undefined) {
+        const self: [Page, Page][] = changedNames(existing, page).some((field) => comparableText(field) === baseFieldOf(page.type)) ? [[existing, page]] : [];
+        logCounterChanges(root, context, world, now, [...self, ...followers.pages.map((follower): [Page, Page] => [follower, follower])], coins);
+    }
 
-        const levels = changed && isPartyMember(page) ? [...newLevelNotes(page.name, before, after, companion, levelUp, levelWay(root, context, page.name)), ...leastNotes(page.name, before, after)] : [];
-        const leftOut = changed ? changedFieldNames(fields).flatMap((field) => leftOutNote(root, context, field) ?? []) : [];
-        const opened = newQuestNotes(existing, page);
-        const picture = opened.length === 0 ? undefined : questPictureNote(root, context, now, page);
-        // A quest that ends is a time to write a diary (DIA-2).
-        const diary = changed && questEnds(existing, page) ? diaryDueLine(root, context, now) : "";
-        // The last quest ended: the next adventure is to build (D-530 (8)).
-        const next = changed && questEnds(existing, page) && !adventureUnderWay(now) ? adventurePart(nextAdventureLead(root), context, system) : "";
-        const quest = changed
-            ? [...questEndNotes(context, system, existing, page), ...(diary === "" ? [] : [diary]), ...(next === "" ? [] : [next]), ...tickedQuestNotes(existing, page), ...opened, ...(picture === undefined ? [] : [picture])]
-            : [];
+    const notes = !changed
+        ? []
+        : existing === undefined
+        ? [...baseNotesOrWeight(system, now, page), ...bareItemNote(now, page, holder)]
+        : [...keepersNotes(now, existing, page), ...ownValuesNote(now, existing, page, coins)];
+    const dropped = changed ? [...droppedFromBaseNotes(now, page, fields.set), ...bondNotes(now, system, existing, page)] : [];
+    const story = changed && changedFieldNames(fields).length > 0 ? storyNotes(root, context, world, now, existing, page) : [];
+    const was = retyped === undefined ? undefined : `${retyped.type ?? "free page"} (${retyped.path})`;
+    const result = { page: page.name, type: page.type, path: page.path, created, changed, ...writtenNames(world, existing, fields, page), section, mode, was };
+    // Said when the character joins the party, here or by being created in it; then status says it until the sheet is whole (DAT-2).
+    const joined = changed && (created || existing?.fields.role !== page.fields.role);
+    const sheet = joined ? joiningNotes(system, now, page, context) : [];
+    const gained = changed && existing !== undefined ? progressionNotes(context, system, world, now, existing, page, Object.keys(fields.set ?? {})) : [];
+    const thresholds = changed && isPartyMember(page) ? writtenThresholdNotes(root, system, world, now, existing, page, fields.set ?? {}) : [];
+    // Points that reach a level the classes have not, or fall short of the level's (PRO-6); a field the settings leave out (DAT-10).
+    const [before, after] = [existing === undefined ? undefined : experienceOf(world, effectiveFields(world, existing)), experienceOf(now, effectiveFields(now, page))];
+    const companion = page.fields.role === "companion";
+    const levelUp = (): string => situationPart("level-up", context, system);
 
-        // The story tells a quest taken, done or failed (D-369).
-        if (changed) {
-            logQuestChange(root, context, existing, page);
-        }
+    if (changed && isPartyMember(page)) {
+        settleChoices(root, page.name, before, after);
+    }
 
-        const twice = changed && page.type === "character" ? givenListNotes(now, page, changedFieldNames(fields)) : [];
-        const shadows = changed && section !== undefined ? [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, input.secret)] : [];
-        const links = changed ? linkNotes(now, fields) : [];
-        // What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5).
-        const carried = changed && page.type === "character" && changedFieldNames(fields).some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];
-        const firsts = changed && page.type === "character" ? firstItemNotes(world, now, existing, page) : [];
-        // A count inside a text, or a field named as goods, as torches: 7: what a stack counts (STK-10, STK-13).
-        const counts = changed ? [...countedTextNotes(existing, page), ...goodsFieldProblems(now, page, changedFieldNames(fields)).map((problem) => `${problem.message} Fix: ${problem.fix}.`)] : [];
-        const map = changed
-            ? [
-                ...positioned.placed.notes,
-                ...(hereDone?.notes ?? []),
-                ...(heldDone?.notes ?? []),
-                ...spot.notes,
-                ...(pointed?.notes ?? []),
-                ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
-                ...mapLookNotes(world, existing, now, page),
-                ...waterNotes(world, existing, now, page, measures),
-                ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
-            ]
-            : [];
-        // The death of the last living player character: what the saves allow, said at once (SAV-7).
-        const died = changed && existing !== undefined && isPlayerCharacter(page) && page.fields.status === "dead" && existing.fields.status !== "dead";
-        const death = changed && isPlayerDead(now) && !isPlayerDead(world) ? deathNotes(root, page.name) : died ? partyDeathNotes(root, page.name) : [];
-        // A second living player character: how to run the table for them, once in a chat (D-480).
-        // Or one back from the dead (Elena, 24 October).
-        const risen = changed && existing?.fields.status === "dead" && page.fields.status !== "dead";
-        const partyInstructions = (joined || risen) && isPlayerCharacter(page) ? partyPart(context, system, now) : "";
-        // At the table, a clock put on the table, or named anew there: its mark, shown at its value (D-586).
-        const clockMark = context.chat?.atTable === true && changed && changedFieldNames(fields).some(isClockField) && clockOnTable(page) !== undefined ? clockMarkNote(page.name) : "";
-        return {
-            ...result,
-            followers: followers.pages.map((follower) => follower.name),
-            followersWhy: followers.why,
-            notes: [
-                ...story,
-                ...notes,
-                ...dropped,
-                ...limits.notes,
-                ...gained,
-                ...thresholds,
-                ...levels,
-                ...leftOut,
-                ...quest,
-                ...twice,
-                ...shadows,
-                ...links,
-                ...carried,
-                ...firsts,
-                ...counts,
-                ...map,
-                ...sheet,
-                ...death,
-                // A thing linked by its name is said only when the write changed the page: one already listed is no news.
-                ...moneyNotes.filter((note) => changed || !things.notes.includes(note)),
-                ...(partyInstructions === "" ? [] : [partyInstructions]),
-                ...(clockMark === "" ? [] : [clockMark]),
-            ],
-            problems: world.problems,
-        };
-    },
+    const levels = changed && isPartyMember(page) ? [...newLevelNotes(page.name, before, after, companion, levelUp, levelWay(root, context, page.name)), ...leastNotes(page.name, before, after)] : [];
+    const leftOut = changed ? changedFieldNames(fields).flatMap((field) => leftOutNote(root, context, field) ?? []) : [];
+    const opened = newQuestNotes(existing, page);
+    const picture = opened.length === 0 ? undefined : questPictureNote(root, context, now, page);
+    // A quest that ends is a time to write a diary (DIA-2).
+    const diary = changed && questEnds(existing, page) ? diaryDueLine(root, context, now) : "";
+    // The last quest ended: the next adventure is to build (D-530 (8)).
+    const next = changed && questEnds(existing, page) && !adventureUnderWay(now) ? adventurePart(nextAdventureLead(root), context, system) : "";
+    const quest = changed
+        ? [...questEndNotes(context, system, existing, page), ...(diary === "" ? [] : [diary]), ...(next === "" ? [] : [next]), ...tickedQuestNotes(existing, page), ...opened, ...(picture === undefined ? [] : [picture])]
+        : [];
 
-    format(result)
-    {
-        const where = result.section === undefined ? "the introduction" : `"${result.section}"`;
-        const changes = [
-            result.set.length > 0 ? `set ${result.set.join(", ")}` : "",
-            ...result.again,
-            result.unset.length > 0 ? `removed ${result.unset.join(", ")}` : "",
-            result.add.length > 0 ? `added to ${result.add.join(", ")}` : "",
-            result.remove.length > 0 ? `removed from ${result.remove.join(", ")}` : "",
-            result.mode === undefined ? "" : `${textChanges[result.mode]} ${where}`,
-            result.was === undefined ? "" : `was ${withArticle(result.was)}`,
-        ].filter((change) => change !== "");
-        const summary = result.changed ? changeSummary(result, changes) : `Nothing changed on ${result.page}: it already reads like that.`;
-        const followers = followersNote(result.followers, result.followersWhy, "write");
-        return [[summary, followers, ...result.notes].filter((line) => line !== "").join("\n"), skippedPagesNote(result.problems)].filter((block) => block !== "").join("\n\n");
-    },
-});
+    // The story tells a quest taken, done or failed (D-369).
+    if (changed) {
+        logQuestChange(root, context, existing, page);
+    }
+
+    const twice = changed && page.type === "character" ? givenListNotes(now, page, changedFieldNames(fields)) : [];
+    const shadows = changed && section !== undefined ? [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, input.secret)] : [];
+    const links = changed ? linkNotes(now, fields) : [];
+    // What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5).
+    const carried = changed && page.type === "character" && changedFieldNames(fields).some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];
+    const firsts = changed && page.type === "character" ? firstItemNotes(world, now, existing, page) : [];
+    // A count inside a text, or a field named as goods, as torches: 7: what a stack counts (STK-10, STK-13).
+    const counts = changed ? [...countedTextNotes(existing, page), ...goodsFieldProblems(now, page, changedFieldNames(fields)).map((problem) => `${problem.message} Fix: ${problem.fix}.`)] : [];
+    const map = changed
+        ? [
+            ...positioned.placed.notes,
+            ...(hereDone?.notes ?? []),
+            ...(heldDone?.notes ?? []),
+            ...spot.notes,
+            ...(pointed?.notes ?? []),
+            ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
+            ...mapLookNotes(world, existing, now, page),
+            ...waterNotes(world, existing, now, page, measures),
+            ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
+        ]
+        : [];
+    // The death of the last living player character: what the saves allow, said at once (SAV-7).
+    const died = changed && existing !== undefined && isPlayerCharacter(page) && page.fields.status === "dead" && existing.fields.status !== "dead";
+    const death = changed && isPlayerDead(now) && !isPlayerDead(world) ? deathNotes(root, page.name) : died ? partyDeathNotes(root, page.name) : [];
+    // A second living player character: how to run the table for them, once in a chat (D-480).
+    // Or one back from the dead (Elena, 24 October).
+    const risen = changed && existing?.fields.status === "dead" && page.fields.status !== "dead";
+    const partyInstructions = (joined || risen) && isPlayerCharacter(page) ? partyPart(context, system, now) : "";
+    // At the table, a clock put on the table, or named anew there: its mark, shown at its value (D-586).
+    const clockMark = context.chat?.atTable === true && changed && changedFieldNames(fields).some(isClockField) && clockOnTable(page) !== undefined ? clockMarkNote(page.name) : "";
+    return {
+        ...result,
+        followers: followers.pages.map((follower) => follower.name),
+        followersWhy: followers.why,
+        notes: [
+            ...story,
+            ...notes,
+            ...dropped,
+            ...limits.notes,
+            ...gained,
+            ...thresholds,
+            ...levels,
+            ...leftOut,
+            ...quest,
+            ...twice,
+            ...shadows,
+            ...links,
+            ...carried,
+            ...firsts,
+            ...counts,
+            ...map,
+            ...real,
+            ...sheet,
+            ...death,
+            // A thing linked by its name is said only when the write changed the page: one already listed is no news.
+            ...moneyNotes.filter((note) => changed || !things.notes.includes(note)),
+            ...(partyInstructions === "" ? [] : [partyInstructions]),
+            ...(clockMark === "" ? [] : [clockMark]),
+        ],
+        problems: world.problems,
+    };
+}
+
+function formatWrite(result: WriteResult): string
+{
+    const where = result.section === undefined ? "the introduction" : `"${result.section}"`;
+    const changes = [
+        result.set.length > 0 ? `set ${result.set.join(", ")}` : "",
+        ...result.again,
+        result.unset.length > 0 ? `removed ${result.unset.join(", ")}` : "",
+        result.add.length > 0 ? `added to ${result.add.join(", ")}` : "",
+        result.remove.length > 0 ? `removed from ${result.remove.join(", ")}` : "",
+        result.mode === undefined ? "" : `${textChanges[result.mode]} ${where}`,
+        result.was === undefined ? "" : `was ${withArticle(result.was)}`,
+    ].filter((change) => change !== "");
+    const summary = result.changed ? changeSummary(result, changes) : `Nothing changed on ${result.page}: it already reads like that.`;
+    const followers = followersNote(result.followers, result.followersWhy, "write");
+    return [[summary, followers, ...result.notes].filter((line) => line !== "").join("\n"), skippedPagesNote(result.problems)].filter((block) => block !== "").join("\n\n");
+}
 
 /**
  * Sets fields on a page for a package's code, as write --set does (D-511, D-514): the same checks; a counter the page holds changes only with game.change, and

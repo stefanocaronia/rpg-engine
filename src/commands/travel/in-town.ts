@@ -9,10 +9,14 @@ import { chainOnMap, measuredStops, placedPosition, type Region, regionsOf } fro
 import { pointOf, relationText } from "../shared/places/positions.ts";
 import { type Measures, sameSpot } from "../shared/places/roads.ts";
 import { type LaidWay, minutesText, townPoints, townWays, walkingMinutes } from "../shared/places/town.ts";
+import { realLaid, streetOrder } from "../shared/real/lines.ts";
 
 // How finely the line is judged for the quarters it goes through, in metres, and at most how many times.
 const sampleMetres = 5;
 const mostSamples = 400;
+
+// How many streets of a real city a way names, at most (CIT-12).
+const mostRealCrossed = 5;
 
 /**
  * The way from a place, or a character's place, to another of the same town (CIT-6), in lines, and the line that closes it; undefined when they are not in one
@@ -81,7 +85,7 @@ function waysCrossed(world: World, start: Point, end: Point, measures: Measures,
 {
     const length = distanceBetween(start, end);
     const laid = townWays(world, map);
-    return laid.flatMap((one) => {
+    const own = laid.flatMap((one) => {
         // A way the line starts or ends on is not crossed.
         const along = crossingsAlong(start, end, one.way.line).filter((share) => share * length >= 1 && share * length <= length - 1)[0];
         return along === undefined ? [] : [{ one, along }];
@@ -89,6 +93,22 @@ function waysCrossed(world: World, start: Point, end: Point, measures: Measures,
         const crossing = pointAlong(start, end, along);
         return one.way.water === 0 ? one.page.name : `${one.page.name}, ${passageText(world, laid, one, crossing, measures, map)}`;
     });
+    // A real city's streets crossed (CIT-12), each name once, the most important first, at most five; those a page names already left out.
+    const real = realCrossed(world, map, start, end).filter((name) => !own.some((other) => comparableText(other).startsWith(comparableText(name))));
+    return [...own, ...real];
+}
+
+/** The names of a real city's streets a line crosses, its ends left out: each once, the most important kind first, at most five. */
+function realCrossed(world: World, map: string, start: Point, end: Point): string[]
+{
+    const length = distanceBetween(start, end);
+    const crossed = realLaid(world, map).flatMap((laid) => laid.ways).flatMap(({ line }) => {
+        const rank = streetOrder.indexOf(line.kind);
+        const crosses = line.name !== undefined && rank !== -1 && crossingsAlong(start, end, line.points).some((share) => share * length >= 1 && share * length <= length - 1);
+        return crosses && line.name !== undefined ? [{ name: line.name, rank }] : [];
+    }).sort((first, second) => first.rank - second.rank);
+    const names = crossed.map((one) => one.name).filter((name, index, all) => all.findIndex((other) => comparableText(other) === comparableText(name)) === index);
+    return names.slice(0, mostRealCrossed);
 }
 
 /** "by Ponte Vecchio (120 m north of where the line crosses)": the nearest passage over water, a stop it shares with a way on land, or a bridge or ford on it. */

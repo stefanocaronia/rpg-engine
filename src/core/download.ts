@@ -1,14 +1,20 @@
 // A file from the web, as an adventure's link gives it (ADV-1): https only, cut off past a size, and stopped after a while.
 const longestWait = 2 * 60 * 1000;
 
-/** The bytes at an https address, at most `most`; it throws, saying why, when the address is not https, does not answer, or gives more. */
-export async function downloadBytes(url: string, most: number, signal?: AbortSignal): Promise<Uint8Array>
+/** The most bytes one range of a map's archive is read in, from the web or a file (CIT-10): a tile or a directory weighs far less. */
+export const largestRange = 8 * 1024 * 1024;
+
+/**
+ * The bytes at an https address, at most `most`, asked with the headers given, as a User-Agent and a Range for a map's archive (CIT-10, CIT-13); it throws,
+ * saying why, when the address is not https, does not answer, or gives more.
+ */
+export async function downloadBytes(url: string, most: number, signal?: AbortSignal, headers?: Record<string, string>): Promise<Uint8Array>
 {
     if (!/^https:\/\//i.test(url)) {
         throw new Error(`${url} is not an https address: only those are downloaded.`);
     }
 
-    const response = await fetch(url, { signal: signal === undefined ? AbortSignal.timeout(longestWait) : AbortSignal.any([signal, AbortSignal.timeout(longestWait)]), redirect: "follow" })
+    const response = await fetch(url, { signal: signal === undefined ? AbortSignal.timeout(longestWait) : AbortSignal.any([signal, AbortSignal.timeout(longestWait)]), redirect: "follow", ...(headers === undefined ? {} : { headers }) })
         .catch((error: unknown) => {
             throw new Error(`${url} did not answer (${error instanceof Error ? error.message : String(error)}): check the address, or download it and give the file.`);
         });

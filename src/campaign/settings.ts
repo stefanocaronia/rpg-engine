@@ -416,6 +416,16 @@ export const proseWays = ["plain", "literary", "pulp", "wry"] as const;
 /** How the master builds what they invent (D-395): situations, the core's own, arcs, episodes or a mystery; a written adventure keeps its own. */
 export const storyWays = ["situations", "arcs", "episodes", "mystery"] as const;
 
+/**
+ * Where a real city's map comes from by default (CIT-13, D-623): its streets from the latest build of Protomaps Basemap, whose list is first, its files
+ * beside, else from the copy on Source Cooperative, the same schema, older; its places from OpenStreetMap's geocoder.
+ */
+export const realServers = {
+    streets: ["https://build-metadata.protomaps.dev/builds.json", "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"],
+    builds: "https://build.protomaps.com/",
+    places: "https://nominatim.openstreetmap.org/search",
+} as const;
+
 /** The settings with a closed list of values, each with them: those a game system may offer only some of (DAT-16). */
 export const closedSettings: Partial<Record<SettingName, readonly string[]>> = {
     difficulty: [...difficulties, customLevel],
@@ -550,6 +560,13 @@ export const settingsSchema = z.object({
     ),
     "git-saves": z.enum(gitIncludeWays).optional().describe("whether the saves' zips go into the campaign's repository: out (unset) or in"),
     "git-sessions": z.enum(gitIncludeWays).optional().describe("whether the chats kept as text, all the player wrote, go into the campaign's repository: out (unset) or in, for a private one"),
+    "street-maps": listSetting.describe(
+        "where a real city's streets come from (CIT-13), tried in order, once each: the https address of a .pmtiles file, a .pmtiles file of this computer by its full path, "
+            + `or a list of Protomaps's builds, of which the latest; unset, ${realServers.streets.join(", ")}; none, never asked`,
+    ),
+    "place-server": z.string().regex(/^(https:\/\/\S+|off)$/, "give the https address of a Nominatim server, or off").optional().describe(
+        `the Nominatim server that finds a real city and its places (CIT-13): unset, ${realServers.places}; off, never asked`,
+    ),
     // Checked by the money module (MON-1): coins written wrongly by hand must not stop the other settings from being read.
     coins: z.unknown().optional().describe("the coins, for a game with money: each with its value in the smallest coin, such as gp 100, sp 10, cp 1"),
     // Checked by the time module (TIM-8): a mistake there never stops the game, whose date stays day N.
@@ -575,7 +592,7 @@ export const settingsSchema = z.object({
 export const settingNames = Object.keys(settingsSchema.shape) as SettingName[];
 
 /** The settings that hold a list, changed one item at a time; none of them is ever missing in play. */
-export const listSettingNames: SettingName[] = ["lines", "veils", "orders", "table", "precedents", "learned", "library", "status-line"];
+export const listSettingNames: SettingName[] = ["lines", "veils", "orders", "table", "precedents", "learned", "library", "status-line", "street-maps"];
 
 /** The most items a list setting takes, and the longest each may be, where it has a limit: the player's standing orders, always before the master (D-563). */
 export const listLimits: Partial<Record<SettingName, { items: number; length: number; }>> = { orders: { items: 6, length: 120 } };
@@ -611,6 +628,7 @@ const optionalSettingNames: SettingName[] = [
     "git",
     "git-saves",
     "git-sessions",
+    "place-server",
     ...entrySettingNames,
     ...setupSettingNames,
     ...premiseSettingNames,

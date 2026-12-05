@@ -473,6 +473,82 @@
         stroke: var(--m-river);
     }
 
+    /* A real city (CIT-12): in place of the blocks its water and parks, filled with no edge where their tiles cut them, and its railways, an ink bed with
+       paper ties near; its streets as the town's own, and their names on them, smaller than the page's ways'. */
+    .real-water {
+        fill: var(--bio-water);
+    }
+
+    .real-water-line {
+        fill: none;
+        stroke: var(--bio-water);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .rail-bed,
+    .rail-ties {
+        fill: none;
+        stroke-linejoin: round;
+    }
+
+    .rail-bed {
+        stroke: var(--map-street-edge, #6e5a40);
+    }
+
+    .rail-ties {
+        stroke: var(--map-street, #fbf5e6);
+        stroke-dasharray: 4 4;
+    }
+
+    .way-label.street-name {
+        font-size: 11px;
+        font-style: normal;
+        font-weight: 600;
+    }
+
+    .way-label.street-name.avenue {
+        font-size: 12px;
+    }
+
+    .way-label.street-name.alley,
+    .way-label.street-name.stairs {
+        font-size: 10.5px;
+        font-weight: 500;
+    }
+
+    .way-label.street-name.river,
+    .way-label.street-name.canal {
+        font-size: 12px;
+        font-style: italic;
+    }
+
+    /* The credit of a real city's map, small in its corner, always in sight while one is on the map; on a narrow map over the scale, which leaves no room
+       beside it. Where the drawing keeps its names off it (drawing.tsx): its sides are physical, as the drawing's are in every language. */
+    .map-credit {
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        margin: 0;
+        padding: 1px 6px;
+        border-radius: var(--radius-s);
+        background: color-mix(in srgb, var(--m-halo) 75%, transparent);
+        color: var(--m-ink);
+        font-size: 11px;
+        line-height: 1.5;
+        cursor: auto;
+    }
+
+    .map-credit.narrow {
+        right: auto;
+        left: 8px;
+        bottom: 52px;
+    }
+
+    .map-credit .out-link {
+        color: inherit;
+    }
+
     /* The paper aged at its edges. */
     .map-age {
         pointer-events: none;

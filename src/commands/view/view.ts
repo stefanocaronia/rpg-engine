@@ -40,6 +40,7 @@ import { isDown, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace
 import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";
+import { streetsShown } from "./streets.ts";
 import { knownDocuments, knownEntries, knownEntryText, shownCalendar } from "./world.ts";
 
 export const view = defineCommand({
@@ -58,6 +59,7 @@ export const view = defineCommand({
         diary: z.string().optional().describe(`how many lines of the diary, from the last; ${diaryLines} if left out; all only when the player asks for the whole story`),
         rolls: z.string().optional().describe(`for the dashboard: how many of the last public rolls; ${rollsShown} if left out`),
         map: z.boolean().optional().describe("the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions"),
+        streets: z.string().optional().describe("for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes"),
         settings: z.boolean().optional().describe("for the dashboard: the player's settings and what each value means"),
         saves: z.boolean().optional().describe("for the dashboard: the saves, and what the player may do with each"),
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
@@ -171,7 +173,7 @@ export const view = defineCommand({
             };
         }
 
-        if (input.map === true && [input.page, input.diary, input.rolls].some((given) => given !== undefined)) {
+        if ((input.map === true || input.streets !== undefined) && [input.page, input.diary, input.rolls].some((given) => given !== undefined)) {
             throw new Error("Give map alone: it is the world map, apart from the page, the diary and the rolls.");
         }
 
@@ -230,6 +232,17 @@ export const view = defineCommand({
 
         if (input.map === true) {
             return { kind: "map", ...shownMap(sight, measuresOf(root, system), readSettings(root).name) };
+        }
+
+        // A real city's streets, asked apart from the map, once for each version of them (CIT-12).
+        if (input.streets !== undefined) {
+            const streets = streetsShown(sight, input.streets);
+
+            if (streets === undefined) {
+                throw new Error(`${input.streets} is no real city the player character knows: the map's real names those it knows.`);
+            }
+
+            return { kind: "streets", ...streets };
         }
 
         const member = partyMember(sight, system, coins, memberWords, open);
@@ -312,6 +325,8 @@ export const view = defineCommand({
                 return memoryText(result);
             case "map":
                 return mapText(result);
+            case "streets":
+                return `${result.town}: ${result.lines.length} lines of its streets, version ${result.version} (${result.credit}).`;
             case "settings":
                 return result.settings.map((setting) => `${setting.name}: ${settingText(setting)}`).join("\n");
             case "setup":

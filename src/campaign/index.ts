@@ -2,7 +2,7 @@
 export { type ChoiceItem, type ChoiceSet, type PickRange, pickText, readChoices, readPick, writeChoices } from "./choices.ts";
 export { releaseUnfenced } from "./codex.ts";
 export { createCampaign, updateHostFiles } from "./create-campaign.ts";
-export { bookFolderName, campaignFileName, findCampaign, houseRulesFolderName, inboxFolderName, requireCampaign, sessionsFolderName } from "./find-campaign.ts";
+export { bookFolderName, campaignFileName, findCampaign, houseRulesFolderName, inboxFolderName, osmFolderName, requireCampaign, sessionsFolderName } from "./find-campaign.ts";
 export { codexChatFenced, codexChatStarts, type CodexPlaces, codexPlaces, hasCharacterAgent, hostFileNames, refreshHostFiles, refreshUserHostFiles, writeEffortFiles } from "./host-files.ts";
 export { lastChoices, rememberChoice, rememberedSettings } from "./last-choices.ts";
 export { type CountedByGame, customLevel, customLevels, customSettings, difficulties, difficultyItems, itemMeaning, leveled, type LeveledSetting, rigorItems, rigors, startingLevels } from "./levels.ts";
@@ -44,6 +44,7 @@ export {
     readOneSetting,
     readSettings,
     readTextSetting,
+    realServers,
     saveModes,
     settingDescription,
     settingMeaning,

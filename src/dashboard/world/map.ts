@@ -58,6 +58,8 @@ export interface WayShape
     kind: string;
     course: MapPoint[];
     stops: number[];
+    /** Between which stops its name may run: a street's places and ends alone, as a real street's line comes with all its bends (CIT-12). */
+    nameStops: number[];
     tails: { from: "before" | "after"; course: MapPoint[]; }[];
 }
 
@@ -344,7 +346,9 @@ export function wayShapes(map: WorldMap): WayShape[]
             return [{ from, course: meander([end, far], road.kind, `${road.name} ${from}`, around, undefined, straight).course }];
         };
 
-        return { name: road.name, kind: road.kind, course, stops, tails: [...tail(road.points[0], road.before, "before"), ...tail(road.points.at(-1), road.after, "after")] };
+        const last = road.points.length - 1;
+        const nameStops = streetKinds.includes(road.kind) ? stops.filter((_, index) => index === 0 || index === last || road.points[index].name !== undefined) : stops;
+        return { name: road.name, kind: road.kind, course, stops, nameStops, tails: [...tail(road.points[0], road.before, "before"), ...tail(road.points.at(-1), road.after, "after")] };
     });
 }
 

@@ -732,6 +732,18 @@ export interface WorldMap
     roads: MapRoad[];
     party?: MapPoint & { place?: string; };
     trail: MapPoint[];
+    /** The real cities the character knows (CIT-12): the version of their streets, asked apart with view streets=<town> when it changes, and their credit. */
+    real?: { town: string; version: string; credit: string; }[];
+}
+
+/** A real city's streets the character sees (CIT-12), cut to what it knows, in km of the map, with their credit. */
+export interface RealStreets
+{
+    town: string;
+    version: string;
+    credit: string;
+    /** `hole`: a ring of the area before it, as an island in a lake, which is ground. */
+    lines: { kind: string; name?: string; closed: boolean; hole?: true; points: MapPoint[]; }[];
 }
 
 /**
@@ -800,6 +812,7 @@ export type View =
     | { kind: "page"; title: string; layered?: true; headline?: string; sheet: SheetGroup[]; cards?: SheetCards; actions?: Partial<Record<string, ActVerb[]>>; text: string; story?: string; knownBy?: { secret: string; who: string[]; }[]; }
     | { kind: "section"; title: string; lines: string[]; text: string; }
     | ({ kind: "map"; } & WorldMap)
+    | ({ kind: "streets"; } & RealStreets)
     | { kind: "settings"; settings: PlayerSetting[]; }
     | { kind: "saves"; mode: string; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).

@@ -14,7 +14,9 @@ import {
     directionName,
     directionTo,
     distanceBetween,
+    distanceToLine,
     firstFree,
+    type Found,
     type Ground,
     insidePolygon,
     nearCandidates,
@@ -25,14 +27,17 @@ import {
     readDirection,
     spacingOf,
     spiralCandidates,
+    type TownWay,
 } from "../../map/index.ts";
 import { type FieldChange, formatPosition, isEmptyField, locate, mapKey, type Page, pageNamed, pagesWithName, parsePageReference, readPosition, withPage, type World, writePage } from "../../pages/index.ts";
 import { builtRegionOf, roadToTown } from "../shared/places/built.ts";
 import { edgeOfTown, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
 import { pointOf } from "../shared/places/positions.ts";
 import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
-import { groundOf, heldQuarters, type LaidWay, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
+import { groundOf, heldQuarters, type LaidWay, type NamedWay, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
+import { realLaid, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
+import { foundInTown } from "./real.ts";
 
 /** A place being written, for its point: its name, its page when it exists, the place that will hold it, its kind. */
 export interface Placing
@@ -43,14 +48,22 @@ export interface Placing
     kind?: unknown;
 }
 
-/** A hint for a position (CIT-3): the ways it is on, one or two, and the place it is near. */
+/** A hint for a position (CIT-3, CIT-11): the ways it is on, one or two, and the place it is near; or, in a real city, the name or address to look for. */
 interface Hint
 {
     on: string[];
     near?: string;
+    at?: string;
 }
 
 const hintHelp = "on [[a way]], beside it; on [[a way]], [[another]], at their corner; near [[a place]]; or on [[a way]], near [[a place]], such as on [[Via Larga]], near [[Molo]]";
+
+/** A spot of a real city (CIT-11): the point OpenStreetMap gives, when it found one, and what write says. */
+interface RealSpot
+{
+    point?: Point;
+    notes: string[];
+}
 
 /**
  * The position a write gives a place in a town (CIT-3), in place of a hint, or chosen when a new place comes into a region of a town without one; with what
@@ -68,7 +81,17 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
         );
     }
 
-    const hint = value === undefined ? undefined : readHint(world, value);
+    const hint = value === undefined ? undefined : readHint(world, value, (name) => realStreetOf(world, placing.holder, name).length > 0, hintHelpIn(world, placing.holder));
+
+    // at finds a place where OpenStreetMap has it: outside a real city there is nothing to find it in.
+    if (hint?.at !== undefined && (placing.holder === undefined || realTownOf(world, placing.holder) === undefined)) {
+        throw new Error(
+            `"${
+                String(value)
+            }" is a position only in a real city, a town with real, where OpenStreetMap finds the place: ${placing.name} is not in one. Give it a hint, such as near [[<a place>]], or no position, and the engine chooses its point. Nothing changed.`,
+        );
+    }
+
     const radius = change.set?.radius ?? placing.page?.fields.radius;
     const stops = change.set?.stops ?? placing.page?.fields.stops;
     const quarter = isEmptyField(radius) || !isEmptyField(stops) ? undefined : quarterGround(world, placing, change, readLength(radius));
@@ -77,13 +100,26 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
         return quarterToWrite(world, measures, placing, change, quarter, hint);
     }
 
+    if (hint?.at !== undefined) {
+        return atToWrite(world, measures, placing, change, hint.at);
+    }
+
     if (hint !== undefined) {
         const spot = hintedSpot(world, measures, placing, hint);
         return { change: { ...change, set: { ...change.set, position: formatPosition(spot.point) } }, notes: spot.notes };
     }
 
     if (placing.page !== undefined || value !== undefined || !isEmptyField(stops) || !isEmptyField(radius)) {
-        return { change, notes: [] };
+        // A position given by hand in a real city stands where it is written, though the map knows better (CIT-11): said, never refused.
+        const byHand = value !== undefined && isEmptyField(stops) && placing.holder !== undefined && realTownOf(world, placing.holder) !== undefined;
+        return { change, notes: byHand ? ['In a real city the engine finds the point: leave position out, or set position="at <its name or address>".'] : [] };
+    }
+
+    // In a real city, where OpenStreetMap has it, when it does (CIT-11).
+    const real = realSpot(world, measures, placing, placing.name);
+
+    if (real?.point !== undefined) {
+        return { change: { ...change, set: { ...change.set, position: formatPosition(real.point) } }, notes: real.notes };
     }
 
     const chosen = freeSpot(world, measures, placing, placedByRoads(world, placing, change));
@@ -92,7 +128,87 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
         throw new Error(`${chosen.refusal.text}, such as write ${placing.name}, type place, in [[${chosen.refusal.quarters[0]}]]. Nothing changed.`);
     }
 
-    return chosen.point === undefined ? { change, notes: chosen.notes } : { change: { ...change, set: { ...change.set, position: formatPosition(chosen.point) } }, notes: chosen.notes };
+    const notes = [...(real?.notes ?? []), ...chosen.notes];
+    return chosen.point === undefined ? { change, notes } : { change: { ...change, set: { ...change.set, position: formatPosition(chosen.point) } }, notes };
+}
+
+/**
+ * Where OpenStreetMap has a place of a real city, by the search saved before the write (CIT-11): its point, and what it found, said for a namesake to be
+ * seen, with how to refuse it; when it found nothing, a line, and the point is chosen as in any town. Undefined outside a real city, for a place not held by
+ * a region of it, or one never searched.
+ */
+function realSpot(world: World, measures: Measures, placing: Placing, text: string): RealSpot | undefined
+{
+    const { name, holder } = placing;
+    const region = holder === undefined ? undefined : regionsOf(world).find((one) => one.page === holder);
+    const result = holder === undefined || region === undefined ? undefined : foundInTown(world, holder, text);
+
+    if (region === undefined || result === undefined) {
+        return undefined;
+    }
+
+    if (result.found === undefined) {
+        return {
+            notes: [
+                `OpenStreetMap has no ${text} in ${result.town.page.name}: ${name} is invented, placed as in any town.`,
+                'If it is a real place, write it, set position="at <its name on the map, or its address>".',
+            ],
+        };
+    }
+
+    const { place, point } = result.found;
+    const except = placing.page === undefined ? [] : [placing.page];
+    const said = `${foundText(place)} ${name} stands ${whereText(world, point, region, measures, except)}.`;
+    const refuse = `If it is another place, write ${name}, set position="at <its name or address>", or a hint such as near [[<a place>]].`;
+    // A real point stands where it is, the ground of another quarter too; what holds the place stays as written (D-318).
+    const outside = region.page === result.town.page || onOwnGround(region, groundOf(world, region, except, false), point)
+        ? []
+        : [`That point is outside ${region.page.name}'s ground on the map: ${name} stays in ${region.page.name}, as written.`];
+    return { point, notes: [said, refuse, ...outside] };
+}
+
+/** "Found on OpenStreetMap: The Dublin Castle, a pub, Parkway 94.", or "Found on OpenStreetMap: a house, Pratt Street 12." when its name is its number. */
+function foundText(place: Found): string
+{
+    const kind = place.kind.replace(/_/g, " ");
+    const address = [place.street, place.number].filter((part) => part !== undefined).join(" ");
+    const numbered = place.number !== undefined && comparableText(place.name) === comparableText(place.number);
+    const parts = [...(numbered ? [] : [place.name]), `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`, ...(address === "" ? [] : [address])];
+    return `Found on OpenStreetMap: ${parts.join(", ")}.`;
+}
+
+/**
+ * A position `at` a name or an address in a real city (CIT-11): where OpenStreetMap has it; else a point chosen as in any town, with a line, never a refusal; a
+ * place that already has a point keeps it.
+ */
+function atToWrite(world: World, measures: Measures, placing: Placing, change: FieldChange, text: string): { change: FieldChange; notes: string[]; }
+{
+    const real = realSpot(world, measures, placing, text);
+    const without = withoutPosition(change);
+    const placed = (point: Point): FieldChange => ({ ...without, set: { ...without.set, position: formatPosition(point) } });
+
+    if (real?.point !== undefined) {
+        return { change: placed(real.point), notes: real.notes };
+    }
+
+    const notes = real?.notes ?? [];
+
+    if (placing.page !== undefined && placedPosition(world, placing.page) !== undefined) {
+        return { change: without, notes: [...notes, `${placing.name} keeps its point.`] };
+    }
+
+    const chosen = freeSpot(world, measures, placing, false);
+    const refusal = chosen.refusal === undefined ? [] : [`${chosen.refusal.text}, such as write ${placing.name}, set position="near [[<a place of ${chosen.refusal.quarters[0]}>]]".`];
+    return chosen.point === undefined
+        ? { change: without, notes: [...notes, ...chosen.notes, ...refusal] }
+        : { change: placed(chosen.point), notes: [...notes, ...chosen.notes] };
+}
+
+/** The pieces of a real street of the real city a place goes in, by name (CIT-11); none elsewhere. */
+function realStreetOf(world: World, holder: Page | undefined, name: string): TownWay[]
+{
+    const real = holder === undefined ? undefined : realTownOf(world, holder);
+    return real?.anchor === undefined ? [] : realWaysNamed(world, real.town.page, name).map((one) => one.way);
 }
 
 /**
@@ -132,10 +248,28 @@ export function placeHeld(root: string, context: Context, before: World, world: 
     return { world: now, notes };
 }
 
-/** A position written as a hint (CIT-3); undefined for anything else, which reads as a position or relations. Refused with how to write it when it does not read. */
-function readHint(world: World, value: unknown): Hint | undefined
+/** The forms of a hint; in a real city, its streets by name too, with one of them as the example (CIT-11). */
+function hintHelpIn(world: World, holder: Page | undefined): string
+{
+    const real = holder === undefined ? undefined : realTownOf(world, holder);
+    const laid = real?.anchor === undefined ? undefined : realLaid(world, mapKey(world, real.town.page)).find((one) => one.town.page === real.town.page);
+    const named = (laid?.ways ?? []).map((one) => one.line).filter((line) => line.name !== undefined && streetOrder.includes(line.kind));
+    const street = [...named].sort((first, second) => streetOrder.indexOf(first.kind) - streetOrder.indexOf(second.kind))[0]?.name;
+    return street === undefined ? hintHelp : `${hintHelp}; or a street of the map by its name, such as on ${street}`;
+}
+
+/**
+ * A position written as a hint (CIT-3, CIT-11); undefined for anything else, which reads as a position or relations. `at` takes any text; `on` takes a real
+ * street by its name alone too. Refused with how to write it when it does not read.
+ */
+function readHint(world: World, value: unknown, isRealStreet: (name: string) => boolean, help: string): Hint | undefined
 {
     const text = (Array.isArray(value) ? value.map(String).join(", ") : typeof value === "string" ? value : "").trim();
+    const at = /^at\s+(\S.*)$/is.exec(text);
+
+    if (at !== null) {
+        return { on: [], at: at[1].trim() };
+    }
 
     if (!/^(on|near)\s/i.test(text)) {
         return undefined;
@@ -145,18 +279,20 @@ function readHint(world: World, value: unknown): Hint | undefined
     let word: "on" | "near" = "on";
 
     for (const part of text.split(",").map((piece) => piece.trim()).filter((piece) => piece !== "")) {
-        const match = /^(?:(on|near)\s+)?(\[\[[^\]]+\]\])$/i.exec(part);
+        const match = /^(?:(on|near)\s+)?(\[\[[^\]]+\]\]|[^[\]]+)$/i.exec(part);
+        word = match?.[1] === undefined ? word : (match[1].toLowerCase() as "on" | "near");
+        const linked = match?.[2].startsWith("[[") === true;
 
-        if (match === null) {
-            throw new Error(unreadHintText(world, text));
+        // A name without brackets only for a street of a real city (CIT-11).
+        if (match === null || (!linked && (word !== "on" || !isRealStreet(match[2].trim())))) {
+            throw new Error(unreadHintText(world, text, help));
         }
 
-        word = match[1] === undefined ? word : (match[1].toLowerCase() as "on" | "near");
-        found[word].push(parsePageReference(match[2]).name);
+        found[word].push(linked ? parsePageReference(match[2]).name : match[2].trim());
     }
 
     if (found.on.length > 2 || found.near.length > 1 || (found.on.length === 2 && found.near.length > 0)) {
-        throw new Error(`"${text}" asks too much: on takes one way or two, at their corner, and near one place, never with a corner. Write ${hintHelp}. Nothing changed.`);
+        throw new Error(`"${text}" asks too much: on takes one way or two, at their corner, and near one place, never with a corner. Write ${help}. Nothing changed.`);
     }
 
     return { on: found.on, ...(found.near[0] === undefined ? {} : { near: found.near[0] }) };
@@ -166,7 +302,7 @@ function readHint(world: World, value: unknown): Hint | undefined
  * Why a hint does not read (CIT-3): the forms a position takes; for the edge of a region in a direction of the compass, that edge as a relation from its middle,
  * a tenth of its radius inside.
  */
-function unreadHintText(world: World, text: string): string
+function unreadHintText(world: World, text: string, help: string): string
 {
     const named = /\[\[[^\]]+\]\]/.exec(text);
     const page = named === null ? undefined : pageNamed(world, parsePageReference(named[0]).name);
@@ -177,7 +313,7 @@ function unreadHintText(world: World, text: string): string
     const edge = region === undefined || direction === undefined
         ? ""
         : ` The ${directionName(direction)} edge of ${region.page.name} is position="${Math.round(region.radius - spacingOf(region.radius))} m ${directionName(direction)} of [[${region.page.name}]]".`;
-    return `"${text}" is not a position. Write a hint: ${hintHelp}; or a relation: a distance, a direction and a place with a position, such as 300 m NE of [[${
+    return `"${text}" is not a position. Write a hint: ${help}; or a relation: a distance, a direction and a place with a position, such as 300 m NE of [[${
         page?.name ?? "Molo"
     }]]; or no position, and the engine chooses a point in the place that holds it.${edge} Nothing changed.`;
 }
@@ -199,48 +335,53 @@ function hintedSpot(world: World, measures: Measures, placing: Placing, hint: Hi
         return { point: gate.point, notes: [`${name} stands on the edge of ${town.page.name}, toward ${gate.outside}.`, ...gate.notes] };
     }
 
-    const ways = hint.on.map((way) => laidWay(world, ground.laid, way, name));
+    const ways = hint.on.map((way) => namedWay(world, ground.laid, town.page, way, name));
     const near = hint.near === undefined ? undefined : nearPoint(world, region, hint.near, name);
-    const said = (point: Point): string => `${name} stands ${whereText(world, point, region, measures, except, ways.map((way) => way.page))}.`;
+    const said = (point: Point): string => `${name} stands ${whereText(world, point, region, measures, except, ways)}.`;
 
     if (ways.length === 2) {
-        const corners = cornerCandidates(ground, ways[0].way, ways[1].way);
+        // A real street is many pieces: the corners of every two that cross, the nearest the region's middle first; two ways of pages, their corner as it comes.
+        const pairs = ways[0].ways.flatMap((first) => ways[1].ways.map((second) => [first, second] as const));
+        const found = pairs.flatMap(([first, second]) => cornerCandidates(ground, first, second) ?? []);
+        const corners = pairs.length === 1 ? found : found.sort((a, b) => distanceBetween(a, region.centre) - distanceBetween(b, region.centre));
 
-        if (corners === undefined) {
+        if (corners.length === 0) {
             throw new Error(
-                `${ways[0].page.name} and ${ways[1].page.name} meet at no corner on the map: they do not cross, or cross almost side by side. Give ${name} a corner of two ways that cross, or put it on one, such as on [[${
-                    ways[0].page.name
+                `${ways[0].name} and ${ways[1].name} meet at no corner on the map: they do not cross, or cross almost side by side. Give ${name} a corner of two ways that cross, or put it on one, such as on [[${
+                    ways[0].name
                 }]]. Nothing changed.`,
             );
         }
 
-        const point = firstFree(toMetre(corners), ground, ways.map((way) => way.way));
+        const point = firstFree(toMetre(corners), ground, [...ways[0].ways, ...ways[1].ways]);
 
-        const crossing = crossingOfLines(ways[0].way.line, ways[1].way.line);
+        const crossing = pairs.map(([first, second]) => crossingOfLines(first.line, second.line)).find((one) => one !== undefined);
 
         if (point === undefined && crossing !== undefined && distanceBetween(crossing, region.centre) > region.radius) {
             throw new Error(
-                `${ways[0].page.name} and ${ways[1].page.name} cross outside ${region.page.name}, ${
+                `${ways[0].name} and ${ways[1].name} cross outside ${region.page.name}, ${
                     lengthText(distanceBetween(crossing, region.centre) - region.radius, measures)
-                } past its edge: write ${name} in the place that holds that corner, or put it on one of them, such as on [[${ways[0].page.name}]]. Nothing changed.`,
+                } past its edge: write ${name} in the place that holds that corner, or put it on one of them, such as on [[${ways[0].name}]]. Nothing changed.`,
             );
         }
 
         if (point === undefined) {
-            throw new Error(`The corner of ${ways[0].page.name} and ${ways[1].page.name} has no free point in ${region.page.name}: put ${name} on one of them, such as on [[${ways[0].page.name}]]. Nothing changed.`);
+            throw new Error(`The corner of ${ways[0].name} and ${ways[1].name} has no free point in ${region.page.name}: put ${name} on one of them, such as on [[${ways[0].name}]]. Nothing changed.`);
         }
 
         return { point, notes: [said(point)] };
     }
 
     if (ways.length === 1) {
-        const edge = edgeSpot(world, town, ways[0].page, placing);
+        const edge = ways[0].page === undefined ? undefined : edgeSpot(world, town, ways[0].page, placing);
 
         if (edge !== undefined) {
             return { point: edge.point, notes: [`${name} stands on the edge of ${town.page.name}, toward ${edge.outside}.`, ...edge.notes] };
         }
 
-        const candidates = alongCandidates(ground, ways[0].way, near?.point ?? region.centre);
+        const from = near?.point ?? region.centre;
+        const pieces = [...ways[0].ways].sort((first, second) => distanceToLine(from, first.line) - distanceToLine(from, second.line));
+        const candidates = pieces.flatMap((piece) => alongCandidates(ground, piece, from));
         const inside = (point: Point): boolean => onOwnGround(region, ground, point);
 
         if (!candidates.some(inside)) {
@@ -248,20 +389,20 @@ function hintedSpot(world: World, measures: Measures, placing: Placing, hint: Hi
             const others = passing.length === 0 ? "" : `, such as ${passing.slice(0, 3).join(", ")}`;
             // Through its circle, but only where another quarter has the ground (CIT-8), or not at all.
             const only = candidates.some((point) => distanceBetween(point, region.centre) <= region.radius) ? " but only on ground other quarters have" : "";
-            throw new Error(`${ways[0].page.name} does not pass through ${region.page.name}${only}: put ${name} on a way that does${others}, or near a place of ${region.page.name}. Nothing changed.`);
+            throw new Error(`${ways[0].name} does not pass through ${region.page.name}${only}: put ${name} on a way that does${others}, or near a place of ${region.page.name}. Nothing changed.`);
         }
 
-        const point = firstFree(toMetre(candidates), ground, [ways[0].way]);
+        const point = firstFree(toMetre(candidates), ground, ways[0].ways);
 
         if (point === undefined) {
-            throw new Error(`${ways[0].page.name} has no free point left in ${region.page.name}: put ${name} on another way, or near a place of ${region.page.name}. Nothing changed.`);
+            throw new Error(`${ways[0].name} has no free point left in ${region.page.name}: put ${name} on another way, or near a place of ${region.page.name}. Nothing changed.`);
         }
 
         return { point, notes: [said(point)] };
     }
 
     if (near === undefined) {
-        throw new Error(`Give ${name} a way to be on or a place to be near: write ${hintHelp}. Nothing changed.`);
+        throw new Error(`Give ${name} a way to be on or a place to be near: write ${hintHelpIn(world, placing.holder)}. Nothing changed.`);
     }
 
     // Near a region, as a bay, the rings start from its edge; near the region it goes in, or one holding it, from its middle.
@@ -404,22 +545,30 @@ function hintRegion(world: World, placing: Placing, hint: Hint): Region
     return region;
 }
 
-/** The way a hint names, as the town lays it out; refused when it is no road, or has no line on the map. */
-function laidWay(world: World, laid: LaidWay[], name: string, placed: string): LaidWay
+/**
+ * The way a hint names, as the town lays it out, or a street of a real city by its name, without a page (CIT-11); refused when it is neither, or has no line
+ * on the map.
+ */
+function namedWay(world: World, laid: LaidWay[], town: Page | undefined, name: string, placed: string): NamedWay
 {
     const page = pageNamed(world, name);
     const road = page === undefined ? undefined : roadsOf(world).pages.get(page.name);
     const found = road === undefined ? undefined : laid.find((one) => one.page === road);
+    const real = found === undefined && town !== undefined ? realWaysNamed(world, town, name) : [];
+
+    if (found !== undefined && road !== undefined) {
+        return { name: road.name, page: road, ways: [found.way] };
+    }
+
+    if (real.length > 0) {
+        return { name: real[0].line.name ?? name, ways: real.map((one) => one.way) };
+    }
 
     if (road === undefined) {
         throw new Error(`${name} is not a way: on takes a road, a place with stops, such as write "${name}", type place, set stops=[[A]], [[B]]. Nothing changed.`);
     }
 
-    if (found === undefined) {
-        throw new Error(`${road.name} has no line on this map: two of its stops need a point there. Give them positions, or put ${placed} near a place. Nothing changed.`);
-    }
-
-    return found;
+    throw new Error(`${road.name} has no line on this map: two of its stops need a point there. Give them positions, or put ${placed} near a place. Nothing changed.`);
 }
 
 /** The place a hint is near, with its point; refused when it has none on the region's map. */
@@ -513,9 +662,23 @@ function quarterGround(world: World, placing: Placing, change: FieldChange, radi
  * The position of a quarter (CIT-3): where its circle stays in the town and covers least of its sisters, by a hint or without; for one that keeps its position
  * (POS-3) and now covers a sister's middle or is covered, where to move it. A position written as it is stays.
  */
-function quarterToWrite(world: World, measures: Measures, placing: Placing, change: FieldChange, quarter: Quarter, hint: Hint | undefined): { change: FieldChange; notes: string[]; }
+function quarterToWrite(world: World, measures: Measures, placing: Placing, given: FieldChange, quarter: Quarter, asked: Hint | undefined): { change: FieldChange; notes: string[]; }
 {
     const { name, page } = placing;
+    // In a real city, a new quarter's middle where OpenStreetMap has its name, or the name `at` gives (CIT-11); when it found none, as in any town.
+    const searched = asked?.at ?? (asked === undefined && given.set?.position === undefined && page === undefined ? name : undefined);
+    const real = searched === undefined ? undefined : realSpot(world, measures, placing, searched);
+    const hint = asked?.at === undefined ? asked : undefined;
+    const change = asked?.at === undefined ? given : withoutPosition(given);
+    const before = real?.notes ?? [];
+
+    if (real?.point !== undefined) {
+        return { change: { ...change, set: { ...change.set, position: formatPosition(real.point) } }, notes: real.notes };
+    }
+
+    if (asked?.at !== undefined && page !== undefined && placedPosition(world, page) !== undefined) {
+        return { change, notes: [...before, `${name} keeps its point.`] };
+    }
 
     if (hint === undefined && (change.set?.position !== undefined || (page !== undefined && placedPosition(world, page) !== undefined))) {
         // Only when this write gives the radius: said once, not at every write of the quarter.
@@ -527,10 +690,17 @@ function quarterToWrite(world: World, measures: Measures, placing: Placing, chan
 
     if (point === undefined) {
         const example = `${lengthText(quarter.container.radius / 2, measures)} NE of [[${quarter.container.page.name}]]`;
-        return { change, notes: [`${name} found no point in ${quarter.container.page.name} out of the water: give it a position, such as position="${example}".`] };
+        return { change, notes: [...before, `${name} found no point in ${quarter.container.page.name} out of the water: give it a position, such as position="${example}".`] };
     }
 
-    return { change: { ...change, set: { ...change.set, position: formatPosition(point) } }, notes: [quarterWhere(quarter, name, point, measures)] };
+    return { change: { ...change, set: { ...change.set, position: formatPosition(point) } }, notes: [...before, quarterWhere(quarter, name, point, measures)] };
+}
+
+/** A change without the position it was given, as `at` gives none that reads. */
+function withoutPosition(change: FieldChange): FieldChange
+{
+    const set = Object.fromEntries(Object.entries(change.set ?? {}).filter(([field]) => field !== "position"));
+    return { ...change, set };
 }
 
 /** The point a hint gives a quarter (CIT-3): beside a place or a region, its circle touching it; across a way, its centre on it. Refused with the fix. */
@@ -544,12 +714,14 @@ function hintedQuarter(world: World, measures: Measures, quarter: Quarter, name:
     }
 
     if (hint.on.length === 1) {
-        const way = laidWay(world, quarter.laid, hint.on[0], name);
-        const point = quarterPoint(toMetre(acrossCandidates(ground.town, way.way.line, near?.point ?? container.centre)), radius, ground);
+        const way = namedWay(world, quarter.laid, builtRegionOf(world, container.page)?.page, hint.on[0], name);
+        const from = near?.point ?? container.centre;
+        const pieces = [...way.ways].sort((first, second) => distanceToLine(from, first.line) - distanceToLine(from, second.line));
+        const point = quarterPoint(toMetre(pieces.flatMap((piece) => acrossCandidates(ground.town, piece.line, from))), radius, ground);
 
         if (point === undefined) {
             throw new Error(
-                `${way.page.name} passes nowhere in ${container.page.name} where ${name}'s circle, ${
+                `${way.name} passes nowhere in ${container.page.name} where ${name}'s circle, ${
                     lengthText(radius, measures)
                 } around its middle, stays inside ${container.page.name} out of the water: give ${name} a smaller radius, or put it near a place. Nothing changed.`,
             );
