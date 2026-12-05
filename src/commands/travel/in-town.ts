@@ -7,9 +7,10 @@ import type { GameSystem } from "../../systems/index.ts";
 import { builtRegionOf } from "../shared/places/built.ts";
 import { chainOnMap, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
 import { pointOf, relationText } from "../shared/places/positions.ts";
-import { type Measures, sameSpot } from "../shared/places/roads.ts";
+import { lengthText, type Measures, sameSpot } from "../shared/places/roads.ts";
 import { type LaidWay, minutesText, townPoints, townWays, walkingMinutes } from "../shared/places/town.ts";
 import { realLaid, streetOrder } from "../shared/real/lines.ts";
+import { realWalk, walkLegs, walkText } from "../shared/real/walk.ts";
 
 // How finely the line is judged for the quarters it goes through, in metres, and at most how many times.
 const sampleMetres = 5;
@@ -37,14 +38,21 @@ export function townRoute(world: World, system: GameSystem | undefined, measures
         return undefined;
     }
 
-    const walk = walkingMinutes(system, distanceBetween(start.point, end.point));
-    const minutes = minutesText(Math.max(1, walk));
+    // In a real city, the walk along its ways (CIT-12); where none joins the two, the straight line as in any town.
+    const along = realWalk(world, town.page, start.point, end.point);
+    const minutes = minutesText(Math.max(1, walkingMinutes(system, along?.metres ?? distanceBetween(start.point, end.point))));
     const quarters = quartersThrough(world, town, from, destination, start.point, end.point);
-    const crossed = waysCrossed(world, start.point, end.point, measures, mapKey(world, town.page));
+    const crossed = waysCrossed(world, start.point, end.point, measures, mapKey(world, town.page), along === undefined);
+    const straight = `${relationText(start.point, end.point, measures)} in a straight line`;
+    const legs = along === undefined ? [] : walkLegs(along);
     const lines = [
-        `${start.name} to ${end.name}, in ${town.page.name}: ${relationText(start.point, end.point, measures)} in a straight line, about ${minutes} on foot.`,
+        along === undefined
+            ? `${start.name} to ${end.name}, in ${town.page.name}: ${straight}, about ${minutes} on foot.`
+            : `${start.name} to ${end.name}, in ${town.page.name}: ${lengthText(along.metres, measures)} along the streets, about ${minutes} on foot; ${straight}.`,
+        legs.length === 0 ? "" : `On foot: ${walkText(legs, (metres) => lengthText(metres, measures))}.`,
         quarters.length < 2 ? "" : `Through ${quarters.join(", ")}.`,
         crossed.length === 0 ? "" : `Across ${crossed.join("; ")}.`,
+        along === undefined ? "" : "Tell it as the character walks it: a street or two that matter to them, not every turning.",
     ];
     return { lines: lines.filter((line) => line !== ""), close: `It moves no one and lets no time pass: move to ${destination.name}, and advance by the time it took when it matters.` };
 }
@@ -80,8 +88,8 @@ function quartersThrough(world: World, town: Region, from: Page, to: Page, start
     return names.filter((name, index) => index === 0 || name !== names[index - 1]);
 }
 
-/** The ways a line crosses, in order, its ends left out; water with its nearest passage (CIT-6). */
-function waysCrossed(world: World, start: Point, end: Point, measures: Measures, map: string): string[]
+/** The ways a line crosses, in order, its ends left out; water with its nearest passage (CIT-6); a real city's streets only when no walk along them is said. */
+function waysCrossed(world: World, start: Point, end: Point, measures: Measures, map: string, withReal: boolean): string[]
 {
     const length = distanceBetween(start, end);
     const laid = townWays(world, map);
@@ -94,7 +102,7 @@ function waysCrossed(world: World, start: Point, end: Point, measures: Measures,
         return one.way.water === 0 ? one.page.name : `${one.page.name}, ${passageText(world, laid, one, crossing, measures, map)}`;
     });
     // A real city's streets crossed (CIT-12), each name once, the most important first, at most five; those a page names already left out.
-    const real = realCrossed(world, map, start, end).filter((name) => !own.some((other) => comparableText(other).startsWith(comparableText(name))));
+    const real = (withReal ? realCrossed(world, map, start, end) : []).filter((name) => !own.some((other) => comparableText(other).startsWith(comparableText(name))));
     return [...own, ...real];
 }
 

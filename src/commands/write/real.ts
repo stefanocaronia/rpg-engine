@@ -8,8 +8,8 @@ import { isEmptyField, locate, type Page, pageCalled, parsePageReference, type W
 import { builtRegionOf } from "../shared/places/built.ts";
 import { placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
 import { readRegionFile, realFilePath, realOf, savedSearch } from "../shared/real/file.ts";
-import { mapPointOf, realTownOf } from "../shared/real/lines.ts";
-import { fetchExtract, reasonOf, searchPlaces, sourcesOf } from "../shared/real/network.ts";
+import { mapPointOf, realCityProblem, realTownOf } from "../shared/real/lines.ts";
+import { fetchExtract, reasonOf, searchOffText, searchPlaces, sourcesOf } from "../shared/real/network.ts";
 
 /** A place about to be written, as the search before it needs it: its name, its page when it exists, the name of what will hold it, its fields. */
 export interface RealPlacing
@@ -70,14 +70,24 @@ export async function searchBeforeWrite(world: World, context: Context, placing:
     const { town, anchor } = real;
     const invented = `${placing.name} is placed as in an invented town`;
 
-    if (anchor === undefined) {
-        return [`${town.page.name} has no centre from OpenStreetMap yet, so ${text} was not searched: ${invented}. Writing ${town.page.name} again looks for it.`];
-    }
-
     const server = sourcesOf(world.root).places;
 
+    // Why the city has no centre, and what brings it: never a write that would search nothing.
+    if (anchor === undefined) {
+        const unsearched = `${town.page.name} has no centre from OpenStreetMap, so ${text} was not searched: ${invented}.`;
+        const known = real.file?.real !== undefined && comparableText(real.file.real) === comparableText(real.real);
+        const why = server === undefined
+            ? `${searchOffText}, then write ${town.page.name} again.`
+            : context.download === undefined
+            ? `Here the engine does not reach the web: a write of ${town.page.name} where it does looks for its centre.`
+            : known
+            ? `OpenStreetMap knows no ${real.real}: give ${town.page.name} a real it knows, such as a district and its city.`
+            : `Writing ${town.page.name} again looks for it.`;
+        return [`${unsearched} ${why}`];
+    }
+
     if (server === undefined || context.download === undefined) {
-        return [server === undefined ? `campaign.yaml turns the search of places off (place-server: off): ${invented}.` : `Here the engine does not reach OpenStreetMap: ${invented}.`];
+        return [server === undefined ? `${searchOffText}: ${invented}.` : `Here the engine does not reach OpenStreetMap: ${invented}.`];
     }
 
     try {
@@ -123,7 +133,9 @@ export async function downloadAfterWrite(world: World, context: Context, page: P
     const misplaced = own === undefined || town === undefined || town.page === page ? [] : [`${page.name} is in ${town.page.name}, and only the town that holds its quarters takes real, its quarters its streets: ${fix}.`];
 
     if (real === undefined) {
-        return own === undefined || misplaced.length > 0 ? misplaced : [`${page.name} has real, but only a built town takes streets from OpenStreetMap: give its environment a fabric, as add environment="fabric: dense".`];
+        // Of a real city that has no position the write said why before it was written (CIT-9).
+        const problem = own === undefined || misplaced.length > 0 ? undefined : realCityProblem(world, page);
+        return problem === undefined || problem.lacks === "position" ? misplaced : [problem.text];
     }
 
     if (real.town.page.path === page.path) {
@@ -133,6 +145,15 @@ export async function downloadAfterWrite(world: World, context: Context, page: P
     const quarter = regionsOf(world).find((region) => region.page.path === page.path);
     const streets = quarter === undefined || real.anchor === undefined || real.town.radius <= allDetailRadius ? [] : await quarterDownload(world, context, quarter, { town: real.town, anchor: real.anchor }, signal);
     return [...misplaced, ...streets];
+}
+
+/** Saves what the search of a city's `real` found, its centre the first place (CIT-9): another city's searches go with it, as they found its places. */
+export function saveCentre(root: string, page: Page, real: string, found: Found[]): RealFile
+{
+    const anchor = found[0]?.at;
+    const file = { searches: { [comparableText(real)]: found }, real, ...(anchor === undefined ? {} : { anchor }) };
+    writeFile(root, page, file);
+    return file;
 }
 
 /** The centre and the streets of a city, as needed: the centre once for what `real` names, the streets when they are missing or for another circle. */
@@ -156,7 +177,7 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
         }
 
         if (servers.places === undefined) {
-            return [`campaign.yaml turns the search of places off (place-server: off), so the engine cannot find where ${real.real} is: ${name} stays an invented town.`];
+            return [`${searchOffText}. Meanwhile the engine cannot find where ${real.real} is: ${name} stays an invented town.`];
         }
 
         let found: Found[];
@@ -168,9 +189,7 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
         }
 
         anchor = found[0]?.at;
-        // Another city's searches go with it: they found its places, not this one's.
-        file = { searches: { [comparableText(real.real)]: found }, real: real.real, ...(anchor === undefined ? {} : { anchor }) };
-        writeFile(world.root, town.page, file);
+        file = saveCentre(world.root, town.page, real.real, found);
 
         if (anchor === undefined) {
             return [`OpenStreetMap knows no ${real.real}: ${name} stays an invented town. Give real a place it knows, such as a district and its city.`];
@@ -187,7 +206,9 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
         writeFile(world.root, town.page, { ...(file ?? { searches: {} }), extract: before.extract });
     }
 
-    const came = before === undefined ? [] : [cameText(name, before.extract.lines, town.radius > allDetailRadius), `New places in ${name}: no position, or at their address, never a distance.`];
+    const came = before === undefined
+        ? []
+        : [cameText(name, before.extract.lines, town.radius > allDetailRadius), `New places in ${name}: a real one with no position, found by its name; an invented one at a street or an address; never a distance.`];
     return [...came, ...newlyReal(world, real, anchor)];
 }
 

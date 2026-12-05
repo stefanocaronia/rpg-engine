@@ -1,5 +1,6 @@
 // A real city as the engine lays it out (CIT-9, CIT-12): its centre, found once; its lines from its file and from its quarters', in metres of its map, the
 // region's centre being the city's anchor; the ground a place keeps clear of, by a grid. Outside a real city, nothing.
+import { readLength } from "../../../core/length.ts";
 import { comparableText } from "../../../core/text.ts";
 import {
     cutOpen,
@@ -19,9 +20,9 @@ import {
     type TownWay,
     waterWidths,
 } from "../../../map/index.ts";
-import { mapKey, type Page, type World } from "../../../pages/index.ts";
+import { isEmptyField, mapKey, type Page, type World } from "../../../pages/index.ts";
 import { builtRegionOf } from "../places/built.ts";
-import { isInside, type Region, regionsOf } from "../places/placed.ts";
+import { isBuilt, isInside, type Region, regionsOf } from "../places/placed.ts";
 import { readRegionFile, realOf } from "./file.ts";
 
 /** A real city (CIT-9): its region, the place its `real` names, its file, and its anchor once found: where its metres start. */
@@ -73,6 +74,37 @@ export function realTownOf(world: World, page: Page): RealTown | undefined
     const file = readRegionFile(world.root, town.page);
     const anchor = file?.real !== undefined && comparableText(file.real) === comparableText(real) ? file.anchor : undefined;
     return { town, real, ...(file === undefined ? {} : { file }), ...(anchor === undefined ? {} : { anchor }) };
+}
+
+/**
+ * Why a page with `real` is no real city (CIT-9), and what to write on it: in another town, which takes it; no radius or no fabric, which a town needs; no
+ * position. Undefined for a real city, or a page without `real`.
+ */
+export function realCityProblem(world: World, page: Page): { lacks: "town" | "position"; text: string; } | undefined
+{
+    const town = builtRegionOf(world, page);
+
+    if (realOf(page) === undefined || town?.page === page) {
+        return undefined;
+    }
+
+    if (town !== undefined) {
+        return { lacks: "town", text: `${page.name} is in ${town.page.name}, and only the town that holds its quarters takes real: write real on ${town.page.name}, and take it off ${page.name}.` };
+    }
+
+    const lacks = [
+        ...(isEmptyField(page.fields.radius) || readLength(page.fields.radius) === undefined ? ['a radius, such as radius="2 km"'] : []),
+        ...(isBuilt(world, page) ? [] : ['a fabric in its environment, as add environment="fabric: dense"']),
+    ];
+
+    if (lacks.length > 0) {
+        return { lacks: "town", text: `${page.name} has real, but only a town, with a radius and a fabric, takes streets from OpenStreetMap: give it ${lacks.join(", and ")}.` };
+    }
+
+    return {
+        lacks: "position",
+        text: `${page.name} has real, but no position, which the engine gives a real city from where OpenStreetMap finds it: write ${page.name} again to try, or give it one, such as position="0 km E, 0 km N".`,
+    };
 }
 
 /** A point of the Earth as a point of a real city's map. */
@@ -197,7 +229,7 @@ function layLines(real: RealTown & { anchor: LatLon; }, files: (RealFile | undef
         const points = line.points.map((point) => ({ east: point.east + east, north: point.north + north }));
         return { line: { ...line, points }, way: { line: points, water: line.closed ? 0 : (waterWidths[line.kind] ?? 0) } };
     });
-    // Parks are ground like any other; rivers and canals keep a place on its bank, as the town's own (CIT-3).
+    // Parks are ground like any other; rivers and canals are kept clear of, on either bank (CIT-3).
     const kept = ways.filter((one) => one.line.kind !== "park");
     const rivers = kept.filter((one) => one.way.water > 0).map((one) => one.way);
     const near = lineGrid(kept.filter((one) => one.way.water === 0), (one) => one.way.line, gridMetres);
@@ -205,6 +237,7 @@ function layLines(real: RealTown & { anchor: LatLon; }, files: (RealFile | undef
         near: (point, reach) => near(point, reach).map((one) => one.way),
         waters: ways.filter((one) => one.line.kind === "water" && one.line.closed && one.line.hole !== true).map((one) => one.line.points),
         islands: ways.filter((one) => one.line.kind === "water" && one.line.hole === true).map((one) => one.line.points),
+        rivers,
     };
     return { town: real.town, anchor: real.anchor, ways, credit: extracts[0]?.credit ?? "", ground, rivers, lineOf: new Map(ways.map((one) => [one.way, one.line])), stamp };
 }

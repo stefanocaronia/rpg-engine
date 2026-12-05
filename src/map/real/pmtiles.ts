@@ -43,6 +43,9 @@ const largestInflated = 32 * 1024 * 1024;
 // The most bytes a varint takes, as protobuf writes a 64-bit number.
 const longestVarint = 10;
 
+// How many requests go at a time.
+const together = 6;
+
 /**
  * An archive opened: its header; the tile at a zoom and a column and row, its bytes decompressed, undefined where the archive has none; its metadata, the
  * object its JSON holds, empty when it holds none or does not read.
@@ -51,6 +54,8 @@ export interface Archive
 {
     header: ArchiveHeader;
     tile(zoom: number, x: number, y: number): Promise<Uint8Array | undefined>;
+    /** Many tiles, in their order: read six requests at a time, the tiles next to each other in the file in one request. */
+    tiles(wanted: { zoom: number; x: number; y: number; }[]): Promise<(Uint8Array | undefined)[]>;
     metadata(): Promise<Record<string, unknown>>;
 }
 
@@ -60,33 +65,49 @@ export async function openArchive(given: RangeReader): Promise<Archive>
     const read = bounded(given);
     const first = await read(0, firstRead);
     const header = readHeader(first);
-    const leaves = new Map<number, Entry[]>();
+    const leaves = new Map<number, Promise<Entry[]>>();
     const root = readDirectory(decompress(slice(first, header.rootOffset, header.rootLength) ?? (await read(header.rootOffset, header.rootLength)), header.internalCompression));
+
+    // Where a tile is in the archive, its run's entry; undefined where it has none. A leaf is read once, however many tiles ask for it at a time.
+    const entryOf = async (zoom: number, x: number, y: number): Promise<Entry | undefined> => {
+        const wanted = tileId(zoom, x, y);
+        let entries = root;
+
+        for (let depth = 0; depth < deepest; depth++) {
+            const entry = findEntry(entries, wanted);
+
+            if (entry === undefined || entry.runLength > 0) {
+                return entry;
+            }
+
+            const offset = header.leavesOffset + entry.offset;
+            const leaf = leaves.get(offset) ?? read(offset, entry.length).then((bytes) => readDirectory(decompress(bytes, header.internalCompression)));
+            leaves.set(offset, leaf);
+            entries = await leaf;
+        }
+
+        return undefined;
+    };
 
     return {
         header,
         async tile(zoom, x, y)
         {
-            const wanted = tileId(zoom, x, y);
-            let entries = root;
-
-            for (let depth = 0; depth < deepest; depth++) {
-                const entry = findEntry(entries, wanted);
-
-                if (entry === undefined) {
-                    return undefined;
-                }
-
-                if (entry.runLength > 0) {
-                    return decompress(await read(header.tilesOffset + entry.offset, entry.length), header.tileCompression);
-                }
-
-                const offset = header.leavesOffset + entry.offset;
-                entries = leaves.get(offset) ?? readDirectory(decompress(await read(offset, entry.length), header.internalCompression));
-                leaves.set(offset, entries);
-            }
-
-            return undefined;
+            const entry = await entryOf(zoom, x, y);
+            return entry === undefined ? undefined : decompress(await read(header.tilesOffset + entry.offset, entry.length), header.tileCompression);
+        },
+        async tiles(wanted)
+        {
+            const entries = await inGroups(wanted, together, (at) => entryOf(at.zoom, at.x, at.y));
+            const ranges = joinedRanges(entries.filter((entry) => entry !== undefined));
+            const bodies = await inGroups(ranges, together, (range) => read(header.tilesOffset + range.offset, range.length));
+            return entries.map((entry) => {
+                const index = entry === undefined ? -1 : ranges.findIndex((range) => range.offset <= entry.offset && entry.offset + entry.length <= range.offset + range.length);
+                const range = ranges[index];
+                return entry === undefined || range === undefined
+                    ? undefined
+                    : decompress(bodies[index].subarray(entry.offset - range.offset, entry.offset - range.offset + entry.length), header.tileCompression);
+            });
         },
         async metadata()
         {
@@ -246,6 +267,52 @@ function findEntry(entries: Entry[], wanted: number): Entry | undefined
 
     const before = entries[high];
     return before !== undefined && (before.runLength === 0 || wanted - before.tileId < before.runLength) ? before : undefined;
+}
+
+/**
+ * The ranges that hold some tiles' entries, each once: those next to each other in the file joined into one, as long as it stays within what a request may
+ * weigh. In the order of the file.
+ */
+function joinedRanges(entries: Entry[]): { offset: number; length: number; }[]
+{
+    const ordered = [...new Map(entries.map((entry) => [entry.offset, entry])).values()].sort((first, second) => first.offset - second.offset);
+    const ranges: { offset: number; length: number; }[] = [];
+
+    for (const entry of ordered) {
+        const last = ranges[ranges.length - 1];
+
+        if (last !== undefined && last.offset + last.length === entry.offset && last.length + entry.length <= largestRange) {
+            last.length += entry.length;
+        } else if (last === undefined || entry.offset + entry.length > last.offset + last.length) {
+            ranges.push({ offset: entry.offset, length: entry.length });
+        }
+    }
+
+    return ranges;
+}
+
+/** The work on each item, `size` at a time, the results in the items' order; the first failure stops the items not yet begun and is thrown. */
+async function inGroups<Item, Result>(items: Item[], size: number, work: (item: Item) => Promise<Result>): Promise<Result[]>
+{
+    const results: Result[] = [];
+    let next = 0;
+    let failed = false;
+
+    const worker = async (): Promise<void> => {
+        while (!failed && next < items.length) {
+            const index = next++;
+
+            try {
+                results[index] = await work(items[index]);
+            } catch (error) {
+                failed = true;
+                throw error;
+            }
+        }
+    };
+
+    await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
+    return results;
 }
 
 /** Bytes decompressed by the archive's kind of compression: 1 none, 2 gzip, 3 brotli. */

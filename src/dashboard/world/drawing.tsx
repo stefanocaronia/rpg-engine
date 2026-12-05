@@ -151,8 +151,8 @@ export function Drawing(
         { x: width - 64, y: 0, width: 64, height: 220 },
         { x: 0, y: 0, width: 80, height: 86 },
         { x: 0, y: height - 50, width: 210, height: 50 },
-        // The credit of a real city's map, in its corner, on a phone over the scale (map-card.tsx).
-        ...((map.real ?? []).some((one) => layout.towns.some((town) => town.name === one.town)) ? [narrow ? { x: 0, y: height - 72, width: 200, height: 20 } : { x: width - 210, y: height - 28, width: 210, height: 28 }] : []),
+        // The credit of a real city's map, at the top beside the tools, on a phone maybe on two lines (map-card.tsx).
+        ...((map.real ?? []).some((one) => layout.towns.some((town) => town.name === one.town)) ? [{ x: Math.max(80, width - 64 - 240), y: 0, width: Math.min(240, width - 144), height: narrow ? 52 : 36 }] : []),
     ];
     const markBoxes = [
         ...marked.map((spot) => ({ x: at(spot).x - radiusOf(spot, tiny(spot)), y: at(spot).y - radiusOf(spot, tiny(spot)), width: radiusOf(spot, tiny(spot)) * 2, height: radiusOf(spot, tiny(spot)) * 2 })),

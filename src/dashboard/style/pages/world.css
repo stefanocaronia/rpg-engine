@@ -487,9 +487,22 @@
     }
 
     .rail-bed,
-    .rail-ties {
+    .rail-ties,
+    .rail-edge,
+    .rail-band {
         fill: none;
         stroke-linejoin: round;
+    }
+
+    /* Far, a railway is a pale band with a soft edge: a yard's tracks join into one band, lighter than the streets' ink. */
+    .rail-edge {
+        stroke: var(--map-rail-edge, color-mix(in srgb, var(--map-street-edge, #6e5a40) 55%, var(--map-street, #fbf5e6)));
+        stroke-linecap: round;
+    }
+
+    .rail-band {
+        stroke: var(--map-rail, color-mix(in srgb, var(--map-street, #fbf5e6) 85%, var(--map-street-edge, #6e5a40)));
+        stroke-linecap: round;
     }
 
     .rail-bed {
@@ -523,12 +536,14 @@
         font-style: italic;
     }
 
-    /* The credit of a real city's map, small in its corner, always in sight while one is on the map; on a narrow map over the scale, which leaves no room
-       beside it. Where the drawing keeps its names off it (drawing.tsx): its sides are physical, as the drawing's are in every language. */
+    /* The credit of a real city's map, small, always in sight while one is on the map: at the top beside the tools, between them and the compass, where
+       a place's card (top left, or a sheet from the bottom), the scale and the dice button (bottom) never come; a long language goes on two lines. Where the
+       drawing keeps its names off it (drawing.tsx): its sides are physical, as the drawing's are in every language. */
     .map-credit {
         position: absolute;
-        right: 8px;
-        bottom: 6px;
+        top: 12px;
+        right: 64px;
+        max-width: calc(100% - 64px - 88px);
         margin: 0;
         padding: 1px 6px;
         border-radius: var(--radius-s);
@@ -536,13 +551,8 @@
         color: var(--m-ink);
         font-size: 11px;
         line-height: 1.5;
+        text-align: end;
         cursor: auto;
-    }
-
-    .map-credit.narrow {
-        right: auto;
-        left: 8px;
-        bottom: 52px;
     }
 
     .map-credit .out-link {

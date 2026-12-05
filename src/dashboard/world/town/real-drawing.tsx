@@ -11,6 +11,8 @@ import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrd
 // than an invented town's, as a real city's streets would make a paving of the whole town.
 const farShare = 0.6;
 export const pavedFrom = 180;
+// From how near a railway is drawn as tracks, with their ties: a yard's tracks are a few metres apart.
+const railTiesFrom = 500;
 
 /** The transform that turns km of the map, north up, into pixels of the screen. */
 export function realTransform(view: MapView, size: { width: number; height: number; }): string
@@ -26,7 +28,8 @@ export function RealGround({ city, index, view, sight, transform }: { city: Real
     const parkId = `map-real-park-${index}`;
     const water = city.areas.get("water");
     const park = city.areas.get("park");
-    const near = view.s >= pavedFrom;
+    const railNear = view.s >= railTiesFrom;
+    const rails = piecesIn(city, "rail", sight);
     // The park's trees as the blocks' pattern draws them, kept their size on the screen under the transform in km.
     const trees = `scale(${1 / view.s} ${-1 / view.s})`;
     return (
@@ -41,12 +44,20 @@ export function RealGround({ city, index, view, sight, transform }: { city: Real
             <g transform={transform}>
                 {park !== undefined && <path class="real-park" d={park} fill={`url(#${parkId})`} />}
                 {water !== undefined && <path class="real-water" d={water} />}
-                {piecesIn(city, "rail", sight).map((piece) => (
-                    <g key={piece.square}>
-                        <path class="rail-bed" d={piece.d} stroke-width={near ? 2.6 : 1.4} vector-effect="non-scaling-stroke" />
-                        {near && <path class="rail-ties" d={piece.d} stroke-width={1.2} vector-effect="non-scaling-stroke" />}
-                    </g>
-                ))}
+                {railNear
+                    ? rails.map((piece) => (
+                        <g key={piece.square}>
+                            <path class="rail-bed" d={piece.d} stroke-width={2.6} vector-effect="non-scaling-stroke" />
+                            <path class="rail-ties" d={piece.d} stroke-width={1.2} vector-effect="non-scaling-stroke" />
+                        </g>
+                    ))
+                    // Far, a pale band with a soft edge, every edge under every band: a yard's tracks side by side join into one band, as the ties would make
+                    // them a dark mass.
+                    : (["rail-edge", "rail-band"] as const).map((className) => (
+                        <g key={className}>
+                            {rails.map((piece) => <path key={piece.square} class={className} d={piece.d} stroke-width={className === "rail-edge" ? 3.4 : 2} vector-effect="non-scaling-stroke" />)}
+                        </g>
+                    ))}
             </g>
         </g>
     );

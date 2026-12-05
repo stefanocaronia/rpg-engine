@@ -9,6 +9,9 @@ import { getVersion } from "../../../core/version.ts";
 import { pauseFor } from "../../../core/wait.ts";
 import { type Bounds, type Detail, type Extract, type Found, latestBuild, type LatLon, type Point, type RangeReader, readExtract, readSearch, searchAddress, type Source } from "../../../map/index.ts";
 
+/** What write says while campaign.yaml turns the search of places off: that it is off, and how to turn it on (CIT-13). */
+export const searchOffText = `campaign.yaml turns the search of places off (place-server: off); config place-server ${realServers.places} turns it on`;
+
 /** Where a campaign's real cities come from: the maps of streets, tried in order, none when turned off; the geocoder, none when off. */
 export interface RealSources
 {

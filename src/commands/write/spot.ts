@@ -19,6 +19,8 @@ import {
     type Found,
     type Ground,
     insidePolygon,
+    isStreetKind,
+    kindText,
     nearCandidates,
     type Point,
     type QuarterGround,
@@ -35,7 +37,7 @@ import { edgeOfTown, measuredStops, placedPosition, type Region, regionsOf } fro
 import { pointOf } from "../shared/places/positions.ts";
 import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
 import { groundOf, heldQuarters, type LaidWay, type NamedWay, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
-import { realLaid, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
+import { realCityProblem, realLaid, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { foundInTown } from "./real.ts";
 
@@ -54,6 +56,8 @@ interface Hint
     on: string[];
     near?: string;
     at?: string;
+    /** Where OpenStreetMap has the street of an address: the place goes by it when the street has no free point (CIT-11). */
+    found?: Point;
 }
 
 const hintHelp = "on [[a way]], beside it; on [[a way]], [[another]], at their corner; near [[a place]]; or on [[a way]], near [[a place]], such as on [[Via Larga]], near [[Molo]]";
@@ -85,10 +89,15 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
 
     // at finds a place where OpenStreetMap has it: outside a real city there is nothing to find it in.
     if (hint?.at !== undefined && (placing.holder === undefined || realTownOf(world, placing.holder) === undefined)) {
+        // A city with real that is not one yet says why, and what to write on it (CIT-9).
+        const city = placing.holder === undefined ? undefined : [placing.holder, ...locate(world, placing.holder).chain].find((page) => realCityProblem(world, page) !== undefined);
+        const problem = city === undefined ? undefined : realCityProblem(world, city);
         throw new Error(
-            `"${
-                String(value)
-            }" is a position only in a real city, a town with real, where OpenStreetMap finds the place: ${placing.name} is not in one. Give it a hint, such as near [[<a place>]], or no position, and the engine chooses its point. Nothing changed.`,
+            problem === undefined
+                ? `"${
+                    String(value)
+                }" is a position only in a real city, a town with real, where OpenStreetMap finds the place: ${placing.name} is not in one. Give it a hint, such as near [[<a place>]], or no position, and the engine chooses its point. Nothing changed.`
+                : `"${String(value)}" is a position only in a real city, where OpenStreetMap finds the place, and ${problem.text} Then write ${placing.name} again. Nothing changed.`,
         );
     }
 
@@ -159,21 +168,31 @@ function realSpot(world: World, measures: Measures, placing: Placing, text: stri
     const { place, point } = result.found;
     const except = placing.page === undefined ? [] : [placing.page];
     const said = `${foundText(place)} ${name} stands ${whereText(world, point, region, measures, except)}.`;
+    // A place named as the street it was found as: the street is the map's already, the place a spot on it; a square found as itself is a place of its own.
+    const street = place.street ?? place.name;
+    const bare = (text: string): string => comparableText(text).replace(/\s+/g, "");
+    const square = bare(place.name) === bare(street) && !isStreetKind(place.kind);
+    const named = bare(name) === bare(street) && !square && realStreetOf(world, holder, street).length > 0
+        ? [`${street} is a street of the map already: this place is a spot on it, named for what is there, such as a shop or a portico.`]
+        : [];
     const refuse = `If it is another place, write ${name}, set position="at <its name or address>", or a hint such as near [[<a place>]].`;
     // A real point stands where it is, the ground of another quarter too; what holds the place stays as written (D-318).
     const outside = region.page === result.town.page || onOwnGround(region, groundOf(world, region, except, false), point)
         ? []
         : [`That point is outside ${region.page.name}'s ground on the map: ${name} stays in ${region.page.name}, as written.`];
-    return { point, notes: [said, refuse, ...outside] };
+    return { point, notes: [said, ...named, refuse, ...outside] };
 }
 
-/** "Found on OpenStreetMap: The Dublin Castle, a pub, Parkway 94.", or "Found on OpenStreetMap: a house, Pratt Street 12." when its name is its number. */
+/**
+ * "Found on OpenStreetMap: The Dublin Castle, a pub, Parkway 94."; "a house, Pratt Street 12." when its name is its number or its street; "Piazza Grande, a
+ * pedestrian street or square." when its street is its name.
+ */
 function foundText(place: Found): string
 {
-    const kind = place.kind.replace(/_/g, " ");
     const address = [place.street, place.number].filter((part) => part !== undefined).join(" ");
-    const numbered = place.number !== undefined && comparableText(place.name) === comparableText(place.number);
-    const parts = [...(numbered ? [] : [place.name]), `${/^[aeiou]/i.test(kind) ? "an" : "a"} ${kind}`, ...(address === "" ? [] : [address])];
+    const same = (one: string | undefined, other: string | undefined): boolean => one !== undefined && other !== undefined && comparableText(one) === comparableText(other);
+    const nameless = same(place.name, place.number) || (place.number !== undefined && same(place.name, place.street));
+    const parts = [...(nameless ? [] : [place.name]), kindText(place.kind), ...(address === "" || same(address, place.name) ? [] : [address])];
     return `Found on OpenStreetMap: ${parts.join(", ")}.`;
 }
 
@@ -183,9 +202,19 @@ function foundText(place: Found): string
  */
 function atToWrite(world: World, measures: Measures, placing: Placing, change: FieldChange, text: string): { change: FieldChange; notes: string[]; }
 {
-    const real = realSpot(world, measures, placing, text);
     const without = withoutPosition(change);
     const placed = (point: Point): FieldChange => ({ ...without, set: { ...without.set, position: formatPosition(point) } });
+    const street = streetWithoutNumber(world, placing, text);
+
+    // An address whose street OpenStreetMap knows, not its number: along that street, as on it (CIT-3), and said so.
+    if (street !== undefined) {
+        const spot = hintedSpot(world, measures, placing, { on: [street.name], found: street.at });
+        const known = `OpenStreetMap knows ${street.name}, not the number ${street.number} on it: ${placing.name} is put along it, as on [[${street.name}]].`;
+        const fix = `If its door is elsewhere on it, write ${placing.name}, set position="on [[${street.name}]], near [[<a place by it>]]".`;
+        return { change: placed(spot.point), notes: [known, ...spot.notes, fix] };
+    }
+
+    const real = realSpot(world, measures, placing, text);
 
     if (real?.point !== undefined) {
         return { change: placed(real.point), notes: real.notes };
@@ -202,6 +231,23 @@ function atToWrite(world: World, measures: Measures, placing: Placing, change: F
     return chosen.point === undefined
         ? { change: without, notes: [...notes, ...chosen.notes, ...refusal] }
         : { change: placed(chosen.point), notes: [...notes, ...chosen.notes] };
+}
+
+/**
+ * The street of an address with a number, as "Via Fioravanti 18" or "18 Pratt Street", when what OpenStreetMap found for it is that street alone, with no
+ * number, and the city has it (CIT-11), with where it found it; undefined for any other.
+ */
+function streetWithoutNumber(world: World, placing: Placing, text: string): { name: string; number: string; at: Point; } | undefined
+{
+    const number = /^(\d+[a-z]?)\s|\s(\d+[a-z]?)$/i.exec(text.trim());
+    const found = number === null || placing.holder === undefined ? undefined : foundInTown(world, placing.holder, text)?.found;
+    const name = found?.place.street ?? found?.place.name;
+
+    if (number === null || found === undefined || name === undefined || found.place.number !== undefined || realStreetOf(world, placing.holder, name).length === 0) {
+        return undefined;
+    }
+
+    return { name, number: number[1] ?? number[2], at: found.point };
 }
 
 /** The pieces of a real street of the real city a place goes in, by name (CIT-11); none elsewhere. */
@@ -383,6 +429,16 @@ function hintedSpot(world: World, measures: Measures, placing: Placing, hint: Hi
         const pieces = [...ways[0].ways].sort((first, second) => distanceToLine(from, first.line) - distanceToLine(from, second.line));
         const candidates = pieces.flatMap((piece) => alongCandidates(ground, piece, from));
         const inside = (point: Point): boolean => onOwnGround(region, ground, point);
+        const point = candidates.some(inside) ? firstFree(toMetre(candidates), ground, ways[0].ways) : undefined;
+
+        // An address is never refused (CIT-11): with no free point, beside the street where OpenStreetMap has it.
+        if (point === undefined && hint.found !== undefined) {
+            const found = hint.found;
+            const nearest = [...ways[0].ways].sort((first, second) => distanceToLine(found, first.line) - distanceToLine(found, second.line))[0];
+            const beside = toMetre(alongCandidates(ground, nearest, found).slice(0, 1))[0] ?? toMetre([found])[0];
+            const outside = inside(beside) ? [] : [`That point is outside ${region.page.name}'s ground on the map: ${name} stays in ${region.page.name}, as written.`];
+            return { point: beside, notes: [said(beside), ...outside] };
+        }
 
         if (!candidates.some(inside)) {
             const passing = ground.laid.filter((laid) => alongCandidates(ground, laid.way, region.centre).some(inside)).map((laid) => laid.page.name);
@@ -391,8 +447,6 @@ function hintedSpot(world: World, measures: Measures, placing: Placing, hint: Hi
             const only = candidates.some((point) => distanceBetween(point, region.centre) <= region.radius) ? " but only on ground other quarters have" : "";
             throw new Error(`${ways[0].name} does not pass through ${region.page.name}${only}: put ${name} on a way that does${others}, or near a place of ${region.page.name}. Nothing changed.`);
         }
-
-        const point = firstFree(toMetre(candidates), ground, ways[0].ways);
 
         if (point === undefined) {
             throw new Error(`${ways[0].name} has no free point left in ${region.page.name}: put ${name} on another way, or near a place of ${region.page.name}. Nothing changed.`);

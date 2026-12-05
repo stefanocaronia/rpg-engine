@@ -144,16 +144,21 @@ export function groundOf(world: World, region: Region, except: Page[], hinted: b
     const around = [region.page, ...locate(world, region.page).chain];
     // A bay or a lake: a region of the map whose biome is water, but the one the place goes in and those that hold it.
     const waters = regionsOf(world).filter((other) => mapKey(world, other.page) === map && !around.includes(other.page) && biomeOf(world, other.page) === "water");
-    // A real city's ways and water too (CIT-12): its rivers as the town's, to keep a place on its bank; the rest by a grid.
+    // A real city's ways and water too (CIT-12), by a grid; its rivers kept clear of, never a bank to keep to, as a real city has its bridges.
     const real = realLaid(world, map);
-    const ground: RealGround = { near: (point, reach) => real.flatMap((one) => one.ground.near(point, reach)), waters: real.flatMap((one) => one.ground.waters), islands: real.flatMap((one) => one.ground.islands) };
+    const ground: RealGround = {
+        near: (point, reach) => real.flatMap((one) => one.ground.near(point, reach)),
+        waters: real.flatMap((one) => one.ground.waters),
+        islands: real.flatMap((one) => one.ground.islands),
+        rivers: real.flatMap((one) => one.rivers),
+    };
     return {
         area: { centre: region.centre, radius: region.radius },
         ...(cell === undefined ? {} : { cell }),
         smaller: smaller.map((sister) => ({ centre: sister.centre, radius: sister.radius })),
         held: heldQuarters(world, region).map((quarter) => quarterCell(world, quarter)).filter((one) => one !== undefined),
         points: townPoints(world, map, except).map((place) => place.point),
-        ways: [...laid.map((one) => one.way), ...real.flatMap((one) => one.rivers)],
+        ways: laid.map((one) => one.way),
         waters: waters.map((water) => ({ centre: water.centre, radius: water.radius })),
         ...(real.length === 0 ? {} : { real: ground }),
         laid,

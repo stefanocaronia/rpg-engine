@@ -91,8 +91,11 @@ export async function readExtract(read: RangeReader, asked: Asked): Promise<Extr
     const bounds = boundsAround(asked.anchor, asked.around, asked.radius + extractMargin);
     const found: RealLine[] = [];
 
-    for (const at of tilesCovering(bounds, zoom)) {
-        const bytes = await archive.tile(at.zoom, at.x, at.y);
+    const covering = tilesCovering(bounds, zoom);
+    const tiles = await archive.tiles(covering);
+
+    for (const [index, at] of covering.entries()) {
+        const bytes = tiles[index];
         found.push(...(bytes === undefined ? [] : readTile(bytes, at, layers).flatMap((feature) => linesOfFeature(feature, asked))));
     }
 
@@ -123,12 +126,13 @@ export function kindOfFeature(feature: TileFeature, detail: Detail): RealKind | 
         return under !== undefined && under !== "" && under !== "no" && under !== false ? undefined : feature.area ? "water" : kind === "river" || kind === "canal" ? kind : undefined;
     }
 
-    if (feature.layer !== "roads" || feature.area || tunnel === true) {
+    if (feature.layer !== "roads" || feature.area || tunnel === true || notThere(feature.properties)) {
         return undefined;
     }
 
+    // The railway proper: no tram nor light rail, which run along the streets and would draw tracks down them.
     if (kind === "rail") {
-        return ["rail", "light_rail", "narrow_gauge"].includes(String(detailKind)) ? "rail" : undefined;
+        return ["rail", "narrow_gauge"].includes(String(detailKind)) ? "rail" : undefined;
     }
 
     if (detail === "main") {
@@ -136,6 +140,14 @@ export function kindOfFeature(feature: TileFeature, detail: Detail): RealKind | 
     }
 
     return roadKind(String(kind), String(detailKind));
+}
+
+/** Whether a way is not there to walk or ride: being built, given up or only planned, by its kind_detail or a property that says so. */
+function notThere(properties: TileFeature["properties"]): boolean
+{
+    const states = ["construction", "proposed", "planned", "disused", "abandoned", "razed", "demolished"];
+    const said = (value: unknown): boolean => value !== undefined && value !== null && value !== false && value !== "" && value !== "no";
+    return states.includes(String(properties.kind_detail)) || states.some((state) => said(properties[state]) || said(properties[`is_${state}`]));
 }
 
 /** A road's kind by Protomaps's kind and kind_detail: highways and major roads avenues, tertiary and minor roads streets, service ways and paths alleys, steps stairs. */

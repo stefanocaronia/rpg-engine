@@ -86,6 +86,31 @@ export function readSearch(text: string): Found[]
     });
 }
 
+/** Whether a kind of place Nominatim gives is a street proper (CIT-11): a road of any rank, never a square, a pedestrian area or a path. */
+export function isStreetKind(kind: string): boolean
+{
+    return streetKinds.has(kind) || kind.endsWith("_link");
+}
+
+/** A kind of place Nominatim gives, in words with its article (CIT-11): "a street" for a road of any rank, "a pedestrian street or square", "a pub". */
+export function kindText(kind: string): string
+{
+    const words = isStreetKind(kind) ? "street" : (kindWords.get(kind) ?? kind.replace(/_/g, " "));
+    return `${/^[aeiou]/i.test(words) ? "an" : "a"} ${words}`;
+}
+
+// The roads of OpenStreetMap by rank, and the words for the other kinds Nominatim gives raw.
+const streetKinds = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "road", "busway"]);
+const kindWords = new Map([
+    ["pedestrian", "pedestrian street or square"],
+    ["footway", "footpath"],
+    ["cycleway", "cycle path"],
+    ["bridleway", "bridle path"],
+    ["steps", "flight of steps"],
+    ["administrative", "town or district"],
+    ["yes", "building"],
+]);
+
 /** Degrees to seven decimals, a centimetre: as the requests write them. */
 function degrees(value: number): string
 {

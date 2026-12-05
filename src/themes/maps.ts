@@ -51,6 +51,8 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
     const foe = reading(floor, [own.low, ...reds], 3);
     // On a dark map a breath of a biome's pastel hue is a warm stain: half of it there.
     const lands = Object.fromEntries(Object.entries(biomes).map(([biome, hue]) => [biome, mix(hue, land, night ? 0.15 : 0.3)]));
+    const street = night ? mix(ink, land, 0.12) : mix("#ffffff", land, 0.6);
+    const streetEdge = mix(ink, land, 0.6);
     return {
         // The place's map.
         "map-paper": paper,
@@ -122,8 +124,11 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
         ...Object.fromEntries(Object.entries(fabrics).map(([fabric, hue]) => [`map-fabric-${fabric}`, mix(hue, land, night ? 0.25 : 0.7)])),
         "map-town-ground": mix(things, land, 0.12),
         "map-block-edge": mix(ink, land, 0.7),
-        "map-street": night ? mix(ink, land, 0.12) : mix("#ffffff", land, 0.6),
-        "map-street-edge": mix(ink, land, 0.6),
+        "map-street": street,
+        "map-street-edge": streetEdge,
+        // A real town's railway from afar: a pale band with a faint edge, between the paving and its edge.
+        "map-rail": mix(streetEdge, street, 0.15),
+        "map-rail-edge": mix(streetEdge, street, 0.55),
         "map-tree": mix(tree, land, night ? 0.5 : 0.9),
     };
 }

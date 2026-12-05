@@ -27,7 +27,7 @@ export function encodeTile(features: SyntheticFeature[], at: { zoom: number; x: 
  * A PMTiles v3 archive of the tiles given, gzip inside and out; with `leaves`, its root points to a leaf directory, as large archives do; with `metadata`, its JSON. Tiles with the same
  * bytes one after another make one run.
  */
-export function encodeArchive(tiles: { zoom: number; x: number; y: number; bytes: Uint8Array; }[], options: { leaves?: boolean; metadata?: Record<string, unknown>; } = {}): Uint8Array
+export function encodeArchive(tiles: { zoom: number; x: number; y: number; bytes: Uint8Array; }[], options: { leaves?: boolean; metadata?: Record<string, unknown>; gaps?: boolean; } = {}): Uint8Array
 {
     const sorted = tiles.map((tile) => ({ id: tileId(tile.zoom, tile.x, tile.y), bytes: gzipSync(tile.bytes) })).sort((first, second) => first.id - second.id);
     const data: Uint8Array[] = [];
@@ -45,6 +45,12 @@ export function encodeArchive(tiles: { zoom: number; x: number; y: number; bytes
         entries.push({ tileId: tile.id, offset, length: tile.bytes.length, runLength: 1 });
         data.push(tile.bytes);
         offset += tile.bytes.length;
+
+        // A byte between tiles, as an archive whose tiles of one place are apart in the file.
+        if (options.gaps === true) {
+            data.push(new Uint8Array(1));
+            offset++;
+        }
     }
 
     const leaves = options.leaves === true;

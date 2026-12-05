@@ -347,7 +347,7 @@ export function MapCard(
                     <Tool name="fit" label={t("All you know")} onClick={() => size !== undefined && setView(fitView(lifted, size.width, size.height))} />
                 </div>
                 <p id="map-help" class="visually-hidden">{t("Arrows move the map, plus and minus zoom, Escape closes a place's card. The list of places below says the same.")}</p>
-                {credits.length > 0 && <MapCredit credits={credits} narrow={narrow} />}
+                {credits.length > 0 && <MapCredit credits={credits} />}
                 {spot !== undefined && (
                     <PlaceCard
                         place={spot}
@@ -367,15 +367,15 @@ export function MapCard(
 }
 
 /**
- * The credit of a real city's map (CIT-12), in a corner, always in sight while one is on the map: OpenStreetMap's, in the player's language, with the link to
- * its terms; another, as its data gives it. Clicking it never moves the map.
+ * The credit of a real city's map (CIT-12), at its top beside the tools, where neither a card, the scale nor the dice button cover it, always in sight while one
+ * is on the map: OpenStreetMap's, in the player's language, with the link to its terms; another, as its data gives it. Clicking it never moves the map.
  */
-function MapCredit({ credits, narrow }: { credits: string[]; narrow: boolean; })
+function MapCredit({ credits }: { credits: string[]; })
 {
     const stop = (event: Event): void => event.stopPropagation();
-    // In the map's corner, but written in the page's language, which the map, drawn left to right, does not follow.
+    // On the map, but written in the page's language, which the map, drawn left to right, does not follow.
     return (
-        <p class={narrow ? "map-credit narrow" : "map-credit"} dir={pageDirection()} onPointerDown={stop} onPointerUp={stop}>
+        <p class="map-credit" dir={pageDirection()} onPointerDown={stop} onPointerUp={stop}>
             {credits.map((credit) =>
                 credit === osmCredit
                     ? <OutLink key={credit} href="https://www.openstreetmap.org/copyright">{t("© {name} contributors", { name: "OpenStreetMap" })}</OutLink>

@@ -11,8 +11,10 @@ import {
     clipLines,
     detailZooms,
     insideArea,
+    isStreetKind,
     joinLines,
     kindOfFeature,
+    kindText,
     latestBuild,
     type LatLon,
     linesNamed,
@@ -129,6 +131,64 @@ describe("the archive (CIT-10)", () => {
         }
     });
 
+    it("CIT-10: many tiles are read six requests at a time, those next to each other in the file in one request, each as when read alone", async () => {
+        // Forty tiles in two runs of the file, apart: two requests in all; the tiles of a run of one entry once.
+        const tile = (x: number, y: number): { zoom: number; x: number; y: number; bytes: Uint8Array; } => ({ zoom: 15, x, y, bytes: new TextEncoder().encode(`tile ${x} ${y}`) });
+        const near = Array.from({ length: 20 }, (_, index) => tile(100 + (index % 5), 200 + Math.floor(index / 5)));
+        const far = Array.from({ length: 20 }, (_, index) => tile(3000 + (index % 5), 4000 + Math.floor(index / 5)));
+        const bytes = encodeArchive([...near, ...far]);
+        const asked: number[] = [];
+        let flying = 0;
+        let most = 0;
+
+        const slow: RangeReader = async (offset, length) => {
+            asked.push(offset);
+            flying++;
+            most = Math.max(most, flying);
+            await new Promise((done) => setTimeout(done, 1));
+            flying--;
+            return bytes.subarray(offset, offset + length);
+        };
+
+        const archive = await openArchive(slow);
+        const before = asked.length;
+        const wanted = [...near, ...far, tile(9, 9)];
+        const read = await archive.tiles(wanted);
+        expect(read.map((one) => (one === undefined ? undefined : new TextDecoder().decode(one)))).toEqual([...near, ...far].map((one) => `tile ${one.x} ${one.y}`).concat([undefined as unknown as string]));
+        expect(asked.length - before).toBeLessThanOrEqual(2);
+        expect(most).toBeLessThanOrEqual(6);
+        // Apart in the file, many ranges: still six at a time at most.
+        const spread = encodeArchive(Array.from({ length: 30 }, (_, index) => tile(index * 97, index * 89)), { gaps: true });
+        const spreadArchive = await openArchive(async (offset, length) => {
+            flying++;
+            most = Math.max(most, flying);
+            await new Promise((done) => setTimeout(done, 1));
+            flying--;
+            return spread.subarray(offset, offset + length);
+        });
+        most = 0;
+        expect((await spreadArchive.tiles(Array.from({ length: 30 }, (_, index) => tile(index * 97, index * 89)))).every((one) => one !== undefined)).toBe(true);
+        expect(most).toBeLessThanOrEqual(6);
+        expect(most).toBeGreaterThan(1);
+    });
+
+    it("CIT-10: a request of many that fails makes the whole read fail, with its reason", async () => {
+        const tile = (x: number): { zoom: number; x: number; y: number; bytes: Uint8Array; } => ({ zoom: 15, x: x * 50, y: x * 31, bytes: new TextEncoder().encode(`t${x}`) });
+        const tiles = Array.from({ length: 12 }, (_, index) => tile(index));
+        const bytes = encodeArchive(tiles, { gaps: true });
+        let calls = 0;
+        const archive = await openArchive(async (offset, length) => {
+            calls++;
+
+            if (calls === 4) {
+                throw new Error("answered 502");
+            }
+
+            return bytes.subarray(offset, offset + length);
+        });
+        await expect(archive.tiles(tiles)).rejects.toThrow("answered 502");
+    });
+
     it("CIT-10: what is not PMTiles v3 of vector tiles is refused, saying why; metadata that does not read is as none", async () => {
         expect(() => readHeader(new TextEncoder().encode("<html>not found</html>".padEnd(200)))).toThrow("it is not a PMTiles archive of version 3");
         const raster = encodeArchive([]);
@@ -242,6 +302,28 @@ describe("the extract (CIT-10)", () => {
 
         expect(kindOfFeature(feature("roads", "minor_road", "residential"), "main")).toBeUndefined();
     });
+
+    it("CIT-10: the railway proper is kept; trams, light rail, and what is being built, given up or planned are left out, rail or road", () => {
+        const feature = (kind: string, detail: string, more: Record<string, unknown> = {}): TileFeature => ({ layer: "roads", area: false, properties: { kind, kind_detail: detail, ...more }, parts: [], holes: [] });
+        const cases: [TileFeature, string | undefined][] = [
+            [feature("rail", "rail"), "rail"],
+            [feature("rail", "narrow_gauge"), "rail"],
+            [feature("rail", "tram"), undefined],
+            [feature("rail", "light_rail"), undefined],
+            [feature("rail", "construction"), undefined],
+            [feature("rail", "rail", { construction: "tram" }), undefined],
+            [feature("rail", "disused"), undefined],
+            [feature("rail", "abandoned"), undefined],
+            [feature("rail", "proposed"), undefined],
+            [feature("rail", "rail", { is_disused: true }), undefined],
+            [feature("minor_road", "construction"), undefined],
+            [feature("minor_road", "residential", { construction: "no" }), "street"],
+        ];
+
+        for (const [one, kind] of cases) {
+            expect(kindOfFeature(one, "all"), JSON.stringify(one.properties)).toBe(kind);
+        }
+    });
 });
 
 describe("the file of a real region (CIT-10)", () => {
@@ -294,6 +376,13 @@ describe("the geocoder and the builds (CIT-11, CIT-13)", () => {
         expect(readSearch(JSON.stringify(answer))).toEqual([{ name: "Taverna", kind: "pub", street: "Via Prima", number: "3", at: anchor }, { name: "Piazza Vuota", kind: "place", at: { lat: 1, lon: 2 } }]);
         expect(() => readSearch("<html>")).toThrow("the answer is not JSON");
         expect(() => readSearch("{}")).toThrow("the answer is not a list of places");
+    });
+
+    it("CIT-11: the kinds an answer gives raw are said in words: a road of any rank a street, a square and a path as such, the rest as written", () => {
+        const said = ["tertiary", "residential", "motorway_link", "pedestrian", "cycleway", "administrative", "yes", "pub", "place_of_worship", "inn"].map(kindText);
+        expect(said).toEqual(["a street", "a street", "a street", "a pedestrian street or square", "a cycle path", "a town or district", "a building", "a pub", "a place of worship", "an inn"]);
+        expect(["secondary", "service", "trunk_link"].every(isStreetKind)).toBe(true);
+        expect(["pedestrian", "square", "footway", "pub"].some(isStreetKind)).toBe(false);
     });
 
     it("CIT-13: the latest build of a list, by when it was uploaded, with its schema and day; a list that names none is refused", () => {

@@ -22,8 +22,9 @@ import { readJourney } from "./shared/places/journey.ts";
 import { movePages } from "./shared/places/moves.ts";
 import { measuredStops } from "./shared/places/placed.ts";
 import { pointOf, relationText } from "./shared/places/positions.ts";
-import { type Measures, measuresOf, roadEndOf, roadsOf, sameSpot } from "./shared/places/roads.ts";
+import { lengthText, type Measures, measuresOf, roadEndOf, roadsOf, sameSpot } from "./shared/places/roads.ts";
 import { aroundText, minutesText, walkingMinutes, wayPoint } from "./shared/places/town.ts";
+import { mainStreets, realWalk, walkLegs } from "./shared/real/walk.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
 import { copyName, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
@@ -475,10 +476,16 @@ function journeyNote(root: string, world: World, scene: Scene | undefined, syste
     if (place !== undefined && town !== undefined && builtRegionOf(world, destination)?.page === town.page) {
         const [from, to] = [inWay?.point ?? pointOf(world, place), pointOf(world, destination)];
         const relation = from === undefined || to === undefined ? "here" : relationText(from, to, measures);
-        const walk = from === undefined || to === undefined ? undefined : walkingMinutes(system, distanceBetween(from, to));
+        // In a real city the minutes are those of the walk along its ways (CIT-12), the way's main streets said; else of the straight line (CIT-6).
+        const along = from === undefined || to === undefined ? undefined : realWalk(world, town.page, from, to);
+        const walk = from === undefined || to === undefined ? undefined : walkingMinutes(system, along?.metres ?? distanceBetween(from, to));
         const time = walk === undefined || walk < 1 ? "" : ` (about ${minutesText(walk)} on foot)`;
+        const streets = along === undefined ? [] : mainStreets(walkLegs(along));
+        const by = streets.length === 0 ? "" : ` along ${streets.join(" and ")}`;
         const lines = [
-            `${destination.name} is ${relation} of ${place.name}${time}, ${around ?? `in ${town.page.name}`}.`,
+            along === undefined
+                ? `${destination.name} is ${relation} of ${place.name}${time}, ${around ?? `in ${town.page.name}`}.`
+                : `${destination.name} is ${lengthText(along.metres, measures)} from ${place.name}${by}${time}, ${relation} in a straight line, ${around ?? `in ${town.page.name}`}.`,
             comingOnTheWay(root, world, scene, riders, walk),
             inWay === undefined ? wayToWrite(root, world, town.page, place, destination) : "",
         ];

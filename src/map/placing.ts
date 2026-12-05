@@ -39,6 +39,8 @@ export interface RealGround
     waters: Point[][];
     /** The holes of the water areas: an island in a lake is ground. */
     islands: Point[][];
+    /** Its rivers and canals, kept clear of on either bank: a real city has its bridges. */
+    rivers: TownWay[];
 }
 
 // How far a place stays from the line of a way, and how far from it one put on the way stands; from the bank on water.
@@ -80,7 +82,7 @@ export function isFree(point: Point, ground: Ground, on: TownWay[] = []): boolea
 /** Whether a point keeps clear of a real city's ways, but those it is on, and out of its water areas (CIT-12). */
 function clearOfReal(point: Point, real: RealGround, on: TownWay[]): boolean
 {
-    return real.near(point, clearance + waterWidths.river / 2).every((way) => on.includes(way) || distanceToLine(point, way.line) >= way.water / 2 + clearance)
+    return [...real.near(point, clearance + waterWidths.river / 2), ...real.rivers].every((way) => on.includes(way) || distanceToLine(point, way.line) >= way.water / 2 + clearance)
         && (real.waters.every((area) => !insideArea(point, area)) || real.islands.some((island) => insideArea(point, island)));
 }
 

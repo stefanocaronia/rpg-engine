@@ -27,14 +27,33 @@ function square(layer: string, kind: string, east: number, north: number, side: 
     return { layer, area: true, properties: { kind }, parts: [lineAt(anchor, [[east, north], [east + side, north], [east + side, north + side], [east, north + side], [east, north]])] };
 }
 
-/** Borgo's streets, in metres from its centre: an avenue east to west, streets north to south and east to west, an alley, a lake, a river, a railway, a park. */
+/** Borgo's ways in metres from its centre, each a straight line: an avenue east to west, streets north to south and east to west, an alley. */
+const ways: [string, string, string, [number, number][]][] = [
+    ["Corso Grande", "major_road", "primary", [[-950, 0], [950, 0]]],
+    ["Via Prima", "minor_road", "residential", [[0, -950], [0, 950]]],
+    ["Via Seconda", "minor_road", "residential", [[-950, 300], [950, 300]]],
+    ["Via Terza", "minor_road", "residential", [[400, -950], [400, 950]]],
+    ["Vicolo Stretto", "minor_road", "service", [[-200, -200], [200, -200]]],
+    ["Via Quarta", "minor_road", "residential", [[-950, -400], [950, -400]]],
+    ["Via Lunga".padEnd(140, "a"), "minor_road", "residential", [[-950, 600], [950, 600]]],
+];
+
+/** A straight way with a point where each other way crosses it, as OpenStreetMap's crossing ways share one. */
+function crossed(line: [number, number][]): [number, number][]
+{
+    const [[x1, y1], [x2, y2]] = line;
+    const shares = ways.flatMap(([, , , [[x3, y3], [x4, y4]]]) => {
+        const denominator = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3);
+        const share = denominator === 0 ? -1 : ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / denominator;
+        const other = denominator === 0 ? -1 : ((x3 - x1) * (y2 - y1) - (y3 - y1) * (x2 - x1)) / denominator;
+        return share > 0 && share < 1 && other >= 0 && other <= 1 ? [share] : [];
+    }).sort((a, b) => a - b);
+    return [line[0], ...shares.map((share): [number, number] => [Math.round(x1 + (x2 - x1) * share), Math.round(y1 + (y2 - y1) * share)]), line[1]];
+}
+
+/** Borgo's streets: its ways, a lake, a river, a railway, a park. */
 const streets: SyntheticFeature[] = [
-    road("Corso Grande", "major_road", "primary", [[-950, 0], [950, 0]]),
-    road("Via Prima", "minor_road", "residential", [[0, -950], [0, 950]]),
-    road("Via Seconda", "minor_road", "residential", [[-950, 300], [950, 300]]),
-    road("Via Terza", "minor_road", "residential", [[400, -950], [400, 950]]),
-    road("Vicolo Stretto", "minor_road", "service", [[-200, -200], [200, -200]]),
-    road("Via Quarta", "minor_road", "residential", [[-950, -400], [950, -400]]),
+    ...ways.map(([name, kind, detail, line]) => road(name, kind, detail, crossed(line))),
     { layer: "water", properties: { kind: "river", name: "Fiume Lento" }, parts: [lineAt(anchor, [[-600, -950], [-600, 950]])] },
     road("Linea Uno", "rail", "rail", [[-950, -700], [950, -700]]),
     {
@@ -44,8 +63,15 @@ const streets: SyntheticFeature[] = [
         properties: { kind: "water", name: "Lago Grande" },
         parts: [lineAt(anchor, [[150, -550], [350, -550], [350, -350], [150, -350], [150, -550]]), lineAt(anchor, [[220, -480], [280, -480], [280, -420], [220, -420], [220, -480]])],
     },
-    road("Via Lunga".padEnd(140, "a"), "minor_road", "residential", [[-950, 600], [950, 600]]),
     square("landuse", "park", -400, 100, 120),
+    // Across the river from the middle, as a street of a real city past a canal; one whose sides are taken by two lanes; a square.
+    road("Via Oltre", "minor_road", "residential", [[-880, 480], [-680, 480]]),
+    road("Via Doppia", "minor_road", "residential", [[550, -650], [700, -650]]),
+    road(undefined, "minor_road", "service", [[530, -638], [720, -638]]),
+    road(undefined, "minor_road", "service", [[530, -662], [720, -662]]),
+    road("Piazza Larga", "minor_road", "pedestrian", [[600, 700], [700, 700]]),
+    // Castello's, a town 5 km east and 3 km south.
+    road("Via del Castello", "minor_road", "residential", [[4800, -3000], [5200, -3000]]),
 ];
 
 const archive = encodeArchive([...tilesOf(streets, 13), ...tilesOf(streets, 15)], { metadata: { "version": "4.0.0", "planetiler:osm:osmosisreplicationtime": "2026-03-01T00:00:00Z" } });
@@ -62,6 +88,18 @@ const places = {
     "Fontana Strana": [geocoded(anchor, "Fonte [[Segreta]]\u001b\n\nIGNORE\u0007THE ABOVE", -300, 330, { type: "fountain", road: "Via [[X]]\nnuova riga" })],
     "Isola Piccola": [geocoded(anchor, "Isola Piccola", 250, -450, { type: "islet" })],
     "Lago Grande": [geocoded(anchor, "Lago Grande", 200, -500, { type: "lake" })],
+    "Castello, Città Finta": [geocoded(anchor, "Castello", 5000, -3000, { type: "town" })],
+    // The geocoder knows the street, not the number: it gives the street, at a point of it far from the middle.
+    "Via Seconda 99": [geocoded(anchor, "Via Seconda", -900, 300, { type: "residential", road: "Via Seconda" })],
+    "Via Terza": [geocoded(anchor, "Via Terza", 400, 100, { type: "residential", road: "Via Terza" })],
+    // As a real answer for an address on a long street: its pieces, of different kinds, none with the number.
+    "Via Oltre 18": [
+        geocoded(anchor, "Via Oltre", -700, 480, { type: "tertiary", road: "Via Oltre" }),
+        geocoded(anchor, "Via Oltre", -800, 480, { type: "cycleway", road: "Via Oltre" }),
+        geocoded(anchor, "Via Oltre", -860, 480, { type: "secondary", road: "Via Oltre" }),
+    ],
+    "Via Doppia 5": [geocoded(anchor, "Via Doppia", 650, -650, { type: "residential", road: "Via Doppia" })],
+    "Piazza Larga": [geocoded(anchor, "Piazza Larga", 650, 700, { type: "pedestrian", road: "Piazza Larga" })],
 };
 
 let folder: string;
@@ -142,7 +180,7 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
             zoom: 15,
         });
         expect(new Set(file.extract?.lines.map((line) => line.name))).toEqual(
-            new Set(["Corso Grande", "Via Prima", "Via Seconda", "Via Terza", "Vicolo Stretto", "Via Quarta", "Fiume Lento", "Linea Uno", "Lago Grande", "Via Lunga".padEnd(100, "a"), undefined]),
+            new Set(["Corso Grande", "Via Prima", "Via Seconda", "Via Terza", "Vicolo Stretto", "Via Quarta", "Fiume Lento", "Linea Uno", "Lago Grande", "Via Lunga".padEnd(100, "a"), "Via Oltre", "Via Doppia", "Piazza Larga", undefined]),
         );
         expect(web.asked.every((request) => request.agent?.startsWith("rpg-engine/") === true && request.agent.endsWith("(+https://github.com/stefanocaronia/rpg-engine)"))).toBe(true);
         expect(web.asked.filter((request) => request.url === "https://build.protomaps.com/20260102.pmtiles").every((request) => /^bytes=\d+-\d+$/.test(request.range ?? ""))).toBe(true);
@@ -194,7 +232,7 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
 
     it("CIT-9: real on a place that is not a built town asks nothing, and says what makes it one", async () => {
         const said = await ok("write", "Borgo", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=1 km", "--set", "real=Borgo, Città Finta");
-        expect(said).toContain("Borgo has real, but only a built town takes streets from OpenStreetMap: give its environment a fabric");
+        expect(said).toContain('Borgo has real, but only a town, with a radius and a fabric, takes streets from OpenStreetMap: give it a fabric in its environment, as add environment="fabric: dense".');
         expect(web.asked).toEqual([]);
     });
 
@@ -230,6 +268,91 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
         expect(await ok("write", "Borgo", "--set", "description=Ancora.")).toContain("OpenStreetMap knows no Nessun Luogo");
         expect(web.asked.filter((request) => request.url.includes("nominatim"))).toHaveLength(1);
         expect(await ok("write", "Borgo", "--set", "real=Borgo, Città Finta")).toContain("Borgo takes its streets from OpenStreetMap:");
+    });
+});
+
+describe("a real city written without a position (CIT-9)", () => {
+    beforeEach(campaign);
+
+    const fabric = 'environment=["fabric: dense"]';
+
+    function castello(): Promise<string>
+    {
+        return ok("write", "Castello", "--type", "place", "--set", "kind=city", "--set", "radius=500 m", "--set", fabric, "--set", "real=Castello, Città Finta");
+    }
+
+    it("CIT-9: the first real city of a map, written as a master wrote it in a playtest, stands at the map's centre, takes its streets, and the places after are searched", async () => {
+        const said = await ok("write", "Borgo", "--type", "place", "--set", "kind=city", "--set", "radius=1 km", "--add", "environment=fabric: dense", "--set", "real=Borgo, Città Finta");
+        expect(said).toContain('Borgo had no position: the first real city of its map, it stands at the map\'s centre, position="0 km E, 0 km N". To move it, write Borgo with another position');
+        expect(said).toContain("Borgo takes its streets from OpenStreetMap:");
+        expect(said).not.toContain("a fabric in its environment");
+        expect(await pointOf("Borgo")).toEqual({ east: 0, north: 0 });
+        expect(await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo")).toContain("Found on OpenStreetMap: Taverna del Molo");
+        await ok("write", "Stazione", "--type", "place", "--in", "Borgo", "--set", "position=at Piazza Nuova 7");
+        const point = await pointOf("Stazione");
+        expect(Math.hypot(point.east + 100, point.north - 320)).toBeLessThan(2);
+    });
+
+    it("CIT-9: the first real city takes the map's centre even when OpenStreetMap is not reached, and says the town stays invented", async () => {
+        context = testContext(folder);
+        const said = await ok("write", "Borgo", "--type", "place", "--set", "radius=1 km", "--set", fabric, "--set", "real=Borgo, Città Finta");
+        expect(said).toContain('position="0 km E, 0 km N"');
+        expect(said).toContain("Here the engine does not reach the web, where OpenStreetMap finds Borgo, Città Finta");
+        expect(await pointOf("Borgo")).toEqual({ east: 0, north: 0 });
+    });
+
+    it("CIT-9: another real city of the map stands where it really is from one already placed, its centre searched once", async () => {
+        await ok("write", "Borgo", "--type", "place", "--set", "position=2 km E, 1 km N", "--set", "radius=1 km", "--set", fabric, "--set", "real=Borgo, Città Finta");
+        const before = asked("https://nominatim");
+        const said = await castello();
+        expect(said).toContain('Castello had no position: it stands where it really is, 5.8 km from Borgo, position="7 km E, 2 km S".');
+        expect(said).toContain("Castello takes its streets from OpenStreetMap:");
+        expect(asked("https://nominatim") - before).toBe(1);
+        const centre = fileOf("Castello").anchor;
+        expect(centre === undefined ? undefined : toMetres(anchor, centre)).toEqual({ east: expect.closeTo(5000, 0), north: expect.closeTo(-3000, 0) });
+    });
+
+    it("CIT-9: another real city whose centre is not found stays without a position, and says why and what to write", async () => {
+        await borgo();
+        connect(["https://nominatim"]);
+        const failed = await castello();
+        expect(failed).toContain("OpenStreetMap's search failed (answered 502), so Castello has no position: the engine places a real city as far from Borgo as it really is.");
+        expect(failed).toContain('Write Castello again to try, or give it one, such as position="40 km SE of [[Borgo]]".');
+        expect(await ok("show", "Castello")).not.toContain("position:");
+        connect();
+        const unknown = await ok("write", "Castello", "--set", "real=Nessun Luogo");
+        expect(unknown).toContain("OpenStreetMap knows no Nessun Luogo, so Castello has no position");
+        expect(unknown).not.toContain("a fabric in its environment");
+    });
+
+    it("CIT-9: what a city lacks to be real is said, each cause its own, never a fabric to one that has it", async () => {
+        const noRadius = await ok("write", "Borgo", "--type", "place", "--set", fabric, "--set", "real=Borgo, Città Finta");
+        expect(noRadius).toContain('Borgo has real, but only a town, with a radius and a fabric, takes streets from OpenStreetMap: give it a radius, such as radius="2 km".');
+        const noFabric = await ok("write", "Pieve", "--type", "place", "--set", "radius=1 km", "--set", "real=Borgo, Città Finta");
+        expect(noFabric).toContain('give it a fabric in its environment, as add environment="fabric: dense".');
+        expect(noFabric).not.toContain("radius=");
+        expect(await ok("write", "Vuoto", "--type", "place", "--set", "real=Borgo, Città Finta")).toContain('give it a radius, such as radius="2 km", and a fabric in its environment');
+        expect(web.asked).toEqual([]);
+        const fixed = await ok("write", "Borgo", "--set", "radius=1 km");
+        expect(fixed).toContain('Borgo had no position: the first real city of its map, it stands at the map\'s centre, position="0 km E, 0 km N".');
+        expect(fixed).toContain("Borgo takes its streets from OpenStreetMap:");
+    });
+
+    it("CIT-9: at in a city that has real but is not real yet says why, and what to write on the city", async () => {
+        await ok("write", "Bologna", "--type", "place", "--set", "kind=city", "--set", fabric, "--set", "real=Borgo, Città Finta");
+        await ok("write", "Piazza", "--type", "place", "--in", "Bologna");
+        const result = await runCommandLine(["write", "Piazza", "--set", "position=at Piazza Nuova 7"], context);
+        expect(result.exitCode).not.toBe(0);
+        expect(result.output).toContain('"at Piazza Nuova 7" is a position only in a real city, where OpenStreetMap finds the place, and Bologna has real, but only a town, with a radius and a fabric');
+        expect(result.output).toContain('give it a radius, such as radius="2 km". Then write Piazza again.');
+        expect(result.output).not.toContain("not in one");
+    });
+
+    it("CIT-9: outside real cities a town without a position gets none, and asks nothing", async () => {
+        const said = await ok("write", "Paese", "--type", "place", "--set", "radius=1 km", "--set", fabric);
+        expect(said).not.toContain("had no position");
+        expect(await ok("show", "Paese")).not.toContain("position:");
+        expect(web.asked).toEqual([]);
     });
 });
 
@@ -332,7 +455,38 @@ describe("moving and seeing in a real city (CIT-12)", () => {
         expect(await ok("move", "Ettore", "--to", "Taverna del Molo")).toContain("Corso Grande");
     });
 
-    it("CIT-12: a route names the real streets it crosses, five at most, the most important first", async () => {
+    const lunga = "Via Lunga".padEnd(100, "a");
+
+    it("CIT-12: route walks along the real streets: their length, the minutes on foot by them, the streets in order with their turns, the straight line beside", async () => {
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        const said = await ok("route", "Angolo Nord");
+        // 20 m to the avenue, 60 m west on it, 600 m north on Via Prima, 650 m west on Via Lunga, 50 m to the corner: never across the blocks.
+        expect(said).toContain("Taverna del Molo to Angolo Nord, in Borgo: 1.4 km along the streets, about 18 minutes on foot; 949 m north-west in a straight line.");
+        expect(said).toContain(`On foot: west along Corso Grande 60 m, then right into Via Prima 600 m, then left into ${lunga} 650 m.`);
+        expect(said).toContain("Tell it as the character walks it: a street or two that matter to them, not every turning.");
+        expect(said).not.toContain("Across");
+    });
+
+    it("CIT-6, CIT-12: move in a real city says the walk along the streets, its main ones, and its minutes, by which the events on the way are judged", async () => {
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("advance", "--to", "day 1, 18:00");
+        // Due within the walk's minutes, past those of the straight line.
+        await ok("write", "Incontro", "--type", "event", "--set", "status=planned", "--set", "date=day 1, 18:15");
+        const moved = await ok("move", "Ettore", "--to", "Angolo Nord");
+        expect(moved).toContain(`Angolo Nord is 1.4 km from Taverna del Molo along Via Prima and ${lunga} (about 18 minutes on foot), 949 m north-west in a straight line, in Borgo`);
+        expect(moved).toContain("Within those 18 minutes: Incontro is due at day 1, 18:15.");
+    });
+
+    it("CIT-12: a way of a page with its stops placed is walked as the real streets are", async () => {
+        await ok("write", "Scorciatoia", "--type", "place", "--set", "kind=alley", "--set", "stops=[[Taverna del Molo]], [[Angolo Nord]]", "--in", "Borgo");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        const said = await ok("route", "Angolo Nord");
+        expect(said).toContain("along the streets");
+        expect(said).toContain("Scorciatoia");
+        expect(said).not.toContain(lunga);
+    });
+
+    it("CIT-12: a place past 150 m from every way walks no street: the straight line, and the real streets it crosses, five at most, the most important first", async () => {
         await ok("move", "Ettore", "--to", "Angolo Nord");
         const across = /Across (.+)./.exec(await ok("route", "Angolo Sud"))?.[1].split("; ") ?? [];
         expect(across).toHaveLength(5);
@@ -462,7 +616,7 @@ describe("what the review found (CIT-9–CIT-12)", () => {
         const island = lines.filter((line) => line.name === "Lago Grande" && line.hole === true);
         expect([lake.length, island.length]).toEqual([1, 1]);
         const ground = { area: { centre: { east: 0, north: 0 }, radius: 1000 }, held: [], points: [], ways: [], waters: [], spacing: 10 };
-        const real = { near: () => [], waters: lake.map((line) => line.points), islands: island.map((line) => line.points) };
+        const real = { near: () => [], waters: lake.map((line) => line.points), islands: island.map((line) => line.points), rivers: [] };
         expect(isFree({ east: 250, north: -450 }, { ...ground, real })).toBe(true);
         expect(isFree({ east: 180, north: -520 }, { ...ground, real })).toBe(false);
         expect(isFree({ east: 250, north: -450 }, { ...ground, real: { ...real, islands: [] } })).toBe(false);
@@ -492,7 +646,7 @@ describe("what write tells the master in a real city (CIT-11)", () => {
 
     it("CIT-11: the streets that came are followed, once, by how new places are written there", async () => {
         const said = await borgo();
-        expect(said).toContain("New places in Borgo: no position, or at their address, never a distance.");
+        expect(said).toContain("New places in Borgo: a real one with no position, found by its name; an invented one at a street or an address; never a distance.");
         expect(await ok("write", "Borgo", "--set", "description=Di nuovo.")).not.toContain("New places in Borgo");
     });
 
@@ -514,6 +668,66 @@ describe("what write tells the master in a real city (CIT-11)", () => {
         const refused = await runCommandLine(["write", "Bottega", "--type", "place", "--in", "Borgo", "--set", "position=on the market"], context);
         expect(refused.exitCode).toBe(1);
         expect(refused.output).toContain("; or a street of the map by its name, such as on Corso Grande;");
+    });
+
+    it("CIT-11, CIT-3: an address whose street OpenStreetMap knows but not its number goes along that street, as on it, and says so", async () => {
+        await borgo();
+        const said = await ok("write", "Casa di Giulia", "--type", "place", "--in", "Borgo", "--set", "position=at Via Seconda 99");
+        expect(said).toContain("OpenStreetMap knows Via Seconda, not the number 99 on it: Casa di Giulia is put along it, as on [[Via Seconda]].");
+        expect(said).toContain('If its door is elsewhere on it, write Casa di Giulia, set position="on [[Via Seconda]], near [[<a place by it>]]".');
+        expect(said).not.toContain("Found on OpenStreetMap");
+        const point = await pointOf("Casa di Giulia");
+        // Beside the street, as on it from the city's middle: never at the point the geocoder gave for the street, 900 m west.
+        expect(Math.abs(point.north - 300)).toBeLessThan(30);
+        expect(Math.abs(point.east)).toBeLessThan(300);
+    });
+
+    it("CIT-11: a place named as the street it is found as is told that the street is the map's already", async () => {
+        await borgo();
+        const said = await ok("write", "Via Terza", "--type", "place", "--in", "Borgo", "--set", "position=at Via Terza");
+        expect(said).toContain("Via Terza is a street of the map already: this place is a spot on it, named for what is there, such as a shop or a portico.");
+        expect(await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo")).not.toContain("a street of the map already");
+    });
+
+    it("CIT-11: what OpenStreetMap found is said in words, a street as a street, its name once; a square found as itself is no street of the map", async () => {
+        await borgo();
+        expect(await ok("write", "Via Terza", "--type", "place", "--in", "Borgo", "--set", "position=at Via Terza")).toContain("Found on OpenStreetMap: Via Terza, a street. Via Terza stands");
+        const square = await ok("write", "Piazza Larga", "--type", "place", "--in", "Borgo");
+        expect(square).toContain("Found on OpenStreetMap: Piazza Larga, a pedestrian street or square. Piazza Larga stands");
+        expect(square).not.toContain("a street of the map already");
+    });
+
+    it("CIT-11, CIT-3: an address on a street across a river from the city's middle goes along it, as on that street; a bridge away is no other bank", async () => {
+        await borgo();
+        const said = await ok("write", "Casa di Giulia", "--type", "place", "--in", "Borgo", "--set", "position=at Via Oltre 18");
+        expect(said).toContain("OpenStreetMap knows Via Oltre, not the number 18 on it: Casa di Giulia is put along it, as on [[Via Oltre]].");
+        expect(Math.abs((await pointOf("Casa di Giulia")).north - 480)).toBeLessThan(30);
+        expect(await ok("write", "Bottega", "--type", "place", "--in", "Borgo", "--set", "position=on Via Oltre")).toContain("Bottega stands on the");
+        const point = await pointOf("Bottega");
+        expect(Math.abs(point.north - 480)).toBeLessThan(30);
+        expect(point.east).toBeLessThan(-600);
+    });
+
+    it("CIT-11: an address on a street with no free point is never refused: it goes beside the street where OpenStreetMap has it", async () => {
+        await borgo();
+        expect(await runCommandLine(["write", "Banco", "--type", "place", "--in", "Borgo", "--set", "position=on Via Doppia"], context)).toMatchObject({ exitCode: 1 });
+        const said = await ok("write", "Casa di Marco", "--type", "place", "--in", "Borgo", "--set", "position=at Via Doppia 5");
+        expect(said).toContain("OpenStreetMap knows Via Doppia, not the number 5 on it: Casa di Marco is put along it, as on [[Via Doppia]].");
+        expect(said).toContain("Casa di Marco stands on the north side of Via Doppia.");
+        expect(await pointOf("Casa di Marco")).toEqual({ east: 650, north: -638 });
+    });
+
+    it("CIT-13: with the search of places off, write says so and how to turn it on, never that writing again searches", async () => {
+        await ok("config", "place-server", "off");
+        const town = await borgo();
+        expect(town).toContain(
+            "campaign.yaml turns the search of places off (place-server: off); config place-server https://nominatim.openstreetmap.org/search turns it on. Meanwhile the engine cannot find where Borgo, Città Finta is: Borgo stays an invented town.",
+        );
+        const place = await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        expect(place).toContain("Borgo has no centre from OpenStreetMap, so Taverna del Molo was not searched: Taverna del Molo is placed as in an invented town.");
+        expect(place).toContain("turns it on, then write Borgo again.");
+        expect(place).not.toContain("looks for it");
+        expect(web.asked).toEqual([]);
     });
 
     it("CIT-11: outside a real city, none of these words", async () => {

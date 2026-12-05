@@ -56,6 +56,7 @@ import { gridNotes } from "../shared/places/grids.ts";
 import { checkLeftOutLengths, mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
 import { measuresOf } from "../shared/places/roads.ts";
 import { waterNotes } from "../shared/places/town.ts";
+import { realOf } from "../shared/real/file.ts";
 import { realCitiesOf } from "../shared/real/lines.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
@@ -64,6 +65,7 @@ import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from
 import { joiningNotes } from "../shared/sheet/sheet.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
+import { cityPosition } from "./city-position.ts";
 import { holderOf, placeIn } from "./held.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
 import { bareItemNote, baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
@@ -71,7 +73,7 @@ import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLis
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
-import { downloadAfterWrite, networkSignal, searchBeforeWrite } from "./real.ts";
+import { downloadAfterWrite, networkSignal, saveCentre, searchBeforeWrite } from "./real.ts";
 import { placeHeld, spotToWrite } from "./spot.ts";
 
 /** What a write did, on a page or on a copy in the open scene. */
@@ -167,7 +169,9 @@ type WriteInput = z.infer<ReturnType<typeof writeInput>>;
 function mayBeReal(world: World, input: WriteInput): boolean
 {
     try {
-        return realCitiesOf(world).length > 0 || Object.keys(readFields(input.set ?? {})).some((field) => comparableText(field) === "real");
+        const existing = findPage(world, parsePageReference(input.page).name);
+        return realCitiesOf(world).length > 0 || (existing !== undefined && realOf(existing) !== undefined)
+            || Object.keys(readFields(input.set ?? {})).some((field) => comparableText(field) === "real");
     } catch {
         // A set that does not read is refused by the write itself, with its reason.
         return false;
@@ -187,13 +191,32 @@ async function writeInRealCity(root: string, context: Context, world: World, inp
             return {};
         }
     })();
-    const isPlace = (input.type ?? existing?.type) === "place" && input.here !== true && input.layer !== true;
+    const isPlace = (input.type ?? existing?.type) === "place" && input.here !== true && input.layer !== true && parsePageReference(input.page).section === undefined;
     const searched = isPlace ? await searchBeforeWrite(world, context, { name, existing, holder: input.in, position: fields.position, stops: fields.stops ?? existing?.fields.stops }, signal) : [];
-    const result = writtenPage(input, context, searched);
+    const city = isPlace ? await cityPosition(world, context, { name, existing, holder: input.in, set: fields, ...listChanges(input), unset: input.unset ?? [] }, signal) : undefined;
+    const result = writtenPage(city?.position === undefined ? input : { ...input, set: { ...fields, position: city.position } }, context, [...searched, ...(city?.notes ?? [])]);
     const now = campaignWorld(root, context);
     const page = findPage(now, result.page);
+
+    // The centre found to place the city is its own: saved, so that its streets come without a search again.
+    const real = page === undefined ? undefined : realOf(page);
+
+    if (page !== undefined && real !== undefined && city?.found !== undefined) {
+        saveCentre(root, page, real, city.found);
+    }
+
     const fetched = page === undefined || page.type !== "place" ? [] : await downloadAfterWrite(now, context, page, signal);
     return { ...result, notes: [...result.notes, ...fetched] };
+}
+
+/** The items a write adds to lists and takes from them; none when they do not read, as the write refuses them with its reason. */
+function listChanges(input: WriteInput): { add: Record<string, unknown[]>; remove: Record<string, unknown[]>; }
+{
+    try {
+        return { add: input.add === undefined ? {} : readListItems(input.add), remove: input.remove === undefined ? {} : readListItems(input.remove) };
+    } catch {
+        return { add: {}, remove: {} };
+    }
 }
 
 /** A write, its page written at once; `real` is what the search before it says (CIT-11). */
