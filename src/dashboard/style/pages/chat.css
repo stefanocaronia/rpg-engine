@@ -536,8 +536,10 @@
     /* Words out of the game, the master's and the player's: apart from the story's by their look, smaller, dimmed and in italics in a dashed edge, without
        their brackets; never a colour of their own, and never dimmer than --muted, which keeps them read. Out of the game the table talks as people do: a
        paragraph of the master's is a dashed bubble at the start, a message of the player's that is all out of the game a dashed bubble at the end, each on
-       a faint ground with its tail; some words among the story's are a box in the line. */
-    .chat-messages {
+       a faint ground with its tail; some words among the story's are a box in the line. The box of the words to send has their edge while they go out of
+       the game. */
+    .chat-messages,
+    .chat-words {
         --ooc-edge: color-mix(in srgb, var(--muted) 60%, transparent);
         --ooc-ground: color-mix(in srgb, var(--ink) 5%, var(--panel));
         --ooc-end-clip: polygon(1px 0, 100% 100%, 0 100%, 0 0);
@@ -919,7 +921,7 @@
     /* Past its eight lines the words scroll with no bar: a shade at the field's edge, clear of what attaches and what sends, says there is more that way. */
     .chat-words .chat-field-box::before,
     .chat-words .chat-field-box::after {
-        inset-inline: 44px 48px;
+        inset-inline: 86px 48px;
         height: 16px;
     }
 
@@ -966,6 +968,38 @@
 
     .chat-picker {
         display: none;
+    }
+
+    /* OOC, after what attaches: its letters as the mark of words out of the game, quiet; pressed, on their ground in their dashed edge, as the box. */
+    .chat-off-game {
+        flex: none;
+        height: 38px;
+        padding: 0 7px;
+        border: 1px dashed transparent;
+        border-radius: var(--radius-l);
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+    }
+
+    .chat-off-game[aria-pressed="true"] {
+        border-color: var(--ooc-edge);
+        background: var(--ooc-ground);
+        color: var(--ink);
+    }
+
+    @media (hover: hover) {
+        .chat-off-game:hover {
+            color: var(--ink);
+        }
+    }
+
+    .chat-field-box.off-game {
+        border-style: dashed;
+        border-color: var(--ooc-edge);
     }
 
     /* Files dragged over the open chat: the field's edge says that a drop attaches them. */
@@ -1786,6 +1820,11 @@
             border-radius: var(--radius-m);
         }
 
+        .chat-off-game {
+            height: var(--target);
+            border-radius: var(--radius-m);
+        }
+
         .chat-tune[aria-expanded="true"] {
             background: color-mix(in srgb, var(--ink) 10%, transparent);
             color: var(--ink);
@@ -1809,7 +1848,7 @@
 
         .chat-words .chat-field-box::before,
         .chat-words .chat-field-box::after {
-            inset-inline: 100px 56px;
+            inset-inline: 142px 56px;
         }
 
         /* The files attached, over the bar, clear of its edges; their names shorter, for two to stand side by side. */

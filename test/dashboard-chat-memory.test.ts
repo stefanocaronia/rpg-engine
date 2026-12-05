@@ -59,10 +59,10 @@ describe("the master's memory in the chat (D-618)", () => {
     it("says the numbers short, as AI apps do, in the page's language", async () => {
         await setLanguage("en");
         expect([tokensShort(800), tokensShort(140_400), tokensShort(1_000_000), tokensShort(1_500_000)]).toEqual(["800", "140K", "1M", "1.5M"]);
-        expect(memoryTip({ used: 140_000, limit: 200_000, share: 70, full: false })).toBe("How much of this chat the master keeps in mind: 140K of 200K tokens (70%).");
-        expect(memoryTip({ used: 172_000, limit: 200_000, share: 86, full: true })).toBe("The master's memory is almost full: 172K of 200K tokens (86%).");
+        expect(memoryTip({ used: 140_000, limit: 200_000, share: 70, full: false })).toBe("How much chat the master has in front of them: 140K of 200K tokens (70%). Past that, they summarize it.");
+        expect(memoryTip({ used: 172_000, limit: 200_000, share: 86, full: true })).toBe("The chat is nearly at its limit: 172K of 200K tokens (86%); the master will summarize it soon.");
         await setLanguage("it", italian);
         expect(tokensShort(1_500_000)).toBe("1,5M");
-        expect(memoryTip({ used: 140_000, limit: 200_000, share: 70, full: false })).toBe("Quanto di questa chat il master tiene a mente: 140K di 200K token (70%).");
+        expect(memoryTip({ used: 140_000, limit: 200_000, share: 70, full: false })).toBe("Quanta chat il master ha davanti: 140K di 200K token (70%). Oltre, la riassume.");
     });
 });

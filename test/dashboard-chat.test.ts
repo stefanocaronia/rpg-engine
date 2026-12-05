@@ -33,6 +33,7 @@ import {
     listedModel,
     modelSearchAt,
     modelSections,
+    offGameWords,
     proposedEffort,
     questionPlace,
     resumes,
@@ -334,6 +335,12 @@ describe("the chat with the master on the page (D-582)", () => {
         expect([wordsToSend(" \n ", "idle"), wordsToSend("Wait.", "turn"), wordsToSend("Wait.", "ended"), wordsToSend("Wait.", undefined)]).toEqual([undefined, undefined, undefined, undefined]);
         // In the master's turn they go only while they answer the question that waits.
         expect([wordsToSend(" I jump. ", "turn", true), wordsToSend("  ", "turn", true), wordsToSend("I jump.", "idle", true), wordsToSend("I jump.", "ended", true)]).toEqual(["I jump.", undefined, "I jump.", undefined]);
+    });
+
+    it("puts the words the OOC button sends out of the game, unless they already are all out of it (T-420)", () => {
+        expect(offGameWords("How does grappling work?")).toBe("[OOC: How does grappling work?]");
+        expect([offGameWords("[OOC: a pause]"), offGameWords("[a pause]"), offGameWords("")]).toEqual(["[OOC: a pause]", "[a pause]", ""]);
+        expect(offGameWords("[pause] and I run")).toBe("[OOC: [pause] and I run]");
     });
 
     it("turns << >> and -- into the signs of a story's dialogue as they are typed, wherever in the words, and Backspace right after gives the two keys back (T-326)", () => {

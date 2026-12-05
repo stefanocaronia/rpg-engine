@@ -34,6 +34,8 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
     const host = choice.host;
     const again = choice.fresh !== true && state.last?.host === host;
     const session = again ? state.last?.session : undefined;
+    // A session taken up shows its context as the host last said it, until it says it again.
+    const used = session === undefined ? undefined : state.last?.used;
     const token = state.newToken();
     state.tokens.add(token);
     const master = start(state, choice, ready.driver, ready.program, token, session);
@@ -50,6 +52,7 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
         ...(choice.effort === undefined ? {} : { effort: choice.effort }),
         ...(session === undefined ? {} : { session }),
         ...(state.flow === undefined ? {} : { flow: state.flow }),
+        ...(used === undefined ? {} : { used }),
     };
     writeLastChat(state.options.home, state.options.root, state.last);
     const opened: OpenChat = {
@@ -60,6 +63,7 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
         master,
         state: "idle",
         resumed: session !== undefined,
+        ...(used === undefined ? {} : { used }),
         sessionTold: false,
         said: false,
     };

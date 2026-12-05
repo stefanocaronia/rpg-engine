@@ -104,6 +104,13 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
 
     if (event.type === "session") {
         opened.sessionTold = true;
+
+        // Another session than the one taken up, as where the host could not take it up: the context remembered was that one's.
+        if (event.session !== state.last?.session) {
+            delete opened.used;
+            delete state.last?.used;
+        }
+
         remember(state, { session: event.session });
         const pending = opened.pending;
 
@@ -216,6 +223,11 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
 
     replyDone(state, opened);
     Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined });
+
+    // The context at the turn's end is kept for the next table that takes the session up.
+    if (opened.used !== undefined && opened.used !== state.last?.used) {
+        remember(state, { used: opened.used });
+    }
 
     if (event.reason === "failed") {
         tableLine(state, failedLine(event));

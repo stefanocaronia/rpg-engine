@@ -2152,6 +2152,41 @@ describe("the master's context and a new chat (D-618)", () => {
         expect(chat.shown().chat?.memory).toEqual({ used: 150_000, limit: 200_000 });
     });
 
+    it("shows a session taken up as full as the host last said, even at the next table, until the host says it again; another session forgets it", () => {
+        const { chat, master } = opened();
+        master.emit({ type: "session", session: "session-1", model: "sonnet" });
+        chat.say("Hi");
+        master.emit({ type: "context", used: 90_000 });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(readLastChat(home, root)?.used).toBe(90_000);
+        chat.close();
+
+        const next = chatWith();
+        next.open(choice);
+        expect(next.shown().chat?.memory).toEqual({ used: 90_000, limit: 200_000 });
+        masters[1].emit({ type: "session", session: "session-1", model: "sonnet" });
+        expect(next.shown().chat?.memory).toEqual({ used: 90_000, limit: 200_000 });
+        masters[1].emit({ type: "context", used: 95_000 });
+        expect(next.shown().chat?.memory).toEqual({ used: 95_000, limit: 200_000 });
+        next.close();
+
+        const third = chatWith();
+        third.open(choice);
+        masters[2].emit({ type: "session", session: "session-2", model: "sonnet" });
+        expect(third.shown().chat?.memory).toBeUndefined();
+        expect(readLastChat(home, root)?.used).toBeUndefined();
+        third.say("Hi");
+        masters[2].emit({ type: "context", used: 40_000 });
+        masters[2].emit({ type: "turnEnd", reason: "done" });
+        expect(readLastChat(home, root)?.used).toBe(40_000);
+        third.close();
+
+        const fresh = chatWith();
+        expect(fresh.open({ ...choice, fresh: true })).toBeUndefined();
+        expect(fresh.shown().chat?.memory).toBeUndefined();
+        expect(readLastChat(home, root)?.used).toBeUndefined();
+    });
+
     it("renews the chat: the master's last turn writes into the campaign unseen, then a new chat opens in the same host, model and effort", () => {
         const chat = chatWith();
         expect(chat.open({ ...choice, effort: "high" })).toBeUndefined();

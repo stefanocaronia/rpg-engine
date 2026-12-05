@@ -48,13 +48,13 @@ export function tokensShort(count: number): string
     return count >= 1000 ? t("{count}K", { count: number(count / 1000, 0) }) : number(count, 0);
 }
 
-/** What the ring's tooltip says: how much the master keeps in mind, and of how much. */
+/** What the ring's tooltip says: how much of the chat the master has in front of them, of how much, and that past it they summarize it. */
 export function memoryTip(memory: MemoryShown): string
 {
     const values = { used: tokensShort(memory.used), limit: tokensShort(memory.limit), share: memory.share };
     return memory.full
-        ? t("The master's memory is almost full: {used} of {limit} tokens ({share}%).", values)
-        : t("How much of this chat the master keeps in mind: {used} of {limit} tokens ({share}%).", values);
+        ? t("The chat is nearly at its limit: {used} of {limit} tokens ({share}%); the master will summarize it soon.", values)
+        : t("How much chat the master has in front of them: {used} of {limit} tokens ({share}%). Past that, they summarize it.", values);
 }
 
 /**

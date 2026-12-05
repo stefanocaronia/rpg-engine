@@ -9,12 +9,14 @@
 // `<<`, `>>` and `--` become the signs of a story's dialogue, «, » and —, which a keyboard lacks; Backspace right after gives the two keys back (T-326).
 // Before the words, what attaches a file, a picture or a document, as a paste of one does; those attached stand over the box, and go with the words (D-589).
 // Beside the model, how much of the chat the master keeps in mind; on a phone in the sheet, a dot on its button once almost full (D-618).
+// After what attaches, OOC: pressed, the words go out of the game, in [OOC: …], and the box says so with the dashed edge of such words; once they go it
+// lets go (T-420).
 import type { ComponentChildren, TargetedInputEvent } from "preact";
-import { useRef } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { t, tParts } from "../text.ts";
 import { type Attached, attachedAccept, droppedFiles } from "./attach.ts";
-import { sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
+import { offGameWords, sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
 import type { TypedSign } from "./chat.ts";
 import { AttachedFiles } from "./files.tsx";
 import { MemoryRing, type MemoryShown } from "./memory.tsx";
@@ -52,7 +54,8 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     onText(text: string): void;
     onAttach(files: File[]): void;
     onDetach(id: number): void;
-    onSend(words: string): void;
+    /** Sends the words: whether they went. */
+    onSend(words: string): Promise<boolean>;
     onStop(): void;
     onClose(): void;
 })
@@ -65,8 +68,10 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     const field = useRef<HTMLTextAreaElement>(null);
     const shades = useShades(field, text);
     const phone = sheet !== undefined;
-    // What the field is, said where it is empty: the player's words, or the answer in words to what the master asks.
-    const what = answers ? t("Or write what you do…") : t("Your words to the master");
+    // The words to send go out of the game.
+    const [offGame, setOffGame] = useState(false);
+    // What the field is, said where it is empty: the player's words, out of the game or not, or the answer in words to what the master asks.
+    const what = offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Your words to the master");
     // The sign that last took the place of two keys typed, while Backspace still gives them back.
     const sign = useRef<TypedSign | undefined>(undefined);
 
@@ -101,8 +106,14 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         event.preventDefault();
 
         if (words !== undefined) {
-            onSend(words);
+            void onSend(offGame ? offGameWords(words) : words).then((went) => went && setOffGame(false));
         }
+    };
+
+    // Pressed, OOC leaves the caret in the field, to write at once.
+    const toggleOffGame = (): void => {
+        setOffGame(!offGame);
+        field.current?.focus();
     };
 
     // On a phone a touch on what sends or stops leaves the focus in the field: the keyboard stays, and nothing moves under the finger before its click.
@@ -116,7 +127,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         <form class="chat-words" onSubmit={send}>
             <label for="chat-words" class="visually-hidden">{t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
-            <div class={`chat-field-box ${shades}`}>
+            <div class={`chat-field-box ${shades}${offGame ? " off-game" : ""}`}>
                 {phone && (
                     <button
                         type="button"
@@ -132,6 +143,18 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                 )}
                 <button type="button" class="icon-button chat-attach" aria-label={t("Attach a file")} data-tip={t("Attach a file")} onClick={() => picker.current?.click()}>
                     <Icon name="attach" />
+                </button>
+                <button
+                    type="button"
+                    class="chat-off-game"
+                    dir="ltr"
+                    aria-label={t("Out of the game")}
+                    aria-pressed={offGame}
+                    data-tip={t("Out of the game")}
+                    onMouseDown={keepKeyboard}
+                    onClick={toggleOffGame}
+                >
+                    OOC
                 </button>
                 <input
                     ref={picker}

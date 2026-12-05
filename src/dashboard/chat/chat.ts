@@ -4,6 +4,7 @@ import type { ChatAsked, ChatChoice, ChatHost, ChatMessage, ChatModel, ChatSaid,
 import { rollText } from "../parts/labels.ts";
 import { failureText, tableLineText } from "../parts/refusals.ts";
 import { t } from "../text.ts";
+import { playerRuns } from "./ooc.ts";
 
 /** What the chat's place shows: where a chat is opened, a chat opened by hand in its place, the open chat, or one whose program ended. */
 export type ChatView = "start" | "elsewhere" | "open" | "ended";
@@ -816,4 +817,10 @@ export function wordsToSend(text: string, state: "idle" | "turn" | "ended" | und
 {
     const words = text.trim();
     return (words === "" && files === 0) || !(state === "idle" || (state === "turn" && answers)) ? undefined : words;
+}
+
+/** The player's words out of the game, as the OOC button sends them (T-420): in [OOC: …], unless they are already all out of the game; none stay none. */
+export function offGameWords(words: string): string
+{
+    return words === "" || playerRuns(words).whole ? words : `[OOC: ${words}]`;
 }

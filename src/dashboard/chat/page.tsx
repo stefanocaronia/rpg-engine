@@ -262,7 +262,9 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         onAttach={(files) => void chat.attach(files)}
                         onDetach={chat.detach}
                         onSend={async (words) => {
-                            if (await chat.say(words)) {
+                            const went = await chat.say(words);
+
+                            if (went) {
                                 chat.setDraft("");
                                 const field = root.current?.querySelector<HTMLElement>("#chat-words");
 
@@ -273,6 +275,8 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                                     field?.focus();
                                 }
                             }
+
+                            return went;
                         }}
                         onStop={() => void chat.stop()}
                         onClose={() => void chat.close()}
@@ -305,7 +309,7 @@ function RenewLine({ share, sending, onRenew }: { share: number; sending: boolea
     return (
         <div class="chat-turn chat-renew">
             <MemoryFigure share={share} />
-            <span class="chat-turn-words">{t("The master's memory is almost full: the story goes on in a new chat.")}</span>
+            <span class="chat-turn-words">{t("The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.")}</span>
             <span class="chat-held-buttons">
                 <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onRenew()}>{t("New chat")}</button>
             </span>

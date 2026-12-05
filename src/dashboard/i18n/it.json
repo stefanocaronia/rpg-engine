@@ -1752,10 +1752,10 @@
   "{count}M": "{count}M",
   "The master's memory": "La memoria del master",
   "Memory": "Memoria",
-  "How much of this chat the master keeps in mind: {used} of {limit} tokens ({share}%).": "Quanto di questa chat il master tiene a mente: {used} di {limit} token ({share}%).",
-  "The master's memory is almost full: {used} of {limit} tokens ({share}%).": "La memoria del master è quasi piena: {used} di {limit} token ({share}%).",
+  "How much chat the master has in front of them: {used} of {limit} tokens ({share}%). Past that, they summarize it.": "Quanta chat il master ha davanti: {used} di {limit} token ({share}%). Oltre, la riassume.",
+  "The chat is nearly at its limit: {used} of {limit} tokens ({share}%); the master will summarize it soon.": "La chat è quasi al limite: {used} di {limit} token ({share}%); presto il master la riassumerà.",
   "{share}%, almost full": "{share}%, quasi piena",
-  "The master's memory is almost full: the story goes on in a new chat.": "La memoria del master è quasi piena: la storia continua in una nuova chat.",
+  "The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.": "La chat è quasi al limite: la storia continua in una nuova chat, e il master riparte dalla campagna.",
   "The master is preparing the new chat…": "Il master sta preparando la nuova chat…",
   "The chat": "La chat",
   "The chat: model, close": "La chat: modello, chiudi",
@@ -1790,5 +1790,6 @@
   "{length} wide": "largo {length}",
   "Outside the towns": "Fuori dalle città",
   "Towns": "Città",
-  "Not explored yet": "Non ancora esplorato"
+  "Not explored yet": "Non ancora esplorato",
+  "Out of the game, to the master…": "Fuori gioco, al master…"
 }
