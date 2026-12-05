@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import type { ShownGrid } from "../src/dashboard/data.ts";
-import { drawnKinds, floorLoops, isStandable, reachEdge } from "../src/dashboard/place/map.ts";
+import { drawnKinds, floorLoops, isOpenAtEdge, isStandable, reachEdge } from "../src/dashboard/place/map.ts";
 import { closedSquare, mapBlock, readGrid, readSquare, squareName, withoutMapBlock } from "../src/grid/index.ts";
 import { squareKinds } from "../src/map/index.ts";
 import { inPlay, makeTempFolder, noMapText, removeFolder, testContext } from "./support.ts";
@@ -53,6 +53,23 @@ describe("the grid as the master writes it (GRD-1, GRD-2)", () => {
         // The door's left and right sides face walls and are drawn; its bottom side faces the outside and is left open.
         expect(edges.filter((edge) => edge.gap).map((edge) => [edge.x1, edge.y1, edge.x2, edge.y2])).toEqual([[2, 3, 1, 3]]);
         expect(edges.filter((edge) => !edge.gap && edge.y1 >= 2 && edge.y2 >= 2 && edge.x1 === edge.x2)).toHaveLength(2);
+    });
+
+    it("draws no wall where open ground reaches the map's end, as a clearing round a hut, and fades it there; a building ends at its walls (T-390)", () => {
+        const legend: ShownGrid["legend"] = [{ symbol: "#", name: "wall", kind: "wall", blocks: true }, { symbol: ".", name: "ground", kind: "floor" }, { symbol: "+", name: "door", kind: "door" }];
+        const clearing: ShownGrid = { columns: 5, rows: 4, lines: [".....", ".###.", ".#+#.", "....."], legend, ground: "plain", exits: [], at: [] };
+        const drawn = floorLoops(clearing, (column) => column, (row) => row).flat().filter((edge) => !edge.gap);
+        // Only the hut's walls are drawn: none of the sides at the grid's end.
+        expect(drawn.length).toBeGreaterThan(0);
+        expect(drawn.filter((edge) => [edge.x1, edge.x2].some((x) => x === 0 || x === 5) && edge.x1 === edge.x2)).toEqual([]);
+        expect(drawn.filter((edge) => [edge.y1, edge.y2].some((y) => y === 0 || y === 4) && edge.y1 === edge.y2)).toEqual([]);
+        expect(isOpenAtEdge(clearing)).toBe(true);
+        const building: ShownGrid = { ...clearing, lines: ["#####", "#...#", "##+##"], rows: 3 };
+        expect(isOpenAtEdge(building)).toBe(false);
+        // A cave drawn with spaces round its passages ends at the rock.
+        const cave: ShownGrid = { ...clearing, lines: [" ... ", " # . "], rows: 2, legend: [{ ...legend[0], kind: "rock" }, ...legend.slice(1)] };
+        expect(isOpenAtEdge(cave)).toBe(false);
+        expect(floorLoops(cave, (column) => column, (row) => row).flat().every((edge) => !edge.gap)).toBe(true);
     });
 
     it("draws the edge of a move between the squares reached and the floor not reached, never along a wall or the map's end (D-340)", () => {

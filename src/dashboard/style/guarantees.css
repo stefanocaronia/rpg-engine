@@ -87,6 +87,14 @@
         .chat-words:has(.chat-field:focus-visible) {
             box-shadow: inset 0 2px 0 var(--guard-accent) !important;
         }
+
+        /* The player's turn is a strip as wide as the window right under the top, which would hide a ring around it: the ring is inside, the ink between
+           two bands of paper, so that one of them reads on the gold a theme gives the strip (WCAG's two-colour indicator, C40). */
+        .turn-notice:not(.asked-notice):focus-visible {
+            outline-color: var(--guard-ink) !important;
+            outline-offset: -4px !important;
+            box-shadow: inset 0 0 0 6px var(--guard-paper) !important;
+        }
     }
 
     /* On a touch screen a field writes at 16 px at least, whatever its part or a theme says: under that an iPhone enlarges the whole page as the field takes

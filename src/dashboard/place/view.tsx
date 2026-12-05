@@ -15,7 +15,7 @@ import { shownText, strangerLabel } from "../parts/labels.ts";
 import { personState } from "../parts/status.tsx";
 import { t } from "../text.ts";
 import { type Feature, featureName, MapKey } from "./key.tsx";
-import { columnName, exitSide, floorLoops, groundKinds, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, reachEdge, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
+import { columnName, exitSide, floorLoops, groundKinds, isOpenAtEdge, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, reachEdge, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
 import { Corner, Door, Exit, Ground, Patterns, size } from "./paper.tsx";
 import { Thing } from "./things.tsx";
 import { standingOf, Token } from "./tokens.tsx";
@@ -72,6 +72,8 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     const open = squares.filter((square) => !isSolid(map, square));
     const loops = floorLoops(map, X, Y);
     const walled = isWalled(map);
+    // Where its ground reaches the outside the map goes on, as a clearing round a hut: it fades into the paper there, walls or not (T-390).
+    const fades = !walled || isOpenAtEdge(map);
     const floor = loops.map((loop) => tracedLoop(loop, false, size * 0.5)).join("");
     const outline = walled ? loops.map((loop) => tracedLoop(loop, true, size * 0.5)).join("") : "";
     const featureAt = (square: Square): Feature | undefined => map.legend.find((feature) => feature.symbol === symbolAt(map, square));
@@ -164,7 +166,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                         <clipPath id="lm-open">
                             <path d={floor} clip-rule="evenodd" />
                         </clipPath>
-                        {!walled && (
+                        {fades && (
                             // An open map has no outline: its ground fades into the paper at its edges, as the world goes on.
                             <mask id="lm-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
                                 <rect x={X(0) + size * 0.35} y={Y(0) + size * 0.35} width={map.columns * size - size * 0.7} height={map.rows * size - size * 0.7} fill="#fff" filter="url(#lm-soft)" />
@@ -185,7 +187,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                             </Fragment>
                         ))}
                     </g>
-                    {walled ? drawn : <g mask="url(#lm-fade)">{drawn}</g>}
+                    {fades ? <g mask="url(#lm-fade)">{drawn}</g> : drawn}
                     {/* On the player's turn, the squares of the floor their character can no longer reach veiled, the others left as they are (D-328, D-340). */}
                     {reach.length > 0 && (
                         <g class="lm-out" aria-hidden="true" clip-path="url(#lm-open)">

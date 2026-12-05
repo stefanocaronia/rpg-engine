@@ -146,6 +146,15 @@ export function isWalled(map: ShownGrid): boolean
     return map.lines.some((line) => [...line].some((symbol) => ["wall", "rock"].includes(map.legend.find((feature) => feature.symbol === symbol)?.kind ?? "")));
 }
 
+/** Whether ground other than a door reaches the outside, as open land round a hut: the map does not end at walls there, and fades into the paper. */
+export function isOpenAtEdge(map: ShownGrid): boolean
+{
+    const rockLike = map.legend.find((feature) => feature.symbol === "#")?.kind === "rock";
+    const squares = Array.from({ length: map.rows }, (_, row) => Array.from({ length: map.columns }, (_, column) => ({ column, row }))).flat();
+    const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    return !rockLike && squares.some((square) => !isSolid(map, square) && !isDoor(map, square) && sides.some(([dc, dr]) => kindAt(map, { column: square.column + dc, row: square.row + dr }) === "outside"));
+}
+
 /** The pieces of a thing of the legend: its squares joined where they touch, each with the box around them; one a square for the kinds drawn so. */
 export function piecesOf(map: ShownGrid, symbol: string, kind: string): Piece[]
 {
@@ -203,14 +212,16 @@ export function floorLoops(map: ShownGrid, X: (column: number) => number, Y: (ro
 
                 if (isSolid(map, near)) {
                     const beyond = kindAt(map, near);
+                    const rock = beyond === "rock" || (beyond === "outside" && rockLike);
                     edges.push({
                         x1: X(column + x1),
                         y1: Y(row + y1),
                         x2: X(column + x2),
                         y2: Y(row + y2),
-                        // A door's sides along the wall are the wall's ends, drawn; only its side toward the outside is left open, as the way goes on there.
-                        gap: beyond === "outside" && ["door", "open-door", "secret-door", "opening"].includes(kindAt(map, { column, row })),
-                        rock: beyond === "rock" || (beyond === "outside" && rockLike),
+                        // A door's sides along the wall are the wall's ends, drawn; its side toward the outside is left open, as the way goes on there; and so is
+                        // ground that reaches the outside, as a clearing round a hut: the map ends there, with no wall (T-390).
+                        gap: beyond === "outside" && (isDoor(map, { column, row }) || !rock),
+                        rock,
                     });
                 }
             }
@@ -297,4 +308,10 @@ export function exitSide(map: ShownGrid, square: Square): "top" | "bottom" | "le
 export function nextTo(first: Square, second: Square): boolean
 {
     return Math.max(Math.abs(first.column - second.column), Math.abs(first.row - second.row)) === 1;
+}
+
+/** Whether a square is a way through a wall: a door, open, secret or an opening. */
+function isDoor(map: ShownGrid, square: Square): boolean
+{
+    return ["door", "open-door", "secret-door", "opening"].includes(kindAt(map, square));
 }

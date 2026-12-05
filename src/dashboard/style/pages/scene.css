@@ -1195,6 +1195,11 @@
             flex-wrap: wrap;
         }
 
+        /* The question's words beside its icon, never under it: the room the icon and the gap leave. */
+        .asked-notice > span:not(.turn-notice-go) {
+            flex: 1 1 calc(100% - 22px - 12px);
+        }
+
         .turn-notice-round {
             display: none;
         }
@@ -1213,8 +1218,19 @@
             font-size: 0.9rem;
         }
 
-        .top-room:has(+ .top + .turn-notice:not(.asked-notice)) {
+        .top-room:has(+ .top + .turn-notice:not(.asked-notice), + .top + .notices + .turn-notice:not(.asked-notice)) {
             margin-block-end: 0;
+        }
+
+        /* The page's own notices come before the strip, and are drawn under it, so that it stays right under the top; their place among the stops of Tab
+           does not change. */
+        .page:has(> .notices + .turn-notice:not(.asked-notice)) {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page:has(> .notices + .turn-notice:not(.asked-notice)) > :is(.top-room, .turn-notice) {
+            order: -1;
         }
 
         .turn-notice:not(.asked-notice) svg.icon {
