@@ -1,0 +1,189 @@
+// The types of the table's chat: what it offers the table and the page, what it takes from outside, and the chat it keeps open.
+import type { Helpers } from "../../../core/context.ts";
+import type { HostId } from "../../../core/hosts.ts";
+import type { RefusalBody } from "../../../core/refusal.ts";
+import type { HostAccess } from "../../../helpers/index.ts";
+import type { EndCode, HostOffered, MasterChat, masterDriver, openMaster, ToolKind } from "../../../master/index.ts";
+import type { HostWish, LineMark, PageChat, PageMaster, PageMessage, TurnSight } from "../../dashboard/index.ts";
+import type { ResolvedMarks } from "../marks.ts";
+
+/** The table's chat with the master, one at a time. */
+export interface TableChat extends PageMaster
+{
+    /** What the page shows of the chat: the hosts, the last choice, the chat and its messages. */
+    shown(): ChatShown;
+    /** Opens a chat with a host, taking up the campaign's last one in that host unless `fresh`; a refusal when it cannot: its words, with their code and values. */
+    open(choice: ChatChoice): RefusalBody | undefined;
+    /** What the page asks of an AI app: its sign-in started or cancelled, its installation, a look again at each one's account; why not, as a refusal. */
+    hostWish(wish: HostWish): RefusalBody | undefined;
+    /** Another model, and effort where given, for the open chat between two turns; why not, as a refusal. */
+    changeModel(model: string, effort?: string): RefusalBody | undefined;
+    /** A new chat in the same host and model, after the master's last turn writes into the campaign what is open; why not, as a refusal. */
+    renew(): RefusalBody | undefined;
+    /**
+     * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
+     * the player attached, by their names in the campaign's inbox.
+     */
+    say(text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed";
+    /** Stops the master's turn. */
+    stop(): void;
+    /** Closes the chat at the player's word; the campaign's last choice stays for the next, which the next table no longer takes up by itself. */
+    close(): void;
+    /** Closes the chat as the table ends, or as no page is there: the next table takes it up again. */
+    release(): void;
+    /** A page listens to the table's events: the first takes up the campaign's last chat, where it can be and the player did not close it. */
+    listened(): void;
+    /** Whether a chat is open, and whether its turn runs. */
+    active(): boolean;
+    inTurn(): boolean;
+    /** Whether a chat's hello, by the environment it gave, is the open chat's own server. */
+    owns(environment: Record<string, string>): boolean;
+    /** Whether a chat's hello carries a token this table's chat gave a host, open or not: its server, never a chat opened by hand. */
+    gave(environment: Record<string, string>): boolean;
+    untold(): { id: string; check?: string; } | undefined;
+    unseen(): boolean;
+    storyTold(): boolean;
+    owed(id: string): void;
+    fightTurnTold(players: boolean): boolean;
+}
+
+/** The host, model and effort the player chose for a chat, and whether it starts anew. */
+export interface ChatChoice
+{
+    host: HostId;
+    model: string;
+    effort?: string;
+    fresh?: boolean;
+}
+
+export interface ChatShown extends PageChat
+{
+    hosts: (HostOffered & Partial<HostAccess>)[];
+    last?: { host: HostId; model: string; effort?: string; resumable: boolean; };
+    chat?: {
+        host: HostId;
+        model: string;
+        effort?: string;
+        runs?: string;
+        efforts?: string[];
+        cutShort?: true;
+        takenUp?: true;
+        state: "idle" | "turn" | "ended";
+        why?: string;
+        code?: EndCode;
+        values?: Record<string, string>;
+        tool?: string;
+        toolKind?: ToolKind;
+        action?: string;
+        writes?: boolean;
+        answers?: true;
+        changes?: true;
+        memory?: { used: number; limit: number; };
+        renewing?: true;
+    };
+    messages: ChatMessage[];
+    /** A chat opened by hand sits at the table: the table's own cannot open. */
+    elsewhere: boolean;
+}
+
+export type ChatMessage = PageMessage;
+
+/** Words of the player's, the master's or the table's. */
+export type Words = Extract<ChatMessage, { from: "player" | "master" | "table"; }>;
+export type AskedMessage = Extract<ChatMessage, { from: "asked"; }>;
+
+/** What the table's chat takes from outside. */
+export interface TableChatOptions
+{
+    /** The campaign's folder, where the host runs and the chat's flow is kept, and the engine's data folder, where the last choice is kept. */
+    root: string;
+    home: string;
+    /** The table's own environment and platform, and the player's home, where a host's program is looked for. */
+    environment: NodeJS.ProcessEnv;
+    platform: string;
+    userHome: string;
+    open?: typeof openMaster;
+    driver?: typeof masterDriver;
+    /** A host's program installed with npm, which its driver does not look for. */
+    npmProgram?: (host: HostId) => { command: string; args: string[]; } | undefined;
+    /** Codex and Claude Code on this computer: each host's account, its sign-in and its installation; without them the page reads none. */
+    helpers?: Helpers;
+    /** Whether a chat opened by hand sits at the table. */
+    elsewhere: () => boolean;
+    /** Something the page shows of the chat changed, as the models a host offers; a turn ended. */
+    changed: () => void;
+    idle: () => void;
+    /** A chat closed or ended: its server, which says hello with this token, leaves the table. */
+    left?: (token: string) => void;
+    /** A chat opened, closed or ended: what else the page shows follows, as whether a sentence said on it reaches the master at once. */
+    switched?: () => void;
+    newToken?: () => string;
+    now?: () => number;
+    /** What the chat does, a line at a time; `kept` is what the table's log keeps in the line's place, where the line quotes words of the story. */
+    log?: (line: string, kept?: string) => void;
+    /** The file the table keeps its log in, which the page is given to name where a chat ended by an error. */
+    logFile?: string;
+    /** What the engine's marks in a master's message stand for once it is complete, from the campaign as it is then (D-586); none where not given. */
+    marks?: (text: string) => ResolvedMarks;
+    /** The player's view now, from the campaign as it is, kept as a turn of a fight passes (T-408); none where not given. */
+    sight?: () => TurnSight | undefined;
+}
+
+/** The open chat: the choice, the token its server says hello with, and how its turn stands. */
+export interface OpenChat
+{
+    host: HostId;
+    model: string;
+    effort?: string;
+    /** The host's own name for the model it runs, once it said it; the efforts that model takes, where the host says them only once it is chosen. */
+    runs?: string;
+    efforts?: string[];
+    token: string;
+    master: MasterChat;
+    state: "idle" | "turn" | "ended";
+    why?: string;
+    /** Why it ended beside the words, as the player no longer signed in, with the code's values. */
+    code?: EndCode;
+    values?: Record<string, string>;
+    tool?: string;
+    /** The tool's kind, and the action a command of the rpg server is called with: what the page says the master does. */
+    toolKind?: ToolKind;
+    toolAction?: string;
+    /** The master's message of this turn, and the block of text it ends with. */
+    reply?: Words;
+    block?: number;
+    /** Whether it takes up a chat of the host's, and whether the host said its session yet. */
+    resumed: boolean;
+    sessionTold: boolean;
+    /** Whether the player said anything in it yet, since it was opened. */
+    said: boolean;
+    /** Whether the master wrote anything in this turn, and the tool the table refused it in it; whether the table wrote to it once in this turn of the player's. */
+    spoke?: boolean;
+    refused?: string;
+    nudged?: boolean;
+    /** Whether the turn that runs is one the host began by itself: the player's turn goes on, its rolls still owed. */
+    byHost?: boolean;
+    /** Whether another model was asked between turns, until the next turn ends. */
+    changed?: true;
+    /**
+     * That change until the host takes it: the model and effort asked, which the chat and the campaign's last choice take only then, and the table's line
+     * for it, never written for a change the host did not take; and the host's name for it and its efforts, where the host said them before it took it.
+     */
+    pending?: { model: string; effort?: string; line: Line; runs?: string; efforts?: string[]; };
+    /** The tokens in the master's context, as the host last said them. */
+    used?: number;
+    /** Whether the turn that runs is the last before a new chat, which the page never shows. */
+    renewing?: true;
+    /** The line of a change taken in that turn, the new chat's: written in this chat's file only where the player stops the turn and the chat stays. */
+    renewLine?: Line;
+}
+
+/** A line of the table in the chat: its words, and beside them what it says for a page that says it in its own language. */
+export interface Line
+{
+    text: string;
+    mark: LineMark;
+}
+
+/** A host's program on this computer. */
+export type Program = { command: string; args: string[]; };

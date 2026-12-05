@@ -1,5 +1,5 @@
 // A master of the demo's own, for the chat in the page (D-582) with no program started and nothing spent: it opens, answers each sentence with a prose that
-// comes in pieces over a couple of seconds, through a command, stops, closes, as the table's chat does (src/server/table/chat.ts). A word in the player's
+// comes in pieces over a couple of seconds, through a command, stops, closes, as the table's chat does (src/server/table/chat/). A word in the player's
 // sentence shows the other states:
 //   fail       the turn fails, with the table's word and its code
 //   silent     the turn ends without a word of the master's, and the table says so; with "tool", after a tool the table refused

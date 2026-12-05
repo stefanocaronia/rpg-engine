@@ -1,0 +1,44 @@
+// The table's own chat with the master: opened from the page in the host the player chose, its messages kept for the page in this process's memory and in
+// the campaign, its last choice in the player's data folder, so that the next chat takes it up, by itself as the next table's first page comes.
+import { askBegins, askEnds } from "./ask.ts";
+import { fightTurnTold, owed, storyTold, unseen, untold } from "./checks.ts";
+import { changeModel } from "./model.ts";
+import { closeChat, hostWish, openChat, takeUpLast } from "./open.ts";
+import { renew } from "./renew.ts";
+import { shown } from "./shown.ts";
+import { chatState, isOpen } from "./state.ts";
+import { rolled, say, stop } from "./turn.ts";
+import type { TableChat, TableChatOptions } from "./types.ts";
+
+export { contextLimit } from "./open.ts";
+export type { ChatChoice, ChatMessage, ChatShown, TableChat, TableChatOptions } from "./types.ts";
+
+/** The table's chat with the master, for the campaign at `options.root`. */
+export function tableChat(options: TableChatOptions): TableChat
+{
+    const state = chatState(options);
+    return {
+        shown: () => shown(state),
+        open: (choice) => openChat(state, choice),
+        hostWish: (wish) => hostWish(state, wish),
+        changeModel: (model, effort) => changeModel(state, model, effort),
+        renew: () => renew(state),
+        say: (text, shownText, files) => say(state, text, shownText, files),
+        stop: () => stop(state),
+        close: () => closeChat(state, true),
+        release: () => closeChat(state, false),
+        listened: () => takeUpLast(state),
+        active: () => isOpen(state),
+        inTurn: () => state.chat?.state === "turn",
+        owns: (environment) => state.chat !== undefined && state.chat.state !== "ended" && environment.RPG_TABLE_MASTER === state.chat.token,
+        gave: (environment) => environment.RPG_TABLE_MASTER !== undefined && state.tokens.has(environment.RPG_TABLE_MASTER),
+        askBegins: (question, answer) => askBegins(state, question, answer),
+        askEnds: (id, answer) => askEnds(state, id, answer),
+        rolled: (text, roll) => rolled(state, text, roll),
+        untold: () => untold(state),
+        unseen: () => unseen(state),
+        storyTold: () => storyTold(state),
+        owed: (id) => owed(state, id),
+        fightTurnTold: (players) => fightTurnTold(state, players),
+    };
+}

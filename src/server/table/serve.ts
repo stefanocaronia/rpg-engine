@@ -15,7 +15,7 @@ import { hostCommand } from "../../helpers/index.ts";
 import { hostInstructions } from "../../instructions/index.ts";
 import { type ChatSide, servedContext } from "../context.ts";
 import { campaignPageElsewhere, campaignPorts, type Dashboard, type DashboardOptions, type LauncherWay, showPage, startDashboard } from "../dashboard/index.ts";
-import { type TableChat, tableChat, type TableChatOptions } from "./chat.ts";
+import { type TableChat, tableChat, type TableChatOptions } from "./chat/index.ts";
 import { type Door, welcome } from "./door.ts";
 import { probeTable } from "./hello.ts";
 import { tableLog, tableLogFile } from "./log.ts";

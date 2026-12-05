@@ -1,0 +1,292 @@
+// A turn of the master's: the player's words that begin it, what the host tells while it runs, and how it ends.
+import { hosts } from "../../../core/hosts.ts";
+import type { EndCode, MasterEvent } from "../../../master/index.ts";
+import { turnEnded } from "../flow.ts";
+import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
+import { forgetLostSession, remember } from "./open.ts";
+import { add, keep, mostText, save, tableLine, write } from "./record.ts";
+import { renewed } from "./renew.ts";
+import { type ChatState, shownTurn } from "./state.ts";
+import type { Line, OpenChat, TableChat, Words } from "./types.ts";
+
+// What the page says of a turn the master ended without a word, alone or with the tool it was refused in it; and of a turn that failed with no word of why.
+const silentTurn = "The master ended its turn without writing anything. Write to it again.";
+
+const silentLine = (refused: string | undefined): Line => {
+    const tool = refused?.slice(0, 60);
+    return tool === undefined
+        ? { text: silentTurn, mark: { code: "turn-silent" } }
+        : { text: `${silentTurn} It tried to use ${tool}, which the master may not use here.`, mark: { code: "turn-silent-tool", values: { tool } } };
+};
+
+// A turn that failed: the driver's words, with the code and values it gave them; with no word of why, the table's own.
+const failedLine = (failed: { why?: string; code?: EndCode; values?: Record<string, string>; }): Line => {
+    if (failed.why === undefined) {
+        return { text: "The master's turn failed.", mark: { code: "turn-failed" } };
+    }
+
+    return { text: failed.why, mark: failed.code === undefined ? {} : { code: failed.code, ...(failed.values === undefined ? {} : { values: failed.values }) } };
+};
+
+// What the log's file keeps of a mark the page cannot show: that there was one, never the mark, which is the master's words.
+const unreadMark = "The master wrote a mark in the story which stands for nothing the page can show: it shows nothing there.";
+// What the table writes to the master, once in a turn of the player's, where the host ended a turn without a word after a tool it was refused.
+const goOnLine = (name: string): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.`;
+
+/** The player's words to the master, as `TableChat.say` says. */
+export function say(state: ChatState, text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed"
+{
+    const current = state.chat;
+
+    if (current === undefined || current.state === "ended") {
+        return "closed";
+    }
+
+    // A question of the master's waits that takes the player's own words: these answer it, as on the page's bar; the master's turn goes on.
+    const answer = state.waiting?.answer;
+
+    if (answer !== undefined) {
+        add(state, "player", shown ?? text, true, files);
+        answer(text);
+        state.options.changed();
+        return "sent";
+    }
+
+    if (current.state === "turn") {
+        return "busy";
+    }
+
+    // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said.
+    const said = add(state, "player", shown ?? text, false, files);
+    Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
+    const sent = { ended: false };
+    state.sending = sent;
+    const accepted = current.master.send(text);
+    state.sending = undefined;
+
+    if (!accepted) {
+        // The words just added, the last message: never said.
+        state.messages.pop();
+        current.state = "idle";
+        return "busy";
+    }
+
+    // A new turn: the chat is no longer one cut short, nor one just taken up; the rolls of the turns before are no longer the master's to tell.
+    state.cutShort = false;
+    state.turnFrom = said.id;
+    state.owedRolls.clear();
+    state.untoldTimes.clear();
+    state.unstoried = 0;
+    // A turn of the fight the master told before the player spoke, never passed, stays told: only a pass begins the next.
+    Object.assign(state.fightTurn, { from: state.fightTurn.from ?? said.id, untold: 0, next: false, sight: undefined });
+    current.said = true;
+    write(state, sent.ended ? [said, turnEnded] : [said]);
+    state.options.changed();
+    return "sent";
+}
+
+/** Stops the master's turn. */
+export function stop(state: ChatState): void
+{
+    if (state.chat?.state === "turn") {
+        state.chat.master.interrupt();
+    }
+}
+
+/** What the host tells of the chat `opened`, heard only while it is the open one. */
+export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): void
+{
+    const options = state.options;
+
+    if (state.chat !== opened) {
+        return;
+    }
+
+    if (event.type === "session") {
+        opened.sessionTold = true;
+        remember(state, { session: event.session });
+        const pending = opened.pending;
+
+        // The model chosen stays the choice; the host's own name for it is shown apart, and for a change not taken yet only once it is.
+        if (pending === undefined) {
+            opened.runs = event.model;
+        } else {
+            pending.runs = event.model;
+        }
+
+        if (event.efforts !== undefined) {
+            tookEfforts(state, opened, event.efforts);
+        }
+    } else if (event.type === "changeRefused") {
+        changeRefused(state, opened, event);
+    } else if (event.type === "changeTaken") {
+        changeTaken(state, opened);
+    } else if (event.type === "turnStart") {
+        // The host goes on by itself, as OpenCode tells a subagent's answer: what the master writes now is a new message, as after every turn's end.
+        Object.assign(opened, { state: "turn", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, byHost: true });
+    } else if (event.type === "context") {
+        opened.used = event.used;
+    } else if (event.type === "text") {
+        // The last turn before a new chat writes into the campaign: the page reads none of it.
+        if (opened.renewing !== true) {
+            prose(state, opened, event.block, event.text);
+        }
+    } else if (event.type === "tool") {
+        const started = event.state === "started";
+        Object.assign(opened, { tool: started ? event.name : undefined, toolKind: started ? event.kind : undefined, toolAction: started ? event.action : undefined });
+    } else if (event.type === "permission") {
+        if (!event.allowed) {
+            options.log?.(`The master asked for ${event.name} (${event.kind}), which the table does not give it.`);
+            opened.refused = event.name;
+        }
+
+        return;
+    } else if (event.type === "turnEnd" && opened.renewing === true) {
+        renewed(state, opened, event);
+        return;
+    } else if (event.type === "turnEnd") {
+        turnEnd(state, opened, event);
+        return;
+    } else {
+        replyDone(state, opened);
+        const coded = event.code === undefined ? {} : { code: event.code, ...(event.values === undefined ? {} : { values: event.values }) };
+        Object.assign(opened, { state: "ended", why: event.why, tool: undefined, toolKind: undefined, toolAction: undefined, ...coded });
+        options.log?.(`The table's chat with ${hosts[opened.host].name} ended: ${event.why}`);
+
+        // The player is no longer signed in: the page reads the hosts' accounts anew, to offer the sign-in.
+        if (event.code === "signin") {
+            state.access?.lookAgain(opened.host);
+        }
+
+        forgetLostSession(state, opened);
+        options.left?.(opened.token);
+        options.switched?.();
+
+        // Its last turn ended with the host: the new chat opens all the same.
+        if (opened.renewing === true) {
+            renewed(state, opened, undefined);
+            return;
+        }
+    }
+
+    options.changed();
+}
+
+/** The master's message of this turn is complete: its marks resolved, it is kept in the campaign, and what they write after it starts a new one. */
+export function replyDone(state: ChatState, opened: OpenChat): void
+{
+    if (opened.reply !== undefined) {
+        resolveMarks(state, opened.reply);
+        save(state, opened.reply);
+    }
+
+    Object.assign(opened, { reply: undefined, block: undefined });
+}
+
+/** What the engine tells comes between the master's words: their reply in course closes, and what they write after it starts a new message. */
+export function between(state: ChatState): void
+{
+    if (state.chat !== undefined) {
+        replyDone(state, state.chat);
+    }
+}
+
+/** A roll the player may see, kept in the chat between the master's words, as `TableChat.rolled` says. */
+export function rolled(state: ChatState, text: string, roll: Parameters<TableChat["rolled"]>[1]): void
+{
+    if (!shownTurn(state)) {
+        return;
+    }
+
+    between(state);
+    keep(state, { id: ++state.lastId, from: "roll", text: text.slice(0, mostText), roll });
+    state.options.changed();
+}
+
+// The turn of the player's words ended.
+function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent, { type: "turnEnd"; }>): void
+{
+    const options = state.options;
+    // A turn the host began by itself answers no words of the player's: it is never followed, nor said empty.
+    const byHost = opened.byHost === true;
+
+    if (!byHost && goOn(state, opened, event)) {
+        return;
+    }
+
+    replyDone(state, opened);
+    Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined });
+
+    if (event.reason === "failed") {
+        tableLine(state, failedLine(event));
+        options.log?.(`A turn of the master failed in ${hosts[opened.host].name}: ${event.why ?? "the host did not say why."}`);
+    } else if (event.reason === "done" && opened.spoke !== true && !byHost) {
+        // A turn that ends with nothing for the player to read, as some hosts end one after a tool they were refused: the page says so.
+        tableLine(state, silentLine(opened.refused));
+    }
+
+    Object.assign(opened, { spoke: undefined, refused: undefined, nudged: undefined, byHost: undefined, changed: undefined, pending: undefined });
+
+    // The turn's end follows the player's words that began it, in the file too.
+    if (state.sending === undefined) {
+        write(state, [turnEnded]);
+    } else {
+        state.sending.ended = true;
+    }
+
+    options.changed();
+    options.idle();
+}
+
+// What the marks of a complete message stand for, kept in it; a mark that stands for nothing is logged, and the page shows nothing there.
+function resolveMarks(state: ChatState, reply: Words): void
+{
+    try {
+        const resolved = state.options.marks?.(reply.text);
+
+        if (resolved?.marks !== undefined) {
+            reply.marks = resolved.marks;
+        }
+
+        for (const mark of resolved?.unresolved ?? []) {
+            // The mark is the master's own words: the terminal reads it, the log's file only that there was one.
+            state.options.log?.(`The master wrote ${mark} in the story, which stands for nothing the page can show: it shows nothing there.`, unreadMark);
+        }
+    } catch (error) {
+        state.options.log?.(`The table could not read the marks of a message of its chat: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+// A turn the host ended without a word after a tool the table refused, as Antigravity ends one by itself: once in the player's turn, the table writes
+// to the master to go on, and the player's turn goes on with the master's next; their page shows nothing of it.
+function goOn(state: ChatState, opened: OpenChat, end: Extract<MasterEvent, { type: "turnEnd"; }>): boolean
+{
+    if (end.reason !== "done" || opened.spoke === true || opened.refused === undefined || opened.nudged === true) {
+        return false;
+    }
+
+    opened.nudged = true;
+    Object.assign(opened, { tool: undefined, toolKind: undefined, toolAction: undefined });
+    const sent = opened.master.send(goOnLine(opened.refused));
+
+    if (sent) {
+        state.options.changed();
+    }
+
+    return sent;
+}
+
+// A piece of the master's prose joins their message of this turn; a new block of text, a new paragraph.
+function prose(state: ChatState, opened: OpenChat, block: number, text: string): void
+{
+    opened.spoke = true;
+
+    if (opened.reply === undefined) {
+        opened.reply = add(state, "master", text, false);
+    } else {
+        const joined = opened.block === block ? text : `\n\n${text}`;
+        opened.reply.text = `${opened.reply.text}${joined}`.slice(0, mostText);
+    }
+
+    opened.block = block;
+}

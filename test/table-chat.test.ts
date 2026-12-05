@@ -8,7 +8,7 @@ import type { HostId } from "../src/core/hosts.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import type { Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions } from "../src/master/index.ts";
 import type { TurnSight } from "../src/server/dashboard/index.ts";
-import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat.ts";
+import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
 import { readFlow } from "../src/server/table/flow.ts";
 import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";

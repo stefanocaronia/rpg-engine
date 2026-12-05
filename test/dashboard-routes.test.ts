@@ -11,7 +11,7 @@ import { SessionStore } from "../src/core/session-store.ts";
 import { type MasterChat, type MasterDriver, masterDriver, type MasterEvent, openMaster } from "../src/master/index.ts";
 import { type Dashboard, pageRoutes, type Served, startDashboard } from "../src/server/dashboard/index.ts";
 import { launcherRoutes, openLauncher } from "../src/server/launcher/index.ts";
-import { tableChat } from "../src/server/table/chat.ts";
+import { tableChat } from "../src/server/table/chat/index.ts";
 import { type DrivenHelpers, drivenHelpers } from "./fake-helpers.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { type FakeHost, fakeHost, type FakeOptions, type FlowEntry, loadFlow, manualClock, playerWords, ticksUntil, wholeTexts } from "./master/fake-host.ts";

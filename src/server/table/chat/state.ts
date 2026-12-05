@@ -1,0 +1,126 @@
+// What the table's chat holds between two calls, in one object each of its parts is given: the values that were once the chat's own variables.
+import { randomBytes } from "node:crypto";
+import type { HostId } from "../../../core/hosts.ts";
+import { refusalWords } from "../../../core/refusal.ts";
+import { type AccessKeeper, accessKeeper } from "../../../helpers/index.ts";
+import { askModels, masterDriver, type ModelKeeper, modelKeeper, openMaster, traceVariable } from "../../../master/index.ts";
+import type { TurnSight } from "../../dashboard/index.ts";
+import { type LastChat, readLastChat } from "../last-chat.ts";
+import type { AskedMessage, ChatMessage, OpenChat, TableChatOptions } from "./types.ts";
+
+/** The table's chat between two calls: what it takes from outside, and every value its parts read and change. */
+export interface ChatState
+{
+    options: TableChatOptions;
+    openMaster: typeof openMaster;
+    driverOf: typeof masterDriver;
+    now: () => number;
+    newToken: () => string;
+    /** The file the host's lines are copied to, for whoever looks into a problem: none unless the table's environment names one. */
+    trace: string | undefined;
+    messages: ChatMessage[];
+    lastId: number;
+    last: LastChat | undefined;
+    chat: OpenChat | undefined;
+    /** The master's question that waits for the player, and what answers it with the player's own words, where it takes them. */
+    waiting: { id: string; message: AskedMessage; answer?: (words: string) => void; } | undefined;
+    found: { at: number; hosts: Map<HostId, boolean>; } | undefined;
+    /** Every token given to a host in this process. */
+    tokens: Set<string>;
+    /** The campaign's file of the chat whose messages these are, and whether a page came yet, the first of which takes up the last chat. */
+    flow: string | undefined;
+    pageCame: boolean;
+    /** The last chat while it waits for its host's models before it is taken up. */
+    takingUp: LastChat | undefined;
+    // What the next write brings to the file first: a new line after a torn one, the questions it left waiting now left. Whether the chat taken up was cut
+    // short as its table ended, until the next turn begins; and whether the player's words are being sent, a turn that ends meanwhile told after them.
+    mend: boolean;
+    corrected: ChatMessage[];
+    cutShort: boolean;
+    sending: { ended: boolean; } | undefined;
+    /** The id of the player's words that began the turn that runs: the rolls and the master's words after it are the turn's. */
+    turnFrom: number | undefined;
+    /** The player's rolls of the turn whose mark a command handed the master, and how many times each was given as untold. */
+    owedRolls: Set<string>;
+    untoldTimes: Map<string, number>;
+    /** How many times in the turn a question was found with no story of the master's before it. */
+    unstoried: number;
+    // The fight's turn that runs, as the master tells it (T-402): the id after which their words are of it, how many times in a row it was found untold,
+    // and whether the next message of the master's, a roll or a question begins the next turn, with the player's view as the one told passed (T-408).
+    fightTurn: { from?: number; untold: number; next: boolean; sight?: TurnSight | undefined; };
+    /** The models each host offers, asked of it in the campaign's folder. */
+    models: ModelKeeper;
+    /** Each host's account, looked at in the background; once it changes, as an installation ended, whether each host is on this computer is looked at again. */
+    access: AccessKeeper | undefined;
+}
+
+// What keeps a chat from opening, or its model from changing, that names nothing.
+export const noChat = refusalWords("No chat with the master is open: open one first.", "no-chat");
+
+/** The state of a new table's chat, for the campaign at `options.root`, with the campaign's last chat read. */
+export function chatState(options: TableChatOptions): ChatState
+{
+    const driverOf = options.driver ?? masterDriver;
+    const now = options.now ?? Date.now;
+    const state: ChatState = {
+        options,
+        openMaster: options.open ?? openMaster,
+        driverOf,
+        now,
+        newToken: options.newToken ?? (() => randomBytes(16).toString("hex")),
+        trace: options.environment[traceVariable]?.trim() || undefined,
+        messages: [],
+        lastId: 0,
+        last: readLastChat(options.home, options.root),
+        chat: undefined,
+        waiting: undefined,
+        found: undefined,
+        tokens: new Set<string>(),
+        flow: undefined,
+        pageCame: false,
+        takingUp: undefined,
+        mend: false,
+        corrected: [],
+        cutShort: false,
+        sending: undefined,
+        turnFrom: undefined,
+        owedRolls: new Set<string>(),
+        untoldTimes: new Map<string, number>(),
+        unstoried: 0,
+        fightTurn: { untold: 0, next: false },
+        models: modelKeeper({ ask: (host) => askModels(host, { ...options, folder: options.root }, driverOf), changed: () => options.changed(), now }),
+        access: undefined,
+    };
+    state.access = options.helpers === undefined ? undefined : accessKeeper({
+        helpers: options.helpers,
+        changed: () => {
+            state.found = undefined;
+            options.changed();
+        },
+        // Never while the host's chat is open or opening: it tells by itself when the player is signed out.
+        busy: (host) => chatIn(state, host),
+        // Signed in or out, installed: the host's models are asked again, as a list asked before may have come empty.
+        accountChanged: (host) => state.models.forget(host),
+        ...(options.log === undefined ? {} : { log: options.log }),
+        now,
+    });
+    return state;
+}
+
+/** Whether a chat is open, not ended. */
+export function isOpen(state: ChatState): boolean
+{
+    return state.chat !== undefined && state.chat.state !== "ended";
+}
+
+/** Whether a chat in this host is open, or opening: none of its programs is started meanwhile but the chat's own. */
+export function chatIn(state: ChatState, host: HostId): boolean
+{
+    return state.chat !== undefined && state.chat.state !== "ended" && state.chat.host === host;
+}
+
+/** Whether what the engine tells reaches the page: never in the master's last turn before a new chat, which the page never shows. */
+export function shownTurn(state: ChatState): boolean
+{
+    return isOpen(state) && state.chat?.renewing !== true;
+}

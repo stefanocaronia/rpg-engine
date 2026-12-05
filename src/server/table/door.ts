@@ -1,7 +1,7 @@
 // The table's door: who knocks at its socket, and whether they sit, are told why not, are told the table ends, or are closed without a word.
 import type { Socket } from "node:net";
 import { isNewerVersion } from "../../core/version.ts";
-import type { TableChat } from "./chat.ts";
+import type { TableChat } from "./chat/index.ts";
 import { answerLine, firstLine, type Hello, readHello, type Refusal } from "./hello.ts";
 import type { TablePlace } from "./place.ts";
 import type { Seat } from "./seat.ts";
