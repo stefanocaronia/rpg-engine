@@ -6,6 +6,7 @@ import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText, valueNamed, withArticle } from "../../core/text.ts";
 import { formatCounter, readCounter } from "../../counters/index.ts";
+import type { LatLon } from "../../map/index.ts";
 import type { Coin } from "../../money/index.ts";
 import {
     alwaysInList,
@@ -20,6 +21,7 @@ import {
     findPage,
     goodsFieldProblems,
     hidingMessage,
+    isEmptyField,
     isNeverInherited,
     isPartyMember,
     isPlayerCharacter,
@@ -52,12 +54,16 @@ import { campaignSystem, campaignWorld, leftOutNote, missingSystemHint, systemPr
 import { diaryDueLine } from "../shared/characters/thoughts.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
+import { builtRegionOf } from "../shared/places/built.ts";
 import { gridNotes } from "../shared/places/grids.ts";
+import { regionsOf } from "../shared/places/placed.ts";
 import { checkLeftOutLengths, mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
 import { measuresOf } from "../shared/places/roads.ts";
 import { waterNotes } from "../shared/places/town.ts";
+import { arrivalTown, placeArrivals } from "../shared/real/arrivals.ts";
 import { realOf } from "../shared/real/file.ts";
-import { realCitiesOf } from "../shared/real/lines.ts";
+import { realCitiesOf, realTownOf } from "../shared/real/lines.ts";
+import { networkSignal } from "../shared/real/network.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
@@ -73,8 +79,8 @@ import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLis
 import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
-import { downloadAfterWrite, networkSignal, saveCentre, searchBeforeWrite } from "./real.ts";
-import { placeHeld, spotToWrite } from "./spot.ts";
+import { downloadAfterWrite, saveCentre, searchBeforeWrite } from "./real.ts";
+import { cameInto, placeHeld, spotToWrite } from "./spot.ts";
 
 /** What a write did, on a page or on a copy in the open scene. */
 interface WriteResult
@@ -184,6 +190,8 @@ async function writeInRealCity(root: string, context: Context, world: World, inp
     const signal = networkSignal(context);
     const name = parsePageReference(input.page).name;
     const existing = findPage(world, name);
+    // The centre the city had before this write: one found to place it, saved below, is new all the same (CIT-11).
+    const anchored = existing === undefined ? undefined : realTownOf(world, existing)?.anchor;
     const fields = (() => {
         try {
             return readFields(input.set ?? {});
@@ -194,7 +202,7 @@ async function writeInRealCity(root: string, context: Context, world: World, inp
     const isPlace = (input.type ?? existing?.type) === "place" && input.here !== true && input.layer !== true && parsePageReference(input.page).section === undefined;
     const searched = isPlace ? await searchBeforeWrite(world, context, { name, existing, holder: input.in, position: fields.position, stops: fields.stops ?? existing?.fields.stops }, signal) : [];
     const city = isPlace ? await cityPosition(world, context, { name, existing, holder: input.in, set: fields, ...listChanges(input), unset: input.unset ?? [] }, signal) : undefined;
-    const result = writtenPage(city?.position === undefined ? input : { ...input, set: { ...fields, position: city.position } }, context, [...searched, ...(city?.notes ?? [])]);
+    const result = writtenPage(city?.position === undefined ? input : { ...input, set: { ...fields, position: city.position } }, context, [...searched, ...(city?.notes ?? [])], true);
     const now = campaignWorld(root, context);
     const page = findPage(now, result.page);
 
@@ -206,7 +214,38 @@ async function writeInRealCity(root: string, context: Context, world: World, inp
     }
 
     const fetched = page === undefined || page.type !== "place" ? [] : await downloadAfterWrite(now, context, page, signal);
-    return { ...result, notes: [...result.notes, ...fetched] };
+    const arrived = page === undefined || page.type !== "place" || !result.changed ? undefined : await placeArrived(root, context, { before: world, page, anchored }, signal);
+    return { ...result, notes: [...result.notes, ...fetched, ...(arrived ?? [])] };
+}
+
+/**
+ * After a write in a real city, once its centre and streets are there (CIT-11): the places added to contains that waited, searched, and those not found placed
+ * as in any town (CIT-3); when the city has just become real, the places with no position its regions hold, searched too. What write says of them.
+ */
+async function placeArrived(root: string, context: Context, written: { before: World; page: Page; anchored?: LatLon; }, signal: AbortSignal): Promise<string[]>
+{
+    const { before } = written;
+    // Read again: the city's file has its centre and streets now.
+    const now = campaignWorld(root, context);
+    const page = now.pages.find((one) => one.path === written.page.path) ?? written.page;
+    // What came into it by this write, by the world before and after, as a link by an alias names it too.
+    const held = now.pages.filter((one) => locate(now, one).chain[0]?.path === page.path).map((one) => one.name);
+    const came = cameInto(before, now, page, held).filter((one) => isEmptyField(one.fields.radius));
+    const real = realTownOf(now, page);
+    const newly = real?.anchor !== undefined && real.town.page.path === page.path && (written.anchored?.lat !== real.anchor.lat || written.anchored.lon !== real.anchor.lon);
+    // The regions of the town: itself and its quarters, each holding its places directly.
+    const regions = !newly ? [] : regionsOf(now).filter((region) => builtRegionOf(now, region.page)?.page.path === page.path).map((region) => region.page.path);
+    const inside = now.pages.filter((one) => regions.includes(locate(now, one).chain[0]?.path ?? "") && !came.some((other) => other.path === one.path) && arrivalTown(now, one) !== undefined);
+
+    if (came.length === 0 && inside.length === 0) {
+        return [];
+    }
+
+    const measures = measuresOf(root, campaignSystem(root, context));
+    const arrivals = [...came.map((one) => ({ page: one, chosen: true })), ...inside.map((one) => ({ page: one, chosen: false }))];
+    const placed = await placeArrivals(root, context, now, measures, arrivals, signal);
+    const chosen = placed.toChoose.length === 0 ? undefined : placeHeld(root, context, before, placed.world, measures, page, placed.toChoose.map((one) => one.name));
+    return [...placed.notes, ...(chosen?.notes ?? [])];
 }
 
 /** The items a write adds to lists and takes from them; none when they do not read, as the write refuses them with its reason. */
@@ -219,8 +258,8 @@ function listChanges(input: WriteInput): { add: Record<string, unknown[]>; remov
     }
 }
 
-/** A write, its page written at once; `real` is what the search before it says (CIT-11). */
-function writtenPage(input: WriteInput, context: Context, real: string[]): WriteResult
+/** A write, its page written at once; `real` is what the search before it says (CIT-11); with `realLater`, places added to contains in a real city wait for it. */
+function writtenPage(input: WriteInput, context: Context, real: string[], realLater = false): WriteResult
 {
     const root = requireCampaign(context.folder);
     const reference = parsePageReference(input.page);
@@ -356,7 +395,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[]): Write
     const heldDone = holder === undefined || !created ? undefined : placeIn(root, context, settled, settled.pages.find((one) => one.path === page.path) ?? page, holder);
     // The places that come into a place of a town without a position get their points there (CIT-3).
     const comingIn = changed && page.type === "place" ? (fields.add?.contains ?? []) : [];
-    const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String));
+    const pointed = comingIn.length === 0 ? undefined : placeHeld(root, context, world, heldDone?.world ?? settled, measures, page, comingIn.map(String), realLater);
     const now = pointed?.world ?? heldDone?.world ?? settled;
     const followers = changed ? followersOfWrite(now, existing, page) : { pages: [], why: "" };
 

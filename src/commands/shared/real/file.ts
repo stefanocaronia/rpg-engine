@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { osmFolderName } from "../../../campaign/index.ts";
 import { files } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
-import { readRealFile, type RealFile } from "../../../map/index.ts";
+import { readRealFile, type RealFile, realFileText } from "../../../map/index.ts";
 import type { Page } from "../../../pages/index.ts";
 
 /** The path of a region's file. */
@@ -33,6 +33,12 @@ export function readRegionFile(root: string, page: Page): RealFile | undefined
         // A file broken by hand is as none: the next download of the region writes it anew.
         return undefined;
     }
+}
+
+/** Writes a region's file. */
+export function writeRegionFile(root: string, page: Page, file: RealFile): void
+{
+    files().write(realFilePath(root, page), realFileText(file));
 }
 
 /** The `real` of a region, the place it is in the world, in plain text; undefined without one. */

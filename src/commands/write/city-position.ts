@@ -6,9 +6,10 @@ import { comparableText } from "../../core/text.ts";
 import { centreOf, distanceBetween, type Found } from "../../map/index.ts";
 import { changedEnvironment, formatPosition, isEmptyField, locate, mapKey, type Page, pageCalled, parsePageReference, readEnvironment, type World } from "../../pages/index.ts";
 import { isBuilt } from "../shared/places/placed.ts";
+import { searchLimit } from "../shared/real/found.ts";
 import { mapPointOf, realCitiesOf, realTownOf } from "../shared/real/lines.ts";
 import { reasonOf, searchOffText, searchPlaces, sourcesOf } from "../shared/real/network.ts";
-import { centreText, searchLimit } from "./real.ts";
+import { centreText } from "./real.ts";
 
 /** A place about to be written, as its fields will be: what is set, added to a list, removed from one, unset. */
 export interface CityPlacing

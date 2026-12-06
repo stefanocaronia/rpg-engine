@@ -18,7 +18,6 @@ import {
     firstFree,
     type Ground,
     insidePolygon,
-    isStreetKind,
     nearCandidates,
     type Point,
     type QuarterGround,
@@ -27,17 +26,16 @@ import {
     readDirection,
     spacingOf,
     spiralCandidates,
-    type TownWay,
 } from "../../map/index.ts";
 import { type FieldChange, formatPosition, isEmptyField, locate, mapKey, type Page, pageNamed, pagesWithName, parsePageReference, readPosition, withPage, type World, writePage } from "../../pages/index.ts";
 import { builtRegionOf, roadToTown } from "../shared/places/built.ts";
 import { edgeOfTown, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
 import { pointOf } from "../shared/places/positions.ts";
 import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
-import { groundOf, heldQuarters, type LaidWay, type NamedWay, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
-import { realCityProblem, realLaid, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
+import { groundOf, heldQuarters, type LaidWay, type NamedWay, onOwnGround, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
+import { foundInTown, realSpot } from "../shared/real/found.ts";
+import { realCityProblem, realLaid, realStreetOf, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
-import { foundInTown, foundText } from "./real.ts";
 
 /** A place being written, for its point: its name, its page when it exists, the place that will hold it, its kind. */
 export interface Placing
@@ -59,13 +57,6 @@ interface Hint
 }
 
 const hintHelp = "on [[a way]], beside it; on [[a way]], [[another]], at their corner; near [[a place]]; or on [[a way]], near [[a place]], such as on [[Via Larga]], near [[Molo]]";
-
-/** A spot of a real city (CIT-11): the point OpenStreetMap gives, when it found one, and what write says. */
-interface RealSpot
-{
-    point?: Point;
-    notes: string[];
-}
 
 /**
  * The position a write gives a place in a town (CIT-3), in place of a hint, or chosen when a new place comes into a region of a town without one; with what
@@ -140,48 +131,6 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
 }
 
 /**
- * Where OpenStreetMap has a place of a real city, by the search saved before the write (CIT-11): its point, and what it found, said for a namesake to be
- * seen, with how to refuse it; when it found nothing, a line, and the point is chosen as in any town. Undefined outside a real city, for a place not held by
- * a region of it, or one never searched.
- */
-function realSpot(world: World, measures: Measures, placing: Placing, text: string, quarter = false): RealSpot | undefined
-{
-    const { name, holder } = placing;
-    const region = holder === undefined ? undefined : regionsOf(world).find((one) => one.page === holder);
-    const result = holder === undefined || region === undefined ? undefined : foundInTown(world, holder, text, quarter);
-
-    if (region === undefined || result === undefined) {
-        return undefined;
-    }
-
-    if (result.found === undefined) {
-        return {
-            notes: [
-                `OpenStreetMap has no ${text} in ${result.town.page.name}: ${name} is invented, placed as in any town.`,
-                'If it is a real place, write it, set position="at <its name on the map, or its address>".',
-            ],
-        };
-    }
-
-    const { place, point } = result.found;
-    const except = placing.page === undefined ? [] : [placing.page];
-    const said = `${foundText(place, quarter)} ${name} stands ${whereText(world, point, region, measures, except)}.`;
-    // A place named as the street it was found as: the street is the map's already, the place a spot on it; a square found as itself is a place of its own.
-    const street = place.street ?? place.name;
-    const bare = (text: string): string => comparableText(text).replace(/\s+/g, "");
-    const square = bare(place.name) === bare(street) && !isStreetKind(place.kind);
-    const named = bare(name) === bare(street) && !square && realStreetOf(world, holder, street).length > 0
-        ? [`${street} is a street of the map already: this place is a spot on it, named for what is there, such as a shop or a portico.`]
-        : [];
-    const refuse = `If it is another place, write ${name}, set position="at <its name or address>", or a hint such as near [[<a place>]].`;
-    // A real point stands where it is, the ground of another quarter too; what holds the place stays as written (D-318).
-    const outside = region.page === result.town.page || onOwnGround(region, groundOf(world, region, except, false), point)
-        ? []
-        : [`That point is outside ${region.page.name}'s ground on the map: ${name} stays in ${region.page.name}, as written.`];
-    return { point, notes: [said, ...named, refuse, ...outside] };
-}
-
-/**
  * A position `at` a name or an address in a real city (CIT-11): where OpenStreetMap has it; else a point chosen as in any town, with a line, never a refusal; a
  * place that already has a point keeps it.
  */
@@ -235,32 +184,25 @@ function streetWithoutNumber(world: World, placing: Placing, text: string): { na
     return { name, number: number[1] ?? number[2], at: found.point };
 }
 
-/** The pieces of a real street of the real city a place goes in, by name (CIT-11); none elsewhere. */
-function realStreetOf(world: World, holder: Page | undefined, name: string): TownWay[]
-{
-    const real = holder === undefined ? undefined : realTownOf(world, holder);
-    return real?.anchor === undefined ? [] : realWaysNamed(world, real.town.page, name).map((one) => one.way);
-}
-
 /**
  * After a place is written with places added to what it holds: each of them that has no position, comes into it from elsewhere and is not a stop, a gate or a
- * region gets a point as a new place would (CIT-3), written with its line in the log. Returns the world after it and what write says.
+ * region gets a point as a new place would (CIT-3), written with its line in the log. Returns the world after it and what write says. With `realLater`, a place
+ * that comes into a town with real waits, but a quarter: it is searched once the town has its centre and streets (CIT-11).
  */
-export function placeHeld(root: string, context: Context, before: World, world: World, measures: Measures, holder: Page, added: string[]): { world: World; notes: string[]; }
+export function placeHeld(root: string, context: Context, before: World, world: World, measures: Measures, holder: Page, added: string[], realLater = false): { world: World; notes: string[]; }
 {
     let now = world;
     const notes: string[] = [];
 
-    for (const name of added) {
-        const page = pagesWithName(now, parsePageReference(name).name)[0];
-        const was = page === undefined ? undefined : before.pages.find((other) => other.path === page.path);
-        const came = page !== undefined && locate(now, page).chain[0]?.path === holder.path && (was === undefined || locate(before, was).chain[0]?.path !== holder.path);
+    for (const came of cameInto(before, world, holder, added)) {
+        // As it is now: one named twice took its point already.
+        const page = now.pages.find((one) => one.path === came.path) ?? came;
+        const placing = { name: page.name, page, holder: locate(now, page).chain[0], kind: page.fields.kind };
 
-        if (page === undefined || !came || page.type !== "place" || page.system !== undefined || !isEmptyField(page.fields.position) || !isEmptyField(page.fields.stops)) {
+        if (!isEmptyField(page.fields.position) || (realLater && isEmptyField(page.fields.radius) && realTownOf(now, placing.holder) !== undefined)) {
             continue;
         }
 
-        const placing = { name: page.name, page, holder: locate(now, page).chain[0], kind: page.fields.kind };
         // A quarter as a quarter written in it (CIT-3), any other region as before: it waits for a position.
         const quarter = isEmptyField(page.fields.radius) ? undefined : quarterGround(now, placing, {}, readLength(page.fields.radius));
         const spot = quarter === undefined ? undefined : quarterToWrite(now, measures, placing, {}, quarter, undefined);
@@ -277,6 +219,17 @@ export function placeHeld(root: string, context: Context, before: World, world: 
     }
 
     return { world: now, notes };
+}
+
+/** The places added to what a place holds that came into it from elsewhere, with no position and no stops, as the world is after the write (CIT-3). */
+export function cameInto(before: World, now: World, holder: Page, added: string[]): Page[]
+{
+    return added.flatMap((name) => {
+        const page = pagesWithName(now, parsePageReference(name).name)[0];
+        const was = page === undefined ? undefined : before.pages.find((other) => other.path === page.path);
+        const came = page !== undefined && locate(now, page).chain[0]?.path === holder.path && (was === undefined || locate(before, was).chain[0]?.path !== holder.path);
+        return page === undefined || !came || page.type !== "place" || page.system !== undefined || !isEmptyField(page.fields.position) || !isEmptyField(page.fields.stops) ? [] : [page];
+    });
 }
 
 /** The forms of a hint; in a real city, its streets by name too, with one of them as the example (CIT-11). */
@@ -549,13 +502,6 @@ function withNewPlace(world: World, placing: Placing, fields: Page["fields"]): {
     const contains = holder === undefined ? [] : Array.isArray(holder.fields.contains) ? holder.fields.contains : isEmptyField(holder.fields.contains) ? [] : [holder.fields.contains];
     const added = withPage(world, undefined, page);
     return { world: holder === undefined ? added : withPage(added, holder, { ...holder, fields: { ...holder.fields, contains: [...contains, `[[${placing.name}]]`] } }), page };
-}
-
-/** Whether a point is on a region's own ground (CIT-8): its circle and cell, out of its smaller sisters' circles and of the quarters it holds. */
-function onOwnGround(region: Region, ground: Ground, point: Point): boolean
-{
-    return distanceBetween(point, region.centre) <= region.radius && (ground.cell === undefined || insidePolygon(point, ground.cell))
-        && (ground.smaller ?? []).every((sister) => distanceBetween(point, sister.centre) > sister.radius) && ground.held.every((cell) => !insidePolygon(point, cell));
 }
 
 /** The region a hint places in: the one that will hold the place, in a town; refused with the fix outside one, and inside a place without a radius. */

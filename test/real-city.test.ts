@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { realLaid } from "../src/commands/shared/real/lines.ts";
 import type { Context } from "../src/core/context.ts";
+import { readLog } from "../src/core/log.ts";
 import type { WorldMap } from "../src/dashboard/data.ts";
 import { waysOf } from "../src/dashboard/world/map.ts";
 import { distanceToLine, insideArea, isFree, type LatLon, lineLength, readRealFile, type RealLine, toMetres } from "../src/map/index.ts";
@@ -868,6 +869,168 @@ describe("what write tells the master in a real city (CIT-11)", () => {
         const said = await ok("write", "Bottega", "--type", "place", "--in", "Vellmar", "--set", "position=200 m N of [[Molo]]");
         const refused = await runCommandLine(["write", "Banco", "--type", "place", "--in", "Vellmar", "--set", "position=on the market"], context);
         expect(`${said}\n${refused.output}`).not.toMatch(/real city|street of the map|OpenStreetMap/);
+    });
+});
+
+describe("a place that comes into a real city after it was written (CIT-11)", () => {
+    beforeEach(campaign);
+
+    const remedy = (name: string): string => `To give it one, write ${name}, set position="at <its name on the map, or its address>", or position="on <a street>", or position="near [[<a place>]]".`;
+
+    /** A place written outside any town, with no position. */
+    async function outside(name: string): Promise<void>
+    {
+        await ok("write", name, "--type", "place");
+    }
+
+    it("CIT-11: a place moved into a real city is searched by its title and stands where OpenStreetMap has it, said, with its line in the log", async () => {
+        await borgo();
+        await outside("Taverna del Molo");
+        const said = await ok("move", "Taverna del Molo", "--to", "Borgo");
+        expect(said).toContain("Moved Taverna del Molo: now in Borgo");
+        expect(said).toContain("Found on OpenStreetMap: Taverna del Molo, a pub, Corso Grande 3. Taverna del Molo stands");
+        expect(said).toContain('If it is another place, write Taverna del Molo, set position="at <its name or address>"');
+        const point = await pointOf("Taverna del Molo");
+        expect(Math.hypot(point.east - 60, point.north - 20)).toBeLessThan(2);
+        expect(readLog(folder).at(-1)).toMatchObject({ type: "page-updated", data: { page: "Taverna del Molo", why: "found on OpenStreetMap in Borgo" } });
+    });
+
+    it("CIT-11: a place moved into a real city that OpenStreetMap does not have stays without a position, as a ship would, and the move says how to give it one", async () => {
+        await borgo();
+        await outside("Nave");
+        const said = await ok("move", "Nave", "--to", "Borgo");
+        expect(said).toContain(`OpenStreetMap has no Nave in Borgo: Nave has no point there. ${remedy("Nave")}`);
+        expect(await ok("show", "Nave")).not.toContain("position:");
+    });
+
+    it("CIT-11: moved out and in again, a place asks nothing new: the empty answer is saved", async () => {
+        await borgo();
+        await outside("Nave");
+        await outside("Mare");
+        await ok("move", "Nave", "--to", "Borgo");
+        await ok("move", "Nave", "--to", "Mare");
+        const before = web.asked.length;
+        expect(await ok("move", "Nave", "--to", "Borgo")).toContain("OpenStreetMap has no Nave in Borgo");
+        expect(web.asked.length).toBe(before);
+    });
+
+    it("CIT-11: a place moved into an invented town, with a real city on the map, moves as before: no search, no point, no word of OpenStreetMap", async () => {
+        await borgo();
+        await ok("write", "Vellmar", "--type", "place", "--set", "position=5 km E, 5 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense", "biome: plains"]');
+        await outside("Taverna del Molo");
+        const before = web.asked.length;
+        const said = await ok("move", "Taverna del Molo", "--to", "Vellmar");
+        expect(said).not.toMatch(/OpenStreetMap|position/);
+        expect(web.asked.length).toBe(before);
+        expect(await ok("show", "Taverna del Molo")).not.toContain("position:");
+    });
+
+    it("CIT-11, CIT-13: with the search of places off a move asks nothing, and says why the place has no point and how to give it one", async () => {
+        await borgo();
+        await ok("config", "place-server", "off");
+        await outside("Taverna del Molo");
+        const before = web.asked.length;
+        const said = await ok("move", "Taverna del Molo", "--to", "Borgo");
+        expect(said).toContain(
+            `campaign.yaml turns the search of places off (place-server: off); config place-server https://nominatim.openstreetmap.org/search turns it on, so Taverna del Molo was not searched in Borgo and has no point there. ${
+                remedy("Taverna del Molo")
+            }`,
+        );
+        expect(web.asked.length).toBe(before);
+        expect(await ok("show", "Taverna del Molo")).not.toContain("position:");
+    });
+
+    it("CIT-11: a move whose time ran out says the place was not searched, and how to give it a point", async () => {
+        await borgo();
+        await outside("Taverna del Molo");
+        context = { ...context, signal: AbortSignal.abort() };
+        expect(await ok("move", "Taverna del Molo", "--to", "Borgo")).toContain(
+            `The time for this command's requests ran out before Taverna del Molo was searched in Borgo: it has no point there. ${remedy("Taverna del Molo")}`,
+        );
+    });
+
+    it("CIT-11: a place added to contains of a real city stands where OpenStreetMap has it; one it does not have is placed as in any town (CIT-3)", async () => {
+        await borgo();
+        await outside("Taverna del Molo");
+        await outside("Bottega Inventata");
+        const found = await ok("write", "Borgo", "--add", "contains=[[Taverna del Molo]]");
+        expect(found).toContain("Found on OpenStreetMap: Taverna del Molo, a pub, Corso Grande 3. Taverna del Molo stands");
+        const point = await pointOf("Taverna del Molo");
+        expect(Math.hypot(point.east - 60, point.north - 20)).toBeLessThan(2);
+        const invented = await ok("write", "Borgo", "--add", "contains=[[Bottega Inventata]]");
+        expect(invented).toContain("OpenStreetMap has no Bottega Inventata in Borgo: Bottega Inventata is invented, placed as in any town.");
+        expect(invented).toContain("Bottega Inventata stands");
+        expect(await ok("show", "Bottega Inventata")).toContain("position:");
+    });
+
+    it("CIT-11: a city written real with a place added to contains in the same write searches it once its centre is there, never on invented ground first", async () => {
+        await outside("Taverna del Molo");
+        const said = await ok(
+            "write",
+            "Borgo",
+            "--type",
+            "place",
+            "--set",
+            "position=0 km E, 0 km N",
+            "--set",
+            "radius=1 km",
+            "--set",
+            'environment=["fabric: dense", "biome: plains"]',
+            "--set",
+            "real=Borgo, Città Finta",
+            "--add",
+            "contains=[[Taverna del Molo]]",
+        );
+        expect(said).toContain("Borgo takes its streets from OpenStreetMap:");
+        expect(said).toContain("Found on OpenStreetMap: Taverna del Molo, a pub, Corso Grande 3.");
+        const point = await pointOf("Taverna del Molo");
+        expect(Math.hypot(point.east - 60, point.north - 20)).toBeLessThan(2);
+        expect(readLog(folder).filter((entry) => entry.type === "page-updated" && entry.data.page === "Taverna del Molo")).toHaveLength(1);
+    });
+
+    it("CIT-11: a city written real without the web places a place added to contains as in any town, as before", async () => {
+        context = testContext(folder);
+        await outside("Taverna del Molo");
+        await ok("write", "Borgo", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense"]', "--set", "real=Borgo, Città Finta", "--add", "contains=[[Taverna del Molo]]");
+        expect(await ok("show", "Taverna del Molo")).toContain("position:");
+    });
+
+    it("CIT-11: the places with no position a town holds when it becomes real are searched: found, at their true point; not found, without one, and how to give it", async () => {
+        await ok("write", "Borgo", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense", "biome: plains"]');
+        await outside("Taverna del Molo");
+        await outside("Nave");
+        await ok("move", "Taverna del Molo", "--to", "Borgo");
+        await ok("move", "Nave", "--to", "Borgo");
+        expect(await ok("show", "Taverna del Molo")).not.toContain("position:");
+        const said = await ok("write", "Borgo", "--set", "real=Borgo, Città Finta");
+        expect(said).toContain("Found on OpenStreetMap: Taverna del Molo, a pub, Corso Grande 3.");
+        expect(said).toContain(`OpenStreetMap has no Nave in Borgo: Nave has no point there. ${remedy("Nave")}`);
+        const point = await pointOf("Taverna del Molo");
+        expect(Math.hypot(point.east - 60, point.north - 20)).toBeLessThan(2);
+        expect(await ok("show", "Nave")).not.toContain("position:");
+        // Written again, the city is real already: nothing searched anew, nothing said.
+        const before = web.asked.length;
+        expect(await ok("write", "Borgo", "--set", "description=Di nuovo.")).not.toContain("Nave");
+        expect(web.asked.length).toBe(before);
+    });
+
+    it("CIT-11: a town with no position that becomes real takes its centre and searches the places it holds all the same", async () => {
+        await ok("write", "Borgo", "--type", "place");
+        await outside("Taverna del Molo");
+        await ok("move", "Taverna del Molo", "--to", "Borgo");
+        const said = await ok("write", "Borgo", "--set", "radius=1 km", "--set", 'environment=["fabric: dense", "biome: plains"]', "--set", "real=Borgo, Città Finta");
+        expect(said).toContain("Found on OpenStreetMap: Taverna del Molo, a pub, Corso Grande 3.");
+        const point = await pointOf("Taverna del Molo");
+        expect(Math.hypot(point.east - 60, point.north - 20)).toBeLessThan(2);
+    });
+
+    it("CIT-11: a second real city with no position, placed by its centre, searches the places it holds as the first does", async () => {
+        await borgo();
+        await ok("write", "Castello", "--type", "place");
+        await outside("Nave");
+        await ok("move", "Nave", "--to", "Castello");
+        const said = await ok("write", "Castello", "--set", "kind=city", "--set", "radius=500 m", "--set", 'environment=["fabric: dense", "biome: plains"]', "--set", "real=Castello, Città Finta");
+        expect(said).toContain(`OpenStreetMap has no Nave in Castello: Nave has no point there. ${remedy("Nave")}`);
     });
 });
 

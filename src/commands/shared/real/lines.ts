@@ -147,6 +147,13 @@ export function realWaysNamed(world: World, town: Page, name: string): RealWay[]
     });
 }
 
+/** The pieces of a real street of the real city a place goes in, by name (CIT-11); none elsewhere. */
+export function realStreetOf(world: World, holder: Page | undefined, name: string): TownWay[]
+{
+    const real = holder === undefined ? undefined : realTownOf(world, holder);
+    return real?.anchor === undefined ? [] : realWaysNamed(world, real.town.page, name).map((one) => one.way);
+}
+
 /** The real ways with a name within `reach` of a point, the nearest piece of each name first, each name once (CIT-12). */
 export function realWaysBeside(world: World, map: string, point: Point, reach: number): { name: string; way: TownWay; distance: number; }[]
 {

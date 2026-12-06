@@ -29,6 +29,15 @@ const searchGap = 1000;
 // When the last search went, in the clock of the context that sent it: one process, one gap.
 let lastSearch: number | undefined;
 
+// How long the requests of one command may take in all, in ms.
+const networkTime = 40_000;
+
+/** The time the requests of a command may take, and the call's own cancel. */
+export function networkSignal(context: Context): AbortSignal
+{
+    return AbortSignal.any([...(context.signal === undefined ? [] : [context.signal]), AbortSignal.timeout(networkTime)]);
+}
+
 /** The sources campaign.yaml names (CIT-13): unset, the latest build of Protomaps and OpenStreetMap's geocoder; street-maps none, or place-server off, none. */
 export function sourcesOf(root: string): RealSources
 {

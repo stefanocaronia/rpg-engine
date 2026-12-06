@@ -2,7 +2,7 @@
 // where a place may go, and the words that say where a point is, places and ways first, the metres in brackets.
 import { readLog } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
-import { cellOf, distanceBetween, distanceToLine, type Ground, isAlike, joinLines, nearestOnLine, type Point, type RealGround, spacingOf, type TownWay, waterWidths } from "../../../map/index.ts";
+import { cellOf, distanceBetween, distanceToLine, type Ground, insidePolygon, isAlike, joinLines, nearestOnLine, type Point, type RealGround, spacingOf, type TownWay, waterWidths } from "../../../map/index.ts";
 import { environmentAt, locate, mapKey, type Page, pagesWithName, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { type LaidReal, realLaid, realWaysBeside, realWaysNamed } from "../real/lines.ts";
@@ -164,6 +164,13 @@ export function groundOf(world: World, region: Region, except: Page[], hinted: b
         laid,
         spacing: hinted ? spacingOf(0) : spacingOf(region.radius),
     };
+}
+
+/** Whether a point is on a region's own ground (CIT-8): its circle and cell, out of its smaller sisters' circles and of the quarters it holds. */
+export function onOwnGround(region: Region, ground: Ground, point: Point): boolean
+{
+    return distanceBetween(point, region.centre) <= region.radius && (ground.cell === undefined || insidePolygon(point, ground.cell))
+        && (ground.smaller ?? []).every((sister) => distanceBetween(point, sister.centre) > sister.radius) && ground.held.every((cell) => !insidePolygon(point, cell));
 }
 
 /**

@@ -24,6 +24,9 @@ import { measuredStops } from "./shared/places/placed.ts";
 import { pointOf, relationText } from "./shared/places/positions.ts";
 import { lengthText, type Measures, measuresOf, roadEndOf, roadsOf, sameSpot } from "./shared/places/roads.ts";
 import { aroundText, minutesText, walkingMinutes, wayPoint } from "./shared/places/town.ts";
+import { arrivalTown, placeArrivals } from "./shared/real/arrivals.ts";
+import { realCitiesOf } from "./shared/real/lines.ts";
+import { networkSignal } from "./shared/real/network.ts";
 import { mainStreets, realWalk, walkLegs } from "./shared/real/walk.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
 import { copyName, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
@@ -66,7 +69,7 @@ export const move = defineCommand({
         count: wholeNumber.optional().describe("for a kind: how many pieces move; without it, the whole stack"),
     }),
 
-    run(input, context): MoveResult
+    run(input, context): MoveResult | Promise<MoveResult>
     {
         const root = requireCampaign(context.folder);
         const world = campaignWorld(root, context);
@@ -89,7 +92,9 @@ export const move = defineCommand({
             throw new Error("Give where they go, to, such as to Ossario; or the square of the map they stand on, at, such as E6. Nothing moved.");
         }
 
-        return moveInto(root, context, world, scene, names, input.to, { from: input.from, count: input.count });
+        const moved = moveInto(root, context, world, scene, names, input.to, { from: input.from, count: input.count });
+        // Outside real cities a move never waits for the network (CIT-13): the same call as before.
+        return moved.moved.length === 0 || realCitiesOf(world).length === 0 ? moved : withRealArrivals(root, context, moved);
     },
 
     format(result)
@@ -188,6 +193,23 @@ function moveInto(
         ],
         problems: world.problems,
     };
+}
+
+/**
+ * After places with no position moved into a real city (CIT-11): each searched by its title, at its true point when found, else with no point and how to give
+ * it one, as a place that moves, such as a ship, stops on no point chosen for it. The move as it was when none did.
+ */
+function withRealArrivals(root: string, context: Context, moved: MoveResult): MoveResult | Promise<MoveResult>
+{
+    const after = campaignWorld(root, context);
+    const arrivals = after.pages.filter((page) => moved.moved.includes(page.name) && arrivalTown(after, page) !== undefined).map((page) => ({ page, chosen: false }));
+
+    if (arrivals.length === 0) {
+        return moved;
+    }
+
+    const measures = measuresOf(root, campaignSystem(root, context));
+    return placeArrivals(root, context, after, measures, arrivals, networkSignal(context)).then((placed) => ({ ...moved, notes: [...moved.notes, ...placed.notes] }));
 }
 
 /**
