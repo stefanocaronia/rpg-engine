@@ -1,15 +1,14 @@
-import { join } from "node:path";
 import { z } from "zod";
-import { customSettings, houseRulesFolderName, readOneSetting, readSettings, requireCampaign, settingMeaning } from "../campaign/index.ts";
+import { campaignKind, customSettings, readOneSetting, readSettings, requireCampaign, settingMeaning } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
 import { isInParty, isPartyMember, isPlayerCharacter, locate, type Page, pagesWithName, parsePageReference, playerCharacters, type World } from "../pages/index.ts";
-import { bookTitles, readRuleBook } from "../rules/index.ts";
 import { type Scene, sceneTypes } from "../scene/index.ts";
 import { type GameSystem, rulesetSetting } from "../systems/index.ts";
 import type { GameDate } from "../time/index.ts";
 import { choicesNotes } from "./choices.ts";
 import { importLine } from "./import/import.ts";
+import { houseRulesLine } from "./shared/books/rules.ts";
 import { bookBehind } from "./shared/campaign/book.ts";
 import { allStateChecks, type Contradiction, markStateChecksTold } from "./shared/campaign/checks.ts";
 import { picturesNote } from "./shared/campaign/images.ts";
@@ -18,16 +17,17 @@ import { campaignMode, campaignNote } from "./shared/campaign/mode.ts";
 import { campaignCoins } from "./shared/campaign/money.ts";
 import { heldSystemSettings, isFixedSetting, playedEngineSetting, playedRigor } from "./shared/campaign/offers.ts";
 import { adventurePart, firstInChat, situationPart } from "./shared/campaign/parts.ts";
-import { campaignProblems } from "./shared/campaign/problems.ts";
+import { campaignProblems, problemsLine } from "./shared/campaign/problems.ts";
 import { adventureUnderWay, isTickedOpenQuest, openQuestText } from "./shared/campaign/quests.ts";
 import { interruptedLoad } from "./shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld, countedByGame, playedSettingValue, systemInStatus } from "./shared/campaign/world.ts";
+import { writingStatus } from "./shared/campaign/writing.ts";
 import { livingMood, masterMood } from "./shared/characters/moods.ts";
 import { quotedOrders } from "./shared/characters/orders.ts";
-import { installableSystems } from "./shared/packages/catalog.ts";
+import { installableSystemsLine } from "./shared/packages/catalog.ts";
 import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code.ts";
 import { extensionsLine } from "./shared/packages/extensions.ts";
-import { packageStops, stopsText } from "./shared/packages/stops.ts";
+import { type PackageStop, packageStops, stopsText } from "./shared/packages/stops.ts";
 import { packageUpdates } from "./shared/packages/updates.ts";
 import { surroundings, surroundingsText } from "./shared/places/environment.ts";
 import { journeyText, readJourney } from "./shared/places/journey.ts";
@@ -62,6 +62,9 @@ interface Member
 
 export const status = defineCommand({
     name: "status",
+    writingDescription: "Show where the adventure stands. It gives its title, language, game system and premise, what is still missing to start, the data for whoever runs it, "
+        + "said and not yet said, how many pages of each kind it has, and problems. Call it right after instructions at the start of every chat and after a summary, "
+        + "and whenever you need to check where the work stands. It shows names and numbers only: read pages with show. Read-only, no parameters.",
     description: "Show where the game stands. "
         + "It gives the campaign's settings, the player character and companions with their counters and whereabouts, who is with them, open quests, "
         + "the game date, the events due and planned, the open scene and the last ones, problems. "
@@ -73,7 +76,7 @@ export const status = defineCommand({
     alwaysLoad: true,
     input: z.object({}),
 
-    async run(input, context)
+    async run(input, context): Promise<StatusResult>
     {
         const root = requireCampaign(context.folder);
         // The packages that stop the game come first; with a game system that does not read, alone (D-613).
@@ -81,7 +84,8 @@ export const status = defineCommand({
         const stops = packageStops(root, context);
 
         try {
-            return { stops, ...(await campaignStatus(root, context)) };
+            // A campaign for writing has a short status of its own, with no game in it (D-627).
+            return campaignKind(root) === "writing" ? { stops, work: await writingStatus(root, context) } : { stops, ...(await campaignStatus(root, context)) };
         } catch (error) {
             if (stops.length === 0) {
                 throw error;
@@ -94,6 +98,10 @@ export const status = defineCommand({
     format(result)
     {
         const stopped = result.stops.length === 0 ? "" : stopsText(result.stops);
+
+        if ("work" in result) {
+            return [stopped, result.work.join("\n")].filter((block) => block !== "").join("\n\n");
+        }
 
         if (!("campaign" in result)) {
             return stopped;
@@ -120,7 +128,7 @@ export const status = defineCommand({
             result.precedents.length === 0 ? "" : `Precedents: ${result.precedents.join("; ")}`,
             result.extensions,
             result.updates ?? "",
-            result.houseRules.length === 0 ? "" : `House rules (rules): ${result.houseRules.join(", ")}`,
+            result.houseRules,
             timeLine(result),
             result.betweenSessions ?? "",
             ...(result.players.length === 0 ? [`No player character yet.${sheetNote(result.sheet)}`] : result.players.map((member) => `PC: ${member.name}${whereabouts(member)}${memberCounters(member)}`)),
@@ -150,7 +158,7 @@ export const status = defineCommand({
             result.clocks.length === 0 ? "" : `Clocks: ${result.clocks.join(" · ")}`,
             result.halfLoaded === undefined ? "" : `The load of save ${result.halfLoaded} stopped halfway: call save load to finish it, before anything else.`,
             ...result.contradictions,
-            result.problems === 0 ? "" : `${result.problems} ${result.problems === 1 ? "problem" : "problems"} in the campaign: validate lists them, with how to fix each.`,
+            problemsLine(result.problems),
         ];
         // The opening's line last, after the session's parts, where the master reads it just before writing (T-64).
         const opening = result.opening ? "Write nothing to the player until your message is ready: your first words are the opening itself." : "";
@@ -161,6 +169,9 @@ export const status = defineCommand({
         return [state.filter((line) => line !== "").join("\n"), ...result.sessionParts, threats, opening].filter((block) => block !== "").join("\n\n");
     },
 });
+
+/** What status finds: the packages that stop the game, then where a game stands, or where an adventure being written stands (D-627). */
+type StatusResult = { stops: PackageStop[]; } | ({ stops: PackageStop[]; } & Awaited<ReturnType<typeof campaignStatus>>) | { stops: PackageStop[]; work: string[]; };
 
 /** Where the game stands, for status: it throws when the campaign or its game system does not read. */
 async function campaignStatus(root: string, context: Context)
@@ -221,7 +232,7 @@ async function campaignStatus(root: string, context: Context)
     const closed = closedScenes(root);
     const mode = campaignMode(root, world);
     // Before a system is chosen, those this computer can install, beside its own (D-513 (1)).
-    const installable = settings.system === undefined ? await installableSystems(context) : [];
+    const systems = settings.system === undefined ? await installableSystemsLine(context) : undefined;
     // The opening of an evening, once in a chat: notes said while the master read the game reached the player (playtests 15, 16).
     const opening = firstInChat(context, "opening");
     // At the start of a session, the campaign's packages npm has newer (D-569): once in a chat, at every status on the command line.
@@ -253,10 +264,7 @@ async function campaignStatus(root: string, context: Context)
         }),
         // Before play, what the next mode needs and how to enter it; in play, the settings still missing (MOD-7).
         note: campaignNote(root, context),
-        systems: installable.length === 0
-            ? undefined
-            : `Game systems to install, if the player wants one: ${installable.map((one) => `${one.name} (${one.title}${one.verified ? "" : ", not verified"})`).join(", ")}. `
-                + "Install the one chosen with package install and its name, then set it with config system: the campaign keeps it once it has a player character.",
+        systems,
         premise: settings.premise === undefined ? undefined : `${settings.premise}${premiseWays(settings.preparation, settings.length)}`,
         // How the master writes, as the player chose it, under the eyes at every start (D-395).
         writing: [
@@ -272,7 +280,7 @@ async function campaignStatus(root: string, context: Context)
         // The extensions it uses, each with what it brings (D-28).
         extensions: extensionsLine(root, context),
         updates,
-        houseRules: bookTitles(readRuleBook(join(root, houseRulesFolderName), "house rules")),
+        houseRules: houseRulesLine(root),
         players: players.map(member),
         companions: characters.filter((page) => page.fields.role === "companion").map(member),
         // The player's standing orders to the companions, in play, for those who come later too (D-563).

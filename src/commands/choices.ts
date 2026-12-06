@@ -36,6 +36,7 @@ export const choices = defineCommand({
         + "One call holds them all, each an item with its question, its options and how many to pick: the whole list the rules allow, never a selection of yours. "
         + "An option that ends with its dice is a roll, rolled by the player as they pick it and logged as theirs; a link to a page opens that page for them to read.",
     group: "game",
+    playOnly: true,
     input: z.object({
         title: z.string().describe("what the choices are for, in the player's language, such as the level they reach"),
         who: z.string().optional().describe("who chooses: the player's character, or a companion the player made; the only player character, if left out"),

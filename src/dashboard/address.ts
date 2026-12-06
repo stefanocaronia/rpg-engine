@@ -1,6 +1,7 @@
 // Where the page is (D-276, D-309): a section by its address, as #/scene, and for the sheet whom it shows, as #/party/Ettore; the sheet when the address says
 // nothing. #/character/Ettore, the sheet's first address, still leads there (D-310), and #/combat to the Scene, which shows the turns now (D-444). The page
 // never changes section by itself.
+import { writing } from "./kind.ts";
 import { t } from "./text.ts";
 
 /** The sections, in the order the page shows them. */
@@ -21,20 +22,56 @@ export const chatPage = "chat" as const;
 /** The table on a phone, as #/table: the turns, the quests followed, the rolls and the dice, which a wider window keeps beside the page. */
 export const tablePage = "table" as const;
 
-/** A tab of the sections' row: a section, the chat's or the table's. */
-export type SectionTab = (typeof sections)[number] | typeof chatPage | typeof tablePage;
+/** The adventure's document, as #/adventure/people (D-630): a campaign for writing's own section, by its chapters. */
+export const adventurePage = "adventure" as const;
+
+/** A tab of the sections' row: a section, the chat's, the table's or the adventure's. */
+export type SectionTab = (typeof sections)[number] | typeof chatPage | typeof tablePage | typeof adventurePage;
+
+/** The sections of a campaign for writing (D-625, D-630): the adventure's document first, then the chat with the co-author, the world and the quests; nothing of play. */
+const authorTabs = [adventurePage, "world", "journal"] as const;
+
+/** The pages at the row's end in a campaign for writing: the saves are play's. */
+const authorPages = menuPages.filter((page) => page !== "saves");
 
 /**
  * The sections' tabs in their order: the chat's, where the page has it as a section, right after the party's, never last; the table's, on a phone, after the
- * Scene's.
+ * Scene's. In a campaign for writing the adventure's first, then the chat's, the world's and the quests'.
  */
 export function sectionTabs(chat: boolean, table = false): SectionTab[]
 {
+    if (writing()) {
+        const [adventure, ...rest] = authorTabs;
+        return [adventure, ...(chat ? [chatPage] : []), ...rest];
+    }
+
     const [party, scene, ...rest] = sections;
     return [party, ...(chat ? [chatPage] : []), scene, ...(table ? [tablePage] : []), ...rest];
 }
 
-export type Section = (typeof sections)[number] | (typeof menuPages)[number] | typeof packagePages | typeof choicesPage | typeof chatPage | typeof tablePage;
+/** The pages at the row's end, as menuPages, the saves left out in a campaign for writing. */
+export function shownMenuPages(): readonly (typeof menuPages)[number][]
+{
+    return writing() ? authorPages : menuPages;
+}
+
+/** The section the page starts at, and the robot and the campaign's name lead back to: the party's, or the adventure's in a campaign for writing. */
+export function homeSection(): Section
+{
+    return writing() ? adventurePage : "party";
+}
+
+/** Whether the page shows a section: in a campaign for writing, none of play's (D-625); in one to play, no adventure's document (D-630). */
+export function sectionShown(section: Section): boolean
+{
+    if (!writing()) {
+        return section !== adventurePage;
+    }
+
+    return ![...sections, tablePage, choicesPage, "saves"].includes(section) || (authorTabs as readonly Section[]).includes(section);
+}
+
+export type Section = (typeof sections)[number] | (typeof menuPages)[number] | typeof packagePages | typeof choicesPage | typeof chatPage | typeof tablePage | typeof adventurePage;
 
 /** A place in the page: its section, for the sheet whom it shows, a page's tab, as #/packages/add, and what is open in the tab, as #/world/lore/Bertoldo. */
 export interface Address
@@ -49,7 +86,7 @@ export function readAddress(hash: string): Address
 {
     const [, written = "", ...rest] = hash.replace(/^#/, "").split("/");
     const first = written === "combat" ? "scene" : written;
-    const section = [...sections, ...menuPages, packagePages, choicesPage, chatPage, tablePage].find((candidate) => candidate === first) ?? "party";
+    const section = [...sections, ...menuPages, packagePages, choicesPage, chatPage, tablePage, adventurePage].find((candidate) => candidate === first) ?? "party";
     const sheet = first === "party" || first === "character";
     const known = section === first;
     const tab = sheet || !known ? "" : decoded(rest[0] ?? "");
@@ -75,7 +112,7 @@ export function sectionLabel(section: Section): string
     const labels: Record<Section, string> = {
         party: t("Party"),
         scene: t("Scene"),
-        journal: t("Journal"),
+        journal: writing() ? t("Quests") : t("Journal"),
         world: t("World"),
         help: t("Help"),
         saves: t("Saves"),
@@ -84,8 +121,9 @@ export function sectionLabel(section: Section): string
         about: t("About"),
         pkg: t("Packages"),
         choices: t("Party"),
-        chat: t("Roleplay"),
+        chat: writing() ? t("Co-author") : t("Roleplay"),
         table: t("Table"),
+        adventure: t("Adventure"),
     };
     return labels[section];
 }

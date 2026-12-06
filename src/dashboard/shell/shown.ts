@@ -57,6 +57,8 @@ export interface Shown
     layers?: ShownLayer[] | undefined;
     /** The packages that stop the game until they are fixed (D-613): while there are any, the page shows them in place of the game. */
     stops?: ShownStop[] | undefined;
+    /** The campaign is for writing an adventure (D-627): its author's page, with nothing of play (D-625). */
+    writing?: boolean;
 }
 
 /** The page as read now; while a card's dice fly, with the sheet and the fight as they were, what the roll changed kept until they land (D-461). */

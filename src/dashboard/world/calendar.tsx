@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import type { ShownCalendar } from "../data.ts";
 import { Deadline } from "../journal/journal.tsx";
+import { writing } from "../kind.ts";
 import { CardHead, useMedia } from "../parts/card.tsx";
 import { calendarDayLabel, calendarMonthLabel, gameDateLabel, seasonLabel } from "../parts/game-words.ts";
 import { Icon, iconPath } from "../parts/icons.tsx";
@@ -71,7 +72,7 @@ export function CalendarTab({ calendar }: { calendar: ShownCalendar; })
                 <CardHead icon={iconPath("calendar")} title={<h3 id="calendar-month-title" class="calendar-month-name">{month === undefined ? t("The days of the story") : calendarMonthLabel(month.name, month.year)}</h3>}>
                     {month !== undefined && (
                         <span class="calendar-steps">
-                            {(offset !== 0 || chosen !== calendar.today) && <button type="button" class="button quiet" onClick={backToday}>{t("Today")}</button>}
+                            {calendar.today !== undefined && (offset !== 0 || chosen !== calendar.today) && <button type="button" class="button quiet" onClick={backToday}>{t("Today")}</button>}
                             <button type="button" class="icon-button calendar-back" aria-label={t("Previous month")} data-tip={t("Previous month")} onClick={() => setOffset(offset - 1)}>
                                 <Icon name="fold" />
                             </button>
@@ -96,10 +97,11 @@ export function CalendarTab({ calendar }: { calendar: ShownCalendar; })
                             />
                         ))}
                     </div>
+                    {/* Without a date there is no today; a campaign for writing has no days lived nor scenes. */}
                     <p class="calendar-key" aria-hidden="true">
-                        <span class="calendar-key-today">{t("Today")}</span>
-                        <span class="calendar-key-lived">{t("Days of the story")}</span>
-                        <span class="calendar-key-scene">{t("Scene")}</span>
+                        {calendar.today !== undefined && <span class="calendar-key-today">{t("Today")}</span>}
+                        {!writing() && <span class="calendar-key-lived">{t("Days of the story")}</span>}
+                        {!writing() && <span class="calendar-key-scene">{t("Scene")}</span>}
                         <span class="calendar-key-deadline">
                             <Icon name="hourglass" />
                             {t("Deadline")}
@@ -120,15 +122,19 @@ function Today({ calendar }: { calendar: ShownCalendar; })
         <section class="card calendar-today" aria-labelledby="calendar-today-title">
             <CardHead icon={iconPath("clock")} title={<h3 id="calendar-today-title">{t("Today")}</h3>} />
             <div class="card-body">
-                {calendar.now === undefined ? <p class="browse-none">{t("The story has no date yet: the master sets it when the play begins.")}</p> : (
-                    <>
-                        <p class="calendar-date">{date === undefined ? capitalized(gameDateLabel(`day ${calendar.today}`)) : calendarDayLabel({ day: date.day, month: date.name, ...(date.year === undefined ? {} : { year: date.year }) })}</p>
-                        <p class="calendar-now">
-                            {date?.season !== undefined && <Season season={date.season} />}
-                            <span>{date === undefined ? /\d{1,2}:\d{2}/.exec(calendar.now)?.[0] : capitalized(gameDateLabel(calendar.now))}</span>
-                        </p>
-                    </>
-                )}
+                {calendar.now === undefined
+                    ? <p class="browse-none">{writing() ? t("The adventure has no date yet: the co-author sets one when you want it to start on a day.") : t("The story has no date yet: the master sets it when the play begins.")}</p>
+                    : (
+                        <>
+                            <p class="calendar-date">
+                                {date === undefined ? capitalized(gameDateLabel(`day ${calendar.today}`)) : calendarDayLabel({ day: date.day, month: date.name, ...(date.year === undefined ? {} : { year: date.year }) })}
+                            </p>
+                            <p class="calendar-now">
+                                {date?.season !== undefined && <Season season={date.season} />}
+                                <span>{date === undefined ? /\d{1,2}:\d{2}/.exec(calendar.now)?.[0] : capitalized(gameDateLabel(calendar.now))}</span>
+                            </p>
+                        </>
+                    )}
             </div>
         </section>
     );
@@ -208,7 +214,7 @@ function DayDetails({ calendar, day }: { calendar: ShownCalendar; day: number; }
                 {capitalized(dayName(calendar, day))}
                 {marks.today && <span class="eyebrow accent calendar-chosen-now">{t("Today")}</span>}
             </h4>
-            {empty && <p class="browse-none">{day > (calendar.today ?? 1) ? t("Nothing your character knows of is due on this day.") : t("No scene of the story on this day.")}</p>}
+            {empty && <p class="browse-none">{writing() ? t("Nothing is due on this day.") : day > (calendar.today ?? 1) ? t("Nothing your character knows of is due on this day.") : t("No scene of the story on this day.")}</p>}
             {!empty && (
                 <ul class="calendar-chosen-list">
                     {marks.deadlines.map((deadline) => (

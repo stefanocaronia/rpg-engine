@@ -7,6 +7,7 @@ import { sectionLabel } from "../address.ts";
 import { changeSetting, readSettings, type SettingChange } from "../api.ts";
 import type { PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, texturePath } from "../dice/sets.ts";
+import { writing } from "../kind.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
 import { CardHead } from "../parts/card.tsx";
 import { Confirm } from "../parts/confirm.tsx";
@@ -24,14 +25,14 @@ import { Command } from "./command.tsx";
 import { GitHubSetting } from "./git.tsx";
 import { LanguageChoice, languageLine } from "./language-choice.tsx";
 import { PhoneSetting, usePhone } from "./phone.tsx";
-import { type SettingsTab, settingsTab, settingsTabLabel, settingsTabs } from "./tabs.ts";
+import { type SettingsTab, settingsTab, settingsTabLabel, shownSettingsTabs } from "./tabs.ts";
 
 export { Command };
 
 // The cards of the campaign's settings, in the order groupTitle names them: each in its tab, with its picture and its settings in order. A setting the game
 // system adds goes with the dice, as whether the master's rolls are shown (D-287). The master's style holds who voices the characters (D-490) and how much the
 // master thinks (D-462) too.
-const groups: { tab: SettingsTab; key: string; icon(): string; names: string[]; system?: true; note?: () => string; }[] = [
+const groups: SettingsGroup[] = [
     { tab: "game", key: "rules", icon: () => iconPath("combat"), names: ["ruleset", "difficulty", "lethality", "saves", "rigor", "between-sessions"] },
     { tab: "game", key: "dice", icon: () => iconPath("dice"), names: ["dice", "master-rolls", "units"], system: true },
     { tab: "game", key: "learning", icon: () => iconPath("help"), names: ["mentor", "learned"] },
@@ -49,6 +50,35 @@ const groups: { tab: SettingsTab; key: string; icon(): string; names: string[]; 
         note: () => t("Keep the repository private. It holds the log of your sessions and your user's name on this computer; with the chats in, everything you wrote to the master too."),
     },
 ];
+
+/**
+ * The cards of a campaign for writing (AUT-6): how much the co-author thinks, the pictures and the language, and git; nothing of the game, of the master's
+ * style nor of the companions, as nothing is played there.
+ */
+const authorGroups: SettingsGroup[] = [
+    { tab: "campaign", key: "co-author", icon: () => cardIcons.backstory, names: ["effort"], title: () => t("The co-author") },
+    { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by", "language"], title: () => t("Pictures and language") },
+    {
+        tab: "campaign",
+        key: "git",
+        icon: () => iconPath("branch"),
+        names: ["git", "git-saves", "git-sessions"],
+        title: () => t("Git"),
+        note: () => t("Keep the repository private. It holds your user's name on this computer; with the chats in, everything you wrote to the co-author too."),
+    },
+];
+
+/** A card of the campaign's settings: its tab, its key, its picture, its settings in order, its title where it has one of its own, and a note at its top. */
+interface SettingsGroup
+{
+    tab: SettingsTab;
+    key: string;
+    icon(): string;
+    names: string[];
+    system?: true;
+    title?: () => string;
+    note?: () => string;
+}
 
 /**
  * The Settings section, on the tab its address names; with `several` player characters, what a value means says so where it speaks of one character
@@ -93,14 +123,19 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
     };
 
     const known = new Set([...groups.flatMap((group) => group.names), ...Object.values(customParts)]);
+    const author = writing();
     return (
         <section class="page-stack settings" aria-labelledby="settings-title">
             <PageHead section="settings" id="settings-title" />
-            <p class="settings-lead">{t("A change counts at once, from now on: what is already in play stays as it is. The master hears of it at their next move, and of nothing you put back as it was.")}</p>
+            <p class="settings-lead">
+                {author
+                    ? t("A change counts at once: the co-author hears of it at their next answer.")
+                    : t("A change counts at once, from now on: what is already in play stays as it is. The master hears of it at their next move, and of nothing you put back as it was.")}
+            </p>
             {problem !== undefined && <p class="settings-problem" role="alert">{problem}</p>}
-            <PageTabs section="settings" label={t("Settings")} chosen={shownTab} tabs={settingsTabs.map((key) => ({ key, name: settingsTabLabel(key) }))} />
+            <PageTabs section="settings" label={t("Settings")} chosen={shownTab} tabs={shownSettingsTabs().map((key) => ({ key, name: settingsTabLabel(key) }))} />
             <div class="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${shownTab}`}>
-                {settings !== undefined && groups.map((group, index) => {
+                {settings !== undefined && (author ? authorGroups : groups).map((group, index) => {
                     const shown = group.tab !== shownTab ? [] : [
                         ...group.names.flatMap((name) => settings.filter((setting) => setting.name === name)),
                         ...(group.system ? settings.filter((setting) => !known.has(setting.name)) : []),
@@ -111,7 +146,7 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
                     }
 
                     return (
-                        <SettingsCard key={group.key} name={group.key} icon={group.icon()} title={groupTitle(index)}>
+                        <SettingsCard key={group.key} name={group.key} icon={group.icon()} title={group.title?.() ?? groupTitle(index)}>
                             {group.note !== undefined && (
                                 <div class="settings-card-note setting-note fix">
                                     <Icon name="lock" />
@@ -248,7 +283,7 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
     return (
         <div ref={row} class={off === undefined ? "setting" : "setting off"}>
             <div class="setting-what">
-                <span class="setting-name" id={id}>{settingLabel(setting.name)}</span>
+                <span class="setting-name" id={id}>{writing() && setting.name === "effort" ? t("Co-author's thinking") : settingLabel(setting.name)}</span>
                 <span class="setting-about" id={`${id}-about`}>{t(setting.about)}</span>
             </div>
             {choices !== undefined
@@ -273,8 +308,9 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
                         <strong>{label(chosen)}:</strong> {means}
                     </p>
                 )}
-                {setting.name === "language" && value !== undefined && <p class="setting-means">{languageLine(value)}</p>}
-                {unset && <p class="setting-unset">{choices === undefined ? t("Not answered yet: add them here, or the master asks you.") : t("Not chosen yet: choose here, or the master asks you.")}</p>}
+                {/* Who plays in the language, which a campaign for writing has no one to: what it is says enough there. */}
+                {setting.name === "language" && value !== undefined && !writing() && <p class="setting-means">{languageLine(value)}</p>}
+                {unset && <p class="setting-unset">{unsetWords(choices === undefined)}</p>}
                 {setting.note !== undefined && <SettingNote note={setting.note} />}
                 <p class={said.now?.problem ? "setting-said problem" : "setting-said"} role="status">{said.now?.text}</p>
             </div>
@@ -301,6 +337,16 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
             )}
         </div>
     );
+}
+
+/** What a setting still unanswered says: who asks it, the master, or in a campaign for writing the co-author. */
+function unsetWords(list: boolean): string
+{
+    if (writing()) {
+        return list ? t("Not answered yet: add them here, or the co-author asks you.") : t("Not chosen yet: choose here, or the co-author asks you.");
+    }
+
+    return list ? t("Not answered yet: add them here, or the master asks you.") : t("Not chosen yet: choose here, or the master asks you.");
 }
 
 // The engine's setting of the version of a game system's rules, whatever the system (VER-1).
@@ -828,6 +874,19 @@ function PageSettings()
             under: true,
         },
     ];
+
+    // A campaign for writing has the look alone: no tokens, dice nor fights, and no table to play at from a phone (AUT-6).
+    if (writing()) {
+        return (
+            <>
+                <p class="settings-kept">{t("The same on every device of yours: the co-author hears nothing of them.")}</p>
+                <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
+                    {look.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+            </>
+        );
+    }
+
     return (
         <>
             <PhoneCard />

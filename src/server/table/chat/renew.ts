@@ -1,4 +1,6 @@
 // A new chat at the player's word: the master's last turn writes into the campaign what is open, then the chat closes and a new one opens.
+import { campaignKind } from "../../../campaign/index.ts";
+import type { CampaignKind } from "../../../core/campaign-kinds.ts";
 import { hosts } from "../../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
 import type { MasterEvent } from "../../../master/index.ts";
@@ -7,10 +9,14 @@ import { tableLine } from "./record.ts";
 import { type ChatState, noChat } from "./state.ts";
 import type { OpenChat } from "./types.ts";
 
-// What the table writes to the master in the last turn of a chat the player renews.
-const closingLine = "The player started a new chat; this turn is not shown to anyone. Do not address the player or ask anything. With the rpg tools, write into the "
-    + "campaign what is open and not yet written: the scene in progress, the question or choice open to the player word for word, promises and threats pending, the voices "
-    + "of the NPCs present. Then end the turn without a reply.";
+// What the table writes to the master in the last turn of a chat the player renews, by what the campaign is for (D-627).
+const closingLines: Record<CampaignKind, string> = {
+    game: "The player started a new chat; this turn is not shown to anyone. Do not address the player or ask anything. With the rpg tools, write into the "
+        + "campaign what is open and not yet written: the scene in progress, the question or choice open to the player word for word, promises and threats pending, the voices "
+        + "of the NPCs present. Then end the turn without a reply.",
+    writing: "The author started a new chat; this turn is not shown to anyone. Do not address the author or ask anything. With the rpg tools, write into the adventure "
+        + "every choice the author made that is not yet in its pages, and nothing they have not chosen. Then end the turn without a reply.",
+};
 const renewWhileAnswering = refusalWords("The master is answering: start a new chat once they have finished.", "renew-while-answering");
 
 /**
@@ -31,7 +37,7 @@ export function renew(state: ChatState): RefusalBody | undefined
 
     Object.assign(current, { state: "turn", renewing: true, reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
 
-    if (!current.master.send(closingLine)) {
+    if (!current.master.send(closingLines[campaignKind(state.options.root)])) {
         renewed(state, current, undefined);
         return undefined;
     }

@@ -91,6 +91,8 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
         expect(campaignChips(listed({ system: "free", language: "it" }), "en")).toEqual(["free", "Italian"]);
         expect(campaignChips(listed({ system: "5e", language: "de" }), "it")).toEqual(["5e", "Tedesco"]);
         expect([campaignChips(listed({ system: "5e" }), "en"), campaignChips(listed({ language: "xx-zz" }), "en"), campaignChips(listed(), "en")]).toEqual([["5e"], [expect.any(String)], []]);
+        // A campaign for writing says so first (D-627).
+        expect(campaignChips(listed({ system: "free", language: "it", kind: "writing" }), "en")).toEqual(["Adventure", "free", "Italian"]);
         expect([folderName("C:\\Users\\ada\\RPG Engine\\Guadoscuro"), folderName("/home/ada/RPG Engine/Guado/"), folderName("Guado")]).toEqual(["Guadoscuro", "Guado", "Guado"]);
     });
 
@@ -110,22 +112,25 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
 
     it("opens the form of a new campaign in the page's language where the launcher offers it, with the first game system and the first app on this computer", () => {
         const launcher = { languages: ["en", "de", "it"], systems: [{ name: "free", title: "Free play" }, { name: "5e", title: "The fifth edition" }], hosts: [codex, claude] };
-        expect(firstForm(launcher, "it")).toEqual({ name: "", language: "it", system: "free", chat: { host: "claudeCode", model: "sonnet", effort: "medium" } });
+        expect(firstForm(launcher, "it")).toEqual({ name: "", kind: "game", language: "it", system: "free", chat: { host: "claudeCode", model: "sonnet", effort: "medium" } });
         expect(firstForm(launcher, "ja").language).toBe("en");
-        expect(firstForm({ languages: ["de"], systems: [], hosts: [codex] }, "it")).toEqual({ name: "", language: "de", system: "" });
+        expect(firstForm({ languages: ["de"], systems: [], hosts: [codex] }, "it")).toEqual({ name: "", kind: "game", language: "de", system: "" });
     });
 
     it("asks the launcher for a campaign only once it has a name and a game system: the folder only when chosen, the chat's app only when it is on this computer", () => {
         const hosts = [claude, codex];
-        const form = { name: "  La Brughiera ", language: "it", system: "free", chat: { host: "claudeCode", model: " opus ", effort: "high" } };
+        const form = { name: "  La Brughiera ", kind: "game" as const, language: "it", system: "free", chat: { host: "claudeCode", model: " opus ", effort: "high" } };
         expect(wishOf(form, hosts)).toEqual({ name: "La Brughiera", language: "it", system: "free", host: "claudeCode", model: "opus", effort: "high" });
         expect(wishOf({ ...form, folder: "D:\\Giochi\\Brughiera" }, hosts)).toMatchObject({ folder: "D:\\Giochi\\Brughiera" });
         expect(inUsualFolder({ ...form, folder: "D:\\Giochi\\Brughiera" })).toEqual(form);
+        // A campaign for writing an adventure says so, and keeps it in the usual folder; a game is the kind left out.
+        expect(wishOf({ ...form, kind: "writing" }, hosts)).toEqual({ name: "La Brughiera", language: "it", system: "free", kind: "writing", host: "claudeCode", model: "opus", effort: "high" });
+        expect(inUsualFolder({ ...form, kind: "writing", folder: "D:\\Giochi\\Brughiera" })).toEqual({ ...form, kind: "writing" });
         // The model left empty: the one the app proposes; an effort the app does not know, the one proposed in its place.
         expect(wishOf({ ...form, chat: { host: "claudeCode", model: " ", effort: "ultra" } }, hosts)).toEqual({ name: "La Brughiera", language: "it", system: "free", host: "claudeCode", model: "sonnet", effort: "medium" });
         // An app that is not on this computer, or none chosen: the campaign with no chat proposed.
         expect(wishOf({ ...form, chat: { host: "codex", model: "gpt" } }, hosts)).toEqual({ name: "La Brughiera", language: "it", system: "free" });
-        expect(wishOf({ name: "Guado", language: "en", system: "5e" }, [])).toEqual({ name: "Guado", language: "en", system: "5e" });
+        expect(wishOf({ name: "Guado", kind: "game", language: "en", system: "5e" }, [])).toEqual({ name: "Guado", language: "en", system: "5e" });
         expect([wishOf({ ...form, name: "  " }, hosts), wishOf({ ...form, system: "" }, hosts)]).toEqual([undefined, undefined]);
         // An app with its list of models: a model that takes no effort goes with none, and a name left empty is the list's choice; an app the page cannot drive yet, no chat.
         const listing = { ...claude, models: [{ id: "opus", name: "Opus 5.5", efforts: ["high"] }, { id: "haiku", name: "Haiku 4.5", efforts: [] }] };

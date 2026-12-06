@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { parse } from "yaml";
 import { type AdventureManifest, readManifest } from "../../../adventures/index.ts";
+import type { CampaignKind } from "../../../core/campaign-kinds.ts";
 import type { Context, PackageInfo } from "../../../core/context.ts";
 import { ourSystems, readsApi } from "../../../core/packages/declarations.ts";
 import { files } from "../../../core/store.ts";
@@ -85,6 +86,25 @@ export async function installableSystems(context: Context): Promise<InstallableS
     const listed = [...found, ...engines.filter((ours) => !found.some((one) => one.verified && installedName(one) === installedName(ours)))];
     const here = systemFolders(context.systemFolders).map((one) => comparableText(one.name));
     return listed.filter((system) => !here.includes(installedName(system))).sort((first, second) => Number(second.verified) - Number(first.verified) || first.name.localeCompare(second.name));
+}
+
+/**
+ * The line of status before a game system is chosen: those this computer can install, and how (D-513 (1)), for the player or, in a campaign for writing, the
+ * author (D-627); undefined when there are none.
+ */
+export async function installableSystemsLine(context: Context, kind: CampaignKind = "game"): Promise<string | undefined>
+{
+    const installable = await installableSystems(context);
+
+    if (installable.length === 0) {
+        return undefined;
+    }
+
+    const listed = installable.map((one) => `${one.name} (${one.title}${one.verified ? "" : ", not verified"})`).join(", ");
+    return kind === "writing"
+        ? `Game systems to install, if the author wants one: ${listed}. Install the one chosen with package install and its name, then set it with config system.`
+        : `Game systems to install, if the player wants one: ${listed}. `
+            + "Install the one chosen with package install and its name, then set it with config system: the campaign keeps it once it has a player character.";
 }
 
 /** The topic a GitHub repository carries to be found, by the kind of package of data alone it is (D-485 (4)), and the file at its top that says what it is. */

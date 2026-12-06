@@ -1,7 +1,7 @@
 // The view command
 import { basename } from "node:path";
 import { z } from "zod";
-import { readSettings, requireCampaign } from "../../campaign/index.ts";
+import { campaignKind, readSettings, requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
@@ -31,6 +31,8 @@ import { effectsOf } from "../shared/sheet/effect-layer.ts";
 import { sheetGroup, sheetHeadline, sheetText, tokenIcon } from "../shared/sheet/sheet.ts";
 import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
+import { adventureText } from "./adventure.ts";
+import { authorSetup, authorView } from "./author.ts";
 import { questText, shownJournal } from "./journal.ts";
 import { shownLayers } from "./layers.ts";
 import { mapText, shownMap } from "./map.ts";
@@ -41,6 +43,7 @@ import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";
 import { streetsShown } from "./streets.ts";
+import { shownWords } from "./words.ts";
 import { knownDocuments, knownEntries, knownEntryText, shownCalendar } from "./world.ts";
 
 export const view = defineCommand({
@@ -51,6 +54,9 @@ export const view = defineCommand({
         + "a page they do not know reads as one that does not exist. "
         + "With as, the same for another character, for the character agent voicing them: alone, their page, now, the pages they know in a line, the secrets they discovered and the scenes they lived. "
         + "Example: page Varro; or diary 30.",
+    writingDescription: "What the author sees on the dashboard: every page whole, secrets and numbers included, every quest, the map with every place; no character's view, "
+        + "as nothing is played here. With adventure, the whole adventure by chapters, with what each part still lacks. Use show to read a page as you write it. "
+        + "Example: page Varro; or map.",
     group: "game",
     readOnly: true,
     positionals: ["page"],
@@ -65,6 +71,7 @@ export const view = defineCommand({
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
         journal: z.boolean().optional().describe("for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes"),
         world: z.boolean().optional().describe("for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows"),
+        adventure: z.boolean().optional().describe("in a campaign for writing: the adventure's document, by chapters, every page whole, with what each part still lacks"),
         as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
         focus: z.string().optional().describe("for the dashboard, with more than one player character: the one in the foreground, whose place, map and squares it gives; if left out, whose turn it is, else one in the open scene"),
     }),
@@ -92,6 +99,11 @@ export const view = defineCommand({
                 throw new Error("Give setup alone: it is the campaign's setup, apart from the page, the diary, the rolls, the map, the settings, the saves, the journal and the world.");
             }
 
+            // A campaign for writing has no mode (AUT-6).
+            if (campaignKind(root) === "writing") {
+                return authorSetup(root);
+            }
+
             const world = campaignWorld(root, context);
             const mode = campaignMode(root, world);
             const next = modes[modes.indexOf(mode) + 1];
@@ -113,6 +125,15 @@ export const view = defineCommand({
             }
 
             return shownSaves(root, context);
+        }
+
+        // In a campaign for writing, the author's view: everything in the clear, nothing played (AUT-6).
+        if (campaignKind(root) === "writing") {
+            return authorView(root, context, input);
+        }
+
+        if (input.adventure !== undefined) {
+            throw new Error("adventure is the document of a campaign for writing, made with init kind writing: a game's view has none. Leave it out.");
         }
 
         if (input.as !== undefined && input.focus !== undefined) {
@@ -331,7 +352,7 @@ export const view = defineCommand({
                 return result.settings.map((setting) => `${setting.name}: ${settingText(setting)}`).join("\n");
             case "setup":
                 return [
-                    `${result.name}: ${result.mode}${result.missing.length === 0 ? "" : `; still missing: ${result.missing.join(", ")}`}`,
+                    `${result.name}: ${result.mode ?? "a campaign for writing"}${result.missing.length === 0 ? "" : `; still missing: ${result.missing.join(", ")}`}`,
                     ...result.questions.map((question) => `${question.name}: ${question.items === undefined ? (question.value ?? "(not chosen)") : question.items.length === 0 ? "(none)" : question.items.join(", ")}`),
                 ].join("\n");
             case "journal":
@@ -349,6 +370,8 @@ export const view = defineCommand({
                     ),
                     ...result.calendar.deadlines.map((deadline) => `Deadline of ${deadline.quest}: ${deadline.date}`),
                 ].join("\n");
+            case "adventure":
+                return adventureText(result);
             case "saves":
                 return [
                     ...result.saves.map((save) => `${save.number} - ${save.label}${save.place === undefined ? "" : `, in ${save.place}`}${save.point === undefined ? "" : ` (${save.point})`}${save.load ? "" : " (not to go back to)"}`),
@@ -356,6 +379,10 @@ export const view = defineCommand({
                 ].join("\n");
 
             default: {
+                if (result.writing === true) {
+                    return `${result.campaign}: a campaign for writing. Nothing is played here and no one is a player character: its author sees every page whole, with page, map, journal and world.`;
+                }
+
                 const more = result.diary.length < result.total ? ` (the last ${result.diary.length} of ${result.total}: view, diary all gives every one)` : "";
                 return [
                     result.party.map((member) => memberLine(member, result.party.filter((one) => one.role === "pc").length > 1)).join("\n"),
@@ -472,24 +499,6 @@ function namedInLines(root: string, log: LogEntry[], world: World, party: Page[]
     const inScene = new Set(opened < 0 ? [] : log.slice(opened + 1).map((entry) => entry.id));
     const hiding = (name: unknown): string | undefined => (typeof name === "string" && seenInScene(world, party, scene, name) ? undefined : named(name));
     return (entry) => (inScene.has(entry.id) ? hiding : named);
-}
-
-/** The game system's words in the campaign's language, with its pages' titles, for the dashboard (D-403); none when it has neither. */
-function shownWords(root: string, context: Context, world: World, language: string | undefined): SystemWords | undefined
-{
-    const system = campaignSystem(root, context);
-    const words = system === undefined || language === undefined ? undefined : systemWordsOf(root, system, language, context);
-    return withPageTitles(words, world);
-}
-
-/**
- * The system's words for the page, with the names its translation gives its pages, as Palla di fuoco for Fireball, where its words do not name them (D-542):
- * those translated on this computer too, where the system has no words in the language (D-539).
- */
-function withPageTitles(words: SystemWords | undefined, world: World): SystemWords | undefined
-{
-    const titles = Object.fromEntries((world.system?.pages ?? []).flatMap((page) => (page.title === undefined ? [] : [[page.name, page.title]])));
-    return Object.keys(titles).length === 0 ? words : { groups: {}, fields: {}, ...words, words: { ...titles, ...words?.words } };
 }
 
 /** "Known to Bruna alone: Ettore plays as not knowing it, though all at the screen may read it.": who knows a page, and how the others are played (VIEW-12). */

@@ -1,6 +1,8 @@
 // The config command: shows a setting, checks it and writes it
 import { z } from "zod";
+import { checkAdventureData } from "../../adventures/index.ts";
 import {
+    campaignKind,
     changeListSetting,
     changeListSettingToNone,
     changeMapSetting,
@@ -14,6 +16,7 @@ import {
     entrySettingNames,
     listSettingNames,
     mapSettingNames,
+    readOneSetting,
     readSettings,
     readTextSetting,
     refreshHostFiles,
@@ -46,7 +49,7 @@ import { checkWidgetSpots } from "../shared/packages/widgets.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { campaignCalendar, newDatedLogEntry } from "../shared/time/time.ts";
 import { customEntries, customOf } from "./custom-levels.ts";
-import { checkAdditions, counterShape, entriesOf, formatValue, replacedEntries, yamlValue } from "./entries.ts";
+import { adventureEntries, checkAdditions, counterShape, entriesOf, formatValue, replacedEntries, yamlValue } from "./entries.ts";
 import { offeredShown, shownValue, systemShownValue } from "./shown.ts";
 import { styleSettingNames, wordsOf } from "./words.ts";
 
@@ -72,6 +75,8 @@ export const config = defineCommand({
         + "fields, tables, computed, counters and recipes add to the game system what it lacks, or change it as a house rule: entries by name, written as in system.yaml, "
         + "each replacing the system's one of that name (a recipe adds to the system's); remove takes their names. status-line adds fields to the player character's line. "
         + "A formula with commas goes in quotes; a use's max reads what gives it, so that only who has it has it. "
+        + "adventure, in a campaign for writing: what whoever runs it needs to know, entries by name, such as value 'levels: 1-3' or 'content: [body horror, a child in danger]'; "
+        + "remove takes their names. kind is chosen with init and never changes. "
         + `Example: setting language, value it; or setting lines, add "spiders"; or setting counters, value '${counterExample}'.`,
     group: "campaign",
     positionals: ["setting", "value"],
@@ -179,6 +184,10 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         return systemSettingResult(root, context, own, input);
     }
 
+    if (input.setting?.trim() === "kind" && (input.value !== undefined || listChange)) {
+        throw new Error("kind says what the campaign is for, a game or an adventure to write: it is chosen when the campaign is made, with init, and never changes. Nothing changed.");
+    }
+
     if (input.setting !== undefined && !(settingNames as string[]).includes(input.setting.trim())) {
         const added = (campaignSystem(root, context)?.settings ?? []).map((setting) => setting.name);
         throw new Error(`There is no setting "${input.setting}". The settings are: ${[...settingNames, ...added].join(", ")}.`);
@@ -249,6 +258,14 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         if (changeMapSetting(root, "widgets", { set, remove: input.remove })) {
             appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: "widgets", value: input.value, remove: input.remove }));
         }
+    } else if (input.setting === "adventure" && (input.value !== undefined || input.remove !== undefined)) {
+        // What whoever runs the adventure needs, checked by the manifest's rules before it is written (D-627).
+        const set = input.value === undefined ? undefined : adventureEntries(input.value);
+        checkAdventureData(set ?? {});
+
+        if (changeMapSetting(root, "adventure", { set, remove: input.remove })) {
+            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: "adventure", value: input.value, remove: input.remove }));
+        }
     } else if (mapped && input.setting !== undefined && (input.value !== undefined || input.remove !== undefined)) {
         // What the campaign adds to its game system, checked with the system before it is written (CAM-1, CAM-3).
         const change = { set: input.value === undefined ? undefined : entriesOf(input.setting, input.value), remove: input.remove };
@@ -297,7 +314,7 @@ function configure(input: ConfigInput, context: Context): ConfigResult
 
     // The character agent written or taken away at once, not when the server starts again (D-490).
     if (input.setting?.trim() === "voices" && input.value !== undefined) {
-        refreshHostFiles(root, hostInstructions(), context.platform, codexPlaces(context));
+        refreshHostFiles(root, hostInstructions(campaignKind(root)), context.platform, codexPlaces(context));
         replaced = [...replaced, "An AI app with subagents finds the character agent, or finds it gone, from the next chat."];
     }
 
@@ -321,8 +338,12 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     const settings = readSettings(root);
     // Listed all together, what the campaign adds to its system only when it adds something.
     const added = (name: SettingName): boolean => (campaignDataNames as readonly string[]).includes(name);
-    const listed = input.setting === undefined ? shown.filter((name) => !(added(name) || name === "calendar" || name === "widgets" || customOf(name) !== undefined) || settings[name] !== undefined) : shown;
-    const system = input.setting === undefined ? heldSystemSettings(root, context) : [];
+    const unsetHidden = (name: SettingName): boolean => added(name) || ["calendar", "widgets", "kind", "adventure"].includes(name) || customOf(name) !== undefined;
+    // A campaign for writing lists what an adventure needs, and of the game's settings only those set (D-627).
+    const writing = campaignKind(root) === "writing";
+    const hidden = (name: SettingName): boolean => (writing ? !writingSettingNames.includes(name) : unsetHidden(name));
+    const listed = input.setting === undefined ? shown.filter((name) => !hidden(name) || settings[name] !== undefined) : shown;
+    const system = input.setting === undefined ? heldSystemSettings(root, context).filter((setting) => !writing || readOneSetting(root, setting.name) !== undefined) : [];
     // The master's own change of the mentor brings its part, once in the chat; the player's comes with the news of the dashboard (D-347).
     const changed = input.value !== undefined && context.actor !== "player" ? input.setting?.trim() : undefined;
     // And of how the master writes, the parts as they are now (D-395).
@@ -347,6 +368,9 @@ function configure(input: ConfigInput, context: Context): ConfigResult
 }
 
 const ordersKept = "Kept until the player lifts it; the lines and veils still come first. An order for this scene only stays in the scene; when unsure, ask in one [OOC: …].";
+
+// The settings a campaign for writing lists even unset: what its adventure is (D-627).
+const writingSettingNames: SettingName[] = ["name", "kind", "language", "system", "premise", "adventure"];
 
 // The settings of free words the player may leave unset again, with the value none, and all those of how the master writes (D-395).
 const freeSettingNames: SettingName[] = ["author", "style", "calendar"];

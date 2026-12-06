@@ -4,7 +4,7 @@
 // without blocking, a second at most: one that does not is listed as such and not read, so that the launcher answers meanwhile.
 import { stat } from "node:fs/promises";
 import { basename, isAbsolute, join, resolve } from "node:path";
-import { campaignFileName, readSettings, readTextSetting } from "../../campaign/index.ts";
+import { campaignFileName, campaignKind, readSettings, readTextSetting } from "../../campaign/index.ts";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
 import { samePath } from "../../core/paths.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
@@ -24,6 +24,8 @@ export interface CampaignShown
     name: string;
     system?: string;
     language?: string;
+    /** What it is for, where it is for writing an adventure (D-627); a game where left out. */
+    kind?: "writing";
     /** When the launcher last opened it, as an ISO date. */
     opened?: string;
     /** Whether its table answers now. */
@@ -148,7 +150,8 @@ function campaignShown(root: string, opened: string | undefined, face?: (root: s
         }
 
         const [name, system, language] = ["name", "system", "language"].map((setting) => readTextSetting(root, setting));
-        const known = { root, name: name ?? basename(root), ...(system === undefined ? {} : { system }), ...(language === undefined ? {} : { language }), ...when, missing: false };
+        const kind = campaignKind(root) === "writing" ? { kind: "writing" as const } : {};
+        const known = { root, name: name ?? basename(root), ...(system === undefined ? {} : { system }), ...(language === undefined ? {} : { language }), ...kind, ...when, missing: false };
 
         try {
             readSettings(root);

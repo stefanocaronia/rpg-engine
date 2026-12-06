@@ -317,6 +317,14 @@
         color: var(--on-gold);
     }
 
+    /* A quest of an adventure still to play (AUT-6): on the cover's veil, with a ring, apart from the gold of the main one. */
+    .quest-badge.planned {
+        background: color-mix(in srgb, var(--veil) 62%, transparent);
+        color: var(--on-veil);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-veil) 55%, transparent);
+        backdrop-filter: blur(4px);
+    }
+
     .quest-status.done {
         background: color-mix(in srgb, var(--ally) 16%, var(--panel));
         color: var(--ally);

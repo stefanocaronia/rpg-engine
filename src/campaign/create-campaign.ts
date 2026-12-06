@@ -9,7 +9,7 @@ import { type CampaignSettings, settingsSchema } from "./settings.ts";
 
 /**
  * Creates a campaign in `folder`: campaign.yaml, state.yaml, the sessions folder, the inbox for the player's pictures, the .mcp.json through which AI hosts such as Claude Code find the rpg tools,
- * and the host files that send them to the start lines and give each AI app with subagents the character agent (D-97, D-242, D-490, D-580). `platform` is the operating system, as Node names it. Returns the campaign's full path.
+ * and the host files that send them to the start lines of its kind (D-627) and give each AI app with subagents the character agent (D-97, D-242, D-490, D-580). `platform` is the operating system, as Node names it. Returns the campaign's full path.
  */
 export function createCampaign(folder: string, settings: CampaignSettings, platform: string, instructions: HostInstructions): string
 {
@@ -27,8 +27,9 @@ export function createCampaign(folder: string, settings: CampaignSettings, platf
     files().makeFolder(join(root, sessionsFolderName));
     files().makeFolder(join(root, inboxFolderName));
     files().write(join(root, campaignFileName), `# Campaign settings: change them with the config command.\n${stringify(parsed.data)}`);
-    // A new campaign starts in setup (MOD-1).
-    files().write(join(root, "state.yaml"), "# The present of the game, kept by rpg: mode, date and current scene.\nmode: setup\n");
+    // A new campaign starts in setup (MOD-1); one for writing has no mode, as nothing is played in it (D-627).
+    const mode = parsed.data.kind === "writing" ? "" : "mode: setup\n";
+    files().write(join(root, "state.yaml"), `# The present of the game, kept by rpg: mode, date and current scene.\n${mode}`);
     files().write(join(root, ".mcp.json"), JSON.stringify(mcpConfig, null, 2) + "\n");
     hostFiles.forEach(writeHostFile);
     return root;

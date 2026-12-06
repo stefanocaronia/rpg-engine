@@ -282,6 +282,21 @@
         padding: 6px 16px 18px;
     }
 
+    /* The numbers the author reads in the reader (AUT-6): the sheet's groups as parts of the page, a rule over each, never a card inside the reader's card. */
+    .sheet-read {
+        padding: 4px 16px 0;
+    }
+
+    .sheet-read .group {
+        margin-bottom: 4px;
+        padding: 0;
+        border: 0;
+        border-block-start: 1px solid var(--rule);
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
     .reader-text .markdown p {
         line-height: 1.55;
     }

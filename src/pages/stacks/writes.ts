@@ -1,15 +1,16 @@
-// What write may do to the stacks of a container's list (STK-10): count only kinds, one stack of each, whose counts change only with change.
+// What write may do to the stacks of a container's list (STK-10): count only kinds, one stack of each, whose counts change only with change, or with write where
+// nothing is played (AUT-5).
 import { comparableText } from "../../core/text.ts";
 import { bundleOf } from "../load.ts";
 import { containerFieldOf } from "../standard-fields.ts";
 import { newThingCall, strayThing, strayThingsMessage } from "../things.ts";
 import { type Page, pageNamed, pagesWithName, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
 import type { PageChange } from "../write-page.ts";
-import { countedText, countOf, readEntry, stackEntry } from "./entry.ts";
+import { countedText, countOf, entryOfKind, readEntry, stackEntry } from "./entry.ts";
 import { canCount, entryKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, stacksOf } from "./kinds.ts";
 
 /**
- * A stack's count changes with change, never with write (STK-10): adding a kind the container counts already is refused, and so is taking away a stack by another count
+ * A stack's count changes with change, never with write (STK-10), or with set where nothing is played (AUT-5): adding a kind the container counts already is refused, and so is taking away a stack by another count
  * than its own, each with the change that does it.
  */
 export function checkStackEdits(world: World, existing: Page | undefined, requested: PageChange): void
@@ -26,7 +27,10 @@ export function checkStackEdits(world: World, existing: Page | undefined, reques
 
         if (held !== undefined) {
             const by = counted?.count ?? 1;
-            throw new Error(`${existing.name} has ${held.count} ${held.kind.name} already: a stack's count changes with change, such as change ${existing.name}, ${held.kind.name}, by +${by}. Nothing changed.`);
+            const how = requested.setsCounts === true
+                ? `set its count with set, the whole list as it should be, such as ${countSetExample(existing, field, held.kind.name, held.count + by)}`
+                : `a stack's count changes with change, such as change ${existing.name}, ${held.kind.name}, by +${by}`;
+            throw new Error(`${existing.name} has ${held.count} ${held.kind.name} already: ${how}. Nothing changed.`);
         }
     }
 
@@ -35,17 +39,28 @@ export function checkStackEdits(world: World, existing: Page | undefined, reques
         const held = read?.shape === "stack" ? textsIn(existing.fields[field]).map(readEntry).find((entry) => entry.shape === "stack" && comparableText(entry.page) === comparableText(read.page)) : undefined;
 
         if (read?.shape === "stack" && held?.shape === "stack" && held.count !== read.count) {
-            throw new Error(`${existing.name} has ${held.count} ${read.page}: remove takes the whole stack, by its link [[${read.page}]]; to take ${read.count}, change ${existing.name}, ${read.page}, spend ${read.count}. Nothing changed.`);
+            const how = requested.setsCounts === true
+                ? `to leave ${Math.max(0, held.count - read.count)}, set its count with set, such as ${countSetExample(existing, field, read.page, held.count - read.count)}`
+                : `to take ${read.count}, change ${existing.name}, ${read.page}, spend ${read.count}`;
+            throw new Error(`${existing.name} has ${held.count} ${read.page}: remove takes the whole stack, by its link [[${read.page}]]; ${how}. Nothing changed.`);
         }
     }
 }
 
 /**
  * The stacks a write adds to a container's list (STK-10): only where a kind is counted, one for each kind, and with a count changed only by change, or by what a pack
- * it opened adds, `opened` by kind (STK-14). The entries it does not add are validate's.
+ * it opened adds, `opened` by kind (STK-14); with `setsCounts`, where nothing is played, by the write itself (AUT-5). The entries it does not add are validate's.
  */
-export function checkStacks(world: World, holder: Page, field: string, before: unknown, after: unknown, opened: Record<string, number> = {}): void
+export function checkStacks(
+    world: World,
+    holder: Page,
+    field: string,
+    before: unknown,
+    after: unknown,
+    options: { opened?: Record<string, number>; setsCounts?: boolean; } = {},
+): void
 {
+    const opened = options.opened ?? {};
     const was = textsIn(before).map((entry) => entry.trim());
     const now = textsIn(after).map((entry) => entry.trim());
     const added = now.filter((entry) => !was.includes(entry));
@@ -86,7 +101,7 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
             throw new Error(`${holder.name} would list ${kind} ${listed} times: a container has one stack of each kind, such as ${field}="[[${kind}]] ${count}". Nothing changed.`);
         }
 
-        if (old.length > 0 && total(old) + (opened[kind] ?? 0) !== total(fresh)) {
+        if (old.length > 0 && total(old) + (opened[kind] ?? 0) !== total(fresh) && options.setsCounts !== true) {
             const by = total(fresh) - total(old);
             throw new Error(`${holder.name} has ${total(old)} ${kind} already: a stack's count changes with change, such as change ${holder.name}, ${kind}, by ${by > 0 ? "+" : ""}${by}. Nothing changed.`);
         }
@@ -95,6 +110,18 @@ export function checkStacks(world: World, holder: Page, field: string, before: u
             throw new Error(`${holder.name} would list ${kind} ${fresh.length} times: a container has one stack of each kind, such as ${field}="[[${kind}]] ${total(fresh)}". Nothing changed.`);
         }
     }
+}
+
+/** 'set inventory=["[[Frecce]] 25", "[[Corda]]"]': a holder's list with the stack of a kind at a count, or without it at none, as write sets it (AUT-5). */
+function countSetExample(holder: Page, field: string, kind: string, count: number): string
+{
+    const entries = textsIn(holder.fields[field]).map((entry) => entry.trim());
+    const at = entries.findIndex((entry) => entryOfKind(entry, kind));
+    const read = at < 0 ? undefined : readEntry(entries[at]);
+    const label = read !== undefined && (read.shape === "stack" || read.shape === "link") ? read.label : undefined;
+    const others = entries.filter((entry) => !entryOfKind(entry, kind));
+    const list = count <= 0 ? others : [...others.slice(0, Math.max(at, 0)), stackEntry(kind, count, label), ...others.slice(Math.max(at, 0))];
+    return `set ${field}=${JSON.stringify(list)}`;
 }
 
 /**

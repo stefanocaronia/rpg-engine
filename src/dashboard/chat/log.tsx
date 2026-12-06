@@ -7,6 +7,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ChatMessage, ChatSaid, Member, ShownRoll } from "../data.ts";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { InlineText, Markdown, type OwnParts } from "../parts/markdown.tsx";
 import { t } from "../text.ts";
@@ -136,7 +137,7 @@ export function ChatLog({ messages, asking, game, app, foot }: {
     return (
         <div class={["chat-log-frame", where.above ? "more-above" : "", where.below ? "more-below" : ""].filter((name) => name !== "").join(" ")}>
             {/* No live region: a screen reader hears once that the master answered, then reads the words here. */}
-            <div ref={list} class="chat-log" role="log" aria-live="off" aria-label={t("Chat with the master")} tabIndex={0} onScroll={scrolled}>
+            <div ref={list} class="chat-log" role="log" aria-live="off" aria-label={writing() ? t("Chat with the co-author") : t("Chat with the master")} tabIndex={0} onScroll={scrolled}>
                 <ol class="chat-messages">
                     {messages.map((message, index) =>
                         message.from === "asked"

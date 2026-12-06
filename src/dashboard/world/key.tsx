@@ -1,5 +1,6 @@
 // The world map's key: the ways, the trail and the party, the land's biomes and the fog, the kinds of place; and the names of the kinds of way.
 import type { WorldMap } from "../data.ts";
+import { writing } from "../kind.ts";
 import { biomeLabel, biomes, fabricLabel, placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
 import { t } from "../text.ts";
 import { biomeLook, PlaceSymbol, wayLook, wayRank } from "./drawing.tsx";
@@ -68,13 +69,16 @@ export function Key({ map, layout, narrow, trail, passages, real }: { map: World
                                 {t("Your trail")}
                             </li>
                         )}
-                        <li>
-                            <svg class="key-symbol" viewBox="-9 -9 18 18" aria-hidden="true">
-                                <circle class="party-ring" r={7.5} />
-                                <circle class="party-disc" r={5.5} />
-                            </svg>
-                            {t("Your party")}
-                        </li>
+                        {/* A campaign for writing has no party on its map (AUT-6). */}
+                        {!writing() && (
+                            <li>
+                                <svg class="key-symbol" viewBox="-9 -9 18 18" aria-hidden="true">
+                                    <circle class="party-ring" r={7.5} />
+                                    <circle class="party-disc" r={5.5} />
+                                </svg>
+                                {t("Your party")}
+                            </li>
+                        )}
                         {passages && (
                             <li>
                                 <svg class="key-symbol" viewBox="-12 -12 24 24" aria-hidden="true">
@@ -98,7 +102,8 @@ export function Key({ map, layout, narrow, trail, passages, real }: { map: World
                             <svg class="key-swatch" viewBox="0 0 22 16" aria-hidden="true">
                                 <rect class="hex fogged" x={1} y={1} width={20} height={14} rx={3} />
                             </svg>
-                            {t("Not found yet")}
+                            {/* For the author the fog is the land not written yet, never land to find (AUT-6). */}
+                            {writing() ? t("Not written yet") : t("Not found yet")}
                         </li>
                     </ul>
                 </div>
@@ -124,7 +129,7 @@ export function Key({ map, layout, narrow, trail, passages, real }: { map: World
                                     <rect class="town-fog" x={1} y={1} width={20} height={14} rx={2} />
                                     <rect class="key-unexplored" x={1} y={1} width={20} height={14} rx={2} fill="url(#key-hatch-dense)" />
                                 </svg>
-                                {t("Not explored yet")}
+                                {writing() ? t("Not written yet") : t("Not explored yet")}
                             </li>
                         </ul>
                     </div>

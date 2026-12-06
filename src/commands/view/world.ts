@@ -4,6 +4,7 @@ import type { Context } from "../../core/context.ts";
 import { firstSentence } from "../../core/text.ts";
 import { isPartyMember, isPlayerCharacter, locate, type Page, withoutFencedBlocks, type World } from "../../pages/index.ts";
 import { type CalendarMonth, formatGameDate, readGameDate } from "../../time/index.ts";
+import { openingOf } from "../shared/campaign/gaps.ts";
 import { shownImage } from "../shared/campaign/images.ts";
 import { type Knowledge, knownIntroduction, knownText, knowsPage, pageKnownBy, writesKnownText } from "../shared/characters/knowledge.ts";
 import { calendarDayOf, campaignCalendar, readPresent } from "../shared/time/time.ts";
@@ -25,6 +26,8 @@ export interface KnownEntry
     companion?: true;
     /** With more than one player character, those who know it, when not all of them do (VIEW-12). */
     knownBy?: string[];
+    /** In the author's list (AUT-6), the adventure's opening page, tagged opening (ADV-7). */
+    opening?: true;
 }
 
 /** A document the player character has or read (VIEW-11): an item with document, such as letter or map, its text as the character knows it (VIEW-3) and its picture. */
@@ -54,7 +57,7 @@ export interface ShownCalendar
     months?: CalendarMonth[];
     /** Today as a day of the calendar: the day of its month, the month by its place in months, its season, the year when the start gave one. */
     date?: { day: number; month: number; season?: string; year?: number; };
-    /** The deadlines of the open quests the character knows, the soonest first: each with its game day and the minutes left, below zero once passed. */
+    /** The deadlines of the open quests the character knows, and for the author the planned ones, the soonest first: each with its game day and the minutes left, below zero once passed. */
     deadlines: { quest: string; main: boolean; date: string; day: number; minutes?: number; }[];
     /** The scenes of the story, in order, by the game day they opened on: their number from the first, their title, and their place as the character knows it. */
     scenes: { day: number; number: number; title: string; place?: string; }[];
@@ -62,14 +65,15 @@ export interface ShownCalendar
 
 /**
  * The pages the character knows, out of itself, its quests, which the journal has, its documents, which have their own list, and the game system's (VIEW-11);
- * an item only when its own text tells something.
+ * an item only when its own text tells something. With `every`, the author's (AUT-6), the player characters and every item too, and the opening marked.
  */
-export function knownEntries(root: string, context: Context, world: World, knowledge: Knowledge): KnownEntry[]
+export function knownEntries(root: string, context: Context, world: World, knowledge: Knowledge, every = false): KnownEntry[]
 {
     const known = (base: Page): boolean => knowsPage(knowledge, base);
+    const opening = every ? openingOf(world)?.page : undefined;
     return [...knowledge.pages]
-        .filter((page) => !isPlayerCharacter(page) && page.system === undefined && page.type !== "quest")
-        .filter((page) => page.type !== "item" || (documentOf(page) === undefined && writesKnownText(knowledge, page)))
+        .filter((page) => (every || !isPlayerCharacter(page)) && page.system === undefined && page.type !== "quest")
+        .filter((page) => page.type !== "item" || (documentOf(page) === undefined && (every || writesKnownText(knowledge, page))))
         .map((page) => {
             const kind = page.type === "place" ? placeKind(page) : undefined;
             const within = page.type === "place" ? locate(world, page).chain.filter(known).map((holder) => holder.name) : [];
@@ -86,6 +90,7 @@ export function knownEntries(root: string, context: Context, world: World, knowl
                 ...(picture === undefined ? {} : { picture }),
                 ...(page.type === "character" && page.fields.role === "companion" && isPartyMember(page) ? { companion: true as const } : {}),
                 ...(knownBy === undefined ? {} : { knownBy }),
+                ...(page === opening ? { opening: true as const } : {}),
             };
         })
         .sort((one, other) => one.name.localeCompare(other.name));
@@ -119,7 +124,10 @@ export function knownDocuments(root: string, context: Context, world: World, kno
     }).sort((one, other) => Number(other.carried) - Number(one.carried) || one.name.localeCompare(other.name));
 }
 
-/** The calendar of the World section (VIEW-11), from the journal: its quests, with their deadlines, and its chapters, the last first, with their numbers and dates. */
+/**
+ * The calendar of the World section (VIEW-11), from the journal: its open quests, with their deadlines, and its chapters, the last first, with their numbers and
+ * dates. With `planned`, the author's (AUT-6), the deadlines of the planned quests too.
+ */
 export function shownCalendar(
     root: string,
     context: Context,
@@ -127,6 +135,7 @@ export function shownCalendar(
         quests: { name: string; status: string; main: boolean; deadline?: { date: string; minutes?: number; }; }[];
         chapters: { title?: string; number?: number; date?: string; place?: string; }[];
     },
+    planned = false,
 ): ShownCalendar
 {
     const now = readPresent(root).date;
@@ -148,7 +157,7 @@ export function shownCalendar(
                 date: { day: today.day, month, ...(today.season === undefined ? {} : { season: today.season }), ...(today.year === undefined ? {} : { year: today.year }) },
             }),
         deadlines: journal.quests.flatMap(({ name, status, main, deadline }) => {
-            const date = status === "open" && deadline !== undefined ? readGameDate(deadline.date) : undefined;
+            const date = (status === "open" || (planned && status === "planned")) && deadline !== undefined ? readGameDate(deadline.date) : undefined;
             return date === undefined || deadline === undefined ? [] : [{ quest: name, main, date: deadline.date, day: date.day, ...(deadline.minutes === undefined ? {} : { minutes: deadline.minutes }) }];
         }).sort((one, other) => one.day - other.day || minute(one.date) - minute(other.date)),
         scenes,

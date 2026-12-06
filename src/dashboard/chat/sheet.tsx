@@ -4,6 +4,7 @@
 // keeps in mind, its numbers written beside its ring (D-618); what attaches a file to the words, which the bar leaves to them (T-420); and what disconnects
 // the app.
 import type { ComponentChildren } from "preact";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { t } from "../text.ts";
@@ -37,7 +38,7 @@ export function ChatSheet({ host, plays, app, model, memory, turn, onAttach, onC
     return (
         <PhoneSheet title={t("The chat")} kind="chat-sheet" onClose={onClose}>
             <div class="chat-sheet-body">
-                <p id={chatSheetLabel} class="eyebrow">{t("The master plays with")}</p>
+                <p id={chatSheetLabel} class="eyebrow">{writing() ? t("The co-author writes with") : t("The master plays with")}</p>
                 {model === undefined
                     ? (
                         <p class="chat-sheet-plays">
@@ -56,12 +57,12 @@ export function ChatSheet({ host, plays, app, model, memory, turn, onAttach, onC
                     {model === undefined
                         ? t("To play with another app or model, disconnect {host}: the story stays.", { host })
                         : turn
-                        ? t("You can change it when the master has answered.")
+                        ? writing() ? t("You can change it when the co-author has answered.") : t("You can change it when the master has answered.")
                         : t("Touch the model above to change it. To play with another app, disconnect {host}: the story stays.", { host })}
                 </p>
                 {memory !== undefined && (
                     <div class="chat-sheet-memory">
-                        <p class="eyebrow">{t("The master's memory")}</p>
+                        <p class="eyebrow">{writing() ? t("The co-author's memory") : t("The master's memory")}</p>
                         <MemoryRing memory={memory} written />
                     </div>
                 )}

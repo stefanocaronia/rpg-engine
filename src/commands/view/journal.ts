@@ -12,7 +12,8 @@ import type { SeenEffect } from "../shared/scene/effects.ts";
 export interface ShownQuest
 {
     name: string;
-    status: "open" | "done" | "failed";
+    /** Planned only in a campaign for writing, whose quests are all still to come (AUT-6). */
+    status: "open" | "planned" | "done" | "failed";
     main: boolean;
     giver?: string;
     place?: string;
@@ -88,7 +89,9 @@ export type JournalFact = Extract<StoryFact, { kind: (typeof storyKinds)[number]
 // The story tells what happened at its hour; time passing is no fact of it, the hours of the facts show it.
 const storyKinds = ["counter", "moved", "learned", "effect", "effect-ended", "back", "quest"] as const;
 
-const statuses = ["open", "done", "failed"] as const;
+// The statuses in the journal's order; a planned quest is the author's alone (AUT-6), never the player's.
+const statuses = ["open", "planned", "done", "failed"] as const;
+const playerStatuses: readonly string[] = ["open", "done", "failed"];
 
 /** A page as the journal shows it: its kind and picture, as the player character knows it; a place's, else that of the nearest place that holds it. */
 export type PlaceLook = (name: unknown) => Pick<ShownChapter, "kind" | "picture">;
@@ -110,14 +113,13 @@ export function shownJournal(
 {
     // Changed last, as the player saw it: by the public lines alone, never by what the master wrote unseen.
     const log = readLog(root).filter((entry) => entry.visibility === "public");
-    const changed = new Map<string, number>();
-    log.forEach((entry, index) => typeof entry.data.quest === "string" && changed.set(comparableText(entry.data.quest), index));
-    const order = (quest: ShownQuest): number[] => [statuses.indexOf(quest.status), quest.status === "open" && quest.main ? 0 : 1, -(changed.get(comparableText(quest.name)) ?? -1)];
-    const quests = [...knowledge.pages]
-        .filter((page) => page.type === "quest" && (statuses as readonly string[]).includes(String(page.fields.status)))
-        .map((page) => shownQuest(world, knowledge, page, now, named, look))
-        .sort((one, other) => compareOrders(order(one), order(other)) || one.name.localeCompare(other.name));
-    return { quests, chapters: chaptersOf(log, fact, named, look) };
+    return { quests: questsIn(world, knowledge, now, named, look, log, playerStatuses), chapters: chaptersOf(log, fact, named, look) };
+}
+
+/** Every quest of a campaign for writing, as the journal shows a quest (AUT-6), in its order: one with no status, or one outside the list, as planned. */
+export function authorQuests(root: string, world: World, knowledge: Knowledge, now: GameDate | undefined, named: (name: unknown) => string | undefined, look: PlaceLook): ShownQuest[]
+{
+    return questsIn(world, knowledge, now, named, look, readLog(root).filter((entry) => entry.visibility === "public"), undefined);
 }
 
 /** "Ritrovare gli scomparsi: open, main, 1/2 goals, clues 3/5, I rapitori 2/6, deadline day 5, 18:00 (in 2d 4h)": a quest in the chat's words. */
@@ -133,6 +135,29 @@ export function questText(quest: ShownQuest): string
     ].join(", ");
 }
 
+/**
+ * The quests the character knows with one of these statuses, every one for none: open ones first, the main ones first among them, then those changed last in
+ * the log.
+ */
+function questsIn(
+    world: World,
+    knowledge: Knowledge,
+    now: GameDate | undefined,
+    named: (name: unknown) => string | undefined,
+    look: PlaceLook,
+    log: LogEntry[],
+    wanted: readonly string[] | undefined,
+): ShownQuest[]
+{
+    const changed = new Map<string, number>();
+    log.forEach((entry, index) => typeof entry.data.quest === "string" && changed.set(comparableText(entry.data.quest), index));
+    const order = (quest: ShownQuest): number[] => [statuses.indexOf(quest.status), quest.status === "open" && quest.main ? 0 : 1, -(changed.get(comparableText(quest.name)) ?? -1)];
+    return [...knowledge.pages]
+        .filter((page) => page.type === "quest" && (wanted === undefined || wanted.includes(String(page.fields.status))))
+        .map((page) => shownQuest(world, knowledge, page, now, named, look))
+        .sort((one, other) => compareOrders(order(one), order(other)) || one.name.localeCompare(other.name));
+}
+
 function shownQuest(world: World, knowledge: Knowledge, page: Page, now: GameDate | undefined, named: (name: unknown) => string | undefined, look: PlaceLook): ShownQuest
 {
     const { goals, rest } = goalsIn(knownText(world, knowledge, page));
@@ -143,7 +168,8 @@ function shownQuest(world: World, knowledge: Knowledge, page: Page, now: GameDat
     const apart = knownSecretsApart(world, knowledge, page);
     return {
         name: page.name,
-        status: page.fields.status as ShownQuest["status"],
+        // Only the author's view takes a quest with no status or an unknown one: one still to come.
+        status: statuses.find((status) => status === page.fields.status) ?? "planned",
         ...questMeasures(page, now),
         ...(giver === undefined ? {} : { giver }),
         ...(place === undefined ? {} : { place }),

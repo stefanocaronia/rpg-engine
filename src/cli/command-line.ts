@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { chosenPictureMaker, findCampaign } from "../campaign/index.ts";
+import { campaignKind, chosenPictureMaker, findCampaign } from "../campaign/index.ts";
 import { commands } from "../commands/index.ts";
 import { libraryRunner } from "../commands/shared/books/library-reader.ts";
 import { loadCampaignCode, packageCommands } from "../commands/shared/packages/code.ts";
@@ -59,7 +59,7 @@ export async function runCommandLine(
     }
 
     if (commandName === undefined || commandName === "--help" || commandName === "-h") {
-        return success(generalHelp(await campaignCommands(context)));
+        return success(generalHelp(await campaignCommands(context), writingHere(context)));
     }
 
     if (commandName === "--version" || commandName === "-v") {
@@ -74,7 +74,7 @@ export async function runCommandLine(
     const command = [...commands, ...own].find((candidate) => candidate.name === commandName);
 
     if (!command) {
-        return failure(`Unknown command "${commandName}".\n\n${generalHelp(own)}`);
+        return failure(`Unknown command "${commandName}".\n\n${generalHelp(own, writingHere(context))}`);
     }
 
     if (command.needsPlayer) {
@@ -228,12 +228,26 @@ async function campaignCommands(context: Context): Promise<AnyCommand[]>
     }
 }
 
-/** The commands in two groups, each with the first sentence of its description, and those of the campaign's extensions. */
-function generalHelp(own: AnyCommand[]): string
+/** Whether the campaign in the folder is for writing an adventure (D-627); not when there is none, or it does not read. */
+function writingHere(context: Context): boolean
+{
+    try {
+        return withFiles(context.files ?? new FileStore(context.systemFolders), () => {
+            const root = findCampaign(context.folder);
+            return root !== undefined && campaignKind(root) === "writing";
+        });
+    } catch {
+        return false;
+    }
+}
+
+/** The commands in two groups, each with the first sentence of its description, and those of the campaign's extensions; in a campaign for writing, none that plays. */
+function generalHelp(own: AnyCommand[], writing: boolean): string
 {
     const width = Math.max(...[...commands, ...own].map((command) => command.name.length));
     const line = (name: string, description: string): string => `  ${name.padEnd(width)} ${firstSentence(withExamples(description))}`;
-    const groupLines = (group: string): string[] => commands.filter((command) => command.group === group && !command.needsPlayer).map((command) => line(command.name, command.description));
+    const listed = (command: AnyCommand): boolean => !command.needsPlayer && !(writing && command.playOnly === true);
+    const groupLines = (group: string): string[] => commands.filter((command) => command.group === group && listed(command)).map((command) => line(command.name, command.description));
     return [
         `rpg-engine ${getVersion()}`,
         "",

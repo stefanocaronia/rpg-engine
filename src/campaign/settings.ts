@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { type Document, isMap, isScalar, isSeq, parseDocument, type YAMLSeq } from "yaml";
 import { z } from "zod";
+import { type CampaignKind, campaignKinds } from "../core/campaign-kinds.ts";
 import { unitSystems } from "../core/length.ts";
 import type { Problem } from "../core/problem.ts";
 import { files } from "../core/store.ts";
@@ -68,6 +69,12 @@ export function readTextSetting(root: string, name: string): string | undefined
     } catch {
         return undefined;
     }
+}
+
+/** What the campaign is for (D-627), read even when another setting breaks the file: an adventure to write, or else a game. */
+export function campaignKind(root: string): CampaignKind
+{
+    return comparableText(readTextSetting(root, "kind") ?? "") === comparableText("writing") ? "writing" : "game";
 }
 
 /** A list setting as campaign.yaml writes it, read even when another setting breaks the file, as the system is (SYS-1): what rules reads. Empty when it cannot be read. */
@@ -513,6 +520,9 @@ function oneLine(most: number)
 /** The settings of a campaign, kept in campaign.yaml. Other keys are kept: systems and extensions will add their own. */
 export const settingsSchema = z.object({
     name: z.string().min(1).describe("name of the campaign"),
+    kind: z.enum(campaignKinds).optional().describe(
+        "what the campaign is for: game (unset too), to play it, or writing, to write an adventure with its author for others to play; chosen when it is made, with init, and never changed",
+    ),
     language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "use a language code such as it, en or pt-BR").optional().describe("language of the game, as a code such as it or en"),
     system: z.string().min(1).optional().describe("game system of the campaign: one of those installed"),
     mentor: z.enum(mentorWays).optional().describe(
@@ -617,6 +627,10 @@ export const settingsSchema = z.object({
     travel: z.unknown().optional().describe("what the campaign adds to how its game system travels, by key: paces, hours, terrain and kinds of road, such as kinds: {canal: {}}"),
     values: z.unknown().optional().describe("names the campaign adds to the closed lists of its game system, by field, such as languages: [Lingua dei Guadi]"),
     "condition-icons": z.unknown().optional().describe("the drawings of effects on the dashboard by their names, over the game system's: the d of an SVG path on a grid of 24, such as Benedizione: M12 3v18"),
+    // Checked by the adventures module when it is written and exported, as the coins by the money module (D-627).
+    adventure: z.unknown().optional().describe(
+        "in a campaign for writing, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version",
+    ),
     // Checked against the campaign's extensions when it is written (D-502): one written wrongly by hand leaves the extension's place.
     widgets: z.unknown().optional().describe("where the dashboard shows the extensions' widgets, by extension.widget: top, side, scene, sheet, world, journal or off, such as weather.today: side"),
 }).loose();
@@ -634,7 +648,7 @@ export const listLimits: Partial<Record<SettingName, { items: number; length: nu
 export const mapSettingNames: SettingName[] = ["fields", "tables", "computed", "counters", "recipes", "travel", "values", "condition-icons"];
 
 /** The settings that hold entries by name: what the campaign adds to its game system, where the dashboard shows the extensions' widgets (D-502), and the items of a custom difficulty or rigor (T-132). */
-export const entrySettingNames: SettingName[] = [...mapSettingNames, "widgets", "custom-difficulty", "custom-rigor"];
+export const entrySettingNames: SettingName[] = [...mapSettingNames, "widgets", "custom-difficulty", "custom-rigor", "adventure"];
 
 /**
  * What only the setup asks (D-241, MOD-3, D-347, D-287, D-557, D-572): how much the master teaches the game, whether the master's rolls are shown, how the
@@ -651,6 +665,7 @@ const premiseSettingNames: SettingName[] = ["premise", "preparation", "length"];
 const styleSettingNames: SettingName[] = ["prose", "story", "author", "style"];
 
 const optionalSettingNames: SettingName[] = [
+    "kind",
     "coins",
     "pictures",
     "effort",

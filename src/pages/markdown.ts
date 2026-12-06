@@ -63,6 +63,28 @@ export function secretNames(text: string): string[]
     return secretsOf(text.split("\n")).map((secret) => secret.title);
 }
 
+/**
+ * The secret blocks of a text, in order: each with its name, or for one without, the title of the section it is in, else Secret and its number on the page; and
+ * its lines without the callout's marks.
+ */
+export function secretBlocks(text: string): { name: string; text: string; }[]
+{
+    const lines = text.split("\n");
+    const headings = headingsOf(lines);
+    return secretsOf(lines).map((secret, index) => ({
+        name: secret.title.trim() !== "" ? secret.title.trim() : (headings.findLast((heading) => heading.line < secret.start)?.title ?? `Secret ${index + 1}`),
+        text: trimBlankLines(unquotedSecret(lines.slice(secret.start + 1, secret.end)).join("\n")),
+    }));
+}
+
+/** A text without its secret blocks: what anyone reading the page sees. */
+export function withoutSecretBlocks(text: string): string
+{
+    const lines = text.split("\n");
+    const secrets = secretsOf(lines);
+    return lines.filter((_, index) => !secrets.some((secret) => index >= secret.start && index < secret.end)).join("\n");
+}
+
 /** Names that a text gives to more than one section or secret, ignoring case; each is listed once, as first written. */
 export function repeatedNames(text: string): string[]
 {
@@ -440,6 +462,23 @@ function headingsOf(lines: string[]): Heading[]
         }
     });
     return headings;
+}
+
+/** A secret's lines without the callout's marks; a secret nested in it as its name in bold over its own lines, unmarked as well. */
+function unquotedSecret(lines: string[]): string[]
+{
+    const unquoted = lines.map((line) => line.replace(/^\s*>\s?/, ""));
+    const nested = secretsOf(unquoted);
+    return unquoted.flatMap((line, index) => {
+        const secret = nested.find((one) => one.start === index);
+
+        if (secret !== undefined) {
+            const title = secret.title.trim();
+            return [...(title === "" ? [] : [`**${title}**`]), ...unquotedSecret(unquoted.slice(secret.start + 1, secret.end))];
+        }
+
+        return nested.some((one) => index > one.start && index < one.end) ? [] : [line];
+    });
 }
 
 /** The secret blocks: a `> [!secret] Name` line and the quoted lines after it. */

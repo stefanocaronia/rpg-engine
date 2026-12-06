@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, stringify } from "yaml";
 import { z } from "zod";
-import { campaignFileName, findCampaign, readTextSetting, requireCampaign } from "../../../campaign/index.ts";
+import { campaignFileName, campaignKind, findCampaign, readTextSetting, requireCampaign } from "../../../campaign/index.ts";
 import type { CardAsked, Context } from "../../../core/context.ts";
 import { installedFromFolder, realPath } from "../../../core/files.ts";
 import { type Formula, parseFormula } from "../../../core/formula.ts";
@@ -26,6 +26,7 @@ import { formatGameDate, type GameDate } from "../../../time/index.ts";
 import { askedRoll, type AskResult, type Button, isCheckDice, type Told, tonesOf } from "../../ask.ts";
 import { change } from "../../change/change.ts";
 import { writePackageFields } from "../../write/write.ts";
+import { playedOnly } from "../campaign/play-only.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../campaign/world.ts";
 import { checkEffectsReadable, saveEffects } from "../scene/effects.ts";
 import { behindTheScreen, sealHiddenRoll } from "../scene/master-rolls.ts";
@@ -95,7 +96,8 @@ export async function packageCommands(root: string, context: Context): Promise<{
         }
     }
 
-    return { commands, sources, problems };
+    // A campaign for writing has no commands of its extensions, which play the game; their code's problems still show (D-627).
+    return campaignKind(root) === "writing" ? { commands: [], sources: {}, problems } : { commands, sources, problems };
 }
 
 /** The names of a package's commands, its code loaded and checked as the campaign would use it; it throws what keeps it from being used. */
@@ -312,7 +314,7 @@ export function gameOf(root: string, context: Context, code: CodePackage, option
             live();
             // By, to or spend alone, as the kit's types say: never a recipe or faces, which code written by hand could slip in.
             const { by, to, spend } = amount as { by?: unknown; to?: unknown; spend?: unknown; };
-            const result = change.run(change.input.parse({ page, field, by, to, spend, why }), context);
+            const result = playedOnly(change).run(change.input.parse({ page, field, by, to, spend, why }), context);
 
             if (result instanceof Promise) {
                 throw new Error("game.change changes a counter or money at once: give it by, to or spend. Nothing changed.");

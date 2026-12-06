@@ -24,6 +24,7 @@ import { roll } from "./roll/roll.ts";
 import { rules } from "./rules.ts";
 import { save } from "./save.ts";
 import { scene } from "./scene/scene.ts";
+import { playedOnly } from "./shared/campaign/play-only.ts";
 import { gated } from "./shared/packages/stops.ts";
 import { show } from "./show.ts";
 import { status } from "./status.ts";
@@ -36,7 +37,7 @@ import { validate } from "./validate.ts";
 import { view } from "./view/view.ts";
 import { write } from "./write/write.ts";
 
-/** Every command of rpg-engine; those of the game refused while the campaign's packages stop it (D-613). */
+/** Every command of rpg-engine; those of the game refused while the campaign's packages stop it (D-613), and those that play in a campaign for writing (D-627). */
 export const commands: Command<any, any>[] = ([
     init,
     config,
@@ -73,4 +74,4 @@ export const commands: Command<any, any>[] = ([
     translate,
     install,
     packageCommand,
-] as Command<any, any>[]).map((command) => gated(command));
+] as Command<any, any>[]).map((command) => playedOnly(gated(command)));

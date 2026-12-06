@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { type JournalView as Journal, pictureAddress, readJournal } from "../api.ts";
 import type { JournalFact, ShownChapter, ShownQuest, ShownThought } from "../data.ts";
+import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
 import { ClockFace, clockLabel } from "../parts/clock.tsx";
@@ -32,8 +33,10 @@ export function JournalView({ version, campaign, tab: asked, item }: { version: 
     const journal = useJournal(version);
     const [chosen, setTab] = useChoice(tabChoice);
     const [followed, setFollowed] = useFollowed(campaign, journal.read?.quests);
-    // The companions' tab only once one of them has written: a diary no one keeps shows nothing.
-    const shown = tabChoice.values.filter((value) => value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0);
+    // The companions' tab only once one of them has written: a diary no one keeps shows nothing. A campaign for writing has its quests alone, as nothing is
+    // played there (AUT-6): no story, timeline nor notes of a player.
+    const author = writing();
+    const shown = author ? ["quests"] : tabChoice.values.filter((value) => value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0);
     const tab = (shown as string[]).includes(chosen) ? chosen : tabChoice.initial;
 
     // A tab the address says becomes the one chosen.
@@ -43,26 +46,28 @@ export function JournalView({ version, campaign, tab: asked, item }: { version: 
         }
     }, [asked]);
 
-    // A chapter the address says, as the calendar's scenes lead to, brought into view once the story is read.
+    // A chapter the address says, as the calendar's scenes lead to, or a quest, as the adventure's document leads to its card (D-630), brought into view once
+    // the story is read.
     useEffect(() => {
-        const chapter = item === undefined || tab !== "timeline" ? null : document.querySelector<HTMLElement>(`.chapter[data-number="${CSS.escape(item)}"]`);
-        chapter?.scrollIntoView({ block: "center" });
-        chapter?.focus({ preventScroll: true });
+        const selector = tab === "timeline" ? `.chapter[data-number="${CSS.escape(item ?? "")}"]` : tab === "quests" ? `.quest-card[data-name="${CSS.escape(item ?? "")}"]` : undefined;
+        const shown = item === undefined || selector === undefined ? null : document.querySelector<HTMLElement>(selector);
+        shown?.scrollIntoView({ block: "center" });
+        shown?.focus({ preventScroll: true });
     }, [item, tab, journal.read !== undefined]);
 
     return (
         <section class="journal" aria-labelledby="journal-title">
             <PageHead section="journal" id="journal-title" />
-            {/* The tab chosen is kept in this browser too, and the address says it. */}
-            <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => ({ key, name: tabName(key) }))} onChoose={setTab} />
-            <div id="journal-panel" role="tabpanel" aria-labelledby={`journal-tab-${tab}`}>
+            {/* The tab chosen is kept in this browser too, and the address says it; a tab alone is the section itself. */}
+            {shown.length > 1 && <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => ({ key, name: tabName(key) }))} onChoose={setTab} />}
+            <div id="journal-panel" {...(shown.length > 1 ? { role: "tabpanel", "aria-labelledby": `journal-tab-${tab}` } : {})}>
                 {journal.problem !== undefined && <p class="journal-problem" role="alert">{journal.problem}</p>}
                 {journal.read !== undefined && tab === "quests" && <QuestLog quests={journal.read.quests} followed={followed} onFollow={setFollowed} />}
                 {journal.read !== undefined && tab === "story" && <Book chapters={journal.read.book ?? []} asked={item} campaign={campaign} />}
                 {journal.read !== undefined && tab === "timeline" && <Timeline chapters={journal.read.chapters} now={journal.read.now} />}
                 {journal.read !== undefined && tab === "companions" && <Diaries thoughts={journal.read.thoughts ?? []} />}
                 {tab === "notes" && <Notes version={version} />}
-                {journal.read === undefined && journal.problem === undefined && journal.done && tab !== "notes" && <p class="journal-none">{t("The journal starts with the player character.")}</p>}
+                {journal.read === undefined && journal.problem === undefined && journal.done && tab !== "notes" && !author && <p class="journal-none">{t("The journal starts with the player character.")}</p>}
             </div>
             <WidgetCards place="page" page="journal" />
         </section>
@@ -288,9 +293,10 @@ function FollowedStrip({ quest, onUnfollow }: { quest: ShownQuest; onUnfollow():
 }
 
 /** A quest's goals, done ones ticked; a failed quest's undone ones marked missed. */
-function Goals({ quest }: { quest: ShownQuest; })
+export function Goals({ quest }: { quest: ShownQuest; })
 {
-    const open = quest.status === "open";
+    // A planned quest's goals are all still to do, as an open one's.
+    const open = quest.status === "open" || quest.status === "planned";
     return (
         <ul class="quest-goals" aria-label={t("Goals")}>
             {quest.goals.map((goal, index) => (
@@ -306,24 +312,41 @@ function Goals({ quest }: { quest: ShownQuest; })
     );
 }
 
-/** The quests in three groups, open ones whole, done and failed ones folded. */
+/**
+ * The quests in three groups, open ones whole, done and failed ones folded. In a campaign for writing the planned ones first, whole, the quests the adventure
+ * offers before anyone plays it (AUT-6); the open ones only when there are some.
+ */
 function QuestLog({ quests, followed, onFollow }: { quests: ShownQuest[]; followed: string[]; onFollow(name: string, follow: boolean): void; })
 {
+    const author = writing();
+    const planned = quests.filter((quest) => quest.status === "planned");
     const open = quests.filter((quest) => quest.status === "open");
     const done = quests.filter((quest) => quest.status === "done");
     const failed = quests.filter((quest) => quest.status === "failed");
 
     if (quests.length === 0) {
-        return <p class="journal-none">{t("No quests yet: the ones your character takes come here.")}</p>;
+        return <p class="journal-none">{author ? t("No quests yet: the ones you write with the co-author come here.") : t("No quests yet: the ones your character takes come here.")}</p>;
     }
 
     const card = (quest: ShownQuest) => <QuestCard key={quest.name} quest={quest} followed={followed.includes(quest.name)} onFollow={onFollow} />;
     return (
         <div class="quest-log">
-            <h3 class="eyebrow quest-group">
-                {t("Active")} <span>{open.length}</span>
-            </h3>
-            {open.length === 0 ? <p class="journal-none">{t("None open now.")}</p> : <div class="quest-cards">{open.map(card)}</div>}
+            {planned.length > 0 && (
+                <>
+                    <h3 class="eyebrow quest-group">
+                        {t("Planned")} <span>{planned.length}</span>
+                    </h3>
+                    <div class="quest-cards">{planned.map(card)}</div>
+                </>
+            )}
+            {(!author || open.length > 0) && (
+                <>
+                    <h3 class="eyebrow quest-group">
+                        {t("Active")} <span>{open.length}</span>
+                    </h3>
+                    {open.length === 0 ? <p class="journal-none">{t("None open now.")}</p> : <div class="quest-cards">{open.map(card)}</div>}
+                </>
+            )}
             {done.length > 0 && (
                 <details class="quest-folded">
                     <summary class="eyebrow quest-group">
@@ -349,18 +372,20 @@ function QuestCard({ quest, followed, onFollow }: { quest: ShownQuest; followed:
 {
     const id = `quest-${quest.name.replace(/[^\p{L}\p{N}]+/gu, "-")}`;
     const open = quest.status === "open";
+    // Followed only in play: a campaign for writing has no table to follow a quest on (AUT-6).
+    const follows = open && !writing();
     const from = [
         quest.giver === undefined ? undefined : t("from {who}", { who: quest.giver }),
         quest.place === undefined ? undefined : t("at {place}", { place: quest.place }),
         quest.deadline === undefined ? undefined : byDateLabel(quest.deadline.date),
     ].filter((part) => part !== undefined);
     return (
-        <article class={["quest-card", quest.main ? "main" : "", quest.status].filter((name) => name !== "").join(" ")} aria-labelledby={id}>
+        <article class={["quest-card", quest.main ? "main" : "", quest.status].filter((name) => name !== "").join(" ")} aria-labelledby={id} data-name={quest.name} tabIndex={-1}>
             {/* The card's head is its picture, as a video game's quest log has it: the star, the time left and Main over its top, its name over its foot (D-388, D-389). */}
             <header class="quest-cover picture-host">
                 <QuestFace quest={quest} />
                 <div class="quest-cover-top">
-                    {open && (
+                    {follows && (
                         <button
                             type="button"
                             class={followed ? "followed-star on" : "followed-star"}
@@ -373,6 +398,7 @@ function QuestCard({ quest, followed, onFollow }: { quest: ShownQuest; followed:
                         </button>
                     )}
                     {open && quest.deadline !== undefined && <Deadline deadline={quest.deadline} />}
+                    {quest.status === "planned" && <span class="quest-badge planned">{t("Planned")}</span>}
                     {quest.main && <span class="quest-badge">{t("Main")}</span>}
                 </div>
                 <h4 class="quest-name" id={id} title={quest.name}>{quest.name}</h4>
@@ -425,10 +451,15 @@ function QuestFace({ quest, small = false }: { quest: ShownQuest; small?: boolea
 }
 
 /** A counter of a quest as a bar: clues 3/5. */
-function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
+export function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
 {
-    const share = Math.max(0, Math.min(1, counter.value / counter.max));
-    const label = phraseLabel(fieldLabel(counter.field));
+    return <MeasureBar label={phraseLabel(fieldLabel(counter.field))} value={counter.value} max={counter.max} />;
+}
+
+/** A count as a bar, its words before it and its numbers after: an event's clock in the adventure's document as a quest's counter. */
+export function MeasureBar({ label, value, max }: { label: string; value: number; max: number; })
+{
+    const share = Math.max(0, Math.min(1, value / max));
     return (
         <span class="quest-bar">
             <span class="quest-bar-label">{label}</span>
@@ -437,13 +468,13 @@ function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
                 role="progressbar"
                 aria-label={label}
                 aria-valuemin={0}
-                aria-valuemax={counter.max}
-                aria-valuenow={counter.value}
-                aria-valuetext={t("{value} of {max}", { value: counter.value, max: counter.max })}
+                aria-valuemax={max}
+                aria-valuenow={value}
+                aria-valuetext={t("{value} of {max}", { value, max })}
             >
                 <span style={{ width: `${share * 100}%` }} />
             </span>
-            <span class="quest-bar-value" aria-hidden="true">{counter.value}/{counter.max}</span>
+            <span class="quest-bar-value" aria-hidden="true">{value}/{max}</span>
         </span>
     );
 }

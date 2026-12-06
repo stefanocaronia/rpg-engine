@@ -39,6 +39,7 @@ export const reveal = defineCommand({
         + "With map, they find a map of the place: they learn what it shows, its regions, ways and places with a point, never a secret. "
         + "Example: page [Coppa#Veleno, Varro], to [Ettore, Bruna].",
     group: "game",
+    playOnly: true,
     positionals: ["page"],
     input: z.object({
         page: textList.describe("what they learn: Page#Secret, or a whole Page; one or a list"),

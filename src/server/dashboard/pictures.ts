@@ -1,10 +1,10 @@
 // A picture of the player's own for a page the character knows, sent from the page (D-572 (3)): written as image with a file writes it, the same checks, the
 // same 5 MB and the same line in the log; the master hears of it once, at the head of their next call.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { requireCampaign } from "../../campaign/index.ts";
+import { campaignKind, requireCampaign } from "../../campaign/index.ts";
 import { placeImage } from "../../commands/image.ts";
 import { campaignWorld } from "../../commands/shared/campaign/world.ts";
-import { knowsPage, playerKnowledge } from "../../commands/shared/characters/knowledge.ts";
+import { authorKnowledge, knowsPage, playerKnowledge } from "../../commands/shared/characters/knowledge.ts";
 import { Refusal, refusalBody } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
 import { imageOfBytes, largestImage } from "../../images/index.ts";
@@ -52,7 +52,8 @@ export async function givePicture(request: IncomingMessage, response: ServerResp
             const root = requireCampaign(served.context.folder);
             const world = campaignWorld(root, served.context);
             const found = pageNamed(world, name);
-            const knowledge = playerKnowledge(root, world);
+            // The author of a campaign for writing knows every page (AUT-6).
+            const knowledge = campaignKind(root) === "writing" ? authorKnowledge(world) : playerKnowledge(root, world);
 
             // A page the character does not know reads as none: the refusal never tells it is there.
             if (found === undefined || knowledge === undefined || !knowsPage(knowledge, found)) {

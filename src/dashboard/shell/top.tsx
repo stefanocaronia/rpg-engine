@@ -5,8 +5,9 @@
 // while the chat is away (D-305). On a phone the sections at the bottom, the rest in the menu (D-309), a sheet from the window's foot there.
 import { type ComponentChildren, Fragment, type RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { chatPage, menuPages, packagePages, type Section, sectionAddress, sectionLabel, type SectionTab, sectionTabs } from "../address.ts";
+import { chatPage, homeSection, type menuPages, packagePages, type Section, sectionAddress, sectionLabel, type SectionTab, sectionTabs, shownMenuPages } from "../address.ts";
 import type { CalendarDay, Moment, Mood } from "../data.ts";
+import { writing } from "../kind.ts";
 import { type NavPage, ownKey } from "../packages/page-code.tsx";
 import { Drawn, WidgetChips } from "../packages/widgets.tsx";
 import { useMedia } from "../parts/card.tsx";
@@ -103,7 +104,7 @@ export function Top(top: TopOf)
                 <div class="titles">
                     {/* The way of the name on the link, which cuts it, so that a Latin name in Arabic loses its end, not its start; on the title, for its side. */}
                     <h1 dir="auto">
-                        <a class="title-home" dir="auto" href={sectionAddress("party")} title={title} onClick={home}>{title}</a>
+                        <a class="title-home" dir="auto" href={sectionAddress(homeSection())} title={title} onClick={home}>{title}</a>
                     </h1>
                     {top.campaign !== undefined && (
                         <p class="product">
@@ -159,7 +160,8 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
     const row = useRef<HTMLDivElement>(null);
     const fitting = useFitting(row, tabs.length, `${tabs.map((tab) => tab.key).join()} ${turn} ${inMenu.length} ${home !== undefined}`);
     const awayTabs = tabs.slice(fitting.sections);
-    const awayPages = fitting.pages ? [] : menuPages;
+    const pages = shownMenuPages();
+    const awayPages = fitting.pages ? [] : pages;
     return (
         <div ref={row} class="nav-row">
             <nav class="sections main-nav" aria-label={t("Sections")}>
@@ -172,7 +174,7 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
                         : tab.key === "party" && choices === true
                         ? t("Party, choices waiting")
                         : tab.key === chatPage && chat === "new"
-                        ? t("Chat, new words from the master")
+                        ? writing() ? t("Chat, new words from the co-author") : t("Chat, new words from the master")
                         : undefined;
                     return (
                         <a
@@ -200,7 +202,7 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
                     </div>
                 )}
                 {/* The pages at the row's end are icons, their names in a tooltip under them and for a screen reader (D-409). */}
-                {menuPages.map((page, index) => {
+                {pages.map((page, index) => {
                     const gone = !fitting.pages;
                     const kinds = ["page-link tip-below", index === 0 && home === undefined ? "pages-start" : "", gone ? "away" : ""].filter((kind) => kind !== "").join(" ");
                     return page === "packages" && inMenu.length > 0
@@ -593,11 +595,11 @@ function ColumnButton({ column }: { column: ColumnSwitch; })
 // The faces the robot makes when it is clicked.
 const pokedMoods: Mood[] = ["happy", "surprised", "mischievous", "delighted"];
 
-/** The robot, which leads back to the party at the top of the page, as the campaign's name does, and makes a face as it does. */
+/** The robot, which leads back to the party at the top of the page, or to the world where the campaign is for writing, as the campaign's name does, and makes a face as it does. */
 function MasterHome({ top, poke, onHome }: { top: Pick<TopOf, "mood" | "moment" | "asleep">; poke?: Moment; onHome(): void; })
 {
     return (
-        <a class="master-home" href={sectionAddress("party")} aria-label={t("Back to the party")} onClick={onHome}>
+        <a class="master-home" href={sectionAddress(homeSection())} aria-label={writing() ? t("Back to the adventure") : t("Back to the party")} onClick={onHome}>
             <Master mood={top.mood} moment={top.moment} poke={poke} asleep={top.asleep} />
         </a>
     );

@@ -808,6 +808,8 @@ export type View =
         layers?: ShownLayer[];
         /** The packages that stop the game (D-613), with the view that leaves no parameter out. */
         stops?: ShownStop[];
+        /** The view of a campaign for writing, its author's (AUT-6): no party, place, scene, diary nor rolls. */
+        writing?: true;
     }
     // layered: what the page shows comes from a page of the game system the campaign changed with a layer, itself or one it derives from.
     | { kind: "page"; title: string; layered?: true; headline?: string; sheet: SheetGroup[]; cards?: SheetCards; actions?: Partial<Record<string, ActVerb[]>>; text: string; story?: string; knownBy?: { secret: string; who: string[]; }[]; }
@@ -819,8 +821,81 @@ export type View =
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).
     | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts?: ShownThought[]; book?: BookChapter[]; }
     | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
-    | { kind: "setup"; mode: string; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; left?: string[]; }
+    | { kind: "setup"; mode?: string; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; left?: string[]; }
+    | ({ kind: "adventure"; } & AdventureDocument)
     | { kind: "unknown"; text: string; };
+
+/**
+ * What an adventure being written still lacks (D-629), by a code the page says in its own words; the engine's sentence is the co-author's, shown only for a code
+ * the page does not know yet. The same codes as the engine's, which a test checks.
+ */
+export type GapCode =
+    | "no-opening"
+    | "opening-no-start"
+    | "start-not-a-place"
+    | "two-openings"
+    | "opening-no-text"
+    | "opening-no-links"
+    | "opening-no-secret"
+    | "no-quest"
+    | "quest-no-steps"
+    | "no-page"
+    | "creature-no-numbers"
+    | "no-voice"
+    | "no-secret"
+    | "place-no-text"
+    | "unsaid";
+
+/** Something the adventure lacks: its code and values, the page it is of, the chapter it shows in, whether it stops the export. */
+export interface Gap
+{
+    code: GapCode;
+    values?: Record<string, string>;
+    page?: string;
+    chapter?: AdventureChapter["id"];
+    stops?: true;
+    certain?: true;
+    text: string;
+}
+
+/**
+ * A page of the adventure's document as the author's view gives it (AUT-6): its text whole, its type (none for a free page), its numbers, its picture, a
+ * character's voice, an event's clock as a quest's.
+ */
+export type PageEntry = Extract<View, { kind: "page"; }> & {
+    name: string;
+    type?: string;
+    picture?: { file: string; version: number; };
+    voice?: string;
+    matters?: true;
+    clock?: ShownQuest["clock"];
+    gaps: Gap[];
+};
+
+/** A road the map draws, with its stops and the km between them. */
+export type RoadEntry = MapRoad & { road: true; gaps: Gap[]; };
+
+/** A place as the world's list gives it, its page whole as the author reads it, whether the adventure starts there. */
+export type PlaceEntry = KnownEntry & { text: string; start?: true; gaps: Gap[]; };
+
+/** A chapter of the adventure's document (D-630), in its order; other only with entries. */
+export type AdventureChapter =
+    | { id: "opening"; entries: (PageEntry & { start?: string; readFirst: string[]; })[]; gaps: Gap[]; }
+    | { id: "quests"; entries: (ShownQuest & { gaps: Gap[]; })[]; gaps: Gap[]; }
+    | { id: "people" | "events" | "creatures" | "other"; entries: PageEntry[]; gaps: Gap[]; }
+    | { id: "places"; entries: (PlaceEntry | RoadEntry)[]; gaps: Gap[]; }
+    | { id: "documents"; entries: (ShownDocument & { gaps: Gap[]; })[]; gaps: Gap[]; }
+    | { id: "secrets"; entries: { page: string; name: string; text: string; gaps: Gap[]; }[]; gaps: Gap[]; };
+
+/** The adventure's document (D-630): its title, premise and the data for whoever runs it, what of those is not said yet, and its chapters. */
+export interface AdventureDocument
+{
+    title: string;
+    premise?: string;
+    data: { levels?: { from: number; to: number; }; party?: string; length?: string; content?: string[]; author?: string; license?: string; version?: string; };
+    gaps: Gap[];
+    chapters: AdventureChapter[];
+}
 
 /**
  * A save as the Saves section shows it (D-359): the words that name it and the game date, when it was made in real time, the place the party was in with its
@@ -844,7 +919,7 @@ export interface ShownSave
 export interface ShownQuest
 {
     name: string;
-    status: "open" | "done" | "failed";
+    status: "open" | "planned" | "done" | "failed";
     main: boolean;
     giver?: string;
     place?: string;
@@ -948,6 +1023,8 @@ export interface KnownEntry
     companion?: true;
     /** With more than one player character, those who know it, when not all of them do (VIEW-12). */
     knownBy?: string[];
+    /** In the author's list (AUT-6), the adventure's opening page. */
+    opening?: true;
 }
 
 /** A document the character has or read (VIEW-11): what it is (letter, notice, map…), its text as the character knows it, its picture, and whether it carries it. */

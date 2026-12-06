@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { readMap, readWorld, type WorldView as World } from "../api.ts";
 import type { MapPlace, Member, WorldMap } from "../data.ts";
+import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
@@ -126,7 +127,8 @@ function MapTab(
     }, [place, ready]);
 
     if (map === undefined || drawn === undefined || part === undefined || layout === undefined || (layout.spots.length === 0 && layout.regions.length === 0)) {
-        return <p class="browse-none">{problem ?? (map === undefined ? t("Reading the map…") : t("Your character knows no place on the map yet: it grows as the master writes where places are."))}</p>;
+        const empty = writing() ? t("No place is on the map yet: it grows as you and the co-author write where places are.") : t("Your character knows no place on the map yet: it grows as the master writes where places are.");
+        return <p class="browse-none">{problem ?? (map === undefined ? t("Reading the map…") : empty)}</p>;
     }
 
     // A card closed leaves the place the address named: the map's own address again.

@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCommandLine } from "../../src/cli/command-line.ts";
-import { gitNotes, gitQuestions, picturesNotes } from "../../src/commands/config/dashboard.ts";
+import { coAuthorPhrase, gitNotes, gitQuestions, picturesNotes } from "../../src/commands/config/dashboard.ts";
 import { playerSettingNames } from "../../src/commands/config/words.ts";
 import type { PlayerSetting } from "../../src/dashboard/data.ts";
 import { doorPhrases } from "../../src/server/dashboard/phone/index.ts";
@@ -21,7 +21,7 @@ export const pageFolder = fileURLToPath(new URL("../../src/dashboard/", import.m
  */
 export async function pagePhrases(): Promise<Set<string>>
 {
-    return new Set([...codePhrases(), ...await settingPhrases(), masterScreenLine, ...Object.values(doorPhrases)]);
+    return new Set([...codePhrases(), ...await settingPhrases(), ...await authorPhrases(), masterScreenLine, ...Object.values(doorPhrases)]);
 }
 
 /** Every phrase the page's code gives t() or tParts() as a string of its own. */
@@ -61,6 +61,21 @@ export async function settingPhrases(): Promise<Set<string>>
     const settings = [...unplayed, ...free, ...await read("--setup")].filter((setting) => own.has(setting.name));
     const words = settings.flatMap((setting) => [setting.about, setting.question, ...(setting.choices ?? []).flatMap((choice) => [choice.means, choice.label])]);
     return new Set([...words, ...picturesNotes, ...gitNotes, ...gitQuestions].filter((word) => word !== undefined));
+}
+
+/**
+ * The words of the settings a campaign for writing gives the page (AUT-6), the co-author's where a game's say the master, and their notes said so too.
+ */
+export async function authorPhrases(): Promise<Set<string>>
+{
+    const campaign = join(makeTempFolder(), "campaign");
+    mkdirSync(campaign);
+    mkdirSync(join(campaign, ".git"));
+    const context = { ...testContext(campaign), folder: campaign };
+    await runCommandLine(["init", "--language", "it", "--kind", "writing"], context);
+    const view = JSON.parse((await runCommandLine(["view", "--settings", "--json"], context)).output) as { settings?: PlayerSetting[]; };
+    const words = (view.settings ?? []).flatMap((setting) => [setting.about, ...(setting.choices ?? []).flatMap((choice) => [choice.means, choice.label])]);
+    return new Set([...words, ...[...picturesNotes, ...gitNotes].map(coAuthorPhrase)].filter((word) => word !== undefined));
 }
 
 /** The {names} a phrase fills, in order of their names. */

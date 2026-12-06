@@ -90,6 +90,8 @@ export interface ShownMap
     trail: TrailPoint[];
     /** The real cities the character knows, each with the version of their streets, which view's streets gives once (CIT-12). */
     real?: RealCityShown[];
+    /** The map of a campaign for writing, its author's: every place, with no party (AUT-6). */
+    writing?: true;
 }
 
 // How far a road toward a stop the character does not know is drawn, at most: a beginning, never where the stop is.
@@ -98,6 +100,7 @@ const stubMetres = 3000;
 // How many places the chat lists.
 const mostListed = 20;
 
+/** The world map as the player character knows it (VIEW-7), with the party and its trail. */
 export function shownMap(sight: PlaceSight, measures: Measures, campaign: string): ShownMap
 {
     const { world, knowledge } = sight;
@@ -113,6 +116,33 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
     // Here is the party's place and what holds it, never a neighbour, however near (CIT-2).
     const here = new Set(locate(world, knowledge.pc).chain);
     const party = partyAt === undefined ? undefined : { at: partyAt, map: partyMap?.path ?? "", here };
+    return {
+        ...drawnWorld(sight, measures, campaign, roads, party, partyMap?.name),
+        ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyMap), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
+        trail: shownTrail(sight, roads),
+    };
+}
+
+/** The world map of a campaign for writing (AUT-6): every place, road and real city its author knows, with no party, no trail and no here. */
+export function authorMap(sight: PlaceSight, measures: Measures, campaign: string): ShownMap
+{
+    return { ...drawnWorld(sight, measures, campaign, roadsOf(sight.world), undefined, undefined), trail: [], writing: true };
+}
+
+/**
+ * What the map draws of the world the sight knows: the unit, the maps, the places, those on the party's map nearest it first, the roads and the real cities.
+ */
+function drawnWorld(
+    sight: PlaceSight,
+    measures: Measures,
+    campaign: string,
+    roads: Roads,
+    party: PartyOnMap | undefined,
+    partyMap: string | undefined,
+): Omit<ShownMap, "party" | "trail">
+{
+    const { world, knowledge } = sight;
+    const known = (page: Page): boolean => page.system === undefined && knowsPage(knowledge, page);
     const places = world.pages.filter((page) => page.type === "place" && known(page) && !roads.pages.has(page.name)).flatMap((page) => {
         const shown = mapPlace(sight, roads, page, known, party);
         return shown === undefined ? [] : [shown];
@@ -122,14 +152,20 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
     return {
         unit: measures.units === "imperial" ? { name: "mi", km: measures.imperial.mile / 1000, foot: measures.imperial.foot } : { name: "km", km: 1 },
         maps: knownMaps(world, places, known, campaign),
-        places: nearestFirst(places, partyAt, partyMap?.name),
+        places: nearestFirst(places, party?.at, partyMap),
         roads: [...roads.pages.values()].filter(known).flatMap((road) =>
             (realRoadCourses(sight, road) ?? roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? [])).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))
         ),
-        ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyMap), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
-        trail: shownTrail(sight, roads),
         ...(real.length === 0 ? {} : { real }),
     };
+}
+
+/** Where the party is on the map: its point, its map's key, and the places it is in, which are here. */
+interface PartyOnMap
+{
+    at: Point;
+    map: string;
+    here: Set<Page>;
 }
 
 /**
@@ -150,7 +186,9 @@ export function mapText(map: ShownMap): string
         return there.length === 0 ? [] : [`On ${known.main ? "the main map" : `the map of ${known.name}`}: ${there.map((place) => place.name).join(", ")}.`];
     });
     return [
-        points.length === 0 ? "The character knows no place on this map yet." : `Places on the map${where}:\n${shown.map(line).join("\n")}`,
+        points.length === 0
+            ? map.writing === true ? "No place is drawn on the main map yet." : "The character knows no place on this map yet."
+            : `Places on the map${where}:\n${shown.map(line).join("\n")}`,
         points.length > shown.length ? `…and ${points.length - shown.length} more, on the dashboard's map.` : "",
         regions.length === 0 ? "" : `Regions: ${regions.map((region) => `${region.name}${region.biome === undefined ? "" : ` (${region.biome})`}`).join(", ")}.`,
         ...others,
@@ -164,7 +202,7 @@ export function placeKind(page: Page): string | undefined
 }
 
 /** A place as the map shows it; none for one neither drawn nor held by a place that is. Its distance from the party only on the party's map. */
-function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, party: { at: Point; map: string; here: Set<Page>; } | undefined): MapPlace | undefined
+function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, party: PartyOnMap | undefined): MapPlace | undefined
 {
     const { world } = sight;
     const at = placedPosition(world, page);

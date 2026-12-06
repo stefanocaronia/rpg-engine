@@ -1,0 +1,405 @@
+/* The adventure's document (D-630): its chapters as a list and a reader, each page whole, and what it still lacks as a dashed line. */
+@layer pages {
+    .adventure {
+        display: grid;
+        gap: var(--gap);
+        /* Room at the end for what stays over the page, as the World has. */
+        padding-bottom: 72px;
+    }
+
+    .adventure-lead {
+        max-width: 68ch;
+        margin: -6px 0 0;
+        color: var(--muted);
+    }
+
+    /* A chapter's number in its row, in the place of a page's picture. */
+    .adventure-number {
+        background: var(--panel-2);
+        box-shadow: inset 0 0 0 1px var(--rule);
+        color: var(--ink);
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .browse-row[aria-current="true"] .adventure-number {
+        background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+        color: var(--accent);
+    }
+
+    /* How much a chapter still lacks: muted, its dashed underline the lines it counts; never a problem's colour. */
+    .adventure-lacks {
+        font-weight: 650;
+        text-decoration: underline dashed;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+    }
+
+    .browse-words .adventure-lacks,
+    .reader-head .adventure-lacks {
+        color: var(--muted);
+    }
+
+    /* Under the names in a chapter's row, at its start: the underline only as wide as its words. */
+    .browse-words .adventure-lacks {
+        justify-self: start;
+        font-size: 0.85rem;
+    }
+
+    .adventure-body {
+        display: grid;
+        gap: 12px;
+        padding: 4px 16px 8px;
+    }
+
+    .adventure-premise {
+        max-width: 62ch;
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 1.125rem;
+        line-height: 1.5;
+    }
+
+    /* The data for whoever runs it: each a name over its value, side by side while they fit. */
+    .adventure-data {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin: 0;
+    }
+
+    .adventure-data dt {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .adventure-data dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .adventure-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+    }
+
+    /* A page of the document: its name, what it is, its parts; a rule over each but the first. */
+    .adventure-entry {
+        display: grid;
+        gap: 8px;
+        min-width: 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .adventure-body > .adventure-entry:first-of-type,
+    .adventure-tree.root > li:first-child > .adventure-entry {
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .adventure-entry .markdown {
+        max-width: 68ch;
+    }
+
+    .adventure-entry .markdown p {
+        margin: 0 0 6px;
+        line-height: 1.55;
+    }
+
+    .adventure-entry .markdown > :last-child,
+    .adventure-entry .md-secret {
+        margin-bottom: 0;
+    }
+
+    .adventure-entry-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+    }
+
+    .adventure-entry-head h4 {
+        margin: 0;
+        font-size: 1.05rem;
+        overflow-wrap: anywhere;
+    }
+
+    .adventure-name {
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+    }
+
+    .adventure-entry-head .token {
+        --size: 32px;
+    }
+
+    .adventure-kind {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    /* Where the adventure starts and which quest is the main one: a small label in the accent; Planned in the muted ink. */
+    .adventure-badge {
+        padding: 0 6px;
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border-radius: var(--radius-s);
+        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        color: var(--accent);
+        font-size: 0.8rem;
+        font-weight: 650;
+    }
+
+    .adventure-badge.quiet {
+        border-color: var(--rule);
+        background: var(--panel-2);
+        color: var(--muted);
+    }
+
+    .adventure-thumb {
+        width: 44px;
+        height: 32px;
+        object-fit: cover;
+        border-radius: var(--radius-s);
+    }
+
+    .adventure-facts,
+    .adventure-voice,
+    .adventure-route {
+        margin: 0;
+    }
+
+    .adventure-facts {
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .adventure-label {
+        margin-inline-end: 6px;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    /* How a character speaks, in the story's voice. */
+    .adventure-voice q {
+        font-family: var(--serif);
+        font-style: italic;
+    }
+
+    .adventure-entry .quest-measures {
+        max-width: 420px;
+    }
+
+    .adventure-entry .paper {
+        margin: 4px 0 8px;
+    }
+
+    /* A creature's numbers to read (AUT-6), in the entry's own room: the reader's padding is the chapter's already. */
+    .adventure-entry .sheet-read {
+        padding: 0;
+    }
+
+    /* The places by what holds them: each held one under its holder, a rule at its start. */
+    .adventure-tree {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .adventure-tree .adventure-tree {
+        margin-top: 12px;
+        margin-inline-start: 6px;
+        padding-inline-start: 14px;
+        border-inline-start: 2px solid var(--rule);
+    }
+
+    .adventure-tree .adventure-tree > li > .adventure-entry {
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .adventure-ways {
+        display: grid;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .adventure-ways > .eyebrow {
+        margin: 0;
+        color: var(--muted);
+    }
+
+    .adventure-ways .adventure-entry:first-of-type {
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    /* A way's stops in their order, the km between each two. */
+    .adventure-route {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 0;
+    }
+
+    /* A stop with the km before it: they go to a new line together. */
+    .adventure-route > span {
+        display: inline-flex;
+        align-items: baseline;
+        max-width: 100%;
+    }
+
+    .adventure-km {
+        margin-inline: 8px;
+        padding: 0 6px;
+        border-radius: var(--radius-xs);
+        background: var(--panel-2);
+        color: var(--muted);
+        font-size: 0.8rem;
+    }
+
+    /* Every secret, with the page it is in. */
+    .adventure-secrets {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .adventure-secrets li {
+        display: grid;
+        grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 4px 12px;
+        padding-block: 8px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .adventure-secrets li:first-child {
+        border-top: 0;
+    }
+
+    .adventure-secret-name {
+        color: var(--accent);
+        overflow-wrap: anywhere;
+    }
+
+    .adventure-secret-text .markdown p {
+        margin: 0;
+    }
+
+    /* What a page or a chapter still lacks: a dashed line in the muted ink, never a problem's colour, the co-author a click away. */
+    .adventure-missing {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        min-height: 40px;
+        margin: 0;
+        padding-block: 4px;
+        padding-inline: 12px 4px;
+        border: 1px dashed color-mix(in srgb, var(--muted) 55%, var(--rule));
+        border-radius: var(--radius-m);
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .adventure-missing > span:first-child {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+
+    /* What the export waits for: said by a word, not by alarm. */
+    .adventure-stops {
+        padding: 0 6px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-s);
+        font-size: 0.8rem;
+        font-weight: 650;
+    }
+
+    .adventure-ask {
+        flex: none;
+        margin-inline-start: auto;
+    }
+
+    /* The chapters before and after, at the reader's foot. */
+    .adventure-turn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 8px 16px 0;
+        padding-block: 8px 12px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .adventure-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+        padding-inline: 6px;
+        border-radius: var(--radius-m);
+        color: var(--accent);
+        font-weight: 650;
+    }
+
+    .adventure-step svg.icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .adventure-step.back svg.icon {
+        scale: -1 1;
+    }
+
+    [dir="rtl"] .adventure-step.back svg.icon {
+        scale: 1;
+    }
+
+    .adventure-folio {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    @media (pointer: coarse) {
+        .adventure-step {
+            min-height: var(--target);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .adventure-secrets li {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .adventure-secret-text {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+
+        .adventure-tree .adventure-tree {
+            margin-inline-start: 2px;
+            padding-inline-start: 10px;
+        }
+
+        .adventure-folio {
+            display: none;
+        }
+    }
+}

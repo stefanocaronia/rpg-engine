@@ -20,11 +20,12 @@ const mostModel = 100;
  * The app, the model and the effort, each its label before its control. Every app is there to see, with the words that say how it stands where it is not
  * ready; one the page cannot open yet is dimmed, with a line that says so. Under the model, that it is paid apart where it is, and always the page's advice
  * to play with a capable one. With no app installed, the apps to install in their place. While an app has not said its models, the one it proposes is a
- * name in a field.
+ * name in a field. `author`, for a campaign for writing, where the AI is the co-author, never a master (D-627).
  */
-export function ChoiceFields({ shown, choice, onChoice, onWish }: {
+export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }: {
     shown: Pick<MasterShown, "hosts" | "last">;
     choice: ChatChoice | undefined;
+    author?: boolean;
     onChoice(choice: ChatChoice): void;
     onWish(wish: HostWish): void;
 })
@@ -56,7 +57,11 @@ export function ChoiceFields({ shown, choice, onChoice, onWish }: {
     if (!installed) {
         return (
             <div class="chat-fields alone">
-                <p class="chat-about">{t("The master is an AI that plays in an app on your computer, with your account. To play here you need one of these:")}</p>
+                <p class="chat-about">
+                    {author
+                        ? t("The co-author is an AI that writes with you in an app on your computer, with your account. To write here you need one of these:")
+                        : t("The master is an AI that plays in an app on your computer, with your account. To play here you need one of these:")}
+                </p>
                 <HostRows hosts={shown.hosts} onWish={onWish} />
                 <LaterNote names={later.map((one) => one.name)} />
                 <Independent />
@@ -83,7 +88,9 @@ export function ChoiceFields({ shown, choice, onChoice, onWish }: {
             {host?.metered === true && state === "ready" && (
                 <p class="chat-note chat-paid">
                     <Icon name="info" />
-                    {t("{name} uses an API key: each answer of the master is paid for separately.", { name: host.name })}
+                    {author
+                        ? t("{name} uses an API key: each answer of the co-author is paid for separately.", { name: host.name })
+                        : t("{name} uses an API key: each answer of the master is paid for separately.", { name: host.name })}
                 </p>
             )}
             {host !== undefined && state === "ready" && choice !== undefined && (
@@ -105,6 +112,7 @@ export function ChoiceFields({ shown, choice, onChoice, onWish }: {
                                     describedBy="chat-model-cost chat-model-advice"
                                     model={choice.model}
                                     effort={choice.effort}
+                                    author={author}
                                     onPick={(model) => onChoice(withModel(host, choice, model))}
                                     onEffort={(value) => onChoice({ host: choice.host, model: choice.model, effort: value })}
                                 />
@@ -128,15 +136,17 @@ export function ChoiceFields({ shown, choice, onChoice, onWish }: {
                         {/* That the model chosen is paid apart, where it is. */}
                         <p id="chat-model-cost" class="chat-hint">{listed?.metered === true ? t("Pay per use: it may cost extra; whoever provides the model decides.") : ""}</p>
                     </div>
-                    {/* The page's own advice, whatever the app and the model: a master's craft asks for a capable one. */}
+                    {/* The page's own advice, whatever the app and the model: a master's craft asks for a capable one, and a co-author's too. */}
                     <p id="chat-model-advice" class="chat-note chat-advice">
                         <Icon name="info" />
-                        {t("The master plays best with one of the most capable models: lighter ones sometimes skip parts of the story.")}
+                        {author
+                            ? t("The co-author writes best with one of the most capable models: lighter ones sometimes leave parts of the adventure out.")
+                            : t("The master plays best with one of the most capable models: lighter ones sometimes skip parts of the story.")}
                     </p>
                     {/* With no list from the app, the levels of thinking stand on their own, as the list's foot is not there. */}
                     {host.models.length === 0 && efforts.length > 0 && (
                         <>
-                            <span id="chat-effort-label" class="chat-label">{t("Master's thinking")}</span>
+                            <span id="chat-effort-label" class="chat-label">{author ? t("Co-author's thinking") : t("Master's thinking")}</span>
                             <Segmented
                                 label="chat-effort-label"
                                 options={efforts.map((effort) => ({ value: effort, label: effort }))}

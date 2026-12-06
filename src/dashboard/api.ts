@@ -1,5 +1,5 @@
 // What the page asks the dashboard's server: view, how the numbers of a group are made (FOR-8), and what the master asks, which a click answers (D-279).
-import type { ActsShown, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, RealStreets, ResetPoint, SharedPrefs, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
+import type { ActsShown, AdventureDocument, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, RealStreets, ResetPoint, SharedPrefs, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
 import { refusalText, type Refused } from "./parts/refusals.ts";
 import { t } from "./text.ts";
 
@@ -36,6 +36,13 @@ export async function readStreets(town: string): Promise<RealStreets | undefined
 {
     const body = await readJson<View>(`/api/view?${new URLSearchParams({ streets: town })}`);
     return body.kind === "streets" ? body : undefined;
+}
+
+/** The adventure's document of a campaign for writing (D-630), by chapters; none from a campaign to play, or a server older than the page. */
+export async function readAdventure(): Promise<AdventureDocument | undefined>
+{
+    const body = await readJson<View>("/api/view?adventure=true");
+    return body.kind === "adventure" ? body : undefined;
 }
 
 /** The player's settings, with their values and what each means (D-341). */

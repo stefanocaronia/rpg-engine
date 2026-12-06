@@ -12,6 +12,8 @@ export interface ListedCampaign
     name: string;
     system?: string;
     language?: string;
+    /** What it is for, where it is for writing an adventure (D-627); a game where left out. */
+    kind?: "writing";
     /** When it was last opened from the launcher, as an ISO date. */
     opened?: string;
     /** Its table answers now. */
@@ -46,6 +48,8 @@ export interface CampaignWish
     folder?: string;
     language: string;
     system: string;
+    /** What the campaign is for: writing an adventure; a game where left out. */
+    kind?: "writing";
     host?: string;
     model?: string;
     effort?: string;

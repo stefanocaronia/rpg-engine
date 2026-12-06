@@ -14,9 +14,10 @@ import type { ViewResult } from "../src/commands/view/result.ts";
 import type { Context, PicturesReady, Player, Rows } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { SessionStore, type WatchFolder } from "../src/core/session-store.ts";
-import { choicesAddress, readAddress, sectionAddress } from "../src/dashboard/address.ts";
+import { choicesAddress, homeSection, readAddress, sectionAddress, sectionShown, sectionTabs, shownMenuPages } from "../src/dashboard/address.ts";
 import { explanations } from "../src/dashboard/api.ts";
 import type { Asked, ChoicesNow, JournalFact, PlayerSetting, SheetGroup, SheetValue, ShownRoll, View } from "../src/dashboard/data.ts";
+import { setWriting } from "../src/dashboard/kind.ts";
 import { effectLabel, factLabel, levelNeedLabel, memberPlaceLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
 import { checkOf, customLabel, diceIn, drawnDiceOf, drawnDie, fieldLabel, groupLabels, initials, itemLabel, leveledItemLabel, phraseLabel, rollModifier, shownText, valueLabel } from "../src/dashboard/parts/labels.ts";
 import {
@@ -35,7 +36,7 @@ import {
     widgetOf,
     withoutEquippedTwice,
 } from "../src/dashboard/parts/layout.ts";
-import { settingsTab, settingsTabs } from "../src/dashboard/settings/tabs.ts";
+import { settingsTab, settingsTabs, shownSettingsTabs } from "../src/dashboard/settings/tabs.ts";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
 import { antigravitySays } from "../src/helpers/index.ts";
 import { unpackFiles } from "../src/saves/index.ts";
@@ -1376,6 +1377,35 @@ describe("the page's reading of a sheet (D-273)", () => {
         expect(settingsTab(readAddress("#/settings/game").tab)).toBe("game");
         expect(settingsTab(readAddress("#/settings/nowhere").tab)).toBe("game");
         expect(settingsTab(undefined)).toBe("game");
+    });
+
+    it("shows a campaign for writing its adventure's document, the chat, its world and its quests, starting at the document, with no party, scene, saves nor game settings (AUT-6, D-630)", () => {
+        expect(setWriting(true)).toBe(true);
+
+        try {
+            expect([sectionTabs(true), sectionTabs(false), sectionTabs(true, true)]).toEqual([["adventure", "chat", "world", "journal"], ["adventure", "world", "journal"], [
+                "adventure",
+                "chat",
+                "world",
+                "journal",
+            ]]);
+            expect([homeSection(), shownMenuPages().includes("saves"), shownMenuPages().includes("settings")]).toEqual(["adventure", false, true]);
+            expect((["party", "scene", "table", "choices", "saves", "adventure", "world", "journal", "chat", "settings", "help"] as const).filter((section) => sectionShown(section)))
+                .toEqual(["adventure", "world", "journal", "chat", "settings", "help"]);
+            expect(readAddress("#/adventure/people")).toEqual({ section: "adventure", tab: "people" });
+            expect([shownSettingsTabs(), settingsTab(undefined), settingsTab("game"), settingsTab("page")]).toEqual([["campaign", "page"], "campaign", "campaign", "page"]);
+        } finally {
+            setWriting(false);
+        }
+
+        expect([sectionTabs(false), homeSection(), sectionShown("scene"), sectionShown("adventure"), shownMenuPages().includes("saves"), settingsTab(undefined)]).toEqual([
+            ["party", "scene", "journal", "world"],
+            "party",
+            true,
+            false,
+            true,
+            "game",
+        ]);
     });
 
     it("shows the rolls of the last half hour since the list was cleared, and older ones as asked, read or still in the log (D-302)", () => {

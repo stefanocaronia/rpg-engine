@@ -26,6 +26,8 @@ export interface PageChange extends FieldChange
     secret?: boolean;
     /** By list, what the packs a write opened add to stacks already there, by kind (STK-14): those counts grow by it, as openPacks merged them. */
     opened?: Record<string, Record<string, number>>;
+    /** Whether a stack's count is set with set, as where nothing is played (AUT-5), and never sent to change. */
+    setsCounts?: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export function writePage(world: World, name: string, type: PageType | undefined
     if (changedFields.length > 0) {
         const fields = readFields(frontmatter, path);
         checkStandardFields(pageType, fields, changedFields);
-        checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields, requested.opened ?? {});
+        checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields, { opened: requested.opened ?? {}, setsCounts: requested.setsCounts === true });
         checkEquipped(world, existing, existing?.name ?? name, fields, changedFields);
         checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body, fields }, fields, changedFields);
     }
@@ -339,7 +341,14 @@ function sectionAndSecretNames(body: string): string[]
  * A container lists only what it can hold, never what holds it, nor what is already elsewhere (CON-1, CON-3, CON-7). Only the entries a write adds are checked:
  * the others are validate's.
  */
-function checkContainers(world: World, existing: Page | undefined, page: { name: string; type?: PageType; }, fields: Record<string, unknown>, changedFields: string[], opened: Record<string, Record<string, number>>): void
+function checkContainers(
+    world: World,
+    existing: Page | undefined,
+    page: { name: string; type?: PageType; },
+    fields: Record<string, unknown>,
+    changedFields: string[],
+    counts: { opened: Record<string, Record<string, number>>; setsCounts: boolean; },
+): void
 {
     const own = containerFieldOf(page.type);
 
@@ -357,7 +366,7 @@ function checkContainers(world: World, existing: Page | undefined, page: { name:
         }
 
         const holder = existing ?? { ...page, path: "", fields: {}, body: "" };
-        checkStacks(world, holder, field, existing?.fields[field], fields[field], opened[field] ?? {});
+        checkStacks(world, holder, field, existing?.fields[field], fields[field], { opened: counts.opened[field] ?? {}, setsCounts: counts.setsCounts });
 
         // A link alone to a kind is a stack of 1 (STK-1), never a page in this container.
         for (const target of added.filter((name) => !isKindNamed(world, name))) {

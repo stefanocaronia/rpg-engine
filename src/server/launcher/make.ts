@@ -1,7 +1,8 @@
-// A campaign made from the launcher, as `rpg init` makes one for a player: in the folder given, else in a folder of its own named after it in the folder of
+// A campaign made from the launcher, as `rpg init` makes one for a player, to play or to write an adventure: in the folder given, else in a folder of its own named after it in the folder of
 // new campaigns; with the host, model and effort the player chose for its first chat, which its page then proposes; remembered, then opened. The commands
 // load only when a campaign is made: the launcher starts without them.
 import { join, win32 } from "node:path";
+import type { CampaignKind } from "../../core/campaign-kinds.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
@@ -18,6 +19,8 @@ export interface CampaignWish
     folder?: string;
     language: string;
     system: string;
+    /** What the campaign is for; a game where left out. */
+    kind?: CampaignKind;
     host?: string;
     model?: string;
     effort?: string;
@@ -60,7 +63,7 @@ export async function makeCampaign(wish: CampaignWish, where: MakeWhere): Promis
 
     try {
         const { init } = await import("../../commands/init.ts");
-        const input = init.input.parse({ folder: root, name: wish.name, language: wish.language, system: wish.system });
+        const input = init.input.parse({ folder: root, name: wish.name, language: wish.language, system: wish.system, kind: wish.kind });
         // Made as the player makes it, as the page's own writes run their commands.
         withFiles(new FileStore(where.context.systemFolders), () => init.run(input, { ...where.context, folder: root, actor: "player" }));
     } catch (error) {

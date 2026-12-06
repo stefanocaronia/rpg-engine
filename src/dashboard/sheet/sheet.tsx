@@ -157,6 +157,29 @@ export function SheetAtHand({ member, sheet, names, version, onRoll }: { member:
 }
 
 /**
+ * Someone's numbers as the author of a campaign for writing reads them (AUT-6): the system's groups as their cards, to read, with no roll, as nothing is
+ * played there.
+ */
+export function SheetToRead({ name, sheet, version }: { name: string; sheet: SheetGroup[]; version: number; })
+{
+    const plain = sheet.map((group) => ({ ...group, values: group.values.map(withoutRoll), ...(group.items === undefined ? {} : { items: group.items.map((item) => ({ ...item, values: item.values.map(withoutRoll) })) }) }));
+    const fields = new Set(plain.flatMap((group) => group.values).map((value) => value.field));
+    return (
+        <div class="sheet-read">
+            {plain.map((group, index) => <Group key={group.name} member={name} group={group} sheet={plain} fields={fields} version={version} onRoll={() => undefined} first={index === 0} />)}
+        </div>
+    );
+}
+
+/** A value with no roll of its own: a number to read, never one to throw. */
+function withoutRoll(value: SheetValue): SheetValue
+{
+    const plain = { ...value };
+    delete plain.roll;
+    return plain;
+}
+
+/**
  * What is beside a number by its name, as "current EMP 3" beside EMP 6, for its tooltip and a screen reader: from the field shown beside it; none without
  * that field, or with nothing beside.
  */

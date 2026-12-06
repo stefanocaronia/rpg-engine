@@ -1,5 +1,5 @@
 // The pages of the world: one markdown file with a YAML frontmatter for each thing with a name.
-export { checkWorld, equippedNotes, goodsFieldProblems } from "./check.ts";
+export { checkWorld, equippedNotes, goodsFieldProblems, missingLinks } from "./check.ts";
 export { applyMove, type MovePlan, MoveStopped, planLeave, planMove, type StackCount } from "./containers.ts";
 export { changedEnvironment, environmentAt, type EnvironmentEntry, formatEnvironmentEntry, placesAround, readEnvironment } from "./environment.ts";
 export { changedFields, type FieldChange, formatFields, linkListItems, readFields, readFieldValue, splitPageFile } from "./file.ts";
@@ -38,6 +38,7 @@ export {
     links,
     partContent,
     readSection,
+    secretBlocks,
     secretNames,
     sectionTitles,
     type TextMode,
@@ -45,6 +46,7 @@ export {
     withLinksAsWords,
     withoutComments,
     withoutFencedBlocks,
+    withoutSecretBlocks,
     withoutUnreadSecrets,
 } from "./markdown.ts";
 export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry, strayListedMessage } from "./page-lists.ts";

@@ -5,7 +5,8 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress, readView, type WorldView } from "../api.ts";
-import type { KnownEntry, Member, ShownDocument } from "../data.ts";
+import type { KnownEntry, Member, SheetGroup, ShownDocument } from "../data.ts";
+import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { ChangedLine } from "../parts/changed.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -13,6 +14,7 @@ import { placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
 import { knowersOf, type LinkTo, Markdown, plainLine } from "../parts/markdown.tsx";
 import { PictureButton, PictureSpot } from "../parts/picture.tsx";
 import { Token } from "../sheet/party.tsx";
+import { SheetToRead } from "../sheet/sheet.tsx";
 import { arrowStep, capitalized, foldedText, t } from "../text.ts";
 import { documentLook, foundLore, groupedLore, knownTo, type LoreGroup, loreGroupOf } from "./known.ts";
 
@@ -49,18 +51,33 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
     const entry = asked ?? (besides ? groups[0]?.entries[0] : undefined);
     const link = linksOf(world);
 
+    // The author knows every page (AUT-6): the words speak of the pages, never of a character.
+    const author = writing();
+
     if (world.known.length === 0) {
-        return <p class="browse-none">{t("Your character knows no one and nothing yet: whom they meet and what they learn comes here, as the master writes it.")}</p>;
+        return (
+            <p class="browse-none">
+                {author
+                    ? t("No pages yet: the people, places and things you write with the co-author come here.")
+                    : t("Your character knows no one and nothing yet: whom they meet and what they learn comes here, as the master writes it.")}
+            </p>
+        );
     }
 
     return (
-        <Browse open={entry?.name} explicit={asked !== undefined} back={sectionAddress("world", "lore")} backLabel={t("All you know")}>
+        <Browse open={entry?.name} explicit={asked !== undefined} back={sectionAddress("world", "lore")} backLabel={author ? t("All the pages") : t("All you know")}>
             <div class="browse-list">
-                {open !== undefined && asked === undefined && <p class="browse-none" role="status">{t("Your character knows nothing called “{name}”.", { name: open })}</p>}
+                {open !== undefined && asked === undefined && <p class="browse-none" role="status">{author ? t("No page is called “{name}”.", { name: open }) : t("Your character knows nothing called “{name}”.", { name: open })}</p>}
                 <div class="browse-find">
                     <span class="search">
                         <Icon name="search" />
-                        <input type="search" value={search} placeholder={t("Search")} aria-label={t("Search what your character knows")} onInput={(event) => setSearch(event.currentTarget.value)} />
+                        <input
+                            type="search"
+                            value={search}
+                            placeholder={t("Search")}
+                            aria-label={author ? t("Search the pages") : t("Search what your character knows")}
+                            onInput={(event) => setSearch(event.currentTarget.value)}
+                        />
                     </span>
                 </div>
                 {(groupedLore(world.known).length > 1 || each.length > 0) && (
@@ -77,7 +94,8 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
                 )}
                 {found.length === 0 && (
                     <p class="browse-none" role="status">
-                        {t("Nothing your character knows matches “{search}”.", { search })} <button type="button" class="button quiet" onClick={() => setSearch("")}>{t("Clear the search")}</button>
+                        {author ? t("No page matches “{search}”.", { search }) : t("Nothing your character knows matches “{search}”.", { search })}{" "}
+                        <button type="button" class="button quiet" onClick={() => setSearch("")}>{t("Clear the search")}</button>
                     </p>
                 )}
                 {groups.map((part) => (
@@ -139,13 +157,20 @@ export function DocumentsTab({ world, open, players = [] }: { world: WorldView; 
     const document = asked ?? (besides ? world.documents[0] : undefined);
     const link = linksOf(world);
 
+    // The author's documents are in the world, never carried (AUT-6): one group, with no one's hands in its name.
+    const author = writing();
+
     if (world.documents.length === 0) {
-        return <p class="browse-none">{t("No documents yet: the letters, notices and pages your character finds or reads come here, to read again.")}</p>;
+        return (
+            <p class="browse-none">
+                {author ? t("No documents yet: the letters, notices and pages you write come here.") : t("No documents yet: the letters, notices and pages your character finds or reads come here, to read again.")}
+            </p>
+        );
     }
 
     const several = players.length > 1;
     const carriers = several ? players.map((member) => member.name) : [];
-    const parts = [
+    const parts = author ? [{ key: "read", name: t("Documents"), documents: world.documents }] : [
         ...carriers.map((name, index) => ({ key: `carried-${index}`, name: t("With {name}", { name }), documents: world.documents.filter((one) => one.carried && one.carrier === name) })),
         { key: "carried", name: t("With you"), documents: world.documents.filter((one) => one.carried && (one.carrier === undefined || !carriers.includes(one.carrier))) },
         { key: "read", name: t("Read elsewhere"), documents: world.documents.filter((one) => !one.carried) },
@@ -153,7 +178,7 @@ export function DocumentsTab({ world, open, players = [] }: { world: WorldView; 
     return (
         <Browse open={document?.name} explicit={asked !== undefined} back={sectionAddress("world", "documents")} backLabel={t("All documents")}>
             <div class="browse-list">
-                {open !== undefined && asked === undefined && <p class="browse-none" role="status">{t("Your character has no document called “{name}”.", { name: open })}</p>}
+                {open !== undefined && asked === undefined && <p class="browse-none" role="status">{author ? t("No document is called “{name}”.", { name: open }) : t("Your character has no document called “{name}”.", { name: open })}</p>}
                 {parts.map((part) => (
                     <section key={part.key} class="browse-group" aria-labelledby={`documents-${part.key}`}>
                         <h3 class="eyebrow" id={`documents-${part.key}`}>
@@ -195,6 +220,10 @@ export function DocumentsTab({ world, open, players = [] }: { world: WorldView; 
 /** Whether a document is carried, in words: by the player's character, or with more than one by the one named, as its group says; nothing of one read elsewhere. */
 function carriedWords(document: ShownDocument, several: boolean): string | undefined
 {
+    if (writing()) {
+        return undefined;
+    }
+
     if (!several) {
         return document.carried ? t("You carry it") : t("You read it");
     }
@@ -203,7 +232,7 @@ function carriedWords(document: ShownDocument, several: boolean): string | undef
 }
 
 /** A document in the page's language, by what it is: Letter; one the page does not know as its own word. */
-function documentLabel(document: string): string
+export function documentLabel(document: string): string
 {
     const labels: Record<string, string> = {
         letter: t("Letter"),
@@ -227,7 +256,7 @@ function documentLabel(document: string): string
  * The list and its reader: side by side on a wide screen; under it the reader in the list's place once a page is open, with the way back at its top. Back from
  * a page, the focus goes to its row.
  */
-function Browse({ open, explicit, back, backLabel, children }: { open?: string | undefined; explicit: boolean; back: string; backLabel: string; children: ComponentChildren; })
+export function Browse({ open, explicit, back, backLabel, children }: { open?: string | undefined; explicit: boolean; back: string; backLabel: string; children: ComponentChildren; })
 {
     const box = useRef<HTMLDivElement>(null);
     const last = useRef<string | undefined>(undefined);
@@ -277,6 +306,8 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
     // Whether the campaign changed it, or the page of the game system it derives from (D-564).
     const [changed, setChanged] = useState(false);
     const [problem, setProblem] = useState(false);
+    // A character's or a creature's numbers, which the author reads with the page (AUT-6).
+    const [sheet, setSheet] = useState<SheetGroup[]>([]);
     const reads = useRef(0);
     const title = useRef<HTMLHeadingElement>(null);
 
@@ -289,6 +320,7 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
                     setText(page.kind === "page" ? page.text : "");
                     setKnowers(page.kind === "page" ? page.knownBy ?? [] : []);
                     setChanged(page.kind === "page" && page.layered === true);
+                    setSheet(page.kind === "page" && writing() ? page.sheet : []);
                     setProblem(false);
                 }
             },
@@ -347,11 +379,12 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
                 )}
                 <PictureButton page={entry.name} has={entry.picture !== undefined} />
             </p>
+            {sheet.length > 0 && <SheetToRead name={entry.name} sheet={sheet} version={version} />}
             <div class="reader-text">
                 {text === undefined && !problem && entry.summary !== "" && <Markdown text={entry.summary} link={link} />}
                 {text !== undefined && text.trim() !== "" && <Markdown text={text} link={link} secretKnowers={several ? knowersOf(knowers) : undefined} />}
                 {((text !== undefined && text.trim() === "") || (text === undefined && entry.summary === "")) && !problem && (
-                    <p class="browse-none">{text === undefined ? t("Reading…") : t("Your character knows its name, and nothing more yet.")}</p>
+                    <p class="browse-none">{text === undefined ? t("Reading…") : writing() ? t("Nothing written yet: only its name.") : t("Your character knows its name, and nothing more yet.")}</p>
                 )}
                 {problem && <p class="browse-none">{t("This page could not be read now: try again in a moment.")}</p>}
             </div>
@@ -490,7 +523,7 @@ function DocumentGlyph({ look }: { look: string; })
 }
 
 /** The opened page's title takes the focus when the player opened it, so that a screen reader reads it; on a phone the page goes back to its top. */
-function useOpened(title: { current: HTMLHeadingElement | null; }, focus: boolean): void
+export function useOpened(title: { current: HTMLHeadingElement | null; }, focus: boolean): void
 {
     useEffect(() => {
         if (!focus) {
@@ -524,6 +557,10 @@ function entryKind(entry: KnownEntry, kinds: ReadonlyMap<string, string>): strin
 {
     if (entry.companion) {
         return t("Companion");
+    }
+
+    if (entry.opening) {
+        return t("Opening page");
     }
 
     const types: Record<string, string> = { character: t("Person"), faction: t("Faction"), creature: t("Creature"), item: t("Item"), event: t("Event"), topic: t("Topic") };

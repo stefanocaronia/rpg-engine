@@ -25,9 +25,10 @@ interface Listing
 
 /**
  * The exact checks on the world's pages (D-58, first level): files that cannot be read, repeated names, standard fields, links, containers, environments.
- * A world never changes: its problems are found once, and a session of the MCP server keeps the world while its files do not change (D-194).
+ * A world never changes: its problems are found once, and a session of the MCP server keeps the world while its files do not change (D-194). Without
+ * `missingPages`, links to pages that do not exist are left out: in a campaign for writing they are names still to write (AUT-7).
  */
-export function checkWorld(world: World): Problem[]
+export function checkWorld(world: World, options: { missingPages?: boolean; } = {}): Problem[]
 {
     let problems = checked.get(world);
 
@@ -36,10 +37,22 @@ export function checkWorld(world: World): Problem[]
         checked.set(world, problems);
     }
 
-    return problems;
+    return options.missingPages === false ? problems.filter((problem) => !missingPageProblems.has(problem)) : problems;
 }
 
 const checked = new WeakMap<World, Problem[]>();
+// The problems of links to pages that do not exist, as linkProblems makes them.
+const missingPageProblems = new WeakSet<Problem>();
+
+// Why a link is broken when no page has its name.
+const missingPage = "which does not exist";
+
+/** The names the campaign's pages link to, in their fields and their text, that no page has, as validate finds them: each with the page that links it. */
+export function missingLinks(world: World): { page: Page; name: string; }[]
+{
+    const pagesByName = groupBy(world.pages, (page) => [page.name]);
+    return world.pages.filter((page) => page.system === undefined).flatMap((page) => brokenLinks(world, pagesByName, page).filter((found) => found.broken === missingPage).map((found) => ({ page, name: found.link.page })));
+}
 
 /**
  * A number without a maximum named as goods in the plural, as torches: 7 or crossbow-bolts: 20: what a stack counts, written as a field nothing spends (STK-13); `names` are
@@ -234,8 +247,27 @@ function repeatedFieldProblems(page: Page): Problem[]
 /** Links, in the fields and in the text, to pages, sections or secrets that do not exist. */
 function linkProblems(world: World, pagesByName: Map<string, Page[]>, page: Page): Problem[]
 {
+    return brokenLinks(world, pagesByName, page).map((found) => {
+        // While the campaign's system is missing, the link may be to one of its pages: removing it would break what derives from it.
+        const missing = found.broken === missingPage;
+        const first = missing ? systemFirstFix(world) : undefined;
+        const own = missing ? missingFix(world, page, found.link.page, found.field, found.entry, found.inList) : linkFix(page, found.field, found.entry, found.inList);
+        const fix = first === undefined ? own : `${first}; otherwise ${own}`;
+        const problem = { path: page.path, message: `${found.field ?? "The text"} links to ${written(found.link)}, ${found.broken}.`, fix };
+
+        if (missing) {
+            missingPageProblems.add(problem);
+        }
+
+        return problem;
+    });
+}
+
+/** The links of a page, in its fields and its text, that lead nowhere, each with why; a list of things' own strays and goods by an alias left to their checks. */
+function brokenLinks(world: World, pagesByName: Map<string, Page[]>, page: Page): { link: Link; field?: string; entry?: string; inList: boolean; broken: string; }[]
+{
     const inFields = Object.entries(page.fields).flatMap(([field, value]) => textsIn(value).flatMap((entry) => links(entry).map((link) => ({ link, field, entry, inList: Array.isArray(value) }))));
-    const inText = links(page.body).map((link) => ({ link, field: undefined, entry: undefined, inList: false }));
+    const inText = links(page.body).map((link) => ({ link, inList: false }));
 
     const stackOfAlias = (entry: string | undefined, field: string | undefined): boolean =>
         entry !== undefined && field === containerFieldOf(page.type) && ["stack", "link"].includes(readEntry(entry).shape) && entryPage(world, links(entry)[0]?.page ?? "") === undefined
@@ -245,12 +277,7 @@ function linkProblems(world: World, pagesByName: Map<string, Page[]>, page: Page
     const stray = (entry: string, field: string): boolean => namingListsOf(world, page).includes(field) && strayEntry(world, page, field, entry) !== undefined;
     return [...inFields.filter((found) => !stackOfAlias(found.entry, found.field) && !stray(found.entry, found.field)), ...inText].flatMap((found) => {
         const broken = brokenLink(world, pagesByName, found.link);
-        // While the campaign's system is missing, the link may be to one of its pages: removing it would break what derives from it.
-        const missing = broken === "which does not exist";
-        const first = missing ? systemFirstFix(world) : undefined;
-        const own = missing ? missingFix(world, page, found.link.page, found.field, found.entry, found.inList) : linkFix(page, found.field, found.entry, found.inList);
-        const fix = first === undefined ? own : `${first}; otherwise ${own}`;
-        return broken === undefined ? [] : [{ path: page.path, message: `${found.field ?? "The text"} links to ${written(found.link)}, ${broken}.`, fix }];
+        return broken === undefined ? [] : [{ ...found, broken }];
     });
 }
 
@@ -259,7 +286,7 @@ function brokenLink(world: World, pagesByName: Map<string, Page[]>, link: Link):
     const target = pagesByName.get(comparableText(link.page))?.[0] ?? systemPageNamed(world, link.page);
 
     if (target === undefined) {
-        return "which does not exist";
+        return missingPage;
     }
 
     const section = link.section;

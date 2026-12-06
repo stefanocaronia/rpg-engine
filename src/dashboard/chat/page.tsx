@@ -7,6 +7,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { MasterShown } from "../data.ts";
+import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { LogFile } from "../parts/log-file.tsx";
@@ -149,7 +150,13 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     });
 
     // What the master does, each line standing its time before the next.
-    const turn = useHeldLine(shown === undefined ? undefined : shown.chat?.renewing === true ? t("The master is preparing the new chat…") : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined));
+    const turn = useHeldLine(
+        shown === undefined
+            ? undefined
+            : shown.chat?.renewing === true
+            ? (writing() ? t("The co-author is preparing the new chat…") : t("The master is preparing the new chat…"))
+            : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined),
+    );
 
     if (shown === undefined || view === undefined) {
         return <PageHead section="chat" id="chat-title" />;
@@ -180,7 +187,8 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 model={open.model}
                 effort={open.effort}
                 efforts={open.efforts}
-                off={open.state === "turn" ? t("You can change it when the master has answered.") : undefined}
+                off={open.state === "turn" ? (writing() ? t("You can change it when the co-author has answered.") : t("You can change it when the master has answered.")) : undefined}
+                author={writing()}
                 onPick={(model) => {
                     setSheet(false);
 
@@ -309,7 +317,11 @@ function RenewLine({ share, sending, onRenew }: { share: number; sending: boolea
     return (
         <div class="chat-turn chat-renew">
             <MemoryFigure share={share} />
-            <span class="chat-turn-words">{t("The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.")}</span>
+            <span class="chat-turn-words">
+                {writing()
+                    ? t("The chat is nearly at its limit: the work goes on in a new chat, and the co-author starts again from the campaign.")
+                    : t("The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.")}
+            </span>
             <span class="chat-held-buttons">
                 <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onRenew()}>{t("New chat")}</button>
             </span>
@@ -362,7 +374,9 @@ function FirstAnswer({ due }: { due: boolean; })
         return () => clearTimeout(timer);
     }, [due]);
 
-    return due && long ? <p class="chat-turn-note">{t("The master is setting the scene: the first answer can take a couple of minutes.")}</p> : null;
+    return due && long
+        ? <p class="chat-turn-note">{writing() ? t("The co-author is reading the campaign: the first answer can take a couple of minutes.") : t("The master is setting the scene: the first answer can take a couple of minutes.")}</p>
+        : null;
 }
 
 /**

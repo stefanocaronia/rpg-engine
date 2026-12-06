@@ -19,6 +19,7 @@ export const mode = defineCommand({
         + "Back to session zero to make a new player character. "
         + 'Example: to "session zero".',
     group: "game",
+    playOnly: true,
     positionals: ["to"],
     input: z.object({
         to: z.enum(modes).describe(`the mode to enter: ${modes.join(", ")}`),

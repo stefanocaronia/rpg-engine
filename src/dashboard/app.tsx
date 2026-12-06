@@ -7,7 +7,8 @@ import { PlayerActsContext } from "./acts/names.tsx";
 import { useActs } from "./acts/sending.ts";
 import { ActSheet } from "./acts/sheet.tsx";
 import { ActStrip } from "./acts/strip.tsx";
-import { type Address, readAddress, redirectCombat, sectionAddress } from "./address.ts";
+import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionShown } from "./address.ts";
+import { AdventureView } from "./adventure/adventure.tsx";
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
@@ -22,6 +23,7 @@ import { flies } from "./dice/pool.ts";
 import { DiceTray, type SheetThrow } from "./dice/tray.tsx";
 import { Help } from "./help/help.tsx";
 import { FollowedQuests, JournalView, QuestEndings } from "./journal/journal.tsx";
+import { setWriting } from "./kind.ts";
 import { AskCard } from "./packages/ask-card.tsx";
 import { inCard, nextPackCard, type PackCard } from "./packages/card.ts";
 import { useEngineNotice } from "./packages/engine.tsx";
@@ -254,6 +256,8 @@ function App()
             setSystemWords(overview.kind === "overview" || overview.kind === "none" ? overview.words : undefined);
             setSystemVerbs(overview.kind === "overview" ? overview.verbs : undefined);
             setChangedPages(overview.kind === "overview" ? overview.layers : undefined);
+            // A campaign for writing has its author's sections (D-625), before anything is drawn with what was read.
+            setWriting(overview.kind === "overview" && overview.writing === true);
 
             if (number === reading.current) {
                 document.documentElement.lang = language ?? "en";
@@ -348,6 +352,7 @@ function App()
                         layers: overview.kind === "overview" ? overview.layers : undefined,
                         stops: overview.kind === "overview" || overview.kind === "none" ? overview.stops : undefined,
                         choices: choicesNow ?? before.choices,
+                        writing: overview.kind === "overview" && overview.writing === true,
                     }, holding.current !== undefined)
                 );
             }
@@ -665,10 +670,18 @@ function App()
         return () => window.clearTimeout(timer);
     }, [arriving, chatRolls, heldRolls]);
 
+    // A section of play in a campaign for writing leads to the adventure's document, its first, as an address the page does not know (D-625); the document's
+    // address in a campaign to play leads to the party (D-630). Only once the page knows which the campaign is.
+    useEffect(() => {
+        if (shown.readAt !== undefined && !sectionShown(address.section)) {
+            window.location.replace(sectionAddress(homeSection()));
+        }
+    }, [shown.writing, shown.readAt !== undefined, address.section]);
+
     // Its address where no table keeps a chat leads to the party, as an address the page does not know.
     useEffect(() => {
         if (master.table === false && address.section === "chat") {
-            window.location.replace(sectionAddress("party"));
+            window.location.replace(sectionAddress(homeSection()));
         }
     }, [master.table, address.section]);
 
@@ -743,7 +756,9 @@ function App()
     const dockRoom = dockSide === undefined ? 0 : dock.width ?? 0;
     // Beside the chat the page keeps its own table beside it only while both fit: else its cards go back into the page, as on a narrow screen.
     const wide = wideWindow && tableFits(dock.windowWidth, dockRoom);
-    const table = wide && !tableAway;
+    // A campaign for writing has nothing for the table: no turns, quests followed nor rolls (D-625).
+    const author = shown.writing === true;
+    const table = wide && !tableAway && !author;
     // What the master said while the player was in another section, the chat in its own: a dot on its tab, until they go there; and while turns of a fight
     // wait there for the player's Next (T-408).
     const seenWords = useRef<number | undefined>(undefined);
@@ -780,10 +795,32 @@ function App()
         window.setTimeout(() => document.querySelector<HTMLElement>(`.chat-places button[data-side="${side}"]`)?.focus(), 80);
     };
 
+    // What the author asks the co-author for, from a line of what the adventure lacks (D-630): put in the chat's field after the words already there, never
+    // sent; the focus goes to the field, in the panel beside the page or in the chat's section.
+    const askCoauthor = master.table === true
+        ? (words: string): void => {
+            master.setDraft(master.draft.trim() === "" ? words : `${master.draft.trimEnd()}\n${words}`);
+
+            if (dockSide === undefined) {
+                window.location.assign(sectionAddress("chat"));
+            }
+
+            window.setTimeout(() => {
+                const field = document.querySelector<HTMLTextAreaElement>("#chat-words");
+                field?.focus();
+                field?.setSelectionRange(field.value.length, field.value.length);
+
+                if (field === null) {
+                    document.querySelector<HTMLElement>(".chat-start .button.gold")?.focus();
+                }
+            }, 80);
+        }
+        : undefined;
+
     // Beside the page the chat has no section: its address gives its panel the focus, and leads to the party.
     useEffect(() => {
         if (dockSide !== undefined && address.section === "chat") {
-            window.location.replace(sectionAddress("party"));
+            window.location.replace(sectionAddress(homeSection()));
             window.setTimeout(() => document.querySelector<HTMLElement>(".chat-panel #chat-words, .chat-panel .chat-start .button.gold")?.focus(), 80);
         }
     }, [dockSide, address.section]);
@@ -816,7 +853,7 @@ function App()
     // The table's section is a phone's: a window that grows past it has the table beside the page, or under it, and the address leads to the party.
     useEffect(() => {
         if (address.section === "table" && wide) {
-            window.location.replace(sectionAddress("party"));
+            window.location.replace(sectionAddress(homeSection()));
         }
     }, [address.section, wide]);
 
@@ -908,9 +945,9 @@ function App()
                                         choices={(shown.choices?.sets ?? []).some(waits)}
                                         chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
                                         home={homeWay}
-                                        table={phone}
+                                        table={phone && !author}
                                         folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}
-                                        column={wide && !stopped
+                                        column={wide && !stopped && !author
                                             ? {
                                                 shown: table,
                                                 turn: () => {
@@ -1019,7 +1056,7 @@ function App()
                                             {/* A followed quest that ends is told here for a moment, beside the page over the quests' card when the table holds them. */}
                                             {!stopped && !table && !tableShown && <QuestEndings version={shown.version} campaign={shown.campaign} />}
                                             {/* The party's strip is the Party section's own (D-310): it leads to each one's sheet. */}
-                                            {!blocked && address.section === "party" && (
+                                            {!blocked && !author && address.section === "party" && (
                                                 <PartyStrip
                                                     party={shown.party}
                                                     chosen={shown.chosen}
@@ -1060,6 +1097,7 @@ function App()
                                                             }}
                                                         />
                                                     )}
+                                                    {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} ask={askCoauthor} />}
                                                     {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
                                                     {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
                                                     {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
@@ -1115,6 +1153,8 @@ function App()
                                                             {tableCards}
                                                         </PlayTable>
                                                     )
+                                                    : author
+                                                    ? <WidgetCards place="side" />
                                                     : wide || phone || tableShown
                                                     ? null
                                                     : (
@@ -1128,7 +1168,7 @@ function App()
                                         </>
                                     )}
                                 <DiceTray
-                                    away={stopped || (phone && !inSetup && !tableShown)}
+                                    away={stopped || author || (phone && !inSetup && !tableShown)}
                                     requested={thrown}
                                     sheetThrow={sheetThrow}
                                     party={shown.party}

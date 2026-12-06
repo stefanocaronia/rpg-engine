@@ -20,12 +20,23 @@ import { isLayered } from "./layers.ts";
 import { combatWords, healthInWords } from "./place.ts";
 import type { ViewResult } from "./result.ts";
 
-/** A page as the one whose view it is knows it (VIEW-3): its text, and the whole sheet when it is theirs or of their party. */
-export function shownPage(root: string, context: Context, world: World, knowledge: Knowledge, page: Page, party: boolean): Extract<ViewResult, { kind: "page"; }>
+/**
+ * A page as the one whose view it is knows it (VIEW-3): its text, and the whole sheet when it is theirs or of their party; `block` gives the numbers of one of
+ * them who keeps no sheet, the stat block of the creature they derive from unless the author's view asks its own (AUT-6).
+ */
+export function shownPage(
+    root: string,
+    context: Context,
+    world: World,
+    knowledge: Knowledge,
+    page: Page,
+    party: boolean,
+    block: (world: World, system: GameSystem | undefined, page: Page) => SheetGroupData[] = statBlock,
+): Extract<ViewResult, { kind: "page"; }>
 {
     const system = campaignSystem(root, context);
     // A companion who keeps no sheet shows the stat block of the creature it derives from (D-275); a thing, what its page says of it as data (D-573).
-    const groups = !party ? thingBlock(world, system, page) : hasSheet(world, page) ? sheetData(world, system, page) : statBlock(world, system, page);
+    const groups = !party ? thingBlock(world, system, page) : hasSheet(world, page) ? sheetData(world, system, page) : block(world, system, page);
     const priced = withItemImages(root, context, world, withCoins(speedInUnits(groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
     // On the sheet of one of the party who keeps it, the counter a fight follows has its thresholds and its state, as on their line: what draws a group draws its notches.
     const sheet = party && hasSheet(world, page) ? priced.map((group) => ({ ...group, values: group.values.map((value) => fightMarks(world, system, page, value)) })) : priced;

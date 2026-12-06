@@ -1,6 +1,6 @@
 // The write command
 import { z } from "zod";
-import { requireCampaign } from "../../campaign/index.ts";
+import { campaignKind, requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
@@ -21,6 +21,8 @@ import {
     findPage,
     goodsFieldProblems,
     hidingMessage,
+    inheritedFields,
+    isDeclaredUncounted,
     isEmptyField,
     isNeverInherited,
     isPartyMember,
@@ -113,22 +115,26 @@ interface WriteResult
 // How the output names each way of writing text.
 const textChanges = { replace: "wrote", append: "added to", remove: "removed" };
 
+// What write's description says in any campaign; then how things move and change in a game, or in a campaign for writing (D-627, AUT-5).
+const writeDescription = "Create or change a page of the world. "
+    + "Pages are written only with this command: use it as soon as something becomes true in the story, such as a new character, place or item, or a change. "
+    + "The introduction and sections are what the player reads once their character knows the page: what the character has not found out goes in a secret. "
+    + 'A list field changes one item at a time with add and remove; a place\'s environment one line at a time, such as add environment="luce: fioca" in an Italian game: '
+    + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
+    + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
+    + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
+    + 'A town is written at once, such as set kind=city, radius=1 km, add environment=["fabric: dense", "biome: plains"]; a quarter of it with in=Guadoscuro, '
+    + 'the parameter that names what holds it, and set radius=300 m, add environment="fabric: docks". In a town, a region with a fabric, the engine chooses the point of a place written in it, or follows a hint, such as position="on [[Via Larga]]" or "near [[Molo]]". '
+    + 'A town of the real world takes real, where it is, such as set real="<district>, <city>": the engine fetches its streets once and finds each new place '
+    + 'where it really is, or at a name or address, position="at <it>". '
+    + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
+    + "a passage between maps is a road with kind=portal. ";
+const writeExample = 'Example: page Bruna, type character, set role=npc, text "A ferry keeper who knows every current of the river."';
+
 export const write = defineCommand({
     name: "write",
-    description: "Create or change a page of the world. "
-        + "Pages are written only with this command: use it as soon as something becomes true in the story, such as a new character, place or item, or a change. "
-        + "The introduction and sections are what the player reads once their character knows the page: what the character has not found out goes in a secret. "
-        + 'A list field changes one item at a time with add and remove; a place\'s environment one line at a time, such as add environment="luce: fioca" in an Italian game: '
-        + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
-        + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
-        + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
-        + 'A town is written at once, such as set kind=city, radius=1 km, add environment=["fabric: dense", "biome: plains"]; a quarter of it with in=Guadoscuro, '
-        + 'the parameter that names what holds it, and set radius=300 m, add environment="fabric: docks". In a town, a region with a fabric, the engine chooses the point of a place written in it, or follows a hint, such as position="on [[Via Larga]]" or "near [[Molo]]". '
-        + 'A town of the real world takes real, where it is, such as set real="<district>, <city>": the engine fetches its streets once and finds each new place '
-        + 'where it really is, or at a name or address, position="at <it>". '
-        + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
-        + "a passage between maps is a road with kind=portal. Moving someone or something goes with move, what a character learns with reveal, conditions and forms with effect. "
-        + 'Example: page Bruna, type character, set role=npc, text "A ferry keeper who knows every current of the river."',
+    description: `${writeDescription}Moving someone or something goes with move, what a character learns with reveal, conditions and forms with effect. ${writeExample}`,
+    writingDescription: `${writeDescription}Moving someone or something goes with move; a counter and a stack's count are set here too, since nothing is played. ${writeExample}`,
     group: "game",
     positionals: ["page"],
     input: writeInput(),
@@ -369,8 +375,15 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
         checkLeftOutLengths(withPage(world, existing, draft), reference.name, fields.set.stops);
     }
 
-    checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields);
-    const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added });
+    // Where nothing is played, a counter and a stack's count are an adventure's starting values, which write sets (AUT-5).
+    const setsCounts = campaignKind(root) === "writing";
+
+    if (setsCounts) {
+        fields = withMaximaKept(world, existing, fields);
+    }
+
+    checkFieldWrite(world, system, open, coins, { existing, name: reference.name, type }, fields, setsCounts);
+    const written = writePage(world, reference.name, input.type, { ...fields, text: input.text, section, append: input.append, secret: input.secret, opened: packs.added, setsCounts });
     const { created, changed, mode, retyped } = written;
 
     if (changed) {
@@ -667,6 +680,21 @@ function checkCopyField(name: string, creature: string, field: string): void
 function promotion(name: string, creature: string, what: string): string
 {
     return `To give it ${what} of its own, make it a character: show it to read its values, let it leave with scene leave, write ${name} as a character with creature=${creature} and those values, then bring it back with scene add.`;
+}
+
+/** Where nothing is played, a number alone for a counter with a maximum keeps the maximum: 8 for grit 5/12 writes 8/12 (AUT-5). */
+function withMaximaKept(world: World, page: Page | undefined, fields: FieldChange): FieldChange
+{
+    if (page === undefined || fields.set === undefined) {
+        return fields;
+    }
+
+    const held = inheritedFields(world, page);
+    const set = Object.entries(fields.set).map(([field, value]) => {
+        const own = isDeclaredUncounted(world, field) ? undefined : readCounter(valueNamed(held, field));
+        return [field, typeof value !== "number" || own?.max === undefined ? value : formatCounter({ ...own, value })];
+    });
+    return { ...fields, set: Object.fromEntries(set) };
 }
 
 /** "hp=15/15": the fields a refused write gave, for the call to make instead, without the base field, which that call gives. */

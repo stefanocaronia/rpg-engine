@@ -352,8 +352,23 @@ export function sheetHeadline(world: World, system: GameSystem | undefined, page
 export function statBlock(world: World, system: GameSystem | undefined, page: Page): SheetGroupData[]
 {
     const creature = baseChain(world, page).find((base) => base.type === "creature");
+    return creature === undefined ? [] : declaredBlock(world, system, page, creature.name);
+}
 
-    if (system === undefined || creature === undefined) {
+/**
+ * The numbers of a character who keeps no sheet, or of a creature, as the author of a campaign for writing reads them (AUT-6): the stat block of the creature
+ * it is or derives from, with what it adds; else the fields the game system declares that it writes, in a group named after it.
+ */
+export function authorBlock(world: World, system: GameSystem | undefined, page: Page): SheetGroupData[]
+{
+    const creature = [page, ...baseChain(world, page)].find((holder) => holder.type === "creature");
+    return declaredBlock(world, system, page, (creature ?? page).name);
+}
+
+/** The fields the game system declares of a page and of what it derives from, in the order the root writes them, as one group by this name; none without any. */
+function declaredBlock(world: World, system: GameSystem | undefined, page: Page, name: string): SheetGroupData[]
+{
+    if (system === undefined) {
         return [];
     }
 
@@ -373,7 +388,7 @@ export function statBlock(world: World, system: GameSystem | undefined, page: Pa
         const beside = besideField === undefined || isEmptyField(besideValue) ? undefined : valueText(world, besideField, besideValue);
         return [{ ...sheetValue(world, fields, field, value), ...(beside === undefined ? {} : { beside }) }];
     });
-    return values.length === 0 ? [] : [{ name: creature.name, values }];
+    return values.length === 0 ? [] : [{ name, values }];
 }
 
 /**

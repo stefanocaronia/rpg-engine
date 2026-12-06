@@ -3,6 +3,7 @@
 import { effortsOf, firstChoice, hostsFound, listedModel, proposedEffort } from "../chat/chat.ts";
 import type { ChatChoice, ChatHost } from "../data.ts";
 import { languageName } from "../settings/languages.ts";
+import { t } from "../text.ts";
 import type { CampaignWish, LauncherNow, ListedCampaign } from "./api.ts";
 
 /** How a listed campaign stands: its folder gone, its file unreadable, its table answering, or ready to open. */
@@ -48,12 +49,14 @@ export function openedLabel(opened: string | undefined, now: Date, locale: strin
     return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date);
 }
 
-/** The chips of a campaign's card: its game system, then its language, named in the reader's language with a capital, else by its code. */
+/** The chips of a campaign's card: Adventure for one for writing, its game system, then its language, named in the reader's language with a capital, else by its code. */
 export function campaignChips(campaign: ListedCampaign, locale: string): string[]
 {
     const language = campaign.language === undefined ? undefined : languageName(campaign.language, locale) ?? campaign.language;
     const named = language === undefined ? undefined : language.charAt(0).toLocaleUpperCase(locale) + language.slice(1);
-    return [campaign.system, named].filter((chip): chip is string => chip !== undefined && chip !== "");
+    // A campaign for writing says so first: its card is like a game's otherwise (D-627).
+    const adventure = campaign.kind === "writing" ? t("Adventure") : undefined;
+    return [adventure, campaign.system, named].filter((chip): chip is string => chip !== undefined && chip !== "");
 }
 
 /** A folder's own name, the last part of its path, as either system writes it. */
@@ -76,10 +79,14 @@ export function listedAt(campaigns: ListedCampaign[], root: string): ListedCampa
     return campaigns.find((campaign) => key(campaign.root) === key(root));
 }
 
+/** What a new campaign is for: a game to play, or an adventure to write with an AI, for others to play. Chosen once, never changed. */
+export type CampaignKind = "game" | "writing";
+
 /** A new campaign as its form holds it: the folder only when the player chose one, the chat's choice only where an app is on this computer. */
 export interface NewCampaign
 {
     name: string;
+    kind: CampaignKind;
     language: string;
     system: string;
     folder?: string;
@@ -87,14 +94,15 @@ export interface NewCampaign
 }
 
 /**
- * The form as it opens: the page's own language where the launcher offers it, else English; the first game system; the first app the page can open a chat
- * in, with the model it proposes among those it offers.
+ * The form as it opens: a game to play; the page's own language where the launcher offers it, else English; the first game system; the first app the page
+ * can open a chat in, with the model it proposes among those it offers.
  */
 export function firstForm(launcher: Pick<LauncherNow, "languages" | "systems" | "hosts">, pageLanguage: string): NewCampaign
 {
     const chat = firstChoice({ hosts: launcher.hosts });
     return {
         name: "",
+        kind: "game",
         language: launcher.languages.includes(pageLanguage) ? pageLanguage : launcher.languages.includes("en") ? "en" : launcher.languages[0] ?? "en",
         system: launcher.systems[0]?.name ?? "",
         ...(chat === undefined ? {} : { chat }),
@@ -104,13 +112,13 @@ export function firstForm(launcher: Pick<LauncherNow, "languages" | "systems" | 
 /** The form without the folder the player chose: the campaign goes where new ones do. */
 export function inUsualFolder(form: NewCampaign): NewCampaign
 {
-    return { name: form.name, language: form.language, system: form.system, ...(form.chat === undefined ? {} : { chat: form.chat }) };
+    return { name: form.name, kind: form.kind, language: form.language, system: form.system, ...(form.chat === undefined ? {} : { chat: form.chat }) };
 }
 
 /**
- * What the form asks of the launcher: nothing while it has no name or no game system. The chat's app goes only when the page can open a chat in it, with
- * the model it proposes where the player left none, and always a level of thinking the model takes: the one chosen, else the one proposed for it; none
- * for a model that lists no level.
+ * What the form asks of the launcher: nothing while it has no name or no game system. Its kind only for writing, as a game is the kind left out. The chat's
+ * app goes only when the page can open a chat in it, with the model it proposes where the player left none, and always a level of thinking the model takes:
+ * the one chosen, else the one proposed for it; none for a model that lists no level.
  */
 export function wishOf(form: NewCampaign, hosts: ChatHost[]): CampaignWish | undefined
 {
@@ -129,6 +137,7 @@ export function wishOf(form: NewCampaign, hosts: ChatHost[]): CampaignWish | und
         ...(form.folder === undefined ? {} : { folder: form.folder }),
         language: form.language,
         system: form.system,
+        ...(form.kind === "writing" ? { kind: form.kind } : {}),
         ...(host === undefined ? {} : { host: host.id, model, ...(effort === undefined ? {} : { effort }) }),
     };
 }

@@ -13,6 +13,7 @@
 // they go it lets go (T-420). On a phone what attaches is in the chat's sheet, to leave the bar to the words.
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef, useState } from "preact/hooks";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t, tParts } from "../text.ts";
 import { type Attached, attachedAccept, droppedFiles } from "./attach.ts";
@@ -71,7 +72,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     // The words to send go out of the game.
     const [offGame, setOffGame] = useState(false);
     // What the field is, said where it is empty: the player's words, out of the game or not, or the answer in words to what the master asks.
-    const what = offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Write what you want to say or do…");
+    const what = writing() ? t("Write to the co-author…") : offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Write what you want to say or do…");
     // The sign that last took the place of two keys typed, while Backspace still gives them back.
     const sign = useRef<TypedSign | undefined>(undefined);
 
@@ -125,7 +126,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
 
     return (
         <form class="chat-words" onSubmit={send}>
-            <label for="chat-words" class="visually-hidden">{t("Your words to the master")}</label>
+            <label for="chat-words" class="visually-hidden">{writing() ? t("Your words to the co-author") : t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
             <div class={`chat-field-box ${shades}${offGame ? " off-game" : ""}`}>
                 {phone && (
@@ -146,17 +147,20 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         <Icon name="attach" />
                     </button>
                 )}
-                <button
-                    type="button"
-                    class="icon-button chat-off-game"
-                    aria-label={t("Out of the game")}
-                    aria-pressed={offGame}
-                    data-tip={t("Out of the game")}
-                    onMouseDown={keepKeyboard}
-                    onClick={toggleOffGame}
-                >
-                    <Icon name="offGame" />
-                </button>
+                {/* Where nothing is played every word is out of a game: no switch for it (AUT-6). */}
+                {!writing() && (
+                    <button
+                        type="button"
+                        class="icon-button chat-off-game"
+                        aria-label={t("Out of the game")}
+                        aria-pressed={offGame}
+                        data-tip={t("Out of the game")}
+                        onMouseDown={keepKeyboard}
+                        onClick={toggleOffGame}
+                    >
+                        <Icon name="offGame" />
+                    </button>
+                )}
                 <input
                     ref={picker}
                     type="file"

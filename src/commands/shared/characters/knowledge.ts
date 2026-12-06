@@ -44,6 +44,8 @@ export interface Knowledge
     waysBeside?: Map<Page, BeenAt[]>;
     /** With more than one player character, what each of them knows (VIEW-12): the pages and secrets above are what any of them knows. */
     each?: Knowledge[];
+    /** The author of a campaign for writing (AUT-6): the texts keep their comments, the author's own notes. */
+    author?: true;
 }
 
 /** The player character: the first living character with role pc, else the first dead one; undefined before there is one. */
@@ -84,6 +86,20 @@ export function playerKnowledge(root: string, world: World, wanted?: string): Kn
 
     return { pc, pages: new Set(each.flatMap((one) => [...one.pages])), secrets: new Set(each.flatMap((one) => [...one.secrets])), waysBeside, each };
 }
+
+/**
+ * What the author of a campaign for writing knows (D-625, AUT-6): every page of the campaign and of the game system, its creatures too, and every secret of every
+ * page. Its pc is a stand-in, no page of the world: without a name, in no place, carrying nothing; the author's view never shows it.
+ */
+export function authorKnowledge(world: World): Knowledge
+{
+    const pages = [...world.pages, ...(world.system?.pages ?? [])];
+    const secrets = pages.flatMap((page) => secretNames(page.body).map((name) => secretKey(page.name, name)));
+    return { pc: author, pages: new Set(pages), secrets: new Set(secrets), author: true };
+}
+
+// The author's stand-in as the knowledge's pc: no name a link or a page could have, no path, no fields.
+const author: Page = Object.freeze({ name: "", path: "", fields: Object.freeze({}), body: "" });
 
 /** The knowledge with these pages known too, by each player character. */
 export function withPagesKnown(knowledge: Knowledge, pages: Page[]): Knowledge
@@ -154,7 +170,7 @@ export function knowsPage(knowledge: Knowledge, page: Page): boolean
 /**
  * A page's text as the player character knows it (VIEW-3): its introduction, or that of its nearest base it knows; its sections and those it shows from the bases
  * it knows (INH-13), never a creature's (D-254); of the secrets, only those discovered, recorded by the page that writes them (REV-2), from any base. A secret
- * without a name is never known; comments are left out (LNK-2).
+ * without a name is never known; comments are left out (LNK-2), but for the author (AUT-6).
  */
 export function knownText(world: World, knowledge: Knowledge, page: Page): string
 {
@@ -162,7 +178,7 @@ export function knownText(world: World, knowledge: Knowledge, page: Page): strin
         ...readableParts(page),
         ...inheritedByBase(world, page).flatMap((group) => readableInherited(group).map((part) => ({ ...part, holder: group.base }))),
     ].filter((part) => isShown(knowledge, page, part));
-    return inKnownWords(world, knowledge, withoutComments([knownIntroduction(world, knowledge, page), ...parts.map((part) => part.text)].filter((text) => text !== "").join("\n\n")));
+    return inKnownWords(world, knowledge, commentsShown(knowledge, [knownIntroduction(world, knowledge, page), ...parts.map((part) => part.text)].filter((text) => text !== "").join("\n\n")));
 }
 
 /**
@@ -195,12 +211,12 @@ export function knownSecretsApart(world: World, knowledge: Knowledge, page: Page
     });
 }
 
-/** A page's introduction as the character knows it (VIEW-3): its own, else that of its nearest base it knows; without comments. */
+/** A page's introduction as the character knows it (VIEW-3): its own, else that of its nearest base it knows; without comments, but for the author (AUT-6). */
 export function knownIntroduction(world: World, knowledge: Knowledge, page: Page): string
 {
     const introduction = introductionText(page.translated ?? page.body)
         || (baseChain(world, page).filter((base) => knowsPage(knowledge, base)).map((base) => introductionText(base.translated ?? base.body)).find((text) => text !== "") ?? "");
-    return inKnownWords(world, knowledge, withoutComments(introduction));
+    return inKnownWords(world, knowledge, commentsShown(knowledge, introduction));
 }
 
 /**
@@ -240,7 +256,7 @@ export function playerStory(page: Page): string
 export function knownPart(world: World, knowledge: Knowledge, page: Page, name: string): string | undefined
 {
     const kept = knownParts(world, knowledge, page, name);
-    return kept === undefined ? undefined : inKnownWords(world, knowledge, withoutComments(kept.map((inner) => inner.text).join("\n\n")));
+    return kept === undefined ? undefined : inKnownWords(world, knowledge, commentsShown(knowledge, kept.map((inner) => inner.text).join("\n\n")));
 }
 
 /** Whether a page's own text, not its bases', tells the character something: its introduction, or a section or secret of it the character may read (VIEW-3). */
@@ -394,6 +410,12 @@ function knownApart(knowledge: Knowledge, knows: (one: Knowledge) => boolean): s
 {
     const knowers = knowledge.each?.filter(knows).map((one) => one.pc.name);
     return knowers === undefined || knowers.length === knowledge.each?.length ? undefined : knowers;
+}
+
+// A text without its comments, the master's notes (LNK-2); the author keeps them, as their own (AUT-6).
+function commentsShown(knowledge: Knowledge, text: string): string
+{
+    return knowledge.author === true ? text : withoutComments(text);
 }
 
 function secretKey(page: string, secret: string): string

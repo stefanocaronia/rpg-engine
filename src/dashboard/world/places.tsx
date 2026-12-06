@@ -1,6 +1,7 @@
 // The world map's twin: the places the character knows, nearest the party first, a town's together, then the regions and the ways.
 import type { VNode } from "preact";
 import type { MapPlace, WorldMap } from "../data.ts";
+import { writing } from "../kind.ts";
 import { fromLabel, terrainLabel } from "../parts/game-words.ts";
 import { biomeLabel, biomes, fabricLabel, placeKindLabel } from "../parts/map-symbols.ts";
 import { t } from "../text.ts";
@@ -34,7 +35,7 @@ export function PlacesList({ map, full, layout, onChoose }: { map: WorldMap; ful
     return (
         <section class="card map-list" aria-labelledby="places-title">
             <header class="map-head">
-                <h3 id="places-title">{t("Places you know")}</h3>
+                <h3 id="places-title">{writing() ? t("Places") : t("Places you know")}</h3>
                 <span class="map-sub">{map.party === undefined ? t("on the map") : t("from your party, as the crow flies")}</span>
             </header>
             {layout.towns.length === 0 ? <ol class="places">{rows(layout.spots, [], [])}</ol> : groups.map((group) => (

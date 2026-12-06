@@ -46,7 +46,7 @@ export function SetupView({ setup }: { setup: Setup; })
     const [said, setSaid] = useState<string>();
     const done = current >= questions.length;
     const question = questions[Math.min(current, questions.length - 1)];
-    const step = steps.indexOf(setup.mode);
+    const step = steps.indexOf(setup.mode ?? "");
 
     const go = (index: number): void => {
         setOwn(true);

@@ -11,6 +11,7 @@ import type { ResetPoint, SaveMode } from "../shared/campaign/saves.ts";
 import type { MoodMoment } from "../shared/characters/moods.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
 import type { SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
+import type { AdventureDocument } from "./adventure.ts";
 import type { ShownChapter, ShownQuest, ShownThought } from "./journal.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
@@ -64,6 +65,8 @@ export type ViewResult =
         textsTranslating?: string;
         /** The pages of the game system the campaign changed with a layer, one the player may not read by its name alone, which the dashboard lists and the player takes off (SYS-11); left out when there are none. */
         layers?: ShownLayer[];
+        /** The view of a campaign for writing, its author's (AUT-6): no party, place, scene, diary nor rolls, as nothing is played there. */
+        writing?: true;
     }
     | {
         kind: "page";
@@ -126,12 +129,17 @@ export type ViewResult =
     | ({ kind: "streets"; } & StreetsShown)
     /** The player's settings, which the dashboard changes (D-341). */
     | { kind: "settings"; settings: PlayerSetting[]; }
-    /** The setup (D-370): the mode, the campaign's name and whether it is still its folder's, what the next mode still needs, and the setup's questions. */
-    | { kind: "setup"; mode: Mode; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; }
+    /**
+     * The setup (D-370): the mode, the campaign's name and whether it is still its folder's, what the next mode still needs, and the setup's questions; in a
+     * campaign for writing, which has no mode, its name alone (AUT-6).
+     */
+    | { kind: "setup"; mode?: Mode; writing?: true; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; }
     /** The journal (D-367): the quests the player character knows, and the story by scenes. */
     | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts: ShownThought[]; book: BookChapter[]; }
     /** The World section but the map (VIEW-11): the pages the character knows, each as it knows it, the documents it has or read, and the calendar. */
     | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
+    /** The adventure's document of a campaign for writing (D-630): by chapters, every page whole, with what each part still lacks. */
+    | ({ kind: "adventure"; } & AdventureDocument)
     /** The saves and what the mode allows (D-359): make one, go back to some, start over from the first. */
     | { kind: "saves"; mode: SaveMode; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     | { kind: "unknown"; text: string; };

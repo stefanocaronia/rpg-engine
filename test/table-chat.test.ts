@@ -2218,6 +2218,17 @@ describe("the master's context and a new chat (D-618)", () => {
         expect(campaignText()).not.toContain("The player started a new chat");
     });
 
+    it("closes a renewed chat by what the campaign is for: in one for writing, the author's choices go into the adventure (AUT-3)", () => {
+        writeFileSync(join(root, "campaign.yaml"), "name: Il pozzo\nkind: writing\n");
+        const { chat, master } = opened();
+        expect(chat.say("Ciao")).toBe("sent");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.renew()).toBeUndefined();
+        expect(master.sent.at(-1)).toContain("The author started a new chat");
+        expect(master.sent.at(-1)).toContain("every choice the author made that is not yet in its pages");
+        expect(master.sent.at(-1)).not.toContain("The player started a new chat");
+    });
+
     it("refuses to renew while the master answers, or with no chat open", () => {
         expect(chatWith().renew()?.code).toBe("no-chat");
         const { chat, master } = opened();

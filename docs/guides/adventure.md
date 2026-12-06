@@ -1,32 +1,32 @@
 # Make an adventure
 
-An adventure is a world that someone else's master can run: places, people, quests and pictures, written as a campaign writes them, with an `adventure.yaml` that says what it is. You write it in a campaign of your own, export it as a `.zip`, and share it.
+An adventure is a world that someone else's master can run: places, people, quests and pictures, written as a campaign writes them, with an `adventure.yaml` that says what it is. You write it in a campaign made for writing, with an AI as your co-author or by hand, export it as a `.zip`, and share it.
 
 You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app that plays RPG Engine, or a text editor: an adventure is a folder of markdown pages.
 
 ## Steps
 
-1. Make a campaign to write it in, with the game system and the language the adventure is for:
+1. Make a campaign for writing, with the game system and the language the adventure is for:
 
    ```sh
-   rpg init "The Drowned Mill" --system free --language en
+   rpg init "The Drowned Mill" --kind writing --system free --language en
    cd "The Drowned Mill"
    ```
 
-   Its name becomes the adventure's title. Set a premise, one or two sentences: its first sentence becomes the adventure's description.
+   Nothing is played in a campaign for writing, and it never becomes a game: the AI you open in it is your co-author, who speaks openly of every secret. The launcher makes one too. Its name becomes the adventure's title. Set a premise, one or two sentences: its first sentence becomes the adventure's description.
 
    ```sh
    rpg config premise "A flooded mill hides what happened to its miller."
    ```
 
-2. Write the world, before anyone plays it. Ask your master to build it with you, or write the pages yourself with `rpg write`, or by hand in `world/<folder>/<Name>.md` (`characters`, `places`, `factions`, `quests`, `items`, `events`, `topics`, `creatures`). Pictures go in `images/`, house rules in `rules/`.
+2. Write the world. Open your AI app in the folder and say hello: your co-author asks, proposes and writes what you choose. Or write the pages yourself with `rpg write`, or by hand in `world/<folder>/<Name>.md` (`characters`, `places`, `factions`, `quests`, `items`, `events`, `topics`, `creatures`). Pictures go in `images/`, house rules in `rules/`.
 
    ```sh
    rpg write "The Drowned Mill" --type place --text "A mill half under the river, its wheel still turning."
    rpg write "Find the Miller" --type quest --text "The miller vanished the night the river rose."
    ```
 
-   Secrets go in `> [!secret]` blocks: the master reads them, the player does not.
+   Secrets go in `> [!secret]` blocks: the master who runs it reads them, their player does not.
 
 3. Write an opening page: a page tagged `opening`, with the situation, the hooks, what happens if no one steps in and the pages to read first; its `start` field is the place where the adventure starts.
 
@@ -34,10 +34,19 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    rpg write "The River Rises" --type topic --add tags=opening --set "start=[[The Drowned Mill]]" --text "Rain for nine days. Hooks: ... Read first: [[The Drowned Mill]], [[Find the Miller]]."
    ```
 
-4. Export it, with your name and the licence you give it:
+4. Say who it is for, and whose it is: your co-author asks, or you set the entries of `adventure` yourself.
 
    ```sh
-   rpg package export --author "Jane Doe" --license "CC BY 4.0"
+   rpg config adventure "party: 1 to 4 characters, length: 2 sessions, content: [drowning, grief]"
+   rpg config adventure "author: Jane Doe, license: CC BY 4.0"
+   ```
+
+   The entries are `levels` (only if the system has levels), `party`, `length`, `content` (its strong themes), `author`, `license` and `version`. `rpg status` says which are still unsaid.
+
+5. Export it:
+
+   ```sh
+   rpg package export
    ```
 
    You should see:
@@ -46,9 +55,9 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
    Wrote ...\exports\The Drowned Mill.adventure.zip: 3 pages, from the world as it is, before play. Its opening is [[The River Rises]]. The player shares it as a file, and only what they have the right to share.
    ```
 
-   The export takes `world/`, `images/` and `rules/` as they were at the start: the save of session zero if there is one, else the world as it is, if the campaign has not been played. It leaves out the player characters and any adventure the campaign installed. Without `--license`, all rights are reserved.
+   The export takes `world/`, `images/` and `rules/`, what came in with `package install` included, and writes `adventure.yaml` from the campaign's name, premise, language and `adventure` entries. Without a licence, all rights are reserved. A campaign made to play exports too, as it was at its start: the save of session zero if there is one, else the world as it is, if it has not been played, without the player characters and the adventures it installed.
 
-5. Fill in `adventure.yaml`. Unzip the export into a folder outside the campaign, such as `the-drowned-mill` beside it; `adventure.yaml` is at its top. Add what the export cannot know:
+6. Check `adventure.yaml`. Unzip the export into a folder outside the campaign, such as `the-drowned-mill` beside it; `adventure.yaml` is at its top. Only `attribution` is yours to add by hand:
 
    ```yaml
    title: The Drowned Mill          # at most 12 words
@@ -69,7 +78,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
    Any other key refuses the whole adventure. Other files at the top (README, LICENSE) are allowed and ignored.
 
-6. Test it in a new campaign that plays the same system:
+7. Test it in a new campaign that plays the same system:
 
    ```sh
    cd ..
@@ -86,7 +95,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
    `rpg package list` then says `Its adventures: The Drowned Mill 1.0.0.`
 
-7. Publish it on GitHub. Put the folder's contents at the top of a public repository (`adventure.yaml` at the root of the default branch, with `world/`, `images/`, `rules/` beside it) and give the repository the topic `rpg-engine-adventure` (on GitHub: the gear beside **About**, then **Topics**). Or share the `.zip` as a file.
+8. Publish it on GitHub. Put the folder's contents at the top of a public repository (`adventure.yaml` at the root of the default branch, with `world/`, `images/`, `rules/` beside it) and give the repository the topic `rpg-engine-adventure` (on GitHub: the gear beside **About**, then **Topics**). Or share the `.zip` as a file.
 
 The dashboard's **Packages** page lists the repositories with the topic `rpg-engine-adventure`, with the title, author, levels, length and language from their `adventure.yaml`.
 
@@ -100,7 +109,8 @@ Raise `version` in `adventure.yaml` and publish again. A campaign that already h
 
 ## When something fails
 
-- `The campaign has been played, and has no save of its start`: export from a campaign before play, or one that has a save of session zero.
+- `The campaign has been played, and has no save of its start`: export from a campaign for writing, one before play, or one that has a save of session zero.
+- `This campaign is for writing an adventure, and nothing is played here`: play it in another campaign, as in step 7.
 - `The Drowned Mill is for the game system 5e, and the campaign plays free`: install it in a campaign of the system in `needs.system`.
 - `The Drowned Mill needs the extension weather: install it with package install weather first.`: install the extensions in `needs.extensions`.
 - `... says the levels it is for, and the game system free has no levels`: take `levels` out.

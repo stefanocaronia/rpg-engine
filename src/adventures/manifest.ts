@@ -38,7 +38,8 @@ export interface AdventureManifest
 const words = (most: number) => z.string().trim().min(1).refine((text) => text.split(/\s+/).length <= most, `at most ${most} words`);
 const versionPattern = /^\d+(\.\d+){0,2}$/;
 
-const manifestSchema = z.object({
+/** The manifest's own rules, which the data a campaign for writing keeps for it reuse (D-627). */
+export const manifestSchema = z.object({
     title: words(titleWords),
     about: words(aboutWords),
     language: z.string().trim().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "a language code, such as en, it or pt-BR"),
@@ -120,7 +121,8 @@ export function writeManifest(manifest: AdventureManifest): string
     return stringify(written, { lineWidth: 0 });
 }
 
-function levelRange(levels: string): { from: number; to: number; }
+/** Levels as the manifest takes them, 1-3 or 5, as a range. */
+export function levelRange(levels: string): { from: number; to: number; }
 {
     const [from, to] = levels.split("-").map((part) => Number(part.trim()));
     return { from: Math.min(from, to ?? from), to: Math.max(from, to ?? from) };

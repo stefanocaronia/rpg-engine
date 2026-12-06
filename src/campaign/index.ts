@@ -8,6 +8,7 @@ export { lastChoices, rememberChoice, rememberedSettings } from "./last-choices.
 export { type CountedByGame, customLevel, customLevels, customSettings, difficulties, difficultyItems, itemMeaning, leveled, type LeveledSetting, rigorItems, rigors, startingLevels } from "./levels.ts";
 export { portFileName, savedPort, savePort } from "./port.ts";
 export {
+    campaignKind,
     type CampaignSettings,
     changeExtensions,
     changeListSetting,

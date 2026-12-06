@@ -3,7 +3,7 @@
 // and when `rpg table --stop` asks it to.
 import { createServer, type Server, type Socket } from "node:net";
 import { homedir } from "node:os";
-import { codexPlaces, findCampaign, refreshHostFiles, refreshUserHostFiles } from "../../campaign/index.ts";
+import { campaignKind, codexPlaces, findCampaign, refreshHostFiles, refreshUserHostFiles } from "../../campaign/index.ts";
 import { chatFolders as hostChatFolders } from "../../chats/index.ts";
 import { type ChatFolders, type Context, forgetChat, userDataFolder } from "../../core/context.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
@@ -243,7 +243,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     // Codex's trust in the campaign's fence comes first, then its character agent where Codex trusts it (T-256).
     withFiles(session, () => {
         const codex = codexPlaces(context);
-        refreshHostFiles(root, hostInstructions(), context.platform, codex);
+        refreshHostFiles(root, hostInstructions(campaignKind(root)), context.platform, codex);
         const problem = context.userHome === undefined ? undefined : refreshUserHostFiles(context.userHome, context.platform, { root, codex, character: hostInstructions().character });
 
         if (problem !== undefined) {

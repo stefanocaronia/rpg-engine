@@ -12,6 +12,7 @@ import { adventureText, packageCommand } from "../../commands/package/package.ts
 import { playerSaveNews, save } from "../../commands/save.ts";
 import { libraryContents, libraryEntries, startLibraryReading, unquoted } from "../../commands/shared/books/library.ts";
 import { campaignMode } from "../../commands/shared/campaign/mode.ts";
+import { playedOnly } from "../../commands/shared/campaign/play-only.ts";
 import { exportsFolderName, resetPoints } from "../../commands/shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../../commands/shared/campaign/world.ts";
 import { catalog } from "../../commands/shared/packages/catalog.ts";
@@ -213,7 +214,7 @@ export async function changeSaves(request: IncomingMessage, response: ServerResp
                 : change.action === "new chat"
                 ? { action: "new chat" }
                 : { action: "reset", ...(change.to === undefined ? {} : { to: change.to }) };
-            return playerSaveNews(await gated(save).run(save.input.parse(input), { ...served.context, actor: "player" }));
+            return playerSaveNews(await playedOnly(gated(save)).run(save.input.parse(input), { ...served.context, actor: "player" }));
         });
         served.events.push(news);
         sendJson(response, 202, {});

@@ -19,6 +19,7 @@ export const book = defineCommand({
         + "text writes the next chapter, of those scenes or of those through one; with chapter alone, it reads one back, so that the voice holds from one to the next, and with text it writes it again; "
         + "empty text takes the last out. The first call in a chat says how to write them.",
     group: "game",
+    playOnly: true,
     positionals: ["chapter"],
     input: z.object({
         chapter: z.coerce.number().int().positive().optional().describe("the number of a chapter written, to read, write again or retitle; the next chapter if left out"),

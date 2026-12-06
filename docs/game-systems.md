@@ -221,7 +221,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - **Translations**: `translations/<code>/world/...` (frontmatter only `name`, and `aliases`, other names players use) and `translations/<code>/rules/...`,
   by English file name; read in place of English, while the sheet is worked out from English. Commands, `find` and the things `write` adds find a page by
   its translated `name` and `aliases` too, whole; links and bases only by the English one.
-- **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, and `<setting>-<value>`, which follows `play` while that value plays.
+- **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, `writing` (the co-author's, in a campaign for writing), and `<setting>-<value>`, which follows `play` while that value plays.
 
 ## 5. What a campaign adds
 

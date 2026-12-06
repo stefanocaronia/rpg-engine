@@ -1,5 +1,5 @@
-// A new campaign: its name, the language the master plays in, its game system and where its folder goes; folded under them, what its first chat with the
-// master proposes: the AI app, the model, how much the master thinks. The master makes the rest with the player, in the campaign.
+// A new campaign: its name, whether it is to play or to write an adventure, its language, its game system and where its folder goes; folded under them, what
+// its first chat proposes: the AI app, the model, how much it thinks. The master, or the co-author, makes the rest with the player, in the campaign.
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import { anyHostReady, firstChoice, hostState } from "../chat/chat.ts";
@@ -91,6 +91,19 @@ export function NewCampaignForm({ launcher, busy, problem, onCreate, onBack, onP
                     spellcheck={false}
                     onInput={(event) => setForm({ ...form, name: event.currentTarget.value })}
                 />
+                <span id="launcher-kind" class="launcher-label">{t("Purpose")}</span>
+                <div class="launcher-choice">
+                    <Segmented
+                        label="launcher-kind"
+                        described="launcher-kind-is"
+                        options={[{ value: "game", label: t("To play") }, { value: "writing", label: t("To write an adventure") }]}
+                        value={form.kind}
+                        onPick={(value) => setForm({ ...form, kind: value === "writing" ? "writing" : "game" })}
+                    />
+                    <p id="launcher-kind-is" class="launcher-hint">
+                        {form.kind === "writing" ? t("You write an adventure with an AI, for others to play.") : t("You play it, with an AI as your master.")}
+                    </p>
+                </div>
                 <label for="launcher-language" class="launcher-label">{t("Language")}</label>
                 <select id="launcher-language" class="launcher-field" value={form.language} onChange={(event) => setForm({ ...form, language: event.currentTarget.value })}>
                     {launcher.languages.map((code) => <option key={code} value={code} lang={code}>{ownName(code)}</option>)}
@@ -123,10 +136,12 @@ export function NewCampaignForm({ launcher, busy, problem, onCreate, onBack, onP
             </div>
             {launcher.hosts.length > 0 && (
                 <details class="launcher-master" open={masterOpen.current}>
-                    <summary>{t("The master")}</summary>
+                    {/* In a campaign for writing the chat that opens is with the co-author, never a master. */}
+                    <summary>{form.kind === "writing" ? t("The co-author") : t("The master")}</summary>
                     <ChoiceFields
                         shown={{ hosts: launcher.hosts }}
                         choice={form.chat}
+                        author={form.kind === "writing"}
                         onChoice={(chat) => setForm((before) => ({ ...before, chat }))}
                         onWish={onWish}
                     />

@@ -49,8 +49,9 @@ A page is a markdown file under `world/` ([pages/world.ts](../src/pages/world.ts
 
 A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/` and `layers/<system>/world/` ([adventures/](../src/adventures/)).
 
-- `package install` copies it whole or not at all, and the log records it so it goes back with a save; `package export` writes the world as it was at the start ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
-- `import` makes a document an adventure: one outside the campaign needs the player's yes; the engine reads it ([documents/](../src/documents/)), keeps it in pieces in `.imports/` ([importer/](../src/importer/)), and a helper outside the chat, fenced to that folder, sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
+- `package install` copies it all or nothing, logged, so a save undoes it; `package export` writes the starting world ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
+- `import` makes a document an adventure, one outside the campaign with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
+- `init --kind writing` makes a campaign that only writes one, with a co-author, its document (`view --adventure`) and gaps ([commands/shared/campaign/writing.ts](../src/commands/shared/campaign/writing.ts), [gaps.ts](../src/commands/shared/campaign/gaps.ts)).
 
 ### A game system
 
@@ -90,7 +91,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
 | Themes | A dashboard theme from a system or a data package, checked and turned into CSS custom properties | [themes/](../src/themes/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
-| The player's view | What the player may see, never a secret; with `as`, what another character knows, for the character agent alone | [commands/view/](../src/commands/view/) |
+| The player's view | What the player sees, never a secret; with `as`, what another character knows, for its agent; authors see all | [commands/view/](../src/commands/view/) |
 | Time and events | The game date and calendar; `advance` stops at the first event due (by date, clock or condition) and ends effects | [time/](../src/time/), [triggers/](../src/triggers/) |
 | Environment | A place's `environment` holds for everything inside it | [pages/environment.ts](../src/pages/environment.ts) |
 | Travel | Roads as places with `stops`, positions to the metre, maps | [map/](../src/map/), [grid/](../src/grid/) |

@@ -2,6 +2,7 @@
 // when one comes, its eyes closed while the master is away; unless the player asked for less motion, it blinks now and then and breathes.
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Moment, Mood } from "../data.ts";
+import { writing } from "../kind.ts";
 import { moodLabel } from "../parts/mood.tsx";
 import { t } from "../text.ts";
 
@@ -60,7 +61,14 @@ export function Master({ mood = "neutral", moment, poke, asleep = false }: { moo
     }, [asleep, markup]);
 
     const classes = ["master", asleep ? "asleep" : "", flash === undefined ? "" : "moment"].filter((name) => name !== "").join(" ");
-    const label = asleep ? t("The game master, away") : mood === "neutral" ? t("The game master") : t("The game master, {mood}", { mood: moodLabel(mood) });
+    // The co-author of a campaign for writing is the same robot, by its name there (D-627).
+    const label = writing()
+        ? asleep ? t("The co-author, away") : mood === "neutral" ? t("The co-author") : t("The co-author, {mood}", { mood: moodLabel(mood) })
+        : asleep
+        ? t("The game master, away")
+        : mood === "neutral"
+        ? t("The game master")
+        : t("The game master, {mood}", { mood: moodLabel(mood) });
     return markup === undefined
         ? <span class="master" aria-hidden="true" />
         : <span ref={holder} class={classes} role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: markup }} />;

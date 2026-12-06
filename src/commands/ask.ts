@@ -90,6 +90,7 @@ export const ask = defineCommand({
         + "and the story goes on after the click. "
         + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
     group: "game",
+    playOnly: true,
     needsPlayer: true,
     input: z.object({
         question: z.string().describe("what is at stake either way, or the choice, in one line, in the player's language"),

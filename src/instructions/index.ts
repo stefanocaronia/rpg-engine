@@ -1,5 +1,6 @@
-// The game master's instructions, read from this package wherever it is installed (D-97). Depends only on the core's list of hosts.
+// The game master's instructions, read from this package wherever it is installed (D-97). Depends only on the core's lists of hosts and kinds.
 import { readFileSync } from "node:fs";
+import type { CampaignKind } from "../core/campaign-kinds.ts";
 import type { HostId } from "../core/hosts.ts";
 
 /** A part of the instructions as a layer gives it: its text, and whether it takes the place of the layers below instead of adding to them (D-121). */
@@ -9,19 +10,22 @@ export interface PartLayer
     replace: boolean;
 }
 
-/** The few lines that send a host to `instructions` and `status`: the MCP server's instructions, and the start of the campaign's AGENTS.md. */
-export function startInstructions(): string
+/**
+ * The few lines that send a host to `instructions` and `status`: the MCP server's instructions, and the start of the campaign's AGENTS.md; the co-author's in
+ * a campaign for writing (D-627).
+ */
+export function startInstructions(kind: CampaignKind = "game"): string
 {
-    return readInstructions("start.md");
+    return readInstructions(kind === "writing" ? "start-writing.md" : "start.md");
 }
 
 /**
- * What a campaign's host files carry of the instructions: the start lines, the character agent's, which a host that has agents gives the one that voices a
- * character (D-490), and what a host keeps of the chat as it summarizes it, where it reads that from its file (D-618).
+ * What a campaign's host files carry of the instructions, by what the campaign is for (D-627): the start lines, the character agent's, which a host that has
+ * agents gives the one that voices a character (D-490), and what a host keeps of the chat as it summarizes it, where it reads that from its file (D-618).
  */
-export function hostInstructions(): { start: string; character: string; compact: string; }
+export function hostInstructions(kind: CampaignKind = "game"): { start: string; character: string; compact: string; }
 {
-    return { start: startInstructions(), character: readInstructions("character.md"), compact: readInstructions("compact.md") };
+    return { start: startInstructions(kind), character: readInstructions("character.md"), compact: readInstructions(kind === "writing" ? "compact-writing.md" : "compact.md") };
 }
 
 // The host's own lines on calling the agent, after voices.md; Claude Code needs none.

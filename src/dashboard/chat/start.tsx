@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import type { ChatChoice, MasterShown } from "../data.ts";
+import { writing } from "../kind.ts";
 import { t } from "../text.ts";
 import { chatBefore, choiceOf, firstChoice, hostReady, hostState, resumes } from "./chat.ts";
 import { ChoiceFields } from "./fields.tsx";
@@ -61,9 +62,13 @@ export function ChatStart({ shown, sending, closed = false, onOpen, onWish }: {
                 }}
             >
                 {/* What this place is, until a chat has been played in it. */}
-                {shown.messages.length === 0 && host !== undefined && <p class="chat-about">{t("The master answers here, in your AI app on this computer: open the chat to play.")}</p>}
+                {shown.messages.length === 0 && host !== undefined && (
+                    <p class="chat-about">
+                        {writing() ? t("The co-author answers here, in your AI app on this computer: open the chat to write.") : t("The master answers here, in your AI app on this computer: open the chat to play.")}
+                    </p>
+                )}
                 {closed && left !== undefined && <p class="chat-about">{t("{host} is disconnected. The story is saved: take it up when you like.", { host: left })}</p>}
-                <ChoiceFields shown={shown} choice={choice} onChoice={setChoice} onWish={onWish} />
+                <ChoiceFields shown={shown} choice={choice} author={writing()} onChoice={setChoice} onWish={onWish} />
                 {choice !== undefined && host !== undefined && hostReady(host) && (
                     <div class="chat-buttons">
                         {/* An app takes from a few seconds to some more to start: that it is normal, said while it does. */}

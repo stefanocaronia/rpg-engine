@@ -24,6 +24,7 @@ export const thoughts = defineCommand({
         + "From their agent, its Writes line as it is. view as gives them their last lines back, and show gives them to you. "
         + 'Example: Mira "I no longer trust Corrado, since he lied to Agata. I will watch him."',
     group: "game",
+    playOnly: true,
     positionals: ["page", "text"],
     input: z.object({
         page: z.string().describe("the character's page: a companion, or another character of the campaign, never the player's"),

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { houseRulesFolderName, readListSetting, readTextSetting } from "../../../campaign/index.ts";
 import { translationFolder } from "../../../core/files.ts";
 import { comparableText } from "../../../core/text.ts";
-import { isTitled, readRuleBook, type RuleSection } from "../../../rules/index.ts";
+import { bookTitles, isTitled, readRuleBook, type RuleSection } from "../../../rules/index.ts";
 import { type GameSystem, layeredSystemWords, systemContentFolders } from "../../../systems/index.ts";
 
 /** The source of the campaign's own rules, in the campaign's rules folder. */
@@ -11,6 +11,13 @@ export const houseRules = "house rules";
 
 /** What to do when a precedent and the book disagree (D-181). */
 export const disagreementAdvice = "When the text and a precedent disagree, tell the player and ask whether to keep the precedent: if so, write it again saying it is a house rule, against the book; if not, remove it. Both with config.";
+
+/** The line of status that names the campaign's house rules, for rules to read; empty when it has none. */
+export function houseRulesLine(root: string): string
+{
+    const titles = bookTitles(readRuleBook(join(root, houseRulesFolderName), houseRules));
+    return titles.length === 0 ? "" : `House rules (rules): ${titles.join(", ")}`;
+}
 
 /** A rule found by its title: where it comes from, "house rules" or the game system's name, its text, and the precedents about it. */
 export interface TitledRule

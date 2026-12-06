@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { findCampaign, readSettings } from "../campaign/index.ts";
+import { campaignKind, findCampaign, readSettings } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
-import { buttonsInstructions, dashboardInstructions, masterInstructions } from "../instructions/index.ts";
+import { buttonsInstructions, coreSection, dashboardInstructions, masterInstructions } from "../instructions/index.ts";
+import type { GameSystem } from "../systems/index.ts";
 import { campaignMode, modePart } from "./shared/campaign/mode.ts";
 import { valueParts } from "./shared/campaign/offers.ts";
 import { lengthPart, mentorPart, partText, partyPart, situationPart, stylePart } from "./shared/campaign/parts.ts";
@@ -15,6 +16,8 @@ const onRequestParts = ["dashboard"] as const;
 
 export const instructions = defineCommand({
     name: "instructions",
+    writingDescription: "Your instructions as the co-author of the adventure this folder holds, in full: how to write it with its author and use these tools. "
+        + "Call it before your first reply in every chat, and again after the conversation has been summarized; then call status. Read-only.",
     description: "Your instructions as game master, in full: how to run this campaign and use these tools. They end with the part of the mode the campaign is in. "
         + "Call it before your first reply in every chat, and again after the conversation has been summarized; then call status. "
         + "With part dashboard, only how the player uses their dashboard, when they ask. Read-only.",
@@ -34,6 +37,13 @@ export const instructions = defineCommand({
 
         // A chat that starts, or follows a summary, gets every part of the instructions again when its situation opens (D-97).
         context.told?.clear();
+        const root = findCampaign(context.folder);
+
+        // The co-author's, in a campaign for writing an adventure (D-627).
+        if (root !== undefined && campaignKind(root) === "writing") {
+            return { text: writingInstructions(root, context) };
+        }
+
         // Where the host shows the player forms, or the dashboard shows its buttons, they take the place of the stop in words (D-148, D-279).
         const buttons = context.player !== undefined || context.page !== undefined;
         const parts = [
@@ -59,6 +69,24 @@ export const instructions = defineCommand({
         return result.text;
     },
 });
+
+/**
+ * The co-author's instructions (D-627): the writing part, then the rules of the world's pages from the master's, then how an adventure is built, each with the
+ * game system's layer; without the system's where it does not read.
+ */
+function writingInstructions(root: string, context: Context): string
+{
+    let system: GameSystem | undefined;
+
+    try {
+        system = campaignSystem(root, context);
+    } catch {
+        system = undefined;
+    }
+
+    const pages = "The world's pages";
+    return [partText("writing", system) ?? "", `## ${pages}\n\n${coreSection(pages)}`, `## The adventure's rules\n\n${partText("adventure", system) ?? ""}`].join("\n\n");
+}
 
 /** How the player uses their dashboard (D-404, D-532): the core's with the system's, which instructions gives only when the player asks. */
 function requestedPart(context: Context): string

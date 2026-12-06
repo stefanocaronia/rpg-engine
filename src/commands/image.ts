@@ -1,6 +1,6 @@
 import { join, relative, resolve } from "node:path";
 import { z } from "zod";
-import { readListSetting, readSettings, requireCampaign } from "../campaign/index.ts";
+import { campaignKind, readListSetting, readSettings, requireCampaign } from "../campaign/index.ts";
 import type { Context, PictureFallback, PictureSubject } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
@@ -11,7 +11,7 @@ import { imageFileName, imageLink, imageOfBytes, imagesFolderName, largestImage,
 import { baseChain, findPage, isPartyMember, ownField, type Page, pageNamed, parsePageReference, type World, writePage } from "../pages/index.ts";
 import { imageFile, ownImage } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
-import { knowsPage, playerKnowledge } from "./shared/characters/knowledge.ts";
+import { authorKnowledge, knowsPage, playerKnowledge } from "./shared/characters/knowledge.ts";
 import { readOpenScene } from "./shared/scene/scene.ts";
 import { sheetHeadline } from "./shared/sheet/sheet.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
@@ -364,11 +364,11 @@ function portraitWho(root: string, context: Context, world: World, page: Page): 
 
 /**
  * How the brief names one met (D-420): by their name and what they derive from only as far as the player character knows them, so that the picture never tells
- * what it does not know; else as someone, or a creature, with only what is seen.
+ * what it does not know; else as someone, or a creature, with only what is seen. In a campaign for writing, as its author knows them: whole (AUT-6).
  */
 function metWho(root: string, world: World, page: Page): { name: string; who?: string; }
 {
-    const knowledge = playerKnowledge(root, world);
+    const knowledge = campaignKind(root) === "writing" ? authorKnowledge(world) : playerKnowledge(root, world);
     const known = (one: Page): boolean => knowledge !== undefined && knowsPage(knowledge, one);
     const bases = baseChain(world, page).filter(known).map((base) => base.name).join(", ");
     return { name: known(page) ? page.name : page.type === "creature" ? "a creature" : "someone", ...(bases === "" ? {} : { who: bases }) };

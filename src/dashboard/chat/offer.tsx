@@ -2,6 +2,7 @@
 // to pick up one cut as the game was closed. A click sends the master a sentence as the player's own words, out of the game, in the page's language.
 // To take up and to pick up are a quiet word of the table's at the end of the messages, or alone where there are none; to begin is an invitation in the
 // middle of the empty chat, with the gold button of what the player does next.
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
 import { type ChatOffer, speaker } from "./chat.ts";
@@ -10,7 +11,7 @@ import { type ChatOffer, speaker } from "./chat.ts";
 function offerWords(offer: ChatOffer): { says: string; button: string; sends: string; }
 {
     if (offer === "begin") {
-        return { says: t("The master is ready."), button: t("Begin"), sends: t("[OOC: let's begin]") };
+        return { says: writing() ? t("The co-author is ready.") : t("The master is ready."), button: t("Begin"), sends: t("[OOC: let's begin]") };
     }
 
     return offer === "take-up"

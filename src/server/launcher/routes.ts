@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import type { ChosenFolder, FolderAsked } from "../../confirm/index.ts";
+import { type CampaignKind, campaignKinds } from "../../core/campaign-kinds.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
@@ -138,6 +139,12 @@ const newFolder = folderPath
     });
 const word = (what: string): z.ZodType<string> => z.string().refine((text) => text.length >= 1 && text.length <= 200, `Give ${what} in 1 to 200 characters.`);
 
+// What a new campaign is for, of the kinds the engine knows: only a page that does not work sends another.
+const kindAsked = z.custom<CampaignKind>(
+    (kind) => typeof kind === "string" && (campaignKinds as readonly string[]).includes(kind),
+    "Choose what the campaign is for: game, to play it, or writing, to write an adventure for others to play.",
+);
+
 const openAsked = z.object({ root: folderPath }).strict();
 const createAsked = z.object({
     name: z.string()
@@ -150,6 +157,7 @@ const createAsked = z.object({
     folder: newFolder.optional(),
     language: z.string().refine((code) => /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(code), "Give the campaign's language by its code, such as en or pt-BR."),
     system: word("the game system's name"),
+    kind: kindAsked.optional(),
     host: word("the host's name").optional(),
     model: word("the model's name").optional(),
     effort: word("the effort").optional(),
@@ -193,7 +201,7 @@ const parts: Record<string, z.ZodType> = {
     install: installAsked,
 };
 
-const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, host?, model?, effort? } }, { add: { root } }, { pick: true | { title?, start? } }, "
+const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, kind?, host?, model?, effort? } }, { add: { root } }, { pick: true | { title?, start? } }, "
     + "{ forget: { root } }, { quit: { token } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.";
 
 // What the page reads where the launcher was given no programs to ask, as a launcher started by a test.

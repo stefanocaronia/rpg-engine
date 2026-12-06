@@ -305,7 +305,7 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                                 >
                                     {t("New campaign")}
                                 </button>
-                                <p id="launcher-create-is" class="launcher-hint">{t("Its name, its language and its game system: the master makes the rest with you.")}</p>
+                                <p id="launcher-create-is" class="launcher-hint">{t("To play, or to write an adventure: its name, its language and its game system.")}</p>
                                 <button
                                     type="button"
                                     class="button"

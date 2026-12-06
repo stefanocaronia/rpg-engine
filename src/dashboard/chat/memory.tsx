@@ -2,6 +2,7 @@
 // numbers in its tooltip at a hover, the focus or a touch. Almost full at 80%, in the alert's colour and with the ring nearly closed, so that colour never
 // speaks alone; then, at a turn's end, the line over the words offers a new chat. No ring where the table has no numbers, as before the first turn.
 import type { MasterShown } from "../data.ts";
+import { writing } from "../kind.ts";
 import { pageLocale, t } from "../text.ts";
 import { waitingQuestion } from "./chat.ts";
 
@@ -52,6 +53,13 @@ export function tokensShort(count: number): string
 export function memoryTip(memory: MemoryShown): string
 {
     const values = { used: tokensShort(memory.used), limit: tokensShort(memory.limit), share: memory.share };
+
+    if (writing()) {
+        return memory.full
+            ? t("The chat is nearly at its limit: {used} of {limit} tokens ({share}%); the co-author will summarize it soon.", values)
+            : t("How much chat the co-author has in front of them: {used} of {limit} tokens ({share}%). Past that, they summarize it.", values);
+    }
+
     return memory.full
         ? t("The chat is nearly at its limit: {used} of {limit} tokens ({share}%); the master will summarize it soon.", values)
         : t("How much chat the master has in front of them: {used} of {limit} tokens ({share}%). Past that, they summarize it.", values);
@@ -69,7 +77,7 @@ export function MemoryRing({ memory, written = false }: { memory: MemoryShown; w
             class={[memory.full ? "chat-memory full" : "chat-memory", written ? "written" : ""].join(" ").trim()}
             {...(written ? {} : { tabIndex: 0, "data-tip": tip })}
             role="meter"
-            aria-label={t("The master's memory")}
+            aria-label={writing() ? t("The co-author's memory") : t("The master's memory")}
             aria-valuemin={0}
             aria-valuemax={memory.limit}
             aria-valuenow={Math.min(memory.used, memory.limit)}

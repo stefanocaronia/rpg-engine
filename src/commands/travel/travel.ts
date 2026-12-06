@@ -121,6 +121,7 @@ export const travel = defineCommand({
         + "When others go with the party, name in who everyone who goes, the party too: companions, hirelings, mounts; a vehicle goes with those in it. "
         + "Example: to Rocca; or to Torre, across; or toward west, distance 12 km.",
     group: "game",
+    playOnly: true,
     positionals: ["to"],
     input: z.object({
         to: z.string().optional().describe("where to: a place; by road, or straight across country with across"),

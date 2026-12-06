@@ -24,6 +24,12 @@ export function entriesOf(setting: string, text: string): Record<string, unknown
     return value as Record<string, unknown>;
 }
 
+/** The entries of adventure as config takes them (D-627): levels: 1-3, content: [body horror], as the master says it, braces or not. */
+export function adventureEntries(text: string): Record<string, unknown>
+{
+    return entriesOf("adventure", text.trim().startsWith("{") ? text : `{${text}}`);
+}
+
 /** A value given as YAML text, read; what does not read says how to write it. */
 export function yamlValue(text: string, what: string, example: string): unknown
 {

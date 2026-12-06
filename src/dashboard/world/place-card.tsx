@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress, readView } from "../api.ts";
 import type { WorldMap } from "../data.ts";
+import { writing } from "../kind.ts";
 import { fromLabel } from "../parts/game-words.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { placeKindLabel } from "../parts/map-symbols.ts";
@@ -80,7 +81,7 @@ export function PlaceCard(
                         </button>
                     )}
                     {text !== undefined && <p class="pc-text">{text}</p>}
-                    {readMore !== undefined && <a class="pc-more md-link" href={readMore}>{t("Read all you know")}</a>}
+                    {readMore !== undefined && <a class="pc-more md-link" href={readMore}>{writing() ? t("Read the page") : t("Read all you know")}</a>}
                     {inside.length > 0 && (
                         <>
                             <h4 class="eyebrow pc-sub">{t("Inside")}</h4>

@@ -1,6 +1,7 @@
 // The mode of the campaign, the main state of the game (D-77): setup, session zero or play, each opened by the checklist of the one before (D-221, D-241; MOD-1–MOD-7).
 import { basename } from "node:path";
 import {
+    campaignKind,
     characterWays,
     companionWays,
     diceWays,
@@ -13,6 +14,7 @@ import {
     preparations,
     readSettings,
     readStateValues,
+    readTextSetting,
     rigors,
     saveModes,
     type SettingName,
@@ -24,7 +26,7 @@ import { readLog } from "../../../core/log.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
 import { isInParty, playerCharacters, type World } from "../../../pages/index.ts";
-import type { GameSystem } from "../../../systems/index.ts";
+import { findSystem, type GameSystem } from "../../../systems/index.ts";
 import { missingSettingsNote } from "../notes.ts";
 import { missingSheetFields } from "../sheet/sheet.ts";
 import { missingWithSystems, offeredLabel, offeredValues } from "./offers.ts";
@@ -42,6 +44,12 @@ export interface Blocked
     mode: Mode;
     missing: string[];
 }
+
+// The engine's own game system, free play, without rules of its own.
+const freePlay = "free";
+
+// What the short setup asks, as the line that asks it names it.
+const setupItems = { system: "game system", premise: "premise" };
 
 // The settings the setup asks, with the values they take, so that the master offers them as they are (MOD-3).
 const settingLabels: Partial<Record<SettingName, string>> = {
@@ -142,9 +150,38 @@ export function missingText(blocked: Blocked): string
  */
 export function campaignNote(root: string, context: Context, brief = false): string
 {
+    // A campaign for writing has no modes: only what its short setup lacks (D-627).
+    if (campaignKind(root) === "writing") {
+        return writingSetupLine(root, context);
+    }
+
     const world = campaignWorld(root, context);
     return checklistLine(campaignMode(root, world), root, context, world, brief)
         ?? missingSettingsNote(missingWithSystems(root, missingSettings(readSettings(root)), context).map((name) => offeredLabel(root, context, name as SettingName) ?? name));
+}
+
+/**
+ * The line of what the short setup still lacks, the game system and the premise (D-627), as init and status say it, with how to ask each and the language
+ * taken from how the author writes; empty once both are set.
+ */
+export function writingSetupLine(root: string, context: Context): string
+{
+    const system = readTextSetting(root, "system") === undefined;
+    const premise = readTextSetting(root, "premise") === undefined;
+
+    if (!system && !premise) {
+        return "";
+    }
+
+    // Free said for what it is, with the words status gives it: a small model took "free" for one more system to install.
+    const free = findSystem(context.systemFolders, freePlay);
+    const offered = free === undefined ? "those installed" : `${free.name} (${free.title}) and those installed`;
+    const ask = [
+        system ? `the ${setupItems.system}${premise ? " first" : ""}, offering ${offered}` : "",
+        premise ? `${system ? "then " : ""}the ${setupItems.premise}, what the adventure is, in one or two sentences` : "",
+    ].filter((part) => part !== "");
+    const language = readTextSetting(root, "language") === undefined ? "; take the language from how they write and save it with config at once, without asking" : "";
+    return `Missing to start: ${[system ? setupItems.system : "", premise ? setupItems.premise : ""].filter((item) => item !== "").join(", ")}. Ask the author for ${ask.join(", ")}${language}.`;
 }
 
 /** Before play, what the next mode still needs and the call that enters it once the player confirms (MOD-7); undefined in play. */

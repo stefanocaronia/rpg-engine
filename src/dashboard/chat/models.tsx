@@ -20,9 +20,9 @@ const sheetUnder = 600;
 /**
  * The button and its list. `model` and `effort` are those chosen. `onPick` has a model of the list; `onEffort` a level of thinking. `foot`, the small
  * one under the open chat's words; `off`, why it cannot be opened now, as in the master's turn. `efforts`, the model's levels where the app said them
- * once it was chosen, in place of its list's.
+ * once it was chosen, in place of its list's. `author`, where the AI is the co-author of a campaign for writing (D-627).
  */
-export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, onPick, onEffort }: {
+export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy, describedBy, foot = false, off, author = false, onPick, onEffort }: {
     host: ChatHost;
     model: string;
     effort: string | undefined;
@@ -32,6 +32,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
     describedBy?: string;
     foot?: boolean;
     off?: string | undefined;
+    author?: boolean;
     onPick(model: string): void;
     onEffort(effort: string): void;
 })
@@ -229,7 +230,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
                 </div>
                 {sections.length === 0 && <p class="model-more">{t("No model by that name.")}</p>}
                 {host.models.some((one) => one.metered === true) && <p class="model-more">{t("Pay per use: it may cost extra; whoever provides the model decides.")}</p>}
-                {efforts.length > 0 && <Thinking id={id} efforts={efforts} effort={effort} onEffort={onEffort} />}
+                {efforts.length > 0 && <Thinking id={id} efforts={efforts} effort={effort} author={author} onEffort={onEffort} />}
             </div>
         </>
     );
@@ -241,12 +242,12 @@ export function ModelTags({ model }: { model: ChatModel; })
     return model.metered === true ? <span class="model-tag">{t("Pay per use")}</span> : null;
 }
 
-/** How much the master thinks, at the list's foot: the model's own levels, one of them always chosen where the player or the page chose one. */
-function Thinking({ id, efforts, effort, onEffort }: { id: string; efforts: string[]; effort: string | undefined; onEffort(effort: string): void; })
+/** How much the master, or the co-author, thinks, at the list's foot: the model's own levels, one of them always chosen where the player or the page chose one. */
+function Thinking({ id, efforts, effort, author, onEffort }: { id: string; efforts: string[]; effort: string | undefined; author: boolean; onEffort(effort: string): void; })
 {
     return (
         <div class="model-thinking">
-            <span id={`${id}-thinking`} class="chat-label">{t("Master's thinking")}</span>
+            <span id={`${id}-thinking`} class="chat-label">{author ? t("Co-author's thinking") : t("Master's thinking")}</span>
             <Segmented label={`${id}-thinking`} described={`${id}-thinking-is`} options={efforts.map((one) => ({ value: one, label: one }))} value={effort} onPick={onEffort} />
             <p id={`${id}-thinking-is`} class="chat-hint">{t("More is slower and uses more of your plan.")}</p>
         </div>

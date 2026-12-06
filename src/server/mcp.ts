@@ -6,7 +6,7 @@ import type { CallToolResult, ClientCapabilities, ServerNotification, ServerRequ
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { z } from "zod";
-import { codexChatFenced, codexChatStarts, codexPlaces, findCampaign, hasCharacterAgent, readTextSetting, refreshHostFiles, refreshUserHostFiles } from "../campaign/index.ts";
+import { campaignKind, codexChatFenced, codexChatStarts, codexPlaces, findCampaign, hasCharacterAgent, readTextSetting, refreshHostFiles, refreshUserHostFiles } from "../campaign/index.ts";
 import { codexThreadBirth, codexThreadFolder } from "../chats/index.ts";
 import { commands } from "../commands/index.ts";
 import { installCampaignSystem } from "../commands/package/install.ts";
@@ -17,6 +17,7 @@ import { newChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
 import { campaignWorld } from "../commands/shared/campaign/world.ts";
 import { campaignExamples } from "../commands/shared/examples.ts";
 import { packageCommands } from "../commands/shared/packages/code.ts";
+import type { CampaignKind } from "../core/campaign-kinds.ts";
 import { type Context, defaultContext, type LaterLines, type Player, playerWait } from "../core/context.ts";
 import { type Examples, neutralExamples, withExamples } from "../core/examples.ts";
 import { hostOfClient } from "../core/hosts.ts";
@@ -63,8 +64,10 @@ export const masterScreenLine = "The text above lies behind the master's screen,
 export function createMcpServer(context: Context = defaultContext(), environment: Record<string, string | undefined> = process.env, options: ServerOptions = {}): McpServer
 {
     const { beforeCall, onlyLooks } = options;
+    // What the campaign of the folder is for, read as the server is made: a campaign for writing has the co-author's start lines and no tools that play (D-627).
+    const kind = { shown: kindFor(context, new FileStore(context.systemFolders)) };
     // The descriptions change together, after a call: hosts hear one list_changed for all of them.
-    const server = new McpServer({ name: "rpg", version: getVersion() }, { instructions: startInstructions(), debouncedNotificationMethods: ["notifications/tools/list_changed"] });
+    const server = new McpServer({ name: "rpg", version: getVersion() }, { instructions: startInstructions(kind.shown), debouncedNotificationMethods: ["notifications/tools/list_changed"] });
     const askingTools: RegisteredTool[] = [];
     // A server lives as long as its chat: it gives each part of the instructions once (D-97).
     context.told ??= new Set();
@@ -102,10 +105,13 @@ export function createMcpServer(context: Context = defaultContext(), environment
     // The chats copied into the campaign, the first time as the server starts, once its world is read (T-225); by the chat's own server alone.
     const keepChats = onlyLooks === undefined ? chatKeeper(context) : () => undefined;
 
-    // After every call the descriptions follow the campaign's system, as after init or config system, and the extensions' tools follow campaign.yaml.
+    // After every call the descriptions follow the campaign's system, as after init or config system, and the extensions' tools follow campaign.yaml; a
+    // campaign made for writing in this chat takes the tools that play away (D-627).
     const afterCall = (): Promise<void> => {
         keepChats();
-        refreshExamples(coreTools, examples, examplesFor(context, context.files ?? new FileStore(context.systemFolders)));
+        const store = context.files ?? new FileStore(context.systemFolders);
+        followWriting(coreTools, askingTools, kind, kindFor(context, store), examples.shown);
+        refreshExamples(coreTools, examples, examplesFor(context, store), kind.shown);
         return extensions();
     };
 
@@ -114,8 +120,8 @@ export function createMcpServer(context: Context = defaultContext(), environment
     const extensions = extensionTools(server, context, call);
     firstExtensions.set(server, extensions());
 
-    for (const command of commands) {
-        const tool = server.registerTool(command.name, toolConfig(command, examples.shown), call(command));
+    for (const command of shownCommands(kind.shown)) {
+        const tool = server.registerTool(command.name, toolConfig(command, examples.shown, kind.shown), call(command));
         coreTools.set(command, tool);
 
         if (command.needsPlayer && context.player === undefined) {
@@ -206,10 +212,13 @@ export async function serveOver(server: McpServer, transport: Transport): Promis
 export function toolDescriptions(context: Context): Record<string, string>
 {
     const examples = examplesFor(context, new FileStore(context.systemFolders));
-    return Object.fromEntries(commands.map((command) => {
-        const fields = Object.values(shownInput(command, examples).properties ?? {}).map((field) => field.description ?? "");
-        return [command.name, [withExamples(command.description, examples), ...fields].join("\n")];
-    }));
+    const kind = kindFor(context, new FileStore(context.systemFolders));
+    return Object.fromEntries(
+        shownCommands(kind).map((command) => {
+            const fields = Object.values(shownInput(command, examples).properties ?? {}).map((field) => field.description ?? "");
+            return [command.name, [withExamples(describedFor(command, kind), examples), ...fields].join("\n")];
+        }),
+    );
 }
 
 /**
@@ -241,7 +250,7 @@ async function preload(context: Context, session: SessionStore, chat: Context["c
 
                 // An agent written now reaches only the chats after this one (D-490); one taken away now is missing in this one too.
                 const before = hasCharacterAgent(root, context.platform, context.codexHome);
-                refreshHostFiles(root, hostInstructions(), context.platform, codex);
+                refreshHostFiles(root, hostInstructions(campaignKind(root)), context.platform, codex);
                 context.characterAgents = { ...before, codex: before.codex && !unfenced && hasCharacterAgent(root, context.platform, context.codexHome).codex };
 
                 if (context.userHome !== undefined) {
@@ -354,11 +363,59 @@ function extensionTools(server: McpServer, context: Context, handler: (command: 
  * The host is shown each tool's parameters as they are, strict; the SDK lets any object through, so that runTool checks it and says how to call the tool:
  * a master who calls one without loading its schema reads its parameters in the answer, not zod's words before our handler.
  */
-function toolConfig(command: AnyCommand, examples: Examples)
+function toolConfig(command: AnyCommand, examples: Examples, kind: CampaignKind = "game")
 {
     const annotations = command.readOnly ? { readOnlyHint: true } : undefined;
     const meta = command.alwaysLoad ? { "anthropic/alwaysLoad": true } : undefined;
-    return { description: withExamples(command.description, examples), inputSchema: shownSchema(command, examples), annotations, _meta: meta };
+    return { description: withExamples(describedFor(command, kind), examples), inputSchema: shownSchema(command, examples), annotations, _meta: meta };
+}
+
+/** The core's commands a server lists for a campaign of this kind: in one for writing, none of those that play (D-627). */
+function shownCommands(kind: CampaignKind): AnyCommand[]
+{
+    return kind === "writing" ? commands.filter((command) => command.playOnly !== true) : commands;
+}
+
+/** What a host reads of a command: in a campaign for writing, its description for the co-author where it has one (D-627). */
+function describedFor(command: AnyCommand, kind: CampaignKind): string
+{
+    return kind === "writing" ? command.writingDescription ?? command.description : command.description;
+}
+
+/** What the campaign of the server's folder is for, read through a store; a game where there is none, or where it does not read. */
+function kindFor(context: Context, store: FileStore): CampaignKind
+{
+    try {
+        return withFiles(store, () => {
+            const root = findCampaign(context.folder);
+            return root === undefined ? "game" : campaignKind(root);
+        });
+    } catch {
+        return "game";
+    }
+}
+
+/**
+ * Takes the tools that play away once the campaign of the folder has become one for writing, as one init made in this chat, and gives the others their
+ * co-author's descriptions: the host hears that the list changed. Never the other way: a campaign's kind never changes (D-627).
+ */
+function followWriting(tools: Map<AnyCommand, RegisteredTool>, asking: RegisteredTool[], kind: { shown: CampaignKind; }, now: CampaignKind, examples: Examples): void
+{
+    if (kind.shown === "writing" || now !== "writing") {
+        return;
+    }
+
+    kind.shown = now;
+
+    for (const [command, tool] of tools) {
+        if (command.playOnly === true) {
+            tool.remove();
+            tools.delete(command);
+            asking.splice(0, asking.length, ...asking.filter((one) => one !== tool));
+        } else if (command.writingDescription !== undefined) {
+            tool.update({ description: withExamples(command.writingDescription, examples) });
+        }
+    }
 }
 
 /** The examples for the campaign of the server's folder, read through a store; neutral where it has none, or where it does not read. */
@@ -372,7 +429,7 @@ function examplesFor(context: Context, store: FileStore): Examples
 }
 
 /** Gives the core's tools the examples of a system other than the one shown, as after config system: the host hears that the list changed. */
-function refreshExamples(tools: Map<AnyCommand, RegisteredTool>, examples: { shown: Examples; }, now: Examples): void
+function refreshExamples(tools: Map<AnyCommand, RegisteredTool>, examples: { shown: Examples; }, now: Examples, kind: CampaignKind): void
 {
     if (JSON.stringify(now) === JSON.stringify(examples.shown)) {
         return;
@@ -382,7 +439,7 @@ function refreshExamples(tools: Map<AnyCommand, RegisteredTool>, examples: { sho
 
     for (const [command, tool] of tools) {
         tool.inputSchema = shownSchema(command, now);
-        tool.update({ description: withExamples(command.description, now) });
+        tool.update({ description: withExamples(describedFor(command, kind), now) });
     }
 }
 
@@ -517,7 +574,7 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
 
         if (back.refused !== undefined) {
             news = context.news?.(told);
-            return { content: [{ type: "text", text: [...installed, ...later, ...(news?.lines ?? []), back.refused].join("\n\n") }, masterOnly(context)], isError: true };
+            return { content: [{ type: "text", text: [...installed, ...later, ...(news?.lines ?? []), back.refused].join("\n\n") }, ...masterOnly(context)], isError: true };
         }
 
         const checked = checkedInput(command, input, examples.shown);
@@ -536,11 +593,11 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
         news = context.news?.(told);
         const lines = [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun, text].join("\n\n");
         // The pictures a command gives to see, as the player's own, go beside its text (D-589 (4)).
-        return { content: [{ type: "text", text: lines }, ...picturesOf(command, result), masterOnly(context)] };
+        return { content: [{ type: "text", text: lines }, ...picturesOf(command, result), ...masterOnly(context)] };
     } catch (error) {
         news ??= context.news?.(told);
         const said = error instanceof Error ? error.message : String(error);
-        return { content: [{ type: "text", text: [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, said].join("\n\n") }, masterOnly(context)], isError: true };
+        return { content: [{ type: "text", text: [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, said].join("\n\n") }, ...masterOnly(context)], isError: true };
     } finally {
         clearInterval(keepAlive);
         clearInterval(installing);
@@ -582,9 +639,9 @@ async function subagentView(command: AnyCommand, input: unknown, context: Contex
         await prepare();
         const checked = checkedInput(command, input, examples.shown);
         const text = command.format(await command.run(checked, { ...context, told: new Set(context.told), signal: extra.signal }));
-        return { content: [{ type: "text", text }, masterOnly(context)] };
+        return { content: [{ type: "text", text }, ...masterOnly(context)] };
     } catch (error) {
-        return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }, masterOnly(context)], isError: true };
+        return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }, ...masterOnly(context)], isError: true };
     }
 }
 
@@ -822,13 +879,14 @@ function keepTold(chat: Set<string> | undefined, before: Set<string>, after: Set
  * The block that closes every answer (T-176): Codex shows the player the last three lines of a tool's answer, blank ones too, and these tell nothing of the
  * game; in the campaign's language, English before it has one.
  */
-function masterOnly(context: Context): { type: "text"; text: string; }
+function masterOnly(context: Context): { type: "text"; text: string; }[]
 {
-    const read = (): string | undefined => {
+    const read = (): { language?: string; writing: boolean; } => {
         const root = findCampaign(context.folder);
-        return root === undefined ? undefined : readTextSetting(root, "language");
+        return root === undefined ? { writing: false } : { language: readTextSetting(root, "language"), writing: campaignKind(root) === "writing" };
     };
 
-    const language = context.files === undefined ? read() : withFiles(context.files, read);
-    return { type: "text", text: `\n\n${pagePhrase(context, language, masterScreenLine)}` };
+    const campaign = context.files === undefined ? read() : withFiles(context.files, read);
+    // The author may read everything: a campaign for writing has no screen (D-627).
+    return campaign.writing ? [] : [{ type: "text", text: `\n\n${pagePhrase(context, campaign.language, masterScreenLine)}` }];
 }

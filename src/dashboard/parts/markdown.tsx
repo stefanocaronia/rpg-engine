@@ -2,6 +2,7 @@
 // italics, links as their names, or as links where the page reading it says where they lead. Never HTML: every piece is text, so nothing in a page can run in
 // the dashboard. A place may draw parts of a line its own way, as the chat the marks its master writes in brackets.
 import { type ComponentChildren, Fragment } from "preact";
+import { writing } from "../kind.ts";
 import { foldedText, listText, t } from "../text.ts";
 import { linkedName } from "../world/known.ts";
 
@@ -62,7 +63,7 @@ export function plainLine(text: string): string | undefined
     const line = lines[at];
     // A quote's words, a secret's with its word, as the text reads them.
     const quoted = quoteLine.exec(line)?.[1];
-    const words = quoted === undefined ? line.replace(/^\s*[-*]\s+/, "") : quoted.replace(secretStart, (_, title: string) => (title.trim() === "" ? t("You found out") : t("You found out: {what}", { what: title.trim() })));
+    const words = quoted === undefined ? line.replace(/^\s*[-*]\s+/, "") : quoted.replace(secretStart, (_, title: string) => secretWords(title.trim()));
     const plain = linkWords(words).replace(/[*_]/g, "").trim();
     const next = plain.endsWith(":") ? plainLine(lines.slice(at + 1).join("\n")) : undefined;
     return next === undefined ? plain : `${plain} ${next}`;
@@ -198,9 +199,26 @@ function Quote({ lines, link, outer, knowers, kept, own }: { lines: string[]; li
     );
 }
 
-/** Who found out a secret: you, or with more than one player character the ones who did when not all of them did: Mira found out. */
+/** A secret's title in a line, as the text reads it: You found out: the cellar; for the author of a campaign for writing, Secret: the cellar (AUT-6). */
+function secretWords(title: string): string
+{
+    if (writing()) {
+        return title === "" ? t("Secret") : t("Secret: {what}", { what: title });
+    }
+
+    return title === "" ? t("You found out") : t("You found out: {what}", { what: title });
+}
+
+/**
+ * Who found out a secret: you, or with more than one player character the ones who did when not all of them did: Mira found out. The author of a campaign
+ * for writing reads every secret, found out by no one yet (AUT-6): Secret.
+ */
 function foundOut(who: string[]): string
 {
+    if (writing()) {
+        return t("Secret");
+    }
+
     return who.length === 0 ? t("You found out") : who.length === 1 ? t("{name} found out", { name: who[0] }) : t("{names} found out", { names: listText(who) });
 }
 

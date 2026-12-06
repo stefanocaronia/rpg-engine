@@ -63,6 +63,7 @@ export const trade = defineCommand({
         + "Each entry is money in the campaign's coins, a kind with how many, or an item with a story of its own; never a character. "
         + 'If one side lacks what it gives, nothing changes. Example: page Ettore, with Bottega di Ugo, gives "2 {{coin}}", gets ["Torch 5", "Hempen Rope"].',
     group: "game",
+    playOnly: true,
     positionals: ["page"],
     input: z.object({
         page: z.string().describe("who trades, usually the player character"),

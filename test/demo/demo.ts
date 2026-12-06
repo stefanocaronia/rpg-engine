@@ -47,13 +47,15 @@ export interface DemoOptions
     hosts?: DemoHostsState;
     /** The party in Vallerana, a town west of Guadoscuro, with its quarters and its streets (CIT-1 to CIT-8), in place of the fight at the inn. */
     town?: boolean;
+    /** A campaign for writing an adventure (D-627), in place of the one in play: its author's page, with no party, scene nor dice (AUT-6). */
+    writing?: boolean;
 }
 
-/** The folder of each demo campaign; the one still in its setup has its own, and the one with the party in a town. */
-export function demoFolderOf(system: DemoSystem, setup = false, town = false): string
+/** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, and the one for writing. */
+export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false): string
 {
     const name = setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e";
-    return join(import.meta.dirname, "..", "..", "tmp", town && !setup ? `${name}-town` : name);
+    return join(import.meta.dirname, "..", "..", "tmp", setup ? name : writing ? `${name}-writing` : town ? `${name}-town` : name);
 }
 
 /** The demo of free, the engine's own system. */
@@ -164,9 +166,9 @@ export interface DemoDashboard extends Dashboard
  * anew each time it is served, as a campaign leaves its setup as its questions are answered. With `launcher`, a launcher of the demo's own is served too
  * (test/demo/launcher.ts), which opens this campaign's page, and the page finds it as a table's page finds the real one.
  */
-export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false }: DemoOptions = {}): Promise<DemoDashboard>
+export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, writing = false }: DemoOptions = {}): Promise<DemoDashboard>
 {
-    const folder = demoFolderOf(system, setup, town);
+    const folder = demoFolderOf(system, setup, town, writing);
     const missing = system === "5e" ? fifthEditionMissing() : undefined;
 
     if (missing !== undefined) {
@@ -209,10 +211,11 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     } else if (!existsSync(join(folder, "campaign.yaml"))) {
         // The 5e's code works out the sheet as Ettore is written.
         context.systemCode = await loadSystemCode(context.systemFolders);
-        await makeDemo(context, folder, system, town);
+        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town));
     }
 
-    const lockpicking = linkDemoExtensions(folder, linked, join(packages, "node_modules"), system).includes("@rpgengine/lockpicking");
+    // A campaign for writing has no extension's commands, so no lock to pick (AUT-2).
+    const lockpicking = !writing && linkDemoExtensions(folder, linked, join(packages, "node_modules"), system).includes("@rpgengine/lockpicking");
 
     // The lock and the tools, written once, on a demo made before them too.
     if (lockpicking && !existsSync(join(folder, "world", "items", `${demoLock}.md`))) {
@@ -220,7 +223,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     }
 
     // The clock the demo master's words mark (D-586), on a demo made before it too.
-    if (!existsSync(join(folder, "world", "events", `${demoClock}.md`))) {
+    if (!writing && !existsSync(join(folder, "world", "events", `${demoClock}.md`))) {
         await makeDemoClock(context);
     }
 
@@ -667,6 +670,103 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, to
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
     await (town ? makeDemoTown(rpg, folder) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
+}
+
+/**
+ * A campaign for writing an adventure (D-627), as its author and the co-author leave it after a few talks: the premise; places with their positions, a
+ * picture, roads and a forest; characters with secrets, one with how he speaks; a creature with its numbers; two planned quests with goals, a counter and a
+ * deadline; an event with its clock, which names a place not written yet; a letter with a secret line; and the opening page, tagged so, which names where
+ * the adventure starts and the pages to read first. What it still lacks is the adventure's document's to say (D-630).
+ */
+async function makeWritingDemo(context: Context, folder: string, system: DemoSystem): Promise<void>
+{
+    const rpg = async (...args: string[]): Promise<void> => {
+        const result = await runCommandLine(args, context);
+
+        if (result.exitCode !== 0) {
+            throw new Error(`rpg ${args.join(" ")}: ${result.output}`);
+        }
+    };
+
+    // A field to set, one to add to its list, or the text, as --text=…
+    const place = (name: string, ...fields: string[]): Promise<void> =>
+        rpg("write", name, "--type", "place", ...fields.flatMap((field) => (field.startsWith("--text=") ? ["--text", field.slice(7)] : [field.startsWith("contains=") ? "--add" : "--set", field])));
+    await rpg("init", "--name", "La torre dei sussurri", "--language", "it", "--system", system, "--kind", "writing");
+    await rpg("config", "premise", "Sei pellegrini spariscono sulla Strada del Re; una setta li vuole per un rito alla luna nuova, nella torre senza porte del Bosco delle Fate.");
+    await place("Guadoscuro", "kind=village", "--text=Un villaggio di pietra sul guado del Fiume Scuro, dove la Strada del Re attraversa l'acqua.");
+    await place("Locanda del Guado", "kind=inn", "--text=Una locanda bassa di pietra sul guado, col tetto che gocciola e un camino che non si spegne mai.");
+    mkdirSync(join(folder, "images"), { recursive: true });
+    copyFileSync(join(import.meta.dirname, "locanda-del-guado.webp"), join(folder, "images", "Locanda del Guado.webp"));
+    await rpg("write", "Locanda del Guado", "--set", "image=[[Locanda del Guado.webp]]");
+    await rpg("write", "Locanda del Guado#La cantina", "--secret", "--text", "Sotto la cantina un cunicolo porta al fiume: di là Bertoldo fa passare i sigilli.");
+    await rpg("write", "Guadoscuro", "--add", "contains=[[Locanda del Guado]]");
+    await place("Rocca di Vetta", "position=21 km N of [[Guadoscuro]]", "kind=castle");
+    await place("Ponte di Pietra", "position=12 km E of [[Guadoscuro]]", "kind=bridge");
+    await place("Torre dei Sussurri", "position=15 km NE of [[Guadoscuro]]", "kind=tower", "--text=Una torre senza porte, di pietra nera, nel cuore del Bosco delle Fate.");
+    await rpg("write", "Torre dei Sussurri#La bocca", "--secret", "--text", "Alla luna nuova la pietra si apre a sud: è l'unico ingresso, e si richiude all'alba.");
+    await place("Mulino Rosso", "position=16 km ESE of [[Guadoscuro]]", "kind=mill");
+    await place("Bosco delle Fate", "position=15 km NE of [[Guadoscuro]]", "radius=8 km", "environment=biome: forest", "contains=[[Torre dei Sussurri]]");
+    await place("Strada del Re", "stops=[[Rocca di Vetta]], 22 km, [[Guadoscuro]], 12 km, [[Ponte di Pietra]]");
+    await place("Sentiero della Torre", "kind=path", "stops=[[Guadoscuro]], 17 km, [[Torre dei Sussurri]]");
+    await place("Fiume Scuro", "kind=river", "stops=[[Ponte di Pietra]], 7 km, [[Mulino Rosso]]");
+
+    const character = async (name: string, text: string, secret?: string): Promise<void> => {
+        await rpg("write", name, "--type", "character", "--set", "role=npc", "--text", text);
+
+        if (secret !== undefined) {
+            await rpg("write", `${name}#Verità`, "--secret", "--text", secret);
+        }
+    };
+
+    await character("Bertoldo", "L'oste della Locanda del Guado: grosso, calvo, con le chiavi delle stanze al collo e un'opinione su tutto.", "Compra di nascosto i sigilli spezzati che i pellegrini lasciano, e li rivende alla setta.");
+    // How he speaks, which the adventure's document shows; the castellan and Ilde, who matter too, have none yet (D-629, D-630).
+    await rpg("write", "Bertoldo", "--set", "voice=Parla troppo, di tutti tranne che di sé.");
+    await character("Sorella Ilde", "La custode del santuario oltre il ponte, che cura i viandanti e non chiede mai da dove vengono.", "Era una dei Sussurranti, prima di fuggire: conosce la bocca della torre.");
+    await character("Il castellano di Rocca di Vetta", "Ser Aldo di Vetta: vecchio, cortese, stanco. Sua nipote è fra i pellegrini scomparsi.");
+    await rpg("write", "I Sussurranti", "--type", "faction", "--text", "Si dice che si incontrino alla torre nelle notti senza luna, e che parlino con chi non c'è più.");
+    await rpg("write", "I Sussurranti#Il rito", "--secret", "--text", "Rapiscono i pellegrini per un rito alla luna nuova: sei voci per aprire la torre.");
+    // A creature with its numbers: the 5e's from its stat block, free play's in the campaign's own words.
+    const numbers = system === "5e" ? ["--set", "creature=[[Bandit]]"] : ["--set", "hp=11/11"];
+    await rpg("write", "Sussurrante", "--type", "creature", ...numbers, "--text", "Un cultista incappucciato, con un coltello ricurvo e una lanterna schermata.");
+    // A name with no page yet, which the document says is still to write.
+    await rpg("write", "I rapitori chiamano rinforzi", "--type", "event", "--set", "clock=0/4", "--set", "clock-name=Rinforzi in arrivo", "--text", "Se la torre viene scoperta, la setta manda a chiamare i suoi da [[Porto Salso]].");
+
+    const quest = (name: string, fields: string[], text: string): Promise<void> => rpg("write", name, "--type", "quest", ...fields.flatMap((field) => ["--set", field]), "--text", text);
+    await quest(
+        "Ritrovare i pellegrini",
+        ["status=planned", "kind=main", "giver=[[Il castellano di Rocca di Vetta]]", "place=[[Torre dei Sussurri]]", "sigilli=0/3", "deadline=day 4, 06:00"],
+        [
+            "Sei pellegrini sono spariti sulla Strada del Re. Chi li ha presi lascia sigilli spezzati.",
+            "",
+            "- [ ] Ascoltare il castellano",
+            "- [ ] Seguire le luci della torre",
+            "- [ ] Riportare i pellegrini alla Rocca",
+        ].join("\n"),
+    );
+    await quest("Il vino di Bertoldo", ["status=planned", "giver=[[Bertoldo]]", "place=[[Locanda del Guado]]"], "Il vino buono è finito, e le botti del mulino non arrivano.\n\n- [ ] Trovare tre botti al Mulino Rosso");
+    await rpg(
+        "write",
+        "Lettera del castellano",
+        "--type",
+        "item",
+        "--set",
+        "document=letter",
+        "--text",
+        "Pergamena spessa, col sigillo azzurro della Rocca.\n\n*A chiunque incontri il latore: dategli acqua, fuoco e risposte.*\n\n— Ser Aldo di Vetta",
+    );
+    await rpg("write", "Lettera del castellano#Il poscritto", "--secret", "--text", "Scritto col succo di limone, si legge solo alla fiamma: «Non fidatevi dell'oste».");
+    await rpg(
+        "write",
+        "Pioggia sul guado",
+        "--type",
+        "topic",
+        "--add",
+        "tags=opening",
+        "--set",
+        "start=[[Locanda del Guado]]",
+        "--text",
+        "Piove da nove giorni. Il castellano cerca chi ritrovi sei pellegrini ([[Ritrovare i pellegrini]]); [[Sorella Ilde]] sa più di quanto dice. Se nessuno interviene, alla luna nuova [[I Sussurranti]] aprono la torre.",
+    );
 }
 
 /** Ettore and Lupa in free play: who they are and what they do well, in the player's words; what he carries, a pack with what it holds, and his coins. */

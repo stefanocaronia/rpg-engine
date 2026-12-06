@@ -6,6 +6,7 @@ import { basename, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { campaignKind } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { iconOnFirstRun, type Terminal } from "../src/cli/icon.ts";
 import { type OpenWhere, runIcon, runOpen, sayAndEnd } from "../src/cli/open.ts";
@@ -260,6 +261,26 @@ describe("a campaign made from the launcher", () => {
         expect(made).toMatchObject({ root: join(campaignsFolder(userHome), "Rocca-3") });
         expect(folderName("con")).toBe("Campaign");
         expect(folderName(" ...")).toBe("Campaign");
+    });
+
+    it("is made for writing an adventure when the page asks for it, and for a game where it says nothing (D-627)", async () => {
+        const written = await makeCampaign({ name: "Rocca", language: "it", system: "fake", kind: "writing" }, where(opening()));
+        const played = await makeCampaign({ name: "Guado", language: "it", system: "fake" }, where(opening()));
+        const writingRoot = "root" in written ? written.root ?? "" : "";
+        const gameRoot = "root" in played ? played.root ?? "" : "";
+
+        expect(readFileSync(join(writingRoot, "campaign.yaml"), "utf8")).toContain("kind: writing");
+        expect(withFiles(new FileStore(), () => [campaignKind(writingRoot), campaignKind(gameRoot)])).toEqual(["writing", "game"]);
+    });
+
+    it("says in the list a campaign made for writing, and nothing for a game (D-627)", async () => {
+        const written = await makeCampaign({ name: "Rocca", language: "it", system: "fake", kind: "writing" }, where(opening()));
+        const writingRoot = "root" in written ? written.root ?? "" : "";
+        rememberCampaign(home, writingRoot);
+        await makeCampaign({ name: "Guado", language: "it", system: "fake" }, where(opening()));
+
+        const listed = await listCampaigns({ home, userHome, answers: () => Promise.resolve(false) });
+        expect(listed.map((one) => [one.name, one.kind])).toEqual(expect.arrayContaining([["Rocca", "writing"], ["Guado", undefined]]));
     });
 
     it("is made as the player makes it, as the page's own writes run their commands", async () => {
@@ -604,11 +625,16 @@ describe("the launcher's server", () => {
             [{ create: { name: "x".repeat(81), language: "it", system: "fake" } }, "a name of 1 to 80 characters"],
             [{ create: { name: "Rocca\tseconda", language: "it", system: "fake" } }, "without tabs or other control characters"],
             [{ create: { name: "Rocca", language: "italiano!", system: "fake" } }, "by its code"],
+            [{ create: { name: "Rocca", language: "it", system: "fake", kind: "story" } }, "Choose what the campaign is for: game, to play it, or writing"],
         ];
 
         for (const [body, why] of bad) {
             expect(await call(launcher.url, "POST", "/api/launcher", body), JSON.stringify(body).slice(0, 60)).toMatchObject({ status: 400, body: { error: expect.stringContaining(why) } });
         }
+
+        // A kind it knows goes to the campaign.
+        expect(await call(launcher.url, "POST", "/api/launcher", { create: { name: "Rocca", language: "it", system: "fake", kind: "writing" } })).toMatchObject({ status: 200 });
+        expect(readFileSync(join(campaignsFolder(userHome), "Rocca", "campaign.yaml"), "utf8")).toContain("kind: writing");
     });
 
     it("quits only with its place's token, its place taken away", async () => {

@@ -1,0 +1,369 @@
+// A chapter of the adventure's document (D-630), each page whole as the author's view gives it (AUT-6): its name leads to its page in the World, or to its
+// quest; how a character speaks, its secrets in their box, a creature's numbers to read, the places as a tree with where the adventure starts, the ways with
+// their km, the documents on their paper, every secret with the page it is in. What a page or a chapter still lacks is a dashed line in the muted ink, never a
+// problem's colour, with the way to ask the co-author for it where the page has the chat.
+import type { ComponentChildren } from "preact";
+import { useId } from "preact/hooks";
+import { sectionAddress } from "../address.ts";
+import { pictureAddress } from "../api.ts";
+import type { AdventureChapter, AdventureDocument, PageEntry, PlaceEntry, RoadEntry, ShownQuest } from "../data.ts";
+import { Goals, MeasureBar, QuestBar } from "../journal/journal.tsx";
+import { ClockFace } from "../parts/clock.tsx";
+import { byDateLabel } from "../parts/game-words.ts";
+import { Icon } from "../parts/icons.tsx";
+import { placeKindLabel } from "../parts/map-symbols.ts";
+import { InlineText, type LinkTo, Markdown } from "../parts/markdown.tsx";
+import { Token } from "../sheet/party.tsx";
+import { SheetToRead } from "../sheet/sheet.tsx";
+import { capitalized, foldedText, isolated, listText, numberText, t, tParts } from "../text.ts";
+import { wayLabel } from "../world/key.tsx";
+import { documentLook } from "../world/known.ts";
+import { documentLabel } from "../world/lore.tsx";
+import { chapterLacks, type Lack, lackLine, lackRequest, typeLabel } from "./gaps.ts";
+import { placeTree } from "./tree.ts";
+
+/** Where a name of the document leads: a quest to its card, a document to its paper, any other page to its page in the World; a name with no page stays words. */
+export type DocumentLinks = LinkTo;
+
+/** A chapter's title in the page's language. */
+export function chapterTitle(id: AdventureChapter["id"]): string
+{
+    const titles: Record<AdventureChapter["id"], string> = {
+        opening: t("Opening"),
+        quests: t("Quests"),
+        people: t("Who is who"),
+        places: t("Places"),
+        events: t("Events"),
+        creatures: t("Creatures"),
+        documents: t("Documents"),
+        secrets: t("Secrets"),
+        other: t("Other pages"),
+    };
+    return titles[id];
+}
+
+/** Where each name of the document leads, by the name without case and accents, as a link of Obsidian finds its page. */
+export function documentLinks(document: AdventureDocument): DocumentLinks
+{
+    const addresses = new Map<string, string>();
+
+    for (const chapter of document.chapters) {
+        for (const entry of chapter.id === "secrets" ? [] : chapter.entries) {
+            const address = chapter.id === "quests" ? sectionAddress("journal", "quests", entry.name) : chapter.id === "documents" ? sectionAddress("world", "documents", entry.name) : sectionAddress("world", "lore", entry.name);
+            addresses.set(foldedText(entry.name), address);
+        }
+    }
+
+    return (name) => addresses.get(foldedText(name));
+}
+
+/** What a chapter holds: its own lines of what lacks first, then its pages, or what fills it once they are written. */
+export function ChapterBody({ document, chapter, links, ask }: { document: AdventureDocument; chapter: AdventureChapter; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+{
+    const own = chapterLacks(document, chapter);
+    const empty = chapter.entries.length === 0;
+    return (
+        <>
+            {chapter.id === "opening" && <Opening document={document} />}
+            {chapter.id === "places" && !empty && (
+                <p class="adventure-tools">
+                    <a class="button package-button" href={sectionAddress("world", "map")}>
+                        <Icon name="world" />
+                        {t("Show on the map")}
+                    </a>
+                </p>
+            )}
+            <Lacks lacks={own} ask={ask} />
+            {empty && own.length === 0 && <p class="browse-none">{t("Nothing here yet: it fills as you and the co-author write.")}</p>}
+            <Entries chapter={chapter} links={links} ask={ask} />
+        </>
+    );
+}
+
+/** The adventure's premise, in the story's serif, and the data for whoever runs it that are said. */
+function Opening({ document }: { document: AdventureDocument; })
+{
+    const { data } = document;
+    const levels = data.levels === undefined ? undefined : data.levels.from === data.levels.to ? numberText(data.levels.from) : `${numberText(data.levels.from)}–${numberText(data.levels.to)}`;
+    const facts = [
+        { name: t("Party"), value: data.party },
+        { name: t("Levels"), value: levels },
+        { name: t("Length"), value: data.length },
+        { name: t("Strong themes"), value: data.content === undefined || data.content.length === 0 ? undefined : listText(data.content.map(isolated)) },
+        { name: t("Author"), value: data.author },
+        { name: t("Licence"), value: data.license },
+        { name: t("Version"), value: data.version },
+    ].filter((fact): fact is { name: string; value: string; } => fact.value !== undefined);
+    return (
+        <>
+            {document.premise !== undefined && <p class="adventure-premise" dir="auto">{document.premise}</p>}
+            {facts.length > 0 && (
+                <dl class="adventure-data">
+                    {facts.map((fact) => (
+                        <div key={fact.name}>
+                            <dt>{fact.name}</dt>
+                            <dd dir="auto">{fact.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+        </>
+    );
+}
+
+/** The chapter's pages, each as what it is. */
+function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+{
+    switch (chapter.id) {
+        case "opening":
+            return (
+                <>
+                    {chapter.entries.map((entry) => (
+                        <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={t("Opening page")} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
+                            {entry.start !== undefined && (
+                                <p class="adventure-facts">
+                                    <span class="adventure-label">{t("Starts at")}</span> <NameLink name={entry.start} links={links} />
+                                </p>
+                            )}
+                            <PageText entry={entry} links={links} />
+                            {entry.readFirst.length > 0 && (
+                                <p class="adventure-facts">
+                                    <span class="adventure-label">{t("Read first")}</span> <NameList names={entry.readFirst} links={links} />
+                                </p>
+                            )}
+                        </Entry>
+                    ))}
+                </>
+            );
+        case "quests":
+            return <>{chapter.entries.map((quest) => <Quest key={quest.name} quest={quest} lacks={quest.gaps.map((gap) => [gap])} links={links} ask={ask} />)}</>;
+        case "places":
+            return <Places entries={chapter.entries} links={links} ask={ask} />;
+        case "documents":
+            return (
+                <>
+                    {chapter.entries.map((entry) => (
+                        <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={documentLabel(entry.document)} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
+                            <div class={`paper look-${documentLook(entry.document)}`}>
+                                <span class="paper-mark" aria-hidden="true" />
+                                {entry.picture !== undefined && <img class="paper-picture" src={pictureAddress(entry.picture)} alt={t("{name}, as drawn", { name: entry.name })} loading="lazy" />}
+                                {entry.text.trim() !== "" && <Markdown text={entry.text} link={links} />}
+                            </div>
+                        </Entry>
+                    ))}
+                </>
+            );
+        case "secrets":
+            return (
+                <ul class="adventure-secrets">
+                    {chapter.entries.map((secret, index) => (
+                        <li key={index}>
+                            <span class="adventure-secret-name eyebrow" dir="auto">{secret.name}</span>
+                            <span class="adventure-secret-text">
+                                <Markdown text={secret.text} link={links} />
+                            </span>
+                            <NameLink name={secret.page} links={links} />
+                        </li>
+                    ))}
+                </ul>
+            );
+        default:
+            return (
+                <>
+                    {chapter.entries.map((entry) => (
+                        <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={pageKind(entry)} picture={entry} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
+                            {entry.voice !== undefined && (
+                                <p class="adventure-voice">
+                                    <span class="adventure-label">{t("How they speak")}</span> <q dir="auto">{entry.voice}</q>
+                                </p>
+                            )}
+                            {entry.sheet.length > 0 && <SheetToRead name={entry.name} sheet={entry.sheet} version={0} />}
+                            <PageText entry={entry} links={links} />
+                            {entry.clock !== undefined && (
+                                <div class="quest-measures">
+                                    <MeasureBar label={entry.clock.name ?? t("Clock")} value={entry.clock.value} max={entry.clock.max} />
+                                </div>
+                            )}
+                        </Entry>
+                    ))}
+                </>
+            );
+    }
+}
+
+/** A page of the document: its name leading to its page, what it is, its parts, and what it still lacks. */
+function Entry({ name, href, kind, badges, picture, lacks, ask, children }: {
+    name: string;
+    href?: string | undefined;
+    kind?: string | undefined;
+    badges?: ComponentChildren;
+    picture?: PageEntry | PlaceEntry | undefined;
+    lacks: Lack[];
+    ask?: ((words: string) => void) | undefined;
+    children?: ComponentChildren;
+})
+{
+    const id = useId();
+    return (
+        <article class="adventure-entry" aria-labelledby={id}>
+            <header class="adventure-entry-head">
+                {picture !== undefined && <EntryPicture entry={picture} />}
+                <h4 id={id} dir="auto">{href === undefined ? name : <a class="adventure-name" href={href}>{name}</a>}</h4>
+                {kind !== undefined && <span class="adventure-kind">{kind}</span>}
+                {badges}
+            </header>
+            {children}
+            <Lacks lacks={lacks} ask={ask} />
+        </article>
+    );
+}
+
+/** A page's picture beside its name: a person's or a creature's token, a place's picture small. */
+function EntryPicture({ entry }: { entry: PageEntry | PlaceEntry; })
+{
+    if (entry.picture === undefined) {
+        return null;
+    }
+
+    const type = "type" in entry ? entry.type : undefined;
+    return type === "character" || type === "creature"
+        ? <Token member={{ name: entry.name, image: entry.picture, role: "other" }} />
+        : <img class="adventure-thumb" src={pictureAddress(entry.picture)} alt="" loading="lazy" />;
+}
+
+/** A page's text whole, its secrets in their box; a page with nothing written says so. */
+function PageText({ entry, links }: { entry: PageEntry; links: DocumentLinks; })
+{
+    return entry.text.trim() === "" ? null : <Markdown text={entry.text} link={links} />;
+}
+
+/** A quest as the journal gives it, without its card: who gives it, where and by when; its text, its steps, its measures. */
+function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[]; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+{
+    const parts = [
+        quest.giver === undefined ? undefined : tParts("from {who}", { who: <NameLink name={quest.giver} links={links} /> }),
+        quest.place === undefined ? undefined : tParts("at {place}", { place: <NameLink name={quest.place} links={links} /> }),
+        quest.deadline === undefined ? undefined : [byDateLabel(quest.deadline.date)],
+    ].filter((part) => part !== undefined);
+    const badges = (
+        <>
+            {quest.main && <span class="adventure-badge">{t("Main")}</span>}
+            {quest.status === "planned" && <span class="adventure-badge quiet">{t("Planned")}</span>}
+        </>
+    );
+    return (
+        <Entry name={quest.name} href={links(quest.name)} badges={badges} lacks={lacks} ask={ask}>
+            {parts.length > 0 && <p class="adventure-facts">{parts.map((part, index) => <span key={index}>{index > 0 && " · "}{part}</span>)}</p>}
+            {quest.text !== "" && <Markdown text={quest.text} link={links} />}
+            {quest.goals.length > 0 && <Goals quest={quest} />}
+            {(quest.counters.length > 0 || quest.clock !== undefined) && (
+                <div class="quest-measures">
+                    {quest.counters.map((counter) => <QuestBar key={counter.field} counter={counter} />)}
+                    {quest.clock !== undefined && (
+                        <span class="quest-clock">
+                            <ClockFace clock={quest.clock} hidden />
+                            <span>{quest.clock.name ?? t("Clock")} {quest.clock.value}/{quest.clock.max}</span>
+                        </span>
+                    )}
+                </div>
+            )}
+        </Entry>
+    );
+}
+
+/**
+ * The places as a tree along what holds what, the branch the adventure starts in first, as the engine orders them: each with its text and its secrets, and the
+ * place it starts in marked; then the ways, with their stops and the km between them.
+ */
+function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+{
+    const places = entries.filter((entry): entry is PlaceEntry => !("road" in entry));
+    const roads = entries.filter((entry): entry is RoadEntry => "road" in entry);
+    const tree = placeTree(places);
+
+    const branch = (place: PlaceEntry) => (
+        <li key={place.name}>
+            <Entry
+                name={place.name}
+                href={links(place.name)}
+                kind={capitalized(placeKindLabel(place.kind) ?? t("Place"))}
+                picture={place}
+                badges={place.start === true ? <span class="adventure-badge">{t("It starts here")}</span> : undefined}
+                lacks={place.gaps.map((gap) => [gap])}
+                ask={ask}
+            >
+                {place.text.trim() !== "" && <Markdown text={place.text} link={links} />}
+            </Entry>
+            {(tree.children.get(place.name) ?? []).length > 0 && <ul class="adventure-tree">{(tree.children.get(place.name) ?? []).map(branch)}</ul>}
+        </li>
+    );
+
+    return (
+        <>
+            {tree.roots.length > 0 && <ul class="adventure-tree root">{tree.roots.map(branch)}</ul>}
+            {roads.length > 0 && (
+                <section class="adventure-ways" aria-labelledby="adventure-ways">
+                    <h4 class="eyebrow" id="adventure-ways">{t("Ways")}</h4>
+                    {roads.map((road) => (
+                        <Entry key={road.name} name={road.name} href={links(road.name)} kind={wayLabel(road.kind)} lacks={road.gaps.map((gap) => [gap])} ask={ask}>
+                            <p class="adventure-route">
+                                {road.points.map((point, index) => (
+                                    <span key={index}>
+                                        {index > 0 && <span class="adventure-km num">{t("{count} km", { count: numberText(point.km) })}</span>}
+                                        {point.name === undefined ? null : <NameLink name={point.name} links={links} />}
+                                    </span>
+                                ))}
+                            </p>
+                        </Entry>
+                    ))}
+                </section>
+            )}
+        </>
+    );
+}
+
+/** The lines of what lacks: what is missing, a word where it stops the export, and the way to ask the co-author for it where the page has the chat. */
+function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: ((words: string) => void) | undefined; })
+{
+    const id = useId();
+    return (
+        <>
+            {lacks.map((lack, index) => (
+                <p key={index} class="adventure-missing">
+                    <span id={`${id}-${index}`}>{lackLine(lack)}</span>
+                    {lack.some((gap) => gap.stops === true) && <span class="adventure-stops">{t("Needed to export")}</span>}
+                    {ask !== undefined && (
+                        <button
+                            type="button"
+                            class="icon-button adventure-ask"
+                            aria-label={t("Ask the co-author")}
+                            aria-describedby={`${id}-${index}`}
+                            data-tip={t("Ask the co-author")}
+                            onClick={() => ask(lackRequest(lack))}
+                        >
+                            <Icon name="chat" />
+                        </button>
+                    )}
+                </p>
+            ))}
+        </>
+    );
+}
+
+/** A name of the document: a link to its page where it has one, else the name alone. */
+function NameLink({ name, links }: { name: string; links: DocumentLinks; })
+{
+    return <InlineText text={`[[${name}]]`} link={links} />;
+}
+
+/** Names of the document as the page's language lists them, each a link where it has a page. */
+function NameList({ names, links }: { names: string[]; links: DocumentLinks; })
+{
+    return <InlineText text={listText(names.map((name) => isolated(`[[${name}]]`)))} link={links} />;
+}
+
+/** What a page is, by its type: a person, a faction, an event…; a free page has none. */
+function pageKind(entry: PageEntry): string | undefined
+{
+    return entry.type === undefined ? undefined : typeLabel(entry.type);
+}

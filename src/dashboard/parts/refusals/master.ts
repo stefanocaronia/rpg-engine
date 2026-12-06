@@ -1,6 +1,7 @@
 // Why a turn of the master's failed or their chat ended, as the AI app's driver tells it by a code (T-267): said for who plays, the app by its name
 // (`host`, which the page gives where the driver does not), never in the driver's words. Whole sentences, which stand alone as a line of the table and after
 // «The chat ended:». What the app said itself stays as it came, in a sentence of its own after the page's.
+import { writing } from "../../kind.ts";
 import { t } from "../../text.ts";
 import type { Phrases, Values } from "./phrases.ts";
 
@@ -35,16 +36,34 @@ export const failures: Phrases = {
     "model-failed": (values) => t("The model of {host} did not answer ({why}).", values),
     "words-not-taken": (values) => withSaid(t("{host} did not take your words.", values), values),
     "turn-stopped": (values) => t("{host} ended the turn without finishing it ({why}).", values),
-    "answer-too-long": () => t("The master's answer reached the longest its model can write. Ask them to go on."),
-    "too-many-steps": () => t("The master took more steps than one turn allows. Ask them to go on."),
+    "answer-too-long": () =>
+        writing()
+            ? t("The co-author's answer reached the longest its model can write. Ask them to go on.")
+            : t("The master's answer reached the longest its model can write. Ask them to go on."),
+    "too-many-steps": () => writing() ? t("The co-author took more steps than one turn allows. Ask them to go on.") : t("The master took more steps than one turn allows. Ask them to go on."),
     "model-refused": () => t("The model refused to go on. Try saying it another way."),
-    // What the master may not use at the table.
-    "tool-unasked": (values) => t("The master used {tool}, which they may not use here, so the turn was stopped.", values),
-    "read-outside": (values) => t("The master read {path} with {tool}, and here they read only the campaign's folder, so the turn was stopped.", values),
-    "read-unsaid": (values) => t("The master read a file with {tool} without saying which, and here they read only the campaign's folder, so the turn was stopped.", values),
-    "agent-unknown": () => t("The master started a helper without saying which, and here they may start only the one that plays a character, so the turn was stopped."),
-    "agent-other": () => t("The master started a helper of their own, and here they may start only the one that plays a character, so the turn was stopped."),
-    "agent-unasked": () => t("The master started a helper they may not start here, so the turn was stopped."),
+    // What the master, or the co-author in a campaign for writing, may not use at the table.
+    "tool-unasked": (values) =>
+        writing()
+            ? t("The co-author used {tool}, which they may not use here, so the turn was stopped.", values)
+            : t("The master used {tool}, which they may not use here, so the turn was stopped.", values),
+    "read-outside": (values) =>
+        writing()
+            ? t("The co-author read {path} with {tool}, and here they read only the campaign's folder, so the turn was stopped.", values)
+            : t("The master read {path} with {tool}, and here they read only the campaign's folder, so the turn was stopped.", values),
+    "read-unsaid": (values) =>
+        writing()
+            ? t("The co-author read a file with {tool} without saying which, and here they read only the campaign's folder, so the turn was stopped.", values)
+            : t("The master read a file with {tool} without saying which, and here they read only the campaign's folder, so the turn was stopped.", values),
+    "agent-unknown": () =>
+        writing()
+            ? t("The co-author started a helper without saying which, and here they may start only the one that plays a character, so the turn was stopped.")
+            : t("The master started a helper without saying which, and here they may start only the one that plays a character, so the turn was stopped."),
+    "agent-other": () =>
+        writing()
+            ? t("The co-author started a helper of their own, and here they may start only the one that plays a character, so the turn was stopped.")
+            : t("The master started a helper of their own, and here they may start only the one that plays a character, so the turn was stopped."),
+    "agent-unasked": () => writing() ? t("The co-author started a helper they may not start here, so the turn was stopped.") : t("The master started a helper they may not start here, so the turn was stopped."),
 };
 
 /** A sentence, then what the app said itself, where it said something. */

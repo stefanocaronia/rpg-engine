@@ -1,6 +1,7 @@
 // The world map's card: the maps the character knows as tabs, the view that moves and zooms with the mouse, the wheel, touch and the keys, its tools.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { MapPoint, Member, WorldMap } from "../data.ts";
+import { writing } from "../kind.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
 import { pageDirection, t } from "../text.ts";
@@ -284,7 +285,8 @@ export function MapCard(
                 <h3 id="map-title">{t("Map")}</h3>
                 <span class="map-sub">
                     {[
-                        known === 1 ? t("1 place you know") : t("{count} places you know", { count: known }),
+                        // The author knows them all: a count of places, never of what someone knows (AUT-6).
+                        writing() ? (known === 1 ? t("1 place") : t("{count} places", { count: known })) : known === 1 ? t("1 place you know") : t("{count} places you know", { count: known }),
                         here?.under === undefined ? undefined : t("under {map}", { map: here.under }),
                         here?.mirror === undefined ? undefined : t("the mirror of {map}", { map: here.mirror }),
                         partyMap === undefined || partyMap === part.name ? undefined : t("your party is on {map}", { map: partyMap }),
@@ -339,12 +341,15 @@ export function MapCard(
                 <div class="map-tools" role="toolbar" aria-label={t("Map")}>
                     <Tool name="plus" label={t("Zoom in")} onClick={() => zoom(zoomStep)} />
                     <Tool name="minus" label={t("Zoom out")} onClick={() => zoom(1 / zoomStep)} />
-                    <Tool
-                        name="locate"
-                        label={t("Your party")}
-                        onClick={() => (map.party !== undefined && view !== undefined && size !== undefined ? setView(partyView(map.party, layout, view, size)) : partyMap !== undefined && onGo(partyMap))}
-                    />
-                    <Tool name="fit" label={t("All you know")} onClick={() => size !== undefined && setView(fitView(lifted, size.width, size.height))} />
+                    {/* No party to find where nothing is played (AUT-6). */}
+                    {!writing() && (
+                        <Tool
+                            name="locate"
+                            label={t("Your party")}
+                            onClick={() => (map.party !== undefined && view !== undefined && size !== undefined ? setView(partyView(map.party, layout, view, size)) : partyMap !== undefined && onGo(partyMap))}
+                        />
+                    )}
+                    <Tool name="fit" label={writing() ? t("The whole map") : t("All you know")} onClick={() => size !== undefined && setView(fitView(lifted, size.width, size.height))} />
                 </div>
                 <p id="map-help" class="visually-hidden">{t("Arrows move the map, plus and minus zoom, Escape closes a place's card. The list of places below says the same.")}</p>
                 {credits.length > 0 && <MapCredit credits={credits} />}

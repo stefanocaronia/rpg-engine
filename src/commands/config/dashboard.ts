@@ -1,5 +1,5 @@
 // The player's settings and the setup's questions as the dashboard shows them (D-341, D-370)
-import { type CampaignSettings, customLevel, customLevels, customSettings, lastChoices, type LeveledSetting, listSettingNames, readOneSetting, readSettings, setupSettingNames } from "../../campaign/index.ts";
+import { campaignKind, type CampaignSettings, customLevel, customLevels, customSettings, lastChoices, type LeveledSetting, listSettingNames, readOneSetting, readSettings, setupSettingNames } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostOfClient, hosts } from "../../core/hosts.ts";
 import { comparableText } from "../../core/text.ts";
@@ -104,16 +104,42 @@ export function setupSettingNamed(root: string, name: string): PlayerSetting | u
     };
 }
 
-/** The player's settings as the dashboard shows them (D-341): with what this computer lacks, as pictures without Codex, asked again. */
+/**
+ * The player's settings as the dashboard shows them (D-341): with what this computer lacks, as pictures without Codex, asked again. In a campaign for writing
+ * only those an author has (AUT-6), with the co-author where a game has the master.
+ */
 export function shownPlayerSettings(root: string, context: Context): PlayerSetting[]
 {
-    return playerSettings(root, context).map((setting) => {
+    const writing = campaignKind(root) === "writing";
+    const shown = playerSettings(root, context).filter((setting) => !writing || authorSettingNames.includes(setting.name)).map((setting) => {
         if (setting.name === "pictures") {
             return { ...setting, ...withOwnPicture(picturesReadyNote(context)) };
         }
 
         return setting.name === "git" ? { ...setting, ...gitNote(root) } : setting;
     });
+    return writing ? shown.map(forAuthor) : shown;
+}
+
+// The settings an author has in a campaign for writing (AUT-6): the language, how much the co-author thinks, the pictures and who makes them, git.
+const authorSettingNames: string[] = ["language", "effort", "pictures", "pictures-by", ...gitSettingNames];
+
+/** A phrase of a setting as a campaign for writing says it: the co-author where a game has the master. */
+export function coAuthorPhrase(text: string): string
+{
+    return text.replace("the master plays in", "the co-author writes in").replace(/\bthe master\b/g, "the co-author").replace(/\bThe master\b/g, "The co-author");
+}
+
+/** A setting with its words, its values' meanings and its note in a campaign for writing's phrases. */
+function forAuthor(setting: PlayerSetting): PlayerSetting
+{
+    const note = setting.note;
+    return {
+        ...setting,
+        about: coAuthorPhrase(setting.about),
+        ...(setting.choices === undefined ? {} : { choices: setting.choices.map((choice) => (choice.means === undefined ? choice : { ...choice, means: coAuthorPhrase(choice.means) })) }),
+        ...(note === undefined ? {} : { note: { ...note, text: coAuthorPhrase(note.text), ...(note.also === undefined ? {} : { also: note.also.map(coAuthorPhrase) }) } }),
+    };
 }
 
 // What went wrong the last time git ran (D-576), told until it goes right; a push by what kept it back, where git's words say (D-598), and changes from the

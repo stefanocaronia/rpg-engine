@@ -1,6 +1,7 @@
 // The table's chat with the master as the page reads it (D-582): what its place shows, the choice a chat opens with, what is told as it changes, and when its
 // list follows what comes. No drawing here: the page's parts draw what these say.
 import type { ChatAsked, ChatChoice, ChatHost, ChatMessage, ChatModel, ChatSaid, MasterShown, ShownRoll } from "../data.ts";
+import { writing } from "../kind.ts";
 import { rollText } from "../parts/labels.ts";
 import { failureText, tableLineText } from "../parts/refusals.ts";
 import { t } from "../text.ts";
@@ -333,6 +334,11 @@ export function turnWords(chat: MasterShown["chat"], waiting = false): string | 
         return doing === "asks" ? t("The master is waiting for your answer…") : t("The master is rolling the dice…");
     }
 
+    // The co-author of a campaign for writing works with no game to tell of: its words alone, whatever the tool (AUT-6).
+    if (writing()) {
+        return chat.tool !== undefined ? t("The co-author is at work…") : chat.writes === false ? t("The co-author is thinking…") : t("The co-author is answering…");
+    }
+
     return toolWords(chat) ?? (chat.writes === false ? t("The master is thinking…") : t("The master is answering…"));
 }
 
@@ -602,7 +608,7 @@ export function answerShown(messages: ChatMessage[], index: number): string | un
 /** Whose words a message is, for whoever cannot see where it stands. */
 export function speaker(from: ChatSaid["from"]): string
 {
-    return from === "player" ? t("You") : from === "master" ? t("The master") : t("The table");
+    return from === "player" ? t("You") : from === "master" ? (writing() ? t("The co-author") : t("The master")) : t("The table");
 }
 
 /**
@@ -614,22 +620,39 @@ export function tableWords(message: ChatSaid, app: string | undefined): string
     const model = message.model;
 
     if (message.code === "model" && model !== undefined) {
-        if (message.dropped === true) {
-            return message.effort === undefined
-                ? t("From now on the master plays with {model}, which does not take the level of thinking chosen: the app chooses its own.", { model })
-                : t("From now on the master plays with {model}, which did not take the level of thinking chosen: it stays {effort}.", { model, effort: message.effort });
-        }
-
-        return message.effort === undefined
-            ? t("From now on the master plays with {model}.", { model })
-            : t("From now on the master plays with {model}, thinking {effort}.", { model, effort: message.effort });
+        return writing() ? coAuthorModelWords(model, message.effort, message.dropped === true) : masterModelWords(model, message.effort, message.dropped === true);
     }
 
     if (message.code === "model-kept" && model !== undefined && message.asked !== undefined && app !== undefined) {
-        return t("{name} did not take {asked}: the master goes on with {model}.", { name: app, asked: message.asked, model });
+        const values = { name: app, asked: message.asked, model };
+        return writing() ? t("{name} did not take {asked}: the co-author goes on with {model}.", values) : t("{name} did not take {asked}: the master goes on with {model}.", values);
     }
 
     return tableLineText(message.code, message.values, app) ?? message.text;
+}
+
+/** That the master plays with another model from now on, with the level of thinking it took or kept, or that the app chooses its own. */
+function masterModelWords(model: string, effort: string | undefined, dropped: boolean): string
+{
+    if (dropped) {
+        return effort === undefined
+            ? t("From now on the master plays with {model}, which does not take the level of thinking chosen: the app chooses its own.", { model })
+            : t("From now on the master plays with {model}, which did not take the level of thinking chosen: it stays {effort}.", { model, effort });
+    }
+
+    return effort === undefined ? t("From now on the master plays with {model}.", { model }) : t("From now on the master plays with {model}, thinking {effort}.", { model, effort });
+}
+
+/** The same for the co-author of a campaign for writing (AUT-6). */
+function coAuthorModelWords(model: string, effort: string | undefined, dropped: boolean): string
+{
+    if (dropped) {
+        return effort === undefined
+            ? t("From now on the co-author writes with {model}, which does not take the level of thinking chosen: the app chooses its own.", { model })
+            : t("From now on the co-author writes with {model}, which did not take the level of thinking chosen: it stays {effort}.", { model, effort });
+    }
+
+    return effort === undefined ? t("From now on the co-author writes with {model}.", { model }) : t("From now on the co-author writes with {model}, thinking {effort}.", { model, effort });
 }
 
 /** Whether a word of the table's only says what became of the master's model: no trouble, drawn quietly. */
@@ -670,13 +693,13 @@ export function chatNews(before: MasterShown | undefined, now: MasterShown): str
     }
 
     if (state === "turn" && was !== "turn") {
-        return t("The master is answering…");
+        return writing() ? t("The co-author is answering…") : t("The master is answering…");
     }
 
     if (was === "turn" && state === "idle") {
         const seen = Math.max(0, ...(before?.messages ?? []).map((message) => message.id));
         const told = now.messages.findLast((message) => message.from === "table" && message.id > seen);
-        return told?.from === "table" ? tableWords(told, chatApp(now)) : t("The master answered.");
+        return told?.from === "table" ? tableWords(told, chatApp(now)) : writing() ? t("The co-author answered.") : t("The master answered.");
     }
 
     return undefined;

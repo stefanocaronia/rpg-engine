@@ -58,6 +58,7 @@ export const scene = defineCommand({
         + "close ends the scene with a summary the player may read. Change a copy's counters with change, as for a page. "
         + 'Example: action open, title "Scontro all\'ossario", type combat, creatures {"Annegato": 2}.',
     group: "game",
+    playOnly: true,
     positionals: ["action"],
     input: z.object({
         action: z.enum(actions).describe("open, add, leave, order, next, use, now, hostile, calm or close"),

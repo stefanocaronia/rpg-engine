@@ -2,8 +2,8 @@
 // they were at the start (ADV-1–ADV-7), with the campaign's layers over its game system as they are now (ADV-8).
 import { basename, join, relative, sep } from "node:path";
 import { parse, parseDocument, Scalar, stringify, visit } from "yaml";
-import { type AdventureFiles, adventureFolderName, type AdventureManifest, adventureTarget, manifestLine, packAdventure } from "../../../adventures/index.ts";
-import { houseRulesFolderName, readSettings } from "../../../campaign/index.ts";
+import { type AdventureFiles, adventureFolderName, type AdventureManifest, adventureTarget, manifestLine, packAdventure, readAdventureData } from "../../../adventures/index.ts";
+import { campaignKind, houseRulesFolderName, readOneSetting, readSettings } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { appendLogEntry, type LogEntry, readLog } from "../../../core/log.ts";
 import { Refusal } from "../../../core/refusal.ts";
@@ -16,6 +16,7 @@ import { candidatesText, linksIn, locate, namingListsOf, type Page, pageFromText
 import { readRuleBook, ruleSections } from "../../../rules/index.ts";
 import { unpackFiles } from "../../../saves/index.ts";
 import { formatGameDate, readGameDate } from "../../../time/index.ts";
+import { adventureGaps, taggedOpening } from "../campaign/gaps.ts";
 import { campaignMode } from "../campaign/mode.ts";
 import { campaignSaves, exportsFolderName, resetSave, savesFolderName, savesWhy } from "../campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
@@ -271,15 +272,23 @@ export function storyTouching(root: string, adventure: InstalledAdventure): LogE
 
 /**
  * Exports the campaign's world as an adventure (ADV-7), as it was at its start: the save before session zero, else that of the start, else the world now while no
- * scene was ever opened; without the player characters and the adventures it installed. Its layers over the game system go as they are now (ADV-8), whatever the
+ * scene was ever opened; without the player characters and the adventures it installed, which a campaign for writing keeps as its own (D-627). Its layers over the game system go as they are now (ADV-8), whatever the
  * save held. Written in exports/, by the campaign's name.
  */
 export function exportAdventure(root: string, context: Context, credits: { author?: string; license?: string; }): AdventureExported
 {
+    // An adventure being written goes out only once it can be played (D-629): with its opening and the place it starts in.
+    if (campaignKind(root) === "writing") {
+        refuseUnplayable(root, context);
+    }
+
     const { held, from } = startingFiles(root, context);
     const settings = readSettings(root);
     const log = held["log.jsonl"] === undefined ? [] : new TextDecoder().decode(held["log.jsonl"]).split("\n").filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as LogEntry);
-    const installed = new Set(adventuresOfLog(log).flatMap((adventure) => adventure.files));
+    // A campaign for writing is the adventure: what it brought in with package install, as the author's documents, is its own (D-627).
+    const writing = campaignKind(root) === "writing";
+    const brought = writing ? [] : adventuresOfLog(log);
+    const installed = new Set(brought.flatMap((adventure) => adventure.files));
     const pages = Object.entries(held).filter(([path]) => path.startsWith(`${worldFolderName}/`) && path.endsWith(".md")).map(([path, bytes]) => ({ path, fields: fieldsOf(path, bytes) }));
     const players = pages.filter((page) => page.fields.role === "pc");
     const playerImages = new Set(players.map((page) => imageFileName(page.fields.image)?.toLowerCase()).filter((name) => name !== undefined));
@@ -295,44 +304,68 @@ export function exportAdventure(root: string, context: Context, credits: { autho
         }
     }
 
-    const opening = pages.find((page) => !installed.has(page.path) && textsIn(page.fields.tags).some((tag) => comparableText(tag) === "opening"));
+    const opening = taggedOpening(pages.filter((page) => !installed.has(page.path)).map((page) => ({ ...page, name: basename(page.path, ".md") })))[0];
     const start = opening === undefined ? undefined : textsIn(opening.fields.start)[0]?.replace(/^\[\[|\]\]$/g, "");
     const system = campaignSystem(root, context);
     const world = campaignWorld(root, context);
     const none: LayersExported = { carried: {}, pages: [], sourced: [], leftOut: [] };
-    const layers = settings.system === undefined ? none : layersToExport(root, world, system?.name ?? settings.system, installedAdventures(root).map((adventure) => adventure.layers));
+    const others = writing ? [] : installedAdventures(root).map((adventure) => adventure.layers);
+    const layers = settings.system === undefined ? none : layersToExport(root, world, system?.name ?? settings.system, others);
     const layered = layers.pages.length > 0;
     // The system is needed, with its credits, only where a page uses it (D-489 (6)), and always with layers over its pages (ADV-8); pages from the player's documents
     // keep it to the player unless they say otherwise.
     const usesSystem = settings.system !== undefined && (layered || systemUsed(kept, world, system?.fields ?? {}));
     const sourced = [...pages.filter((page) => kept[page.path] !== undefined && page.fields.source !== undefined).map((page) => basename(page.path, ".md")), ...layers.sourced];
-    const license = credits.license ?? (sourced.length > 0 ? "personal use only" : undefined);
+    // What the campaign keeps for whoever runs it (D-627); the export's own credits win, and levels only for a game system that has them (D-163).
+    const data = readAdventureData(readOneSetting(root, "adventure"));
+    const levels = system?.progression?.level === undefined ? undefined : data.levels;
+    const author = credits.author ?? data.author;
+    const license = credits.license ?? data.license ?? (sourced.length > 0 ? "personal use only" : undefined);
     const attribution = system?.attribution === undefined || !usesSystem ? undefined : layered ? `${system.attribution.trim()} ${changesMade}` : system.attribution;
     const manifest: AdventureManifest = {
         title: manifestLine(settings.name, "title"),
         about: manifestLine(settings.premise ?? settings.name, "about"),
         language: settings.language ?? "en",
-        version: "1.0.0",
-        ...(credits.author === undefined ? {} : { author: credits.author }),
+        version: data.version ?? "1.0.0",
+        ...(author === undefined ? {} : { author }),
         ...(license === undefined ? {} : { license }),
         ...(attribution === undefined ? {} : { attribution }),
         needs: { ...(usesSystem ? { system: settings.system } : {}), extensions: listedExtensions(root) },
-        content: [],
+        ...(levels === undefined ? {} : { levels }),
+        content: data.content ?? [],
+        ...(data.length === undefined ? {} : { length: data.length }),
+        ...(data.party === undefined ? {} : { party: data.party }),
         ...(start === undefined ? {} : { start }),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
     const file = join(root, exportsFolderName, `${settings.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim()}.adventure.zip`);
     files().writeBytes(file, packAdventure(manifest, { ...kept, ...layers.carried }));
-    const adventures = adventuresOfLog(log).map((adventure) => adventure.title);
+    const adventures = brought.map((adventure) => adventure.title);
     return {
         file,
         from,
         pages: Object.keys(kept).filter((path) => path.startsWith(`${worldFolderName}/`)).length,
         layers: layers.pages,
         leftOut: { characters: players.map((page) => basename(page.path, ".md")), adventures, layers: layers.leftOut },
-        ...(sourced.length > 0 && credits.license === undefined ? { sourced } : {}),
+        ...(sourced.length > 0 && credits.license === undefined && data.license === undefined ? { sourced } : {}),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
+}
+
+/** Refuses the export of an adventure being written that cannot be played yet (D-629), saying what it waits for and how to write it. */
+function refuseUnplayable(root: string, context: Context): void
+{
+    const stoppers = adventureGaps(root, context, campaignWorld(root, context)).filter((gap) => gap.stops === true);
+
+    if (stoppers.length > 0) {
+        const missing = stoppers.map((gap) => gap.text).join("; ");
+        throw new Refusal(
+            `The export waits for ${missing}: without them no one can run the adventure. Write a page tagged opening with start naming the starting place, `
+                + "such as write <name>, type topic, set tags=[opening], set start=[[<place>]], and the place's page if it has none; then export again.",
+            "export-waits",
+            { missing: stoppers.map((gap) => gap.code).join(",") },
+        );
+    }
 }
 
 /** Whether the pages kept use the game system: a link to one of its pages, or a number in a field it declares. */

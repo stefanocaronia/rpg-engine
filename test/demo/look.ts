@@ -13,7 +13,7 @@
 // --hosts key, Claude Code signed in with an API key; --hosts busy, as none, with Claude Code's first install and sign-in under way in another window,
 // which looking again finds done. --touch looks under a finger, as a phone does: the page's manners of a touch screen, with --width 375.
 // Without --url it serves the demo campaign of tmp/dashboard-demo on a free port, of free play, or with --system 5e the 5e's of tmp/dashboard-demo-5e, with
-// the 5e's repository beside this one; with --town, the one of tmp/dashboard-demo-town, the party in a town (CIT-7). It uses the Chrome installed. Not part
+// the 5e's repository beside this one; with --town, the one of tmp/dashboard-demo-town, the party in a town (CIT-7); with --writing, the one of tmp/dashboard-demo-writing, a campaign for writing an adventure (D-627). It uses the Chrome installed. Not part
 // of the tests.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -55,6 +55,7 @@ const { values, tokens } = parseArgs({
         hosts: { type: "string" },
         touch: { type: "boolean" },
         town: { type: "boolean" },
+        writing: { type: "boolean" },
     },
     tokens: true,
 });
@@ -68,6 +69,7 @@ const demo = values.url === undefined
         ...(values.page === undefined ? {} : { page: resolve(values.page) }),
         hosts: hostsState(values.hosts),
         town: values.town === true,
+        writing: values.writing === true,
     })
     : undefined;
 const browser = await chromium.launch({ channel: "chrome" });
@@ -119,7 +121,8 @@ try {
         await page.waitForTimeout(400);
     }
 
-    await page.waitForFunction(() => [...document.images].every((image) => image.complete));
+    // A lazy picture out of sight, as a row of a list hidden behind its reader on a phone, never loads: it is not waited for.
+    await page.waitForFunction(() => [...document.images].every((image) => image.complete || (image.loading === "lazy" && image.getClientRects().length === 0)));
     mkdirSync(dirname(resolve(values.out)), { recursive: true });
     await page.screenshot({ path: values.out, fullPage: values.full === true });
     console.log(`Screenshot: ${resolve(values.out)}`);

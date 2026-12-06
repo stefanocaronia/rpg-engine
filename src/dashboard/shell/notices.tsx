@@ -1,6 +1,7 @@
 // The page's own messages, not the master's (D-298): over the page, under its top, each in its kind's colour and with its icon: a problem, the game away, a
 // word to know. The master's questions keep the robot.
 import type { ShownImport } from "../data.ts";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { languageName } from "../settings/languages.ts";
 import { pageLocale, pageTranslation, t } from "../text.ts";
@@ -88,7 +89,11 @@ export function gameNotices(problems: number | undefined, textsTranslating?: str
             ? []
             : [{
                 kind: "problem" as const,
-                text: problems === 1 ? t("The campaign has a problem in its files: the master sees it and fixes it.") : t("The campaign has {count} problems in its files: the master sees them and fixes them.", { count: problems }),
+                text: writing()
+                    ? problems === 1 ? t("The adventure has a problem in its files: the co-author sees it and fixes it.") : t("The adventure has {count} problems in its files: the co-author sees them and fixes them.", { count: problems })
+                    : problems === 1
+                    ? t("The campaign has a problem in its files: the master sees it and fixes it.")
+                    : t("The campaign has {count} problems in its files: the master sees them and fixes them.", { count: problems }),
             }]),
         ...(translation?.state === "translating" ? [{ kind: "info" as const, text: t("This computer is translating the page into {language}: until then it stays in English.", { language }) }] : []),
         ...(translation?.state === "unable" ? [{ kind: "info" as const, text: t("The page stays in English: your AI app would translate it into {language} on this computer, but none can now.", { language }) }] : []),

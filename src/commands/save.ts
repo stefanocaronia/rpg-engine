@@ -43,6 +43,7 @@ export const save = defineCommand({
         + "After going back the game goes on only in a new chat: new chat, once the player confirms this chat began after it, never in one that went on before. "
         + "Example: action load, save last.",
     group: "game",
+    playOnly: true,
     positionals: ["action", "save"],
     input: z.object({
         action: z.enum(actions).default("list").describe("list, make, load, reset or new chat"),

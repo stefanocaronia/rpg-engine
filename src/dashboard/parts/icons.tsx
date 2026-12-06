@@ -73,6 +73,8 @@ const iconPaths = {
     journal: "M6.5 3.5H18v17H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z M9.5 3.5v7.5l2-1.5 2 1.5V3.5 M5 17h13",
     world: "M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5Z M9 4v13.5 M15 6.5V20",
     help: "M12 7c-1.8-1.5-4.8-2.2-8.5-2v13c3.7-.2 6.7.5 8.5 2c1.8-1.5 4.8-2.2 8.5-2V5c-3.7-.2-6.7.5-8.5 2Z M12 7v13",
+    // The adventure's document of a campaign for writing (D-630): a sheet with its lines.
+    adventure: "M6.5 3H14l4 4v14H6.5Z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4",
     menu: "M4 6.5h16 M4 12h16 M4 17.5h16",
     saves: "M5 3.5h11l3 3V20.5H5Z M8 3.5v5h7v-5 M8 20.5v-6h8v6",
     // A gear standing straight, a tooth at the top (D-409).

@@ -46,6 +46,7 @@ import { eventFieldsProblem, plannedEventDateProblem } from "../shared/time/even
 /**
  * The checks of write on what it is about to write on a page, new or not, and on its fields (D-435, D-514): their names and values, the lists the sheet
  * closes, a creature's copies in the open scene, counters, uses, the base, bonds, limits and an event's fields. It throws what is wrong, with how to fix it.
+ * With `setsCounts`, where nothing is played, a counter and money take the value set, as a starting value, and nothing sends to change (AUT-5).
  */
 export function checkFieldWrite(
     world: World,
@@ -54,6 +55,7 @@ export function checkFieldWrite(
     coins: Coin[] | undefined,
     target: { existing: Page | undefined; name: string; type: PageType | undefined; },
     fields: FieldChange,
+    setsCounts = false,
 ): void
 {
     const { existing, name, type } = target;
@@ -74,9 +76,13 @@ export function checkFieldWrite(
             checkNotCopied(world, open, existing);
         }
 
-        checkCounters(world, existing, fields.set, coins);
+        checkCounters(world, existing, fields.set, coins, setsCounts);
         checkUses(world, system, existing, fields.set);
-        checkClearedCounters(world, existing, ownFieldChange(world, existing, fields), coins);
+
+        if (!setsCounts) {
+            checkClearedCounters(world, existing, ownFieldChange(world, existing, fields), coins);
+        }
+
         checkLists(world, existing, fields);
     }
 
@@ -131,8 +137,11 @@ function checkFieldNames(type: PageType | undefined, change: FieldChange): void
     }
 }
 
-/** A counter written as current/max changes only with change, which keeps its limits and logs why (D-92, INH-11). A value that is not a counter makes it something else: on a page that holds it alone, only after unset. */
-export function checkCounters(world: World, page: Page, set: Record<string, unknown> | undefined, coins: Coin[] | undefined): void
+/**
+ * A counter written as current/max changes only with change, which keeps its limits and logs why (D-92, INH-11); with `setsCounts`, where nothing is played, write
+ * sets it to a value of its kind (AUT-5). A value that is not a counter makes it something else: on a page that holds it alone, only after unset.
+ */
+export function checkCounters(world: World, page: Page, set: Record<string, unknown> | undefined, coins: Coin[] | undefined, setsCounts = false): void
 {
     const fields = inheritedFields(world, page);
 
@@ -143,8 +152,12 @@ export function checkCounters(world: World, page: Page, set: Record<string, unkn
         const next = current === undefined ? undefined : sameKind(current.kind, value, coins);
         const base = baseValue(world, page, field);
 
-        if (name === undefined || current === undefined || next === current.text || (next === undefined && base !== undefined)) {
+        if (name === undefined || current === undefined || next === current.text || (next === undefined && base !== undefined) || (setsCounts && next !== undefined)) {
             continue;
+        }
+
+        if (setsCounts) {
+            throw new Error(startingValueMessage(page, name, current));
         }
 
         const hint = current.kind === "counter" ? maximumHint(world, effectiveFields(world, page), name) : undefined;
@@ -212,6 +225,14 @@ function workedCounterMessage(page: Page, field: string, hint: { made: string; r
     return `${field} is a counter whose maximum the game system works out: ${hint.made}. Change its current value with change, page "${page.name}", field ${field}${raise}. Nothing changed.`;
 }
 
+/** "Bruna's grit holds a counter: …": what write takes for it where nothing is played (AUT-5), a value of its kind, shaped as the field is now. */
+function startingValueMessage(page: Page, field: string, current: { kind: "counter" | "money"; text: string; }): string
+{
+    const lone = current.kind === "counter" && readCounter(current.text)?.max !== undefined ? ", or a number alone, which keeps the maximum" : "";
+    const what = current.kind === "counter" ? "a counter" : "money";
+    return `${page.name}'s ${field} holds ${what}: write sets it here, where nothing is played, to a value of its kind, such as set ${field}=${current.text}${lone}. To make it something else, unset it, then set it.`;
+}
+
 function guardedMessage(page: Page, field: string, kind: "counter" | "money", next: string | undefined, readFrom: Page | undefined, hasBase: boolean): string
 {
     const what = kind === "counter" ? "a counter" : "money";
@@ -219,7 +240,7 @@ function guardedMessage(page: Page, field: string, kind: "counter" | "money", ne
 
     if (kind === "money") {
         const from = readFrom === undefined ? "" : `, which it reads from ${readFrom.name},`;
-        const purse = next === undefined ? "sets the purse" : `"${next}" sets the purse`;
+        const purse = next === undefined ? "a value sets the purse" : `"${next}" sets the purse`;
         return `${page.name}'s ${field}${from} changes only with change, page "${page.name}", field ${field}: spend pays, by adds coins, to ${purse}${readFrom === undefined ? "" : `, on ${page.name} only`}. ${other}`;
     }
 
