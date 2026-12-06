@@ -144,11 +144,12 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 
 `rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists them, creates new ones and opens them.
 
-- **Where:** `127.0.0.1`, first free port from 5750 to 5759, else any, behind the gate it shares with the dashboard ([server/page/](../src/server/page/)); address and token in `launcher.json` in the player's data folder. It ends a few seconds after its last page went.
-- **The list:** campaigns it remembers, those in `~/RPG Engine` and those with a table's place; each with its system's colours and the player character's portrait. One it cannot read stays listed with why.
+- **Where:** `127.0.0.1`, a free port of 5750–5759, else any, behind the dashboard's gate ([server/page/](../src/server/page/)); address and token in the data folder's `launcher.json`. It ends soon after its last page went.
+- **Creating:** games in `~/RPG Engine`, adventures in its `Adventures`; a missing system of ours installs first.
+- **The list:** campaigns it remembers, those in both folders and those with a table's place; each with its system's colours and the player character's portrait. One it cannot read stays listed with why.
 - **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); a table of another engine is never ended from here.
 - **`rpg open`:** what the desktop icon runs: a waiting window, then the launcher found or started ([desktop/](../src/desktop/)).
-- **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time per computer ([helpers/access.ts](../src/helpers/access.ts)); on Windows it also finds the programs inside the desktop apps ([helpers/desktop.ts](../src/helpers/desktop.ts)). A status it cannot read never counts as signed out.
+- **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time ([helpers/access.ts](../src/helpers/access.ts)); on Windows it finds the desktop apps' programs too ([helpers/desktop.ts](../src/helpers/desktop.ts)). An unread status is never signed out.
 - **Separate:** the table and the dashboard never import the launcher; the CLI gives `rpg table` the way to it.
 
 ## 4. Tests

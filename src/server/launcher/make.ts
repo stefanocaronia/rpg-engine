@@ -5,11 +5,14 @@ import { join, win32 } from "node:path";
 import type { CampaignKind } from "../../core/campaign-kinds.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
+import { ourSystems } from "../../core/packages/declarations.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
+import { comparableText } from "../../core/text.ts";
 import { effortFailure, isHostName, type MasterDriver, masterDriver, type MasterModel, proposedModel } from "../../master/index.ts";
+import { readableSystems } from "../../systems/index.ts";
 import { writeLastChat } from "../table/index.ts";
-import { campaignsFolder, rememberCampaign } from "./campaigns.ts";
+import { adventuresFolder, campaignsFolder, rememberCampaign } from "./campaigns.ts";
 import { openCampaign, type TableStarter } from "./open.ts";
 
 /** What the player asks for a new campaign. */
@@ -52,7 +55,8 @@ export async function makeCampaign(wish: CampaignWish, where: MakeWhere): Promis
     let root: string;
 
     try {
-        root = wish.folder ?? freeFolder(campaignsFolder(where.userHome), folderName(wish.name));
+        const usual = wish.kind === "writing" ? adventuresFolder(where.userHome) : campaignsFolder(where.userHome);
+        root = wish.folder ?? freeFolder(usual, folderName(wish.name));
 
         if (wish.folder !== undefined && withFiles(new FileStore(), () => files().entries(root).length > 0)) {
             return refusalWords(`${wish.folder} already holds files: choose an empty folder, or a new one.`, "folder-not-empty", { folder: wish.folder });
@@ -61,13 +65,27 @@ export async function makeCampaign(wish: CampaignWish, where: MakeWhere): Promis
         return inWords(error, wish.folder ?? campaignsFolder(where.userHome));
     }
 
+    const context: Context = { ...where.context, folder: root, actor: "player" };
+    // One of ours this computer lacks: the campaign is made first, then npm installs the system and the campaign takes it, as its setup would (D-513 (1)).
+    const lacking = lackingSystem(wish.system, where.context);
+
     try {
         const { init } = await import("../../commands/init.ts");
-        const input = init.input.parse({ folder: root, name: wish.name, language: wish.language, system: wish.system, kind: wish.kind });
+        const input = init.input.parse({ folder: root, name: wish.name, language: wish.language, system: lacking === undefined ? wish.system : undefined, kind: wish.kind });
         // Made as the player makes it, as the page's own writes run their commands.
-        withFiles(new FileStore(where.context.systemFolders), () => init.run(input, { ...where.context, folder: root, actor: "player" }));
+        withFiles(new FileStore(where.context.systemFolders), () => init.run(input, context));
     } catch (error) {
         return inWords(error, root);
+    }
+
+    if (lacking !== undefined) {
+        const refused = await installSystem(lacking, context);
+
+        // Made, without its system: it is in the list, where its setup offers the systems again.
+        if (refused !== undefined) {
+            rememberCampaign(where.tables.home, root, where.now());
+            return { ...refused, root };
+        }
     }
 
     if (chat !== undefined) {
@@ -77,6 +95,31 @@ export async function makeCampaign(wish: CampaignWish, where: MakeWhere): Promis
     rememberCampaign(where.tables.home, root, where.now());
     const opened = await openCampaign(root, where.tables);
     return { ...opened, root };
+}
+
+/** The name of our game system a campaign asks for, where this computer lacks it and npm is there to install it; undefined for any other. */
+function lackingSystem(name: string, context: Context): string | undefined
+{
+    const ours = ourSystems.find((one) => comparableText(one.name) === comparableText(name.trim()));
+    const here = withFiles(new FileStore(), () => readableSystems(context.systemFolders).some((system) => comparableText(system.name) === comparableText(name.trim())));
+    return ours === undefined || here || context.packages === undefined ? undefined : ours.name;
+}
+
+/** Installs one of our game systems as package install does, then the campaign in the context's folder takes it as config system does; why not, where it failed. */
+async function installSystem(name: string, context: Context): Promise<RefusalBody | undefined>
+{
+    const { installed } = await import("../../commands/package/install.ts");
+    const { config } = await import("../../commands/config/config.ts");
+
+    try {
+        await withFiles(new FileStore(context.systemFolders), async () => {
+            await installed(context.folder, context, name);
+            await config.run(config.input.parse({ setting: "system", value: name }), context);
+        });
+        return undefined;
+    } catch (error) {
+        return refusalBody(error);
+    }
 }
 
 /** The first chat's host, model and effort, after the checks its table makes as it opens one; none where no host is asked; a refusal where it cannot be. */

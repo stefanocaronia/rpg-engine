@@ -5,16 +5,19 @@ import { isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import type { ChosenFolder, FolderAsked } from "../../confirm/index.ts";
 import { type CampaignKind, campaignKinds } from "../../core/campaign-kinds.ts";
+import type { Context } from "../../core/context.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
+import { ourSystems } from "../../core/packages/declarations.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
+import { comparableText } from "../../core/text.ts";
 import type { WindowOpener } from "../../desktop/index.ts";
 import type { AccessKeeper, HostAccess } from "../../helpers/index.ts";
 import { type ImageExtension, readImage } from "../../images/index.ts";
 import type { HostOffered } from "../../master/index.ts";
 import { readableSystems } from "../../systems/index.ts";
 import { fromOwnPage, launcherHtml, pageFile, pagePolicy, pageWrites, picturePolicy, readBody, refusedAt, securityHeaders, send, sendFile, sendJson, sendTagged, vendorModule } from "../page/index.ts";
-import { campaignsFolder, type CampaignShown, forgetCampaign, holdsCampaign, portraitsAddress, rememberCampaign } from "./campaigns.ts";
+import { adventuresFolder, campaignsFolder, type CampaignShown, forgetCampaign, holdsCampaign, portraitsAddress, rememberCampaign } from "./campaigns.ts";
 import { makeCampaign, type MakeWhere, windowsNameProblem } from "./make.ts";
 import { openCampaign } from "./open.ts";
 
@@ -214,9 +217,10 @@ async function launcherNow(served: LauncherServed): Promise<object>
         launcher: true,
         version: served.version,
         folder: campaignsFolder(served.userHome),
+        adventures: adventuresFolder(served.userHome),
         campaigns: await served.campaigns(),
         hosts: served.hosts(),
-        systems: withFiles(new FileStore(), () => readableSystems(served.making.context.systemFolders).map((system) => ({ name: system.name, title: system.title }))),
+        systems: offeredSystems(served.making.context),
         languages: pageLanguages(served.page),
     };
 }
@@ -386,6 +390,14 @@ function listen(response: ServerResponse, served: LauncherServed): void
     response.write(": listening\n\n");
     served.pages.add(response);
     response.on("close", () => served.pages.delete(response));
+}
+
+/** The game systems a new campaign may play: those on this computer, then ours it lacks, which making the campaign installs where npm is there to do it (D-513 (1)). */
+function offeredSystems(context: Context): { name: string; title: string; install?: true; }[]
+{
+    const here = withFiles(new FileStore(), () => readableSystems(context.systemFolders).map((system) => ({ name: system.name, title: system.title })));
+    const lacking = context.packages === undefined ? [] : ourSystems.filter((ours) => !here.some((system) => comparableText(system.name) === comparableText(ours.name)));
+    return [...here, ...lacking.map((ours) => ({ name: ours.name, title: ours.title, install: true as const }))];
 }
 
 /** The languages the page is written in: English, and each its built page ships. */

@@ -1,9 +1,6 @@
-// A new campaign to play, or a new adventure to write (D-632), as its button asked: its name, its language, its game system and where its folder goes; folded
-// under them, what its first chat proposes: the AI app, the model, how much it thinks. The master, or the co-author, makes the rest with the player.
+// A new campaign to play, or a new adventure to write (D-632), as its button asked: its name, its language, its game system and where its folder goes. The AI
+// app and its model are chosen in the campaign's chat, once inside; the master, or the co-author, makes the rest with the player.
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { HostWish } from "../api.ts";
-import { anyHostReady, firstChoice, hostState } from "../chat/chat.ts";
-import { ChoiceFields } from "../chat/fields.tsx";
 import { Segmented } from "../parts/segmented.tsx";
 import { languageName } from "../settings/languages.ts";
 import { browserLanguage, t } from "../text.ts";
@@ -13,7 +10,7 @@ import { type CampaignKind, firstForm, inUsualFolder, wishOf } from "./campaigns
 // How long a campaign's name may be, as the launcher takes it.
 const mostName = 80;
 
-export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBack, onPick, onWish }: {
+export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBack, onPick }: {
     launcher: LauncherNow;
     /** A game to play, or an adventure to write: its heading and its chat's words say which. */
     kind: CampaignKind;
@@ -24,33 +21,17 @@ export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBac
     onBack(): void;
     /** Has the player choose a folder in a window titled with these words: the folder, or none. */
     onPick(words: string): Promise<string | undefined>;
-    /** What the player asks of an AI app: to install it, to sign in to it. */
-    onWish(wish: HostWish): void;
 })
 {
     const [form, setForm] = useState(() => firstForm(launcher, browserLanguage() ?? "en", kind));
     const author = kind === "writing";
     const [picking, setPicking] = useState(false);
     const name = useRef<HTMLInputElement>(null);
-    const wish = wishOf(form, launcher.hosts);
+    const wish = wishOf(form);
     const ready = wish !== undefined && busy === undefined && !picking;
     const system = launcher.systems.find((one) => one.name === form.system);
-    // The master's part opens by itself only as it first shows, while no app is ready: then the player opens and closes it, never an app ready since.
-    const masterOpen = useRef<boolean>(undefined);
-    masterOpen.current ??= launcher.hosts.length > 0 ? !anyHostReady(launcher.hosts) : undefined;
 
     useEffect(() => name.current?.focus(), []);
-
-    // An app that becomes ready, or one to sign in to, while none was chosen: the first choice, as the form would have opened with it.
-    useEffect(() => {
-        if (form.chat === undefined) {
-            const chat = firstChoice({ hosts: launcher.hosts });
-
-            if (chat !== undefined) {
-                setForm((before) => ({ ...before, chat }));
-            }
-        }
-    }, [launcher.hosts.map((one) => hostState(one)).join()]);
 
     const pick = async (): Promise<void> => {
         setPicking(true);
@@ -79,7 +60,7 @@ export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBac
                 }
             }}
         >
-            <h2 id="launcher-new">{author ? t("New adventure") : t("New campaign")}</h2>
+            <h2 id="launcher-new">{author ? t("Create an adventure") : t("New campaign")}</h2>
             <div class="launcher-fields">
                 <label for="launcher-name" class="launcher-label">{t("Name")}</label>
                 <input
@@ -107,13 +88,16 @@ export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBac
                         value={form.system}
                         onPick={(value) => setForm({ ...form, system: value })}
                     />
-                    <p id="launcher-system-is" class="launcher-hint" dir="auto">{system?.title ?? ""}</p>
+                    <p id="launcher-system-is" class="launcher-hint" dir="auto">
+                        {system?.title ?? ""}
+                        {system?.install === true && <span class="launcher-install">{t("Not on this computer yet: it is downloaded when you press Create.")}</span>}
+                    </p>
                 </div>
                 <span id="launcher-folder" class="launcher-label">{t("Folder")}</span>
                 <div class="launcher-choice">
                     <p class="launcher-hint" aria-live="polite">
                         {form.folder === undefined
-                            ? t("It goes in {folder}, in a folder with its name.", { folder: launcher.folder })
+                            ? t("It goes in {folder}, in a folder with its name.", { folder: author ? launcher.adventures : launcher.folder })
                             : t("It goes in {folder}, which must be empty.", { folder: form.folder })}
                     </p>
                     <div class="launcher-folder-buttons">
@@ -124,19 +108,6 @@ export function NewCampaignForm({ launcher, kind, busy, problem, onCreate, onBac
                     </div>
                 </div>
             </div>
-            {launcher.hosts.length > 0 && (
-                <details class="launcher-master" open={masterOpen.current}>
-                    {/* In an adventure being written the chat that opens is with the co-author, never a master. */}
-                    <summary>{author ? t("The co-author") : t("The master")}</summary>
-                    <ChoiceFields
-                        shown={{ hosts: launcher.hosts }}
-                        choice={form.chat}
-                        author={author}
-                        onChoice={(chat) => setForm((before) => ({ ...before, chat }))}
-                        onWish={onWish}
-                    />
-                </details>
-            )}
             {problem !== undefined && <p class="launcher-problem" role="alert" dir="auto">{problem}</p>}
             <p class="launcher-busy" role="status">{busy ?? ""}</p>
             <div class="launcher-buttons">

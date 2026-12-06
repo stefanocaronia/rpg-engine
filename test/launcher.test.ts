@@ -1,6 +1,6 @@
 // The launcher: the campaigns of this computer listed, made and opened by starting their tables, its page behind the dashboard's gate, its end, its window,
 // the folder window, the icon, and `rpg open`, `rpg launcher` and `rpg icon`. Everything from outside is the test's own: folders, clock, tables, browser.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { basename, join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -11,7 +11,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import { iconOnFirstRun, type Terminal } from "../src/cli/icon.ts";
 import { type OpenWhere, runIcon, runOpen, sayAndEnd } from "../src/cli/open.ts";
 import { chooseFolder, dialogCommands, folderCommands } from "../src/confirm/index.ts";
-import type { Context } from "../src/core/context.ts";
+import type { Context, PackageManager } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import { isPageAddress } from "../src/core/page-address.ts";
 import { stopTree } from "../src/core/process.ts";
@@ -44,6 +44,7 @@ import {
 import type { HostOffered, MasterDriver, MasterModel } from "../src/master/index.ts";
 import { type Dashboard, type LauncherWay, startDashboard } from "../src/server/dashboard/index.ts";
 import {
+    adventuresFolder,
     campaignsFolder,
     folderName,
     forgetCampaign,
@@ -418,6 +419,35 @@ function call(url: string, method: string, path: string, body?: unknown, headers
 }
 
 describe("the launcher's server", () => {
+    it("offers our game systems this computer lacks, and installs the one chosen as it makes the campaign (D-513 (1))", async () => {
+        const modules = join(makeTempFolder(), "node_modules");
+        const npmFolder = join(makeTempFolder(), "system-5e");
+        mkdirSync(modules, { recursive: true });
+        mkdirSync(npmFolder, { recursive: true });
+        writeFileSync(join(npmFolder, "package.json"), JSON.stringify({ name: "@rpgengine/system-5e", version: "1.0.0", "rpg-engine": { kind: "system", api: 5 } }));
+        writeFileSync(join(npmFolder, "system.yaml"), "title: a fifth edition\nlanguage: en\n");
+        const asked: string[] = [];
+        const packages: PackageManager = {
+            describe: () => Promise.resolve({ name: "@rpgengine/system-5e", version: "1.0.0", kind: "system", api: 5 }),
+            install: (spec) => {
+                asked.push(spec);
+                cpSync(npmFolder, join(modules, "@rpgengine", "system-5e"), { recursive: true });
+                return Promise.resolve(undefined);
+            },
+            uninstall: () => Promise.resolve(undefined),
+            search: () => Promise.resolve([]),
+        };
+        const base = testContext(userHome);
+        const launcher = await startLauncher({ context: { ...base, systemFolders: [...base.systemFolders, modules], extensionFolders: [modules], packages } });
+
+        expect((await call(launcher.url, "GET", "/api/launcher")).body).toMatchObject({ systems: expect.arrayContaining([{ name: "5e", title: expect.any(String), install: true }]) });
+        expect(await call(launcher.url, "POST", "/api/launcher", { create: { name: "Rupe", language: "en", system: "5e" } })).toMatchObject({ status: 200 });
+        expect(asked).toEqual(["@rpgengine/system-5e@1.0.0"]);
+        expect(readFileSync(join(campaignsFolder(userHome), "Rupe", "campaign.yaml"), "utf8")).toContain("system: 5e");
+        // Installed now, it is one of those on this computer.
+        expect((await call(launcher.url, "GET", "/api/launcher")).body).toMatchObject({ systems: expect.arrayContaining([{ name: "5e", title: "a fifth edition" }]) });
+    });
+
     it("gives the page the campaigns, the hosts, the systems and the languages, behind the dashboard's gate", async () => {
         const kept = await campaignIn(join(campaignsFolder(userHome), "Rocca"), "Rocca");
         const launcher = await startLauncher();
@@ -632,9 +662,10 @@ describe("the launcher's server", () => {
             expect(await call(launcher.url, "POST", "/api/launcher", body), JSON.stringify(body).slice(0, 60)).toMatchObject({ status: 400, body: { error: expect.stringContaining(why) } });
         }
 
-        // A kind it knows goes to the campaign.
+        // A kind it knows goes to the campaign; an adventure to write, in the folder of new adventures, apart from the games.
         expect(await call(launcher.url, "POST", "/api/launcher", { create: { name: "Rocca", language: "it", system: "fake", kind: "writing" } })).toMatchObject({ status: 200 });
-        expect(readFileSync(join(campaignsFolder(userHome), "Rocca", "campaign.yaml"), "utf8")).toContain("kind: writing");
+        expect(readFileSync(join(adventuresFolder(userHome), "Rocca", "campaign.yaml"), "utf8")).toContain("kind: writing");
+        expect((await call(launcher.url, "GET", "/api/launcher")).body).toMatchObject({ campaigns: expect.arrayContaining([expect.objectContaining({ name: "Rocca", kind: "writing" })]) });
     });
 
     it("quits only with its place's token, its place taken away", async () => {

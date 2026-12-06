@@ -35,9 +35,12 @@ export interface LauncherNow
 {
     version: string;
     folder: string;
+    /** The folder new adventures to write go in. */
+    adventures: string;
     campaigns: ListedCampaign[];
     hosts: ChatHost[];
-    systems: { name: string; title: string; }[];
+    /** The game systems a new campaign may play: `install` for one of ours this computer lacks, which making the campaign downloads. */
+    systems: { name: string; title: string; install?: true; }[];
     languages: string[];
 }
 

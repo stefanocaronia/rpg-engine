@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { chooseFolder, type ChosenFolder, type FolderAsked } from "../../confirm/index.ts";
-import { type Context, defaultContext, type Helpers, userDataFolder } from "../../core/context.ts";
+import { type Context, defaultContext, type Helpers, packagesFolder, userDataFolder } from "../../core/context.ts";
 import type { HostId } from "../../core/hosts.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
 import { refusalWords } from "../../core/refusal.ts";
@@ -13,6 +13,7 @@ import { lookUntil } from "../../core/wait.ts";
 import { oneWindowAtATime, openWindow, type WindowOpener } from "../../desktop/index.ts";
 import { accessKeeper, hostCommand } from "../../helpers/index.ts";
 import { askModels, type HostOffered, hostProgram, hostsOffered, modelKeeper } from "../../master/index.ts";
+import { npmPackages } from "../../packages/index.ts";
 import { answers, builtPage, sendJson } from "../page/index.ts";
 import { probeTable, programsWait, type TablePlace } from "../table/index.ts";
 import { type CampaignShown, listCampaigns } from "./campaigns.ts";
@@ -108,7 +109,9 @@ export async function runLauncher(given: LauncherRunOptions = {}): Promise<numbe
     const log = (line: string): boolean => process.stderr.write(`${line}\n`);
     const userHome = given.userHome ?? homedir();
     // The programs whose accounts the page reads, signs in and installs are the caller's to give: `rpg launcher` gives this computer's.
-    const options: LauncherOptions = { home: userDataFolder(), userHome, platform: process.platform, version: getVersion(), context: defaultContext(userHome), log, ...given };
+    // npm, which installs one of our game systems chosen for a new campaign where this computer lacks it.
+    const context: Context = { ...defaultContext(userHome), packages: npmPackages(packagesFolder()) };
+    const options: LauncherOptions = { home: userDataFolder(), userHome, platform: process.platform, version: getVersion(), context, log, ...given };
     const opened = await openLauncher(options);
 
     if ("refused" in opened) {

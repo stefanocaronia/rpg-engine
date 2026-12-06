@@ -2,7 +2,7 @@
 // page opens in a window of its own, from the command line or from an icon. Its server loads only when asked for: who only finds it starts without it.
 import type { LauncherOpened, LauncherOptions, LauncherRunOptions } from "./serve.ts";
 
-export { campaignsFolder, campaignsFolderName, type CampaignShown, forgetCampaign, holdsCampaign, listCampaigns, rememberCampaign } from "./campaigns.ts";
+export { adventuresFolder, campaignsFolder, campaignsFolderName, type CampaignShown, forgetCampaign, holdsCampaign, listCampaigns, rememberCampaign } from "./campaigns.ts";
 export { type CampaignWish, folderName, makeCampaign, type MakeWhere, windowsNameProblem } from "./make.ts";
 export { openCampaign, type Reached, type TableStarter } from "./open.ts";
 export { type LauncherPlace, readLauncher, removeLauncher, writeLauncher } from "./place.ts";

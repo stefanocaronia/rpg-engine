@@ -1360,11 +1360,19 @@
         padding: 0;
     }
 
-    /* The page's advice on a choice: a line under it, in the choices' column. */
-    .chat-fields > .chat-advice {
+    /* The page's advice on a choice, and what it says of the app chosen: under it, in the choices' column; in the labels' they would widen it until the
+       choices had no room left. */
+    .chat-fields > .chat-advice,
+    .chat-fields > .chat-trial,
+    .chat-fields > .chat-paid {
         grid-column-end: -1;
         padding: 0;
         text-wrap: pretty;
+    }
+
+    .chat-fields > .chat-signed,
+    .chat-fields > .chat-need {
+        grid-column-end: -1;
     }
 
     .chat-buttons {

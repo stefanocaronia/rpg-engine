@@ -350,12 +350,17 @@
         overflow-wrap: anywhere;
     }
 
+    /* A game system to download as the campaign is made: a line of its own under what it is. */
+    .launcher-install {
+        display: block;
+    }
+
     .launcher-home .launcher-problem,
     .launcher-form .launcher-problem {
         padding: 0;
     }
 
-    /* A new campaign: each thing its label before its control; the master's part folded under them; Back and Create at the ends. */
+    /* A new campaign: each thing its label before its control; Back and Create at the ends. */
     .launcher-form {
         display: grid;
         gap: 14px;
@@ -410,22 +415,6 @@
         flex-wrap: wrap;
         gap: 4px;
         margin-inline-start: -14px;
-    }
-
-    .launcher-master summary {
-        width: fit-content;
-        padding: 6px 8px;
-        border-radius: var(--radius-m);
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .launcher-master[open] summary {
-        margin-bottom: 10px;
-    }
-
-    .launcher-master .chat-notes .chat-note {
-        padding: 10px 0 0;
     }
 
     .launcher-form .launcher-busy {

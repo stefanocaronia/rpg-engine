@@ -1,7 +1,5 @@
 // The launcher's campaigns as its page reads them: how each stands, when it was last opened in the reader's words, and the new campaign as its form holds it.
 // No drawing here: the page's parts draw what these say.
-import { effortsOf, firstChoice, hostsFound, listedModel, proposedEffort } from "../chat/chat.ts";
-import type { ChatChoice, ChatHost } from "../data.ts";
 import { languageName } from "../settings/languages.ts";
 import type { CampaignWish, LauncherNow, ListedCampaign } from "./api.ts";
 
@@ -85,7 +83,7 @@ export function listedAt(campaigns: ListedCampaign[], root: string): ListedCampa
 /** What a new campaign is for: a game to play, or an adventure to write with an AI, for others to play. Chosen by its button, never changed. */
 export type CampaignKind = "game" | "writing";
 
-/** A new campaign as its form holds it: the folder only when the player chose one, the chat's choice only where an app is on this computer. */
+/** A new campaign as its form holds it: the folder only when the player chose one. The AI app is chosen in the campaign's chat, never here. */
 export interface NewCampaign
 {
     name: string;
@@ -93,37 +91,27 @@ export interface NewCampaign
     language: string;
     system: string;
     folder?: string;
-    chat?: ChatChoice;
 }
 
-/**
- * The form as it opens, a game to play or an adventure to write, as its button asked: the page's own language where the launcher offers it, else English; the
- * first game system; the first app the page can open a chat in, with the model it proposes among those it offers.
- */
-export function firstForm(launcher: Pick<LauncherNow, "languages" | "systems" | "hosts">, pageLanguage: string, kind: CampaignKind = "game"): NewCampaign
+/** The form as it opens, a game to play or an adventure to write, as its button asked: the page's own language where the launcher offers it, else English; the first game system. */
+export function firstForm(launcher: Pick<LauncherNow, "languages" | "systems">, pageLanguage: string, kind: CampaignKind = "game"): NewCampaign
 {
-    const chat = firstChoice({ hosts: launcher.hosts });
     return {
         name: "",
         kind,
         language: launcher.languages.includes(pageLanguage) ? pageLanguage : launcher.languages.includes("en") ? "en" : launcher.languages[0] ?? "en",
         system: launcher.systems[0]?.name ?? "",
-        ...(chat === undefined ? {} : { chat }),
     };
 }
 
 /** The form without the folder the player chose: the campaign goes where new ones do. */
 export function inUsualFolder(form: NewCampaign): NewCampaign
 {
-    return { name: form.name, kind: form.kind, language: form.language, system: form.system, ...(form.chat === undefined ? {} : { chat: form.chat }) };
+    return { name: form.name, kind: form.kind, language: form.language, system: form.system };
 }
 
-/**
- * What the form asks of the launcher: nothing while it has no name or no game system. Its kind only for writing, as a game is the kind left out. The chat's
- * app goes only when the page can open a chat in it, with the model it proposes where the player left none, and always a level of thinking the model takes:
- * the one chosen, else the one proposed for it; none for a model that lists no level.
- */
-export function wishOf(form: NewCampaign, hosts: ChatHost[]): CampaignWish | undefined
+/** What the form asks of the launcher: nothing while it has no name or no game system. Its kind only for writing, as a game is the kind left out. */
+export function wishOf(form: NewCampaign): CampaignWish | undefined
 {
     const name = form.name.trim();
 
@@ -131,16 +119,11 @@ export function wishOf(form: NewCampaign, hosts: ChatHost[]): CampaignWish | und
         return undefined;
     }
 
-    const host = hostsFound({ hosts }).found.find((one) => one.id === form.chat?.host);
-    const written = form.chat?.model.trim() ?? "";
-    const model = host === undefined ? "" : written === "" ? listedModel(host, undefined) : written;
-    const effort = host === undefined ? undefined : proposedEffort(effortsOf(host, model), form.chat?.effort);
     return {
         name,
         ...(form.folder === undefined ? {} : { folder: form.folder }),
         language: form.language,
         system: form.system,
         ...(form.kind === "writing" ? { kind: form.kind } : {}),
-        ...(host === undefined ? {} : { host: host.id, model, ...(effort === undefined ? {} : { effort }) }),
     };
 }

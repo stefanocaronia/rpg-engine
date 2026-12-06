@@ -291,7 +291,6 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                                 setView("list");
                             }}
                             onPick={pick}
-                            onWish={(asked) => void wish(asked)}
                         />
                     )
                     : (
@@ -339,7 +338,7 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                                         }
                                     }}
                                 >
-                                    {t("New adventure")}
+                                    {t("Create an adventure")}
                                 </button>
                                 <p id="launcher-write-is" class="launcher-hint">{t("You write an adventure with an AI, for others to play.")}</p>
                                 <button

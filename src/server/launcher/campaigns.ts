@@ -75,6 +75,12 @@ export function campaignsFolder(userHome: string): string
     return join(userHome, campaignsFolderName);
 }
 
+/** The folder where new adventures to write go, inside the campaigns' own, apart from the games (D-627). */
+export function adventuresFolder(userHome: string): string
+{
+    return join(campaignsFolder(userHome), "Adventures");
+}
+
 /** The campaigns of this computer, the last opened first, then by name; a campaign once and only once, however its sources name its folder. */
 export async function listCampaigns(where: CampaignsWhere): Promise<CampaignShown[]>
 {
@@ -83,7 +89,9 @@ export async function listCampaigns(where: CampaignsWhere): Promise<CampaignShow
     const roots = withFiles(new FileStore(), () => {
         const listed: { root: string; opened?: string; }[] = [];
 
-        for (const one of [...kept.campaigns, ...inFolder(campaignsFolder(where.userHome)).map((root) => ({ root })), ...places.map((place) => ({ root: place.root }))]) {
+        const usual = [...inFolder(campaignsFolder(where.userHome)), ...inFolder(adventuresFolder(where.userHome))].map((root) => ({ root }));
+
+        for (const one of [...kept.campaigns, ...usual, ...places.map((place) => ({ root: place.root }))]) {
             if (!listed.some((other) => samePath(other.root, one.root)) && !kept.forgotten.some((root) => samePath(root, one.root))) {
                 listed.push(one);
             }
