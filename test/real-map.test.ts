@@ -8,6 +8,7 @@ import { largestRange } from "../src/core/download.ts";
 import { fileRange } from "../src/core/files.ts";
 import {
     boundsAround,
+    centreOf,
     clipLines,
     detailZooms,
     insideArea,
@@ -17,6 +18,7 @@ import {
     kindText,
     latestBuild,
     type LatLon,
+    levelText,
     linesNamed,
     linesNear,
     openArchive,
@@ -373,9 +375,23 @@ describe("the geocoder and the builds (CIT-11, CIT-13)", () => {
             display_name: "Piazza Vuota, Borgo",
             category: "place",
         }];
-        expect(readSearch(JSON.stringify(answer))).toEqual([{ name: "Taverna", kind: "pub", street: "Via Prima", number: "3", at: anchor }, { name: "Piazza Vuota", kind: "place", at: { lat: 1, lon: 2 } }]);
+        expect(readSearch(JSON.stringify(answer))).toEqual([{ name: "Taverna", kind: "pub", street: "Via Prima", number: "3", at: anchor }, { name: "Piazza Vuota", kind: "place", at: { lat: 1, lon: 2 }, within: "Borgo" }]);
         expect(() => readSearch("<html>")).toThrow("the answer is not JSON");
         expect(() => readSearch("{}")).toThrow("the answer is not a list of places");
+    });
+
+    it("CIT-9: of an answer whose province comes first, the centre is the city, with the part of an address it is and where it is; with no inhabited place, the first", () => {
+        const address = { county: "Ferrara", "ISO3166-2-lvl6": "IT-FE", state: "Emilia-Romagna", country: "Italia", country_code: "it" };
+        const provinceOf = { lat: "44.7667642", lon: "11.827939", category: "boundary", type: "administrative", place_rank: 12, addresstype: "county", name: "Ferrara", address };
+        const city = { ...provinceOf, lat: "44.8381237", lon: "11.619789", place_rank: 16, addresstype: "city", address: { city: "Ferrara", ...address, postcode: "44121" } };
+        const found = readSearch(JSON.stringify([provinceOf, city]));
+        expect(centreOf(found)).toEqual({ name: "Ferrara", kind: "administrative", level: "city", within: "Emilia-Romagna, Italia", at: { lat: 44.8381237, lon: 11.619789 } });
+        expect(centreOf(found.slice(0, 1))).toMatchObject({ level: "county", at: { lat: 44.7667642 } });
+        expect(levelText(found[0])).toBe("a county");
+        // With no address, the larger places from the display name, its postcode left out.
+        const bare = readSearch(JSON.stringify([{ lat: "1", lon: "2", name: "Pieve", category: "place", type: "village", display_name: "Pieve, Comune, Provincia, Regione, 25010, Paese" }]));
+        expect(bare[0]).toMatchObject({ level: "village", within: "Comune, Regione, Paese" });
+        expect(centreOf([])).toBeUndefined();
     });
 
     it("CIT-11: the kinds an answer gives raw are said in words: a road of any rank a street, a square and a path as such, the rest as written", () => {

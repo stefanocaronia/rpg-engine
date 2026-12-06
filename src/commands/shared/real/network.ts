@@ -2,7 +2,7 @@
 // Protomaps Basemap, each tried once; the geocoder, OpenStreetMap's by default; the engine's name and the repository's link with each request, and a search
 // a second at least after the one before. The streets come through one function, so that nothing else knows where from.
 import { basename, isAbsolute } from "node:path";
-import { readListSetting, readOneSetting, realServers } from "../../../campaign/index.ts";
+import { readOneSetting, readStreetMaps, realServers } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { fileRange } from "../../../core/files.ts";
 import { getVersion } from "../../../core/version.ts";
@@ -29,13 +29,12 @@ const searchGap = 1000;
 // When the last search went, in the clock of the context that sent it: one process, one gap.
 let lastSearch: number | undefined;
 
-/** The sources campaign.yaml names (CIT-13): unset, the latest build of Protomaps and OpenStreetMap's geocoder; an empty list of maps, or off for places, none. */
+/** The sources campaign.yaml names (CIT-13): unset, the latest build of Protomaps and OpenStreetMap's geocoder; street-maps none, or place-server off, none. */
 export function sourcesOf(root: string): RealSources
 {
-    const streets = readOneSetting(root, "street-maps");
     const places = readOneSetting(root, "place-server");
     const place = typeof places === "string" && /^https:\/\/\S+$/.test(places) ? places : places === "off" ? undefined : realServers.places;
-    return { streets: Array.isArray(streets) ? readListSetting(root, "street-maps") : [...realServers.streets], ...(place === undefined ? {} : { places: place }) };
+    return { streets: readStreetMaps(root), ...(place === undefined ? {} : { places: place }) };
 }
 
 /** The User-Agent of the engine's requests for a real city: its name, its version and the repository's link. */

@@ -13,6 +13,17 @@ export function realFilePath(root: string, page: Page): string
     return join(root, osmFolderName, `${basename(page.path, ".md")}.json`);
 }
 
+/** Moves a region's file with its page, renamed from one path of the campaign to another; nothing when the page has none, or the name of its file stays. */
+export function moveRegionFile(root: string, from: string, to: string): void
+{
+    const old = join(root, osmFolderName, `${basename(from, ".md")}.json`);
+    const now = join(root, osmFolderName, `${basename(to, ".md")}.json`);
+
+    if (old !== now && files().exists(old) && !files().exists(now)) {
+        files().move(old, now);
+    }
+}
+
 /** A region's file as it reads; undefined when there is none, or it does not read. */
 export function readRegionFile(root: string, page: Page): RealFile | undefined
 {

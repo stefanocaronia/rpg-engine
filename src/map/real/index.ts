@@ -7,5 +7,5 @@ export { cleanName } from "./names.ts";
 export { type Archive, type ArchiveHeader, openArchive, type RangeReader, readDirectory, readHeader, readVarint, tileId } from "./pmtiles.ts";
 export { type Bounds, boundsAround, type LatLon, toLatLon, toMetres } from "./projection.ts";
 export { clipArea, clipLines, clipOpen, cutOpen, insideArea, joinLines, lineGrid, linesNamed, linesNear } from "./queries.ts";
-export { type Build, type Found, isStreetKind, kindText, latestBuild, readSearch, searchAddress } from "./requests.ts";
+export { type Build, centreOf, type Found, isInhabited, isStreetKind, kindText, latestBuild, levelText, readSearch, searchAddress } from "./requests.ts";
 export { joinedLegs, type StreetGraph, streetGraph, turnBetween, type Walk, walkBetween, type WalkLeg, type WalkLine, walkReach } from "./walk.ts";

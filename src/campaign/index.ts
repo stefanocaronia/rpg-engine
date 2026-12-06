@@ -43,6 +43,7 @@ export {
     readListSetting,
     readOneSetting,
     readSettings,
+    readStreetMaps,
     readTextSetting,
     realServers,
     saveModes,

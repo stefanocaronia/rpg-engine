@@ -3,7 +3,7 @@
 import type { Context } from "../../core/context.ts";
 import { files } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
-import { boundsAround, distanceBetween, type Found, type Point, type RealFile, realFileText, realKinds } from "../../map/index.ts";
+import { boundsAround, centreOf, distanceBetween, type Found, isInhabited, kindText, levelText, type Point, type RealFile, realFileText, realKinds } from "../../map/index.ts";
 import { isEmptyField, locate, type Page, pageCalled, parsePageReference, type World } from "../../pages/index.ts";
 import { builtRegionOf } from "../shared/places/built.ts";
 import { placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
@@ -25,13 +25,13 @@ export interface RealPlacing
 export const allDetailRadius = 3000;
 
 // What a failed download says the player can do (CIT-13).
-const ownMap = "The player can give a map of their own in campaign.yaml's street-maps, first in the list: the https address of a .pmtiles file, or one of this computer by its full path.";
+const ownMap = "The player can give a map of their own in campaign.yaml's street-maps, the https address of a .pmtiles file or one of this computer by its full path: it takes the place of the default ones, which are no longer tried.";
 
 // How long the requests of one write may take in all, in ms.
 const networkTime = 40_000;
 
-// How many places a search gives, at most: the first inside the city's circle is taken.
-const searchLimit = 10;
+// How many places a search gives, at most: of a place, the first inside the city's circle is taken; of a city, the first inhabited one.
+export const searchLimit = 10;
 
 /** The time the requests of a write may take, and the call's own cancel. */
 export function networkSignal(context: Context): AbortSignal
@@ -100,10 +100,10 @@ export async function searchBeforeWrite(world: World, context: Context, placing:
 }
 
 /**
- * What a city's saved search found for a text (CIT-11): the first place inside its circle, with its point on the city's map; none when it found none there;
- * undefined when it was never made, or the city has no centre yet.
+ * What a city's saved search found for a text (CIT-11): the first place inside its circle, for a quarter the first inhabited one there before any other, with
+ * its point on the city's map; none when it found none there; undefined when it was never made, or the city has no centre yet.
  */
-export function foundInTown(world: World, holder: Page, text: string): { found?: { place: Found; point: Point; }; town: Region; } | undefined
+export function foundInTown(world: World, holder: Page, text: string, quarter = false): { found?: { place: Found; point: Point; }; town: Region; } | undefined
 {
     const real = realTownOf(world, holder);
     const saved = real === undefined ? undefined : savedSearch(real.file, text);
@@ -113,7 +113,8 @@ export function foundInTown(world: World, holder: Page, text: string): { found?:
     }
 
     const { town, anchor } = real;
-    const found = saved.map((place) => ({ place, point: mapPointOf({ town, anchor }, place.at) })).find((one) => distanceBetween(one.point, town.centre) <= town.radius);
+    const inside = saved.map((place) => ({ place, point: mapPointOf({ town, anchor }, place.at) })).filter((one) => distanceBetween(one.point, town.centre) <= town.radius);
+    const found = (quarter ? inside.find((one) => isInhabited(one.place)) : undefined) ?? inside[0];
     return { ...(found === undefined ? {} : { found }), town };
 }
 
@@ -147,10 +148,10 @@ export async function downloadAfterWrite(world: World, context: Context, page: P
     return [...misplaced, ...streets];
 }
 
-/** Saves what the search of a city's `real` found, its centre the first place (CIT-9): another city's searches go with it, as they found its places. */
+/** Saves what the search of a city's `real` found, its centre the first inhabited place (CIT-9): another city's searches go with it, as they found its places. */
 export function saveCentre(root: string, page: Page, real: string, found: Found[]): RealFile
 {
-    const anchor = found[0]?.at;
+    const anchor = centreOf(found)?.at;
     const file = { searches: { [comparableText(real)]: found }, real, ...(anchor === undefined ? {} : { anchor }) };
     writeFile(root, page, file);
     return file;
@@ -166,6 +167,8 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
     let anchor = real.anchor;
     const searched = file?.real !== undefined && comparableText(file.real) === comparableText(real.real);
     const stays = `${name} works as an invented town meanwhile, and the next write of ${name} tries again`;
+    // What the search took for the centre, said once, when it takes it.
+    let taken: string[] = [];
 
     if (anchor === undefined && searched) {
         return [`OpenStreetMap knows no ${real.real}: ${name} stays an invented town. Give real a place it knows, such as a district and its city.`];
@@ -183,33 +186,65 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
         let found: Found[];
 
         try {
-            found = await searchPlaces(context, servers.places, real.real, 1, signal);
+            found = await searchPlaces(context, servers.places, real.real, searchLimit, signal);
         } catch (error) {
             return [`OpenStreetMap's search failed (${reasonOf(error)}): ${stays}.`];
         }
 
-        anchor = found[0]?.at;
+        const centre = centreOf(found);
+        anchor = centre?.at;
         file = saveCentre(world.root, town.page, real.real, found);
 
-        if (anchor === undefined) {
+        if (centre === undefined || anchor === undefined) {
             return [`OpenStreetMap knows no ${real.real}: ${name} stays an invented town. Give real a place it knows, such as a district and its city.`];
         }
+
+        taken = [centreText(name, centre)];
     }
 
     const before = needsStreets(file, anchor, { east: 0, north: 0 }, town.radius) ? await streetsOf(world, context, servers.streets, town, anchor, { east: 0, north: 0 }, signal) : undefined;
 
     if (before !== undefined && "failed" in before) {
-        return [`The streets of ${name} did not come (${before.failed}): ${stays}. ${ownMap}`, ...newlyReal(world, real, anchor)];
+        return [...taken, `The streets of ${name} did not come (${before.failed}): ${stays}. ${ownMap}`, ...newlyReal(world, real, anchor)];
     }
 
     if (before !== undefined) {
-        writeFile(world.root, town.page, { ...(file ?? { searches: {} }), extract: before.extract });
+        // Read again: another write in this city may have saved a search while the streets came.
+        writeFile(world.root, town.page, { ...(readRegionFile(world.root, town.page) ?? file ?? { searches: {} }), extract: before.extract });
     }
 
     const came = before === undefined
         ? []
         : [cameText(name, before.extract.lines, town.radius > allDetailRadius), `New places in ${name}: a real one with no position, found by its name; an invented one at a street or an address; never a distance.`];
-    return [...came, ...newlyReal(world, real, anchor)];
+    return [...taken, ...came, ...newlyReal(world, real, anchor)];
+}
+
+/**
+ * What a search took for the centre of a city (CIT-9), for a namesake or a province to be seen: "Found on OpenStreetMap: Ferrara, a city, in Emilia-Romagna,
+ * Italia."; with how to take another.
+ */
+export function centreText(name: string, place: Found): string
+{
+    const not = isInhabited(place) ? "" : " It is no city, town or part of one.";
+    return `${foundText(place, true)}${not} ${name} has its centre there: if that is another place, write ${name}, set real="<the place, its region and its country>".`;
+}
+
+/**
+ * "Found on OpenStreetMap: The Dublin Castle, a pub, Parkway 94."; "a house, Pratt Street 12." when its name is its number or its street; "Piazza Grande, a
+ * pedestrian street or square." when its street is its name. For a centre, the part of an address it is and the larger places it is in: "Ferrara, a city, in
+ * Emilia-Romagna, Italia."
+ */
+export function foundText(place: Found, centre = false): string
+{
+    if (centre) {
+        return `Found on OpenStreetMap: ${[place.name, levelText(place), ...(place.within === undefined ? [] : [`in ${place.within}`])].join(", ")}.`;
+    }
+
+    const address = [place.street, place.number].filter((part) => part !== undefined).join(" ");
+    const same = (one: string | undefined, other: string | undefined): boolean => one !== undefined && other !== undefined && comparableText(one) === comparableText(other);
+    const nameless = same(place.name, place.number) || (place.number !== undefined && same(place.name, place.street));
+    const parts = [...(nameless ? [] : [place.name]), kindText(place.kind), ...(address === "" || same(address, place.name) ? [] : [address])];
+    return `Found on OpenStreetMap: ${parts.join(", ")}.`;
 }
 
 /** A quarter's own streets, in a city past 3 km of radius (CIT-10). */
@@ -285,7 +320,9 @@ function newlyReal(world: World, real: NonNullable<ReturnType<typeof realTownOf>
 /** A city's file with a search added. */
 function saveSearch(root: string, town: Page, file: RealFile | undefined, text: string, found: Found[]): void
 {
-    writeFile(root, town, { ...(file ?? { searches: {} }), searches: { ...file?.searches, [comparableText(text)]: found } });
+    // Read again: another write in this city may have saved its own search, or the streets, while this one waited on the web.
+    const now = readRegionFile(root, town) ?? file;
+    writeFile(root, town, { ...(now ?? { searches: {} }), searches: { ...now?.searches, [comparableText(text)]: found } });
 }
 
 function writeFile(root: string, page: Page, file: RealFile): void

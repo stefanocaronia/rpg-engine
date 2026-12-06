@@ -8,6 +8,7 @@ import { files } from "../core/store.ts";
 import { comparableText } from "../core/text.ts";
 import { applyRename, type Page, pageNamed, pageWithPath, planRename, renamedLinks, type World } from "../pages/index.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
+import { moveRegionFile } from "./shared/real/file.ts";
 import { readOpenScene, updateScene } from "./shared/scene/scene.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
@@ -73,6 +74,7 @@ export const rename = defineCommand({
             throw new Error(`${from} was renamed only in part (${reason}). Fix what stopped it, such as a file read-only or open in another program, then call rename ${from} ${to} again to finish.`);
         }
 
+        moveRegionFile(root, page.path, plan.path);
         appendLogEntry(root, newDatedLogEntry(root, context, "page-renamed", "public", { from, to, path: plan.path }));
         return { from, to, path: plan.path, links: plan.links, pages: plan.pages, ...(plan.kept === undefined ? {} : { kept: plan.kept }) };
     },

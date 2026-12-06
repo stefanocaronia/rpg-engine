@@ -49,7 +49,7 @@ export function readRealFile(text: string): RealFile
 
     const { extract, lines, searches, real, anchor } = read.data;
     const clean = Object.fromEntries(
-        Object.entries(searches).map(([key, places]) => [key, places.map(({ street, number, ...place }) => ({ ...place, ...(street === undefined ? {} : { street }), ...(number === undefined ? {} : { number }) }))]),
+        Object.entries(searches).map(([key, places]) => [key, places.map(({ name, kind, at, ...rest }): Found => ({ name, kind, at, ...givenParts(rest) }))]),
     );
     const file: RealFile = { searches: clean, ...(real === undefined ? {} : { real }), ...(anchor === undefined ? {} : { anchor }) };
     return extract === undefined ? file : {
@@ -68,12 +68,18 @@ export function readRealFile(text: string): RealFile
     };
 }
 
+/** The parts of a place found that the file gives, without those it leaves out. */
+function givenParts(parts: Record<string, string | undefined>): Record<string, string>
+{
+    return Object.fromEntries(Object.entries(parts).filter((entry): entry is [string, string] => entry[1] !== undefined));
+}
+
 const latLon = z.object({ lat: z.number(), lon: z.number() });
 const point = z.object({ east: z.number(), north: z.number() });
 // Names read back clean too, as a file may be changed by hand.
 const placeName = z.string().transform((value) => cleanName(value) ?? "?");
 const optionalName = z.string().optional().transform(cleanName);
-const found = z.object({ name: placeName, kind: placeName, street: optionalName, number: optionalName, at: latLon });
+const found = z.object({ name: placeName, kind: placeName, street: optionalName, number: optionalName, at: latLon, level: optionalName, within: optionalName });
 
 const fileSchema = z.object({
     format: z.literal(1),

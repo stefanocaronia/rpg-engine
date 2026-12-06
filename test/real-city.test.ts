@@ -1,6 +1,6 @@
 // A real city through the commands (MECCANICHE, CIT-9–CIT-13): a town with real takes its centre and streets from a fake web, its new places where the
 // geocoder has them, its points clear of real streets and water; nothing changes outside real cities. Invented names around an anchor in the open sea.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -100,7 +100,33 @@ const places = {
     ],
     "Via Doppia 5": [geocoded(anchor, "Via Doppia", 650, -650, { type: "residential", road: "Via Doppia" })],
     "Piazza Larga": [geocoded(anchor, "Piazza Larga", 650, 700, { type: "pedestrian", road: "Piazza Larga" })],
+    // As OpenStreetMap answered for Ferrara: the province of the same name first, out in the fields; the city after it.
+    "Borgo, Paese Finto": [province("Borgo", 30_000, 20_000), town("Borgo", 0, 0, "city")],
+    "Borgo, Provincia": [province("Borgo", 30_000, 20_000)],
+    "Castello, Paese Finto": [province("Castello", 40_000, -30_000), town("Castello", 5000, -3000, "town")],
+    // A quarter's name, a church's first, the suburb after it.
+    "Rione Sud": [
+        geocoded(anchor, "Rione Sud", 500, -500, { category: "amenity", type: "place_of_worship", addresstype: "amenity", address: { suburb: "Rione Sud", city: "Borgo", country: "Paese Finto" } }),
+        geocoded(anchor, "Rione Sud", -300, -600, { category: "place", type: "suburb", addresstype: "suburb", address: { suburb: "Rione Sud", city: "Borgo", state: "Regione Finta", country: "Paese Finto" } }),
+    ],
 };
+
+/** A province as Nominatim answers it: an administrative boundary whose part of an address is a county. */
+function province(name: string, east: number, north: number): unknown
+{
+    return geocoded(anchor, name, east, north, { category: "boundary", type: "administrative", addresstype: "county", address: { county: name, state: "Regione Finta", country: "Paese Finto" } });
+}
+
+/** A city or a town as Nominatim answers it: an administrative boundary too, the part of an address it is said apart. */
+function town(name: string, east: number, north: number, level: string): unknown
+{
+    return geocoded(anchor, name, east, north, {
+        category: "boundary",
+        type: "administrative",
+        addresstype: level,
+        address: { [level]: name, county: name, state: "Regione Finta", postcode: "44121", country: "Paese Finto" },
+    });
+}
 
 let folder: string;
 let context: Context;
@@ -212,7 +238,8 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
         expect(said).toContain("The streets of Borgo did not come (tried https://build-metadata.protomaps.dev/builds.json: answered 502; https://data.source.coop/protomaps/openstreetmap/v4.pmtiles: answered 502)");
         expect(said).toContain("Borgo works as an invented town meanwhile, and the next write of Borgo tries again.");
         expect(said).toContain("campaign.yaml's street-maps");
-        expect(said).toContain(".pmtiles");
+        expect(said).toContain(".pmtiles file or one of this computer by its full path: it takes the place of the default ones, which are no longer tried.");
+        expect(said).not.toContain("first in the list");
         expect(fileOf("Borgo").extract).toBeUndefined();
         expect([asked(buildsList), asked(mirror)]).toEqual([1, 1]);
         connect();
@@ -228,6 +255,71 @@ describe("a city becomes real (CIT-9, CIT-10, CIT-13)", () => {
         expect(said).toContain("Borgo takes its streets from OpenStreetMap:");
         expect(fileOf("Borgo").extract).toMatchObject({ source: "a file of this computer", build: "mappa.pmtiles", schema: "4.0.0" });
         expect(web.asked.map((request) => new URL(request.url).host)).toEqual(["nominatim.openstreetmap.org"]);
+    });
+
+    it("CIT-13: street-maps written by hand: none asks no map of streets; one map alone is read as a list of one", async () => {
+        appendFileSync(join(folder, "campaign.yaml"), "street-maps: none\n");
+        await borgo();
+        expect(asked(buildsList) + asked(mirror)).toBe(0);
+        expect(existsSync(join(folder, "osm", "Borgo.json")) ? fileOf("Borgo").extract : undefined).toBeUndefined();
+        const path = join(folder, "mappa.pmtiles");
+        writeFileSync(path, archive);
+        writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("street-maps: none", `street-maps: '${path}'`));
+        await ok("write", "Borgo", "--set", "radius=0.9 km");
+        expect(fileOf("Borgo").extract).toMatchObject({ source: "a file of this computer", build: "mappa.pmtiles" });
+        expect(asked(buildsList) + asked(mirror)).toBe(0);
+    });
+
+    it("CIT-13: street-maps none from config is written none and asks no map; an emptied list, or [] by hand, is the default ones again; config says which", async () => {
+        await ok("config", "street-maps", "none");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toMatch(/^street-maps: none$/m);
+        expect(await ok("config", "street-maps")).toContain("street-maps: none (never asked");
+        await borgo();
+        expect(asked(buildsList) + asked(mirror)).toBe(0);
+        const path = join(folder, "mappa.pmtiles");
+        writeFileSync(path, archive);
+        // A map added turns the maps on again, none gone; removed, the list is empty, the default ones.
+        await ok("config", "street-maps", "--add", path);
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).not.toMatch(/^street-maps: none$|^ +- none$/m);
+        await ok("write", "Borgo", "--set", "radius=0.9 km");
+        expect(fileOf("Borgo").extract).toMatchObject({ source: "a file of this computer" });
+        await ok("config", "street-maps", "--remove", path);
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toMatch(/^street-maps: \[\]$/m);
+        expect(await ok("config", "street-maps")).toContain(`street-maps: ${buildsList}, ${mirror} (empty: the default ones)`);
+        await ok("write", "Borgo", "--set", "radius=0.8 km");
+        expect(fileOf("Borgo").extract).toMatchObject({ source: "Protomaps Basemap" });
+        expect(asked(buildsList)).toBe(1);
+    });
+
+    it("CIT-13: street-maps [] written by hand is the default ones", async () => {
+        appendFileSync(join(folder, "campaign.yaml"), "street-maps: []\n");
+        expect(await borgo()).toContain("Borgo takes its streets from OpenStreetMap:");
+        expect(asked(buildsList)).toBe(1);
+    });
+
+    it("CIT-9: the centre is the first inhabited place the search gives, not a province of the same name before it, and said with where it is", async () => {
+        const said = await ok("write", "Borgo", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense"]', "--set", "real=Borgo, Paese Finto");
+        expect(fileOf("Borgo").anchor).toEqual(anchor);
+        expect(said).toContain(
+            'Found on OpenStreetMap: Borgo, a city, in Regione Finta, Paese Finto. Borgo has its centre there: if that is another place, write Borgo, set real="<the place, its region and its country>".',
+        );
+        expect(said).not.toContain("It is no city");
+        expect(new URL(web.asked.find((request) => request.url.includes("nominatim"))?.url ?? "").searchParams.get("limit")).toBe("10");
+        // Said once, when the centre is taken.
+        expect(await ok("write", "Borgo", "--set", "description=Di nuovo.")).not.toContain("Found on OpenStreetMap");
+    });
+
+    it("CIT-9: a search that finds only a province takes it, saying it is no city, and how to take another", async () => {
+        const said = await ok("write", "Borgo", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense"]', "--set", "real=Borgo, Provincia");
+        expect(said).toContain("Found on OpenStreetMap: Borgo, a county, in Regione Finta, Paese Finto. It is no city, town or part of one. Borgo has its centre there: if that is another place");
+        expect(toMetres(anchor, fileOf("Borgo").anchor ?? anchor)).toEqual({ east: expect.closeTo(30_000, 0), north: expect.closeTo(20_000, 0) });
+    });
+
+    it("CIT-10: a real city renamed keeps its streets: its file follows the page's", async () => {
+        await borgo();
+        await ok("rename", "Borgo", "Borgo Vecchio");
+        expect(existsSync(join(folder, "osm", "Borgo.json"))).toBe(false);
+        expect(fileOf("Borgo Vecchio").anchor).toEqual(anchor);
     });
 
     it("CIT-9: real on a place that is not a built town asks nothing, and says what makes it one", async () => {
@@ -308,6 +400,15 @@ describe("a real city written without a position (CIT-9)", () => {
         expect(said).toContain('Castello had no position: it stands where it really is, 5.8 km from Borgo, position="7 km E, 2 km S".');
         expect(said).toContain("Castello takes its streets from OpenStreetMap:");
         expect(asked("https://nominatim") - before).toBe(1);
+        const centre = fileOf("Castello").anchor;
+        expect(centre === undefined ? undefined : toMetres(anchor, centre)).toEqual({ east: expect.closeTo(5000, 0), north: expect.closeTo(-3000, 0) });
+    });
+
+    it("CIT-9: another real city whose search gives its province first stands where the town is, said with where it is", async () => {
+        await ok("write", "Borgo", "--type", "place", "--set", "position=2 km E, 1 km N", "--set", "radius=1 km", "--set", fabric, "--set", "real=Borgo, Città Finta");
+        const said = await ok("write", "Castello", "--type", "place", "--set", "radius=500 m", "--set", fabric, "--set", "real=Castello, Paese Finto");
+        expect(said).toContain("Found on OpenStreetMap: Castello, a town, in Regione Finta, Paese Finto. Castello has its centre there");
+        expect(said).toContain('it stands where it really is, 5.8 km from Borgo, position="7 km E, 2 km S".');
         const centre = fileOf("Castello").anchor;
         expect(centre === undefined ? undefined : toMetres(anchor, centre)).toEqual({ east: expect.closeTo(5000, 0), north: expect.closeTo(-3000, 0) });
     });
@@ -439,6 +540,14 @@ describe("a large real city (CIT-10, CIT-11)", () => {
         await ok("write", "Rione Nord", "--type", "place", "--set", "radius=300 m", "--in", "Metropoli");
         const point = await pointOf("Rione Nord");
         expect(Math.hypot(point.east + 300, point.north - 600)).toBeLessThan(2);
+    });
+
+    it("CIT-11: a new quarter takes the inhabited place of its name before another found first, said with where it is", async () => {
+        await ok("write", "Metropoli", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=4 km", "--set", 'environment=["fabric: dense", "biome: plains"]', "--set", "real=Borgo, Città Finta");
+        const said = await ok("write", "Rione Sud", "--type", "place", "--set", "radius=300 m", "--in", "Metropoli");
+        expect(said).toContain("Found on OpenStreetMap: Rione Sud, a suburb, in Borgo, Regione Finta, Paese Finto. Rione Sud stands");
+        const point = await pointOf("Rione Sud");
+        expect(Math.hypot(point.east + 300, point.north + 600)).toBeLessThan(2);
     });
 });
 

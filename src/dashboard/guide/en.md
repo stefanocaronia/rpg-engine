@@ -234,4 +234,4 @@ The whole document goes to the company of the AI that reads it. A campaign is pl
 - A game system or an extension that is not ours is code that runs on your computer: it comes only with your yes. Say yes only to authors you trust.
 - **Connect GitHub**, in **Settings**, keeps a copy of the campaign in a private repository of yours and commits it for you. Let your chats in only while the repository stays private.
 - With **Phone access** on, the game goes unencrypted from the computer to the phone over your home network, through no outside service: whoever is on that network could read it.
-- For a real city, the services that send its map see your IP address and the place you look up: OpenStreetMap's for the search, Protomaps, through Cloudflare, for the streets, once per city. With your own address or file, only that one.
+- For a real city, the services that send its map see your IP address and the place you look up: OpenStreetMap's for the search, Protomaps, through Cloudflare, or, when it does not answer, Source Cooperative, for the streets, once per city. With your own address or file, only that one.

@@ -155,10 +155,18 @@ export function fakeWeb(
 }
 
 /** A place as the geocoder answers it, at a point in metres from an anchor. */
-export function geocoded(anchor: LatLon, name: string, east: number, north: number, extra: { type?: string; road?: string; number?: string; } = {}): unknown
+export function geocoded(
+    anchor: LatLon,
+    name: string,
+    east: number,
+    north: number,
+    extra: { type?: string; road?: string; number?: string; category?: string; addresstype?: string; address?: Record<string, string>; } = {},
+): unknown
 {
     const at = toLatLon(anchor, { east, north });
-    return { lat: String(at.lat), lon: String(at.lon), name, type: extra.type ?? "pub", address: { ...(extra.road === undefined ? {} : { road: extra.road }), ...(extra.number === undefined ? {} : { house_number: extra.number }) } };
+    const address = { ...extra.address, ...(extra.road === undefined ? {} : { road: extra.road }), ...(extra.number === undefined ? {} : { house_number: extra.number }) };
+    const more = { ...(extra.category === undefined ? {} : { category: extra.category }), ...(extra.addresstype === undefined ? {} : { addresstype: extra.addresstype }) };
+    return { lat: String(at.lat), lon: String(at.lon), name, type: extra.type ?? "pub", ...more, address };
 }
 
 function text(value: string): Uint8Array

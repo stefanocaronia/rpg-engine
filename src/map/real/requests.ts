@@ -1,9 +1,13 @@
 // The requests a real city makes (CIT-10, CIT-11, CIT-13): the latest build of Protomaps Basemap from its list; the address of a search of OpenStreetMap's
 // geocoder, Nominatim, and what its answer says of each place found.
+import { comparableText } from "../../core/text.ts";
 import { cleanName } from "./names.ts";
 import type { Bounds, LatLon } from "./projection.ts";
 
-/** A place the geocoder found: its name, its kind (pub, station…), its street and number when it has them, and where it is. */
+/**
+ * A place the geocoder found: its name, its kind (pub, station…), its street and number when it has them, and where it is; the part of an address it is (city,
+ * suburb, province…) and the larger places it is in, when the answer says them.
+ */
 export interface Found
 {
     name: string;
@@ -11,6 +15,8 @@ export interface Found
     street?: string;
     number?: string;
     at: LatLon;
+    level?: string;
+    within?: string;
 }
 
 /** A build of Protomaps Basemap: its key, the file's name, the version of its schema, and the day it was uploaded, empty when the list does not say. */
@@ -77,13 +83,42 @@ export function readSearch(text: string): Found[]
         const name = cleanName(place.name) ?? cleanName(String(place.display_name ?? "").split(",")[0]);
         const street = cleanName(address.road) ?? cleanName(address.pedestrian) ?? cleanName(address.footway) ?? cleanName(address.square);
         const number = cleanName(address.house_number);
+        // The part of an address it is: Nominatim's addresstype, or the kind of a place of category place, as a city or a suburb.
+        const level = cleanName(place.addresstype) ?? (place.category === "place" ? cleanName(place.type) : undefined);
+        const within = withinOf(name, address, String(place.display_name ?? ""));
 
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || name === undefined) {
             return [];
         }
 
-        return [{ name, kind: cleanName(place.type) ?? cleanName(place.category) ?? "place", ...(street === undefined ? {} : { street }), ...(number === undefined ? {} : { number }), at: { lat, lon } }];
+        return [{
+            name,
+            kind: cleanName(place.type) ?? cleanName(place.category) ?? "place",
+            ...(street === undefined ? {} : { street }),
+            ...(number === undefined ? {} : { number }),
+            at: { lat, lon },
+            ...(level === undefined ? {} : { level }),
+            ...(within === undefined ? {} : { within }),
+        }];
     });
+}
+
+/** The place a search gives for the centre of a city or a quarter (CIT-9): the first that is inhabited, as a city, a village or a suburb; else the first. */
+export function centreOf(found: Found[]): Found | undefined
+{
+    return found.find(isInhabited) ?? found[0];
+}
+
+/** Whether a place found is inhabited, a city, a town, a village or a part of one, by the part of an address it is: never a province, a region or a state. */
+export function isInhabited(place: Found): boolean
+{
+    return place.level !== undefined && inhabitedLevels.has(place.level);
+}
+
+/** The kind of a city or a quarter found, in words with its article: "a city", "a province"; for a place that does not say, as kindText. */
+export function levelText(place: Found): string
+{
+    return place.level === undefined ? kindText(place.kind) : kindText(place.level);
 }
 
 /** Whether a kind of place Nominatim gives is a street proper (CIT-11): a road of any rank, never a square, a pedestrian area or a path. */
@@ -110,6 +145,29 @@ const kindWords = new Map([
     ["administrative", "town or district"],
     ["yes", "building"],
 ]);
+
+// The parts of an address Nominatim gives an inhabited place: a city, a town, a village and their parts.
+const inhabitedLevels = new Set(["city", "town", "village", "hamlet", "municipality", "borough", "city_district", "suburb", "quarter", "neighbourhood", "isolated_dwelling", "locality"]);
+
+// The parts of an address, from the smallest, of which the nearest larger place is said.
+const nearestParts = ["suburb", "city_district", "city", "town", "village", "municipality", "county"];
+
+/**
+ * The larger places a place is in, enough to know a namesake (CIT-9): the nearest of its address, its state and its country, as "Emilia-Romagna, Italia";
+ * from its display name when the answer has no address. Undefined when it says none.
+ */
+function withinOf(name: string | undefined, address: Record<string, unknown>, display: string): string | undefined
+{
+    const same = (one: string, other: string | undefined): boolean => other !== undefined && comparableText(one) === comparableText(other);
+    const shown = display.split(",").map(cleanName).filter((part): part is string => part !== undefined && !/^\d[\d\s-]*$/.test(part)).slice(1);
+    const parts = Object.keys(address).length > 0
+        ? [nearestParts.map((key) => cleanName(address[key])).find((part) => part !== undefined && !same(part, name)), cleanName(address.state), cleanName(address.country)]
+        : shown.length > 3
+        ? [shown[0], ...shown.slice(-2)]
+        : shown;
+    const kept = parts.filter((part): part is string => part !== undefined && !same(part, name)).filter((part, index, all) => all.findIndex((other) => same(part, other)) === index);
+    return cleanName(kept.join(", "));
+}
 
 /** Degrees to seven decimals, a centimetre: as the requests write them. */
 function degrees(value: number): string

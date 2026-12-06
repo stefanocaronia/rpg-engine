@@ -1,5 +1,5 @@
 // A setting as config shows it
-import { type CampaignSettings, entrySettingNames, listSettingNames, readTextSetting, realServers, settingMeaning, type SettingName, setupSettingNames } from "../../campaign/index.ts";
+import { type CampaignSettings, entrySettingNames, listSettingNames, readStreetMaps, readTextSetting, realServers, settingMeaning, type SettingName, setupSettingNames } from "../../campaign/index.ts";
 import { type Context, engineSystemsFolder } from "../../core/context.ts";
 import { isInside } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
@@ -24,9 +24,12 @@ export function shownValue(root: string, context: Context, settings: CampaignSet
         return libraryShown(root, context);
     }
 
-    // A real city's servers, unset: the public ones in Europe; none is no server at all (CIT-13).
-    if (name === "street-maps" && settings[name] == null) {
-        return `${realServers.streets.join(", ")} (unset)`;
+    // A real city's maps of streets, unset or an empty list: the default ones; none is no map at all (CIT-13).
+    if (name === "street-maps") {
+        const own = settings[name];
+        const maps = readStreetMaps(root);
+        const empty = own == null || (Array.isArray(own) && own.length === 0);
+        return maps.length === 0 ? "none (never asked: a real city takes no streets from OpenStreetMap)" : empty ? `${maps.join(", ")} (${own == null ? "unset" : "empty: the default ones"})` : maps;
     }
 
     // Lines and veils not yet answered are missing: [] is the answer none (MOD-3).

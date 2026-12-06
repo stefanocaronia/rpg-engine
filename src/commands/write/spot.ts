@@ -16,11 +16,9 @@ import {
     distanceBetween,
     distanceToLine,
     firstFree,
-    type Found,
     type Ground,
     insidePolygon,
     isStreetKind,
-    kindText,
     nearCandidates,
     type Point,
     type QuarterGround,
@@ -39,7 +37,7 @@ import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
 import { groundOf, heldQuarters, type LaidWay, type NamedWay, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
 import { realCityProblem, realLaid, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
-import { foundInTown } from "./real.ts";
+import { foundInTown, foundText } from "./real.ts";
 
 /** A place being written, for its point: its name, its page when it exists, the place that will hold it, its kind. */
 export interface Placing
@@ -146,11 +144,11 @@ export function spotToWrite(world: World, measures: Measures, placing: Placing, 
  * seen, with how to refuse it; when it found nothing, a line, and the point is chosen as in any town. Undefined outside a real city, for a place not held by
  * a region of it, or one never searched.
  */
-function realSpot(world: World, measures: Measures, placing: Placing, text: string): RealSpot | undefined
+function realSpot(world: World, measures: Measures, placing: Placing, text: string, quarter = false): RealSpot | undefined
 {
     const { name, holder } = placing;
     const region = holder === undefined ? undefined : regionsOf(world).find((one) => one.page === holder);
-    const result = holder === undefined || region === undefined ? undefined : foundInTown(world, holder, text);
+    const result = holder === undefined || region === undefined ? undefined : foundInTown(world, holder, text, quarter);
 
     if (region === undefined || result === undefined) {
         return undefined;
@@ -167,7 +165,7 @@ function realSpot(world: World, measures: Measures, placing: Placing, text: stri
 
     const { place, point } = result.found;
     const except = placing.page === undefined ? [] : [placing.page];
-    const said = `${foundText(place)} ${name} stands ${whereText(world, point, region, measures, except)}.`;
+    const said = `${foundText(place, quarter)} ${name} stands ${whereText(world, point, region, measures, except)}.`;
     // A place named as the street it was found as: the street is the map's already, the place a spot on it; a square found as itself is a place of its own.
     const street = place.street ?? place.name;
     const bare = (text: string): string => comparableText(text).replace(/\s+/g, "");
@@ -181,19 +179,6 @@ function realSpot(world: World, measures: Measures, placing: Placing, text: stri
         ? []
         : [`That point is outside ${region.page.name}'s ground on the map: ${name} stays in ${region.page.name}, as written.`];
     return { point, notes: [said, ...named, refuse, ...outside] };
-}
-
-/**
- * "Found on OpenStreetMap: The Dublin Castle, a pub, Parkway 94."; "a house, Pratt Street 12." when its name is its number or its street; "Piazza Grande, a
- * pedestrian street or square." when its street is its name.
- */
-function foundText(place: Found): string
-{
-    const address = [place.street, place.number].filter((part) => part !== undefined).join(" ");
-    const same = (one: string | undefined, other: string | undefined): boolean => one !== undefined && other !== undefined && comparableText(one) === comparableText(other);
-    const nameless = same(place.name, place.number) || (place.number !== undefined && same(place.name, place.street));
-    const parts = [...(nameless ? [] : [place.name]), kindText(place.kind), ...(address === "" || same(address, place.name) ? [] : [address])];
-    return `Found on OpenStreetMap: ${parts.join(", ")}.`;
 }
 
 /**
@@ -721,7 +706,7 @@ function quarterToWrite(world: World, measures: Measures, placing: Placing, give
     const { name, page } = placing;
     // In a real city, a new quarter's middle where OpenStreetMap has its name, or the name `at` gives (CIT-11); when it found none, as in any town.
     const searched = asked?.at ?? (asked === undefined && given.set?.position === undefined && page === undefined ? name : undefined);
-    const real = searched === undefined ? undefined : realSpot(world, measures, placing, searched);
+    const real = searched === undefined ? undefined : realSpot(world, measures, placing, searched, true);
     const hint = asked?.at === undefined ? asked : undefined;
     const change = asked?.at === undefined ? given : withoutPosition(given);
     const before = real?.notes ?? [];

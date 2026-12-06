@@ -3,11 +3,12 @@
 import type { Context } from "../../core/context.ts";
 import { readLength } from "../../core/length.ts";
 import { comparableText } from "../../core/text.ts";
-import { distanceBetween, type Found } from "../../map/index.ts";
+import { centreOf, distanceBetween, type Found } from "../../map/index.ts";
 import { changedEnvironment, formatPosition, isEmptyField, locate, mapKey, type Page, pageCalled, parsePageReference, readEnvironment, type World } from "../../pages/index.ts";
 import { isBuilt } from "../shared/places/placed.ts";
 import { mapPointOf, realCitiesOf, realTownOf } from "../shared/real/lines.ts";
 import { reasonOf, searchOffText, searchPlaces, sourcesOf } from "../shared/real/network.ts";
+import { centreText, searchLimit } from "./real.ts";
 
 /** A place about to be written, as its fields will be: what is set, added to a list, removed from one, unset. */
 export interface CityPlacing
@@ -74,22 +75,27 @@ export async function cityPosition(world: World, context: Context, placing: City
     let found: Found[];
 
     try {
-        found = await searchPlaces(context, server, real, 1, signal);
+        found = await searchPlaces(context, server, real, searchLimit, signal);
     } catch (error) {
         return { notes: [`OpenStreetMap's search failed (${reasonOf(error)}), ${none}. Write ${name} again to try, ${own}.`] };
     }
 
-    if (found[0] === undefined) {
+    const centre = centreOf(found);
+
+    if (centre === undefined) {
         return { notes: [`OpenStreetMap knows no ${real}, ${none}. Give real a place it knows, such as a district and its city, ${own}.`] };
     }
 
-    const point = mapPointOf(placed, found[0].at);
+    const point = mapPointOf(placed, centre.at);
     const position = formatPosition(point);
     const km = Math.round(distanceBetween(placed.town.centre, point) / 100) / 10;
     return {
         position,
         found,
-        notes: [`${name} had no position: it stands where it really is, ${km} km from ${placed.town.page.name}, position="${position}". ${move}, such as position="40 km SE of [[${placed.town.page.name}]]".`],
+        notes: [
+            centreText(name, centre),
+            `${name} had no position: it stands where it really is, ${km} km from ${placed.town.page.name}, position="${position}". ${move}, such as position="40 km SE of [[${placed.town.page.name}]]".`,
+        ],
     };
 }
 

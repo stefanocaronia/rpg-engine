@@ -81,6 +81,22 @@ export function readListSetting(root: string, name: SettingName): string[]
     }
 }
 
+/**
+ * The maps of a real city's streets campaign.yaml names (CIT-13), read even when another setting breaks the file: its own, in order, one written alone as a
+ * list of one; the default ones when unset or an empty list; none at all when it says none, alone or among them.
+ */
+export function readStreetMaps(root: string): string[]
+{
+    const value = readOneSetting(root, "street-maps");
+    const items = Array.isArray(value) ? readListSetting(root, "street-maps") : typeof value === "string" && value.trim() !== "" ? [value.trim()] : [];
+
+    if (items.some(isNoneItem)) {
+        return [];
+    }
+
+    return items.length > 0 ? items : [...realServers.streets];
+}
+
 /** One setting as campaign.yaml writes it, unchecked and read on its own, so that a mistake in another does not hide it, as the coins (MON-1). */
 export function readOneSetting(root: string, name: string): unknown
 {
@@ -180,6 +196,11 @@ export function changeListSetting(root: string, name: string, change: { add?: st
 
     list.items = list.items.filter((_, index) => !(change.remove ?? []).some((item) => sameText(held[index], item)));
 
+    // A map of streets added is wanted: it turns the maps on again, and none goes (CIT-13).
+    if (setting === "street-maps" && (change.add ?? []).some((item) => !isNoneItem(item))) {
+        list.items = list.items.filter((node) => !isNoneItem(isScalar(node) ? node.value : node));
+    }
+
     for (const item of change.add ?? []) {
         if (!items().some((other) => sameText(other, item))) {
             list.add(document.createNode(item.trim().normalize("NFC")));
@@ -197,7 +218,10 @@ export function changeListSetting(root: string, name: string, change: { add?: st
     return true;
 }
 
-/** Answers a list setting with none (MOD-3): an empty list, refused while it holds items, which are removed one by one. Returns whether it changed. */
+/**
+ * Answers a list setting with none (MOD-3): an empty list, refused while it holds items, which are removed one by one. Returns whether it changed. For
+ * street-maps, whose empty list is the default maps, none is written as itself: no map at all (CIT-13).
+ */
 export function changeListSettingToNone(root: string, name: string): boolean
 {
     const setting = checkSettingName(name);
@@ -208,13 +232,19 @@ export function changeListSettingToNone(root: string, name: string): boolean
 
     const document = readSettingsDocument(root);
     const before = (document.toJS() as Record<string, unknown> | null)?.[setting];
-    const held = listNode(document, setting).items.map((node) => String(isScalar(node) ? node.value : node));
+    const held = listNode(document, setting).items.map((node) => String(isScalar(node) ? node.value : node)).filter((item) => !isNoneItem(item));
 
     if (held.length > 0) {
         throw new Error(`"${setting}" holds ${held.join("; ")}: remove each one with remove, if the player no longer wants it. Nothing changed.`);
     }
 
-    if (Array.isArray(before)) {
+    if (setting === "street-maps") {
+        if (isNoneItem(before)) {
+            return false;
+        }
+
+        document.set(setting, "none");
+    } else if (Array.isArray(before)) {
         return false;
     }
 
@@ -469,8 +499,10 @@ const styleMeanings: Record<string, Record<string, string>> = {
 /** An item of a list setting. Written by hand without quotes, "Poisoned: la benda…" is YAML for a pair: it is read as the text it was meant to be (D-179). */
 const listItem = z.preprocess((item) => pairText(item) ?? item, z.string().min(1));
 
-/** A list setting; an empty item written by hand, as - "", holds nothing and is left out, so that it never stops the game. */
-const listSetting = z.preprocess((items) => (Array.isArray(items) ? items.filter((item) => item !== null && String(item).trim() !== "") : items), z.array(listItem)).nullish();
+/** The items of a list setting; an empty item written by hand, as - "", holds nothing and is left out, so that it never stops the game. */
+const listItems = z.preprocess((items) => (Array.isArray(items) ? items.filter((item) => item !== null && String(item).trim() !== "") : items), z.array(listItem));
+
+const listSetting = listItems.nullish();
 
 /** The player's own words in a setting, on one line: a line break in them would be read as a heading of the instructions they go into (D-395). */
 function oneLine(most: number)
@@ -560,9 +592,10 @@ export const settingsSchema = z.object({
     ),
     "git-saves": z.enum(gitIncludeWays).optional().describe("whether the saves' zips go into the campaign's repository: out (unset) or in"),
     "git-sessions": z.enum(gitIncludeWays).optional().describe("whether the chats kept as text, all the player wrote, go into the campaign's repository: out (unset) or in, for a private one"),
-    "street-maps": listSetting.describe(
+    // Written by hand as one map alone, or none, as well as a list (CIT-13).
+    "street-maps": z.union([listItems, z.string().trim().min(1)]).nullish().describe(
         "where a real city's streets come from (CIT-13), tried in order, once each: the https address of a .pmtiles file, a .pmtiles file of this computer by its full path, "
-            + `or a list of Protomaps's builds, of which the latest; unset, ${realServers.streets.join(", ")}; none, never asked`,
+            + `or a list of Protomaps's builds, of which the latest; unset or empty, ${realServers.streets.join(", ")}; none, never asked`,
     ),
     "place-server": z.string().regex(/^(https:\/\/\S+|off)$/, "give the https address of a Nominatim server, or off").optional().describe(
         `the Nominatim server that finds a real city and its places (CIT-13): unset, ${realServers.places}; off, never asked`,
@@ -646,6 +679,13 @@ function listNode(document: Document, setting: SettingName): YAMLSeq
         return list;
     }
 
+    // street-maps takes one map, or none, written alone: it becomes a list of it (CIT-13).
+    if (setting === "street-maps" && isScalar(node) && typeof node.value === "string" && node.value.trim() !== "") {
+        const list = document.createNode([node.value.trim()]) as YAMLSeq;
+        document.set(setting, list);
+        return list;
+    }
+
     if (isSeq(node)) {
         // Items written by hand as pairs become the text they were meant to be, and are written back in quotes.
         node.items = node.items.map((item) => (isMap(item) && pairText(item.toJSON()) !== undefined ? document.createNode(pairText(item.toJSON())) : item));
@@ -697,6 +737,12 @@ function pairText(item: unknown): string | undefined
 
     const entries = Object.entries(item);
     return entries.length === 1 && ["string", "number", "boolean"].includes(typeof entries[0][1]) ? `${entries[0][0]}: ${String(entries[0][1])}` : undefined;
+}
+
+/** Whether an item of a list setting is the word none. */
+function isNoneItem(item: unknown): boolean
+{
+    return typeof item === "string" && item.trim().toLowerCase() === "none";
 }
 
 /** The same item of a list setting, ignoring case, accents written either way and the spaces around it. */
