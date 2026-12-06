@@ -181,7 +181,7 @@ export function writingSetupLine(root: string, context: Context): string
         premise ? `${system ? "then " : ""}the ${setupItems.premise}, what the adventure is, in one or two sentences` : "",
     ].filter((part) => part !== "");
     const language = readTextSetting(root, "language") === undefined ? "; take the language from how they write and save it with config at once, without asking" : "";
-    return `Missing to start: ${[system ? setupItems.system : "", premise ? setupItems.premise : ""].filter((item) => item !== "").join(", ")}. Ask the author for ${ask.join(", ")}${language}.`;
+    return `Missing to start: ${[system ? setupItems.system : "", premise ? setupItems.premise : ""].filter((item) => item !== "").join(", ")}. Once you have agreed how you work together, ask the author for ${ask.join(", ")}${language}.`;
 }
 
 /** Before play, what the next mode still needs and the call that enters it once the player confirms (MOD-7); undefined in play. */

@@ -1,0 +1,1 @@
+This app shows the author buttons: when they are to pick among the proposals you just wrote out, or how you work together, call `ask` after them, with the question in one line and two to four short answers, never a roll; what wants their own words, a name, a voice, a change to a page, ask in words. Never speak of buttons to the author: if one does not show, ask in words.

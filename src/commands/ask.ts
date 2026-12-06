@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readSettings, requireCampaign } from "../campaign/index.ts";
+import { campaignKind, readSettings, requireCampaign } from "../campaign/index.ts";
 import type { CardAsked, Context, Rows, Said, SpendAsked, Spending } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
@@ -68,6 +68,8 @@ export type AskResult =
     | { kind: "roll"; id: string; who: string; check: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
     | { kind: "changed"; }
     | { kind: "chose"; answer: string; }
+    // An author's answer while an adventure is written, already in the co-author's words (D-632).
+    | { kind: "authored"; text: string; }
     | { kind: "said"; words: string; }
     | { kind: "moved"; text: string; }
     | { kind: "stays"; }
@@ -89,8 +91,11 @@ export const ask = defineCommand({
         + "Before the call write only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
         + "and the story goes on after the click. "
         + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
+    writingDescription: "Ask the author with buttons: a question in one line and two to four answers, such as the proposals you just made, for a choice that is clear-cut; "
+        + "ask in words what needs the author's own words. Never a roll: nothing is played while an adventure is written. "
+        + "The call returns when the author clicks, with the answer chosen. Give only question and options. "
+        + 'Example: question "Who opens the adventure at the ford?", options ["Bruna, the ferry keeper", "A stranger soaked to the bone"].',
     group: "game",
-    playOnly: true,
     needsPlayer: true,
     input: z.object({
         question: z.string().describe("what is at stake either way, or the choice, in one line, in the player's language"),
@@ -117,6 +122,11 @@ export const ask = defineCommand({
 
         if (question === "") {
             throw new Error("Give the question: for a roll, what is at stake either way; for a choice, what the player chooses.");
+        }
+
+        // While an adventure is written, the author chooses among answers, and nothing is rolled (AUT-2, D-632).
+        if (campaignKind(root) === "writing") {
+            return authorChoice(root, context, question, input, words);
         }
 
         refuseWhileUnseen(context);
@@ -189,6 +199,8 @@ export const ask = defineCommand({
                 return "The player changed their mind: no roll. Ask what they do instead, and stop.";
             case "chose":
                 return `The player chose: ${result.answer}.`;
+            case "authored":
+                return result.text;
             case "said":
                 return `The player answered in their own words, without a button: «${result.words}». Take it as what they do, as if they had written it in the chat; nothing was rolled.`;
             case "moved":
@@ -286,6 +298,66 @@ function tellRoll(result: { id: string; atTable?: true; }): string
     return result.atTable === true
         ? `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides: the page shows the roll there, so never write its numbers yourself.`
         : "Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.";
+}
+
+/**
+ * The author's choice while an adventure is written (AUT-2, D-632): a question and two to four answers, as the game's choice; any form of a roll refused with
+ * one sentence, as nothing is played there.
+ */
+async function authorChoice(root: string, context: Context, question: string, input: AskInput, words: typeof buttonWords.en): Promise<AskResult>
+{
+    const refusal = "Nothing is rolled while an adventure is written: there ask takes a question and two to four answers for the author to choose from.";
+    const given = input.options === undefined ? [] : (typeof input.options === "string" ? [input.options] : input.options).filter((text) => text.trim() !== "");
+    const rolled = [input.who, input.square, input.recipe, input.toss, input.target].some((one) => one !== undefined);
+
+    if (rolled || given.length < 2 || given.length > 4) {
+        throw new Error(refusal);
+    }
+
+    const options = readOptions(given);
+
+    if (options.some((option) => option.notation !== undefined)) {
+        throw new Error(refusal);
+    }
+
+    if (context.page?.unseen?.() === true) {
+        throw new Error("This turn is not shown to the author: write the adventure's pages, do not ask.");
+    }
+
+    if (context.page?.storyTold?.() === false) {
+        throw new Error(
+            "Not asked. Nothing you wrote since the author's words says what this question is about, and only what you write reaches the author: first write, as "
+                + "the text of your message, the proposals it chooses among; then call ask again.",
+        );
+    }
+
+    return { kind: "authored", text: authorWords(await answer(root, context, question, options, words)) };
+}
+
+/** An author's answer as the co-author hears it (D-632): what they chose, what they said in their own words, or to ask in words where no button showed. */
+function authorWords(result: AskResult): string
+{
+    if (result.kind === "chose") {
+        return `The author chose: ${result.answer}.`;
+    }
+
+    if (result.kind === "said") {
+        return `The author answered in their own words, without a button: «${result.words}». Take it as their answer, as if they had written it in the chat.`;
+    }
+
+    const asked = "asked" in result ? `: ${result.asked}` : "";
+    return `The author saw no buttons: ask them in words what the call held, which they have not seen${asked}. No word about buttons; then stop.`;
+}
+
+/** What ask is given, as the author's choice reads it. */
+interface AskInput
+{
+    options?: string | string[];
+    who?: string;
+    square?: boolean;
+    recipe?: string;
+    toss?: number;
+    target?: string;
 }
 
 /** Refused in a turn the player never sees, as the master's last before a new chat: no one would answer, and the turn would wait. */

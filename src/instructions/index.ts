@@ -46,6 +46,12 @@ export function buttonsInstructions(physicalDice: boolean): string
     return readInstructions(physicalDice ? "buttons-physical-dice.md" : "buttons.md");
 }
 
+/** The co-author's line of the buttons, where the author sees them (D-632): choices among proposals alone, never a roll. */
+export function buttonsWritingInstructions(): string
+{
+    return readInstructions("buttons-writing.md");
+}
+
 /**
  * The dashboard at its link, which the game is played with, and how the player uses it, for the master to offer it and help them (D-404); at the table, whose
  * chat is part of the page, without the link.

@@ -25,8 +25,8 @@ export function playedOnly<Schema extends z.ZodObject, Result>(command: Command<
 /** The sentence that refuses a command that plays, in a campaign for writing. */
 function writingRefusal(command: string): string
 {
-    return `This campaign is for writing an adventure, and nothing is played here: ${command} belongs to play. `
-        + "Propose to the author what should happen instead, as an event, a secret or a step of a quest, and write it once they choose.";
+    return `This is a session for writing an adventure, and nothing is played here: ${command} belongs to play. `
+        + "Propose to the author what should happen instead, as an event, a secret or a step of a quest; write it once they approve.";
 }
 
 function refuseWhileWriting(command: string, context: Context): void

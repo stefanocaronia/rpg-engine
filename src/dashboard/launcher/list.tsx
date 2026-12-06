@@ -19,7 +19,9 @@ export interface ListStanding
     problem?: { root: string; text: string; log?: string; } | undefined;
 }
 
-export function CampaignList({ campaigns, standing, now, onOpen, onRemove }: {
+export function CampaignList({ group, campaigns, standing, now, onOpen, onRemove }: {
+    /** What starts the ids of its rows' parts, one for each list of the page. */
+    group: string;
     campaigns: ListedCampaign[];
     standing: ListStanding;
     now: Date;
@@ -46,7 +48,7 @@ export function CampaignList({ campaigns, standing, now, onOpen, onRemove }: {
             {campaigns.map((campaign, index) => (
                 <CampaignRow
                     key={campaign.root}
-                    id={`launcher-campaign-${index}`}
+                    id={`${group}-${index}`}
                     campaign={campaign}
                     chips={campaignChips(campaign, pageLocale())}
                     opened={openedLabel(campaign.opened, now, pageLocale())}

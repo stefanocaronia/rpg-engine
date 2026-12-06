@@ -61,7 +61,7 @@ export const config = defineCommand({
     description: "Show or change the campaign settings. "
         + "Without a setting it shows them all and which are missing; with a setting alone, that one with what it is and its values; with a value it changes it. "
         + "Use it in the setup, for each setting status says is missing, and whenever the player changes one. "
-        + "system is fixed once there is a player character, or, in a campaign for writing, a page. lines and veils change with add and remove, or value none when the player wants none. "
+        + "system is fixed once there is a player character, or, while an adventure is written, a page. lines and veils change with add and remove, or value none when the player wants none. "
         + "orders: the player's standing orders to the companions, kept until they withdraw one. "
         + "effort and ruleset are the player's: change them only when they ask. "
         + "library: the player's own books, folders or files by their full path, added once to this computer with the player's yes in a window of their computer, "
@@ -75,7 +75,7 @@ export const config = defineCommand({
         + "fields, tables, computed, counters and recipes add to the game system what it lacks, or change it as a house rule: entries by name, written as in system.yaml, "
         + "each replacing the system's one of that name (a recipe adds to the system's); remove takes their names. status-line adds fields to the player character's line. "
         + "A formula with commas goes in quotes; a use's max reads what gives it, so that only who has it has it. "
-        + "adventure, in a campaign for writing: what whoever runs it needs to know, entries by name, such as value 'levels: 1-3' or 'content: [body horror, a child in danger]'; "
+        + "adventure, while an adventure is written: what whoever runs it needs to know, entries by name, such as value 'levels: 1-3' or 'content: [body horror, a child in danger]'; "
         + "remove takes their names. kind is chosen with init and never changes. "
         + `Example: setting language, value it; or setting lines, add "spiders"; or setting counters, value '${counterExample}'.`,
     group: "campaign",
@@ -185,7 +185,7 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     }
 
     if (input.setting?.trim() === "kind" && (input.value !== undefined || listChange)) {
-        throw new Error("kind says what the campaign is for, a game or an adventure to write: it is chosen when the campaign is made, with init, and never changes. Nothing changed.");
+        throw new Error("kind says what the folder is for, a game to play or an adventure to write: it is chosen when it is made, with init, and never changes. Nothing changed.");
     }
 
     if (input.setting !== undefined && !(settingNames as string[]).includes(input.setting.trim())) {
@@ -466,20 +466,24 @@ function checkSystemOpen(root: string, context: Context, value: string): void
         return;
     }
 
+    // An adventure is written for one system: a campaign for writing keeps its own from its first page, as a game from its first player character (AUT-1).
+    if (campaignKind(root) === "writing") {
+        if (campaignWorld(root, context).pages.some((page) => page.system === undefined)) {
+            const name = readSettings(root).name;
+            throw new Error(
+                `${name} is being written for ${current}, and has pages already: an adventure keeps its system. To write one for another, start a new adventure with init, kind writing. Nothing changed.`,
+            );
+        }
+
+        return;
+    }
+
     const players = playersOfTheGame(root, context);
 
     if (players.length > 0) {
         const name = readSettings(root).name;
         throw new Error(
             `The system of ${name} is ${current}, and the game has begun with ${players.join(", ")}: a campaign keeps its system. To play another, start a new campaign with init. Nothing changed.`,
-        );
-    }
-
-    // An adventure is written for one system: a campaign for writing keeps its own from its first page, as a game from its first player character (AUT-1).
-    if (campaignKind(root) === "writing" && campaignWorld(root, context).pages.some((page) => page.system === undefined)) {
-        const name = readSettings(root).name;
-        throw new Error(
-            `${name} is being written for ${current}, and has pages already: an adventure keeps its system. To write one for another, make a new campaign with init, kind writing. Nothing changed.`,
         );
     }
 }

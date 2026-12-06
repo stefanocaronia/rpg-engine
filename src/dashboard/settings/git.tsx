@@ -2,6 +2,7 @@
 // shown with its QR code for a phone; Install Git where git is missing; a sign-in again where GitHub no longer takes this computer's; and Get the changes,
 // which brings in what another computer sent online (T-355).
 import { useEffect, useState } from "preact/hooks";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
 import { refusalText, type Refused } from "../parts/refusals.ts";
@@ -83,10 +84,10 @@ export function GitHubSetting({ version, onDone }: { version: number; onDone(): 
             </div>
             {!shown.git && <InstallGit onLook={read} />}
             {github?.state === "waiting" && <GitHubCode code={github.code} link={github.link} onCancel={() => send({ cancel: true })} />}
-            {github?.state === "working" && <p class="setting-said" role="status">{t("Connecting the campaign to GitHub…")}</p>}
+            {github?.state === "working" && <p class="setting-said" role="status">{writing() ? t("Connecting the adventure to GitHub…") : t("Connecting the campaign to GitHub…")}</p>}
             {github?.state === "done" && (
                 <p class="setting-said" role="status">
-                    {t("The campaign is on GitHub, in a private repository:")} <RepositoryLink address={github.repository} />
+                    {writing() ? t("The adventure is on GitHub, in a private repository:") : t("The campaign is on GitHub, in a private repository:")} <RepositoryLink address={github.repository} />
                 </p>
             )}
             {(shown.connect !== undefined || shown.pulls === true) && state !== "waiting" && state !== "working" && (
@@ -108,29 +109,40 @@ export function GitHubSetting({ version, onDone }: { version: number; onDone(): 
             )}
             <div class="setting-after">
                 {problem === undefined && pulling !== undefined
-                    ? <p class="setting-said" role="status">{pulling === "working" ? t("Getting the changes…") : `✓ ${t("The campaign has the changes of its copy online.")}`}</p>
+                    ? (
+                        <p class="setting-said" role="status">
+                            {pulling === "working" ? t("Getting the changes…") : `✓ ${writing() ? t("The adventure has the changes of its copy online.") : t("The campaign has the changes of its copy online.")}`}
+                        </p>
+                    )
                     : <p class="setting-said problem" role="status">{problem ?? (github?.state === "failed" ? t("GitHub was not connected: {why}", { why: refusalText(github, "") }) : undefined)}</p>}
             </div>
         </div>
     );
 }
 
-/** What GitHub is to this campaign now, in a line: where it goes online a link to the repository's page, where it has one. */
+/** What GitHub is to this campaign now, in a line: where it goes online a link to the repository's page, where it has one; an adventure being written's in its words. */
 function aboutText(shown: GitShown)
 {
+    const author = writing();
+
     if (shown.connect === "new") {
-        return t("keeps a copy of the campaign online, in a private repository RPG Engine makes in your GitHub account");
+        return author
+            ? t("keeps a copy of the adventure online, in a private repository RPG Engine makes in your GitHub account")
+            : t("keeps a copy of the campaign online, in a private repository RPG Engine makes in your GitHub account");
     }
 
     if (shown.connect === "again") {
-        return t("GitHub no longer accepts this computer's sign-in: sign in again to send the campaign online");
+        return author
+            ? t("GitHub no longer accepts this computer's sign-in: sign in again to send the adventure online")
+            : t("GitHub no longer accepts this computer's sign-in: sign in again to send the campaign online");
     }
 
     if (shown.remote === undefined) {
-        return t("keeps a copy of the campaign online");
+        return author ? t("keeps a copy of the adventure online") : t("keeps a copy of the campaign online");
     }
 
-    return tParts("the campaign goes online to {remote}", { remote: <RepositoryLink address={shown.remote} /> });
+    const remote = { remote: <RepositoryLink address={shown.remote} /> };
+    return author ? tParts("the adventure goes online to {remote}", remote) : tParts("the campaign goes online to {remote}", remote);
 }
 
 /**

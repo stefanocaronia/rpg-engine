@@ -521,7 +521,7 @@ function oneLine(most: number)
 export const settingsSchema = z.object({
     name: z.string().min(1).describe("name of the campaign"),
     kind: z.enum(campaignKinds).optional().describe(
-        "what the campaign is for: game (unset too), to play it, or writing, to write an adventure with its author for others to play; chosen when it is made, with init, and never changed",
+        "what the folder is for: game (unset too), a campaign to play, or writing, an adventure to write with its author for others to play; chosen when it is made, with init, and never changed",
     ),
     language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "use a language code such as it, en or pt-BR").optional().describe("language of the game, as a code such as it or en"),
     system: z.string().min(1).optional().describe("game system of the campaign: one of those installed"),
@@ -629,7 +629,7 @@ export const settingsSchema = z.object({
     "condition-icons": z.unknown().optional().describe("the drawings of effects on the dashboard by their names, over the game system's: the d of an SVG path on a grid of 24, such as Benedizione: M12 3v18"),
     // Checked by the adventures module when it is written and exported, as the coins by the money module (D-627).
     adventure: z.unknown().optional().describe(
-        "in a campaign for writing, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version",
+        "while an adventure is written, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version",
     ),
     // Checked against the campaign's extensions when it is written (D-502): one written wrongly by hand leaves the extension's place.
     widgets: z.unknown().optional().describe("where the dashboard shows the extensions' widgets, by extension.widget: top, side, scene, sheet, world, journal or off, such as weather.today: side"),

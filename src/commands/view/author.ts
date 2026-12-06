@@ -53,7 +53,7 @@ export function authorSetup(root: string): Extract<ViewResult, { kind: "setup"; 
 export function authorView(root: string, context: Context, input: AuthorInput): ViewResult
 {
     if (input.as !== undefined || input.focus !== undefined) {
-        throw new Error(`Leave ${input.as === undefined ? "focus" : "as"} out: a campaign for writing has no character's view, and its author sees everything.`);
+        throw new Error(`Leave ${input.as === undefined ? "focus" : "as"} out: while an adventure is written there is no character's view: its author sees everything.`);
     }
 
     const world = campaignWorld(root, context);
@@ -70,7 +70,7 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
     }
 
     if (input.world === true) {
-        refuseMixed([input.page, input.map, input.journal], "Give world alone: it is every page of the campaign and the calendar, apart from the page, the map and the journal.");
+        refuseMixed([input.page, input.map, input.journal], "Give world alone: it is every page of the adventure and the calendar, apart from the page, the map and the journal.");
         return {
             kind: "world",
             known: knownEntries(root, context, world, knowledge, true),
@@ -80,7 +80,7 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
     }
 
     if (input.journal === true) {
-        refuseMixed([input.page, input.map], "Give journal alone: it is every quest of the campaign, apart from the page and the map.");
+        refuseMixed([input.page, input.map], "Give journal alone: it is every quest of the adventure, apart from the page and the map.");
         return { kind: "journal", ...(now === undefined ? {} : { now: formatGameDate(now) }), quests: quests(), chapters: [], thoughts: [], book: [] };
     }
 
@@ -100,7 +100,7 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
         const streets = streetsShown(sight, input.streets);
 
         if (streets === undefined) {
-            throw new Error(`${input.streets} is no real city of this campaign: the map's real names them.`);
+            throw new Error(`${input.streets} is no real city of this adventure: the map's real names them.`);
         }
 
         return { kind: "streets", ...streets };
@@ -175,11 +175,11 @@ function missingPageText(sight: PlaceSight, name: string): string
     const same = pagesWithName(world, name);
 
     if (same.length > 1) {
-        return `Two pages are called ${name}: ${same.map((page) => page.path).join(" and ")}. Names must be unique in the campaign: rename one of them by its path.`;
+        return `Two pages are called ${name}: ${same.map((page) => page.path).join(" and ")}. Names must be unique in the adventure: rename one of them by its path.`;
     }
 
     const titled = systemPagesTitled(world, name);
-    return titled.length > 1 ? titledMessage(name, titled) : `No page is called ${name}, in the campaign or in its game system.`;
+    return titled.length > 1 ? titledMessage(name, titled) : `No page is called ${name}, in the adventure or in its game system.`;
 }
 
 /** Refuses a read given with another the author's view gives apart. */

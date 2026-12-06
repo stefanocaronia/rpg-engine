@@ -331,6 +331,11 @@ export function turnWords(chat: MasterShown["chat"], waiting = false): string | 
     }
 
     if (doing !== "answers") {
+        // While an adventure is written nothing is rolled: the co-author only waits for the author's choice (D-632).
+        if (writing()) {
+            return t("The co-author is waiting for your answer…");
+        }
+
         return doing === "asks" ? t("The master is waiting for your answer…") : t("The master is rolling the dice…");
     }
 

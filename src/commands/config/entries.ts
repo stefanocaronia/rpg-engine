@@ -1,6 +1,7 @@
 // Settings given as YAML entries by name: read, checked against the system, and what they replace (CAM-1 to CAM-3)
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
+import { adventureDataNames } from "../../adventures/index.ts";
 import { readCampaignData, readTextSetting } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { files } from "../../core/store.ts";
@@ -24,10 +25,18 @@ export function entriesOf(setting: string, text: string): Record<string, unknown
     return value as Record<string, unknown>;
 }
 
-/** The entries of adventure as config takes them (D-627): levels: 1-3, content: [body horror], as the master says it, braces or not. */
+/**
+ * The entries of adventure as config takes them (D-627): levels: 1-3, content: [body horror], as the master says it, braces or not. Without braces a comma parts
+ * two entries only before an entry's name and a colon, so that "length: una sessione, 3-4 ore" keeps its comma.
+ */
 export function adventureEntries(text: string): Record<string, unknown>
 {
-    return entriesOf("adventure", text.trim().startsWith("{") ? text : `{${text}}`);
+    if (text.trim().startsWith("{")) {
+        return entriesOf("adventure", text);
+    }
+
+    const nextEntry = new RegExp(`,\\s*(?=(?:${adventureDataNames.join("|")})\\s*:)`);
+    return entriesOf("adventure", text.split(nextEntry).map((entry) => entry.trim()).join("\n"));
 }
 
 /** A value given as YAML text, read; what does not read says how to write it. */

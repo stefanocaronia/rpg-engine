@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { addCampaign, createCampaign, forgetCampaign, type ListedCampaign, openCampaign, pickFolder, readLauncher, windowTitle } from "../src/dashboard/launcher/api.ts";
-import { campaignChips, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
+import { campaignChips, campaignGroups, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
 import { reachHome, readHome, reopenAddress } from "../src/dashboard/shell/home.ts";
 import { addressAsks, braveSize, markedAddress, windowPlace } from "../src/dashboard/shell/window.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
@@ -91,9 +91,19 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
         expect(campaignChips(listed({ system: "free", language: "it" }), "en")).toEqual(["free", "Italian"]);
         expect(campaignChips(listed({ system: "5e", language: "de" }), "it")).toEqual(["5e", "Tedesco"]);
         expect([campaignChips(listed({ system: "5e" }), "en"), campaignChips(listed({ language: "xx-zz" }), "en"), campaignChips(listed(), "en")]).toEqual([["5e"], [expect.any(String)], []]);
-        // A campaign for writing says so first (D-627).
-        expect(campaignChips(listed({ system: "free", language: "it", kind: "writing" }), "en")).toEqual(["Adventure", "free", "Italian"]);
+        // An adventure being written has the same chips: its group says what it is (D-632).
+        expect(campaignChips(listed({ system: "free", language: "it", kind: "writing" }), "en")).toEqual(["free", "Italian"]);
         expect([folderName("C:\\Users\\ada\\RPG Engine\\Guadoscuro"), folderName("/home/ada/RPG Engine/Guado/"), folderName("Guado")]).toEqual(["Guadoscuro", "Guado", "Guado"]);
+    });
+
+    it("lists the adventures being written apart from the campaigns, each group in the launcher's order (D-632)", () => {
+        const guado = listed();
+        const torre = listed({ root: "D:\Torre", name: "Torre", kind: "writing" });
+        const rocca = listed({ root: "D:\Rocca", name: "Rocca" });
+        const sale = listed({ root: "D:\Sale", name: "Sale", kind: "writing" });
+        expect(campaignGroups([torre, guado, sale, rocca])).toEqual({ games: [guado, rocca], adventures: [torre, sale] });
+        expect(campaignGroups([guado])).toEqual({ games: [guado], adventures: [] });
+        expect(campaignGroups([])).toEqual({ games: [], adventures: [] });
     });
 
     it("opens from its address only a campaign of the list, its folder compared as the launcher compares it; any other folder is no campaign to open", () => {
@@ -115,6 +125,8 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
         expect(firstForm(launcher, "it")).toEqual({ name: "", kind: "game", language: "it", system: "free", chat: { host: "claudeCode", model: "sonnet", effort: "medium" } });
         expect(firstForm(launcher, "ja").language).toBe("en");
         expect(firstForm({ languages: ["de"], systems: [], hosts: [codex] }, "it")).toEqual({ name: "", kind: "game", language: "de", system: "" });
+        // New adventure opens the same form, for writing (D-632).
+        expect(firstForm(launcher, "it", "writing")).toEqual({ name: "", kind: "writing", language: "it", system: "free", chat: { host: "claudeCode", model: "sonnet", effort: "medium" } });
     });
 
     it("asks the launcher for a campaign only once it has a name and a game system: the folder only when chosen, the chat's app only when it is on this computer", () => {

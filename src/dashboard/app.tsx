@@ -874,9 +874,11 @@ function App()
             ? [{
                 kind: "away" as const,
                 key: "away",
-                text: t("Not connected: the sheet as of {time}. It comes back when the game does.", { time: shown.readAt.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" }) }),
+                text: author
+                    ? t("Not connected: the adventure as of {time}. It comes back when RPG Engine answers again.", { time: shown.readAt.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" }) })
+                    : t("Not connected: the sheet as of {time}. It comes back when the game does.", { time: shown.readAt.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" }) }),
                 // A table that ended does not come back by itself: the launcher opens the campaign again.
-                ...(home?.reopen === undefined ? {} : { link: { href: home.reopen, text: t("Reopen the campaign") } }),
+                ...(home?.reopen === undefined ? {} : { link: { href: home.reopen, text: author ? t("Reopen the adventure") : t("Reopen the campaign") } }),
             }]
             : []),
         ...(shown.noCharacter && !inSetup ? [{ kind: "info" as const, text: t("There is no player character yet: the sheet comes when the master writes one.") }] : []),
@@ -1046,7 +1048,7 @@ function App()
                                                 <a class="turn-notice asked-notice" href={sectionAddress("chat")}>
                                                     <Icon name="chat" />
                                                     <span>
-                                                        {t("The master asks you")}
+                                                        {author ? t("The co-author asks you") : t("The master asks you")}
                                                         <span class="asked-notice-question" dir="auto">{` · ${shown.asked.question}`}</span>
                                                     </span>
                                                     <span class="turn-notice-go">{t("Go to the chat")}</span>

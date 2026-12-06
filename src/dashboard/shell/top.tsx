@@ -446,7 +446,7 @@ function Menu({ current, awayTabs, awayPages, ownMenu, ownShown, home }: {
                     }}
                 >
                     <Icon name="house" />
-                    {t("Campaigns")}
+                    {homeWords()}
                 </button>
             )}
             {awayPages.map((page) => (
@@ -531,11 +531,17 @@ export function SetupCorner({ home }: { live: boolean; home?: HomeWay | undefine
     );
 }
 
+/** What leads back to the launcher is named: its campaigns, or from an adventure being written its adventures too, which it lists apart (D-632). */
+function homeWords(): string
+{
+    return writing() ? t("Adventures and campaigns") : t("Campaigns");
+}
+
 /** The button that leads back to the campaigns of this computer: an icon, named in its tooltip and for a screen reader; pressed, it waits while the launcher is reached. */
 function HomeButton({ home, kind, hidden = false }: { home: HomeWay; kind: string; hidden?: boolean; })
 {
     return (
-        <button type="button" class={kind} aria-label={t("Campaigns")} data-tip={t("Campaigns")} aria-busy={home.busy} tabIndex={hidden ? -1 : undefined} onClick={home.go}>
+        <button type="button" class={kind} aria-label={homeWords()} data-tip={homeWords()} aria-busy={home.busy} tabIndex={hidden ? -1 : undefined} onClick={home.go}>
             <span class="section-mark">
                 <Icon name="house" />
             </span>

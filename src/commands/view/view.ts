@@ -55,7 +55,7 @@ export const view = defineCommand({
         + "With as, the same for another character, for the character agent voicing them: alone, their page, now, the pages they know in a line, the secrets they discovered and the scenes they lived. "
         + "Example: page Varro; or diary 30.",
     writingDescription: "What the author sees on the dashboard: every page whole, secrets and numbers included, every quest, the map with every place; no character's view, "
-        + "as nothing is played here. With adventure, the whole adventure by chapters, with what each part still lacks. Use show to read a page as you write it. "
+        + "as nothing is played here. With adventure, its chapters in order, their pages and what each lacks; page gives a page's text. Use show to read a page as you write it. "
         + "Example: page Varro; or map.",
     group: "game",
     readOnly: true,
@@ -71,7 +71,7 @@ export const view = defineCommand({
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
         journal: z.boolean().optional().describe("for the dashboard: the quests the character knows, with goals, counters, clock and deadline, and the story by scenes"),
         world: z.boolean().optional().describe("for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows"),
-        adventure: z.boolean().optional().describe("in a campaign for writing: the adventure's document, by chapters, every page whole, with what each part still lacks"),
+        adventure: z.boolean().optional().describe("while an adventure is written: its chapters in order, their pages and what each still lacks"),
         as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
         focus: z.string().optional().describe("for the dashboard, with more than one player character: the one in the foreground, whose place, map and squares it gives; if left out, whose turn it is, else one in the open scene"),
     }),
@@ -352,7 +352,7 @@ export const view = defineCommand({
                 return result.settings.map((setting) => `${setting.name}: ${settingText(setting)}`).join("\n");
             case "setup":
                 return [
-                    `${result.name}: ${result.mode ?? "a campaign for writing"}${result.missing.length === 0 ? "" : `; still missing: ${result.missing.join(", ")}`}`,
+                    `${result.name}: ${result.mode ?? "an adventure being written"}${result.missing.length === 0 ? "" : `; still missing: ${result.missing.join(", ")}`}`,
                     ...result.questions.map((question) => `${question.name}: ${question.items === undefined ? (question.value ?? "(not chosen)") : question.items.length === 0 ? "(none)" : question.items.join(", ")}`),
                 ].join("\n");
             case "journal":
@@ -380,7 +380,7 @@ export const view = defineCommand({
 
             default: {
                 if (result.writing === true) {
-                    return `${result.campaign}: a campaign for writing. Nothing is played here and no one is a player character: its author sees every page whole, with page, map, journal and world.`;
+                    return `${result.campaign}: an adventure being written. Nothing is played while it is written and no one is a player character: its author sees every page whole, with page, map, journal and world.`;
                 }
 
                 const more = result.diary.length < result.total ? ` (the last ${result.diary.length} of ${result.total}: view, diary all gives every one)` : "";

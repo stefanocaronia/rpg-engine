@@ -1,5 +1,5 @@
-// The launcher's page (D-582): the campaigns of this computer on one side, a click or Enter opens one; on the other the robot, the product and what starts
-// a campaign: a new one, or a folder that holds one. Small and centred in its window, as a chooser. A campaign opens in a window of its own, which the
+// The launcher's page (D-582): the campaigns of this computer on one side, a click or Enter opens one, and apart the adventures being written (D-632); on the
+// other the robot, the product and what starts one: a new campaign, a new adventure, or a folder that holds one. Small and centred in its window, as a chooser. A campaign opens in a window of its own, which the
 // launcher opens, and this one closes; where the launcher could open none, this window goes to its page, which sizes it. The launcher's own words are the
 // browser's language, where the page ships it.
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -16,7 +16,7 @@ import { ThemeCorner } from "../shell/theme-switch.tsx";
 import { markedAddress } from "../shell/window.ts";
 import { t } from "../text.ts";
 import { addCampaign, type CampaignWish, changeHost, createCampaign, forgetCampaign, type LauncherNow, type ListedCampaign, openCampaign, pickFolder, readLauncher } from "./api.ts";
-import { folderName, listedAt } from "./campaigns.ts";
+import { campaignGroups, type CampaignKind, folderName, listedAt } from "./campaigns.ts";
 import { NewCampaignForm } from "./create.tsx";
 import { CampaignList } from "./list.tsx";
 
@@ -37,7 +37,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const [launcher, setLauncher] = useState<LauncherNow>();
     // The launcher does not answer: said in place of the list.
     const [away, setAway] = useState<string>();
-    const [view, setView] = useState<"list" | "new">("list");
+    // The list, or the form of a new campaign or of a new adventure.
+    const [view, setView] = useState<"list" | CampaignKind>("list");
     const [doing, setDoing] = useState<Doing>();
     // What went wrong: with a campaign of the list, by its folder; else with what the page was asked beside it. With the file of the table's log, where
     // a table did not start.
@@ -48,7 +49,9 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const reads = useRef(0);
     const askedOnce = useRef(asked);
     const heading = useRef<HTMLHeadingElement>(null);
+    const adventuresHeading = useRef<HTMLHeadingElement>(null);
     const creates = useRef<HTMLButtonElement>(null);
+    const writes = useRef<HTMLButtonElement>(null);
     const viewed = useRef(view);
     // The served page's loading screen stays until the campaigns were read, or the launcher did not answer.
     useLoadingGone(launcher !== undefined || away !== undefined);
@@ -91,8 +94,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
 
     // Back from the form, the focus goes to what opened it.
     useEffect(() => {
-        if (viewed.current === "new" && view === "list") {
-            creates.current?.focus();
+        if (viewed.current !== "list" && view === "list") {
+            (viewed.current === "writing" ? writes : creates).current?.focus();
         }
 
         viewed.current = view;
@@ -208,8 +211,10 @@ export function Launcher({ asked }: { asked?: string | undefined; })
         } else {
             setProblem(undefined);
             setLauncher((before) => (before === undefined ? before : { ...before, campaigns: left.campaigns }));
-            // The row that had the focus is gone with the question: the list's own heading takes it, once both have left the page.
-            requestAnimationFrame(() => heading.current?.focus());
+            // The row that had the focus is gone with the question: its group's heading takes it, once both have left the page; the other group's where its
+            // own went with it.
+            const [own, other] = campaign.kind === "writing" ? [adventuresHeading, heading] : [heading, adventuresHeading];
+            requestAnimationFrame(() => (own.current ?? other.current)?.focus());
         }
     };
 
@@ -232,37 +237,52 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     // Until an app is ready the master cannot play: the apps come first, in the gold of what the player does next.
     const appsFirst = launcher !== undefined && hosts.length > 0 && !anyHostReady(hosts);
     const campaigns = launcher?.campaigns ?? [];
+    const { games, adventures } = campaignGroups(campaigns);
     const listed = (root: string | undefined): boolean => root !== undefined && campaigns.some((campaign) => campaign.root === root);
     const busy = doing !== undefined;
     // What went wrong with no campaign of the list: said beside what was asked.
     const aside = problem !== undefined && !listed(problem.root) ? problem : undefined;
+    // What both groups' rows share: what the page is doing with one, and what they do.
+    const rows = {
+        standing: {
+            opening: doing?.what === "opening" && doing.root !== undefined ? { root: doing.root, words: doing.words } : undefined,
+            busy,
+            problem: problem?.root === undefined ? undefined : { ...problem, root: problem.root },
+        },
+        now: new Date(),
+        onOpen: (campaign: ListedCampaign) => void open(campaign.root, campaign.name),
+        onRemove: setRemoving,
+    };
     return (
         <main class="launcher">
             <p class="visually-hidden" role="status">{told}</p>
-            <section class="launcher-list" aria-labelledby="launcher-campaigns">
-                <h2 id="launcher-campaigns" ref={heading} tabIndex={-1}>{t("Campaigns")}</h2>
-                {doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
-                {away !== undefined && launcher === undefined && <p class="launcher-problem" role="alert">{away}</p>}
-                {launcher !== undefined && campaigns.length === 0 && <p class="launcher-empty">{t("No campaigns yet: create your first one.")}</p>}
-                {campaigns.length > 0 && (
-                    <CampaignList
-                        campaigns={campaigns}
-                        standing={{
-                            opening: doing?.what === "opening" && doing.root !== undefined ? { root: doing.root, words: doing.words } : undefined,
-                            busy,
-                            problem: problem?.root === undefined ? undefined : { ...problem, root: problem.root },
-                        }}
-                        now={new Date()}
-                        onOpen={(campaign) => void open(campaign.root, campaign.name)}
-                        onRemove={setRemoving}
-                    />
+            <div class="launcher-list">
+                {/* The campaigns, the list's first group: said empty only when no adventure is listed either, else left out. */}
+                {(games.length > 0 || adventures.length === 0) && (
+                    <section class="launcher-group" aria-labelledby="launcher-campaigns">
+                        <h2 id="launcher-campaigns" ref={heading} tabIndex={-1}>{t("Campaigns")}</h2>
+                        {doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
+                        {away !== undefined && launcher === undefined && <p class="launcher-problem" role="alert">{away}</p>}
+                        {launcher !== undefined && campaigns.length === 0 && <p class="launcher-empty">{t("No campaigns yet: create your first one.")}</p>}
+                        {games.length > 0 && <CampaignList group="launcher-campaign" campaigns={games} {...rows} />}
+                    </section>
                 )}
-            </section>
-            <section class="launcher-side" aria-labelledby={view === "new" ? "launcher-new" : "launcher-title"}>
-                {view === "new" && launcher !== undefined
+                {/* The adventures being written, a group of their own, which is no game to play (D-632): only when there is one. */}
+                {adventures.length > 0 && (
+                    <section class="launcher-group" aria-labelledby="launcher-adventures">
+                        <h2 id="launcher-adventures" ref={adventuresHeading} tabIndex={-1}>{t("Adventures being written")}</h2>
+                        {games.length === 0 && doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
+                        <CampaignList group="launcher-adventure" campaigns={adventures} {...rows} />
+                    </section>
+                )}
+            </div>
+            <section class="launcher-side" aria-labelledby={view === "list" ? "launcher-title" : "launcher-new"}>
+                {view !== "list" && launcher !== undefined
                     ? (
                         <NewCampaignForm
+                            key={view}
                             launcher={launcher}
+                            kind={view}
                             busy={doing?.what === "creating" ? doing.words : undefined}
                             problem={aside?.text}
                             onCreate={(wish) => void create(wish)}
@@ -299,13 +319,29 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                                     onClick={() => {
                                         if (!busy && launcher !== undefined) {
                                             setProblem(undefined);
-                                            setView("new");
+                                            setView("game");
                                         }
                                     }}
                                 >
                                     {t("New campaign")}
                                 </button>
-                                <p id="launcher-create-is" class="launcher-hint">{t("To play, or to write an adventure: its name, its language and its game system.")}</p>
+                                <p id="launcher-create-is" class="launcher-hint">{t("You play it, with an AI as your master.")}</p>
+                                <button
+                                    ref={writes}
+                                    type="button"
+                                    class="button"
+                                    aria-describedby="launcher-write-is"
+                                    aria-disabled={busy || launcher === undefined}
+                                    onClick={() => {
+                                        if (!busy && launcher !== undefined) {
+                                            setProblem(undefined);
+                                            setView("writing");
+                                        }
+                                    }}
+                                >
+                                    {t("New adventure")}
+                                </button>
+                                <p id="launcher-write-is" class="launcher-hint">{t("You write an adventure with an AI, for others to play.")}</p>
                                 <button
                                     type="button"
                                     class="button"
@@ -316,7 +352,7 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                                 >
                                     {t("Open a folder…")}
                                 </button>
-                                <p id="launcher-folder-is" class="launcher-hint">{t("A campaign you already have on this computer.")}</p>
+                                <p id="launcher-folder-is" class="launcher-hint">{t("A campaign or an adventure you already have on this computer.")}</p>
                             </div>
                             {aside !== undefined && <p class="launcher-problem" role="alert" dir="auto">{aside.text}</p>}
                             {aside?.log !== undefined && <LogFile file={aside.log} />}

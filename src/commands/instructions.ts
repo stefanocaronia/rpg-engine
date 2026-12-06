@@ -2,7 +2,7 @@ import { z } from "zod";
 import { campaignKind, findCampaign, readSettings } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
-import { buttonsInstructions, coreSection, dashboardInstructions, masterInstructions } from "../instructions/index.ts";
+import { buttonsInstructions, buttonsWritingInstructions, coreSection, dashboardInstructions, masterInstructions } from "../instructions/index.ts";
 import type { GameSystem } from "../systems/index.ts";
 import { campaignMode, modePart } from "./shared/campaign/mode.ts";
 import { valueParts } from "./shared/campaign/offers.ts";
@@ -71,7 +71,7 @@ export const instructions = defineCommand({
 });
 
 /**
- * The co-author's instructions (D-627): the writing part, then the rules of the world's pages from the master's, then how an adventure is built, each with the
+ * The co-author's instructions (D-627): the writing part, the buttons' line where the author sees them (D-632), then the rules of the world's pages from the master's, then how an adventure is built, each with the
  * game system's layer; without the system's where it does not read.
  */
 function writingInstructions(root: string, context: Context): string
@@ -85,7 +85,9 @@ function writingInstructions(root: string, context: Context): string
     }
 
     const pages = "The world's pages";
-    return [partText("writing", system) ?? "", `## ${pages}\n\n${coreSection(pages)}`, `## The adventure's rules\n\n${partText("adventure", system) ?? ""}`].join("\n\n");
+    // Where the host shows forms or the page its buttons, as in a game (D-632).
+    const buttons = context.player !== undefined || context.page !== undefined ? [buttonsWritingInstructions()] : [];
+    return [partText("writing", system) ?? "", ...buttons, `## ${pages}\n\n${coreSection(pages)}`, `## The adventure's rules\n\n${partText("adventure", system) ?? ""}`].join("\n\n");
 }
 
 /** How the player uses their dashboard (D-404, D-532): the core's with the system's, which instructions gives only when the player asks. */

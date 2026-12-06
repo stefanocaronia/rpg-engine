@@ -1,4 +1,4 @@
-/* The launcher: the campaigns of this computer and what starts one, in a small window of its own. */
+/* The launcher: the campaigns and the adventures of this computer and what starts one, in a small window of its own. */
 @layer pages {
     /* Two panes that fill the window: the campaigns at the start side, as cards on the page's ground, their list scrolling inside; beside them the robot, the product
        and what starts a campaign, in the middle of what room is left. */
@@ -17,6 +17,17 @@
         border-inline-end: 1px solid var(--rule);
         background: var(--paper);
         overflow-y: auto;
+    }
+
+    /* Its groups, the campaigns then the adventures being written (D-632): each its heading over its cards, a wider gap between the two. */
+    .launcher-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .launcher-group + .launcher-group {
+        margin-top: 14px;
     }
 
     .launcher-list h2 {

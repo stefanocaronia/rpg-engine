@@ -26,10 +26,10 @@ import { questProblems } from "./quests.ts";
 import { themeProblems } from "./theme.ts";
 import { campaignSystem, systemOccasions, systemProblems, systemSettingProblems } from "./world.ts";
 
-/** The line of status that counts the campaign's problems, for validate to list; empty when it has none. */
-export function problemsLine(count: number): string
+/** The line of status that counts the campaign's problems, for validate to list, `where` naming it; empty when it has none. */
+export function problemsLine(count: number, where = "the campaign"): string
 {
-    return count === 0 ? "" : `${count} ${count === 1 ? "problem" : "problems"} in the campaign: validate lists them, with how to fix each.`;
+    return count === 0 ? "" : `${count} ${count === 1 ? "problem" : "problems"} in ${where}: validate lists them, with how to fix each.`;
 }
 
 /** The line of validate in a campaign for writing that counts the names cited without a page (AUT-7), which are work to do and no problem; empty with none. */

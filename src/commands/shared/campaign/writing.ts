@@ -1,5 +1,5 @@
 // Where the adventure of a campaign for writing stands (D-627), as status gives it: short, with no game in it; what its setup lacks is mode.ts's.
-import type { AdventureData } from "../../../adventures/index.ts";
+import { type AdventureData, manifestLine } from "../../../adventures/index.ts";
 import { readSettings } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { pageTypes } from "../../../core/page-types.ts";
@@ -39,14 +39,14 @@ export async function writingStatus(root: string, context: Context): Promise<str
     const updates = firstInChat(context, "opening") || context.told === undefined ? await packageUpdates(root, context) : undefined;
     const problems = campaignProblems(root, world, context).length + (await packageCodeProblems(root, context)).length;
     return [
-        [settings.name, settings.language, systemInStatus(root, context), "writing an adventure"].filter((part) => part !== undefined).join(" · "),
+        `Adventure in writing: ${[settings.name, settings.language, systemInStatus(root, context)].filter((part) => part !== undefined).join(" · ")}`,
         writingSetupLine(root, context),
         settings.system === undefined ? await installableSystemsLine(context, "writing") ?? "" : "",
         settings.premise === undefined ? "" : `Premise: ${settings.premise}`,
         givenLine(data, levels ? undefined : settings.system),
         unsaidLine(data, levels),
         gapsLine(gaps),
-        exportLine(gaps),
+        exportLine(gaps, settings.name),
         pagesLine(world),
         openingLine(world),
         extensionsLine(root, context),
@@ -54,7 +54,7 @@ export async function writingStatus(root: string, context: Context): Promise<str
         houseRulesLine(root),
         importLine(root),
         inboxLine(root) ?? "",
-        problemsLine(problems),
+        problemsLine(problems, "the adventure"),
     ].filter((line) => line !== "");
 }
 
@@ -94,11 +94,15 @@ function gapsLine(gaps: Gap[]): string
     return texts.length === 0 ? "" : `Still to write, as the author chooses it: ${texts.join("; ")}.`;
 }
 
-/** "Nothing stops the export.", or what it waits for: the opening and its starting place, without which the adventure cannot be played. */
-function exportLine(gaps: Gap[]): string
+/**
+ * "Nothing stops the export: it goes out titled …", or what it waits for, the opening and its starting place, without which the adventure cannot be played;
+ * the title the campaign's name gives the manifest, so that the author sees it before the export.
+ */
+function exportLine(gaps: Gap[], name: string): string
 {
     const stoppers = gaps.filter((gap) => gap.stops === true);
-    return stoppers.length === 0 ? "Nothing stops the export." : `The export waits for: ${stoppers.map((gap) => gap.text).join("; ")}.`;
+    const title = `titled "${manifestLine(name, "title")}"`;
+    return stoppers.length === 0 ? `Nothing stops the export: it goes out ${title}.` : `The export waits for: ${stoppers.map((gap) => gap.text).join("; ")}; it will go out ${title}.`;
 }
 
 /** "Pages: 3 places, 5 characters, 1 quest": the campaign's own pages by type, never the game system's; empty while it has none. */

@@ -4,6 +4,7 @@
 // buttons, note and switch are those of play/answers.tsx, which the question in the chat draws too.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Asked, Member, ShownGrid } from "../data.ts";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { AskedTargetLine } from "../parts/target.tsx";
 import { MapSheet } from "../place/sheet.tsx";
@@ -378,7 +379,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
         // Folded, a bar the whole width: the question in a line, its answers when they fit or else the checks' buttons, and the button that opens it again.
         const shown = shownAnswers(asked, byHand, !roomy);
         return (
-            <section ref={banner} class={classes} aria-label={t("What the master asks")}>
+            <section ref={banner} class={classes} aria-label={writing() ? t("What the co-author asks") : t("What the master asks")}>
                 {who === undefined ? <img class="asked-robot" src="/assets/favicon.svg" alt="" /> : <AskedWho member={who} />}
                 <p class="asked-bar-question">
                     {who !== undefined && (
@@ -433,8 +434,8 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
                                     type="text"
                                     value={words}
                                     maxLength={mostWords}
-                                    placeholder={t("Or write what you do…")}
-                                    aria-label={t("Or write what you do")}
+                                    placeholder={writing() ? t("Or write your answer…") : t("Or write what you do…")}
+                                    aria-label={writing() ? t("Or write your answer") : t("Or write what you do")}
                                     disabled={gone}
                                     onInput={(event) => setWords(event.currentTarget.value)}
                                 />

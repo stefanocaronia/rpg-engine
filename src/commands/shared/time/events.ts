@@ -293,6 +293,10 @@ export function conditionNotes(world: World, when: unknown): string[]
     });
 }
 
+// A ghost who still acts is alive to the engine: dead means no longer acting (EVT-6).
+const deadMakerFix = "cancel it, give it to someone else with by, or write what happens instead; if they still act after death, as a ghost does, "
+    + "the engine counts them among the living: write status alive on their page, since dead means they no longer act";
+
 /** The problems of the planned events (D-100, EVT-10, D-117): dates the engine cannot read, clocks and conditions that do not read, events made to happen by the dead. */
 export function eventProblems(world: World): Problem[]
 {
@@ -308,7 +312,7 @@ export function eventProblems(world: World): Problem[]
             ...problem(date, `write ${page.name}, set date to a game date such as day 1, 23:00, or status to happened if it already took place`),
             ...problem(clock === undefined ? undefined : `${page.name}: ${clock}`, `write ${page.name}, set clock to current/max, such as 0/4, or unset it`),
             ...problem(when === undefined ? undefined : `${page.name}: ${when}`, `write ${page.name}, set when to a condition such as party in [[Place]], or unset it`),
-            ...problem(dead.length === 0 ? undefined : `${page.name} is planned, but ${makers} dead.`, "cancel it, give it to someone else with by, or write what happens instead"),
+            ...problem(dead.length === 0 ? undefined : `${page.name} is planned, but ${makers} dead.`, deadMakerFix),
         ];
     });
 }

@@ -110,6 +110,12 @@ const demoQuestions: Record<DemoSystem, DemoQuestion[]> = {
     ],
 };
 
+/** What the co-author asks the author with buttons while the adventure is written (D-632): choices alone, never a roll. */
+const writingQuestions: DemoQuestion[] = [
+    { question: "Chi apre l'avventura al guado?", options: ["Bertoldo, l'oste che ha visto le luci", "Un pellegrino fradicio, l'unico tornato", "Il castellano, con la sua lettera"] },
+    { question: "La torre senza porte: come ci si entra?", options: ["Dalle radici del grande tasso", "Con la parola incisa sul sigillo"] },
+];
+
 /** Our extensions, in their repositories beside the engine's (D-506): the demo uses each that is there and built, as the player's own; the lockpicking needs the 5e. */
 const demoExtensions: { repository: string; system?: DemoSystem; }[] = [{ repository: "rpg-engine-weather" }, { repository: "rpg-engine-lockpicking", system: "5e" }];
 
@@ -268,7 +274,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
         fake.setCampaign(dashboard.url);
     }
 
-    const questions = demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
+    const questions = writing ? writingQuestions : demoQuestions[system].filter((question) => !("lock" in question) || lockpicking);
 
     // The rolls the player may see made since the last look, told to the demo's master as the page's server tells the table's chat; the first look only
     // notes where the log stands.

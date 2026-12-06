@@ -319,7 +319,7 @@ function RenewLine({ share, sending, onRenew }: { share: number; sending: boolea
             <MemoryFigure share={share} />
             <span class="chat-turn-words">
                 {writing()
-                    ? t("The chat is nearly at its limit: the work goes on in a new chat, and the co-author starts again from the campaign.")
+                    ? t("The chat is nearly at its limit: the work goes on in a new chat, and the co-author starts again from the adventure.")
                     : t("The chat is nearly at its limit: the story goes on in a new chat, and the master starts again from the campaign.")}
             </span>
             <span class="chat-held-buttons">
@@ -375,7 +375,7 @@ function FirstAnswer({ due }: { due: boolean; })
     }, [due]);
 
     return due && long
-        ? <p class="chat-turn-note">{writing() ? t("The co-author is reading the campaign: the first answer can take a couple of minutes.") : t("The master is setting the scene: the first answer can take a couple of minutes.")}</p>
+        ? <p class="chat-turn-note">{writing() ? t("The co-author is reading the adventure: the first answer can take a couple of minutes.") : t("The master is setting the scene: the first answer can take a couple of minutes.")}</p>
         : null;
 }
 

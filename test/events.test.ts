@@ -254,10 +254,19 @@ describe("checks (EVT-10)", () => {
         await ok("write", "Varro", "--set", "status=dead");
         expect((await rpg("validate")).output).toBe([
             "3 problems:",
-            "- world/events/Il rituale.md: Il rituale is planned, but Varro, who makes it happen, is dead. Fix: cancel it, give it to someone else with by, or write what happens instead.",
+            "- world/events/Il rituale.md: Il rituale is planned, but Varro, who makes it happen, is dead. Fix: cancel it, give it to someone else with by, or write what happens instead; if they still act after death, "
+            + "as a ghost does, the engine counts them among the living: write status alive on their page, since dead means they no longer act.",
             '- world/events/Rotto.md: Rotto: The clock "tre" is not a clock: write it as current/max, with a maximum of at least 1, such as 0/4. Fix: write Rotto, set clock to current/max, such as 0/4, or unset it.',
             '- world/events/Rotto.md: Rotto: "Varro dead" is not a condition: write "party in [[Place]]", "[[Item]] in party", "[[Thing]] in [[Place]]" or "[[Page]] dead", with the pages as links. Fix: write Rotto, set when to a condition such as party in [[Place]], or unset it.',
         ].join("\n"));
+    });
+
+    it("says a ghost who still acts is written alive, and so written the event stands (EVT-6)", async () => {
+        writeFileSync(join(folder, "world", "events", "Il rituale.md"), '---\nby: "[[Varro]]"\n---\n');
+        await ok("write", "Varro", "--set", "status=dead");
+        expect((await rpg("validate")).output).toContain("if they still act after death, as a ghost does, the engine counts them among the living: write status alive on their page");
+        await ok("write", "Varro", "--set", "status=alive");
+        expect((await rpg("validate")).output).not.toContain("Il rituale");
     });
 });
 
@@ -393,7 +402,9 @@ describe("consequences, case by case (EVT-6, EVT-7)", () => {
         await ok("write", "Il rituale", "--type", "event", "--set", "by=[[Varro]], [[Bruno]], [[Lanterna]]");
         await ok("write", "Varro", "--set", "status=dead");
         expect((await rpg("validate")).output).toBe(
-            "1 problem:\n- world/events/Il rituale.md: Il rituale is planned, but Varro and Bruno, who make it happen, are dead. Fix: cancel it, give it to someone else with by, or write what happens instead.",
+            "1 problem:\n- world/events/Il rituale.md: Il rituale is planned, but Varro and Bruno, who make it happen, are dead. Fix: cancel it, give it to someone else with by, "
+                + "or write what happens instead; if they still act after death, as a ghost does, the engine counts them among the living: write status alive on their page, "
+                + "since dead means they no longer act.",
         );
     });
 

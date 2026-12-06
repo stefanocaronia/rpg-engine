@@ -16,7 +16,7 @@ export const init = defineCommand({
         + "It writes the settings, the log, the world's folders, and the .mcp.json, AGENTS.md and CLAUDE.md through which an AI host finds these tools. "
         + "Given the folder of a campaign that exists, it only brings those files up to date. "
         + "Use it once, when the player starts a new campaign, with master true when you, the AI, create it: the answer then says what is still to agree with the player, to set with config. "
-        + "With kind writing it makes a campaign for writing an adventure with its author, for others to play: nothing is played in it, and its kind never changes. "
+        + "With kind writing it starts an adventure to write with its author, for others to play: nothing is played in it, and what the folder is for never changes. "
         + 'Example: name "The Salt Isles", language en.',
     group: "campaign",
     positionals: ["folder"],
@@ -46,7 +46,7 @@ export const init = defineCommand({
         const kind = input.kind ?? "game";
 
         if (kind === "writing" && (input.difficulty !== undefined || input.lethality !== undefined)) {
-            throw new Error("Difficulty and lethality are a game's, and nothing is played in a campaign for writing: leave them out of init with kind writing. Nothing was created.");
+            throw new Error("Difficulty and lethality are a game's, and nothing is played while an adventure is written: leave them out of init with kind writing. Nothing was created.");
         }
 
         // Only an installed system (D-167), as it is installed.
@@ -72,15 +72,14 @@ export const init = defineCommand({
         if (result.already) {
             // What could not be written is outside the folder: the line says only what is true.
             // A kind asked of a campaign that has another: it stays as it was made.
-            const kept = result.otherKind === undefined
-                ? []
-                : [`It is ${kindWords[result.kind]} and stays one: a campaign's kind never changes. To make ${kindWords[result.otherKind]}, run init in a new folder with kind ${result.otherKind}.`];
-            return [`${result.root} is already a campaign: its files for Claude Code, Codex, Antigravity and OpenCode${app.length > 0 ? " in this folder" : ""} are up to date.`, ...kept, ...app].join("\n");
+            const kept = result.otherKind === undefined ? [] : [keptKind[result.kind]];
+            const files = `its files for Claude Code, Codex, Antigravity and OpenCode${app.length > 0 ? " in this folder" : ""} are up to date.`;
+            return [`${result.root} is already ${kindWords[result.kind]}: ${files}`, ...kept, ...app].join("\n");
         }
 
         if (result.kind === "writing") {
             return [
-                `Created "${result.name}" in ${result.root}: a campaign for writing an adventure.`,
+                `Created "${result.name}" in ${result.root}: a folder for writing an adventure with an AI co-author.`,
                 writingLines.start,
                 ...app,
                 // The AI that made it is told to send the author to a new chat even when the setup lacks nothing.
@@ -99,12 +98,18 @@ export const init = defineCommand({
 
 // What init tells of a campaign for writing (D-627): how the author starts, and, to the AI that made it, that the author writes in a new chat.
 const writingLines = {
-    start: "To write it, open Claude Code, Codex, Antigravity or OpenCode in this folder and say hello: your co-author asks you the rest.",
-    newChat: "This chat started without the campaign, as a game master's: tell the author to open a NEW chat in that folder to write it.",
+    start: "To write it, open Claude Code, Codex, Antigravity or OpenCode in this folder and say hello: your co-author asks how you want to work together.",
+    newChat: "This chat started as a game master's: tell the author to open a NEW chat in that folder to write the adventure.",
 };
 
-// Each kind of campaign as init names it.
-const kindWords: Record<CampaignKind, string> = { game: "a campaign to play", writing: "a campaign for writing an adventure" };
+// Each kind of campaign as init names one that exists.
+const kindWords: Record<CampaignKind, string> = { game: "a campaign", writing: "an adventure being written" };
+
+// What init says of a campaign asked to become the other kind: it stays what it is.
+const keptKind: Record<CampaignKind, string> = {
+    game: "It is a campaign to play and stays one: what a folder is for never changes. To write an adventure, run init in a new folder, kind writing.",
+    writing: "It is an adventure being written and stays one: what a folder is for never changes. To make a campaign to play, run init in a new folder.",
+};
 
 /**
  * The engine's files in the player's home, as Antigravity's app reads them (D-578) and Codex trusts the campaign's hook (T-256), and what could not be written;

@@ -49,11 +49,11 @@ export const failures: Phrases = {
             : t("The master used {tool}, which they may not use here, so the turn was stopped.", values),
     "read-outside": (values) =>
         writing()
-            ? t("The co-author read {path} with {tool}, and here they read only the campaign's folder, so the turn was stopped.", values)
+            ? t("The co-author read {path} with {tool}, and here they read only the adventure's folder, so the turn was stopped.", values)
             : t("The master read {path} with {tool}, and here they read only the campaign's folder, so the turn was stopped.", values),
     "read-unsaid": (values) =>
         writing()
-            ? t("The co-author read a file with {tool} without saying which, and here they read only the campaign's folder, so the turn was stopped.", values)
+            ? t("The co-author read a file with {tool} without saying which, and here they read only the adventure's folder, so the turn was stopped.", values)
             : t("The master read a file with {tool} without saying which, and here they read only the campaign's folder, so the turn was stopped.", values),
     "agent-unknown": () =>
         writing()

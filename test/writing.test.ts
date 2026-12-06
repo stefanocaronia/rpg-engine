@@ -8,15 +8,16 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readAdventureZip } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { ask } from "../src/commands/ask.ts";
 import { commands } from "../src/commands/index.ts";
-import type { Context } from "../src/core/context.ts";
+import type { Context, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { startDashboard } from "../src/server/dashboard/index.ts";
 import { createMcpServer, toolDescriptions } from "../src/server/mcp.ts";
-import { makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
 // The commands that play the game, which a campaign for writing has none of.
-const playing = ["roll", "ask", "choices", "scene", "advance", "travel", "change", "effect", "mood", "thoughts", "reveal", "trade", "mode", "book", "save"];
+const playing = ["roll", "choices", "scene", "advance", "travel", "change", "effect", "mood", "thoughts", "reveal", "trade", "mode", "book", "save"];
 
 // Short, stable fragments of the texts the co-author's files hold, whose wording is not the code's.
 const writingStart = "you are its co-author";
@@ -96,12 +97,14 @@ async function toolNames(client: Client): Promise<string[]>
 describe("the kind (AUT-1)", () => {
     it("is written by init for writing, with no mode, and refused by config", async () => {
         const made = await ok("init", "--name", "Il pozzo", "--kind", "writing");
-        expect(made).toContain("a campaign for writing an adventure");
-        expect(made).toContain("your co-author asks you the rest");
+        expect(made).toMatch(/^Created "Il pozzo" in .+: a folder for writing an adventure with an AI co-author\.$/m);
+        expect(made).toContain("your co-author asks how you want to work together");
         expect(file("campaign.yaml")).toContain("kind: writing");
         expect(file("state.yaml")).not.toContain("mode:");
 
-        expect(await refused("config", "kind", "game")).toContain("chosen when the campaign is made, with init, and never changes");
+        expect(await refused("config", "kind", "game")).toContain(
+            "kind says what the folder is for, a game to play or an adventure to write: it is chosen when it is made, with init, and never changes. Nothing changed.",
+        );
         expect(file("campaign.yaml")).toContain("kind: writing");
     });
 
@@ -115,7 +118,7 @@ describe("the kind (AUT-1)", () => {
     it("with master true, says what the short setup lacks and that a new chat must be opened", async () => {
         const made = await ok("init", "--name", "Il pozzo", "--kind", "writing", "--master");
         expect(made).toContain("For the co-author: Missing to start: game system, premise.");
-        expect(made).toContain("This chat started without the campaign, as a game master's: tell the author to open a NEW chat in that folder to write it.");
+        expect(made).toContain("This chat started as a game master's: tell the author to open a NEW chat in that folder to write the adventure.");
     });
 
     it("still reads where another setting breaks campaign.yaml, and in another case, so that what plays stays refused", async () => {
@@ -143,17 +146,22 @@ describe("the kind (AUT-1)", () => {
     it("never changes when init is asked another, and says so", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing");
         const again = await ok("init", "--kind", "game");
-        expect(again).toContain("is already a campaign");
-        expect(again).toContain(
-            "It is a campaign for writing an adventure and stays one: a campaign's kind never changes. To make a campaign to play, run init in a new folder with kind game.",
-        );
+        expect(again).toContain("is already an adventure being written");
+        expect(again).toContain("It is an adventure being written and stays one: what a folder is for never changes. To make a campaign to play, run init in a new folder.");
         expect(file("campaign.yaml")).toContain("kind: writing");
         expect(await ok("init", "--kind", "writing")).not.toContain("never changes");
     });
 
+    it("never changes a game asked to be written, and says so", async () => {
+        await ok("init", "--name", "Ferro");
+        const again = await ok("init", "--kind", "writing");
+        expect(again).toContain("is already a campaign:");
+        expect(again).toContain("It is a campaign to play and stays one: what a folder is for never changes. To write an adventure, run init in a new folder, kind writing.");
+    });
+
     it("takes no difficulty nor lethality, a game's, and makes nothing", async () => {
         const said = await refused("init", "--name", "Il pozzo", "--kind", "writing", "--difficulty", "hard");
-        expect(said).toContain("Difficulty and lethality are a game's, and nothing is played in a campaign for writing: leave them out of init with kind writing.");
+        expect(said).toContain("Difficulty and lethality are a game's, and nothing is played while an adventure is written: leave them out of init with kind writing.");
         expect(await refused("init", "--name", "Il pozzo", "--kind", "writing", "--lethality", "dice")).toContain("leave them out");
         expect(existsSync(join(folder, "campaign.yaml"))).toBe(false);
     });
@@ -163,8 +171,8 @@ describe("the commands that play (AUT-2)", () => {
     it("are refused on the command line, with the sentence that says why", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake");
         const said = await refused("roll", "1d20", "--why", "test");
-        expect(said).toContain("This campaign is for writing an adventure, and nothing is played here: roll belongs to play.");
-        expect(said).toContain("Propose to the author what should happen instead, as an event, a secret or a step of a quest, and write it once they choose.");
+        expect(said).toContain("This is a session for writing an adventure, and nothing is played here: roll belongs to play.");
+        expect(said).toContain("Propose to the author what should happen instead, as an event, a secret or a step of a quest; write it once they approve.");
         expect(await refused("mode", "play")).toContain("mode belongs to play");
         // What does not play still runs.
         expect(await ok("write", "Guado", "--type", "place")).not.toContain("nothing is played here");
@@ -227,6 +235,62 @@ describe("the commands that play (AUT-2)", () => {
         }
     });
 
+    it("leave ask to the author as a choice of two to four answers, logged as the game's, and refuse a roll with the sentence", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
+        const shown: string[][] = [];
+        const author: Player = {
+            choose: async (_question, _title, labels) => {
+                shown.push(labels);
+                return 1;
+            },
+        };
+        const asking = { ...context, player: author };
+        const result = await ask.run(ask.input.parse({ question: "Who opens it?", options: ["Bruna", "A stranger"] }), asking);
+        expect(ask.format(result)).toBe("The author chose: A stranger.");
+        expect(shown).toEqual([["Bruna", "A stranger"]]);
+        expect(readLogFile(folder).at(-1)).toMatchObject({ type: "asked", data: { question: "Who opens it?", options: ["Bruna", "A stranger"], answer: "A stranger" } });
+
+        const refusal = "Nothing is rolled while an adventure is written: there ask takes a question and two to four answers for the author to choose from.";
+        const rolls = [
+            { question: "Jump?", options: ["Athletics 1d20+5", "Acrobatics 1d20+3"] },
+            { question: "Jump?", options: ["Yes", "No"], target: ">= 10" },
+            { question: "Which?", options: ["Yes"] },
+            { question: "Which?", options: ["A", "B", "C", "D", "E"] },
+            { question: "Heads?", toss: 1 },
+            { question: "Where?", square: true },
+            { question: "Rest?", recipe: "rest" },
+            { question: "Who?", options: ["Yes", "No"], who: "Bruna" },
+        ];
+
+        for (const roll of rolls) {
+            await expect(ask.run(ask.input.parse(roll), asking)).rejects.toThrow(refusal);
+        }
+
+        context = asking;
+        const client = await chat();
+
+        try {
+            const tool = (await client.listTools()).tools.find((one) => one.name === "ask");
+            expect(tool?.description).toContain("Ask the author with buttons: a question in one line and two to four answers");
+            const answer = await client.callTool({ name: "ask", arguments: { question: "Who opens it?", options: ["Bruna", "A stranger"] } });
+            expect(JSON.stringify(answer.content)).toContain("chose: A stranger");
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("leave ask out of the MCP list where the author has no buttons, as in a game", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
+        const client = await chat();
+
+        try {
+            expect(await toolNames(client)).not.toContain("ask");
+            expect(toolDescriptions(context).ask).toContain("Never a roll: nothing is played while an adventure is written.");
+        } finally {
+            await client.close();
+        }
+    });
+
     it("stay in a game, every one of them marked", async () => {
         expect(commands.filter((command) => command.playOnly === true).map((command) => command.name).sort()).toEqual([...playing].sort());
         await ok("init", "--name", "Ferro", "--system", "free", "--language", "en");
@@ -260,8 +324,18 @@ describe("the co-author's instructions (AUT-3)", () => {
         expect(file("AGENTS.md")).toContain(writingStart);
         expect(file("CLAUDE.md")).toContain(writingCompact);
         writeFileSync(join(folder, "AGENTS.md"), "");
-        expect(await ok("init")).toContain("is already a campaign");
+        expect(await ok("init")).toContain("is already an adventure being written");
         expect(file("AGENTS.md")).toContain(writingStart);
+    });
+
+    it("add the buttons' line only where the author sees buttons, after the writing part and before the pages' rules", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake");
+        const buttons = "two to four short answers";
+        expect(await ok("instructions")).not.toContain(buttons);
+        context = { ...context, player: { choose: async () => undefined } };
+        const text = await ok("instructions");
+        expect(text).toContain(buttons);
+        expect(text.indexOf(buttons)).toBeLessThan(text.indexOf("## The world's pages"));
     });
 
     it("leave a game's untouched", async () => {
@@ -276,7 +350,7 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
     it("says what the short setup lacks, then the premise, the data and the pages", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--language", "it");
         const first = await ok("status");
-        expect(first).toContain("Il pozzo · it · writing an adventure");
+        expect(first).toMatch(/^Adventure in writing: Il pozzo · it$/m);
         expect(first).toContain("Missing to start: game system, premise.");
         expect(first).not.toContain("No player character");
 
@@ -348,13 +422,18 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
         expect(await ok("status")).toContain("For whoever runs it: party 4");
     });
 
-    it("say that a value with a comma goes in quotes", async () => {
+    it("keep a comma in a value, parting two entries only before an entry's name and a colon", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake");
-        const said = await refused("config", "adventure", "author: Rossi, Mario");
-        expect(said).toContain("adventure has no entry Mario. A value with a comma goes in quotes, such as author: 'Rossi, Mario'.");
-        expect(await refused("config", "adventure", "colour: red")).not.toContain("comma");
-        await ok("config", "adventure", "author: 'Rossi, Mario'");
-        expect(await ok("status")).toContain("by Rossi, Mario");
+        await ok("config", "adventure", "length: una sessione, 3-4 ore");
+        await ok("config", "adventure", "author: Rossi, Mario");
+        expect(await ok("status")).toContain("For whoever runs it: length una sessione, 3-4 ore · by Rossi, Mario");
+        await ok("config", "adventure", "party: 4 characters, length: 2 sessions");
+        expect(await ok("status")).toContain("For whoever runs it: party 4 characters · length 2 sessions · by Rossi, Mario");
+        await ok("config", "adventure", "author: 'Bianchi, Anna'");
+        expect(await ok("status")).toContain("by Bianchi, Anna");
+        const refusal = await refused("config", "adventure", "colour: red, party: 3");
+        expect(refusal).toContain("adventure has no entry colour.");
+        expect(refusal).not.toContain("quotes");
     });
 
     it("are what config lists, with the adventure's settings and of the game's only those set", async () => {
@@ -373,7 +452,7 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
     it("offer free for what it is, and the systems to install for the author", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing");
         const status = await ok("status");
-        expect(status).toContain("Ask the author for the game system first, offering free (free play, without a game system) and those installed");
+        expect(status).toContain("Once you have agreed how you work together, ask the author for the game system first, offering free (free play, without a game system) and those installed");
         expect(status).toContain("Game systems to install, if the author wants one: ");
         expect(status).toContain("Install the one chosen with package install and its name, then set it with config system.");
         expect(status).not.toContain("player character");
@@ -458,7 +537,7 @@ describe("the author's view (AUT-6)", () => {
         expect(page.text).toContain("Un guado basso.");
         expect(page.text).toContain("Un pozzo sotto il guado.");
         expect((await view("Guado#Sotto")).text).toContain("Un pozzo sotto il guado.");
-        expect(await ok("view", "Nessuno")).toBe("No page is called Nessuno, in the campaign or in its game system.");
+        expect(await ok("view", "Nessuno")).toBe("No page is called Nessuno, in the adventure or in its game system.");
     });
 
     it("gives the numbers of a character, of a creature of the campaign and of one of the system", async () => {
@@ -486,7 +565,7 @@ describe("the author's view (AUT-6)", () => {
         const overview = await view();
         expect(overview).toMatchObject({ kind: "overview", campaign: "Il pozzo", language: "en", writing: true, party: [], diary: [], rolls: [] });
         expect(overview.place).toBeUndefined();
-        expect(await ok("view")).toContain("a campaign for writing");
+        expect(await ok("view")).toContain("Il pozzo: an adventure being written.");
 
         const setup = await view("--setup");
         expect(setup).toMatchObject({ kind: "setup", writing: true, name: "Il pozzo", missing: [], questions: [] });
@@ -494,7 +573,7 @@ describe("the author's view (AUT-6)", () => {
     });
 
     it("refuses as and focus: there is no character's view", async () => {
-        expect(await refused("view", "--as", "Bruna")).toContain("a campaign for writing has no character's view, and its author sees everything");
+        expect(await refused("view", "--as", "Bruna")).toContain("while an adventure is written there is no character's view: its author sees everything");
         expect(await refused("view", "--focus", "Bruna")).toContain("Leave focus out");
     });
 
@@ -630,14 +709,14 @@ describe("what the adventure still lacks (AUT-7)", () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
         const first = await ok("status");
         expect(first).toContain(`Still to write, as the author chooses it: a quest, with its goal and its steps; last, ${noOpening}.`);
-        expect(first).toContain(`The export waits for: ${noOpening}.`);
+        expect(first).toContain(`The export waits for: ${noOpening}; it will go out titled "Il pozzo".`);
         expect(first.indexOf("Not yet said for whoever runs it")).toBeLessThan(first.indexOf("Still to write"));
         expect(first).not.toMatch(/Still to write[^\n]*the party/);
 
         await ok("write", "Guado", "--type", "place", "--text", "Un guado basso.");
         await ok("write", "Inizio", "--type", "topic", "--set", "tags=[opening]");
         let status = await ok("status");
-        expect(status).toContain("The export waits for: a start on the opening Inizio, naming the starting place.");
+        expect(status).toContain('The export waits for: a start on the opening Inizio, naming the starting place; it will go out titled "Il pozzo".');
         expect(status).toContain("the text of the opening Inizio");
         expect(status).toContain("links in the opening Inizio to the pages to read first");
         // The opening is written last (AUT-7): its gaps close the line, the first said so.
@@ -650,12 +729,12 @@ describe("what the adventure still lacks (AUT-7)", () => {
 
         await ok("write", "Inizio", "--set", "start=[[Lago]]");
         status = await ok("status");
-        expect(status).toContain("The export waits for: a place page for Lago, which the opening Inizio starts in.");
+        expect(status).toContain('The export waits for: a place page for Lago, which the opening Inizio starts in; it will go out titled "Il pozzo".');
         expect(status).toContain("a page for Lago, which Inizio links: ask the author who or what it is");
 
         await ok("write", "Inizio", "--set", "start=[[Guado]]", "--text", "Al guado, [[Mirta]] aspetta.\n\n> [!secret] Verità\n> Il pozzo parla.");
         status = await ok("status");
-        expect(status).toContain("Nothing stops the export.");
+        expect(status).toContain('Nothing stops the export: it goes out titled "Il pozzo".');
         // A link to a page still to write is no page to read first.
         expect(status).toContain(
             "Still to write, as the author chooses it: a quest, with its goal and its steps; a page for Mirta, which Inizio links: ask the author who or what it is; "
@@ -668,9 +747,18 @@ describe("what the adventure still lacks (AUT-7)", () => {
         await ok("write", "Il pozzo", "--text", "Scendere nel pozzo.\n\n- [ ] Trovare la corda");
         status = await ok("status");
         expect(status).not.toContain("Still to write");
-        expect(status).toContain("Nothing stops the export.");
+        expect(status).toContain('Nothing stops the export: it goes out titled "Il pozzo".');
         // Mirta matters, as the opening links her, yet her voice and her secret are the document's to show, never status's.
         expect(status).not.toContain("voice");
+    });
+
+    it("names in status the title the export goes out with, the campaign's name as config name changes it", async () => {
+        await ok("init", "--name", "campagna", "--kind", "writing", "--system", "fake", "--language", "en");
+        expect(await ok("status")).toContain(`The export waits for: ${noOpening}; it will go out titled "campagna".`);
+        await ok("config", "name", "Il pozzo che parla");
+        await ok("write", "Guado", "--type", "place");
+        await opening();
+        expect(await ok("status")).toContain('Nothing stops the export: it goes out titled "Il pozzo che parla".');
     });
 
     it("refuses the export without an opening, or with a start that names no place, and lets it go once they are there", async () => {
@@ -761,7 +849,7 @@ describe("what the adventure still lacks (AUT-7)", () => {
         await ok("write", "Inizio", "--type", "topic", "--set", "tags=[opening]", "--set", "start=[[Bruna]]");
         const said = "a place for start on the opening Inizio: Bruna is a character, and start names the place the adventure starts in";
         const status = await ok("status");
-        expect(status).toContain(`The export waits for: ${said}.`);
+        expect(status).toContain(`The export waits for: ${said}; it will go out titled "Il pozzo".`);
         expect(status).not.toContain("a place page for Bruna");
         expect(await refused("package", "export")).toContain(`The export waits for ${said}`);
         const read = JSON.parse(await ok("view", "--adventure", "--json")) as { chapters: { id: string; entries: { gaps: { code: string; values?: Record<string, string>; }[]; }[]; }[]; };
@@ -777,7 +865,7 @@ describe("what the adventure still lacks (AUT-7)", () => {
         const status = await ok("status");
         expect(status).toContain("Opening: Alba, starting in Lago");
         expect(status).toContain("the tag opening on one page alone, where Alba and Inizio have it: the adventure opens with Alba");
-        expect(status).toContain("Nothing stops the export.");
+        expect(status).toContain('Nothing stops the export: it goes out titled "Il pozzo".');
         const read = JSON.parse(await ok("view", "--adventure", "--json")) as { chapters: { id: string; entries: { name: string; gaps: { code: string; values?: Record<string, string>; }[]; }[]; }[]; };
         expect(read.chapters[0].entries.map((entry) => entry.name)).toEqual(["Alba"]);
         expect(read.chapters[0].entries[0].gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: "two-openings", values: { pages: "Alba; Inizio" } })]));

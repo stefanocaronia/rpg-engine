@@ -6,14 +6,14 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`), and an AI app tha
 
 ## Steps
 
-1. Make a campaign for writing, with the game system and the language the adventure is for:
+1. Start an adventure to write, with the game system and the language the adventure is for:
 
    ```sh
    rpg init "The Drowned Mill" --kind writing --system free --language en
    cd "The Drowned Mill"
    ```
 
-   Nothing is played in a campaign for writing, and it never becomes a game: the AI you open in it is your co-author, who speaks openly of every secret. The launcher makes one too. Its name becomes the adventure's title. Set a premise, one or two sentences: its first sentence becomes the adventure's description.
+   Nothing is played while an adventure is written, and its folder never becomes a game: the AI you open in it is your co-author, who speaks openly of every secret. The launcher makes one too. Its name becomes the adventure's title. Set a premise, one or two sentences: its first sentence becomes the adventure's description.
 
    ```sh
    rpg config premise "A flooded mill hides what happened to its miller."

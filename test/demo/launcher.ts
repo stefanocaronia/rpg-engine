@@ -32,6 +32,8 @@ interface Listed
     name: string;
     system?: string;
     language?: string;
+    /** An adventure being written, listed apart (D-632). */
+    kind?: "writing";
     opened?: string;
     open: boolean;
     missing: boolean;
@@ -73,6 +75,8 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
             character: { name: "Mira" },
         },
         { root: tower, name: "La Torre Rotta", system: "free", language: "en", opened: ago(16), open: false, missing: false },
+        { root: join(folder, "La torre dei sussurri"), name: "La torre dei sussurri", system: "free", language: "it", kind: "writing", opened: ago(1), open: false, missing: false },
+        { root: join(folder, "The Salt Road"), name: "The Salt Road", system: "5e", language: "en", kind: "writing", opened: ago(9), open: false, missing: false },
         { root: join(home, "Vecchie", "Il Passo del Corvo"), name: "Il Passo del Corvo", opened: ago(140), open: false, missing: true },
         {
             root: join(folder, "Cripta"),
@@ -117,7 +121,7 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
     const change = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
         const wish = await readBody(request, 16_000) as {
             open?: { root: string; };
-            create?: { name: string; folder?: string; system: string; language: string; };
+            create?: { name: string; folder?: string; system: string; language: string; kind?: "writing"; };
             add?: { root: string; };
             pick?: true;
             forget?: { root: string; };
@@ -142,14 +146,15 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
         } else if (wish.create !== undefined) {
             await later(openTime);
             const root = wish.create.folder ?? join(folder, wish.create.name);
+            const kind = wish.create.kind === "writing" ? { kind: wish.create.kind } : {};
 
             if (/fail/i.test(wish.create.name)) {
                 sendJson(response, 409, refusalWords(`${root} already holds files: choose an empty folder, or a new one.`, "folder-not-empty", { folder: root }));
             } else if (/half/i.test(wish.create.name)) {
-                remember(root, wish.create.name, { system: wish.create.system, language: wish.create.language });
+                remember(root, wish.create.name, { system: wish.create.system, language: wish.create.language, ...kind });
                 sendJson(response, 409, { root, ...notStarted(root) });
             } else {
-                remember(root, wish.create.name, { system: wish.create.system, language: wish.create.language, open: true });
+                remember(root, wish.create.name, { system: wish.create.system, language: wish.create.language, ...kind, open: true });
                 sendJson(response, 200, { url: campaignUrl, root });
             }
         } else if (wish.add !== undefined) {

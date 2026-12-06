@@ -7,6 +7,9 @@ export type AdventureData = Partial<Pick<AdventureManifest, "levels" | "party" |
 
 const dataSchema = manifestSchema.pick({ levels: true, party: true, length: true, content: true, author: true, license: true, version: true }).partial().strict();
 
+/** The names of the data's entries, in the manifest's order. */
+export const adventureDataNames = Object.keys(dataSchema.shape);
+
 // How each entry is written, for a message that says what went wrong.
 const entryShapes = "levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version (1.0.0)";
 
@@ -21,9 +24,7 @@ export function checkAdventureData(entries: Record<string, unknown>): void
 
     const issue = checked.error.issues[0];
     const wrong = issue.code === "unrecognized_keys" ? `adventure has no entry ${issue.keys.join(", ")}` : `adventure ${issue.path.join(".")}: ${issue.message}`;
-    // "author: Rossi, Mario" reads as an author Rossi and an entry Mario with no value.
-    const comma = issue.code === "unrecognized_keys" && issue.keys.some((key) => entries[key] === null) ? " A value with a comma goes in quotes, such as author: 'Rossi, Mario'." : "";
-    throw new Error(`${wrong}.${comma} It takes ${entryShapes}, such as value 'levels: 1-3, content: [body horror, a child in danger]'. Nothing changed.`);
+    throw new Error(`${wrong}. It takes ${entryShapes}, such as value 'levels: 1-3, content: [body horror, a child in danger]'. Nothing changed.`);
 }
 
 /** What is wrong in the data as campaign.yaml writes it, a sentence for each entry readAdventureData leaves out; none while it is unset. */
