@@ -128,6 +128,18 @@ describe("the kind (AUT-1)", () => {
         expect(await refused("roll", "1d20", "--why", "test")).toContain("roll belongs to play");
     });
 
+    it("keeps its game system from its first page, as a game from its first player character", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "free");
+        // Still empty, the system is the author's to change.
+        await ok("config", "system", "fake");
+        expect(file("campaign.yaml")).toContain("system: fake");
+        await ok("write", "Guado", "--type", "place", "--text", "Un guado.");
+        expect(await refused("config", "system", "free")).toContain("Il pozzo is being written for fake, and has pages already: an adventure keeps its system.");
+        expect(file("campaign.yaml")).toContain("system: fake");
+        // The same system is no change.
+        await ok("config", "system", "fake");
+    });
+
     it("never changes when init is asked another, and says so", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing");
         const again = await ok("init", "--kind", "game");

@@ -61,7 +61,7 @@ export const config = defineCommand({
     description: "Show or change the campaign settings. "
         + "Without a setting it shows them all and which are missing; with a setting alone, that one with what it is and its values; with a value it changes it. "
         + "Use it in the setup, for each setting status says is missing, and whenever the player changes one. "
-        + "system is fixed once there is a player character. lines and veils change with add and remove, or value none when the player wants none. "
+        + "system is fixed once there is a player character, or, in a campaign for writing, a page. lines and veils change with add and remove, or value none when the player wants none. "
         + "orders: the player's standing orders to the companions, kept until they withdraw one. "
         + "effort and ruleset are the player's: change them only when they ask. "
         + "library: the player's own books, folders or files by their full path, added once to this computer with the player's yes in a window of their computer, "
@@ -472,6 +472,14 @@ function checkSystemOpen(root: string, context: Context, value: string): void
         const name = readSettings(root).name;
         throw new Error(
             `The system of ${name} is ${current}, and the game has begun with ${players.join(", ")}: a campaign keeps its system. To play another, start a new campaign with init. Nothing changed.`,
+        );
+    }
+
+    // An adventure is written for one system: a campaign for writing keeps its own from its first page, as a game from its first player character (AUT-1).
+    if (campaignKind(root) === "writing" && campaignWorld(root, context).pages.some((page) => page.system === undefined)) {
+        const name = readSettings(root).name;
+        throw new Error(
+            `${name} is being written for ${current}, and has pages already: an adventure keeps its system. To write one for another, make a new campaign with init, kind writing. Nothing changed.`,
         );
     }
 }
