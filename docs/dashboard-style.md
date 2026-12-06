@@ -26,6 +26,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 | `--ally` | The party's side, a success, a gain |
 | `--low`, `--on-low` | Danger: a problem, a failure, a marked foe, death |
 | `--warn` | A warning, as the game being away. Gold on the dark page: never beside a gold that means "chosen" |
+| `--info` | A note in the chat |
 | `--disc` | The dark disc under a token |
 | `--veil`, `--on-veil`, `--on-veil-muted`, `--veil-low` | Over a picture, same in both themes; on the veil the accent is gold |
 | `--m-*`, `--l-*`, `--bio-*`, `--doc-*` | The paper and inks of maps and documents, same in both themes |
@@ -63,7 +64,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 - `--ease` for most, `--ease-out` coming in, `--ease-in` leaving, `--ease-bounce` for one pop. Script that times motion uses the same tokens.
 - A loop only for what waits for the player: their turn, a check asked, the robot.
-- Motion never makes the player wait to act.
+- Motion never makes the player wait.
 - Motion goes inside `@media (prefers-reduced-motion: no-preference)`; script checks `matchMedia` first. Under reduced motion only what leaves animates, at once.
 
 ## 2. Parts
@@ -80,12 +81,13 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks are circles in `--ally`, bad ones squares in `--low`.
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. The master's words never go in a notice.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
-- **The chat**: never a card; it has its own restful ground, no shadow, no card inside. The master's words in the serif, without bubbles; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is always its name in text, never a logo.
+- **The chat**: never a card; its own restful ground, no shadow. The master's words in the serif, without bubbles; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross, never colour alone.
-- **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button just before it: Close where it informs, Cancel where the action changes something and is confirmed; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes the focus.
+- **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where the action changes something and is confirmed; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes the focus.
 - **Tooltips**: one for the page (`.page-tip`, `shell/tooltip.ts`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
 - **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`. So `::after` is taken: draw other marks with `::before` or an element.
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
+- **Pictures beside words**: at their top, never centred.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.
 - **Days**: rows of ten, never seven: the game has no weeks.
 - **Loading**: until the page's code has something to show, the served page shows the robot, the master's die spinning on its screen (`.loading`); no words: the language is not known yet.
@@ -121,7 +123,7 @@ Rules for a package's page code, which the page does not check:
 1. Colours, corners, durations and curves only from the tokens; no colour or font of its own.
 2. No words inside a figure, which is `aria-hidden`: words and numbers are the kit's parts (`Text`, `Value`).
 3. Motion only with reduced motion off, with the tokens' lengths; it never makes the player wait.
-4. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>` (the security policy refuses them), pictures from its own folder.
+4. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>`, pictures from its own folder.
 5. Its buttons are the kit's, reachable by keyboard and named.
 6. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px, before it ships.
 

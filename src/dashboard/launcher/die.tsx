@@ -11,12 +11,20 @@ export function CampaignDie({ campaign }: { campaign: ListedCampaign; })
     const colour = theme === undefined ? undefined : { "--die-body": `light-dark(${theme.light.body}, ${theme.dark.body})` };
     return (
         <span class="launcher-die" style={colour} aria-hidden="true">
-            <svg viewBox="0 0 100 100" focusable="false">
-                <polygon class="die-body" points={outline} />
-                <path class="die-lines" d={lines} />
-            </svg>
+            <DieDrawing />
             {portrait !== undefined && portrait !== lost && <img class="launcher-portrait" src={portrait} alt="" onError={() => setLost(portrait)} />}
         </span>
+    );
+}
+
+/** The d20 alone, as the campaigns' heading shows it too. */
+export function DieDrawing()
+{
+    return (
+        <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">
+            <polygon class="die-body" points={outline} />
+            <path class="die-lines" d={lines} />
+        </svg>
     );
 }
 

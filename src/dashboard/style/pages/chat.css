@@ -294,15 +294,17 @@
     }
 
     /* What the chat offers in place of writing, to take up a story or to pick up one cut as the game was closed: a word of the table's that is no trouble,
-       on a quiet ground, with the button that asks the master. With no message over it, it stands alone at the chat's foot. */
+       on the light blue of a note, told from the bubbles of who speaks, with the button that asks the master. With no message over it, it stands alone at
+       the chat's foot. */
     .chat-message.from-table:is(.offering, .about-model) {
-        border-color: var(--rule);
-        background: color-mix(in srgb, var(--ink) 4%, var(--panel));
+        border-color: color-mix(in srgb, var(--info) 40%, var(--rule));
+        /* On the light chat's cream the blue would turn grey: there it is mixed with white. */
+        background: light-dark(color-mix(in srgb, var(--info) 10%, white), color-mix(in srgb, var(--info) 9%, var(--panel)));
         font-weight: 400;
     }
 
-    .chat-message.from-table.offering svg.icon {
-        color: var(--accent);
+    .chat-message.from-table:is(.offering, .about-model) svg.icon {
+        color: var(--info);
     }
 
     /* What became of the master's model: no trouble and nothing to do, a smaller line with the muted sign of a note. */
@@ -315,7 +317,6 @@
         width: 16px;
         height: 16px;
         margin-block-start: 2px;
-        color: var(--muted);
     }
 
     .chat-offering {
@@ -331,11 +332,18 @@
 
     /* A question of the master's among the messages. While it waits here it is the question over the page in small, its ground and its edge, with the same
        buttons (parts/asked.css), which only get the room of the chat; one answered at its own place on the page, and one that ended, are its text and what
-       became of it, quiet. */
+       became of it, quiet, on the ground of a bubble of who speaks. */
     .chat-message.from-asked {
         padding: 8px 12px 10px;
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
+        background: color-mix(in srgb, var(--ink) 6%, var(--panel));
+    }
+
+    /* A question answered: done, on the green of its check. */
+    .chat-message.from-asked:has(.chat-question-answer) {
+        border-color: color-mix(in srgb, var(--ally) 40%, var(--rule));
+        background: color-mix(in srgb, var(--ally) 9%, var(--panel));
     }
 
     .chat-message.from-asked.here {

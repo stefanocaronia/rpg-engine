@@ -89,9 +89,9 @@
         height: 17px;
     }
 
-    /* In a row of a list, on the rim of its thumb as on a coin: the thumb is 44 px at the row's start past its padding, in the row's middle. */
+    /* In a row of a list, on the rim of its thumb as on a coin: the thumb is 44 px at the row's top start, past its padding of 6 px. */
     li.picture-host > .picture-give {
-        inset-block: calc(50% - 25px) auto;
+        inset-block: 3px auto;
         inset-inline: 33px auto;
     }
 

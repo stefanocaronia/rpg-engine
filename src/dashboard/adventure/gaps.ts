@@ -1,5 +1,5 @@
 // What the adventure's document still lacks (D-629, D-630), in the page's own words by the engine's codes: the dashed line under a page or a chapter, and the
-// request the author may put in the chat for the co-author. The data for whoever runs it that is not said yet makes one line, not one each.
+// sentence a click on it sends the co-author. The data for whoever runs it that is not said yet makes one line, not one each.
 import type { AdventureChapter, AdventureDocument, Gap } from "../data.ts";
 import { capitalized, listText, t } from "../text.ts";
 
@@ -45,46 +45,36 @@ export function lackLine(lack: Lack): string
         "quest-no-steps": t("Its steps, as goals to tick: still to write."),
         "no-page": t("A page for {name}, which this page names: still to write.", { name: values.name ?? "" }),
         "creature-no-numbers": t("Its numbers, its own or a creature's of the game: still to give."),
+        "fighter-no-numbers": t("Their numbers, since they may fight, their own or a creature's of the game: still to give."),
         "no-voice": t("How they speak: still to write."),
         "no-secret": values.type === "faction" ? t("Its secret, what the faction wants, fears and hides: still to write.") : t("Their secret, what they want, fear, hide and will do: still to write."),
         "place-no-text": t("What there is to do here: still to write."),
+        "no-area": t("The adventure's area, a place that holds all its places, with a map of its own: still to make."),
+        "place-no-position": t("Where it is on the adventure's map: still to give."),
+        "place-no-map": t("Its map, since a fight may happen here: still to draw."),
     };
     return lines[gap.code] ?? gap.text;
 }
 
-/** What the author asks the co-author for a line, as it goes into the chat's field; for a code the page does not know, the engine's own sentence. */
-export function lackRequest(lack: Lack): string
+/** How the page asks the co-author for what lacks, where it has the chat: `send` the sentence, never shown in the chat; `waits`, why not now, as the chat is closed. */
+export interface AskCoauthor
 {
-    const [gap] = lack;
-    const values = gap?.values ?? {};
-    const page = gap?.page ?? "";
+    send(prompt: string): void;
+    waits?: string | undefined;
+}
 
-    if (gap === undefined || gap.code === "unsaid") {
-        return t("Let's say for whoever runs the adventure: {entries}.", { entries: unsaidList(lack) });
-    }
-
-    const start = values.start ?? "";
-    const requests: Partial<Record<Gap["code"], string>> = {
-        "no-opening": t("Let's write the opening page: where the adventure starts, and how."),
-        "opening-no-start": t("Let's decide where the adventure starts."),
-        "start-not-a-place": values.type === undefined
-            ? t("Let's write the page of {start}, where the adventure starts.", { start })
-            : t("Let's decide where the adventure starts: {start} is no place ({type}).", { start, type: typeLabel(values.type) }),
-        "two-openings": t("Let's choose which of {pages} is the opening page, and keep it the only one.", { pages: namesList(values.pages) }),
-        "opening-no-text": t("Let's write the opening, {page}: the situation, the hooks, what happens if no one steps in.", { page }),
-        "opening-no-links": t("In the opening, {page}, let's link the pages to read first.", { page }),
-        "opening-no-secret": t("Let's write the secret of the opening, {page}: the truths the characters may find out, with the pages that lead to each.", { page }),
-        "no-quest": t("Let's write a quest, with its goal and its steps."),
-        "quest-no-steps": t("Let's write the steps of {page}.", { page }),
-        "no-page": t("Let's write the page of {name}, which {page} names.", { name: values.name ?? "", page }),
-        "creature-no-numbers": t("Let's give {page} its numbers.", { page }),
-        "no-voice": t("Let's write how {page} speaks.", { page }),
-        "no-secret": values.type === "faction"
-            ? t("Let's write the secret of {page}: what the faction wants, fears and hides.", { page })
-            : t("Let's write the secret of {page}: what they want, fear, hide and will do.", { page }),
-        "place-no-text": t("Let's write what there is to do at {page}.", { page }),
-    };
-    return requests[gap.code] ?? gap.text;
+/**
+ * What a click on a line of what lacks sends the co-author, never shown in the chat: what is missing in the engine's words, where to check it still is, and
+ * how to go on as agreed with the author. In English, as the co-author's instructions are: they answer in the adventure's language.
+ */
+export function lackPrompt(lack: Lack): string
+{
+    const page = lack[0]?.page;
+    const missing = lack.map((gap) => gap.text).join("; ");
+    const check = page === undefined ? "status" : `show ${page}`;
+    return `The author asks you, from the adventure's document, for what it says is still missing: ${missing}. Check first with ${check} that it still is: if not, `
+        + "say so in a line. Else fill it as you agreed with the author: propose, then write after their yes, unless they told you to write; ask them what only "
+        + "they can know. Answer in the adventure's language.";
 }
 
 /** What a page is, by its type, in the page's language: a person, a faction, an event…; a type of a package's as written. */

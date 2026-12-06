@@ -96,6 +96,11 @@
         gap: 18px;
     }
 
+    /* The portrait at the top, beside the name, when the words run longer than it. */
+    .identity > .picture-spot {
+        align-self: start;
+    }
+
     .band h2 {
         font-size: 1.9rem;
         letter-spacing: var(--title-spacing, -0.01em);

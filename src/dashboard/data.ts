@@ -841,9 +841,13 @@ export type GapCode =
     | "quest-no-steps"
     | "no-page"
     | "creature-no-numbers"
+    | "fighter-no-numbers"
     | "no-voice"
     | "no-secret"
     | "place-no-text"
+    | "no-area"
+    | "place-no-position"
+    | "place-no-map"
     | "unsaid";
 
 /** Something the adventure lacks: its code and values, the page it is of, the chapter it shows in, whether it stops the export. */
@@ -882,7 +886,7 @@ export type PlaceEntry = KnownEntry & { text: string; start?: true; gaps: Gap[];
 export type AdventureChapter =
     | { id: "opening"; entries: (PageEntry & { start?: string; readFirst: string[]; })[]; gaps: Gap[]; }
     | { id: "quests"; entries: (ShownQuest & { gaps: Gap[]; })[]; gaps: Gap[]; }
-    | { id: "people" | "events" | "creatures" | "other"; entries: PageEntry[]; gaps: Gap[]; }
+    | { id: "people" | "events" | "creatures" | "items" | "other"; entries: PageEntry[]; gaps: Gap[]; }
     | { id: "places"; entries: (PlaceEntry | RoadEntry)[]; gaps: Gap[]; }
     | { id: "documents"; entries: (ShownDocument & { gaps: Gap[]; })[]; gaps: Gap[]; }
     | { id: "secrets"; entries: { page: string; name: string; text: string; gaps: Gap[]; }[]; gaps: Gap[]; };

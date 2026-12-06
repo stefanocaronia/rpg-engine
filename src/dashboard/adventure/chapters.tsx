@@ -19,7 +19,7 @@ import { capitalized, foldedText, isolated, listText, numberText, t, tParts } fr
 import { wayLabel } from "../world/key.tsx";
 import { documentLook } from "../world/known.ts";
 import { documentLabel } from "../world/lore.tsx";
-import { chapterLacks, type Lack, lackLine, lackRequest, typeLabel } from "./gaps.ts";
+import { type AskCoauthor, chapterLacks, type Lack, lackLine, lackPrompt, typeLabel } from "./gaps.ts";
 import { placeTree } from "./tree.ts";
 
 /** Where a name of the document leads: a quest to its card, a document to its paper, any other page to its page in the World; a name with no page stays words. */
@@ -35,6 +35,7 @@ export function chapterTitle(id: AdventureChapter["id"]): string
         places: t("Places"),
         events: t("Events"),
         creatures: t("Creatures"),
+        items: t("Items and treasure"),
         documents: t("Documents"),
         secrets: t("Secrets"),
         other: t("Other pages"),
@@ -80,7 +81,7 @@ export function documentLinks(document: AdventureDocument): DocumentLinks
 }
 
 /** What a chapter holds: its own lines of what lacks first, then its pages, or what fills it once they are written. */
-export function ChapterBody({ document, chapter, links, ask }: { document: AdventureDocument; chapter: AdventureChapter; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+export function ChapterBody({ document, chapter, links, ask }: { document: AdventureDocument; chapter: AdventureChapter; links: DocumentLinks; ask?: AskCoauthor | undefined; })
 {
     const own = chapterLacks(document, chapter);
     const empty = chapter.entries.length === 0;
@@ -134,7 +135,7 @@ function Opening({ document }: { document: AdventureDocument; })
 }
 
 /** The chapter's pages, each as what it is. */
-function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: DocumentLinks; ask?: AskCoauthor | undefined; })
 {
     switch (chapter.id) {
         case "opening":
@@ -221,7 +222,7 @@ function Entry({ name, href, kind, badges, picture, lacks, ask, children }: {
     badges?: ComponentChildren;
     picture?: PageEntry | PlaceEntry | undefined;
     lacks: Lack[];
-    ask?: ((words: string) => void) | undefined;
+    ask?: AskCoauthor | undefined;
     children?: ComponentChildren;
 })
 {
@@ -260,7 +261,7 @@ function PageText({ entry, links }: { entry: PageEntry; links: DocumentLinks; })
 }
 
 /** A quest as the journal gives it, without its card: who gives it, where and by when; its text, its steps, its measures. */
-function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[]; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[]; links: DocumentLinks; ask?: AskCoauthor | undefined; })
 {
     const parts = [
         quest.giver === undefined ? undefined : tParts("from {who}", { who: <NameLink name={quest.giver} links={links} /> }),
@@ -297,7 +298,7 @@ function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[];
  * The places as a tree along what holds what, the branch the adventure starts in first, as the engine orders them: each with its text and its secrets, and the
  * place it starts in marked; then the ways, with their stops and the km between them.
  */
-function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; links: DocumentLinks; ask?: ((words: string) => void) | undefined; })
+function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; links: DocumentLinks; ask?: AskCoauthor | undefined; })
 {
     const places = entries.filter((entry): entry is PlaceEntry => !("road" in entry));
     const roads = entries.filter((entry): entry is RoadEntry => "road" in entry);
@@ -344,8 +345,11 @@ function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; 
     );
 }
 
-/** The lines of what lacks: what is missing, a word where it stops the export, and the way to ask the co-author for it where the page has the chat. */
-function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: ((words: string) => void) | undefined; })
+/**
+ * The lines of what lacks: what is missing, a word where it stops the export, and the way to ask the co-author for it where the page has the chat, which a
+ * click sends them unseen; while the chat cannot take it, the button says why.
+ */
+function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: AskCoauthor | undefined; })
 {
     const id = useId();
     return (
@@ -360,8 +364,9 @@ function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: ((words: string) => void) 
                             class="icon-button adventure-ask"
                             aria-label={t("Ask the co-author")}
                             aria-describedby={`${id}-${index}`}
-                            data-tip={t("Ask the co-author")}
-                            onClick={() => ask(lackRequest(lack))}
+                            aria-disabled={ask.waits !== undefined}
+                            data-tip={ask.waits ?? t("Ask the co-author")}
+                            onClick={() => ask.waits === undefined && ask.send(lackPrompt(lack))}
                         >
                             <Icon name="chat" />
                         </button>

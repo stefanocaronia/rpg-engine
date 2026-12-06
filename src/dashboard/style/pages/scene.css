@@ -768,6 +768,7 @@
 
     .next-who .token {
         --size: 32px;
+        align-self: start;
     }
 
     .turn-band .scene-line {
@@ -838,7 +839,7 @@
 
     .turn-row .token {
         --size: 40px;
-        align-self: center;
+        align-self: start;
         margin: 8px 10px;
     }
 

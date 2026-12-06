@@ -241,9 +241,11 @@ describe("the master in Antigravity", () => {
         });
 
         it("holds what is not the chat's own to the table's limits: another chat's answers, another subagent, another server, another action", async () => {
-            const answers = (chat: string): string => `/home/player/.gemini/antigravity-cli/brain/${chat}/.system_generated/steps/2/output.txt`;
+            const answers = (chat: string, file = "output.txt"): string => `/home/player/.gemini/antigravity-cli/brain/${chat}/.system_generated/steps/2/${file}`;
             const tools = [
                 call("c1", { name: "read_file", kind: "read", rawInput: { Path: answers(session) } }),
+                // A picture an answer gave, as the inbox's, kept beside it and read again (agy, 2026-12-06).
+                call("c0", { name: "read_file", kind: "read", rawInput: { Path: answers(session, "media_0.png") } }),
                 call("c2", { name: "invoke_subagent", kind: "other", rawInput: { TypeName: "general", Role: "Helper", Prompt: "Look around" } }),
                 call("c3", { name: "manage_subagents", kind: "other", rawInput: { Action: "send" } }),
                 call("c4", { name: "call_mcp_tool", kind: "execute", rawInput: { ServerName: "jira", ToolName: "search" } }),
@@ -253,7 +255,7 @@ describe("the master in Antigravity", () => {
             const { chat, events, until } = play([...handshake, ...newSession(), ...turn("Hello", ...tools)], { allowed: ["rpg", "read", "agent", "other"] });
             chat.send("Hello");
             await until(() => turnEnds(events).length === 1);
-            expect(done(events)).toEqual([["read_file", "rpg"], ["invoke_subagent", "other"], ["manage_subagents", "other"], ["call_mcp_tool", "other"], ["read_file", "read"]]);
+            expect(done(events)).toEqual([["read_file", "rpg"], ["read_file", "rpg"], ["invoke_subagent", "other"], ["manage_subagents", "other"], ["call_mcp_tool", "other"], ["read_file", "read"]]);
             expect(turnEnds(events)).toEqual([{
                 type: "turnEnd",
                 reason: "failed",

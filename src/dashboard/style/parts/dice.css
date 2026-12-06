@@ -83,6 +83,7 @@
 
     .plate-head .token {
         --size: 32px;
+        align-self: start;
     }
 
     .plate-what {

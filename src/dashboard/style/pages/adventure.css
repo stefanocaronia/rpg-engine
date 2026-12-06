@@ -196,6 +196,11 @@
         --size: 32px;
     }
 
+    /* The page's picture at the head's top, beside the first line of its name. */
+    .adventure-entry-head > :is(.token, .adventure-thumb) {
+        align-self: start;
+    }
+
     .adventure-kind {
         color: var(--muted);
         font-size: 0.85rem;
@@ -398,6 +403,11 @@
     .adventure-ask {
         flex: none;
         margin-inline-start: auto;
+    }
+
+    .adventure-ask[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: default;
     }
 
     /* The chapters before and after, at the reader's foot. */

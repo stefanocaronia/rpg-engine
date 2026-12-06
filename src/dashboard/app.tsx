@@ -9,6 +9,7 @@ import { ActSheet } from "./acts/sheet.tsx";
 import { ActStrip } from "./acts/strip.tsx";
 import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionShown } from "./address.ts";
 import { AdventureView } from "./adventure/adventure.tsx";
+import type { AskCoauthor } from "./adventure/gaps.ts";
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
@@ -795,25 +796,23 @@ function App()
         window.setTimeout(() => document.querySelector<HTMLElement>(`.chat-places button[data-side="${side}"]`)?.focus(), 80);
     };
 
-    // What the author asks the co-author for, from a line of what the adventure lacks (D-630): put in the chat's field after the words already there, never
-    // sent; the focus goes to the field, in the panel beside the page or in the chat's section.
-    const askCoauthor = master.table === true
-        ? (words: string): void => {
-            master.setDraft(master.draft.trim() === "" ? words : `${master.draft.trimEnd()}\n${words}`);
+    // What the author asks the co-author for, from a line of what the adventure lacks (D-630): sent to them alone, as Begin's sentence, the author's words in
+    // the field kept; the chat shows their answer, in the panel beside the page or in the chat's section. Not while the chat is closed or answering.
+    const chatNow = master.shown?.chat;
+    const askCoauthor: AskCoauthor | undefined = master.table === true
+        ? {
+            waits: chatNow === undefined || chatNow.state === "ended"
+                ? t("The co-author answers here, in your AI app on this computer: open the chat to write.")
+                : chatNow.state === "turn" || master.sending
+                ? t("The co-author is answering…")
+                : undefined,
+            send: (prompt) => {
+                void master.say(prompt, true);
 
-            if (dockSide === undefined) {
-                window.location.assign(sectionAddress("chat"));
-            }
-
-            window.setTimeout(() => {
-                const field = document.querySelector<HTMLTextAreaElement>("#chat-words");
-                field?.focus();
-                field?.setSelectionRange(field.value.length, field.value.length);
-
-                if (field === null) {
-                    document.querySelector<HTMLElement>(".chat-start .button.gold")?.focus();
+                if (dockSide === undefined) {
+                    window.location.assign(sectionAddress("chat"));
                 }
-            }, 80);
+            },
         }
         : undefined;
 

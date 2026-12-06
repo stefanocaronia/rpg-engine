@@ -16,8 +16,11 @@ import { ThemeCorner } from "../shell/theme-switch.tsx";
 import { markedAddress } from "../shell/window.ts";
 import { t } from "../text.ts";
 import { addCampaign, type CampaignWish, changeHost, createCampaign, forgetCampaign, type LauncherNow, type ListedCampaign, openCampaign, pickFolder, readLauncher } from "./api.ts";
+import { BookDrawing } from "./book.tsx";
 import { campaignGroups, type CampaignKind, folderName, listedAt } from "./campaigns.ts";
 import { NewCampaignForm } from "./create.tsx";
+import { DieDrawing } from "./die.tsx";
+import { LauncherGroup } from "./group.tsx";
 import { CampaignList } from "./list.tsx";
 
 /** What the page is doing: a campaign being opened, by its folder, or one being made or added; with the words that say so. */
@@ -48,8 +51,9 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const [told, setTold] = useState("");
     const reads = useRef(0);
     const askedOnce = useRef(asked);
-    const heading = useRef<HTMLHeadingElement>(null);
-    const adventuresHeading = useRef<HTMLHeadingElement>(null);
+    // Each group's heading, or the button in it that folds it.
+    const heading = useRef<HTMLElement>(null);
+    const adventuresHeading = useRef<HTMLElement>(null);
     const creates = useRef<HTMLButtonElement>(null);
     const writes = useRef<HTMLButtonElement>(null);
     const viewed = useRef(view);
@@ -239,6 +243,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const campaigns = launcher?.campaigns ?? [];
     const { games, adventures } = campaignGroups(campaigns);
     const listed = (root: string | undefined): boolean => root !== undefined && campaigns.some((campaign) => campaign.root === root);
+    // Whether a group holds the row being opened, or the one something went wrong with: a folded group opens to show it.
+    const shows = (group: ListedCampaign[]): boolean => group.some((campaign) => campaign.root === problem?.root || (doing?.what === "opening" && campaign.root === doing.root));
     const busy = doing !== undefined;
     // What went wrong with no campaign of the list: said beside what was asked.
     const aside = problem !== undefined && !listed(problem.root) ? problem : undefined;
@@ -259,21 +265,33 @@ export function Launcher({ asked }: { asked?: string | undefined; })
             <div class="launcher-list">
                 {/* The campaigns, the list's first group: said empty only when no adventure is listed either, else left out. */}
                 {(games.length > 0 || adventures.length === 0) && (
-                    <section class="launcher-group" aria-labelledby="launcher-campaigns">
-                        <h2 id="launcher-campaigns" ref={heading} tabIndex={-1}>{t("Campaigns")}</h2>
+                    <LauncherGroup
+                        id="launcher-campaigns"
+                        title={t("Campaigns")}
+                        sign={<DieDrawing />}
+                        count={games.length > 0 ? games.length : undefined}
+                        reveal={shows(games)}
+                        focus={heading}
+                    >
                         {doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
                         {away !== undefined && launcher === undefined && <p class="launcher-problem" role="alert">{away}</p>}
                         {launcher !== undefined && campaigns.length === 0 && <p class="launcher-empty">{t("No campaigns yet: create your first one.")}</p>}
                         {games.length > 0 && <CampaignList group="launcher-campaign" campaigns={games} {...rows} />}
-                    </section>
+                    </LauncherGroup>
                 )}
                 {/* The adventures being written, a group of their own, which is no game to play (D-632): only when there is one. */}
                 {adventures.length > 0 && (
-                    <section class="launcher-group" aria-labelledby="launcher-adventures">
-                        <h2 id="launcher-adventures" ref={adventuresHeading} tabIndex={-1}>{t("Adventures being written")}</h2>
+                    <LauncherGroup
+                        id="launcher-adventures"
+                        title={t("Adventures being written")}
+                        sign={<BookDrawing />}
+                        count={adventures.length}
+                        reveal={shows(adventures)}
+                        focus={adventuresHeading}
+                    >
                         {games.length === 0 && doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
                         <CampaignList group="launcher-adventure" campaigns={adventures} {...rows} />
-                    </section>
+                    </LauncherGroup>
                 )}
             </div>
             <section class="launcher-side" aria-labelledby={view === "list" ? "launcher-title" : "launcher-new"}>

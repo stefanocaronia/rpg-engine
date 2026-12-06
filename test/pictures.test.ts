@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentReader, PictureMaker, PicturesReady, PictureSubject } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
-import { cleanSvg, hostPictures, hostReader, svgBrief, svgIn } from "../src/helpers/index.ts";
+import { cleanSvg, hostPictures, hostReader, paintedBrief, svgBrief, svgIn } from "../src/helpers/index.ts";
 import { approval } from "../src/server/approver.ts";
 
 /** A maker that says whether it is ready and records what it was asked to make. */
@@ -248,6 +248,17 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect(creature).toContain("a close-up of the head, its face or muzzle centred");
         expect(creature).toContain("Never show: ragni");
         expect(creature).not.toContain("Faithfulness");
+    });
+
+    it("paints and draws an item alone and whole, for its round token (D-634 (4))", () => {
+        const item = { kind: "item" as const, name: "Gemma Blu", seen: "una gemma blu grande come un uovo", unseen: ["sangue"] };
+
+        for (const brief of [paintedBrief(item), svgBrief(item)]) {
+            expect(brief).toContain("square picture of an object for the round token of a tabletop role-playing game");
+            expect(brief).toContain("Primary request: Gemma Blu: una gemma blu grande come un uovo");
+            expect(brief).toContain("the whole object, centred");
+            expect(brief).toContain("Never show: sangue");
+        }
     });
 });
 

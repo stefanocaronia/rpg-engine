@@ -715,6 +715,9 @@ async function makeWritingDemo(context: Context, folder: string, system: DemoSys
     await place("Strada del Re", "stops=[[Rocca di Vetta]], 22 km, [[Guadoscuro]], 12 km, [[Ponte di Pietra]]");
     await place("Sentiero della Torre", "kind=path", "stops=[[Guadoscuro]], 17 km, [[Torre dei Sussurri]]");
     await place("Fiume Scuro", "kind=river", "stops=[[Ponte di Pietra]], 7 km, [[Mulino Rosso]]");
+    // The adventure's area, with its own map apart from any world (D-636): the table that installs it plays it there.
+    const held = ["Guadoscuro", "Rocca di Vetta", "Ponte di Pietra", "Mulino Rosso", "Bosco delle Fate", "Strada del Re", "Sentiero della Torre", "Fiume Scuro"];
+    await place("Valle del Fiume Scuro", "map=own", "--text=La valle del Fiume Scuro, fra la Rocca di Vetta e il Bosco delle Fate.", ...held.map((name) => `contains=[[${name}]]`));
 
     const character = async (name: string, text: string, secret?: string): Promise<void> => {
         await rpg("write", name, "--type", "character", "--set", "role=npc", "--text", text);

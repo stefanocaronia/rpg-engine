@@ -341,12 +341,12 @@ export interface PictureFallback
 }
 
 /**
- * What a picture shows (D-308, D-388, D-408): a place as the party sees it arriving, a quest as the character knows it, or the portrait of one of the party as
- * the player sees them; never what the table keeps out.
+ * What a picture shows (D-308, D-388, D-408): a place as the party sees it arriving, a quest as the character knows it, the portrait of one of the party as
+ * the player sees them, a creature's head, or an item as it is seen (D-634 (4)); never what the table keeps out.
  */
 export interface PictureSubject
 {
-    kind: "place" | "quest" | "portrait" | "creature";
+    kind: "place" | "quest" | "portrait" | "creature" | "item";
     name: string;
     /** For a portrait or a creature, what the game says they are, as far as the character knows: what their page derives from, and for the party the line under their name. */
     who?: string;

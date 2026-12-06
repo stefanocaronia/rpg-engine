@@ -12,7 +12,7 @@ import { PageHead } from "../shell/pages.tsx";
 import { isolated, listText, numberText, t } from "../text.ts";
 import { Browse, useOpened } from "../world/lore.tsx";
 import { ChapterBody, chapterTitle, documentLinks, revealEntry } from "./chapters.tsx";
-import { lacksCount } from "./gaps.ts";
+import { type AskCoauthor, lacksCount } from "./gaps.ts";
 import { chapterOutline, type OutlineItem } from "./outline.ts";
 
 // From this width the chapter stands beside the list, as a reader of the World does.
@@ -20,14 +20,14 @@ const wide = "(min-width: 900px)";
 
 /**
  * The adventure's document, read again whenever the game changes (`version`), the chapter the address says open (#/adventure/people) and the entry of it
- * asked (#/adventure/people/Bertoldo). `ask` puts a request for the co-author in the chat's field, where the page has the chat; without it, what lacks is a
- * line alone.
+ * asked (#/adventure/people/Bertoldo). `ask` sends the co-author, unseen, what a line of what lacks asks for, where the page has the chat; without it, what
+ * lacks is a line alone.
  */
 export function AdventureView({ version, chapter, entry, ask }: {
     version: number;
     chapter?: string | undefined;
     entry?: string | undefined;
-    ask?: ((words: string) => void) | undefined;
+    ask?: AskCoauthor | undefined;
 })
 {
     const [read, setRead] = useState<AdventureDocument | null>();
@@ -66,7 +66,7 @@ function Chapters({ document, open, entry, besides, ask }: {
     open?: string | undefined;
     entry?: string | undefined;
     besides: boolean;
-    ask?: ((words: string) => void) | undefined;
+    ask?: AskCoauthor | undefined;
 })
 {
     const chapters = document.chapters;
@@ -187,7 +187,7 @@ function ChapterReader({ document, chapter, number, before, after, entry, focus,
     entry?: string | undefined;
     focus: boolean;
     links: ReturnType<typeof documentLinks>;
-    ask?: ((words: string) => void) | undefined;
+    ask?: AskCoauthor | undefined;
 })
 {
     const box = useRef<HTMLElement>(null);

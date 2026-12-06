@@ -29,6 +29,7 @@
         --ally: light-dark(#1b6b45, #7cc99a);
         --low: light-dark(#a73929, #ff9381);
         --warn: light-dark(#8a5a00, #f5c63e);
+        --info: light-dark(#2b67a0, #7fb8ea);
         --disc: #182c4c;
         /* Gold as text or a line, readable on the light page; text on the danger's colour. */
         --gold-ink: light-dark(#8a5a00, var(--gold));

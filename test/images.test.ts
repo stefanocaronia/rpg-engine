@@ -279,8 +279,8 @@ describe("pictures of places, quests, the party and those met made from words (D
         context = { ...context, pictures: made };
         expect(await refused("image", "Guado", "--describe", "Un guado di pietre")).toContain("makes no pictures (pictures: not chosen)");
         await ok("config", "pictures", "new places");
-        await ok("write", "Bisaccia", "--type", "item");
-        expect(await refused("image", "Bisaccia", "--describe", "Una bisaccia")).toContain("describe makes pictures of places, quests, characters and creatures, and Bisaccia is an item");
+        await ok("write", "Leggenda", "--type", "topic");
+        expect(await refused("image", "Leggenda", "--describe", "Una leggenda")).toContain("describe makes pictures of places, quests, characters, creatures and items, and Leggenda is a topic");
         context = { ...context, pictures: maker("Codex is not logged in on this computer") };
         expect(await refused("image", "Guado", "--describe", "Un guado di pietre")).toContain("Codex is not logged in on this computer. If your own tools make pictures");
         context = { ...context, pictures: made };

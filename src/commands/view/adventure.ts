@@ -61,7 +61,7 @@ export interface SecretEntry
 export type AdventureChapter =
     | { id: "opening"; entries: OpeningEntry[]; gaps: Gap[]; }
     | { id: "quests"; entries: QuestEntry[]; gaps: Gap[]; }
-    | { id: "people" | "events" | "creatures" | "other"; entries: PageEntry[]; gaps: Gap[]; }
+    | { id: "people" | "events" | "creatures" | "items" | "other"; entries: PageEntry[]; gaps: Gap[]; }
     | { id: "places"; entries: (PlaceEntry | RoadEntry)[]; gaps: Gap[]; }
     | { id: "documents"; entries: DocumentEntry[]; gaps: Gap[]; }
     | { id: "secrets"; entries: SecretEntry[]; gaps: Gap[]; };
@@ -102,9 +102,10 @@ export function adventureDocument(sight: PlaceSight): AdventureDocument
         { id: "places", entries: placeEntries(sight, opening, gapsOf).filter(notOpening), gaps: ownGaps("places") },
         { id: "events", entries: ofChapter("events").sort(byWhen).map(entry), gaps: ownGaps("events") },
         { id: "creatures", entries: ofChapter("creatures").map(entry), gaps: ownGaps("creatures") },
+        { id: "items", entries: ofChapter("items").map(entry), gaps: ownGaps("items") },
         { id: "documents", entries: documents.map((document) => ({ ...document, gaps: gapsOf(document.name) })), gaps: ownGaps("documents") },
     ];
-    // Every page no chapter holds, so that none is left out of the document: items that are no documents, topics but the opening, free pages.
+    // Every page no chapter holds, so that none is left out of the document: topics but the opening, free pages.
     const held = new Set(chapters.flatMap((chapter) => chapter.entries.map((one) => one.name)));
     const other = own.filter((page) => !held.has(page.name)).sort(byName);
     // The secrets of the pages in the order of the chapters.
@@ -135,6 +136,7 @@ export function adventureText(document: AdventureDocument): string
         places: "Places",
         events: "Events",
         creatures: "Creatures",
+        items: "Items and treasure",
         documents: "Documents",
         secrets: "Secrets",
         other: "Other pages",
@@ -152,7 +154,7 @@ export function adventureText(document: AdventureDocument): string
     ].join("\n");
 }
 
-/** A page as the author's page view gives it: its text whole with secrets and comments, a character's or a creature's numbers, its picture and voice. */
+/** A page as the author's page view gives it: its text whole with secrets and comments, a character's or a creature's numbers, an item's data, its picture and voice. */
 function pageEntry(sight: PlaceSight, page: Page, matters: boolean, gaps: Gap[]): PageEntry
 {
     const { root, context, world, knowledge } = sight;

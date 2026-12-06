@@ -147,6 +147,7 @@
 
     .choices-head .token {
         --size: 64px;
+        align-self: start;
     }
 
     .choices-head > div {

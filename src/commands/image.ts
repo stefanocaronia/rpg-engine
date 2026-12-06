@@ -48,9 +48,13 @@ export const image = defineCommand({
         + "or svg with the code you drew. "
         + "The player's own pictures come in the campaign's inbox, attached in the chat of their dashboard or put there: look at each with inbox, ask what it is for if they did not say, "
         + "give it with file and its name, as file inbox/portrait.png, then remove it with inbox. "
-        + "For a place, a quest, a character or a creature of the campaign, describe instead of file has the picture made on this computer, as the campaign's pictures setting allows: "
+        + "For a place, a quest, a character, a creature or an item of the campaign, describe instead of file has the picture made on this computer, as the campaign's pictures setting allows: "
         + "for the player character or a companion only when the player asks; for a creature once for each kind, whose copies show it. "
         + "Example: page Ettore, file inbox/ettore.png.",
+    writingDescription: "Give a page of the adventure its picture: a portrait for a character, an image for a creature, an item or a place, as the adventure's document shows it. "
+        + "With describe, a few lines of what one sees of it, the picture is made on this computer as the campaign's pictures setting allows, and comes by itself. "
+        + "The author's own pictures come in the inbox: look at each with inbox, then give it with file, as file inbox/portrait.png. "
+        + 'Example: page Ettore, describe "A ferry keeper, broad hands, a hat soaked by the river".',
     group: "game",
     positionals: ["page", "file"],
     input: z.object({
@@ -61,7 +65,7 @@ export const image = defineCommand({
         describe: z.string().optional().describe(
             "instead of file, in a few lines, never a victim or wounds: for a place, what the party sees arriving; for a quest, what the character knows of it; "
                 + "for one of the party, their look, their people as this world has them and the rest as the player described it; for a character or a creature met, what the character sees of them, "
-                + "a disguise as the disguise; never what the character does not know. The picture is made where it can be, and comes by itself",
+                + "a disguise as the disguise; for an item, what it looks like; never what the character does not know. The picture is made where it can be, and comes by itself",
         ),
     }),
 
@@ -247,10 +251,10 @@ function copyRefusal(root: string, world: World, name: string): string | undefin
  */
 function madePicture(root: string, context: Context, world: World, page: Page, seen: string): ImageResult | Promise<ImageResult>
 {
-    const kind = page.type === "place" || page.type === "quest" || page.type === "creature" ? page.type : page.type === "character" ? "portrait" : undefined;
+    const kind = page.type === "place" || page.type === "quest" || page.type === "creature" || page.type === "item" ? page.type : page.type === "character" ? "portrait" : undefined;
 
     if (kind === undefined) {
-        throw new Error(`describe makes pictures of places, quests, characters and creatures, and ${page.name} is ${withArticle(page.type ?? "free page")}: give a picture of it with file. Nothing changed.`);
+        throw new Error(`describe makes pictures of places, quests, characters, creatures and items, and ${page.name} is ${withArticle(page.type ?? "free page")}: give a picture of it with file. Nothing changed.`);
     }
 
     const setting = readSettings(root).pictures;
@@ -268,7 +272,7 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
     }
 
     const unseen = [...readListSetting(root, "lines"), ...readListSetting(root, "veils")];
-    const { name, who } = kind === "place" || kind === "quest" ? { name: page.name } : isPartyMember(page) ? { name: page.name, who: portraitWho(root, context, world, page) } : metWho(root, world, page);
+    const { name, who } = kind === "place" || kind === "quest" || kind === "item" ? { name: page.name } : isPartyMember(page) ? { name: page.name, who: portraitWho(root, context, world, page) } : metWho(root, world, page);
     const subject: PictureSubject = { kind, name, ...(who === undefined ? {} : { who }), seen, unseen };
     const paint = context.pictures.brief?.(subject);
 

@@ -19,18 +19,33 @@
         overflow-y: auto;
     }
 
-    /* Its groups, the campaigns then the adventures being written (D-632): each its heading over its cards, a wider gap between the two. */
-    .launcher-group {
+    /* Its groups, the campaigns then the adventures being written (D-632): each its heading over its cards, a wider gap between the two. The adventures'
+       violet, the palette of their drawn book (a drawing's own colour, as the d20's gold), tints their cards' ground too. */
+    .launcher {
+        --book: #8b6ad6;
+    }
+
+    .launcher-group,
+    .launcher-group-body {
         display: flex;
         flex-direction: column;
         gap: 10px;
+    }
+
+    .launcher-group-body[hidden] {
+        display: none;
     }
 
     .launcher-group + .launcher-group {
         margin-top: 14px;
     }
 
+    /* The heading: the group's drawing, its name as an eyebrow, how many it holds; where there is something to fold, all of it the button that folds it,
+       the chevron at its end, down while folded. */
     .launcher-list h2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         margin: 0;
         padding-inline: 10px;
         color: var(--muted);
@@ -38,6 +53,70 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+    }
+
+    .launcher-list h2:has(> .launcher-fold) {
+        padding-inline: 0;
+    }
+
+    .launcher-fold {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 32px;
+        padding-block: 2px;
+        padding-inline: 10px 4px;
+        border: 0;
+        border-radius: var(--radius-m);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: start;
+        text-transform: inherit;
+        cursor: pointer;
+    }
+
+    .launcher-fold[aria-expanded="true"] .chevron {
+        rotate: 180deg;
+    }
+
+    .launcher-sign {
+        display: inline-grid;
+        flex: none;
+        width: 18px;
+        height: 18px;
+    }
+
+    .launcher-sign svg {
+        width: 100%;
+        height: 100%;
+    }
+
+    .launcher-count {
+        min-width: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--muted) 14%, transparent);
+        font-size: 0.72rem;
+        letter-spacing: 0;
+        text-align: center;
+    }
+
+    /* A group opening: its cards come in, a little from above. */
+    @media (prefers-reduced-motion: no-preference) {
+        .launcher-group-body {
+            transition: opacity var(--short) var(--ease-out), translate var(--short) var(--ease-out);
+        }
+
+        @starting-style {
+            .launcher-group-body {
+                opacity: 0;
+                translate: 0 -4px;
+            }
+        }
     }
 
     .launcher-rows {
@@ -59,6 +138,12 @@
         background: var(--panel);
         box-shadow: var(--lift), var(--raise);
         transition: border-color var(--quick) var(--ease);
+    }
+
+    /* An adventure being written, on a ground of its book's violet, its edge toward it: never a game to play. */
+    .launcher-card.writing {
+        border-color: color-mix(in srgb, var(--book) 45%, var(--card-edge));
+        background: color-mix(in srgb, var(--book) 10%, var(--panel));
     }
 
     @media (hover: hover) {
@@ -228,6 +313,41 @@
 
     .die-lines {
         fill: none;
+        stroke-width: 4;
+    }
+
+    /* An adventure's book, in the d20's manner: its cover in the violet, its pages the paper of documents, its star and ribbon the page's gold; its edges a
+       darker shade of the violet. */
+    .book-cover {
+        fill: var(--book);
+    }
+
+    .book-pages {
+        fill: var(--doc-paper);
+    }
+
+    .book-star,
+    .book-ribbon {
+        fill: var(--gold);
+    }
+
+    .book-cover,
+    .book-pages,
+    .book-star,
+    .book-ribbon,
+    .book-lines {
+        stroke: color-mix(in srgb, var(--book) 35%, #1a1a1a);
+        stroke-width: 5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .book-lines {
+        fill: none;
+        stroke-width: 4;
+    }
+
+    .book-star {
         stroke-width: 4;
     }
 
@@ -435,6 +555,10 @@
         .launcher-remove {
             width: var(--target);
             height: var(--target);
+        }
+
+        .launcher-fold {
+            min-height: var(--target);
         }
 
         .launcher-row {

@@ -440,6 +440,7 @@
 
     .who-acts .token {
         --size: 64px;
+        align-self: start;
     }
 
     /* In a widget's card beside the page, a coin as the strip's. */

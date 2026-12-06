@@ -1,4 +1,5 @@
-// The campaigns of this computer, as cards: each one a button the card's size that opens it, its d20 in its colours with its player character's portrait,
+// The campaigns of this computer, as cards: each one a button the card's size that opens it, its d20 in its colours with its player character's portrait
+// (an adventure being written its book, on a ground of the book's violet),
 // its name in the serif, with whom it is played, its game system and language as chips and when it was last opened, then where it is; the one whose table
 // answers says so. One whose folder is gone, or that does not read, is greyed, says why and can only be taken off the list.
 import { Icon } from "../parts/icons.tsx";
@@ -6,6 +7,7 @@ import { LogFile } from "../parts/log-file.tsx";
 import { campaignWhy } from "../parts/refusals.ts";
 import { pageLocale, t } from "../text.ts";
 import type { ListedCampaign } from "./api.ts";
+import { AdventureBook } from "./book.tsx";
 import { campaignChips, campaignState, openedLabel, opens } from "./campaigns.ts";
 import { CampaignDie } from "./die.tsx";
 
@@ -78,9 +80,10 @@ function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, onOp
     const state = campaignState(campaign);
     const remove = t("Remove {name} from the list…", { name: campaign.name });
     const character = campaign.character;
+    const writing = campaign.kind === "writing";
     const words = (
         <>
-            <CampaignDie campaign={campaign} />
+            {writing ? <AdventureBook /> : <CampaignDie campaign={campaign} />}
             <span class="launcher-name">
                 <bdi id={`${id}-name`}>{campaign.name}</bdi>
                 {state === "open" && (
@@ -111,7 +114,7 @@ function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, onOp
         </>
     );
     return (
-        <li class={`launcher-item launcher-card state-${state}`}>
+        <li class={`launcher-item launcher-card state-${state}${writing ? " writing" : ""}`}>
             {opens(campaign)
                 ? (
                     <button

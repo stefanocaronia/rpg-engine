@@ -713,7 +713,8 @@ describe("what the adventure still lacks (AUT-7)", () => {
         expect(first.indexOf("Not yet said for whoever runs it")).toBeLessThan(first.indexOf("Still to write"));
         expect(first).not.toMatch(/Still to write[^\n]*the party/);
 
-        await ok("write", "Guado", "--type", "place", "--text", "Un guado basso.");
+        // The adventure's area, its map of its own (D-636), so that no place lacks a position here.
+        await ok("write", "Guado", "--type", "place", "--set", "map=own", "--text", "Un guado basso.");
         await ok("write", "Inizio", "--type", "topic", "--set", "tags=[opening]");
         let status = await ok("status");
         expect(status).toContain('The export waits for: a start on the opening Inizio, naming the starting place; it will go out titled "Il pozzo".');
@@ -776,6 +777,43 @@ describe("what the adventure still lacks (AUT-7)", () => {
         expect(existsSync(join(folder, "exports", "Il pozzo.adventure.zip"))).toBe(true);
     });
 
+    it("asks the adventure's area with its own map, then every place's position on it, never the area's, a road's or a room's held by a placed one (D-636)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "free", "--language", "en");
+        await ok("write", "Porto", "--type", "place", "--text", "Moli e reti.");
+        await ok("write", "Sala", "--type", "place", "--text", "Tavoli.");
+        await ok("write", "Villa", "--type", "place", "--text", "Una villa.", "--add", "contains=[[Sala]]");
+        let status = await ok("status");
+        expect(status).toContain("the adventure's area, a place that holds all its places");
+        expect(status).not.toContain("the position of");
+        await ok("write", "Vandermer", "--type", "place", "--set", "map=own", "--text", "La città.", "--add", "contains=[[Porto]]", "--add", "contains=[[Villa]]");
+        status = await ok("status");
+        expect(status).not.toContain("the adventure's area");
+        expect(status).toContain("the position of Porto on the adventure's map");
+        expect(status).toContain("the position of Villa on the adventure's map");
+        expect(status).not.toContain("the position of Vandermer");
+        await ok("write", "Villa", "--set", "position=300 m NE of [[Porto]]");
+        status = await ok("status");
+        expect(status).not.toContain("the position of Porto");
+        expect(status).not.toContain("the position of Villa");
+        expect(status).not.toContain("the position of Sala");
+    });
+
+    it("asks the map of a place where a fight may happen, a creature or a fighter in it, until its map block is drawn (D-635)", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "free", "--language", "en");
+        await ok("write", "Lupo", "--type", "creature", "--text", "Un lupo grigio.");
+        await ok("write", "Oste", "--type", "character", "--set", "role=npc");
+        await ok("write", "Bandito", "--type", "character", "--set", "role=npc", "--set", "tags=[fights]");
+        await ok("write", "Cantina", "--type", "place", "--text", "Botti e buio. Tre [[Lupo|lupi]] dormono fra le botti.");
+        await ok("write", "Sala", "--type", "place", "--text", "Tavoli e fumo.", "--add", "contains=[[Oste]]");
+        await ok("write", "Cortile", "--type", "place", "--text", "Fango.", "--add", "contains=[[Bandito]]");
+        const status = await ok("status");
+        expect(status).toContain("the map of Cantina, where a fight may happen");
+        expect(status).toContain("the map of Cortile, where a fight may happen");
+        expect(status).not.toContain("the map of Sala");
+        await ok("write", "Cantina", "--text", "Botti e buio.\n\n## Mappa\n\n```map\n###\n#b#\n#+#\n\nb Botte: barrel\n```");
+        expect(await ok("status")).not.toContain("the map of Cantina");
+    });
+
     it("counts a creature without numbers where the system has them, never one from the system's, never a character, and none in free play", async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
         await ok("write", "Lupo", "--type", "creature", "--text", "Un lupo grigio.");
@@ -787,6 +825,14 @@ describe("what the adventure still lacks (AUT-7)", () => {
         expect(status).not.toContain("Oste");
         await ok("write", "Lupo", "--set", "grit=5/5");
         expect(await ok("status")).not.toContain("numbers of the creature");
+        // A character who may fight is asked numbers once tagged so, their own or a creature's of the system (D-634 (3)).
+        await ok("write", "Oste", "--set", "tags=[fights]");
+        await ok("write", "Bandito", "--type", "character", "--set", "role=npc", "--set", "tags=[fights]", "--set", "creature=[[Bog Hound]]");
+        status = await ok("status");
+        expect(status).toContain("the numbers of Oste, who may fight, their own or from a creature of the game system");
+        expect(status).not.toContain("numbers of Bandito");
+        await ok("write", "Oste", "--set", "grit=4/4");
+        expect(await ok("status")).not.toContain("who may fight");
 
         removeFolder(folder);
         folder = makeTempFolder();
@@ -883,7 +929,7 @@ describe("the adventure's document (AUT-8)", () => {
     }
 
     const names = (chapter: Chapter | undefined): unknown[] => (chapter?.entries ?? []).map((entry) => entry.name);
-    const pages = ["Valle", "Guado", "Borgo", "Mulino", "Inizio", "Bruna", "Oste", "Gilda", "Lupo", "Il pozzo", "La marea", "Lettera", "Corda"];
+    const pages = ["Valle", "Guado", "Borgo", "Mulino", "Inizio", "Bruna", "Oste", "Gilda", "Lupo", "Il pozzo", "La marea", "Lettera", "Corda", "Leggenda"];
 
     beforeEach(async () => {
         await ok("init", "--name", "Il pozzo", "--kind", "writing", "--system", "fake", "--language", "en");
@@ -902,13 +948,14 @@ describe("the adventure's document (AUT-8)", () => {
         await ok("write", "La marea", "--type", "event", "--set", "clock=2/6", "--text", "Il fiume sale.");
         await ok("write", "Lettera", "--type", "item", "--set", "document=letter", "--text", "Vieni al guado.");
         await ok("write", "Corda", "--type", "item", "--text", "Una corda lunga.");
+        await ok("write", "Leggenda", "--type", "topic", "--text", "Si dice che il pozzo parli.");
     });
 
-    it("has the nine chapters in order, each with what it holds, and every page of the campaign in one of them", async () => {
+    it("has the chapters in order, each with what it holds, and every page of the campaign in one of them (D-634 (2))", async () => {
         const read = await document();
         const chapter = (id: string): Chapter | undefined => read.chapters.find((one) => one.id === id);
         expect(read.title).toBe("Il pozzo");
-        expect(read.chapters.map((one) => one.id)).toEqual(["opening", "quests", "people", "places", "events", "creatures", "documents", "secrets", "other"]);
+        expect(read.chapters.map((one) => one.id)).toEqual(["opening", "quests", "people", "places", "events", "creatures", "items", "documents", "secrets", "other"]);
         expect(chapter("opening")?.entries).toEqual([expect.objectContaining({ name: "Inizio", start: "Guado", readFirst: ["Bruna"] })]);
         expect(chapter("quests")?.entries).toEqual([expect.objectContaining({ name: "Il pozzo", goals: [{ text: "Trovare la corda", done: false }] })]);
         expect(names(chapter("people"))).toEqual(["Bruna", "Oste", "Gilda"]);
@@ -917,7 +964,8 @@ describe("the adventure's document (AUT-8)", () => {
         expect(names(chapter("events"))).toEqual(["La marea"]);
         expect(names(chapter("creatures"))).toEqual(["Lupo"]);
         expect(names(chapter("documents"))).toEqual(["Lettera"]);
-        expect(names(chapter("other"))).toEqual(["Corda"]);
+        expect(names(chapter("items"))).toEqual(["Corda"]);
+        expect(names(chapter("other"))).toEqual(["Leggenda"]);
         expect(chapter("secrets")?.entries.map((entry) => `${String(entry.page)}#${String(entry.name)}`)).toEqual(["Inizio#Verità", "Guado#Sotto"]);
 
         const held = read.chapters.filter((one) => one.id !== "secrets").flatMap(names);
@@ -970,7 +1018,7 @@ describe("the adventure's document (AUT-8)", () => {
         context = testContext(folder);
         await ok("init", "--name", "Vuota", "--kind", "writing", "--system", "fake", "--language", "en");
         const read = await document();
-        expect(read.chapters.map((one) => one.id)).toEqual(["opening", "quests", "people", "places", "events", "creatures", "documents", "secrets"]);
+        expect(read.chapters.map((one) => one.id)).toEqual(["opening", "quests", "people", "places", "events", "creatures", "items", "documents", "secrets"]);
         expect(read.chapters.every((one) => one.entries.length === 0)).toBe(true);
         expect(read.chapters[0].gaps.map((gap) => gap.code)).toEqual(["no-opening"]);
         expect(read.chapters[1].gaps.map((gap) => gap.code)).toEqual(["no-quest"]);
@@ -983,7 +1031,7 @@ describe("the adventure's document (AUT-8)", () => {
         const entry = (id: string, name: string): Record<string, unknown> | undefined => read.chapters.find((one) => one.id === id)?.entries.find((one) => one.name === name);
         expect(entry("people", "Bruna")).toMatchObject({ type: "character" });
         expect(entry("people", "Gilda")).toMatchObject({ type: "faction" });
-        expect(entry("other", "Corda")).toMatchObject({ type: "item" });
+        expect(entry("items", "Corda")).toMatchObject({ type: "item" });
         expect(entry("other", "Appunti")).not.toHaveProperty("type");
         expect(entry("events", "La marea")).toMatchObject({ type: "event", clock: { value: 2, max: 6, name: "Il fiume rompe gli argini" } });
         expect(entry("people", "Oste")).not.toHaveProperty("clock");
@@ -1014,7 +1062,7 @@ describe("the adventure's document (AUT-8)", () => {
         writeFileSync(join(folder, "world", "quests", "Strano.md"), "---\nstatus: someday\n---\n- [ ] Aspettare\n");
         const quests = (await document()).chapters.find((one) => one.id === "quests");
         expect(quests?.entries.map((entry) => [entry.name, entry.status])).toEqual(expect.arrayContaining([["Senza stato", "planned"], ["Strano", "planned"], ["Il pozzo", "planned"]]));
-        expect(names((await document()).chapters.find((one) => one.id === "other"))).toEqual(["Corda"]);
+        expect(names((await document()).chapters.find((one) => one.id === "other"))).toEqual(["Leggenda"]);
     });
 
     it("names a secret with no name nor section by its number, and gives a secret nested in another without the callout's marks", async () => {

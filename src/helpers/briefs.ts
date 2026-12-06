@@ -33,6 +33,10 @@ export function paintedBrief(subject: PictureSubject): string
         return creatureBrief(subject.name, subject.seen, subject.unseen, subject.who);
     }
 
+    if (subject.kind === "item") {
+        return itemBrief(subject.name, subject.seen, subject.unseen);
+    }
+
     return subject.kind === "quest" ? questBrief(subject.name, subject.seen, subject.unseen) : placeBrief(subject.name, subject.seen, subject.unseen);
 }
 
@@ -112,6 +116,22 @@ export function creatureBrief(name: string, seen: string, unseen: string[] = [],
     ].join("\n");
 }
 
+/** The brief of an item's token (D-634 (4)): the thing alone, whole and close, on a plain background, without writing; never what the lines and veils keep out. */
+export function itemBrief(name: string, seen: string, unseen: string[] = []): string
+{
+    return [
+        imageAsk,
+        "",
+        "Use case: illustration-story",
+        "Asset type: square picture of an object for the round token of a tabletop role-playing game, 1:1",
+        `Primary request: ${name}: ${seen}`,
+        paintedStyle,
+        `Composition/framing: ${itemFraming}`,
+        "Constraints: this one object alone, no hands or people; no text, letters, numbers, signs, captions, logos, watermark or frame",
+        ...(unseen.length === 0 ? [] : [`Never show: ${unseen.join("; ")}`]),
+    ].join("\n");
+}
+
 // What every brief asks of the helper first, and the style every picture is painted in.
 const imageAsk = "Use your built-in image generation tool to make exactly one new image from the brief below. Do not copy, save or edit any file and run no commands: "
     + 'the caller collects the image itself. If you cannot make it, reply with one line saying why; otherwise reply with only "done".';
@@ -121,6 +141,8 @@ const paintedStyle = "Style/medium: painterly digital illustration, fantasy conc
 const faceFraming = "a close-up of the face, centred, from the top of the head to the chin and only a hint of the shoulders, the face filling most of the picture; "
     + "a plain softly lit background, nothing that matters near the corners, which a circle crops";
 const creatureFraming = "a close-up of the head, its face or muzzle centred and filling most of the picture, only a hint of the neck; "
+    + "a plain softly lit background, nothing that matters near the corners, which a circle crops";
+const itemFraming = "the whole object, centred and filling most of the picture, seen slightly from above; "
     + "a plain softly lit background, nothing that matters near the corners, which a circle crops";
 
 // The SVG drawing as a probe proved it: depth from layers and gradients, a sober palette, and only the elements the engine keeps.
@@ -154,10 +176,19 @@ export function svgBrief(subject: PictureSubject): string
         `Composition/framing: ${creatureFraming}`,
         "Constraints: this one creature alone; no text, letters, numbers, signs, logos or frame",
     ];
+    const item = [
+        'Asset type: square picture of an object for the round token of a tabletop role-playing game, viewBox="0 0 1024 1024" (1:1)',
+        `Primary request: ${subject.name}: ${subject.seen}`,
+        svgStyle,
+        `Composition/framing: ${itemFraming}`,
+        "Constraints: this one object alone, no hands or people; no text, letters, numbers, signs, logos or frame",
+    ];
     const lines = subject.kind === "portrait"
         ? portrait
         : subject.kind === "creature"
         ? creature
+        : subject.kind === "item"
+        ? item
         : subject.kind === "quest"
         ? [
             'Asset type: wide low banner for a quest card of a tabletop role-playing game, viewBox="0 0 1600 600" (16:6)',

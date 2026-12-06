@@ -33,6 +33,8 @@ const ownTaskActions = ["kill"];
 
 // The description of an rpg tool, which Antigravity keeps in its own folder and reads before it calls one: as its hook reads it (src/server/approver.ts).
 const rpgDescription = /[\\/]antigravity-cli[\\/]mcp[\\/]rpg[\\/][\w-]+\.(?:json|md)$/i;
+// The files of a tool's answer Antigravity keeps: its text, and the pictures it gave.
+const answerFile = /^(?:output\.txt|media_\d+\.(?:png|jpe?g|gif|webp))$/;
 
 /** Antigravity as the protocol's client reads it: a tool by its own name where the table knows it, else by the protocol's kind; a command of rpg by its name. */
 export const antigravityAcp: AcpHost = {
@@ -146,11 +148,14 @@ function toolOfInput(name: string, call: Record<string, unknown>, session: strin
     return { name, kind: typeof input.Action === "string" && agentActions.includes(input.Action) ? "agent" : "other" };
 }
 
-/** Whether a path is where Antigravity keeps what a tool of the chat's session answered: .gemini/antigravity-cli/brain/<session>/.system_generated/steps/<n>/output.txt. */
+/**
+ * Whether a path is where Antigravity keeps what a tool of the chat's session answered: .gemini/antigravity-cli/brain/<session>/.system_generated/steps/<n>/
+ * output.txt, or media_<k>.<ext>, a picture of the answer, as one the inbox gave, which it reads again (agy, 2026-12-06).
+ */
 function isAnswerOf(path: string, session: string | undefined): boolean
 {
     const parts = path.split(/[\\/]/);
     const at = parts.length - 8;
     const expected = [".gemini", "antigravity-cli", "brain", session, ".system_generated", "steps"];
-    return session !== undefined && at >= 0 && expected.every((part, index) => parts[at + index] === part) && /^\d+$/.test(parts[at + 6]) && parts[at + 7] === "output.txt";
+    return session !== undefined && at >= 0 && expected.every((part, index) => parts[at + index] === part) && /^\d+$/.test(parts[at + 6]) && answerFile.test(parts[at + 7]);
 }

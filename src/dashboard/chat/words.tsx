@@ -188,11 +188,12 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         }
                     }}
                 />
+                {/* webkitdirectory true, never "": Preact sets the property, where "" is false and the picker would pick files. */}
                 <input
                     ref={folderPicker}
                     type="file"
                     class="chat-picker"
-                    {...{ webkitdirectory: "" }}
+                    {...{ webkitdirectory: true }}
                     tabIndex={-1}
                     aria-hidden="true"
                     onChange={(event) => {

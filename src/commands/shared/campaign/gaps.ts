@@ -4,13 +4,15 @@ import { type AdventureData, readAdventureData } from "../../../adventures/index
 import { readOneSetting, readSettings } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { comparableText, withArticle } from "../../../core/text.ts";
-import { goalsIn, links, missingLinks, type Page, pagesWithName, secretNames, textsIn, withoutSecretBlocks, type World } from "../../../pages/index.ts";
+import { mapBlock } from "../../../grid/index.ts";
+import { goalsIn, links, linksIn, mapOf, missingLinks, type Page, pagesWithName, readMapField, secretNames, textsIn, withoutSecretBlocks, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
+import { positionOf } from "../places/positions.ts";
 import { authorBlock } from "../sheet/sheet.ts";
 import { campaignSystem } from "./world.ts";
 
 /** The chapters of an adventure's document, in its order (D-630); other holds every page none of the others does. */
-export const adventureChapters = ["opening", "quests", "people", "places", "events", "creatures", "documents", "secrets", "other"] as const;
+export const adventureChapters = ["opening", "quests", "people", "places", "events", "creatures", "items", "documents", "secrets", "other"] as const;
 
 export type AdventureChapterId = (typeof adventureChapters)[number];
 
@@ -27,9 +29,13 @@ export const gapCodes = [
     "quest-no-steps",
     "no-page",
     "creature-no-numbers",
+    "fighter-no-numbers",
     "no-voice",
     "no-secret",
     "place-no-text",
+    "no-area",
+    "place-no-position",
+    "place-no-map",
     "unsaid",
 ] as const;
 
@@ -83,11 +89,16 @@ export function adventureGaps(root: string, context: Context, world: World): Gap
         ...quests.filter((page) => goalsIn(page.body).goals.length === 0).map((page) => gap("quest-no-steps", of(page))),
         ...unwrittenNames(world).map(({ name, pages }) => gap("no-page", { ...of(pages[0]), values: { name, pages: pages.map((page) => page.name).join(listSeparator) } })),
         ...(declaresNumbers(system) ? own.filter((page) => page.type === "creature" && !hasNumbers(world, system, page)).map((page) => gap("creature-no-numbers", of(page))) : []),
+        // A character is asked numbers only once tagged as one who may fight (D-634 (3)): one who only speaks needs none.
+        ...(declaresNumbers(system) ? own.filter((page) => page.type === "character" && fights(page) && !hasNumbers(world, system, page)).map((page) => gap("fighter-no-numbers", of(page))) : []),
         ...own.filter((page) => matter.has(page) && isEmpty(page.fields.voice)).map((page) => gap("no-voice", of(page))),
         ...own.filter((page) => matter.has(page) && secretNames(page.body).length === 0).map((page) => gap("no-secret", of(page))),
         // Every faction is asked its secret, never a voice: a faction speaks through its people.
         ...own.filter((page) => page.type === "faction" && secretNames(page.body).length === 0).map((page) => gap("no-secret", { ...of(page), values: { type: "faction" } })),
         ...own.filter((page) => page.type === "place" && page.fields.stops === undefined && page.body.trim() === "").map((page) => gap("place-no-text", of(page))),
+        ...mapGaps(world, own).map(({ code, page }) => gap(code, page === undefined ? { chapter: "places" } : of(page))),
+        // Where a foe waits, the map is ready, as the author's plan would have it (D-635).
+        ...own.filter((page) => page.type === "place" && mapBlock(page.body) === undefined && holdsAFight(world, page)).map((page) => gap("place-no-map", of(page))),
         ...unsaid(adventureData(root), takesLevels(root, context)).map((entry) => gap("unsaid", { values: { entry } })),
     ];
     return gaps.sort((one, other) => gapCodes.indexOf(one.code) - gapCodes.indexOf(other.code));
@@ -125,7 +136,8 @@ export function chapterOf(page: Page, opening: Opening | undefined): Exclude<Adv
     }
 
     const byType: Record<string, Exclude<AdventureChapterId, "secrets">> = { quest: "quests", character: "people", faction: "people", place: "places", event: "events", creature: "creatures" };
-    return byType[page.type ?? ""] ?? (page.type === "item" && !isEmpty(page.fields.document) ? "documents" : "other");
+    // An item is a document where it has one to read, else among the adventure's items and treasure (D-634 (2)).
+    return byType[page.type ?? ""] ?? (page.type === "item" ? (isEmpty(page.fields.document) ? "items" : "documents") : "other");
 }
 
 /** The characters who matter to an adventure (D-629): the main ones, those its opening links, its secrets included, and the givers of its quests. */
@@ -189,9 +201,13 @@ function gapText(code: GapCode, page: string, values: Record<string, string>): s
         "quest-no-steps": `the steps of the quest ${page}, as goals to tick (- [ ] …)`,
         "no-page": `a page for ${values.name ?? ""}, which ${namesText(values.pages)} ${values.pages?.includes(listSeparator) === true ? "link" : "links"}: ask the author who or what it is`,
         "creature-no-numbers": `the numbers of the creature ${page}, its own or from a creature of the game system`,
+        "fighter-no-numbers": `the numbers of ${page}, who may fight, their own or from a creature of the game system`,
         "no-voice": `a line in voice on how ${page} speaks`,
         "no-secret": values.type === "faction" ? `a secret of the faction ${page}: what it wants, fears and hides` : `a secret of ${page}'s part in it: what they want, fear, hide and will do`,
         "place-no-text": `the text of the place ${page}: what there is to do there`,
+        "no-area": "the adventure's area, a place that holds all its places, as the valley or the coast it is set in, never a town, with map own: the adventure's own map, apart from any world",
+        "place-no-position": `the position of ${page} on the adventure's map, inside its area, from another place there, such as 300 m NE of [[…]]`,
+        "place-no-map": `the map of ${page}, where a fight may happen: a map block, the author's plan if there is one, with what stands there in its legend`,
         unsaid: `the ${values.entry ?? ""} for whoever runs it`,
     };
     return texts[code];
@@ -231,7 +247,42 @@ function declaresNumbers(system: GameSystem | undefined): system is GameSystem
     return Object.values(system?.fields ?? {}).some((kind) => numberKinds.includes(kind));
 }
 
-/** Whether a creature has numbers, its own or from the creature of the system it derives from, as its author reads its block (AUT-6). */
+/** Whether a character tagged fights may come to blows, and so needs numbers as a creature does (D-634 (3)). */
+function fights(page: Page): boolean
+{
+    return textsIn(page.fields.tags).some((tag) => comparableText(tag) === "fights");
+}
+
+/**
+ * The adventure's map (D-636): its area, a place with a map of its own that holds the rest, else that gap alone; then each place that is not on that map with
+ * a point, its own, its road's or a holder's there. The area itself and the roads need none.
+ */
+function mapGaps(world: World, own: Page[]): { code: "no-area" | "place-no-position"; page?: Page; }[]
+{
+    const places = own.filter((page) => page.type === "place");
+
+    if (places.length === 0) {
+        return [];
+    }
+
+    if (!places.some((page) => readMapField(page.fields.map) !== undefined)) {
+        return [{ code: "no-area" }];
+    }
+
+    return places
+        .filter((page) => readMapField(page.fields.map) === undefined && isEmpty(page.fields.stops) && (mapOf(world, page).root === undefined || positionOf(world, page) === undefined))
+        .map((page) => ({ code: "place-no-position", page }));
+}
+
+/** Whether a fight may happen in a place: it holds a character tagged fights or made from a creature, or its text, secrets too, names a kind of creature. */
+function holdsAFight(world: World, place: Page): boolean
+{
+    const held = linksIn(place.fields.contains).flatMap((name) => pagesWithName(world, name));
+    const named = links(place.body).flatMap((link) => pagesWithName(world, link.page));
+    return held.some((page) => fights(page) || !isEmpty(page.fields.creature)) || named.some((page) => page.type === "creature");
+}
+
+/** Whether a creature or a character has numbers, its own or from the creature of the system it derives from, as its author reads its block (AUT-6). */
 function hasNumbers(world: World, system: GameSystem, page: Page): boolean
 {
     return authorBlock(world, system, page).some((group) => group.values.some((value) => value.kind !== undefined && numberKinds.includes(value.kind)));
