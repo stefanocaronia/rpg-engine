@@ -262,6 +262,22 @@ describe("the master in Antigravity", () => {
                 values: { tool: "read_file", path: answers("another-chat") },
             }]);
         });
+
+        it("lets its own reading read the player's files in the folder given as readable, the inbox (D-589 (2)), never a page beside it", async () => {
+            const read = (id: string, path: string): FlowEntry[] => call(id, { name: "read_file", kind: "read", rawInput: { Path: path } });
+            const inbox = join(folder, "inbox");
+            const given = play([...handshake, ...newSession(), ...turn("Hello", ...read("c1", join(inbox, "Gemma", "map.pdf")), ...read("c2", "inbox/notes.md"))], { readable: [inbox] });
+            given.chat.send("Hello");
+            await given.until(() => turnEnds(given.events).length === 1);
+            expect(turnEnds(given.events)).toEqual([{ type: "turnEnd", reason: "done" }]);
+
+            for (const path of [join(folder, "world", "villain.md"), join(inbox, "..", "world", "villain.md")]) {
+                const beside = play([...handshake, ...newSession(), ...turn("Hello", ...read("c1", path))], { readable: [inbox] });
+                beside.chat.send("Hello");
+                await beside.until(() => turnEnds(beside.events).length === 1);
+                expect(turnEnds(beside.events)).toMatchObject([{ type: "turnEnd", reason: "failed", code: "tool-unasked", values: { tool: "read_file" } }]);
+            }
+        });
     });
 
     it("refuses a session it is not signed in for, saying how to sign in", async () => {

@@ -62,14 +62,25 @@ export function inboxFile(root: string, name: string): InboxFile
     return fileOf(root, path);
 }
 
+/** The files of a folder of the inbox, by the name the master gives it, as inbox/notes or notes; none where there is no such folder, or one out of it. */
+export function inboxFolderFiles(root: string, name: string): InboxFile[]
+{
+    const within = name.trim().replaceAll("\\", "/").replace(new RegExp(`^(?:\\./)?${inboxFolderName}/`, "i"), "").replace(/\/+$/, "");
+    const prefix = `${inboxFolderName}/${within}/`.toLowerCase();
+    return within === "" || within.split("/").includes("..") ? [] : inboxFiles(root).filter((file) => file.name.toLowerCase().startsWith(prefix));
+}
+
 /**
- * Keeps a file the page sent in the inbox, under its own name made safe for any computer: where a file of that name is there with other bytes, under the
- * name with a number; where one is there with the same bytes, as the same file sent again, that one. Its name from the campaign's folder.
+ * Keeps a file the page sent in the inbox, under its own name made safe for any computer, in the folders its name gives, as a folder attached whole does
+ * (Gemma/maps/ground.jpg), each made safe too: where a file of that name is there with other bytes, under the name with a number; where one is there with
+ * the same bytes, as the same file sent again, that one. Its name from the campaign's folder.
  */
 export function keepInInbox(root: string, wanted: string, bytes: Uint8Array): string
 {
-    const inbox = join(root, inboxFolderName);
-    const name = safeName(wanted);
+    // A part that climbs, or stays where it is, is no folder: left out, so that nothing leaves the inbox.
+    const parts = wanted.replaceAll("\\", "/").split("/").filter((part) => !["", ".", ".."].includes(part.trim()));
+    const inbox = join(root, inboxFolderName, ...parts.slice(0, -1).map((part) => safeName(part)));
+    const name = safeName(parts.at(-1) ?? wanted);
     const extension = extname(name);
     const stem = name.slice(0, name.length - extension.length);
     const print = fingerprint(bytes);

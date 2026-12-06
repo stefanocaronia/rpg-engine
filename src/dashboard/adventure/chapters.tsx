@@ -31,7 +31,7 @@ export function chapterTitle(id: AdventureChapter["id"]): string
     const titles: Record<AdventureChapter["id"], string> = {
         opening: t("Opening"),
         quests: t("Quests"),
-        people: t("Who is who"),
+        people: t("Characters and factions"),
         places: t("Places"),
         events: t("Events"),
         creatures: t("Creatures"),
@@ -40,6 +40,28 @@ export function chapterTitle(id: AdventureChapter["id"]): string
         other: t("Other pages"),
     };
     return titles[id];
+}
+
+/**
+ * Brings the reader to one of its entries by name, as its index leads there: its title at the reader's top, or the page's on a phone, and the focus on it;
+ * gliding only within a chapter already open, with motion allowed. Whether the reader scrolls on its own is the layout's.
+ */
+export function revealEntry(reader: HTMLElement, name: string, glide: boolean): void
+{
+    const entry = [...reader.querySelectorAll<HTMLElement>("[data-entry]")].find((one) => one.dataset.entry === name);
+
+    if (entry === undefined) {
+        return;
+    }
+
+    const behavior = glide && matchMedia("(prefers-reduced-motion: no-preference)").matches ? "smooth" : "instant";
+    entry.querySelector<HTMLElement>("[tabindex='-1']")?.focus({ preventScroll: true });
+
+    if (getComputedStyle(reader).overflowY !== "visible") {
+        reader.scrollTo({ top: entry.getBoundingClientRect().top - reader.getBoundingClientRect().top + reader.scrollTop - 12, behavior });
+    } else {
+        entry.scrollIntoView({ block: "start", behavior });
+    }
 }
 
 /** Where each name of the document leads, by the name without case and accents, as a link of Obsidian finds its page. */
@@ -157,12 +179,12 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
             return (
                 <ul class="adventure-secrets">
                     {chapter.entries.map((secret, index) => (
-                        <li key={index}>
-                            <span class="adventure-secret-name eyebrow" dir="auto">{secret.name}</span>
-                            <span class="adventure-secret-text">
-                                <Markdown text={secret.text} link={links} />
-                            </span>
-                            <NameLink name={secret.page} links={links} />
+                        <li key={index} class="md-secret" data-entry={secret.page}>
+                            <p class="adventure-secret-head" tabIndex={-1}>
+                                <span class="eyebrow" dir="auto">{secret.name}</span>
+                                <NameLink name={secret.page} links={links} />
+                            </p>
+                            <Markdown text={secret.text} link={links} />
                         </li>
                     ))}
                 </ul>
@@ -205,10 +227,10 @@ function Entry({ name, href, kind, badges, picture, lacks, ask, children }: {
 {
     const id = useId();
     return (
-        <article class="adventure-entry" aria-labelledby={id}>
+        <article class="adventure-entry" aria-labelledby={id} data-entry={name}>
             <header class="adventure-entry-head">
                 {picture !== undefined && <EntryPicture entry={picture} />}
-                <h4 id={id} dir="auto">{href === undefined ? name : <a class="adventure-name" href={href}>{name}</a>}</h4>
+                <h4 id={id} dir="auto" tabIndex={-1}>{href === undefined ? name : <a class="adventure-name" href={href}>{name}</a>}</h4>
                 {kind !== undefined && <span class="adventure-kind">{kind}</span>}
                 {badges}
             </header>

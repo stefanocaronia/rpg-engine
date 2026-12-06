@@ -14,7 +14,7 @@ import { LogFile } from "../parts/log-file.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { tableSection } from "../shell/table.tsx";
 import { t } from "../text.ts";
-import { dragsFiles, droppedFiles } from "./attach.ts";
+import { dragsFiles, droppedEntries, folderFiles } from "./attach.ts";
 import {
     chatApp,
     chatNews,
@@ -90,13 +90,21 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 setDropping(false);
             }
         },
+        // A folder dropped goes whole; its entries are read while the drop is there, their files after.
         onDrop: (event: DragEvent) => {
-            const dropped = droppedFiles(event.dataTransfer);
+            const dropped = droppedEntries(event.dataTransfer);
             setDropping(false);
 
-            if (dropped.length > 0) {
+            if (dropped.files.length > 0 || dropped.folders.length > 0) {
                 event.preventDefault();
-                void chat.attach(dropped);
+            }
+
+            if (dropped.files.length > 0) {
+                void chat.attach(dropped.files);
+            }
+
+            if (dropped.folders.length > 0) {
+                void Promise.all(dropped.folders.map(async (folder) => ({ name: folder.name, files: await folderFiles(folder) }))).then((folders) => chat.attachFolders(folders));
             }
         },
     };
@@ -170,7 +178,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     // What the open chat offers in place of writing; with messages it stands at their end, with none in their place.
     const offer = view === "open" ? chatOffer(shown) : undefined;
     const some = shown.messages.length > 0;
-    const offering = offer === undefined ? undefined : <ChatOffering offer={offer} busy={chat.sending} alone={!some} onSend={(words) => void chat.say(words)} />;
+    const offering = offer === undefined ? undefined : <ChatOffering offer={offer} busy={chat.sending} alone={!some} onSend={(words) => void chat.say(words, true)} />;
     const open = view === "open" ? shown.chat : undefined;
     const playing = open === undefined ? undefined : shown.hosts.find((one) => one.id === open.host);
     const log = endedLog(shown);
@@ -268,6 +276,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         onSheet={setSheet}
                         onText={chat.setDraft}
                         onAttach={(files) => void chat.attach(files)}
+                        onAttachFolders={(folders) => chat.attachFolders(folders)}
                         onDetach={chat.detach}
                         onSend={async (words) => {
                             const went = await chat.say(words);

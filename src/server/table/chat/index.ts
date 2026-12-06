@@ -23,7 +23,7 @@ export function tableChat(options: TableChatOptions): TableChat
         hostWish: (wish) => hostWish(state, wish),
         changeModel: (model, effort) => changeModel(state, model, effort),
         renew: () => renew(state),
-        say: (text, shownText, files) => say(state, text, shownText, files),
+        say: (text, shownText, files, quiet) => say(state, text, shownText, files, quiet),
         stop: () => stop(state),
         close: () => closeChat(state, true),
         release: () => closeChat(state, false),

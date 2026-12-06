@@ -34,7 +34,7 @@ const unreadMark = "The master wrote a mark in the story which stands for nothin
 const goOnLine = (name: string): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.`;
 
 /** The player's words to the master, as `TableChat.say` says. */
-export function say(state: ChatState, text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed"
+export function say(state: ChatState, text: string, shown?: string, files?: string[], quiet = false): "sent" | "busy" | "closed"
 {
     const current = state.chat;
 
@@ -56,8 +56,10 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
         return "busy";
     }
 
-    // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said.
-    const said = add(state, "player", shown ?? text, false, files);
+    // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said. Quiet words,
+    // the page's own sentence as a click on Begin sends, are the master's alone: the turn begins after the last message, with none of the player's.
+    const said = quiet ? undefined : add(state, "player", shown ?? text, false, files);
+    const from = said?.id ?? state.lastId;
     Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
     const sent = { ended: false };
     state.sending = sent;
@@ -66,21 +68,24 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
 
     if (!accepted) {
         // The words just added, the last message: never said.
-        state.messages.pop();
+        if (said !== undefined) {
+            state.messages.pop();
+        }
+
         current.state = "idle";
         return "busy";
     }
 
     // A new turn: the chat is no longer one cut short, nor one just taken up; the rolls of the turns before are no longer the master's to tell.
     state.cutShort = false;
-    state.turnFrom = said.id;
+    state.turnFrom = from;
     state.owedRolls.clear();
     state.untoldTimes.clear();
     state.unstoried = 0;
     // A turn of the fight the master told before the player spoke, never passed, stays told: only a pass begins the next.
-    Object.assign(state.fightTurn, { from: state.fightTurn.from ?? said.id, untold: 0, next: false, sight: undefined });
+    Object.assign(state.fightTurn, { from: state.fightTurn.from ?? from, untold: 0, next: false, sight: undefined });
     current.said = true;
-    write(state, sent.ended ? [said, turnEnded] : [said]);
+    write(state, [...(said === undefined ? [] : [said]), ...(sent.ended ? [turnEnded] : [])]);
     state.options.changed();
     return "sent";
 }

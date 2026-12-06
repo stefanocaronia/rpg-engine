@@ -2,7 +2,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
-import type { InboxFile } from "../../commands/shared/campaign/inbox.ts";
 import type { ShownGrid, ShownPlace } from "../../commands/view/place.ts";
 import type { ShownRoll } from "../../commands/view/result.ts";
 import { rollLine } from "../../commands/view/story.ts";
@@ -14,7 +13,7 @@ import { withFiles } from "../../core/store.ts";
 import type { HostAccess } from "../../helpers/index.ts";
 import { type EndCode, isHostName, type ToolKind } from "../../master/index.ts";
 import { readBody, sendJson } from "../page/index.ts";
-import { attachedFiles, mostAttached, wordsWithFiles } from "./inbox.ts";
+import { attachedFiles, mostAttached, type Sent, wordsWithFiles } from "./inbox.ts";
 import type { Served } from "./index.ts";
 
 /** What the page asks of an AI app: its sign-in started, or cancelled; its installation; a look again at each one's account. */
@@ -37,9 +36,9 @@ export interface PageMaster
     renew?(): RefusalBody | undefined;
     /**
      * The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it, and the names of the `files` the
-     * player attached to it, in the campaign's inbox.
+     * player attached to it, in the campaign's inbox; `quiet` words, the page's own sentence as Begin sends, go to the master alone, never in the chat.
      */
-    say(text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean): "sent" | "busy" | "closed";
     stop(): void;
     close(): void;
     active(): boolean;
@@ -188,8 +187,13 @@ const hostAsked = z.enum(hostIds as [HostId, ...HostId[]]);
 const modelAsked = z.string().min(1).max(200).refine((model) => model.trim() === "" || isHostName(model));
 
 const asked = z.union([
-    // The player's words, which may be none where files go with them: the files' names in the campaign's inbox, as the page sent them there.
-    z.object({ say: z.string().transform((text) => text.trim()).pipe(z.string().max(mostWords)), files: z.array(z.string().min(1).max(300)).max(mostAttached).optional() }).strict()
+    // The player's words, which may be none where files go with them: the files' names in the campaign's inbox, as the page sent them there; `quiet`, the
+    // page's own sentence, as Begin sends, which the chat does not show.
+    z.object({
+        say: z.string().transform((text) => text.trim()).pipe(z.string().max(mostWords)),
+        files: z.array(z.string().min(1).max(300)).max(mostAttached).optional(),
+        quiet: z.literal(true).optional(),
+    }).strict()
         .refine((wish) => wish.say !== "" || (wish.files ?? []).length > 0),
     z.object({ stop: z.literal(true) }).strict(),
     z.object({
@@ -242,7 +246,7 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
             return;
         }
 
-        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name));
+        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name), wish.quiet === true);
         const refused = { busy: served.asked === undefined ? answering : questionWaits, closed: noChat };
         sendJson(response, said === "sent" ? 202 : 409, said === "sent" ? shown(master) : { ...refused[said], ...shown(master) });
     } else if ("open" in wish) {
@@ -292,7 +296,7 @@ export function rollTeller(served: Served): () => Promise<void>
 }
 
 /** The files the player attached, as the inbox holds them; why not, where one is not there any more. */
-function attachedOf(served: Served, names: string[]): InboxFile[] | RefusalBody
+function attachedOf(served: Served, names: string[]): Sent[] | RefusalBody
 {
     try {
         return attachedFiles(served, names);

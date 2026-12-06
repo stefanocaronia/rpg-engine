@@ -131,7 +131,7 @@ export function adventureText(document: AdventureDocument): string
     const titles: Record<(typeof adventureChapters)[number], string> = {
         opening: "Opening",
         quests: "Quests",
-        people: "Who is who",
+        people: "Characters and factions",
         places: "Places",
         events: "Events",
         creatures: "Creatures",

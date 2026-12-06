@@ -138,7 +138,7 @@ export function ChatLog({ messages, asking, game, app, foot }: {
         <div class={["chat-log-frame", where.above ? "more-above" : "", where.below ? "more-below" : ""].filter((name) => name !== "").join(" ")}>
             {/* No live region: a screen reader hears once that the master answered, then reads the words here. */}
             <div ref={list} class="chat-log" role="log" aria-live="off" aria-label={writing() ? t("Chat with the co-author") : t("Chat with the master")} tabIndex={0} onScroll={scrolled}>
-                <ol class="chat-messages">
+                <ol class={writing() ? "chat-messages writing" : "chat-messages"}>
                     {messages.map((message, index) =>
                         message.from === "asked"
                             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />

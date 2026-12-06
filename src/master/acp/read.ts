@@ -1,4 +1,6 @@
 // Reading the agent's lines: answers to the table's requests, the agent's own requests, and the session's updates; a line not understood changes nothing.
+import { resolve } from "node:path";
+import { realPath } from "../../core/files.ts";
 import type { Failure, ToolKind } from "../chat.ts";
 import { agentUnasked, modelSwitched, ranWithoutAsking, readOutside, toolNotAllowed } from "../failures.ts";
 import { error, isObject, type Message, result } from "../lines.ts";
@@ -62,7 +64,7 @@ function readRequest(state: State, message: Message): void
 function mayRun(state: State, tool: { name: string; kind: ToolKind; }, call: Message): Failure | undefined
 {
     if (!state.allowed.includes(tool.kind)) {
-        return toolNotAllowed(tool.name);
+        return tool.kind === "read" && readsOnlyReadable(state, call) ? undefined : toolNotAllowed(tool.name);
     }
 
     if (tool.kind !== "read") {
@@ -78,6 +80,18 @@ function mayRun(state: State, tool: { name: string; kind: ToolKind; }, call: Mes
 
     const outside = paths.find((path) => typeof path !== "string" || !inside(path, state.folder));
     return outside === undefined ? undefined : readOutside(tool.name, pathWords(outside));
+}
+
+/**
+ * Whether a read names only files of the folders the table lets the host's own reading read, as the inbox: there a PDF comes with its pictures, which
+ * inbox gives as text alone. Each as the system finds it, so that a link there to elsewhere is no file of theirs.
+ */
+function readsOnlyReadable(state: State, call: Message): boolean
+{
+    const paths = state.host.pathsOf(call);
+    const real = (path: string): string => realPath(resolve(state.folder, /^[\\/][a-zA-Z]:[\\/]/.test(path) ? path.slice(1) : path));
+    return paths.length > 0
+        && paths.every((path) => typeof path === "string" && inside(path, state.folder) && state.readable.some((folder) => inside(real(path), realPath(folder))));
 }
 
 function readUpdate(state: State, params: Message): void

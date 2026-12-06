@@ -3,7 +3,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname } from "node:path";
 import { requireCampaign } from "../../campaign/index.ts";
-import { attachedKinds, type InboxFile, inboxFile, inboxKind, keepInInbox, largestAttached } from "../../commands/shared/campaign/inbox.ts";
+import { attachedKinds, type InboxFile, inboxFile, inboxFolderFiles, inboxKind, inboxNames, keepInInbox, largestAttached } from "../../commands/shared/campaign/inbox.ts";
 import { Refusal, refusalBody } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
 import { imageOfBytes, largestImage } from "../../images/index.ts";
@@ -72,18 +72,27 @@ export async function attachFile(request: IncomingMessage, response: ServerRespo
     }
 }
 
+/** What the player attached, as the inbox holds it: a file, or a folder attached whole with its files. */
+export type Sent = InboxFile | { name: string; folder: InboxFile[]; };
+
 /**
- * The files of the inbox the player's words name, as the page sent them; refused, with the first that is not there any more, as one the master removed
- * meanwhile.
+ * The files and folders of the inbox the player's words name, as the page sent them; refused, with the first that is not there any more, as one the master
+ * removed meanwhile.
  */
-export function attachedFiles(served: Served, names: string[]): InboxFile[]
+export function attachedFiles(served: Served, names: string[]): Sent[]
 {
     return withFiles(served.session, () => {
         const root = requireCampaign(served.context.folder);
-        const found = names.map((name) => {
+        const found = names.map((name): Sent => {
             try {
                 return inboxFile(root, name);
             } catch {
+                const folder = inboxFolderFiles(root, name);
+
+                if (folder.length > 0) {
+                    return { name: `inbox/${name.replace(/^inbox\//, "")}`, folder };
+                }
+
                 throw new Refusal(`${name} is no longer in the campaign's inbox: attach it again.`, "attach-gone", { name: name.replace(/^inbox\//, "") });
             }
         });
@@ -93,13 +102,14 @@ export function attachedFiles(served: Served, names: string[]): InboxFile[]
 }
 
 /** The player's words as the master reads them, with the files attached named after them: what each is, and how to look at it. */
-export function wordsWithFiles(words: string, attached: InboxFile[]): string
+export function wordsWithFiles(words: string, attached: Sent[]): string
 {
     if (attached.length === 0) {
         return words;
     }
 
-    const named = attached.map((file) => `${file.name} (${file.kind === "picture" ? "a picture" : "a document"})`).join(", ");
+    const what = (file: Sent): string => ("folder" in file ? `a folder of ${String(file.folder.length)} files: ${inboxNames(file.folder)}` : file.kind === "picture" ? "a picture" : "a document");
+    const named = attached.map((file) => `${file.name} (${what(file)})`).join(", ");
     const said = words === "" ? `The player attached, without a word: ${named}.` : `The player attached: ${named}.`;
     const how = `Look at ${attached.length === 1 ? "it" : "each"} with inbox and its name, or import a book or an adventure from there${words === "" ? "; then ask what it is for" : ""}.`;
     return [words, `${said} ${how}`].filter((part) => part !== "").join("\n\n");

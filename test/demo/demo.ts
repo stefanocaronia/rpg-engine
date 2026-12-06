@@ -730,7 +730,19 @@ async function makeWritingDemo(context: Context, folder: string, system: DemoSys
     await character("Sorella Ilde", "La custode del santuario oltre il ponte, che cura i viandanti e non chiede mai da dove vengono.", "Era una dei Sussurranti, prima di fuggire: conosce la bocca della torre.");
     await character("Il castellano di Rocca di Vetta", "Ser Aldo di Vetta: vecchio, cortese, stanco. Sua nipote è fra i pellegrini scomparsi.");
     await rpg("write", "I Sussurranti", "--type", "faction", "--text", "Si dice che si incontrino alla torre nelle notti senza luna, e che parlino con chi non c'è più.");
-    await rpg("write", "I Sussurranti#Il rito", "--secret", "--text", "Rapiscono i pellegrini per un rito alla luna nuova: sei voci per aprire la torre.");
+    // A secret with a list in it, as the outcomes an author writes: the list is the text's, never the chapter's.
+    await rpg(
+        "write",
+        "I Sussurranti#Il rito",
+        "--secret",
+        "--text",
+        [
+            "Rapiscono i pellegrini per un rito alla luna nuova: sei voci per aprire la torre.",
+            "Esiti:",
+            "- Il rito interrotto prima della sesta voce: i pellegrini tornano, la torre resta chiusa.",
+            "- Il rito compiuto: la bocca si apre per sempre, e i Sussurranti escono dalla torre.",
+        ].join("\n"),
+    );
     // A creature with its numbers: the 5e's from its stat block, free play's in the campaign's own words.
     const numbers = system === "5e" ? ["--set", "creature=[[Bandit]]"] : ["--set", "hp=11/11"];
     await rpg("write", "Sussurrante", "--type", "creature", ...numbers, "--text", "Un cultista incappucciato, con un coltello ricurvo e una lanterna schermata.");

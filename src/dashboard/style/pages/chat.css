@@ -174,7 +174,7 @@
     /* The player's words at the end side, on a tone above the card: told from the master's by their place and their ground, with no colour that means
        something else, as the accent, which on the dark page is the gold of what is chosen. */
     .chat-message.from-player {
-        --bubble: color-mix(in srgb, var(--ink) 7%, var(--panel));
+        --bubble: color-mix(in srgb, var(--ink) 10%, var(--panel));
         position: relative;
         justify-self: end;
         max-width: min(85%, 60ch);
@@ -195,7 +195,17 @@
         border-end-end-radius: var(--radius-xs);
     }
 
-    /* The bubble's tail: at the foot of the last of a pile alone, at the end side, where the corner is square. Its edge, then its ground over it. */
+    /* The bubble's tail: at the foot of the last of a pile alone, at the end side, where the corner is square. Its edge, then its ground over it, in the
+       same columns, from the inner side of the bubble's border: the edge's slope leaves from the border's outer side, the ground's runs 1px inside it
+       (1.67px down for a slope of 12 on 9) and stops on the bubble's bottom edge. The ground reaches 1px more into the bubble, so that on a scaled
+       screen no trace of the border is left under it. */
+    .chat-messages {
+        --tail-edge: polygon(0 0, 1px 0, 100% 100%, 0 100%);
+        --tail-ground: polygon(0 0, 0.75px 0, 9px 100%, 0 100%);
+        --tail-start-edge: polygon(100% 0, calc(100% - 1px) 0, 0 100%, 100% 100%);
+        --tail-start-ground: polygon(100% 0, calc(100% - 0.75px) 0, calc(100% - 9px) 100%, 100% 100%);
+    }
+
     .chat-message.from-player:not(.off-game, :has(+ .chat-message.from-player:not(.off-game))) {
         border-end-end-radius: 0;
     }
@@ -205,24 +215,63 @@
         content: "";
         position: absolute;
         bottom: -1px;
-        inset-inline-end: -9px;
+        inset-inline-end: -10px;
         width: 10px;
         height: 12px;
         background: var(--rule);
-        clip-path: var(--tail, polygon(0 0, 100% 100%, 0 100%));
+        clip-path: var(--tail-edge);
     }
 
     .chat-message.from-player:not(.off-game, :has(+ .chat-message.from-player:not(.off-game)))::after {
         bottom: 0;
-        inset-inline-end: -7px;
-        width: 9px;
-        height: 10px;
+        width: 11px;
+        height: 11px;
         background: var(--bubble);
+        clip-path: var(--tail-ground);
     }
 
     /* Written from right to left the tail points the other way. */
     [dir="rtl"] .chat-messages {
-        --tail: polygon(100% 0, 100% 100%, 0 100%);
+        --tail-edge: polygon(100% 0, calc(100% - 1px) 0, 0 100%, 100% 100%);
+        --tail-ground: polygon(100% 0, calc(100% - 0.75px) 0, calc(100% - 9px) 100%, 100% 100%);
+        --tail-start-edge: polygon(0 0, 1px 0, 100% 100%, 0 100%);
+        --tail-start-ground: polygon(0 0, 0.75px 0, 9px 100%, 0 100%);
+    }
+
+    /* While an adventure is written there is no story told in the chat (D-624): the co-author's words are a chat app's, in the text's face, in a bubble at
+       the start side with its tail there, facing the author's. */
+    .chat-messages.writing .chat-message.from-master {
+        --bubble: color-mix(in srgb, var(--ink) 6%, var(--panel));
+        position: relative;
+        justify-self: start;
+        max-width: 92%;
+        padding: 8px 12px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-l);
+        border-end-start-radius: 0;
+        background: var(--bubble);
+        font-family: var(--font);
+        font-size: 1rem;
+    }
+
+    .chat-messages.writing .chat-message.from-master::before,
+    .chat-messages.writing .chat-message.from-master::after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        inset-inline-start: -10px;
+        width: 10px;
+        height: 12px;
+        background: var(--rule);
+        clip-path: var(--tail-start-edge);
+    }
+
+    .chat-messages.writing .chat-message.from-master::after {
+        bottom: 0;
+        width: 11px;
+        height: 11px;
+        background: var(--bubble);
+        clip-path: var(--tail-start-ground);
     }
 
     /* A word of the table's, as a turn that failed: a notice among the messages, with its icon. */
@@ -1049,6 +1098,14 @@
         max-width: 24ch;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* How many files a folder attached brings, after its name. */
+    .chat-file-count {
+        flex: none;
+        color: var(--muted);
+        font-size: 0.8rem;
         white-space: nowrap;
     }
 

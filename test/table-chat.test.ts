@@ -210,6 +210,8 @@ describe("the table's chat with the master", () => {
             program: { command: "claude-program", args: [] },
             model: "sonnet",
             allowed: ["rpg", "web", "fetch", "agent", "image"],
+            // A host that reads without asking may read the player's files there alone (D-589 (2)).
+            readable: [join(root, "inbox")],
             compactAt: 200_000,
             environment: { PATH: "/bin", DRIVER: "yes", RPG_TABLE_MASTER: "token-1" },
             failed: expect.any(Function) as unknown,
@@ -330,6 +332,18 @@ describe("the table's chat with the master", () => {
         const broken = [{ id: 2, from: "player", text: "A.", files: [1] }, { id: 3, from: "player", text: "B.", files: "inbox/x.png" }];
         writeFileSync(join(root, "sessions", "table-chats", flow), broken.map((line) => `${JSON.stringify(line)}\n`).join(""));
         expect(readFlow(root, flow, 50).messages).toEqual([{ id: 2, from: "player", text: "A." }, { id: 3, from: "player", text: "B." }]);
+    });
+
+    it("tells the master quiet words, as Begin sends, keeping them neither for the page nor in the chat's flow", () => {
+        const { chat, master } = opened();
+        expect(chat.say("[OOC: let's begin]", undefined, undefined, true)).toBe("sent");
+        expect(master.sent).toEqual(["[OOC: let's begin]"]);
+        expect(chat.inTurn()).toBe(true);
+        master.emit({ type: "text", block: 0, text: "The tavern is loud tonight." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages).toEqual([{ id: 1, from: "master", text: "The tavern is loud tonight." }]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages).toEqual([{ id: 1, from: "master", text: "The tavern is loud tonight." }]);
     });
 
     it("logs what failed while it heard the master", () => {

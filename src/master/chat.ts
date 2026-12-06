@@ -125,6 +125,11 @@ export interface MasterOptions
      * alone: a tool that reads asking for a path outside it is refused.
      */
     allowed: ToolKind[];
+    /**
+     * Folders of the campaign the host's own reading may read where `read` is not allowed, as the inbox of the player's files (D-589 (2)): where the host
+     * reads without asking, as Antigravity does, such a read does not stop the turn.
+     */
+    readable?: string[];
     /** The environment of the host's process. */
     environment: NodeJS.ProcessEnv;
     /** The tokens of context at which the host summarizes the chat by itself, where it can be told; the host's own point where not given. */

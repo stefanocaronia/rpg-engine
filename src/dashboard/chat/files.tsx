@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
-import { type Attached, isPicture, shownName } from "./attach.ts";
+import { type Attached, isFolder, isPicture, shownName } from "./attach.ts";
 
 /** The files attached to the words not sent yet, in a row over the field; while they go, what takes one off waits. */
 export function AttachedFiles({ files, sending, onDetach }: { files: Attached[]; sending: boolean; onDetach(id: number): void; })
@@ -16,8 +16,9 @@ export function AttachedFiles({ files, sending, onDetach }: { files: Attached[];
         <ul class="chat-attached" aria-label={t("Attached files")}>
             {files.map((one) => (
                 <li key={one.id} class="chat-file">
-                    {one.thumb === undefined ? <Icon name={one.kind === "picture" ? "picture" : "file"} /> : <Thumb picture={one.thumb} />}
+                    {one.kind === "folder" || one.thumb === undefined ? <Icon name={one.kind === "picture" ? "picture" : one.kind === "folder" ? "folder" : "file"} /> : <Thumb picture={one.thumb} />}
                     <span class="chat-file-name" dir="auto" title={one.name}>{one.name}</span>
+                    {one.kind === "folder" && one.files.length > 1 && <span class="chat-file-count">{t("{count} files", { count: String(one.files.length) })}</span>}
                     <button
                         type="button"
                         class="icon-button chat-file-off"
@@ -40,7 +41,7 @@ export function SaidFiles({ files }: { files: string[]; })
         <ul class="chat-said-files" aria-label={t("Attached files")}>
             {files.map((file) => (
                 <li key={file} class="chat-said-file">
-                    <Icon name={isPicture(file) ? "picture" : "file"} />
+                    <Icon name={isFolder(file) ? "folder" : isPicture(file) ? "picture" : "file"} />
                     <bdi class="chat-file-name">{shownName(file)}</bdi>
                 </li>
             ))}

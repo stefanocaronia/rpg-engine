@@ -1,5 +1,6 @@
 // What the open chat offers the player in place of writing (D-582): to begin a new story, a reminder of one the master remembers and the page cannot show,
-// to pick up one cut as the game was closed. A click sends the master a sentence as the player's own words, out of the game, in the page's language.
+// to pick up one cut as the game was closed. A click sends the master a sentence out of the game (plain to the co-author), in the page's language, which the
+// chat never shows: the player clicked, they wrote nothing.
 // To take up and to pick up are a quiet word of the table's at the end of the messages, or alone where there are none; to begin is an invitation in the
 // middle of the empty chat, with the gold button of what the player does next.
 import { writing } from "../kind.ts";
@@ -10,8 +11,21 @@ import { type ChatOffer, speaker } from "./chat.ts";
 /** What an offer says, its button's words, and the sentence the click sends. */
 function offerWords(offer: ChatOffer): { says: string; button: string; sends: string; }
 {
+    // While an adventure is written nothing is in the game, so nothing is out of it: the sentences go as the author's plain words.
+    if (writing()) {
+        return offer === "begin"
+            ? { says: t("The co-author is ready."), button: t("Begin"), sends: t("Let's begin") }
+            : offer === "take-up"
+            ? { says: t("The adventure goes on from where you left it."), button: t("Remind me where we were"), sends: t("Let's take the work up again: tell me in a few lines where we were") }
+            : {
+                says: t("The session was closed before the co-author finished answering."),
+                button: t("Pick up from here"),
+                sends: t("The session was closed halfway: pick up from where we were, and ask me again any question you had left open"),
+            };
+    }
+
     if (offer === "begin") {
-        return { says: writing() ? t("The co-author is ready.") : t("The master is ready."), button: t("Begin"), sends: t("[OOC: let's begin]") };
+        return { says: t("The master is ready."), button: t("Begin"), sends: t("[OOC: let's begin]") };
     }
 
     return offer === "take-up"

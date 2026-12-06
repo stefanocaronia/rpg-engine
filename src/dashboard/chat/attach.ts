@@ -4,8 +4,11 @@
 import { largestAttached } from "../api.ts";
 import { t } from "../text.ts";
 
-/** A file attached to the words not sent yet: what goes, under which name, and, for a picture the page could read, its small copy. */
-export interface Attached
+/** What is attached to the words not sent yet: a file, or a folder of them. */
+export type Attached = AttachedFile | AttachedFolder;
+
+/** A file attached: what goes, under which name, and, for a picture the page could read, its small copy. */
+export interface AttachedFile
 {
     id: number;
     name: string;
@@ -14,8 +17,26 @@ export interface Attached
     thumb?: ImageBitmap;
 }
 
-/** The most files the player attaches to one message, as the table takes them. */
+/** A folder attached whole, as the player's material for an adventure: its name, and its files the engine reads, each by its path in it. */
+export interface AttachedFolder
+{
+    id: number;
+    name: string;
+    kind: "folder";
+    files: FolderFile[];
+}
+
+/** A file of a folder, by its path in it, as maps/ground.jpg. */
+export interface FolderFile
+{
+    path: string;
+    file: File;
+}
+
+/** The most files the player attaches to one message, as the table takes them: a folder counts as one. */
 export const mostAttached = 10;
+/** The most files a folder brings, past which the rest stays out. */
+export const mostInFolder = 200;
 
 /** The kinds of file the player attaches, by their extension, and what the file picker offers: pictures and the documents the engine reads. */
 export const attachedKinds = [".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf", ".docx", ".odt", ".epub", ".html", ".htm", ".xhtml", ".rtf", ".txt", ".md"];
@@ -30,7 +51,7 @@ const largestShown = 3.5 * 1024 * 1024;
 const thumbSide = 72;
 
 /** A file the player chose made ready to attach; why not in the page's words, as one the engine reads nothing of, or one too big. */
-export async function attachable(file: File, id: number): Promise<Attached | string>
+export async function attachable(file: File, id: number): Promise<AttachedFile | string>
 {
     const kind = extensionOf(file.name);
 
@@ -61,6 +82,62 @@ export async function attachable(file: File, id: number): Promise<Attached | str
         : { id, name: renamed(file.name, smaller.type), kind: "picture", file: smaller, ...(thumb === undefined ? {} : { thumb }) };
 }
 
+/**
+ * A folder made ready to attach: its files the engine reads, never a hidden one, the first `mostInFolder` of them, each with its path in it; why not, in the
+ * page's words, where it holds none.
+ */
+export function attachableFolder(name: string, files: FolderFile[], id: number): AttachedFolder | string
+{
+    const read = files.filter(({ path, file }) => attachedKinds.includes(extensionOf(path)) && file.size <= largestAttached && !path.split("/").some((part) => part.startsWith(".")));
+    return read.length === 0 ? t("{name} holds no picture or document to attach.", { name }) : { id, name, kind: "folder", files: read.slice(0, mostInFolder) };
+}
+
+/** The folders a folder picker chose, from the path of each file in them, as Gemma/maps/ground.jpg. */
+export function chosenFolders(chosen: File[]): { name: string; files: FolderFile[]; }[]
+{
+    const folders = new Map<string, FolderFile[]>();
+
+    for (const file of chosen) {
+        const [name, ...rest] = (file.webkitRelativePath || file.name).split("/");
+        const path = rest.length === 0 ? name : rest.join("/");
+        folders.set(name, [...(folders.get(name) ?? []), { path, file }]);
+    }
+
+    return [...folders].map(([name, files]) => ({ name, files }));
+}
+
+/** What a drop brings, read while the drop is there: the files, and the folders, read after with `folderFiles`. */
+export function droppedEntries(data: DataTransfer | null): { files: File[]; folders: FileSystemDirectoryEntry[]; }
+{
+    const items = data === null ? [] : [...data.items].filter((item) => item.kind === "file").map((item) => ({ item, entry: item.webkitGetAsEntry() }));
+    const folders = items.flatMap(({ entry }) => (entry?.isDirectory === true ? [entry as FileSystemDirectoryEntry] : []));
+    const files = items.flatMap(({ item, entry }) => (entry?.isDirectory === true ? [] : [item.getAsFile()].filter((file) => file !== null)));
+    return { files, folders };
+}
+
+/** The files of a folder dropped and of the folders in it, each by its path in it, the first `mostInFolder`. */
+export async function folderFiles(folder: FileSystemDirectoryEntry, within = ""): Promise<FolderFile[]>
+{
+    const found: FolderFile[] = [];
+
+    for (const entry of await entriesOf(folder)) {
+        if (found.length >= mostInFolder) {
+            break;
+        }
+
+        const path = within === "" ? entry.name : `${within}/${entry.name}`;
+
+        if (entry.isDirectory) {
+            found.push(...await folderFiles(entry as FileSystemDirectoryEntry, path));
+        } else {
+            const file = await new Promise<File | undefined>((done) => (entry as FileSystemFileEntry).file(done, () => done(undefined)));
+            found.push(...(file === undefined ? [] : [{ path, file }]));
+        }
+    }
+
+    return found.slice(0, mostInFolder);
+}
+
 /** The files a drop or a paste brings: none where it brings words or a link alone. */
 export function droppedFiles(data: DataTransfer | null): File[]
 {
@@ -73,6 +150,12 @@ export function dragsFiles(data: DataTransfer | null): boolean
     return data !== null && [...data.types].includes("Files");
 }
 
+/** Whether a name of the inbox is a folder's: a file attached always has an extension. */
+export function isFolder(file: string): boolean
+{
+    return extensionOf(file.slice(file.lastIndexOf("/") + 1)) === "";
+}
+
 /** A file's name as the chat shows it, from its name in the inbox: inbox/map.png is map.png. */
 export function shownName(file: string): string
 {
@@ -83,6 +166,23 @@ export function shownName(file: string): string
 export function isPicture(file: string): boolean
 {
     return [...rasterKinds, ".svg"].includes(extensionOf(file));
+}
+
+/** Every entry of a folder: the browser gives them a batch at a time. */
+async function entriesOf(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]>
+{
+    const reader = folder.createReader();
+    const all: FileSystemEntry[] = [];
+
+    for (;;) {
+        const batch = await new Promise<FileSystemEntry[]>((done) => reader.readEntries(done, () => done([])));
+
+        if (batch.length === 0 || all.length >= mostInFolder) {
+            return all;
+        }
+
+        all.push(...batch);
+    }
 }
 
 function extensionOf(name: string): string

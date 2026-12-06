@@ -46,6 +46,60 @@
         font-size: 0.85rem;
     }
 
+    /* The open chapter's entries under its row, a rule at their start from under its number, as the places' tree in the reader, their names on the line of
+       the chapter's title: each a link in the row's ink, the places under what holds them; what one lacks a quiet count after its name, dashed as the
+       chapter's. */
+    .adventure-outline {
+        display: grid;
+        margin: 0 0 6px;
+        margin-inline-start: 31px;
+        padding: 0;
+        padding-inline-start: 25px;
+        border-inline-start: 2px solid var(--rule);
+        list-style: none;
+    }
+
+    .adventure-outline .adventure-outline {
+        margin: 0;
+        margin-inline-start: 6px;
+        padding-inline-start: 8px;
+    }
+
+    .adventure-outline-link {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 32px;
+        padding: 6px 8px;
+        border-radius: var(--radius-s);
+        color: var(--ink);
+        font-size: 0.9rem;
+        line-height: 1.3;
+    }
+
+    .adventure-outline-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .adventure-outline-lacks {
+        flex: none;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 650;
+        text-decoration: underline dashed;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+    }
+
+    @media (pointer: coarse) {
+        .adventure-outline-link {
+            align-items: center;
+            min-height: var(--target);
+        }
+    }
+
     .adventure-body {
         display: grid;
         gap: 12px;
@@ -272,34 +326,43 @@
         font-size: 0.8rem;
     }
 
-    /* Every secret, with the page it is in. */
+    /* Every secret, as the secret's note of a page: its title and the page it is in over its text, read whole. */
     .adventure-secrets {
         display: grid;
+        gap: 8px;
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .adventure-secrets li {
-        display: grid;
-        grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+    .adventure-secrets > li {
+        margin: 0;
+    }
+
+    .adventure-secret-head {
+        display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: 4px 12px;
-        padding-block: 8px;
-        border-top: 1px solid var(--rule);
+        gap: 2px 10px;
+        margin: 0 0 4px;
     }
 
-    .adventure-secrets li:first-child {
-        border-top: 0;
-    }
-
-    .adventure-secret-name {
+    .adventure-secret-head .eyebrow {
         color: var(--accent);
         overflow-wrap: anywhere;
     }
 
-    .adventure-secret-text .markdown p {
-        margin: 0;
+    .adventure-secrets .markdown {
+        max-width: 68ch;
+    }
+
+    .adventure-secrets .markdown p {
+        margin: 0 0 6px;
+        line-height: 1.55;
+    }
+
+    .adventure-secrets .markdown > :last-child {
+        margin-bottom: 0;
     }
 
     /* What a page or a chapter still lacks: a dashed line in the muted ink, never a problem's colour, the co-author a click away. */
@@ -383,16 +446,15 @@
         }
     }
 
+    /* An entry its index leads to, on a phone the page scrolling: its title under the bar that stays on top. */
+    @media (max-width: 899px) {
+        .adventure-entry,
+        .adventure-secrets > li {
+            scroll-margin-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+        }
+    }
+
     @media (max-width: 600px) {
-        .adventure-secrets li {
-            grid-template-columns: minmax(0, 1fr) auto;
-        }
-
-        .adventure-secret-text {
-            grid-column: 1 / -1;
-            grid-row: 2;
-        }
-
         .adventure-tree .adventure-tree {
             margin-inline-start: 2px;
             padding-inline-start: 10px;

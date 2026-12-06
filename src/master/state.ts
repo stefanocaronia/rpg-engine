@@ -48,6 +48,8 @@ export interface ChatState<T extends Turn = Turn>
     /** The campaign's folder: where the host runs, and the one its tools of kind read may read. */
     folder: string;
     allowed: ToolKind[];
+    /** The folders the host's own reading may read where `read` is not allowed. */
+    readable: string[];
     /** The host's last lines on its stderr, which say why it ended. */
     errors: string[];
     /** Whether the player's words may be written: the model is confirmed. */
@@ -85,6 +87,7 @@ export function startHost(options: MasterOptions, name: string, args: string[]):
         later: options.later ?? laterByTimer,
         folder: options.folder,
         allowed: options.allowed,
+        readable: options.readable ?? [],
         errors,
         ready: false,
         closed: false,

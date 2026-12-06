@@ -1,4 +1,6 @@
 // Opening and closing the chat: the host's program started or refused, the campaign's last chat taken up, and the last choice kept for the next.
+import { join } from "node:path";
+import { inboxFolderName } from "../../../campaign/index.ts";
 import { type HostId, hosts } from "../../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
 import { heldBack, hostHelper } from "../../../helpers/index.ts";
@@ -266,6 +268,8 @@ function start(state: ChatState, choice: ChatChoice, driver: MasterDriver, progr
             ...(choice.effort === undefined ? {} : { effort: choice.effort }),
             ...(session === undefined ? {} : { session }),
             allowed: [...allowed],
+            // The player's files, which they gave: a host that reads without asking may read them there by itself (D-589 (2)).
+            readable: [join(options.root, inboxFolderName)],
             compactAt: contextLimit,
             environment: { ...withoutTrace(driver.environment(options.environment)), RPG_TABLE_MASTER: token },
             failed: (error) => options.log?.(`The table's chat failed while hearing the master: ${error instanceof Error ? error.message : String(error)}`),

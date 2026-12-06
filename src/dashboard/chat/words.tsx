@@ -16,7 +16,7 @@ import { useRef, useState } from "preact/hooks";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t, tParts } from "../text.ts";
-import { type Attached, attachedAccept, droppedFiles } from "./attach.ts";
+import { type Attached, attachedAccept, chosenFolders, droppedFiles, type FolderFile } from "./attach.ts";
 import { offGameWords, sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
 import type { TypedSign } from "./chat.ts";
 import { AttachedFiles } from "./files.tsx";
@@ -30,7 +30,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onDetach, onSend, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -54,6 +54,8 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     onSheet?(open: boolean): void;
     onText(text: string): void;
     onAttach(files: File[]): void;
+    /** Folders chosen whole, each with its files by their path in it. */
+    onAttachFolders(folders: { name: string; files: FolderFile[]; }[]): void;
     onDetach(id: number): void;
     /** Sends the words: whether they went. */
     onSend(words: string): Promise<boolean>;
@@ -64,6 +66,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     const words = sending || holds ? undefined : wordsToSend(text, state, answers, attached.length);
     // The file picker, which the button before the words opens.
     const picker = useRef<HTMLInputElement>(null);
+    const folderPicker = useRef<HTMLInputElement>(null);
     const turn = state === "turn";
     // Past its eight lines the field scrolls, with no bar: its box's shades say where there is more.
     const field = useRef<HTMLTextAreaElement>(null);
@@ -147,6 +150,12 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         <Icon name="attach" />
                     </button>
                 )}
+                {/* A whole folder of material, as an adventure's maps and notes, goes into the inbox as it is. */}
+                {!phone && (
+                    <button type="button" class="icon-button chat-attach" aria-label={t("Attach a folder")} data-tip={t("Attach a folder")} onClick={() => folderPicker.current?.click()}>
+                        <Icon name="folder" />
+                    </button>
+                )}
                 {/* Where nothing is played every word is out of a game: no switch for it (AUT-6). */}
                 {!writing() && (
                     <button
@@ -176,6 +185,22 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
 
                         if (chosen.length > 0) {
                             onAttach(chosen);
+                        }
+                    }}
+                />
+                <input
+                    ref={folderPicker}
+                    type="file"
+                    class="chat-picker"
+                    {...{ webkitdirectory: "" }}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={(event) => {
+                        const chosen = chosenFolders([...(event.currentTarget.files ?? [])]);
+                        event.currentTarget.value = "";
+
+                        if (chosen.length > 0) {
+                            onAttachFolders(chosen);
                         }
                     }}
                 />

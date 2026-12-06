@@ -22,9 +22,9 @@ export interface TableChat extends PageMaster
     renew(): RefusalBody | undefined;
     /**
      * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
-     * the player attached, by their names in the campaign's inbox.
+     * the player attached, by their names in the campaign's inbox. `quiet` words, the page's own sentence as Begin sends, go to the master and are kept nowhere.
      */
-    say(text: string, shown?: string, files?: string[]): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean): "sent" | "busy" | "closed";
     /** Stops the master's turn. */
     stop(): void;
     /** Closes the chat at the player's word; the campaign's last choice stays for the next, which the next table no longer takes up by itself. */

@@ -283,6 +283,13 @@ describe("the chat with the master in the page", () => {
         expect(await json("POST", masterPort, { say: "Hello" })).toMatchObject({ status: 409, body: { error: "No chat with the master is open.", code: "no-chat", table: true } });
     });
 
+    it("sends quiet words, as Begin sends them, to the master alone, never in the chat", async () => {
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        expect(await json("POST", masterPort, { say: "[OOC: let's begin]", quiet: true })).toMatchObject({ status: 202, body: { chat: { state: "turn" }, messages: [] } });
+        expect(masters[0].sent).toEqual(["[OOC: let's begin]"]);
+        expect((await json("POST", masterPort, { say: "Hello", quiet: false })).status).toBe(400);
+    });
+
     it("keeps what the player attaches in the inbox, and names it to the master after their words, the page keeping the words and the files (D-589 (4))", async () => {
         const attach = (name: string, body: Uint8Array, headers: Record<string, string> = {}) => upload(masterPort, "/api/inbox", body, { "x-file-name": encodeURIComponent(name), ...headers });
         const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -322,6 +329,14 @@ describe("the chat with the master in the page", () => {
         expect(await json("POST", masterPort, { say: "E questo?", files: ["inbox/sparito.png"] })).toMatchObject({ status: 409, body: { code: "attach-gone", values: { name: "sparito.png" }, table: true } });
         expect(await json("POST", masterPort, { say: "Fuori", files: ["../campaign.yaml"] })).toMatchObject({ status: 409, body: { code: "attach-gone" } });
         expect(masters[0].sent).toHaveLength(3);
+
+        // A folder attached whole: its files kept in their folders, the folder named once with what it holds.
+        expect(await attach("Gemma/mappe/terra.png", png)).toEqual({ status: 200, body: { file: "inbox/Gemma/mappe/terra.png" } });
+        expect(await attach("Gemma/storia.pdf", new TextEncoder().encode("%PDF-1.4"))).toEqual({ status: 200, body: { file: "inbox/Gemma/storia.pdf" } });
+        expect((await json("POST", masterPort, { say: "Il materiale", files: ["inbox/Gemma"] })).status).toBe(202);
+        expect(masters[0].sent.at(-1)).toBe(
+            "Il materiale\n\nThe player attached: inbox/Gemma (a folder of 2 files: inbox/Gemma/storia.pdf, inbox/Gemma/mappe/terra.png). Look at it with inbox and its name, or import a book or an adventure from there.",
+        );
     });
 
     it("refuses a body of no shape it takes, saying the eight", async () => {

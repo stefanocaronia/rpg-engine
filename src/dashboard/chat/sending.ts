@@ -5,7 +5,7 @@ import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } 
 import type { ChatChoice, MasterNow, MasterShown, TurnSight } from "../data.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
-import { attachable, type Attached, mostAttached } from "./attach.ts";
+import { attachable, attachableFolder, type Attached, type AttachedFile, type FolderFile, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
 import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, rollsIn, sightOf, turnInSight } from "./fight-turns.ts";
 
@@ -31,14 +31,19 @@ export interface MasterChat
     attached: Attached[];
     /** Attaches the files the player chose, dropped or pasted; one the page refuses, or past the most, is said as what went wrong. */
     attach(files: File[]): Promise<void>;
+    /** Attaches folders whole, as one each among the files attached. */
+    attachFolders(folders: { name: string; files: FolderFile[]; }[]): void;
     detach(id: number): void;
     read(): Promise<void>;
     /** Lets go of what went wrong, as when the chat has moved on. */
     forget(): void;
     /** Each true when the table took it. */
     open(choice: ChatChoice, fresh: boolean): Promise<boolean>;
-    /** The player's words, with the files attached: each sent to the campaign's inbox first, then the words that name them. */
-    say(text: string): Promise<boolean>;
+    /**
+     * The player's words, with the files attached: each sent to the campaign's inbox first, then the words that name them. `quiet`, the page's own sentence,
+     * as Begin sends: to the master alone, never in the chat, and without the files.
+     */
+    say(text: string, quiet?: boolean): Promise<boolean>;
     stop(): Promise<boolean>;
     close(): Promise<boolean>;
     /** A new chat in the same app, as the master's memory is almost full (D-618): the master closes this one with a last turn first. */
@@ -127,13 +132,25 @@ export function useMasterChat(): MasterChat
             keepFiles([...files.current, ...taken.slice(0, room)]);
             setProblem(refused ?? (taken.length > room ? t("At most {count} files go with one message.", { count: String(mostAttached) }) : undefined));
         },
+        attachFolders: (folders) => {
+            setProblem(undefined);
+            const ready = folders.map((folder) => attachableFolder(folder.name, folder.files, ++nextFile.current));
+            const taken = ready.filter((one) => typeof one !== "string");
+            const room = Math.max(0, mostAttached - files.current.length);
+            keepFiles([...files.current, ...taken.slice(0, room)]);
+            setProblem(ready.find((one) => typeof one === "string") ?? (taken.length > room ? t("At most {count} files go with one message.", { count: String(mostAttached) }) : undefined));
+        },
         detach: (id) => {
             setProblem(undefined);
-            files.current.find((one) => one.id === id)?.thumb?.close();
+            thumbOf(files.current.find((one) => one.id === id))?.close();
             keepFiles(files.current.filter((one) => one.id !== id));
         },
-        say: async (text) => {
+        say: async (text, quiet = false) => {
             const going = files.current;
+
+            if (quiet) {
+                return ask({ say: text, quiet: true });
+            }
 
             if (going.length === 0) {
                 return ask({ say: text });
@@ -145,7 +162,7 @@ export function useMasterChat(): MasterChat
 
             // One after the other, as a book takes time: the first refused stops them, nothing said, the files kept to send again.
             for (const one of going) {
-                const sent = await attachFile(one.file, one.name);
+                const sent = one.kind === "folder" ? await sendFolder(one.name, one.files) : await attachFile(one.file, one.name);
 
                 if ("error" in sent) {
                     setSending(false);
@@ -159,7 +176,7 @@ export function useMasterChat(): MasterChat
             const done = await ask({ say: text, files: names });
 
             if (done) {
-                going.forEach((one) => one.thumb?.close());
+                going.forEach((one) => thumbOf(one)?.close());
                 keepFiles(files.current.filter((one) => !going.includes(one)));
             }
 
@@ -243,4 +260,39 @@ function signInProblem(wish: MasterWish, shown: MasterNow | undefined): string |
     const host = shown?.table === true ? shown.hosts.find((one) => one.id === id) : undefined;
     const state = host === undefined ? undefined : hostState(host);
     return state === "signIn" || state === "signingIn" ? undefined : t("{name} asks you to sign in first.", { name: host?.name ?? id ?? "" });
+}
+
+/** A picture's small copy, where what is attached has one. */
+function thumbOf(attached: Attached | undefined): ImageBitmap | undefined
+{
+    return attached?.kind === "folder" ? undefined : attached?.thumb;
+}
+
+/**
+ * A folder's files sent to the inbox one after the other, each made ready as a file attached alone, under its path in the folder: its name in the inbox, as
+ * inbox/Gemma, from the first file kept; the first refused stops them.
+ */
+async function sendFolder(name: string, files: FolderFile[]): Promise<{ file: string; } | { error: string; }>
+{
+    let kept: string | undefined;
+
+    for (const [index, one] of files.entries()) {
+        const ready: AttachedFile | string = await attachable(one.file, index);
+
+        if (typeof ready === "string") {
+            return { error: ready };
+        }
+
+        const within = one.path.includes("/") ? one.path.slice(0, one.path.lastIndexOf("/") + 1) : "";
+        const sent = await attachFile(ready.file, `${name}/${within}${ready.name}`);
+        ready.thumb?.close();
+
+        if ("error" in sent) {
+            return sent;
+        }
+
+        kept ??= sent.file.split("/").slice(0, 2).join("/");
+    }
+
+    return kept === undefined ? { error: t("{name} holds no picture or document to attach.", { name }) } : { file: kept };
 }

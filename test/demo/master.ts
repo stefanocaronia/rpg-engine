@@ -707,7 +707,7 @@ export function demoMaster(
             changed();
             return undefined;
         },
-        say: (text, shown, files) => {
+        say: (text, shown, files, quiet) => {
             const open = chat;
 
             if (open === undefined || open.state === "ended") {
@@ -728,7 +728,11 @@ export function demoMaster(
                 return "busy";
             }
 
-            add("player", shown ?? text, files);
+            // Quiet words, as Begin sends, are the master's alone, as at the table.
+            if (quiet !== true) {
+                add("player", shown ?? text, files);
+            }
+
             cutShort = false;
             takenUp = false;
             open.state = "turn";

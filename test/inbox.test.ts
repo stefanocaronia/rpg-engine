@@ -6,7 +6,7 @@ import { existsSync, linkSync, mkdirSync, readdirSync, rmSync, symlinkSync, writ
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { inboxFiles, keepInInbox } from "../src/commands/shared/campaign/inbox.ts";
+import { inboxFiles, inboxFolderFiles, keepInInbox } from "../src/commands/shared/campaign/inbox.ts";
 import type { Context } from "../src/core/context.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
@@ -163,11 +163,15 @@ describe("keepInInbox", () => {
         expect(keep("Ritratto di Ennio.PNG", png)).toBe("inbox/Ritratto di Ennio.png");
         expect(keep("Ritratto di Ennio.png", png)).toBe("inbox/Ritratto di Ennio.png");
         expect(keep("Ritratto di Ennio.png", Uint8Array.from([...png, 1]))).toBe("inbox/Ritratto di Ennio 2.png");
-        expect(keep("..\\..\\fuori/../ecco:qui?.pdf", png)).toBe("inbox/ecco qui.pdf");
+        // A folder attached whole sends its files with their folders: each kept, made safe, and none climbing out of the inbox.
+        expect(keep("..\\..\\fuori/../ecco:qui?.pdf", png)).toBe("inbox/fuori/ecco qui.pdf");
+        expect(keep("Gemma/mappe/terra.png", png)).toBe("inbox/Gemma/mappe/terra.png");
         expect(keep("con.txt", png)).toBe("inbox/file con.txt");
         expect(keep("...", png)).toBe("inbox/file");
         expect(keep(`${"a".repeat(300)}.md`, png)).toBe(`inbox/${"a".repeat(97)}.md`);
-        expect(readdirSync(join(folder, "inbox")).sort()).toEqual(["Ritratto di Ennio 2.png", "Ritratto di Ennio.png", `${"a".repeat(97)}.md`, "ecco qui.pdf", "file", "file con.txt"]);
+        expect(readdirSync(join(folder, "inbox")).sort()).toEqual(["Gemma", "Ritratto di Ennio 2.png", "Ritratto di Ennio.png", `${"a".repeat(97)}.md`, "file", "file con.txt", "fuori"]);
+        expect(withFiles(new FileStore(), () => inboxFolderFiles(folder, "inbox/Gemma")).map((file) => file.name)).toEqual(["inbox/Gemma/mappe/terra.png"]);
+        expect(withFiles(new FileStore(), () => inboxFolderFiles(folder, "Gemma/../..")).map((file) => file.name)).toEqual([]);
         // A folder of the player's with the file's name: the file beside it.
         mkdirSync(join(folder, "inbox", "scheda.pdf"));
         expect(keep("scheda.pdf", png)).toBe("inbox/scheda 2.pdf");

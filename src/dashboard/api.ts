@@ -746,7 +746,7 @@ export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install
  * What the page asks of the table's chat with the master: to open one, taking up the last unless fresh, the player's words, to stop the turn, to close it,
  * another model for the open chat between two turns; and what it asks of an app.
  */
-export type MasterWish = { open: ChatChoice & { fresh: boolean; }; } | { say: string; files?: string[]; } | { stop: true; } | { close: true; } | { renew: true; } | { model: { model: string; effort?: string; }; } | HostWish;
+export type MasterWish = { open: ChatChoice & { fresh: boolean; }; } | { say: string; files?: string[]; quiet?: true; } | { stop: true; } | { close: true; } | { renew: true; } | { model: { model: string; effort?: string; }; } | HostWish;
 
 /** Asks it of the chat: the chat as it is after, and, when the table refuses or the game is away, why, in the page's words, with its code where it has one. */
 export async function changeMaster(wish: MasterWish): Promise<{ shown?: MasterNow; error?: string; code?: string; }>
