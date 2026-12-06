@@ -24,6 +24,10 @@ export interface RealPlacing
 // Up to this radius a city takes every way; past it, its main ways, and each quarter its own (CIT-10).
 export const allDetailRadius = 3000;
 
+// The largest circle that takes streets, in m (CIT-10): a city's main ways, up to some 360 tiles; a quarter's every way, up to some 230.
+const largestTown = 25_000;
+const largestQuarter = 5000;
+
 // What a failed download says the player can do (CIT-13).
 const ownMap = "The player can give a map of their own in campaign.yaml's street-maps, the https address of a .pmtiles file or one of this computer by its full path: it takes the place of the default ones, which are no longer tried.";
 
@@ -165,6 +169,15 @@ async function townDownload(world: World, context: Context, real: NonNullable<Re
     const servers = sourcesOf(world.root);
     let file = real.file;
     let anchor = real.anchor;
+
+    if (town.radius > largestTown) {
+        return [
+            `${name} is ${km(town.radius)} km of radius, past the ${
+                km(largestTown)
+            } km a real town takes: it stays an invented town, and nothing was asked of OpenStreetMap. real names a city, never a region or a country: give ${name} its city's radius; a larger city takes quarters, each with its own streets.`,
+        ];
+    }
+
     const searched = file?.real !== undefined && comparableText(file.real) === comparableText(real.real);
     const stays = `${name} works as an invented town meanwhile, and the next write of ${name} tries again`;
     // What the search took for the centre, said once, when it takes it.
@@ -251,6 +264,13 @@ export function foundText(place: Found, centre = false): string
 async function quarterDownload(world: World, context: Context, quarter: Region, real: { town: Region; anchor: { lat: number; lon: number; }; }, signal: AbortSignal): Promise<string[]>
 {
     const file = readRegionFile(world.root, quarter.page);
+
+    if (quarter.radius > largestQuarter) {
+        return [
+            `${quarter.page.name} is ${km(quarter.radius)} km of radius, past the ${km(largestQuarter)} km a quarter of a real town takes: it has only the main ways of ${real.town.page.name}. Write it smaller, or as several quarters.`,
+        ];
+    }
+
     const around = { east: quarter.centre.east - real.town.centre.east, north: quarter.centre.north - real.town.centre.north };
 
     if (!needsStreets(file, real.anchor, around, quarter.radius)) {
@@ -328,4 +348,10 @@ function saveSearch(root: string, town: Page, file: RealFile | undefined, text: 
 function writeFile(root: string, page: Page, file: RealFile): void
 {
     files().write(realFilePath(root, page), realFileText(file));
+}
+
+/** Metres as kilometres, for a message. */
+function km(metres: number): number
+{
+    return metres / 1000;
 }

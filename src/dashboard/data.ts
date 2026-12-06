@@ -731,7 +731,8 @@ export interface WorldMap
     places: MapPlace[];
     roads: MapRoad[];
     party?: MapPoint & { place?: string; };
-    trail: MapPoint[];
+    /** Where the party has been; in a real city, a point with the walk along the streets from the point before, in km, which the trail follows (CIT-12). */
+    trail: (MapPoint & { via?: { x: number; y: number; }[]; })[];
     /** The real cities the character knows (CIT-12): the version of their streets, asked apart with view streets=<town> when it changes, and their credit. */
     real?: { town: string; version: string; credit: string; }[];
 }

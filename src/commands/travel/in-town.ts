@@ -52,7 +52,7 @@ export function townRoute(world: World, system: GameSystem | undefined, measures
         legs.length === 0 ? "" : `On foot: ${walkText(legs, (metres) => lengthText(metres, measures))}.`,
         quarters.length < 2 ? "" : `Through ${quarters.join(", ")}.`,
         crossed.length === 0 ? "" : `Across ${crossed.join("; ")}.`,
-        along === undefined ? "" : "Tell it as the character walks it: a street or two that matter to them, not every turning.",
+        along === undefined ? "" : "Tell it as the character walks it, or as a local gives it: a landmark and a street or two that matter, not every turning.",
     ];
     return { lines: lines.filter((line) => line !== ""), close: `It moves no one and lets no time pass: move to ${destination.name}, and advance by the time it took when it matters.` };
 }

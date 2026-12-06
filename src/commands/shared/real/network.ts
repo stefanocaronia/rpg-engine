@@ -111,6 +111,10 @@ async function openSource(context: Context, map: string, signal: AbortSignal): P
             throw new Error("a path of the network is not read, as opening it hands this computer's login to that server: copy the .pmtiles file here and give its full path");
         }
 
+        if (/^http:\/\//i.test(map)) {
+            throw new Error("only an https address is read: write it with https://");
+        }
+
         if (!isAbsolute(map)) {
             throw new Error("a file of this computer is given by its full path");
         }

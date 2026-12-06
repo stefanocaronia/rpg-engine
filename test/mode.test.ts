@@ -146,8 +146,9 @@ describe("the mode (MOD-1–MOD-7)", () => {
         expect(await ok("status")).toMatch(/· mode session zero\n(?:.+\n)*Nothing is missing\. When the player confirms: mode, to play\./);
         // The part of play comes with it, the core's: this test system adds none (MOD-5).
         // The first time in play, the start is saved: the save reset goes back to (SAV-3, D-359).
+        // Until the first scene opens, the player is warned to get only a line out of character (MOD-5).
         expect(await ok("mode", "play")).toMatch(
-            /^The campaign is now in play\. Its start is saved, 2 - start: the save reset goes back to, if the player wants to start over\. Open the first scene, and set the game date with advance to, at its hour, such as day 1, 18:00\.\n\n## Play\n\nThe story is on\./,
+            /^The campaign is now in play\. Its start is saved, 2 - start: the save reset goes back to, if the player wants to start over\. Open the first scene, and set the game date with advance to, at its hour, such as day 1, 18:00\. Until it opens, the player reads only a line out of character, in the campaign's language\.\n\n## Play\n\nThe story is on\./,
         );
         expect(readdirSync(join(folder, ".saves"))).toEqual(["001 - session zero.zip", "002 - start.zip"]);
         // Starting over with the same character, then with a new one (SAV-5, D-361).

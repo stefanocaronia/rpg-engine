@@ -158,6 +158,9 @@ describe("the world map's drawing (D-318)", () => {
         const back = trailCourse([{ x: 9, y: 4 }, { x: 0, y: 0 }], []);
         expect(back.toReversed()).toEqual(there);
         expect(there.length).toBeGreaterThan(2);
+        // In a real city the trail follows the engine's walk along the streets as it is, even where a way drawn joins the same two points (CIT-12).
+        const via = [{ x: 0.4, y: 3 }, { x: -0.3, y: 6 }];
+        expect(trailCourse([{ x: 0, y: 0 }, { x: 0, y: 8, via }, { x: 9, y: 4 }], [road]).slice(0, 4)).toEqual([{ x: 0, y: 0 }, ...via, { x: 0, y: 8, via }]);
     });
 
     it("takes a road round a lake as the lake is drawn, never across its hexes, and a river through it; a river and a road between the same places meet only there", () => {

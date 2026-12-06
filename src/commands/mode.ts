@@ -75,7 +75,9 @@ export const mode = defineCommand({
         }
 
         // The game starts with its first scene, and its date when it has none (D-103).
-        const start = result.to !== "play" ? "" : ` Open the first scene${result.dateless ? ", and set the game date with advance to, at its hour, such as day 1, 18:00" : ""}.`;
+        const start = result.to !== "play"
+            ? ""
+            : ` Open the first scene${result.dateless ? ", and set the game date with advance to, at its hour, such as day 1, 18:00" : ""}. Until it opens, the player reads only a line out of character, in the campaign's language.`;
         const saved = result.start === undefined ? "" : ` ${startText(result.start)}`;
         return [`The campaign is now in ${result.to}.${saved}${start}`, result.part].filter((block) => block !== "").join("\n\n");
     },

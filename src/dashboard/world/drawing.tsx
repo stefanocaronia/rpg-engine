@@ -91,6 +91,7 @@ export function Drawing(
     const screen = (points: MapPoint[]): MapPoint[] => points.map((point) => ({ x: X(point.x), y: Y(point.y) }));
     const line = (points: MapPoint[]): string => pathOf(screen(points));
     const openTowns = layout.towns.filter((town) => townOpen(town, view.s) && onScreen(town, X, Y, width, height));
+    const trail = trails.map((run, index) => <path key={index} class="trail" d={line(run)} />);
     // Near, the lakes and the seas are drawn by their circle, and their hexes are the land's around them; so is the water touching a town on the screen, as a
     // bay would otherwise fill a whole hex and the town with it, and its shore by the town is drawn by hand.
     const seenTowns = layout.towns.filter((town) => town.radius * view.s >= shoreFrom && onScreen(town, X, Y, width, height));
@@ -309,7 +310,7 @@ export function Drawing(
             {circled.map((water) => <path key={water.name} class={`water-body${water.name === chosen ? " selected" : ""}`} d={`${line(byTown(water) ? shoreOf(water) : circleOf(water, 96))}Z`} filter="url(#map-ink)" />)}
             <rect class="map-grain" width={width} height={height} filter="url(#map-grain)" />
             {/* Where the party has been: a band under the ways, as a highlighter would mark it. */}
-            {trails.map((run, index) => <path key={index} class="trail" d={line(run)} />)}
+            {openTowns.length === 0 && trail}
             {/* A way chosen, as from the Lore's Show on the map: a band of gold under it. */}
             {drawn.filter((way) => way.name === chosen).map((way, index) => <path key={index} class="chosen-way" d={line(way.course)} />)}
             {/* The map this one lies under or mirrors, as a ghost under its ways: it shares its coordinates (D-320). */}
@@ -330,6 +331,8 @@ export function Drawing(
                     />
                 )
                 : drawn.map((way, index) => <WayDrawing key={`${way.name} ${index}`} way={way} look={wayLook(way.kind)} screen={screen} weight={weight} s={view.s} />)}
+            {/* In an open town the trail follows the streets (CIT-12), whose paper would hide it: over them, under their names. */}
+            {openTowns.length > 0 && trail}
             {streetNames.map((one, index) => (
                 <text key={`${one.name} ${index}`} class={`way-label street-name ${one.kind}`} dy="0.35em">
                     <textPath href={`#world-street-name-${index}`} startOffset="50%" text-anchor="middle">{one.name}</textPath>

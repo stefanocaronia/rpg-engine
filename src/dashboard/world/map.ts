@@ -114,7 +114,7 @@ export interface MapPart
     places: WorldMap["places"];
     roads: WorldMap["roads"];
     party?: WorldMap["party"];
-    trails: MapPoint[][];
+    trails: WorldMap["trail"][];
     passages: { place: string; road: string; to: string; map: string; }[];
     ghost?: { name: string; places: WorldMap["places"]; roads: WorldMap["roads"]; };
 }
@@ -427,8 +427,11 @@ export function waterOf(map: WorldMap): Water[]
     });
 }
 
-/** The trail as drawn: along a way between two of its points where it went by one, else wandering a little, as one walks in the open, round the water. */
-export function trailCourse(trail: MapPoint[], ways: WayShape[], around: Water[] = []): MapPoint[]
+/**
+ * The trail as drawn: in a real city, along the walk the engine found on its streets (CIT-12); else along a way between two of its points where it went by
+ * one, else wandering a little, as one walks in the open, round the water.
+ */
+export function trailCourse(trail: WorldMap["trail"], ways: WayShape[], around: Water[] = []): MapPoint[]
 {
     const same = (first: MapPoint, second: MapPoint): boolean => Math.abs(first.x - second.x) < 0.02 && Math.abs(first.y - second.y) < 0.02;
     return trail.flatMap((point, index) => {
@@ -436,6 +439,11 @@ export function trailCourse(trail: MapPoint[], ways: WayShape[], around: Water[]
 
         if (before === undefined) {
             return [point];
+        }
+
+        // The engine's walk already takes the ways written as pages: the map draws the street that route and move tell.
+        if (point.via !== undefined) {
+            return [...point.via, point];
         }
 
         for (const way of ways) {

@@ -15,7 +15,7 @@ import { positionOf } from "../shared/places/positions.ts";
 import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
 import { type BeenAt, passesBeside, quarterCell, wayPoint } from "../shared/places/town.ts";
 import type { PlaceSight } from "./place.ts";
-import { realCitiesShown, type RealCityShown, realRoadCourses } from "./streets.ts";
+import { realCitiesShown, type RealCityShown, realRoadCourses, trailWalks } from "./streets.ts";
 
 /** A point of a map, in km east and north of its centre; with the map it is on, by the place that holds it, none for the main map (POS-8). */
 export interface MapPoint
@@ -23,6 +23,12 @@ export interface MapPoint
     x: number;
     y: number;
     map?: string;
+}
+
+/** A point of the trail; in a real city, the points of the walk along its streets from the point before, in km, which the trail follows (CIT-12). */
+export interface TrailPoint extends MapPoint
+{
+    via?: { x: number; y: number; }[];
 }
 
 /**
@@ -81,7 +87,7 @@ export interface ShownMap
     places: MapPlace[];
     roads: MapRoad[];
     party?: MapPoint & { place?: string; };
-    trail: MapPoint[];
+    trail: TrailPoint[];
     /** The real cities the character knows, each with the version of their streets, which view's streets gives once (CIT-12). */
     real?: RealCityShown[];
 }
@@ -121,7 +127,7 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
             (realRoadCourses(sight, road) ?? roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? [])).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))
         ),
         ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyMap), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
-        trail: trailOf(sight, roads).map(({ at, page }) => mapPoint(at, mapOf(world, page).root)),
+        trail: shownTrail(sight, roads),
         ...(real.length === 0 ? {} : { real }),
     };
 }
@@ -322,6 +328,16 @@ function stub(from: Point, toward: Point, map: Page | undefined): MapPoint | und
 
     const share = Math.min(stubMetres, distance / 2) / distance;
     return mapPoint({ east: from.east + (toward.east - from.east) * share, north: from.north + (toward.north - from.north) * share }, map);
+}
+
+/** The trail on the map: each point with its map; in a real city, with the walk along its streets from the point before (CIT-12). */
+function shownTrail(sight: PlaceSight, roads: Roads): TrailPoint[]
+{
+    const walked = trailWalks(sight);
+    return trailOf(sight, roads).map((step, index, steps) => {
+        const via = index === 0 ? undefined : walked(steps[index - 1], step);
+        return { ...mapPoint(step.at, mapOf(sight.world, step.page).root), ...(via === undefined ? {} : { via }) };
+    });
 }
 
 /**

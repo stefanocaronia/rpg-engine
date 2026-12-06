@@ -8,6 +8,7 @@ import { measuredStops, placedPosition, regionsOf } from "../shared/places/place
 import { roadsOf } from "../shared/places/roads.ts";
 import { quarterCell, realRoadLine } from "../shared/places/town.ts";
 import { type LaidReal, realLaid } from "../shared/real/lines.ts";
+import { realWalk } from "../shared/real/walk.ts";
 import type { PlaceSight } from "./place.ts";
 
 /** A real city on the map: its name, the version of what the character sees of its streets, and their credit. */
@@ -79,6 +80,43 @@ export function realRoadCourses(sight: PlaceSight, road: Page): { points: ShownP
     return (found?.cells ?? []).flatMap((cell) => clipOpen(real.line, cell)).map((piece) => ({ points: shownPoints(withStops(piece, stops), root?.name) }));
 }
 
+/** A point of the trail: where it is, and the page that gives it. */
+export interface TrailStep
+{
+    at: Point;
+    page: Page;
+}
+
+/**
+ * The trail's way between two of its points in one real city the character knows (CIT-12), made once for the map: the points of the walk along its streets,
+ * in km, between the two; undefined outside real cities, where no way joins them, or where the walk leaves the cells known: there the trail goes straight.
+ */
+export function trailWalks(sight: PlaceSight): (from: TrailStep, to: TrailStep) => { x: number; y: number; }[] | undefined
+{
+    const { world } = sight;
+    const cities = knownLaid(sight);
+    const cityOf = (page: Page): KnownLaid | undefined => cities.find(({ laid }) => [page, ...locate(world, page).chain].includes(laid.town.page) && mapKey(world, page) === mapKey(world, laid.town.page));
+
+    return (from, to) => {
+        const city = cityOf(from.page);
+
+        if (city === undefined || cityOf(to.page) !== city) {
+            return undefined;
+        }
+
+        const walk = realWalk(world, city.laid.town.page, from.at, to.at);
+        const course = [from.at, ...(walk?.legs.flatMap((leg) => leg.points) ?? []), to.at];
+
+        if (walk === undefined || !withinCells(course, city.cells)) {
+            return undefined;
+        }
+
+        const km = (point: Point): { x: number; y: number; } => ({ x: Math.round(point.east) / 1000, y: Math.round(point.north) / 1000 });
+        const points = course.map(km).filter((point, index, all) => index === 0 || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+        return points.slice(1, -1);
+    };
+}
+
 /** A point of a road on the map, in km, with the name of the stop there and the km from the point before. */
 interface ShownPoint
 {
@@ -128,11 +166,29 @@ function shownPoints(points: { point: Point; name?: string; }[], map: string | u
     }));
 }
 
+/** A real city the character knows: its lines, the cells of it it knows, the names of the known road pages that are its streets. */
+interface KnownLaid
+{
+    laid: LaidReal;
+    cells: Point[][];
+    roads: Set<string>;
+}
+
+// How much of a walk, in metres, may lie outside the cells known, as their edges round it.
+const cellSlack = 1;
+
+/** Whether a line lies within the cells, but for a metre: cut to each, its pieces as long as all of it. */
+function withinCells(line: Point[], cells: Point[][]): boolean
+{
+    const inside = cells.reduce((sum, cell) => sum + clipOpen(line, cell).reduce((pieces, piece) => pieces + lineLength(piece), 0), 0);
+    return inside >= lineLength(line) - cellSlack;
+}
+
 /**
  * The real cities the character knows with their lines, the cells of each it knows (those of its known quarters, or its circle when it has none), and the
  * names of the known road pages that are its streets.
  */
-function knownLaid(sight: PlaceSight): { laid: LaidReal; cells: Point[][]; roads: Set<string>; }[]
+function knownLaid(sight: PlaceSight): KnownLaid[]
 {
     const { world, knowledge } = sight;
     const known = (page: Page): boolean => page.system === undefined && knowsPage(knowledge, page);

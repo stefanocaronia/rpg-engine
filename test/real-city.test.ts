@@ -572,7 +572,7 @@ describe("moving and seeing in a real city (CIT-12)", () => {
         // 20 m to the avenue, 60 m west on it, 600 m north on Via Prima, 650 m west on Via Lunga, 50 m to the corner: never across the blocks.
         expect(said).toContain("Taverna del Molo to Angolo Nord, in Borgo: 1.4 km along the streets, about 18 minutes on foot; 949 m north-west in a straight line.");
         expect(said).toContain(`On foot: west along Corso Grande 60 m, then right into Via Prima 600 m, then left into ${lunga} 650 m.`);
-        expect(said).toContain("Tell it as the character walks it: a street or two that matter to them, not every turning.");
+        expect(said).toContain("Tell it as the character walks it, or as a local gives it: a landmark and a street or two that matter, not every turning.");
         expect(said).not.toContain("Across");
     });
 
@@ -708,6 +708,29 @@ describe("what the review found (CIT-9–CIT-12)", () => {
         await ok("config", "street-maps", "--add", "\\\\server\\share\\mappa.pmtiles");
         const said = await borgo();
         expect(said).toContain("a path of the network is not read, as opening it hands this computer's login to that server");
+    });
+
+    it("CIT-13: a map at an http address is not read, and the write says to give it with https", async () => {
+        await ok("config", "street-maps", "--add", "http://example.org/mappa.pmtiles");
+        expect(await borgo()).toContain("http://example.org/mappa.pmtiles: only an https address is read: write it with https://");
+    });
+
+    it("CIT-10: a real town past 25 km of radius, a country, asks nothing of the web, stays invented, and says the most and what to write", async () => {
+        const before = web.asked.length;
+        const said = await ok("write", "Italia", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=200 km", "--set", 'environment=["fabric: dense", "biome: plains"]', "--set", "real=Italia");
+        expect(said).toContain("Italia is 200 km of radius, past the 25 km a real town takes: it stays an invented town, and nothing was asked of OpenStreetMap.");
+        expect(said).toContain("real names a city, never a region or a country");
+        expect(web.asked.length).toBe(before);
+        expect(existsSync(join(folder, "osm"))).toBe(false);
+    });
+
+    it("CIT-10: a quarter past 5 km of radius in a large real city asks nothing, and says to write it smaller", async () => {
+        await ok("write", "Metropoli", "--type", "place", "--set", "position=0 km E, 0 km N", "--set", "radius=20 km", "--set", 'environment=["fabric: dense", "biome: plains"]', "--set", "real=Borgo, Città Finta");
+        const before = web.asked.length;
+        const said = await ok("write", "Periferia", "--type", "place", "--set", "position=0.5 km E of [[Metropoli]]", "--set", "radius=6 km", "--in", "Metropoli");
+        expect(said).toContain("Periferia is 6 km of radius, past the 5 km a quarter of a real town takes: it has only the main ways of Metropoli.");
+        expect(web.asked.length).toBe(before);
+        expect(existsSync(join(folder, "osm", "Periferia.json"))).toBe(false);
     });
 
     it("CIT-9: real on a quarter of a town says that the town takes it, not to add a fabric it has", async () => {
@@ -863,5 +886,99 @@ describe("outside real cities nothing changes (CIT-9)", () => {
 
     it("CIT-9: real points stay on the anchor's metres: the centre given by the geocoder is the town's middle", () => {
         expect(toMetres(anchor, anchor)).toEqual({ east: 0, north: 0 });
+    });
+});
+
+describe("the trail in a real city (CIT-12)", () => {
+    type Trail = { x: number; y: number; via?: { x: number; y: number; }[]; }[];
+    type Lines = { lines: { points: { x: number; y: number; }[]; }[]; };
+
+    async function trail(): Promise<Trail>
+    {
+        return (JSON.parse(await ok("view", "--map", "--json")) as { trail: Trail; }).trail;
+    }
+
+    /** How far a point is from the nearest of the lines, in metres. */
+    function offLines(point: { x: number; y: number; }, lines: Lines["lines"]): number
+    {
+        const metres = (one: { x: number; y: number; }): { east: number; north: number; } => ({ east: one.x * 1000, north: one.y * 1000 });
+        return Math.min(...lines.map((line) => distanceToLine(metres(point), line.points.map(metres))));
+    }
+
+    function length(points: { x: number; y: number; }[]): number
+    {
+        return points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+    }
+
+    beforeEach(async () => {
+        await campaign();
+        await borgo();
+    });
+
+    it("CIT-12: between two places of a real city the trail follows the walk along the streets, on them, as long as the walk, not the straight line", async () => {
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        await ok("write", "Angolo Nord", "--type", "place", "--in", "Borgo");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("move", "Ettore", "--to", "Angolo Nord");
+        const [taverna, angolo] = await trail();
+        expect(taverna.via).toBeUndefined();
+        const via = angolo.via ?? [];
+        const streets = (JSON.parse(await ok("view", "--streets", "Borgo", "--json")) as Lines).lines;
+        expect(via.length).toBeGreaterThan(2);
+        expect(via.every((point) => offLines(point, streets) < 1)).toBe(true);
+        // 20 m to the avenue, 60 m on it, 600 m on Via Prima, 650 m on Via Lunga, 50 m to the corner: the 1.4 km route says, never the 949 m across.
+        expect(length([taverna, ...via, angolo])).toBeCloseTo(1.38, 3);
+    });
+
+    it("CIT-12: where no way joins the two places the trail goes straight", async () => {
+        // Via Doppia stands apart from every other street.
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        await ok("write", "Bottega Doppia", "--type", "place", "--in", "Borgo", "--set", "position=at Via Doppia 5");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("move", "Ettore", "--to", "Bottega Doppia");
+        const points = await trail();
+        expect(points).toHaveLength(2);
+        expect(points.some((point) => point.via !== undefined)).toBe(false);
+    });
+
+    it("CIT-12: a walk that passes through a quarter the character does not know leaves the trail straight, never showing its streets", async () => {
+        for (const [name, position] of [["Rione Est", "0.2 km E, 0 km N"], ["Rione Ovest", "0.6 km W, 0.6 km N"], ["Rione Mezzo", "0 km E, 0.3 km N"]]) {
+            await ok("write", name, "--type", "place", "--set", `position=${position}`, "--set", "radius=400 m", "--in", "Borgo");
+        }
+
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Rione Est");
+        await ok("write", "Angolo Nord", "--type", "place", "--in", "Rione Ovest");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("move", "Ettore", "--to", "Angolo Nord");
+        const map = JSON.parse(await ok("view", "--map", "--json")) as { trail: Trail; places: { name: string; }[]; };
+        expect(map.places.map((place) => place.name)).not.toContain("Rione Mezzo");
+        expect(map.trail).toHaveLength(2);
+        expect(map.trail.some((point) => point.via !== undefined)).toBe(false);
+    });
+
+    it("CIT-12: the same walk within quarters it knows follows the streets", async () => {
+        for (const [name, position] of [["Rione Est", "0.2 km E, 0 km N"], ["Rione Ovest", "0.6 km W, 0.6 km N"], ["Rione Mezzo", "0 km E, 0.3 km N"]]) {
+            await ok("write", name, "--type", "place", "--set", `position=${position}`, "--set", "radius=400 m", "--in", "Borgo");
+        }
+
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Rione Est");
+        await ok("write", "Angolo Nord", "--type", "place", "--in", "Rione Ovest");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("move", "Ettore", "--to", "Rione Mezzo");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        await ok("move", "Ettore", "--to", "Angolo Nord");
+        const last = (await trail()).at(-1);
+        expect(last?.via?.length).toBeGreaterThan(2);
+    });
+
+    it("CIT-12: outside real cities, and from a real city to a town that is not, the trail is its points alone", async () => {
+        await ok("write", "Vellmar", "--type", "place", "--set", "position=5 km E, 0 km N", "--set", "radius=1 km", "--set", 'environment=["fabric: dense", "biome: plains"]');
+        await ok("write", "Molo", "--type", "place", "--set", "position=100 m W of [[Vellmar]]", "--in", "Vellmar");
+        await ok("write", "Bottega", "--type", "place", "--in", "Vellmar", "--set", "position=200 m N of [[Molo]]");
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        await ok("move", "Ettore", "--to", "Molo");
+        await ok("move", "Ettore", "--to", "Bottega");
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        expect(await trail()).toEqual([{ x: 4.9, y: 0 }, { x: 4.9, y: 0.2 }, { x: 0.06, y: 0.02 }]);
     });
 });
