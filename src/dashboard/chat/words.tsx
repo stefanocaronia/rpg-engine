@@ -150,8 +150,8 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         <Icon name="attach" />
                     </button>
                 )}
-                {/* A whole folder of material, as an adventure's maps and notes, goes into the inbox as it is. */}
-                {!phone && (
+                {/* A whole folder of material, as an adventure's maps and notes, goes into the inbox as it is: only while an adventure is written. */}
+                {!phone && writing() && (
                     <button type="button" class="icon-button chat-attach" aria-label={t("Attach a folder")} data-tip={t("Attach a folder")} onClick={() => folderPicker.current?.click()}>
                         <Icon name="folder" />
                     </button>

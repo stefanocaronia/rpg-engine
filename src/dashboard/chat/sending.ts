@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
 import type { ChatChoice, MasterNow, MasterShown, TurnSight } from "../data.ts";
+import { writing } from "../kind.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { attachable, attachableFolder, type Attached, type AttachedFile, type FolderFile, mostAttached } from "./attach.ts";
@@ -31,7 +32,7 @@ export interface MasterChat
     attached: Attached[];
     /** Attaches the files the player chose, dropped or pasted; one the page refuses, or past the most, is said as what went wrong. */
     attach(files: File[]): Promise<void>;
-    /** Attaches folders whole, as one each among the files attached. */
+    /** Attaches folders whole, as one each among the files attached, while an adventure is written; in a game, refuses them. */
     attachFolders(folders: { name: string; files: FolderFile[]; }[]): void;
     detach(id: number): void;
     read(): Promise<void>;
@@ -134,6 +135,13 @@ export function useMasterChat(): MasterChat
         },
         attachFolders: (folders) => {
             setProblem(undefined);
+
+            // A folder of material is for writing an adventure; in a game it would only fill the master's memory.
+            if (!writing()) {
+                setProblem(t("{name} cannot be attached: attach a picture or a document, such as a PDF.", { name: folders.map((folder) => folder.name).join(", ") }));
+                return;
+            }
+
             const ready = folders.map((folder) => attachableFolder(folder.name, folder.files, ++nextFile.current));
             const taken = ready.filter((one) => typeof one !== "string");
             const room = Math.max(0, mostAttached - files.current.length);
