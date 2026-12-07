@@ -160,6 +160,7 @@
         fill: var(--bio-snow);
     }
 
+    /* The key's swatch of water: on the map the water is one body over the land's hexes (.shore-water). */
     .hex.lit.water {
         fill: var(--bio-water);
     }
@@ -279,11 +280,76 @@
         stroke-opacity: 1;
     }
 
-    /* Near, a lake or a sea by its circle, its shore in ink. */
-    .water-body {
+    /* The water on the hexes as one body, its shore in ink by hand (D-637): the ink under the water, so that only its outer half shows and two shores that
+       meet read as one; the grid goes on over it. Drawn in km, its lines keep their width on the screen. */
+    .shore-line,
+    .shore-water,
+    .shore-chosen,
+    .dry-mask {
+        vector-effect: non-scaling-stroke;
+        fill-rule: evenodd;
+    }
+
+    .shore-line {
+        fill: none;
+        stroke: var(--map-edge-water, #2f5b80);
+        stroke-width: 2.8;
+        stroke-linejoin: round;
+    }
+
+    .shore-water {
         fill: var(--bio-water);
+    }
+
+    .shore-chosen {
+        fill: none;
+        stroke: var(--gold);
+        stroke-width: 3.5;
+    }
+
+    /* Where the painted water is, the circles by a town are not drawn: a hair less, so that their water covers the painted shore where the two meet. */
+    .dry-mask {
+        fill: black;
+        stroke: white;
+        stroke-width: 4;
+    }
+
+    .wet-mask {
+        vector-effect: non-scaling-stroke;
+        fill-rule: evenodd;
+        fill: white;
+    }
+
+    /* A real city's own water, where the shore of its edge is not drawn: a little wider, so that none of the ink shows at its sides. */
+    .real-water-cut {
+        fill: black;
+        stroke: black;
+        stroke-width: 6;
+        vector-effect: non-scaling-stroke;
+    }
+
+    /* The painting stops at a town's circle (CIT-3): where water meets it, its edge is inked as a shore. */
+    .town-shore {
+        fill: none;
         stroke: var(--map-edge-water, #2f5b80);
         stroke-width: 1.4;
+    }
+
+    .hex-grid {
+        fill: none;
+        stroke: color-mix(in srgb, var(--m-ink) 14%, transparent);
+        stroke-width: 1;
+    }
+
+    /* Near, a lake or a sea by its circle, its shore in ink, under the water as the painted one's. */
+    .water-edge {
+        fill: none;
+        stroke: var(--map-edge-water, #2f5b80);
+        stroke-width: 2.8;
+    }
+
+    .water-body {
+        fill: var(--bio-water);
     }
 
     .water-body.selected {

@@ -3,7 +3,7 @@
 import { lengthHelp, readLength } from "../../../core/length.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
-import { biomes, directionHelp, directionName, directionTo, distanceBetween, fabrics, meanPoint, placeKinds, pointFrom, readDirection, townKinds } from "../../../map/index.ts";
+import { biomes, directionHelp, directionName, directionTo, distanceBetween, fabrics, hexOf, hexWidth, meanPoint, placeKinds, pointFrom, readDirection, townKinds } from "../../../map/index.ts";
 import {
     environmentAt,
     formatPosition,
@@ -22,8 +22,10 @@ import {
     sameFrame,
     type World,
 } from "../../../pages/index.ts";
+import { realOf } from "../real/file.ts";
 import { builtRegionOf } from "./built.ts";
-import { chainOnMap, measuredStops, placedPosition, type Region, regionsOf, unmeasuredWhy } from "./placed.ts";
+import { hexKey, paintedOf, paintedRegions } from "./painted.ts";
+import { chainOnMap, isBuilt, measuredStops, placedPosition, regionsOf, unmeasuredWhy } from "./placed.ts";
 import { lengthText, type Measures, roadsOf } from "./roads.ts";
 
 /** A relation written for a position (POS-2): a distance in metres, a direction in degrees, and the place it starts from. */
@@ -40,6 +42,9 @@ const relationHelp = "a distance, a direction and a place with a position, such 
 // How much shorter than the straight line a road may be (POS-5), the larger: 1%, as a long road of the world always had; 15 m, as positions written before
 // CIT-2 are to the ten metres, up to 14 m off between two of them.
 const shortRoadSlack = { share: 0.01, metres: 15 };
+
+// The area of a hex of the grid, in square metres: a region that paints measures its hexes (POS-6, POS-9).
+const hexArea = (Math.sqrt(3) / 2) * hexWidth ** 2;
 
 /** The kinds of place that name a town, which write reminds of a fabric (CIT-1). */
 const settlementKinds: string[] = ["city", "town", "village"];
@@ -110,12 +115,26 @@ export function positionFromWrite(world: World, value: unknown, name: string): {
     return { position: meanPoint(points), spread, ...(origin === undefined ? {} : { origin }), ...(map === undefined ? {} : { map }) };
 }
 
-/** The smallest region of a map, by its key (POS-8), that covers a point (POS-6); undefined when none does. */
-export function regionAt(world: World, point: Position, map = ""): Region | undefined
+/**
+ * The smallest region of a map, by its key (POS-8), that covers a point (POS-6, D-637): by its circle or by the hexes it paints (POS-9), whichever holds it; a
+ * region that paints measures its hexes, one with only a circle its circle. Undefined when none does.
+ */
+export function regionAt(world: World, point: Position, map = ""): { page: Page; } | undefined
 {
-    return regionsOf(world)
-        .filter((region) => mapKey(world, region.page) === map && distanceBetween(region.centre, point) <= region.radius)
-        .sort((first, second) => first.radius - second.radius)[0];
+    const hex = hexKey(hexOf(point));
+    const painted = new Map(paintedRegions(world).filter((region) => region.map === map).map((region) => [region.page, region.hexes]));
+    const circles = regionsOf(world).filter((region) => mapKey(world, region.page) === map && distanceBetween(region.centre, point) <= region.radius);
+    // Inside a town's circle the town and what it holds, by their circles alone: a hex of 6 km painted over it is never its ground (POS-9).
+    const inTown = circles.some((region) => isBuilt(world, region.page));
+    const covering = new Set([...circles.map((region) => region.page), ...(inTown ? [] : [...painted].filter(([, hexes]) => hexes.has(hex)).map(([page]) => page))]);
+
+    const size = (page: Page): number => {
+        const hexes = inTown ? undefined : painted.get(page);
+        const radius = circles.find((region) => region.page === page)?.radius ?? 0;
+        return hexes === undefined ? Math.PI * radius ** 2 : hexes.size * hexArea;
+    };
+
+    return [...covering].map((page) => ({ page, size: size(page) })).sort((first, second) => first.size - second.size)[0];
 }
 
 /**
@@ -150,7 +169,7 @@ export function relationText(from: Position, to: Position, measures: Measures): 
 }
 
 /**
- * What write says when a place first comes on the map without a kind, a region apart, or becomes a region without a biome (POS-7), or without a fabric when it
+ * What write says when a place first comes on the map without a kind, a region apart, or becomes a region or paints hexes without a biome (POS-7, POS-9), or without a fabric when it
  * may be a town (CIT-1): the names the map draws. `before` is the world before the write, `existing` the page as it was there.
  */
 export function mapLookNotes(before: World, existing: Page | undefined, after: World, page: Page): string[]
@@ -160,6 +179,8 @@ export function mapLookNotes(before: World, existing: Page | undefined, after: W
     const isRoad = page.fields.stops !== undefined;
     const holds = (name: string): boolean => environmentAt(after, page).some(({ entry }) => comparableText(entry.name) === name);
     const becomesRegion = region(after, page) && !region(before, existing);
+    // A place that first paints hexes (POS-9) is a region of the map too, which a biome colours.
+    const becomesPainted = paintedOf(page) !== undefined && !region(after, page) && (existing === undefined || paintedOf(existing) === undefined);
     const settlement = (candidate: Page | undefined): boolean => typeof candidate?.fields.kind === "string" && settlementKinds.includes(comparableText(candidate.fields.kind));
     const town = settlement(page);
     // A town without a radius has no ground: nothing written in it gets a point (CIT-3). Said once, when it takes its position or its kind.
@@ -168,10 +189,10 @@ export function mapLookNotes(before: World, existing: Page | undefined, after: W
     const world = placeKinds.filter((kind) => !townKinds.includes(kind));
     const kinds = builtRegionOf(after, page) === undefined ? world : [...townKinds, ...world];
     return [
-        !isRoad && !region(after, page) && isEmptyField(page.fields.kind) && placed(after, page) && !placed(before, existing)
+        !isRoad && !region(after, page) && paintedOf(page) === undefined && isEmptyField(page.fields.kind) && placed(after, page) && !placed(before, existing)
             ? `For the dashboard's map, give ${page.name} a kind, as set kind=${kinds[2]}: ${kinds.join(", ")}.`
             : "",
-        becomesRegion && !holds("biome")
+        (becomesRegion || becomesPainted) && !holds("biome")
             ? `For the map, give ${page.name}'s environment a biome, the land it lies in, a city's too, as add environment="biome: ${biomes[0]}": ${biomes.join(", ")}; what it holds shares it.`
             : "",
         becomesRegion && !holds("fabric") && (!holds("biome") || town)
@@ -193,10 +214,12 @@ function fabricNotes(before: World, existing: Page | undefined, after: World, pa
     const [was, now] = [existing === undefined ? undefined : ownFabric(existing), ownFabric(page)];
     const unknown = now !== undefined && comparableText(now) !== comparableText(was ?? "") && !(fabrics as readonly string[]).includes(comparableText(now));
     const town = builtRegionOf(after, page)?.page === page && (existing === undefined || builtRegionOf(before, existing)?.page !== existing);
+    // A real city's water is in the file it takes from OpenStreetMap, which comes after this write (CIT-3, CIT-9).
+    const water = realOf(page) !== undefined ? "" : "Water: a region with biome: water, or a way of kind river or canal. ";
     return [
         unknown ? `fabric: ${now} is not one the map draws: it stays written, and the map draws it plain. It draws ${fabrics.join(", ")}.` : "",
         town
-            ? `${page.name} is a town now; its map holds only what you write, as it matters. Quarters: regions in it with a radius and a fabric, written as write's description shows; the engine finds their place. Ways: roads with stops between its places. Water: a region with biome: water, or a way of kind river or canal. Gates: places of kind gate, stops of the roads that leave it.`
+            ? `${page.name} is a town now; its map holds only what you write, as it matters. Quarters: regions in it with a radius and a fabric, written as write's description shows; the engine finds their place. Ways: roads with stops between its places. ${water}Gates: places of kind gate, stops of the roads that leave it.`
             : "",
     ];
 }

@@ -698,6 +698,8 @@ export interface MapPlace
     fabric?: string;
     /** A quarter's cell among its sisters, cut to its town's circle (CIT-8): the corners in km, as x and y. */
     cell?: { x: number; y: number; }[];
+    /** The hexes a region paints on its map (POS-9, D-637): column and row of the 6 km grid, as hexCentre takes them; with a radius too, its circle stays the shore beside a town (CIT-3). */
+    hexes?: { column: number; row: number; }[];
     terrain?: string;
     /** Where it is from the party: the km and the point of the compass; none for the party's place and those that hold it. */
     from?: { km: number; direction?: string; };

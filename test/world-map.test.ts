@@ -129,7 +129,7 @@ describe("the world map's drawing (D-318)", () => {
         // Right of Rocca is Guado's mark: its name goes left.
         expect(rocca).toMatchObject({ anchor: "end", hidden: false });
         expect(placeLabels([{ text: "Lontano", x: 10, y: 10, r: 10, size: 14, weight: 1 }], [], [{ x: 0, y: 0, width: 400, height: 300 }], 400, 300)[0].hidden).toBe(true);
-        expect(placeAreaLabels([{ x: 200, ys: [100, 200], width: 80, height: 20 }], [{ x: 150, y: 80, width: 100, height: 30 }], [], 400, 300)).toEqual([{ x: 200, y: 200 }]);
+        expect(placeAreaLabels([{ points: [{ x: 200, y: 100 }, { x: 200, y: 200 }], width: 80, height: 20 }], [{ x: 150, y: 80, width: 100, height: 30 }], [], 400, 300)).toEqual([{ x: 200, y: 200 }]);
     });
 
     it("writes a way's name along its longest stretch, upright; a scale and lengths in the player's units", () => {
@@ -509,7 +509,7 @@ describe("the names on a crowded map (T-353)", () => {
         expect(placeLabels([wish], [], [], 400, 300, [street, [{ x: 100, y: 0 }, { x: 100, y: 300 }]])[0]).toMatchObject({ anchor: "start", y: 91, hidden: false });
         // Without streets, as before.
         expect(placeLabels([wish], [], [], 400, 300)[0]).toMatchObject({ anchor: "start" });
-        expect(placeAreaLabels([{ x: 200, ys: [100, 200], width: 80, height: 20 }], [], [], 400, 300, [[{ x: 0, y: 95 }, { x: 400, y: 95 }]])).toEqual([{ x: 200, y: 200 }]);
+        expect(placeAreaLabels([{ points: [{ x: 200, y: 100 }, { x: 200, y: 200 }], width: 80, height: 20 }], [], [], 400, 300, [[{ x: 0, y: 95 }, { x: 400, y: 95 }]])).toEqual([{ x: 200, y: 200 }]);
         expect(coveredMarks([{ x: 0, y: 0, r: 10, weight: 1 }, { x: 4, y: 0, r: 10, weight: 5 }, { x: 40, y: 0, r: 10, weight: 1 }])).toEqual([true, false, false]);
     });
 

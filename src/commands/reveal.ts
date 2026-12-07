@@ -10,6 +10,7 @@ import { campaignWorld } from "./shared/campaign/world.ts";
 import { type KnownLink, knownLink, knownLinks } from "./shared/characters/knowledge.ts";
 import { textList, textsOf } from "./shared/inputs.ts";
 import { roadToTown } from "./shared/places/built.ts";
+import { paintedOf, paintedRegions } from "./shared/places/painted.ts";
 import { chainOnMap, placedPosition, regionsOf } from "./shared/places/placed.ts";
 import { roadsOf } from "./shared/places/roads.ts";
 import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
@@ -174,7 +175,8 @@ function unplacedPlaces(world: World, lines: { learner: Page; links: string[]; }
     const player = players[0];
     const places = [...new Set(players.flatMap((line) => line.links))].flatMap((link) => links(link)).filter((link) => link.section === undefined).flatMap((link) => {
         const page = pageNamed(world, link.page);
-        return page?.type === "place" && page.fields.stops === undefined && [page, ...locate(world, page).chain].every((holder) => placedPosition(world, holder) === undefined) ? [page.name] : [];
+        // A region painted on the map (POS-9) shows there by its hexes; what it holds without a point of its own does not.
+        return page?.type === "place" && page.fields.stops === undefined && paintedOf(page) === undefined && [page, ...locate(world, page).chain].every((holder) => placedPosition(world, holder) === undefined) ? [page.name] : [];
     });
 
     if (player === undefined || places.length === 0) {
@@ -245,7 +247,7 @@ function mapLearnables(world: World, learnable: Learnable, item: string): Learna
  */
 function mapShows(world: World, place: Page): Page[]
 {
-    const regions = new Set(regionsOf(world).map((region) => region.page));
+    const regions = new Set([...regionsOf(world).map((region) => region.page), ...paintedRegions(world).map((region) => region.page)]);
     const roads = roadsOf(world).pages;
 
     // Held by the place on its map, through regions alone.
@@ -255,7 +257,7 @@ function mapShows(world: World, place: Page): Page[]
         return at >= 0 && chain.slice(0, at + 1).every((holder) => regions.has(holder));
     };
 
-    const inside = world.pages.filter((page) => page.type === "place" && page.system === undefined && !roads.has(page.name) && held(page) && placedPosition(world, page) !== undefined);
+    const inside = world.pages.filter((page) => page.type === "place" && page.system === undefined && !roads.has(page.name) && held(page) && (placedPosition(world, page) !== undefined || paintedOf(page) !== undefined));
     const ways = [...roads.values()].filter((road) => road !== place && roadToTown(world, road, place) === "way");
     return [place, ...inside, ...ways];
 }
@@ -263,7 +265,7 @@ function mapShows(world: World, place: Page): Page[]
 /** "2 regions", "3 ways", "1 place": the pages named, by kind (REV-4). */
 function kindCounts(world: World, names: string[]): string[]
 {
-    const regions = new Set(regionsOf(world).map((region) => region.page.name));
+    const regions = new Set([...regionsOf(world), ...paintedRegions(world)].map((region) => region.page.name));
     const roads = roadsOf(world).pages;
     const kinds = names.map((name) => (regions.has(name) ? "region" : roads.has(name) ? "way" : "place"));
     return ["region", "way", "place"].flatMap((kind) => {

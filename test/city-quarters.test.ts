@@ -83,8 +83,9 @@ describe("CIT-1: what write says of a town's fabric", () => {
 
     it("a port or a quarter of docks in a town without water: once, how to write the water; never with a bay or a river", async () => {
         await marenza();
-        const note = "Marenza has no water on its map, so Molo stands among its houses. If it lies on the sea, a lake or a river, write the water: a region with biome water beside it, such as "
-            + 'write "<the sea>", type place, set position="1.3 km W of [[Marenza]]", radius=500 m, add environment="biome: water"; or a way of kind river or canal through it. A place near [[<the water>]] stands on its bank.';
+        const note = "Marenza has no water on its map, so Molo stands among its houses. If it lies on the sea, a lake or a river, write the water's shore: a region with biome water beside it, such as "
+            + 'write "<the sea>", type place, set position="1.3 km W of [[Marenza]]", radius=500 m, add environment="biome: water"; or a way of kind river or canal through it. A place near [[<the water>]] stands on its bank. '
+            + "The open sea beyond is painted on the world map with hexes, as write's description shows.";
         expect(await ok("write", "Molo", "--type", "place", "--set", "kind=port", "--in", "Marenza")).toContain(note);
         expect(await ok("write", "Moli", "--type", "place", "--set", "radius=300 m", "--add", "environment=fabric: docks", "--in", "Marenza")).not.toContain("has no water");
         expect(await ok("write", "Molo", "--set", "kind=port")).not.toContain("has no water");

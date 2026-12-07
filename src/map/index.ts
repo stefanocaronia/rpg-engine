@@ -1,7 +1,8 @@
-// The world map for any game: roads as stretches between stops, the quickest way across them, and points with their directions and distances; a real city's
-// lines from OpenStreetMap (real/). Depends on nothing else in rpg-engine.
+// The world map for any game: roads as stretches between stops, the quickest way across them, points with their directions and distances, the hexes of its
+// grid that a region paints; a real city's lines from OpenStreetMap (real/). Depends on nothing else in rpg-engine.
 export { cellOf, cellOwner, type Circle, circlePolygon, insidePolygon, isAlike, polygonArea } from "./cells.ts";
 export { crossingAlong, directionHelp, directionName, directionTo, distanceBetween, meanPoint, type Point, pointAlong, pointFrom, readDirection } from "./geometry.ts";
+export { type Hex, hexCentre, hexOf, hexRow, hexSteps, hexWidth, paintedHexes } from "./hexes.ts";
 export { crossesLine, crossingOfLines, crossingsAlong, distanceToLine, lineLength, nearestOnLine, type OnLine, pointAtLength } from "./lines.ts";
 export { biomes, fabrics, placeKinds, squareKinds, streetKinds, townKinds } from "./looks.ts";
 export {

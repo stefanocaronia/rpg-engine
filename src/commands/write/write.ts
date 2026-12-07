@@ -76,6 +76,7 @@ import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite
 import { cityPosition } from "./city-position.ts";
 import { holderOf, placeIn } from "./held.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
+import { hexesToWrite, paintedNotes } from "./hexes.ts";
 import { bareItemNote, baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
 import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
@@ -123,6 +124,8 @@ const writeDescription = "Create or change a page of the world. "
     + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
     + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
     + 'A place\'s position is given from a place that has one, such as set position="12 km NE of [[Guadoscuro]]"; a region has a radius, such as set radius=10 km. '
+    + 'A sea, a coast or a range of the world is painted on the 6 km hexes of its map, a line at a time: add hexes="<point>" paints its hex, "<A> to <B>" the row between, '
+    + '"<A> to <B> to <C>" the outline with all inside, each point a position or given from a place; where regions meet, the smallest takes the hex. '
     + 'A town is written at once, such as set kind=city, radius=1 km, add environment=["fabric: dense", "biome: plains"]; a quarter of it with in=Guadoscuro, '
     + 'the parameter that names what holds it, and set radius=300 m, add environment="fabric: docks". In a town, a region with a fabric, the engine chooses the point of a place written in it, or follows a hint, such as position="on [[Via Larga]]" or "near [[Molo]]". '
     + 'A town of the real world takes real, where it is, such as set real="<district>, <city>": the engine fetches its streets once and finds each new place '
@@ -366,7 +369,8 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     const placing = { name: reference.name, page: existing, holder: holder ?? (existing === undefined ? undefined : locate(world, existing).chain[0]), kind: fields.set?.kind ?? existing?.fields.kind };
     const spot = type === "place" && here === undefined ? spotToWrite(world, measures, placing, fields) : { change: fields, notes: [] };
     const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
-    fields = positioned.change;
+    // A region's hexes, each point in coordinates (POS-9).
+    fields = type === "place" ? hexesToWrite(world, reference.name, positioned.change) : positioned.change;
 
     // A length left out between stops without a point is refused before anything is written (CIT-4), on the world with the road written, as a gate takes
     // its point from it (CIT-5).
@@ -474,6 +478,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...(pointed?.notes ?? []),
             ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
             ...mapLookNotes(world, existing, now, page),
+            ...(page.type === "place" ? paintedNotes(existing, page) : []),
             ...waterNotes(world, existing, now, page, measures),
             ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
         ]

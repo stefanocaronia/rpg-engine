@@ -2,11 +2,32 @@
 // where a place may go, and the words that say where a point is, places and ways first, the metres in brackets.
 import { readLog } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
-import { cellOf, distanceBetween, distanceToLine, type Ground, insidePolygon, isAlike, joinLines, nearestOnLine, type Point, type RealGround, spacingOf, type TownWay, waterWidths } from "../../../map/index.ts";
+import {
+    cellOf,
+    directionName,
+    directionTo,
+    distanceBetween,
+    distanceToLine,
+    type Ground,
+    hexCentre,
+    hexOf,
+    hexWidth,
+    insidePolygon,
+    isAlike,
+    joinLines,
+    nearestOnLine,
+    type Point,
+    type RealGround,
+    spacingOf,
+    type TownWay,
+    waterWidths,
+} from "../../../map/index.ts";
 import { environmentAt, locate, mapKey, type Page, pagesWithName, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
-import { type LaidReal, realLaid, realWaysBeside, realWaysNamed } from "../real/lines.ts";
+import { realOf } from "../real/file.ts";
+import { type LaidReal, realLaid, realWaterOf, realWaysBeside, realWaysNamed } from "../real/lines.ts";
 import { builtRegionOf, roadToTown } from "./built.ts";
+import { paintedOf, paintedRegions } from "./painted.ts";
 import { isInside, measuredStops, placedPosition, type Region, regionsOf } from "./placed.ts";
 import { ownFabric, pointOf, relationText } from "./positions.ts";
 import { lengthText, type Measures, roadsOf } from "./roads.ts";
@@ -337,9 +358,16 @@ export function waterNotes(before: World, existing: Page | undefined, after: Wor
         return [];
     }
 
+    const painted = paintedWaterBy(after, town);
+
+    // The sea painted round the town is a hex of 6 km, never its shore (POS-9): what is missing is the shore.
+    if (painted !== undefined) {
+        return [`${town.page.name} has no shore on its map, so ${page.name} stands among its houses: ${painted.name} is painted around it, in hexes of 6 km. ${shoreHint(after, town, painted, page.name)}`];
+    }
+
     const example = `write "<the sea>", type place, set position="${lengthText(town.radius + 300, measures)} W of [[${town.page.name}]]", radius=500 m, add environment="biome: water"`;
     return [
-        `${town.page.name} has no water on its map, so ${page.name} stands among its houses. If it lies on the sea, a lake or a river, write the water: a region with biome water beside it, such as ${example}; or a way of kind river or canal through it. A place near [[<the water>]] stands on its bank.`,
+        `${town.page.name} has no water on its map, so ${page.name} stands among its houses. If it lies on the sea, a lake or a river, write the water's shore: a region with biome water beside it, such as ${example}; or a way of kind river or canal through it. A place near [[<the water>]] stands on its bank. The open sea beyond is painted on the world map with hexes, as write's description shows.`,
     ];
 }
 
@@ -371,12 +399,49 @@ export function wayPoint(root: string, world: World, page: Page): { point: Point
     return { point: nearest ?? first.point, stop: first.stop };
 }
 
-/** Whether a town has water (CIT-3): a region of its map whose biome is water and whose circle meets the town's, or a river or a canal through it. */
+/**
+ * How to give a town the shore of a water painted round it (CIT-3, POS-9): a circle of that water beside the town, toward its nearest painted hex, or a region
+ * of its own; then a place near it stands on its bank.
+ */
+export function shoreHint(world: World, town: Region, water: Page, placed: string): string
+{
+    // A real city has its shore in its file (CIT-11): a place by the water goes at an address or on a street of the waterfront.
+    if (realOf(town.page) !== undefined) {
+        return `${town.page.name} is a real city, whose shore is in its file: put ${placed} at an address or on a street by the water, `
+            + `such as write ${placed}, set position="at <its address>", or position="on <a street of the waterfront>".`;
+    }
+
+    // Toward the nearest painted hex but the town's own, which the page draws as land.
+    const own = hexOf(town.centre);
+    const centres = (paintedOf(water) ?? []).filter((hex) => hex.column !== own.column || hex.row !== own.row).map(hexCentre);
+    const nearest = centres.sort((first, second) => distanceBetween(first, town.centre) - distanceBetween(second, town.centre))[0];
+    const toward = nearest === undefined ? "W" : directionName(directionTo(town.centre, nearest));
+    const position = `${Math.round((town.radius + 300) / 100) / 10} km ${toward} of [[${town.page.name}]]`;
+    return `Write its shore beside ${town.page.name}: give ${water.name} a circle there, such as write ${water.name}, set position="${position}", radius=500 m; `
+        + `or a region of its own with biome water, such as write "<the shore>", type place, set position="${position}", radius=500 m, add environment="biome: water". `
+        + `A place near [[${water.name}]] then stands on its bank.`;
+}
+
+/**
+ * Whether a town has water (CIT-3): a region of its map whose biome is water and whose circle meets the town's, a river or a canal through it, or in a real
+ * city the water of its file near its centre.
+ */
 function hasWater(world: World, town: Region): boolean
 {
     const map = mapKey(world, town.page);
     const regions = regionsOf(world).some((region) => region.page !== town.page && mapKey(world, region.page) === map && biomeOf(world, region.page) === "water" && distanceBetween(region.centre, town.centre) < region.radius + town.radius);
-    return regions || townWays(world, map).some((laid) => laid.way.water > 0 && distanceToLine(town.centre, laid.way.line) < town.radius);
+    return regions || realWaterOf(world, town) || townWays(world, map).some((laid) => laid.way.water > 0 && distanceToLine(town.centre, laid.way.line) < town.radius);
+}
+
+/** A water painted round a town (POS-9): a place of its map with biome water one of whose hexes meets the town's circle; undefined when none is. */
+function paintedWaterBy(world: World, town: Region): Page | undefined
+{
+    const map = mapKey(world, town.page);
+    const reach = town.radius + hexWidth / Math.sqrt(3);
+    return paintedRegions(world).find((region) =>
+        region.map === map && region.page !== town.page && biomeOf(world, region.page) === "water"
+        && (paintedOf(region.page) ?? []).some((hex) => distanceBetween(hexCentre(hex), town.centre) < reach)
+    )?.page;
 }
 
 /** A place's biome, its own or the nearest around it (ENV-2), in plain letters; undefined without one. */

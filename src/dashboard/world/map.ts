@@ -3,6 +3,9 @@
 // read it; what looks random is seeded by names and places, so the map is the same at every drawing.
 import type { MapPlace, MapPoint, WorldMap } from "../data.ts";
 import { numberText, t } from "../text.ts";
+import { geographyOf, hexCentre, hexCorners, hexKey, hexKm, hexOfPoint, ownCircle, type PaintedWater, type Region, roundWater } from "./geography.ts";
+
+export { hexCentre, hexCorners, type Region };
 
 /** Where the map looks and how near: its centre in km, and pixels a km. */
 export interface MapView
@@ -13,13 +16,13 @@ export interface MapView
 }
 
 /**
- * What the map draws: the places as points, a town among them (CIT-1, CIT-7); the regions as areas of hexes; a town's quarters; the places each one holds,
- * the town a place is in, and the point of the party's place.
+ * What the map draws: the places as points, a town among them (CIT-1, CIT-7); the regions as areas of hexes, by their circle or the hexes they paint
+ * (D-637); a town's quarters; the places each one holds, the town a place is in, and the point of the party's place.
  */
 export interface MapLayout
 {
     spots: Spot[];
-    regions: Area[];
+    regions: Region[];
     towns: Area[];
     quarters: Area[];
     inside: (name: string) => MapPlace[];
@@ -30,11 +33,12 @@ export interface MapLayout
 export type Spot = MapPlace & MapPoint;
 export type Area = MapPlace & MapPoint & { radius: number; };
 
-/** What the fog lifts, in km: around each place, over each region, along the known roads and the trail. */
+/** What the fog lifts, in km: around each place, over each region, along the known roads and the trail; the 6 km hexes of painted regions, by key. */
 export interface Lifted
 {
     circles: { x: number; y: number; r: number; }[];
     lines: MapPoint[][];
+    hexes?: Map<string, MapPoint>;
 }
 
 /** A hex of the drawing: its centre in km, whether something known is near, the smallest region over it and its biome, and its tone, from 0 to 1. */
@@ -142,13 +146,13 @@ const markPattern: [number, number][] = [[-0.36, -0.18], [0.34, -0.12], [0.0, 0.
 const shore = 0.8;
 // How far at least a river and a way between the same two places keep off the line between them, each on its side, in km.
 const bank = 0.3;
-// How wide a hex is at the nearest, in km.
-const hexKm = 6;
 // How far a way's tail goes into the fog, in km: a hex and a half.
 const tailKm = 9;
 // How near a place, in km, the fog lifts around it, and along a road or the trail.
 const placeReach = 5;
 const lineReach = 3.4;
+// How near what the character knows a painted region's hexes are lit, in km: three hexes, as far as one sees across a sea or a plain.
+const paintedReach = 18;
 // The narrowest a hex is drawn, in pixels: past it, the hexes double.
 const narrowestHex = 20;
 // The nearest and the farthest the map goes, in pixels a km: near, two pixels a metre, a town's street (CIT-7).
@@ -172,7 +176,8 @@ export const streetKinds = ["avenue", "street", "alley", "canal", "stairs"];
 
 export function mapLayout(map: WorldMap): MapLayout
 {
-    const areas = map.places.filter((place): place is Area => place.x !== undefined && place.y !== undefined && place.radius !== undefined);
+    const painted = (place: MapPlace): boolean => place.hexes !== undefined && place.hexes.length > 0;
+    const areas = map.places.filter((place): place is Area => place.x !== undefined && place.y !== undefined && place.radius !== undefined && !painted(place));
     const builtNames = new Set(areas.filter(isBuilt).map((area) => area.name));
 
     // A town is a built region inside no other: from far its symbol; what it holds, a quarter or a place, appears as it opens.
@@ -183,16 +188,40 @@ export function mapLayout(map: WorldMap): MapLayout
 
     const towns = areas.filter((area) => isBuilt(area) && townOf(area) === undefined);
     const quarters = areas.filter((area) => townOf(area) !== undefined);
-    const spots = map.places.filter((place): place is Spot => place.x !== undefined && place.y !== undefined && (place.radius === undefined || towns.includes(place as Area)));
-    const regions = areas.filter((area) => !towns.includes(area) && !quarters.includes(area));
+    const spots = map.places.filter((place): place is Spot => place.x !== undefined && place.y !== undefined && !painted(place) && (place.radius === undefined || towns.includes(place as Area)));
+    const regions = map.places.flatMap((place): Region[] => {
+        if (painted(place)) {
+            return [paintedRegion(place)];
+        }
+
+        return areas.includes(place as Area) && !towns.includes(place as Area) && !quarters.includes(place as Area) ? [place as Area] : [];
+    });
     const partySpot = spots.find((spot) => spot.name === map.party?.place);
     return { spots, regions, towns, quarters, inside: (name) => map.places.filter((place) => place.within[0] === name), townOf, ...(partySpot === undefined ? {} : { partySpot }) };
+}
+
+/**
+ * A region that paints hexes (D-637): where the map brings it, the hex of it nearest the middle of them all, and as wide as they are; with the circle its page
+ * gives it too, kept apart: the shore beside a town (CIT-3).
+ */
+function paintedRegion(place: MapPlace): Region
+{
+    const hexes = place.hexes ?? [];
+    const corners = hexes.flatMap((hex) => hexCorners(hexCentre(hex.column, hex.row, hexKm), hexKm));
+    const [xs, ys] = [corners.map((corner) => corner.x), corners.map((corner) => corner.y)];
+    const across = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const keys = new Set(hexes.map((hex) => hexKey(hex.column, hex.row)));
+    const circle = place.x !== undefined && place.y !== undefined && place.radius !== undefined ? { circle: { x: place.x, y: place.y, radius: place.radius } } : {};
+    const middle = { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 };
+    const centres = hexes.map((hex) => hexCentre(hex.column, hex.row, hexKm));
+    const nearest = centres.reduce((best, centre) => Math.hypot(centre.x - middle.x, centre.y - middle.y) < Math.hypot(best.x - middle.x, best.y - middle.y) ? centre : best);
+    return { ...place, x: nearest.x, y: nearest.y, radius: across / 2, painted: { hexes, keys, across, ...circle } };
 }
 
 /** How many places the character knows on a map: those it draws, the regions, the towns and their quarters among them (T-353). */
 export function placesKnown(map: WorldMap): number
 {
-    return map.places.filter((place) => place.x !== undefined && place.y !== undefined).length;
+    return map.places.filter((place) => (place.x !== undefined && place.y !== undefined) || (place.hexes?.length ?? 0) > 0).length;
 }
 
 /** Whether a region is built (CIT-1): a fabric is what says it. */
@@ -314,10 +343,36 @@ export function liftedOf(map: WorldMap, layout: MapLayout, ways: WayShape[], tra
         ...(road.before === undefined || road.points[0] === undefined ? [] : [[road.points[0], road.before]]),
         ...(road.after === undefined || road.points.at(-1) === undefined ? [] : [[road.points.at(-1) as MapPoint, road.after]]),
     ]);
-    return {
-        circles: [...layout.spots.map((spot) => ({ x: spot.x, y: spot.y, r: placeReach })), ...layout.regions.map((region) => ({ x: region.x, y: region.y, r: region.radius }))],
+    const lifted: Lifted = {
+        circles: [...layout.spots.map((spot) => ({ x: spot.x, y: spot.y, r: placeReach })), ...layout.regions.flatMap((region) => ownCircle(region) ?? []).map((circle) => ({ x: circle.x, y: circle.y, r: circle.radius }))],
         lines: [...ways.map((way) => way.course), ...beginnings, ...trails].filter((line) => line.length > 0),
     };
+    // A region painted is lit near what the character knows, a place, a way or the trail; never whole, as a sea would light its far coasts. One known only
+    // by its name, far from all that, is lit at its middle, where its name goes.
+    const grid = segmentGrid(lifted);
+    const hexes = new Map(layout.regions.flatMap((region) => {
+        const centres = (region.painted?.hexes ?? []).map((hex) => [hexKey(hex.column, hex.row), hexCentre(hex.column, hex.row, hexKm)] as const);
+        const seen = centres.filter(([, centre]) => layout.spots.some((spot) => Math.hypot(spot.x - centre.x, spot.y - centre.y) <= paintedReach) || nearSegment(grid, centre, paintedReach));
+        const middle = hexOfPoint(region, hexKm);
+        return seen.length > 0 || region.painted === undefined ? seen : [[hexKey(middle.column, middle.row), hexCentre(middle.column, middle.row, hexKm)] as const];
+    }));
+    return hexes.size === 0 ? lifted : { ...lifted, hexes };
+}
+
+/**
+ * Where the map brings a region chosen: its own point; for one it paints (D-637), the hex of it the character sees nearest the middle of those it sees, never
+ * its shore by a town.
+ */
+export function paintedFocus(region: Region, lifted: Lifted): MapPoint
+{
+    const seen = (region.painted?.hexes ?? []).flatMap((hex) => lifted.hexes?.get(hexKey(hex.column, hex.row)) ?? []);
+
+    if (seen.length === 0) {
+        return region;
+    }
+
+    const middle = { x: seen.reduce((sum, point) => sum + point.x, 0) / seen.length, y: seen.reduce((sum, point) => sum + point.y, 0) / seen.length };
+    return seen.reduce((best, point) => (Math.hypot(point.x - middle.x, point.y - middle.y) < Math.hypot(best.x - middle.x, best.y - middle.y) ? point : best));
 }
 
 /** The ways as drawn by hand: each road's course wandering through its points, seeded by its name, and its tails into the fog beyond its known ends. */
@@ -361,7 +416,7 @@ export function meander(
     points: MapPoint[],
     kind: string,
     seed: string,
-    around: Water[] = [],
+    around: (Water | PaintedWater)[] = [],
     sideOf = (from: MapPoint, to: MapPoint): number => 0,
     straight = (from: MapPoint, to: MapPoint): boolean => false,
 ): {
@@ -397,8 +452,16 @@ export interface Water
     reach: number;
 }
 
-/** The lakes and the seas of a map: its regions whose biome is water. */
-export function waterOf(map: WorldMap): Water[]
+/** The lakes and the seas of a map: its regions whose biome is water, by their circle, and the water they paint, by its hexes (D-637). */
+export function waterOf(map: WorldMap): (Water | PaintedWater)[]
+{
+    const layout = mapLayout(map);
+    const wet = geographyOf(layout.regions, layout.towns).paintedWater();
+    return [...circleWaters(map), ...(wet.size === 0 ? [] : [{ wet, towns: layout.towns }])];
+}
+
+/** The lakes and the seas of a map by their circle. */
+function circleWaters(map: WorldMap): Water[]
 {
     const hexRadius = hexKm / Math.sqrt(3);
     return map.places.flatMap((place) => {
@@ -431,7 +494,7 @@ export function waterOf(map: WorldMap): Water[]
  * The trail as drawn: in a real city, along the walk the engine found on its streets (CIT-12); else along a way between two of its points where it went by
  * one, else wandering a little, as one walks in the open, round the water.
  */
-export function trailCourse(trail: WorldMap["trail"], ways: WayShape[], around: Water[] = []): MapPoint[]
+export function trailCourse(trail: WorldMap["trail"], ways: WayShape[], around: (Water | PaintedWater)[] = []): MapPoint[]
 {
     const same = (first: MapPoint, second: MapPoint): boolean => Math.abs(first.x - second.x) < 0.02 && Math.abs(first.y - second.y) < 0.02;
     return trail.flatMap((point, index) => {
@@ -464,8 +527,9 @@ export function trailCourse(trail: WorldMap["trail"], ways: WayShape[], around: 
 /** The view that shows all the character knows; a view around the origin when it knows nothing. */
 export function fitView(lifted: Lifted, width: number, height: number): MapView
 {
-    const xs = [...lifted.circles.flatMap((circle) => [circle.x - circle.r, circle.x + circle.r]), ...lifted.lines.flat().map((point) => point.x)];
-    const ys = [...lifted.circles.flatMap((circle) => [circle.y - circle.r, circle.y + circle.r]), ...lifted.lines.flat().map((point) => point.y)];
+    const painted = [...(lifted.hexes?.values() ?? [])];
+    const xs = [...lifted.circles.flatMap((circle) => [circle.x - circle.r, circle.x + circle.r]), ...lifted.lines.flat().map((point) => point.x), ...painted.map((point) => point.x)];
+    const ys = [...lifted.circles.flatMap((circle) => [circle.y - circle.r, circle.y + circle.r]), ...lifted.lines.flat().map((point) => point.y), ...painted.map((point) => point.y)];
 
     if (xs.length === 0) {
         return { x: 0, y: 0, s: clampScale(width / 60) };
@@ -522,25 +586,26 @@ export function hexAcross(s: number): number
 }
 
 /**
- * The hexes on the screen, flat on top: lit when something known is near their centre, coloured by the smallest region over it. A place lights the hex it
- * stands in at least, however wide the hexes are.
+ * The hexes on the screen, flat on top: lit when something known is near their centre, or a painted hex lit is in them; coloured by the region the
+ * geography gives them (D-637), the hex of a town never water. A place lights the hex it stands in at least, however wide the hexes are.
  */
-export function hexesOf(view: MapView, width: number, height: number, lifted: Lifted, regions: Area[]): { across: number; hexes: Hex[]; }
+export function hexesOf(view: MapView, width: number, height: number, lifted: Lifted, regions: Region[], towns: Area[] = []): { across: number; hexes: Hex[]; }
 {
     const across = hexAcross(view.s);
     const radius = across / Math.sqrt(3);
     const [halfWidth, halfHeight] = [width / 2 / view.s, height / 2 / view.s];
     const [firstColumn, lastColumn] = [Math.floor((view.x - halfWidth) / (radius * 1.5)) - 1, Math.ceil((view.x + halfWidth) / (radius * 1.5)) + 1];
     const [firstRow, lastRow] = [Math.floor((view.y - halfHeight) / across) - 1, Math.ceil((view.y + halfHeight) / across) + 1];
-    const smallestFirst = [...regions].sort((first, second) => first.radius - second.radius);
+    const geography = geographyOf(regions, towns);
+    const paintedLit = litOn(lifted, across);
     const hexes: Hex[] = [];
 
     for (let column = firstColumn; column <= lastColumn; column++) {
         for (let row = firstRow; row <= lastRow; row++) {
             const centre = hexCentre(column, row, across);
             const lit = lifted.circles.some((circle) => Math.hypot(centre.x - circle.x, centre.y - circle.y) <= Math.max(circle.r, radius))
-                || nearSegment(segmentGrid(lifted), centre, Math.max(lineReach, radius * 0.9));
-            const region = smallestFirst.find((candidate) => Math.hypot(centre.x - candidate.x, centre.y - candidate.y) <= candidate.radius);
+                || nearSegment(segmentGrid(lifted), centre, Math.max(lineReach, radius * 0.9)) || paintedLit.has(hexKey(column, row));
+            const region = geography.regionAt(column, row, across);
             hexes.push({ ...centre, lit, ...(region === undefined ? {} : { region: region.name }), ...(region?.biome === undefined ? {} : { biome: region.biome }), tone: toneOf(column, row) });
         }
     }
@@ -550,7 +615,7 @@ export function hexesOf(view: MapView, width: number, height: number, lifted: Li
 
 /**
  * The edges between a region's lit hexes and those outside it, by region: the ink line around a region, as a hexcrawl map draws it. An edge at the screen's
- * border, with no hex beyond it, is not drawn.
+ * border, with no hex beyond it, is not drawn, nor one by the water, whose shore is drawn by hand (D-637).
  */
 export function regionEdges(hexes: Hex[], across: number): Map<string, [MapPoint, MapPoint][]>
 {
@@ -561,7 +626,7 @@ export function regionEdges(hexes: Hex[], across: number): Map<string, [MapPoint
     for (const hex of hexes) {
         const region = hex.region;
 
-        if (!hex.lit || region === undefined) {
+        if (!hex.lit || region === undefined || hex.biome === "water") {
             continue;
         }
 
@@ -571,7 +636,7 @@ export function regionEdges(hexes: Hex[], across: number): Map<string, [MapPoint
             const angle = Math.PI / 6 + Math.PI / 3 * side;
             const neighbour = byPlace.get(key({ x: hex.x + across * Math.cos(angle), y: hex.y + across * Math.sin(angle) }));
 
-            if (neighbour !== undefined && (neighbour.region !== region || !neighbour.lit)) {
+            if (neighbour !== undefined && (neighbour.region !== region || !neighbour.lit) && !(neighbour.lit && neighbour.biome === "water")) {
                 edges.set(region, [...(edges.get(region) ?? []), [corners[side], corners[(side + 1) % 6]]]);
             }
         }
@@ -596,19 +661,6 @@ export function hexAt(hexes: Hex[], point: MapPoint): Hex | undefined
 {
     const distance = (hex: Hex): number => Math.hypot(hex.x - point.x, hex.y - point.y);
     return hexes.reduce<Hex | undefined>((best, hex) => (best === undefined || distance(hex) < distance(best) ? hex : best), undefined);
-}
-
-/** The centre of a hex of the grid, in km: flat on top, its odd columns half a hex lower. */
-export function hexCentre(column: number, row: number, across: number): MapPoint
-{
-    return { x: column * across / Math.sqrt(3) * 1.5, y: row * across + (Math.abs(column % 2) === 1 ? across / 2 : 0) };
-}
-
-/** The corners of a hex flat on top, in km, from its centre and how wide it is. */
-export function hexCorners(hex: MapPoint, across: number): MapPoint[]
-{
-    const radius = across / Math.sqrt(3);
-    return Array.from({ length: 6 }, (_, corner) => ({ x: hex.x + radius * Math.cos(Math.PI / 3 * corner), y: hex.y + radius * Math.sin(Math.PI / 3 * corner) }));
 }
 
 /**
@@ -654,38 +706,37 @@ export function placeLabels(wishes: LabelWish[], marks: Box[], reserved: Box[], 
     return wishes.map((wish) => placed.get(wish) as PlacedLabel);
 }
 
-/** An area's name to place: its text's box, its centre across, and the heights to try, in order. */
+/** An area's name to place: its text's box, and the points to try its middle at, in order. */
 export interface AreaLabelWish
 {
-    x: number;
-    ys: number[];
+    points: MapPoint[];
     width: number;
     height: number;
 }
 
 /**
- * The areas' names where they fit, at the first height that leaves the marks free and stays on the screen, and keeps off the `lines` where one does; none
+ * The areas' names where they fit, at the first point that leaves the marks free and stays on the screen, and keeps off the `lines` where one does; none
  * where none does.
  */
-export function placeAreaLabels(wishes: AreaLabelWish[], marks: Box[], reserved: Box[], width: number, height: number, lines: MapPoint[][] = []): ({ x: number; y: number; } | undefined)[]
+export function placeAreaLabels(wishes: AreaLabelWish[], marks: Box[], reserved: Box[], width: number, height: number, lines: MapPoint[][] = []): (MapPoint | undefined)[]
 {
     const taken = [...reserved, ...marks];
     return wishes.map((wish) => {
-        const boxAt = (candidate: number): Box => ({ x: wish.x - wish.width / 2 - 3, y: candidate - 15, width: wish.width + 6, height: wish.height });
+        const boxAt = (candidate: MapPoint): Box => ({ x: candidate.x - wish.width / 2 - 3, y: candidate.y - 15, width: wish.width + 6, height: wish.height });
 
-        const free = (candidate: number): boolean => {
+        const free = (candidate: MapPoint): boolean => {
             const box = boxAt(candidate);
             return box.x > 4 && box.y > 4 && box.x + box.width < width - 4 && box.y + box.height < height - 4 && !taken.some((other) => overlaps(box, other));
         };
 
-        const y = wish.ys.find((candidate) => free(candidate) && !lines.some((line) => crosses(boxAt(candidate), line))) ?? wish.ys.find(free);
+        const point = wish.points.find((candidate) => free(candidate) && !lines.some((line) => crosses(boxAt(candidate), line))) ?? wish.points.find(free);
 
-        if (y === undefined) {
+        if (point === undefined) {
             return undefined;
         }
 
-        taken.push({ x: wish.x - wish.width / 2 - 3, y: y - 15, width: wish.width + 6, height: wish.height });
-        return { x: wish.x, y };
+        taken.push(boxAt(point));
+        return { x: point.x, y: point.y };
     });
 }
 
@@ -892,9 +943,21 @@ export function scaleBar(s: number, unit: WorldMap["unit"], about = 96): { value
  * The points a stretch is drawn through between its ends, them left out: wandering off the straight line and back, on either side or on the one given, and
  * round the water it would cross.
  */
-function stretch(from: MapPoint, to: MapPoint, around: Water[], style: Wander, random: () => number, side: number): MapPoint[]
+function stretch(from: MapPoint, to: MapPoint, around: (Water | PaintedWater)[], style: Wander, random: () => number, side: number): MapPoint[]
 {
     for (const water of around) {
+        if ("wet" in water) {
+            const through = roundWater(from, to, water);
+
+            if (through.length > 0) {
+                const rest = around.filter((other) => other !== water);
+                const stops = [from, ...through, to];
+                return stops.slice(1).flatMap((stop, index) => [...stretch(stops[index], stop, rest, style, random, side), ...(index < through.length ? [stop] : [])]);
+            }
+
+            continue;
+        }
+
         const arc = shoreArc(from, to, water, style, random);
 
         if (arc.length > 0) {
@@ -1209,6 +1272,22 @@ function lengthOf(points: MapPoint[]): number
 {
     return points.reduce((sum, point, index) => (index === 0 ? 0 : sum + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y)), 0);
 }
+
+/** The hexes of a grid `across` km wide that a painted hex lit stands in, by key. */
+function litOn(lifted: Lifted, across: number): Set<string>
+{
+    const known = paintedLits.get(lifted)?.get(across);
+
+    if (known !== undefined) {
+        return known;
+    }
+
+    const found = new Set([...(lifted.hexes?.values() ?? [])].map((centre) => hexOfPoint(centre, across)).map((hex) => hexKey(hex.column, hex.row)));
+    paintedLits.set(lifted, new Map([...(paintedLits.get(lifted) ?? []), [across, found]]));
+    return found;
+}
+
+const paintedLits = new WeakMap<Lifted, Map<number, Set<string>>>();
 
 /** How far a point is from a segment, in km. */
 // The segments of the known ways in square cells, built once for each lifting: a hex looks only at the cells near it, however many ways the world has.

@@ -10,6 +10,7 @@ import { shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { moversMap, moversNamed, moversPosition, readJourney } from "../shared/places/journey.ts";
+import { paintedOf } from "../shared/places/painted.ts";
 import { chainOnMap, measuredStops, placedPosition, regionsOf } from "../shared/places/placed.ts";
 import { positionOf } from "../shared/places/positions.ts";
 import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
@@ -33,7 +34,7 @@ export interface TrailPoint extends MapPoint
 
 /**
  * A place the character knows: its kind, its point when it is drawn on its map (a position of its own or from its road), the places it knows that hold it,
- * the nearest first; for a region its radius in km, biome, fabric and terrain, and for a quarter its cell (CIT-8); where it is from the party, on the party's map: the km and the point of the compass,
+ * the nearest first; for a region its radius in km, biome, fabric and terrain, the hexes it paints (POS-9), and for a quarter its cell (CIT-8); where it is from the party, on the party's map: the km and the point of the compass,
  * none for the party's own place and those that hold it (CIT-2), which the dashboard writes in its language.
  */
 export interface MapPlace
@@ -48,6 +49,8 @@ export interface MapPlace
     biome?: string;
     fabric?: string;
     cell?: { x: number; y: number; }[];
+    /** The hexes a region paints on its map (POS-9): column and row of the 6 km grid, as the dashboard's hexCentre takes them. */
+    hexes?: { column: number; row: number; }[];
     terrain?: string;
     from?: { km: number; direction?: string; };
     image?: { file: string; version: number; };
@@ -175,10 +178,10 @@ interface PartyOnMap
 export function mapText(map: ShownMap): string
 {
     const partyMap = map.party?.map;
-    const drawn = map.places.filter((place) => place.x !== undefined && place.radius === undefined);
+    const drawn = map.places.filter((place) => place.x !== undefined && place.radius === undefined && place.hexes === undefined);
     const points = drawn.filter((place) => place.map === partyMap);
     const shown = points.slice(0, mostListed);
-    const regions = map.places.filter((place) => place.radius !== undefined && place.map === partyMap);
+    const regions = map.places.filter((place) => (place.radius !== undefined || place.hexes !== undefined) && place.map === partyMap);
     const where = map.party === undefined ? "" : `, nearest first, from where the party is${map.party.place === undefined ? "" : ` (${map.party.place})`}`;
     const line = (place: MapPlace): string => `- ${place.name}${place.kind === undefined ? "" : ` (${place.kind})`}${place.from === undefined ? "" : `: ${fromText(place.from, map.unit)}`}`;
     const others = map.maps.filter((known) => (known.main ? undefined : known.name) !== partyMap).flatMap((known) => {
@@ -208,11 +211,15 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
     const at = placedPosition(world, page);
     const holders = locate(world, page).chain.filter((holder) => holder.type === "place" && known(holder));
 
-    if (at === undefined && !holders.some((holder) => isDrawn(world, roads, holder))) {
+    const hexes = paintedOf(page);
+
+    if (at === undefined && hexes === undefined && !holders.some((holder) => isDrawn(world, roads, holder))) {
         return undefined;
     }
 
     const region = regionsOf(world).find((candidate) => candidate.page === page);
+    // A region by its circle or by the hexes it paints (POS-6, POS-9): the land it lies in.
+    const area = region !== undefined || hexes !== undefined;
     const kind = placeKind(page);
     const voice = (name: string): string | undefined => environmentAt(world, page).find(({ entry }) => comparableText(entry.name) === name)?.entry.value;
     const image = shownImage(sight.root, sight.context, world, page, (base) => knowsPage(sight.knowledge, base));
@@ -227,9 +234,10 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
         ...(at !== undefined || map === undefined ? {} : { map: map.name }),
         within: holders.map((holder) => holder.name),
         ...(region === undefined ? {} : { radius: km(region.radius) }),
-        ...(region === undefined || voice("biome") === undefined ? {} : { biome: voice("biome") }),
+        ...(!area || voice("biome") === undefined ? {} : { biome: voice("biome") }),
         ...(region === undefined || voice("fabric") === undefined ? {} : { fabric: voice("fabric") }),
-        ...(region === undefined || voice("terrain") === undefined ? {} : { terrain: voice("terrain") }),
+        ...(!area || voice("terrain") === undefined ? {} : { terrain: voice("terrain") }),
+        ...(hexes === undefined ? {} : { hexes }),
         ...(cell === undefined ? {} : { cell: cell.map((corner) => ({ x: km(corner.east), y: km(corner.north) })) }),
         ...(near ? { from: party.here.has(page) ? { km: 0 } : relationFrom(party.at, at) } : {}),
         ...(image === undefined ? {} : { image }),
@@ -243,7 +251,7 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
 function knownMaps(world: World, places: MapPlace[], known: (page: Page) => boolean, campaign: string): KnownMap[]
 {
     const roots = world.pages.filter((page) => page.type === "place" && page.system === undefined && mapOf(world, page).root === page);
-    const drawnOn = new Set(places.filter((place) => place.x !== undefined).map((place) => place.map ?? ""));
+    const drawnOn = new Set(places.filter((place) => place.x !== undefined || place.hexes !== undefined).map((place) => place.map ?? ""));
     const name = (page: Page): string => mapOf(world, page).root?.name ?? campaign;
     return [
         ...(drawnOn.has("") ? [{ name: campaign, main: true as const }] : []),

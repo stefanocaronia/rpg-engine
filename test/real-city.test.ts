@@ -791,6 +791,21 @@ describe("what write tells the master in a real city (CIT-11)", () => {
         expect(await pointOf("Bottega")).toEqual({ east: 60, north: 220 });
     });
 
+    it("CIT-3, POS-9: a real city's shore is in its file: write never asks it, and near a sea only painted puts a place at an address or on a street", async () => {
+        expect(await borgo()).not.toContain("Water: a region");
+        await ok("write", "Mare", "--type", "place", "--add", "hexes=0 km E, 0 km N", "--add", "environment=biome: water");
+        const result = await runCommandLine(["write", "Banchina", "--type", "place", "--in", "Borgo", "--set", "position=near [[Mare]]"], context);
+        expect(result.output).toBe(
+            "Mare is painted in hexes of 6 km, with no point beside Borgo: near takes a place with one. Borgo is a real city, whose shore is in its file: put Banchina at an address or on a street by the water, "
+                + 'such as write Banchina, set position="at <its address>", or position="on <a street of the waterfront>". Nothing changed.',
+        );
+    });
+
+    it("CIT-3: a port in a real city whose file has water, a lake and a river, is never told the town has none", async () => {
+        await borgo();
+        expect(await ok("write", "Molo Vecchio", "--type", "place", "--set", "kind=port", "--in", "Borgo")).not.toMatch(/has no (water|shore)/);
+    });
+
     it("CIT-11: a place not found says how to give it its real name or address", async () => {
         await borgo();
         expect(await ok("write", "Bottega Inventata", "--type", "place", "--in", "Borgo")).toContain('If it is a real place, write it, set position="at <its name on the map, or its address>".');

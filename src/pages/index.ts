@@ -50,7 +50,7 @@ export {
     withoutUnreadSecrets,
 } from "./markdown.ts";
 export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry, strayListedMessage } from "./page-lists.ts";
-export { formatPosition, type Position, readPosition } from "./positions.ts";
+export { formatHexLine, formatPosition, hexLinePoints, hexLinesHelp, type Position, readHexLine, readPosition, widestHexLine } from "./positions.ts";
 export { applyRename, planRename, type Renamed, renamedLinks, type RenamePlan } from "./rename-page.ts";
 export { readStops, type Stops } from "./roads.ts";
 export { countedText, entryOfKind, type EntryReading, readEntry, withStackCount } from "./stacks/entry.ts";

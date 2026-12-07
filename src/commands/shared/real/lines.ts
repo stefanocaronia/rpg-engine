@@ -114,6 +114,14 @@ export function mapPointOf(real: { town: Region; anchor: LatLon; }, at: LatLon):
     return { east: Math.round(real.town.centre.east + metres.east) + 0, north: Math.round(real.town.centre.north + metres.north) + 0 };
 }
 
+/** Whether a real city's file has water in its circle (CIT-3): a sea, a lake, a river or a canal, as its shore is there already. False for any other town. */
+export function realWaterOf(world: World, town: Region): boolean
+{
+    const laid = realLaid(world, mapKey(world, town.page)).find((one) => one.town.page === town.page);
+    const near = (point: Point): boolean => Math.hypot(point.east - town.centre.east, point.north - town.centre.north) < town.radius;
+    return laid !== undefined && (laid.ground.waters.some((water) => water.some(near)) || laid.rivers.some((river) => distanceToLine(town.centre, river.line) < town.radius));
+}
+
 /** The real cities of a map, each with its lines laid out: from its file and its quarters', those of its anchor alone, each once. */
 export function realLaid(world: World, map: string): LaidReal[]
 {

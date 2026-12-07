@@ -6,6 +6,7 @@ import { terrainLabel } from "../parts/game-words.ts";
 import { Glass, GlassDefs } from "../parts/glass.tsx";
 import { biomes, placeKinds, symbolRadius } from "../parts/map-symbols.ts";
 import { numberText, t } from "../text.ts";
+import { geographyOf, hexKey, hexNeighbours, hexOfPoint, ownCircle, type Region } from "./geography.ts";
 import {
     type Area,
     type Box,
@@ -13,6 +14,7 @@ import {
     cutLine,
     fading,
     freeWayNames,
+    type Hex,
     hexCorners,
     hexesOf,
     hexStrength,
@@ -93,16 +95,45 @@ export function Drawing(
     const openTowns = layout.towns.filter((town) => townOpen(town, view.s) && onScreen(town, X, Y, width, height));
     const trail = trails.map((run, index) => <path key={index} class="trail" d={line(run)} />);
     // Near, the lakes and the seas are drawn by their circle, and their hexes are the land's around them; so is the water touching a town on the screen, as a
-    // bay would otherwise fill a whole hex and the town with it, and its shore by the town is drawn by hand.
+    // bay would otherwise fill a whole hex and the town with it, and its shore by the town is drawn by hand. Water the master paints keeps its hexes, and
+    // its own circle, where it has one, is its shore by a town (CIT-3, D-637).
     const seenTowns = layout.towns.filter((town) => town.radius * view.s >= shoreFrom && onScreen(town, X, Y, width, height));
-    const byTown = (region: Area): boolean => seenTowns.some((town) => Math.hypot(region.x - town.x, region.y - town.y) < region.radius + town.radius);
-    const circled = layout.regions.filter((region) => region.biome === "water" && (waterAsCircles(view.s) || byTown(region)));
-    const hexRegions = layout.regions.filter((region) => !circled.includes(region));
-    const { across, hexes } = hexesOf(view, width, height, lifted, hexRegions);
+    const byTown = (circle: Area): boolean => seenTowns.some((town) => Math.hypot(circle.x - town.x, circle.y - town.y) < circle.radius + town.radius);
+    const circled = layout.regions.flatMap((region) => {
+        const circle = region.biome === "water" ? ownCircle(region) : undefined;
+        return circle !== undefined && (byTown(circle) || (region.painted === undefined && waterAsCircles(view.s))) ? [circle] : [];
+    });
+    const hexRegions = layout.regions.filter((region) => region.painted !== undefined || !circled.some((circle) => circle.name === region.name));
+    const { across, hexes } = hexesOf(view, width, height, lifted, hexRegions, layout.towns);
+    // The water on the hexes as one body, its shore by hand (D-637), in km under a transform to the screen; the grid goes on over it, and the fog over what
+    // the character does not know.
+    const geography = geographyOf(hexRegions, layout.towns);
+    const shore = geography.shore(across);
+    const wet = geography.water(across);
+    const toScreen = `matrix(${view.s} 0 0 ${-view.s} ${width / 2 - view.x * view.s} ${height / 2 + view.y * view.s})`;
+
+    const byWater = (hex: { x: number; y: number; }): boolean => {
+        const at = hexOfPoint(hex, across);
+        return [at, ...hexNeighbours(at)].some((one) => wet.has(hexKey(one.column, one.row)));
+    };
+
+    const shoreHexes = shore === "" ? [] : hexes.filter(byWater);
+    // The painting stops at a town's circle: no waves on its ground.
+    const inOpenTown = (x: number, y: number): boolean => openTowns.some((town) => Math.hypot(x - X(town.x), y - Y(town.y)) <= town.radius * view.s + 6);
+
+    // In a real city the sea is the real one, to its edge: no shore and no paper where its water meets the painted (CIT-12).
+    const realWater = (town: Area): string | undefined => {
+        const city = realState(map, real, town.name);
+        return city === undefined || city === "waiting" ? undefined : city.areas.get("water");
+    };
+
+    const chosenRegion = layout.regions.find((region) => region.name === chosen);
+    const chosenShore = chosenRegion?.biome === "water" && chosenRegion.painted !== undefined ? geography.shore(across, chosenRegion.name) : "";
     const hexPixels = across * view.s;
     const strength = hexStrength(view.s);
     const edges = regionEdges(hexes, across);
     const scale = scaleBar(view.s, map.unit);
+    const corners = (hex: { x: number; y: number; }): string => hexCorners(hex, across).map((corner) => `${X(corner.x).toFixed(1)},${Y(corner.y).toFixed(1)}`).join(" ");
     const image = lead?.image === undefined ? undefined : `/images/${encodeURIComponent(lead.image.file)}?v=${lead.image.version}`;
     const party = map.party;
     // Ink a little bolder near, finer far.
@@ -164,8 +195,9 @@ export function Drawing(
             className: "label region-label",
             text: region.name,
             note: region.terrain === undefined ? undefined : terrainLabel(region.terrain),
-            x: X(region.x),
-            ys: nameShares(region, hexes).map((share) => Y(region.y + region.radius * share)),
+            points: region.painted === undefined
+                ? nameShares(region, hexes).map((share) => ({ x: X(region.x), y: Y(region.y + region.radius * share) }))
+                : paintedNameSpots(region, hexes).map((hex) => ({ x: X(hex.x), y: Y(hex.y) + 5 })),
             width: region.name.length * 14,
             height: region.terrain === undefined ? 20 : 34,
         })),
@@ -174,8 +206,7 @@ export function Drawing(
             className: "label region-label town-label",
             text: town.name,
             note: undefined,
-            x: X(town.x),
-            ys: [Y(town.y + town.radius) - 10, Y(town.y - town.radius) + 26],
+            points: [{ x: X(town.x), y: Y(town.y + town.radius) - 10 }, { x: X(town.x), y: Y(town.y - town.radius) + 26 }],
             width: town.name.length * 16,
             height: 22,
         })),
@@ -184,8 +215,8 @@ export function Drawing(
             return town !== undefined && openTowns.includes(town) && town.radius * view.s >= townRoomy;
         }).map((quarter) => {
             const middle = nameSpot(quarter, layout.quarters);
-            const shares = [0, -0.5, 0.5, -0.25, 0.25].map((share) => Y(middle.y + quarter.radius * share) + 5);
-            return { className: "label region-label quarter-label", text: quarter.name, note: undefined, x: X(middle.x), ys: shares, width: quarter.name.length * 12, height: 18 };
+            const points = [0, -0.5, 0.5, -0.25, 0.25].map((share) => ({ x: X(middle.x), y: Y(middle.y + quarter.radius * share) + 5 }));
+            return { className: "label region-label quarter-label", text: quarter.name, note: undefined, points, width: quarter.name.length * 12, height: 18 };
         }),
     ];
     // In a town the names keep off its ways where they can.
@@ -247,6 +278,35 @@ export function Drawing(
                     <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves={2} seed={4} />
                     <feDisplacementMap in="SourceGraphic" scale={2.2} />
                 </filter>
+                {/* The same ink for the painted water, over the screen alone: its body runs far past it, as a sea does. */}
+                <filter id="map-shore-ink" filterUnits="userSpaceOnUse" x={-20} y={-20} width={width + 40} height={height + 40}>
+                    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves={2} seed={4} />
+                    <feDisplacementMap in="SourceGraphic" scale={2.2} />
+                </filter>
+                {/* Where the painted water is, out of the towns; the painting stops at a town's circle, inside which its own drawing holds. */}
+                {shore !== "" && circled.length > 0 && (
+                    <mask id="map-dry" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                        <rect width={width} height={height} fill="white" />
+                        <g filter="url(#map-shore-ink)">
+                            <path class="dry-mask" d={shore} transform={toScreen} />
+                        </g>
+                        {openTowns.map((town) => <circle key={town.name} cx={X(town.x)} cy={Y(town.y)} r={town.radius * view.s} fill="white" />)}
+                    </mask>
+                )}
+                {shore !== "" && openTowns.length > 0 && (
+                    <mask id="map-towns-cut" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                        <rect width={width} height={height} fill="white" />
+                        {openTowns.map((town) => <circle key={town.name} cx={X(town.x)} cy={Y(town.y)} r={Math.max(0, town.radius * view.s - 1.5)} fill="black" />)}
+                    </mask>
+                )}
+                {shore !== "" && openTowns.length > 0 && (
+                    <mask id="map-wet" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                        <g filter="url(#map-shore-ink)">
+                            <path class="wet-mask" d={shore} transform={toScreen} />
+                        </g>
+                        {openTowns.map((town) => realWater(town) === undefined ? null : <path key={town.name} class="real-water-cut" d={realWater(town)} transform={transform} />)}
+                    </mask>
+                )}
                 <radialGradient id="map-age" cx="50%" cy="50%" r="72%">
                     <stop class="map-age-stop" offset="0.62" stop-opacity="0" />
                     <stop class="map-age-stop" offset="1" stop-opacity="0.3" />
@@ -262,23 +322,50 @@ export function Drawing(
             {hexes.map((hex, index) => (
                 <polygon
                     key={index}
-                    class={hex.lit ? `hex lit ${biomeLook(hex.biome)}` : "hex fogged"}
+                    class={hex.lit ? `hex lit ${hex.biome === "water" ? "open" : biomeLook(hex.biome)}` : "hex fogged"}
                     fill-opacity={hex.lit ? (0.8 + hex.tone * 0.2).toFixed(2) : undefined}
                     stroke-opacity={strength < 1 ? strength.toFixed(2) : undefined}
-                    points={hexCorners(hex, across).map((corner) => `${X(corner.x).toFixed(1)},${Y(corner.y).toFixed(1)}`).join(" ")}
+                    points={corners(hex)}
                 />
             ))}
+            {shore !== "" && (
+                <g class="painted-water" mask={openTowns.length === 0 ? undefined : "url(#map-towns-cut)"}>
+                    <g filter="url(#map-shore-ink)">
+                        <path class="shore-line" d={shore} transform={toScreen} />
+                        <path class="shore-water" d={shore} transform={toScreen} />
+                    </g>
+                    {chosenShore !== "" && <path class="shore-chosen" d={chosenShore} transform={toScreen} filter="url(#map-shore-ink)" />}
+                    {/* Over the water and its gold, the fog of what the character does not know: no shore shows through it. */}
+                    {shoreHexes.map((hex, index) => <polygon key={index} class={hex.lit ? "hex-grid" : "hex fogged"} stroke-opacity={hex.lit && strength < 1 ? strength.toFixed(2) : undefined} points={corners(hex)} />)}
+                </g>
+            )}
+            {/* A real city's water to its edge, under the town's fading rim, so that its sea and the painted one are one. */}
+            {shore !== "" && openTowns.map((town, index) =>
+                realWater(town) === undefined ? null : (
+                    <g key={town.name} class="real-sea" clip-path={`url(#map-town-${index})`}>
+                        <path class="real-water" d={realWater(town)} transform={transform} />
+                    </g>
+                )
+            )}
+            {/* Where the painting stops at a town by the water, the town's edge is the shore; never where the real city's own water meets it. */}
+            {shore !== "" && openTowns.length > 0 && (
+                <g class="town-shores" mask="url(#map-wet)">
+                    {openTowns.map((town) => <circle key={town.name} class="town-shore" cx={X(town.x)} cy={Y(town.y)} r={town.radius * view.s} filter="url(#map-shore-ink)" />)}
+                </g>
+            )}
             {hexPixels >= 24 && (
                 <g class="tufts">
                     {hexes.filter((hex) => hex.lit && hex.biome !== undefined && biomes[hex.biome] !== undefined).flatMap((hex, index) =>
-                        marksOf(hex, hexPixels).map((mark, at) => (
-                            <path
-                                key={`${index} ${at}`}
-                                class={`tuft ${hex.biome}`}
-                                transform={`translate(${(X(hex.x) + mark.x).toFixed(1)} ${(Y(hex.y) + mark.y).toFixed(1)}) scale(${mark.scale.toFixed(2)})`}
-                                d={biomes[hex.biome ?? ""].mark}
-                            />
-                        ))
+                        marksOf(hex, hexPixels).map((mark, at) =>
+                            hex.biome === "water" && inOpenTown(X(hex.x) + mark.x, Y(hex.y) + mark.y) ? null : (
+                                <path
+                                    key={`${index} ${at}`}
+                                    class={`tuft ${hex.biome}`}
+                                    transform={`translate(${(X(hex.x) + mark.x).toFixed(1)} ${(Y(hex.y) + mark.y).toFixed(1)}) scale(${mark.scale.toFixed(2)})`}
+                                    d={biomes[hex.biome ?? ""].mark}
+                                />
+                            )
+                        )
                     )}
                 </g>
             )}
@@ -307,7 +394,13 @@ export function Drawing(
                     transform={transform}
                 />
             ))}
-            {circled.map((water) => <path key={water.name} class={`water-body${water.name === chosen ? " selected" : ""}`} d={`${line(byTown(water) ? shoreOf(water) : circleOf(water, 96))}Z`} filter="url(#map-ink)" />)}
+            {/* Their edges under their water, so that where two meet, or one meets the painted water, they read as one shore. */}
+            {circled.length > 0 && (
+                <g class="water-circles" mask={shore === "" ? undefined : "url(#map-dry)"}>
+                    {circled.map((water) => <path key={water.name} class="water-edge" d={`${line(byTown(water) ? shoreOf(water) : circleOf(water, 96))}Z`} filter="url(#map-ink)" />)}
+                    {circled.map((water) => <path key={water.name} class={`water-body${water.name === chosen ? " selected" : ""}`} d={`${line(byTown(water) ? shoreOf(water) : circleOf(water, 96))}Z`} filter="url(#map-ink)" />)}
+                </g>
+            )}
             <rect class="map-grain" width={width} height={height} filter="url(#map-grain)" />
             {/* Where the party has been: a band under the ways, as a highlighter would mark it. */}
             {openTowns.length === 0 && trail}
@@ -458,7 +551,7 @@ function townScene(town: Area, layout: MapLayout, ways: WayShape[]): TownScene
         quarters: layout.quarters.filter((quarter) => layout.townOf(quarter) === town),
         places: layout.spots.filter((spot) => layout.townOf(spot) === town),
         ways: ways.filter((way) => way.course.some(near)).map((way) => ({ kind: wayLook(way.kind), course: way.course })),
-        waters: layout.regions.filter((region) => region.biome === "water"),
+        waters: layout.regions.flatMap((region) => (region.biome === "water" ? ownCircle(region) ?? [] : [])),
     };
 }
 
@@ -599,6 +692,14 @@ function shoreOf(area: Area): MapPoint[]
         const radius = area.radius * (1 + shoreSwell * swell);
         return { x: area.x + radius * Math.cos(angle), y: area.y + radius * Math.sin(angle) };
     });
+}
+
+/** Where a painted region's name may go: over its hexes lit on the screen, from the middle of them out. */
+function paintedNameSpots(region: Region, hexes: Hex[]): Hex[]
+{
+    const own = hexes.filter((hex) => hex.lit && hex.region === region.name);
+    const middle = own.length === 0 ? region : middleOf(own);
+    return own.sort((first, second) => Math.hypot(first.x - middle.x, first.y - middle.y) - Math.hypot(second.x - middle.x, second.y - middle.y)).slice(0, 12);
 }
 
 /** How long a line is, in the units of its points. */

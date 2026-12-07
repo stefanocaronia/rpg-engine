@@ -29,10 +29,11 @@ import {
 } from "../../map/index.ts";
 import { type FieldChange, formatPosition, isEmptyField, locate, mapKey, type Page, pageNamed, pagesWithName, parsePageReference, readPosition, withPage, type World, writePage } from "../../pages/index.ts";
 import { builtRegionOf, roadToTown } from "../shared/places/built.ts";
+import { paintedOf } from "../shared/places/painted.ts";
 import { edgeOfTown, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
 import { pointOf } from "../shared/places/positions.ts";
 import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
-import { groundOf, heldQuarters, type LaidWay, type NamedWay, onOwnGround, quarterCell, quarterOf, sistersOf, whereText } from "../shared/places/town.ts";
+import { groundOf, heldQuarters, type LaidWay, type NamedWay, onOwnGround, quarterCell, quarterOf, shoreHint, sistersOf, whereText } from "../shared/places/town.ts";
 import { foundInTown, realSpot } from "../shared/real/found.ts";
 import { realCityProblem, realLaid, realStreetOf, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
@@ -567,6 +568,12 @@ function nearPoint(world: World, region: Region, name: string, placed: string): 
 
     if (page === undefined) {
         throw new Error(`No page is called ${name}: near takes a place with a point on the map of ${region.page.name}. Put ${placed} near another, or on a way. Nothing changed.`);
+    }
+
+    // A sea painted in hexes of 6 km has no point to be near (POS-9): its shore beside the town has.
+    if (point === undefined && paintedOf(page) !== undefined && mapKey(world, page) === mapKey(world, region.page)) {
+        const town = builtRegionOf(world, region.page) ?? region;
+        throw new Error(`${page.name} is painted in hexes of 6 km, with no point beside ${town.page.name}: near takes a place with one. ${shoreHint(world, town, page, placed)} Nothing changed.`);
     }
 
     if (point === undefined) {

@@ -18,6 +18,7 @@ import {
     mapNameOf,
     type MapPart,
     type MapView,
+    paintedFocus,
     partyDrawnAt,
     pinchedView,
     placesKnown,
@@ -106,7 +107,7 @@ export function MapCard(
     // The first view: the party's town whole, where it is in one; else all the character knows, on a phone the land around the party; with a place already chosen, as from the Lore's Show on the map, that place.
     useEffect(() => {
         if (size !== undefined && view === undefined) {
-            const spot = shownPoint(map, layout, focus.name);
+            const spot = shownPoint(map, layout, lifted, focus.name);
             const start = startView(map, layout, lifted, size);
             setView(spot === undefined ? start : roomFor(spot, near(map, layout, focus.name, start), size, size.width < 600, hasCard(layout, focus.name)));
         }
@@ -114,7 +115,7 @@ export function MapCard(
 
     // A place chosen: the map brings it where the card leaves room, right of it on a wide screen, above it on a phone.
     useEffect(() => {
-        const spot = shownPoint(map, layout, focus.name);
+        const spot = shownPoint(map, layout, lifted, focus.name);
 
         if (spot !== undefined && size !== undefined && view !== undefined && performance.now() - townOpened.current > doubleWithin) {
             setView(roomFor(spot, near(map, layout, focus.name, view), size, narrow, hasCard(layout, focus.name)));
@@ -444,11 +445,16 @@ function roomFor(spot: MapPoint, view: MapView, size: { width: number; height: n
     return { ...view, x: spot.x - (freeX - size.width / 2) / view.s, y: spot.y - (size.height / 2 - freeY) / view.s };
 }
 
-/** Where the map brings a name chosen: a place, the middle of a region, or the middle of a way; none for a name it does not draw. */
-function shownPoint(map: WorldMap, layout: MapLayout, name: string | undefined): MapPoint | undefined
+/**
+ * Where the map brings a name chosen: a place, the middle of a region, of what the character sees of one it paints (D-637), or the middle of a way; none for
+ * a name it does not draw.
+ */
+function shownPoint(map: WorldMap, layout: MapLayout, lifted: Lifted, name: string | undefined): MapPoint | undefined
 {
     const points = map.roads.find((road) => road.name === name)?.points;
-    return layout.spots.find((one) => one.name === name) ?? [...layout.regions, ...layout.quarters].find((one) => one.name === name) ?? points?.[Math.floor((points?.length ?? 0) / 2)];
+    const region = layout.regions.find((one) => one.name === name);
+    return layout.spots.find((one) => one.name === name) ?? (region === undefined ? undefined : paintedFocus(region, lifted)) ?? layout.quarters.find((one) => one.name === name)
+        ?? points?.[Math.floor((points?.length ?? 0) / 2)];
 }
 
 /** Whether a name chosen opens a card: a place's does, a quarter's or a way's is only marked. */
