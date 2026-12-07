@@ -57,7 +57,7 @@ const layersFolder = "layers";
 
 // The folders the engine writes in: a link among them, a junction that came with a folder someone else made, would carry its writes outside the campaign. A file
 // that is a link the store refuses as it writes it.
-const writtenFolders = ["world", "images", "rules", sessionsFolderName, bookFolderName, ".saves", "exports", ".player", ".imports", layersFolder, osmFolderName];
+const writtenFolders = ["world", "images", "rules", sessionsFolderName, bookFolderName, ".saves", "exports", ".player", ".imports", ".trials", layersFolder, osmFolderName];
 
 // The hosts' folders, where the engine writes only its own files, beside the player's: these alone are looked at, never what the player keeps in them.
 const hostFolders = [

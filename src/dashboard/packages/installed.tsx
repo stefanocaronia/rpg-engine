@@ -1,6 +1,7 @@
 // The rows of what is installed: the game systems, the campaign's adventures, the extensions, those the campaign lacks, the themes, the languages.
 import type { ComponentChildren } from "preact";
 import type { ShownAdventure, ShownExtension, ShownInstalledTheme, ShownLanguage, ShownSystem } from "../api.ts";
+import { writing } from "../kind.ts";
 import { gameDateLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
 import { phraseLabel, systemTitleLabel } from "../parts/labels.ts";
@@ -57,7 +58,7 @@ export function SystemRow(
                         )
                         : (
                             <>
-                                <span class="package-quiet">{t("Not in this campaign")}</span>
+                                <span class="package-quiet">{writing() ? t("Not in this adventure") : t("Not in this campaign")}</span>
                                 {system.package !== undefined && <UninstallButton name={system.name} busy={state.busy} onClick={() => onUninstall(target)} />}
                             </>
                         )}
@@ -88,7 +89,7 @@ export function AdventureRow({ adventure, fresh, state, onTakeOut }: { adventure
                     <button
                         type="button"
                         class="button package-button"
-                        aria-label={t("Take {name} out of the campaign…", { name: adventure.title })}
+                        aria-label={writing() ? t("Take {name} out of the adventure…", { name: adventure.title }) : t("Take {name} out of the campaign…", { name: adventure.title })}
                         aria-disabled={state.busy}
                         onClick={() => !state.busy && onTakeOut()}
                     >
@@ -209,7 +210,7 @@ export function MissingRow({ name, state, onInstall }: { name: string; state: Ro
             tile="alert"
             tone="broken"
             name={shown}
-            about={<span class="package-red">{t("Missing on this computer: the master does not use it until you install it.")}</span>}
+            about={<span class="package-red">{writing() ? t("Missing on this computer: the co-author does not use it until you install it.") : t("Missing on this computer: the master does not use it until you install it.")}</span>}
             actions={
                 <button type="button" class="button package-button" aria-label={t("Install {name}", { name: shown })} aria-disabled={state.busy} onClick={() => !state.busy && onInstall()}>
                     <Icon name="download" />

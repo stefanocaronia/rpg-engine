@@ -6,6 +6,7 @@ import type { Context } from "../../../core/context.ts";
 import { files } from "../../../core/store.ts";
 import { commitFolder, GitError, type GitFailureKind, isRepository, pull, push, repositoryRoot, withIgnoreBlock } from "../../../git/index.ts";
 import { importsFolderName } from "../../../importer/index.ts";
+import { trialsFolderName } from "../../../trial/index.ts";
 import { installMarkName } from "../books/adventures.ts";
 import { copyChats } from "./chats.ts";
 import { exportsFolderName, savesFolderName } from "./saves.ts";
@@ -84,7 +85,22 @@ const problems = new Map<string, GitProblem>();
 function alwaysIgnored(): string[]
 {
     // .gemini/ of the campaigns made before D-493, which it leaves on the disk.
-    return [".agents/", ".claude/", ".codex/", ".gemini/", ".opencode/", ".mcp.json", ...hostFileNames, `${inboxFolderName}/`, `${exportsFolderName}/`, `${importsFolderName}/`, installMarkName, `${savesFolderName}/*.txt`, portFileName];
+    return [
+        ".agents/",
+        ".claude/",
+        ".codex/",
+        ".gemini/",
+        ".opencode/",
+        ".mcp.json",
+        ...hostFileNames,
+        `${inboxFolderName}/`,
+        `${exportsFolderName}/`,
+        `${importsFolderName}/`,
+        `${trialsFolderName}/`,
+        installMarkName,
+        `${savesFolderName}/*.txt`,
+        portFileName,
+    ];
 }
 
 /** Runs `work` once what git does already for the campaign has ended. */

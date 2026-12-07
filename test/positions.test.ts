@@ -217,6 +217,87 @@ describe("a place where the party is (TRV-14)", () => {
     });
 });
 
+describe("a stop near a region's edge (TRV-9, TRV-12, TRV-14)", () => {
+    // Marenza, a town of 1 km, with the Mare's circle of 500 m beside it: the last of the way's samples falls in Marenza, the point where it stops in the Mare.
+    beforeEach(async () => {
+        await ok("write", "Marenza", "--type", "place", "--set", "kind=city", "--set", "position=2 km E, 0 km N", "--set", "radius=1 km", "--set", "fabric=dense");
+        await ok("write", "Piazza", "--type", "place");
+        await ok("write", "Marenza", "--add", "contains=[[Piazza]]");
+        await ok("write", "Mare", "--type", "place", "--set", "position=1.3 km W of [[Marenza]]", "--set", "radius=500 m", "--add", "environment=biome: water");
+        await ok("move", "Ettore", "Lena", "--to", "Piazza");
+    });
+
+    it("TRV-12: a journey stopped where the last sample's region is not the point's leaves them in the point's, and goes on from the point", async () => {
+        expect(await ok("travel", "--toward", "W", "--distance", "900 m")).toContain("900 m through Marenza (900 m); 12m of travel.\nWent as far as asked, at day 3, 08:12.\nIn Mare.");
+        expect(state()).toContain('at: 1.1 km E, 0 km N\n  in: "[[Mare]]"\n');
+        expect(await ok("travel", "--toward", "W", "--distance", "300 m")).toContain("west from 1.1 km E, 0 km N, 300 m through Mare (300 m); 4m of travel.");
+        expect(state()).toContain("at: 0.8 km E, 0 km N\n");
+    });
+
+    it("TRV-8, TRV-12: the day's travel ending halfway along a leg, near an edge, leaves them in the point's region", async () => {
+        // The leg sampled in the Mare from 1.25 km E, the Mare's circle ending at 1.2 km E: the day ends at 1.22 km E, in Marenza.
+        expect(await ok("travel", "--toward", "W", "--distance", "2 km", "--pace", "1.8 km", "--hours", "0.4333")).toContain(
+            "2 km through Marenza (750 m), Mare (1 km), the open (250 m)",
+        );
+        expect(state()).toContain('at: 1.22 km E, 0 km N\n  in: "[[Marenza]]"\n');
+        const status = await ok("status");
+        expect(status).toContain("PC: Ettore, in Marenza\n");
+        expect(status).toContain("Journey: west for 1.2 km more, in Marenza, 1.22 km E, 0 km N;");
+    });
+
+    it("TRV-12: an event due on entering a region stops the journey at its edge; the next travel goes on from there, the event not due again", async () => {
+        await ok("write", "Onde", "--type", "event", "--set", "when=party in [[Mare]]");
+        const first = await ok("travel", "--toward", "W", "--distance", "1.5 km");
+        expect(first).toContain("Stopped in Mare, at 1.25 km E, 0 km N, at day 3, 08:10: an event came due, below.");
+        expect(first).toContain("\nIn Mare.\n");
+        expect(first).toContain("Now due: Onde (day 3, 08:10), since party in Mare.");
+        const status = await ok("status");
+        expect(status).toContain("PC: Ettore, in Mare\n");
+        expect(status).toContain("Journey: west for 750 m more, in Mare, 1.25 km E, 0 km N;");
+        const next = await ok("travel", "--toward", "W", "--distance", "1.5 km");
+        expect(next).toContain("west from 1.25 km E, 0 km N, 1.5 km through Mare (1 km), the open (500 m); 20m of travel.\nWent as far as asked, at day 3, 08:30.");
+        expect(next).not.toContain("came due");
+    });
+
+    it("TRV-14: a place written here where an event stopped them at an edge goes into the region they are in, not the point's", async () => {
+        await ok("write", "Onde", "--type", "event", "--set", "when=party in [[Mare]]");
+        await ok("travel", "--toward", "W", "--distance", "1.5 km");
+        expect(await ok("write", "Riva", "--type", "place", "--here")).toContain("Ettore, Lena are now in Riva, in Mare;");
+        expect(page("places/Mare.md")).toContain('contains:\n  - "[[Riva]]"');
+        expect(page("places/Marenza.md")).not.toContain("[[Riva]]");
+    });
+
+    it("TRV-12, TRV-14: status says the stop, and a place written here takes the point", async () => {
+        await ok("travel", "--toward", "W", "--distance", "900 m");
+        const status = await ok("status");
+        expect(status).toContain("PC: Ettore, in Mare\n");
+        expect(status).toContain("Journey: stopped in Mare, 1.1 km E, 0 km N.");
+        expect(await ok("write", "Campo", "--type", "place", "--here")).toContain("Ettore, Lena are now in Campo, in Mare; the journey goes on from there.");
+        expect(page("places/Campo.md")).toContain("position: 1.1 km E, 0 km N\n");
+        expect(state()).not.toContain("in: ");
+    });
+
+    it("TRV-9: after a move to another place, the point is forgotten", async () => {
+        await ok("travel", "--toward", "W", "--distance", "900 m");
+        await ok("write", "Porto", "--type", "place", "--set", "position=1 km N of [[Marenza]]");
+        await ok("move", "Ettore", "Lena", "--to", "Porto");
+        expect(await ok("status")).not.toContain("Journey: stopped");
+        expect(await ok("travel", "--toward", "W", "--distance", "300 m")).toContain("west from Porto");
+    });
+
+    it("TRV-12: a journey saved before it kept where it left the movers reads as before", async () => {
+        await ok("travel", "--toward", "W", "--distance", "900 m");
+        const file = join(folder, "state.yaml");
+        writeFileSync(file, readFileSync(file, "utf8").replace(/\n {2}in: .*/, ""));
+        expect(state()).not.toContain("in: ");
+        expect(await ok("status")).toContain("Journey: stopped in Mare, 1.1 km E, 0 km N.");
+        // Without it, the region at the point decides as before: in Marenza, they are not at the point.
+        await ok("move", "Ettore", "Lena", "--to", "Marenza");
+        expect(await ok("status")).not.toContain("Journey: stopped");
+        expect(await ok("travel", "--toward", "W", "--distance", "300 m")).toContain("west from 2 km E, 0 km N, 300 m through Marenza (300 m)");
+    });
+});
+
 describe("move and journeys (TRV-15)", () => {
     it("TRV-15: move between two stops says that a journey goes with travel, and a short way with move and advance (T-351)", async () => {
         expect(await ok("move", "Ettore", "Lena", "--to", "Rocca")).toContain(

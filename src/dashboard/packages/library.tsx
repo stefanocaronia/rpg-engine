@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { LibraryEntry, LibraryView } from "../api.ts";
+import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { t } from "../text.ts";
@@ -34,13 +35,15 @@ export function LibraryTab(
             <CardHead
                 icon={iconPath("library")}
                 title={<h3 id="packages-library" tabIndex={-1}>{t("Your books")}</h3>}
-                {...(entries.length === 0 ? {} : { note: t("{count} in this campaign", { count: used }) })}
+                {...(entries.length === 0 ? {} : { note: writing() ? t("{count} in this adventure", { count: used }) : t("{count} in this campaign", { count: used }) })}
             />
             <div class="card-body package-body">
                 <p class="library-scope">
                     <Icon name="info" />
                     <span>
-                        <strong>{t("Added once to this computer.")}</strong> {t("Each campaign then turns on its own; the master searches them after the game system, citing the book and the page.")}
+                        <strong>{t("Added once to this computer.")}</strong> {writing()
+                            ? t("Each campaign and adventure then turns on its own; the co-author searches them after the game system, citing the book and the page.")
+                            : t("Each campaign then turns on its own; the master searches them after the game system, citing the book and the page.")}
                     </span>
                 </p>
                 {problem !== undefined && <p class="package-said problem" role="alert">{problem}</p>}
@@ -87,7 +90,7 @@ function LibraryRow({ entry, label, state, onUse, onForget }: { entry: LibraryEn
                 about={
                     <>
                         {path}
-                        <span class="package-red">{t("Not on this computer: the master does not search it until you add it again.")}</span>
+                        <span class="package-red">{writing() ? t("Not on this computer: the co-author does not search it until you add it again.") : t("Not on this computer: the master does not search it until you add it again.")}</span>
                     </>
                 }
                 row={`library:${entry.path}`}
@@ -100,12 +103,12 @@ function LibraryRow({ entry, label, state, onUse, onForget }: { entry: LibraryEn
                         <button
                             type="button"
                             class="button package-button"
-                            aria-label={t("Take {name} out of this campaign", { name: label })}
+                            aria-label={writing() ? t("Take {name} out of this adventure", { name: label }) : t("Take {name} out of this campaign", { name: label })}
                             aria-disabled={state.busy}
                             onClick={() => !state.busy && onUse(false)}
                         >
                             <Icon name="minus" />
-                            {t("Take out of this campaign")}
+                            {writing() ? t("Take out of this adventure") : t("Take out of this campaign")}
                         </button>
                     </>
                 }
@@ -131,7 +134,7 @@ function LibraryRow({ entry, label, state, onUse, onForget }: { entry: LibraryEn
                             type="checkbox"
                             role="switch"
                             checked={entry.used}
-                            aria-label={t("{path}: in this campaign", { path: label })}
+                            aria-label={writing() ? t("{path}: in this adventure", { path: label }) : t("{path}: in this campaign", { path: label })}
                             aria-disabled={state.busy}
                             onClick={(event) => {
                                 event.preventDefault();
@@ -141,7 +144,7 @@ function LibraryRow({ entry, label, state, onUse, onForget }: { entry: LibraryEn
                                 }
                             }}
                         />
-                        {t("In this campaign")}
+                        {writing() ? t("In this adventure") : t("In this campaign")}
                     </label>
                     <button
                         type="button"

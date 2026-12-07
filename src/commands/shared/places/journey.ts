@@ -38,6 +38,8 @@ export interface Journey
     /** Where in the open it stopped (TRV-12), and on which map, by the place that holds it; none for the main map (POS-8). */
     at?: Position;
     map?: string;
+    /** The place that holds the movers where it stopped in the open (TRV-12); none when they are in the open. */
+    in?: string;
     pace?: string;
     /** When its last travel ended, the minutes travelled since the last rest, and the hours of travel given for them (TRV-8). */
     last: GameDate;
@@ -77,7 +79,7 @@ export function readJourney(root: string): Journey | undefined
     const [road, from, toward, index] = [name(fields.road), name(fields.from), name(fields.toward), Number(fields.stretch) - 1];
     const on = road === undefined || from === undefined || toward === undefined ? undefined : { road, index: Number.isInteger(index) ? index : -1, from, toward, done: readLength(fields.done) ?? 0 };
     const at = readPosition(fields.at);
-    return { movers, riders, to: name(fields.to), heading: text(fields.heading), left: readLength(fields.left), on, at, map: name(fields.map), pace: text(fields.pace), last, travelled, hours };
+    return { movers, riders, to: name(fields.to), heading: text(fields.heading), left: readLength(fields.left), on, at, map: name(fields.map), in: name(fields.in), pace: text(fields.pace), last, travelled, hours };
 }
 
 /** Writes the journey in state.yaml, or removes it. */
@@ -98,6 +100,7 @@ export function saveJourney(root: string, journey: Journey | undefined): void
             done: `${Math.round(journey.on.done)} m`,
         }),
         ...(journey.at === undefined ? {} : { at: formatPosition(journey.at) }),
+        ...(journey.in === undefined ? {} : { in: link(journey.in) }),
         ...(journey.map === undefined ? {} : { map: link(journey.map) }),
         ...(journey.pace === undefined ? {} : { pace: journey.pace }),
         last: formatGameDate(journey.last),
@@ -170,8 +173,7 @@ export function moversMap(world: World, journey: Journey | undefined, movers: Pa
 }
 
 /**
- * Where in the open a journey stopped (TRV-12), when its movers are still there: in the smallest region that covers the point, or in no place when none does;
- * undefined otherwise.
+ * Where in the open a journey stopped (TRV-12), when its movers are still there: in the place it left them in, or in the open; undefined otherwise.
  */
 export function journeyPoint(world: World, journey: Journey, movers: Page[]): Position | undefined
 {
@@ -181,7 +183,10 @@ export function journeyPoint(world: World, journey: Journey, movers: Page[]): Po
         return undefined;
     }
 
-    return regionAt(world, journey.at, moversMap(world, journey, movers)?.path)?.page === holder ? journey.at : undefined;
+    // Where the journey left them, not the region at the point: the way's regions are sampled every 250 m, so near an edge the two differ. A journey saved
+    // without it, by an older version, still checks the region.
+    const left = holder === undefined ? journey.in === undefined : journey.in !== undefined && comparableText(holder.name) === comparableText(journey.in);
+    return left || regionAt(world, journey.at, moversMap(world, journey, movers)?.path)?.page === holder ? journey.at : undefined;
 }
 
 /**
@@ -219,10 +224,11 @@ export function journeyText(world: World, roads: Roads, journey: Journey | undef
     const movers = moversNamed(world, journey);
     const stopped = journey.at === undefined ? undefined : journeyPoint(world, journey, movers);
     const map = moversMap(world, journey, movers)?.path;
+    // The place that holds them, which journeyPoint found to be where the journey left them: near an edge, the point's region may be another.
+    const region = stopped === undefined || movers[0] === undefined ? undefined : locate(world, movers[0]).chain[0]?.name;
 
     // Arrived at a point in the open, with nowhere more to go: where they are (TRV-13).
     if (journey.to === undefined && journey.heading === undefined) {
-        const region = stopped === undefined ? undefined : regionAt(world, stopped, map)?.page.name;
         return stopped === undefined ? undefined : `stopped ${region === undefined ? "in the open" : `in ${region}`}, ${pointText(world, stopped, measures, map)}.`;
     }
 
@@ -233,7 +239,6 @@ export function journeyText(world: World, roads: Roads, journey: Journey | undef
     }
 
     const goal = journey.to === undefined ? `${journey.heading}${journey.left === undefined ? "" : ` for ${lengthText(journey.left, measures)} more`}` : `to ${journey.to}`;
-    const region = stopped === undefined ? undefined : regionAt(world, stopped, map)?.page.name;
     const where = journey.on !== undefined
         ? `, on ${journey.on.road}, ${lengthText(journey.on.done, measures)} past ${journey.on.from}, toward ${journey.on.toward}`
         : stopped !== undefined

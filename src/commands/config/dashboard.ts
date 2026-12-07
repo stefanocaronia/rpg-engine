@@ -121,13 +121,18 @@ export function shownPlayerSettings(root: string, context: Context): PlayerSetti
     return writing ? shown.map(forAuthor) : shown;
 }
 
-// The settings an author has in a campaign for writing (AUT-6): the language, how much the co-author thinks, the pictures and who makes them, git.
-const authorSettingNames: string[] = ["language", "effort", "pictures", "pictures-by", ...gitSettingNames];
+// The settings an author has in a campaign for writing (AUT-6): the language, how much the co-author thinks, the pictures and who makes them, git, saves
+// aside, as writing has none.
+const authorSettingNames: string[] = ["language", "effort", "pictures", "pictures-by", ...gitSettingNames.filter((name) => name !== "git-saves")];
 
-/** A phrase of a setting as a campaign for writing says it: the co-author where a game has the master. */
+/**
+ * A phrase of a setting as a campaign for writing says it: the co-author where a game has the master, the adventure where it has the campaign, and a commit
+ * only at the start of a session, as writing has no saves or scenes.
+ */
 export function coAuthorPhrase(text: string): string
 {
-    return text.replace("the master plays in", "the co-author writes in").replace(/\bthe master\b/g, "the co-author").replace(/\bThe master\b/g, "The co-author");
+    return text.replace("the master plays in", "the co-author writes in").replace(/\bthe master\b/g, "the co-author").replace(/\bThe master\b/g, "The co-author")
+        .replace(", at each save and at each end of a scene", "").replace(/\b(this|the) campaign\b/g, "$1 adventure");
 }
 
 /** A setting with its words, its values' meanings and its note in a campaign for writing's phrases. */

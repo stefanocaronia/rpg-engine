@@ -9,7 +9,7 @@ import { basename, join } from "node:path";
 import type { DocumentReader, PicturesReady, TextWriter } from "../core/context.ts";
 import { isAlive } from "../core/process-mark.ts";
 import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
-import { chatEnvironment, helperCommand, isOwn, knownReady } from "./programs.ts";
+import { chatEnvironment, helperCommand, isOwn, isProgramWord, knownReady } from "./programs.ts";
 
 // The same limits as Claude's: a brief in three minutes, a run of the importer in thirty.
 const longest = 3 * 60 * 1000;
@@ -27,25 +27,37 @@ export interface OpenCodeRule
 
 /**
  * OpenCode on this computer as a writer of text (D-406): an agent that may use no tool, in an empty folder of its own. `program` is the line that starts it;
- * left out, OpenCode's as found when asked, on the PATH, in the engine's folder or inside its desktop app.
+ * left out, OpenCode's as found when asked, on the PATH, in the engine's folder or inside its desktop app. Its model is the player's in OpenCode, or the one
+ * given, as OpenCode names it, for the simulated player of a trial (D-638): ready then once OpenCode answers.
  */
-export function openCodeWriter(program?: string): TextWriter
+export function openCodeWriter(program?: string, model?: string): TextWriter
 {
+    if (model !== undefined && !isProgramWord(model)) {
+        throw new Error(`${model} is no model's name OpenCode takes: give one of its list, as trial models shows it.`);
+    }
+
     const line = (): string => program ?? openCodeLine();
+
+    const ready = (): PicturesReady => {
+        const own = openCodeReady(line())();
+        return model === undefined || own.ready ? own : openCodeAnswers(line());
+    };
+
     return {
-        ready: () => openCodeReady(line())().ready,
+        ready: () => ready().ready,
         write: async (brief) => {
             const program = line();
-            const model = openCodeReady(program)();
+            const chosen = ready();
+            const used = model ?? (chosen.ready ? chosen.maker : undefined);
 
-            if (!model.ready || model.maker === undefined) {
+            if (!chosen.ready || used === undefined) {
                 return undefined;
             }
 
             const folder = mkdtempSync(join(tmpdir(), "rpg-writing-"));
 
             try {
-                const ran = await runAgent(program, model.maker, folder, writerAgent, brief, longest);
+                const ran = await runAgent(program, used, folder, writerAgent, brief, longest);
                 return ran.code === 0 && ran.error === undefined ? ran.text : undefined;
             } finally {
                 rmSync(folder, { recursive: true, force: true });
@@ -144,6 +156,16 @@ function openCodeReady(program: string): (again?: boolean) => PicturesReady
 {
     const known = readies.get(program) ?? knownReady(() => modelOf(program));
     readies.set(program, known);
+    return known;
+}
+
+// Whether OpenCode answers on this computer, asked once by its line: what a writer with a model of its own needs.
+const answering = new Map<string, PicturesReady>();
+
+function openCodeAnswers(program: string): PicturesReady
+{
+    const known = answering.get(program) ?? (quietRun(`${program} debug paths`) === undefined ? { ready: false, why: "OpenCode does not answer on this computer" } : { ready: true, maker: "OpenCode" });
+    answering.set(program, known);
     return known;
 }
 

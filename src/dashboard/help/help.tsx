@@ -3,6 +3,7 @@
 // tell us what went wrong: the page's own words, so that the guide's translations stay as they are.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readAddress, sectionAddress } from "../address.ts";
+import { writing } from "../kind.ts";
 import { CardHead, CardHeader } from "../parts/card.tsx";
 import { Icon, type IconName, iconPath, isIconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
@@ -10,6 +11,9 @@ import { PageHead } from "../shell/pages.tsx";
 import { pageLanguageOf, t } from "../text.ts";
 import { anchorOf, type Block, markdownBlocks, previewOf } from "./blocks.ts";
 import { Blocks, Inline } from "./markdown.tsx";
+
+/** The guide's chapter on writing an adventure, by its English anchor. */
+const writingChapter = "61-writing-an-adventure";
 
 /** A part of the guide: its heading, with its icon, and its blocks. */
 interface Part
@@ -48,7 +52,8 @@ export function Help()
     const arrived = useRef(false);
 
     useEffect(() => {
-        const wanted = readAddress(location.hash).tab;
+        // An author, without a chapter asked, arrives at how an adventure is written.
+        const wanted = readAddress(location.hash).tab ?? (writing() ? writingChapter : undefined);
 
         if (!arrived.current && wanted !== undefined && parts.length > 0) {
             arrived.current = true;
@@ -128,7 +133,11 @@ export function ReportCard()
             <div class="card-body">
                 <p>{t("Something doesn't work, confuses you or could be better? Tell us what you did, what you expected and what happened: every report helps.")}</p>
                 <p class="help-report-note">{t("GitHub is the site where RPG Engine is made: you write there with a free account, as in a forum, and anyone can read it.")}</p>
-                <p class="help-report-note">{t("A question or an idea goes in the Discussions, from the same page. Leave out personal data and your campaign's secrets.")}</p>
+                <p class="help-report-note">
+                    {writing()
+                        ? t("A question or an idea goes in the Discussions, from the same page. Leave out personal data and your adventure's secrets.")
+                        : t("A question or an idea goes in the Discussions, from the same page. Leave out personal data and your campaign's secrets.")}
+                </p>
                 <OutLink class="about-link" href={issuesLink}>
                     <Icon name="github" />
                     {t("Open a report on GitHub")}

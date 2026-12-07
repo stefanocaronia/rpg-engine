@@ -97,6 +97,8 @@ export interface Context
      * started again (playtest 18). None on the command line, which runs them itself, and in tests.
      */
     importRunner?: (root: string) => void;
+    /** The trials of an adventure being written on this computer (D-638): where their copies are, the models the AI apps offer, a trial played apart; none in tests. */
+    trials?: TrialRunner;
     /** The folder of this player's data on this computer, apart from any campaign: the page's words translated on the fly (D-406). */
     home?: string;
     /** The user's own home on this computer, where an AI app keeps its settings for every folder, as Antigravity's (D-578); missing in tests. */
@@ -129,6 +131,29 @@ export function forgetChat(context: Context): void
     context.chat = { calls: 0 };
     context.characterAgents = undefined;
     context.chatFolders = undefined;
+}
+
+/** A model an AI app of this computer offers, as its own list says it: its id, its name, its efforts lowest first, the app's own default, paid by the answer. */
+export interface OfferedModel
+{
+    id: string;
+    name: string;
+    efforts: string[];
+    advised?: true;
+    metered?: true;
+}
+
+/** The trials of an adventure on this computer (D-638): their folder, beside the engine's other local data; what each AI app offers; a trial started apart. */
+export interface TrialRunner
+{
+    /** Where the copies are played and the mark of the one trial is kept, out of any campaign and any profile that syncs. */
+    folder: string;
+    /** The models each AI app of this computer offers, asked of the app; an app not here, or not answering, has none. */
+    models(): Promise<{ host: HostId; models: OfferedModel[]; }[]>;
+    /** Whether a host's program can play the party with that model on this computer now. */
+    playerReady(host: HostId, model: string): boolean;
+    /** Starts the trial of the folder given in a process of its own, outliving the chat: its process's id, or why it could not start. */
+    start(trial: string): { pid: number; } | { failed: string; };
 }
 
 /** GitHub as the engine reaches it (D-598): its site, where the player signs in and git pushes, its API, and the client id of the engine's OAuth app there. */

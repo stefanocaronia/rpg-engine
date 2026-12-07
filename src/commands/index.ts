@@ -33,6 +33,7 @@ import { trade } from "./trade.ts";
 import { translate } from "./translate.ts";
 import { route } from "./travel/route.ts";
 import { travel } from "./travel/travel.ts";
+import { trial } from "./trial/trial.ts";
 import { validate } from "./validate.ts";
 import { view } from "./view/view.ts";
 import { write } from "./write/write.ts";
@@ -74,4 +75,5 @@ export const commands: Command<any, any>[] = ([
     translate,
     install,
     packageCommand,
+    trial,
 ] as Command<any, any>[]).map((command) => playedOnly(gated(command)));

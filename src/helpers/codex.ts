@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { DocumentReader, MadePicture, PictureMaker, PicturesReady, PictureSubject, TextWriter } from "../core/context.ts";
 import { endingOf, stopGently } from "../core/process.ts";
 import { paintedBrief } from "./briefs.ts";
-import { helperEnvironment, helperState, knownReady } from "./programs.ts";
+import { helperEnvironment, helperState, isProgramWord, knownReady } from "./programs.ts";
 
 // How long a picture may take before the engine gives it up (D-308): the probe's took 31 to 45 seconds.
 const longest = 3 * 60 * 1000;
@@ -51,10 +51,17 @@ export function codexPictures(): PictureMaker
     return { ready: knownReady(codexReady), make };
 }
 
-/** Codex on this computer as a writer of text (D-406): ready where its ChatGPT login makes pictures too. */
-export function codexWriter(maker: PictureMaker = codexPictures()): TextWriter
+/**
+ * Codex on this computer as a writer of text (D-406): ready where its ChatGPT login makes pictures too. With a model, as Codex names it, the simulated
+ * player of a trial (D-638), a name that the shell reads as nothing but a word.
+ */
+export function codexWriter(maker: PictureMaker = codexPictures(), model?: string): TextWriter
 {
-    return { ready: () => maker.ready().ready, write };
+    if (model !== undefined && !isProgramWord(model)) {
+        throw new Error(`${model} is no model's name Codex takes: give one of its list, as trial models shows it.`);
+    }
+
+    return { ready: () => maker.ready().ready, write: (brief) => write(brief, model) };
 }
 
 /** Codex on this computer as the importer (D-489 (1)): ready where its ChatGPT login makes pictures too. */
@@ -78,10 +85,11 @@ export function paintingLine(program: string, folder: string, last: string): str
     return `${program} exec --ephemeral --skip-git-repo-check -s read-only ${closed} -C "${folder}" --json -o "${last}" --ignore-user-config --ignore-rules -c model_reasoning_effort="low" -`;
 }
 
-/** The line that writes one brief's answer in `folder`, in `last`: no tool at all of those that reach the computer or the web. */
-export function writingLine(program: string, folder: string, last: string): string
+/** The line that writes one brief's answer in `folder`, in `last`: no tool at all of those that reach the computer or the web; Codex's own model unless given. */
+export function writingLine(program: string, folder: string, last: string, model?: string): string
 {
-    return `${program} exec --ephemeral --skip-git-repo-check -s read-only ${closed} -C "${folder}" -o "${last}" --ignore-user-config --ignore-rules -c model_reasoning_effort="low" -`;
+    const chosen = model === undefined ? "" : ` -m "${model}"`;
+    return `${program} exec --ephemeral --skip-git-repo-check -s read-only ${closed} -C "${folder}" -o "${last}" --ignore-user-config --ignore-rules${chosen} -c model_reasoning_effort="low" -`;
 }
 
 // A helper off the web (D-589 (3)): no search, and its commands with no network, as its sandbox has by default; and one that needs no command, closed whole,
@@ -161,11 +169,11 @@ function make(subject: PictureSubject): Promise<MadePicture | { refused: string;
 }
 
 /** Codex's answer to a brief, in an empty folder of its own, as its last message; none when it gave none in time. */
-function write(brief: string): Promise<string | undefined>
+function write(brief: string, model?: string): Promise<string | undefined>
 {
     const folder = mkdtempSync(join(tmpdir(), "rpg-writing-"));
     const last = join(folder, "last.txt");
-    const line = writingLine(codex, folder, last);
+    const line = writingLine(codex, folder, last, model);
 
     return new Promise((done) => {
         const child = spawn(line, { shell: true, detached: ownGroup, windowsHide: true, cwd: folder, env: helperEnvironment("codex"), stdio: ["pipe", "ignore", "ignore"] });

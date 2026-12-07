@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: pełny przewodnik
 
 **RPG Engine** pozwala grać w tradycyjną grę fabularną z **AI w roli Mistrza Gry**. Grasz na **Pulpicie**, czyli w oknie na komputerze, z kartą postaci, kośćmi, mapami, dziennikiem i **czatem** z Mistrzem Gry.
@@ -223,6 +223,16 @@ Bez gotowego świata Mistrz Gry tworzy go na podstawie Twojego pomysłu i go pam
 Aby zagrać w przygodę albo w posiadany podręcznik, załącz jego plik w czacie za pomocą spinacza i napisz: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* W czacie aplikacji AI podaj zamiast tego ścieżkę pliku, na przykład `D:\Books\adventure.pdf`: plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
 
 Cały dokument trafia do firmy, której AI go czyta. Kampanię rozgrywa się raz: aby zagrać w tę samą przygodę jeszcze raz, utwórz nową kampanię.
+
+### 6.1 Pisanie przygody
+
+Możesz też napisać przygodę, żeby samemu w nią zagrać albo dać ją innym, razem z AI jako **Współautorem**. Naciśnij **Utwórz przygodę**, wpisz **Nazwę**, wybierz **Język** i **System gry**, a potem naciśnij **Utwórz**. Przygoda trafia do folderu `Adventures` wewnątrz `RPG Engine`, a okno RPG Engine pokazuje ją w sekcji **Przygody w pisaniu**.
+
+Tutaj się nie gra: Współautor zna wszystkie sekrety i mówi o nich otwarcie. Otwórz czat i naciśnij **Zaczynamy**. Najpierw ustalacie, jak pracujecie: ile pisze każde z was i co czytacie, zanim coś zostanie dodane. Potem Współautor składa propozycję, czeka na Twoją zgodę, pisze i mówi Ci, co napisał i gdzie. Załącz swoje notatki, mapy albo cały folder za pomocą spinacza: Współautor je czyta i pyta, do czego służą.
+
+Strona **Przygoda** to dokument dla osoby, która będzie prowadzić grę: jej rozdziały, postacie i frakcje, sekrety. Rośnie w miarę pisania i pokazuje, co jest jeszcze **Potrzebne do eksportu**. Naciśnij **Zapytaj współautora** przy danej linii, aby uzupełnił tę lukę.
+
+Gdy niczego nie brakuje, poproś Współautora o eksport albo naciśnij **Eksportuj…** w **Pakietach**: dostajesz plik `.zip`, który możesz zachować lub dać innym. Aby w nią zagrać, utwórz nową kampanię i dodaj plik `.zip` w **Pakietach**, pod przyciskiem **Dodaj**.
 
 ---
 

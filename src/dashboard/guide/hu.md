@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: a teljes útmutató
 
 Az **RPG Engine** lehetővé teszi, hogy asztali szerepjátékot játssz egy **AI mesélővel**. Az **irányítópulton** játszol: ez egy ablak a számítógépeden, benne a karakterlapoddal, a kockákkal, a térképekkel, a naplóddal és a mesélővel folytatott **csevegéssel**.
@@ -223,6 +223,16 @@ Ha nincs megírt világ, a mesélő az alapötletedből épít egyet, és meg is
 Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, csatold a fájlját a csevegésben a gemkapoccsal, és kérd meg a mesélőt: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Az AI-appod csevegésében ehelyett add meg az útvonalát, például így: `D:\Books\adventure.pdf`. A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
 
 A teljes dokumentum eljut az MI-t működtető céghez. Egy kampányt csak egyszer lehet végigjátszani: ha újra szeretnéd játszani ugyanazt a kalandot, hozz létre új kampányt.
+
+### 6.1 Kaland írása
+
+Írhatsz saját kalandot is, amelyet te vagy mások játszhatnak majd. Ebben egy MI a **társszerződ**. Kattints a **Kaland létrehozása** gombra, add meg a **Név**, a **Nyelv** és a **Játékrendszer** mezőt, majd kattints a **Létrehozás** gombra. A kaland a `RPG Engine` mappán belüli `Adventures` mappába kerül, az RPG Engine ablaka pedig a **Készülő kalandok** alatt listázza.
+
+Itt nem játszol: a társszerző minden titkot ismer, és nyíltan beszél róluk. Nyisd meg a csevegést, és kattints a **Kezdés** gombra. Először megegyeztek a munkamódszerben: ki mennyit ír, és mit olvastok át, mielőtt bekerül a kalandba. Ezután a társszerző javaslatot tesz, megvárja az igenedet, megírja a szöveget, és elmondja, mit írt és hová. Csatold a jegyzeteidet, a térképeidet vagy akár egy egész mappát a gemkapoccsal: a társszerző elolvassa őket, és megkérdezi, mire valók.
+
+A **Kaland** oldal a kalandot vezető személynek szóló dokumentum: a fejezetek, a szereplők és a frakciók, a titkok. Az írással együtt növekszik, és megmutatja, mi **Kell az exporthoz**. Ha egy sor mellett a **Kérdezd a társszerzőt** gombra kattintasz, a társszerző pótolja a hiányt.
+
+Ha már semmi sem hiányzik, kérd meg a társszerzőt, hogy exportálja a kalandot, vagy kattints az **Exportálás…** gombra a **Csomagok** között. Kapsz egy `.zip` fájlt, amelyet megőrizhetsz vagy továbbadhatsz. A játékhoz hozz létre egy új kampányt, és a **Csomagok** alatt a **Hozzáadás** gombbal add hozzá a `.zip` fájlt.
 
 ---
 

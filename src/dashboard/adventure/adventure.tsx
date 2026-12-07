@@ -14,6 +14,7 @@ import { Browse, useOpened } from "../world/lore.tsx";
 import { ChapterBody, chapterTitle, documentLinks, revealEntry } from "./chapters.tsx";
 import { type AskCoauthor, lacksCount } from "./gaps.ts";
 import { chapterOutline, type OutlineItem } from "./outline.ts";
+import { TrialLine, type TrialView } from "./trial-line.tsx";
 
 // From this width the chapter stands beside the list, as a reader of the World does.
 const wide = "(min-width: 900px)";
@@ -21,13 +22,14 @@ const wide = "(min-width: 900px)";
 /**
  * The adventure's document, read again whenever the game changes (`version`), the chapter the address says open (#/adventure/people) and the entry of it
  * asked (#/adventure/people/Bertoldo). `ask` sends the co-author, unseen, what a line of what lacks asks for, where the page has the chat; without it, what
- * lacks is a line alone.
+ * lacks is a line alone. Under its lead, the adventure's trial while it runs and for a while after (D-638).
  */
-export function AdventureView({ version, chapter, entry, ask }: {
+export function AdventureView({ version, chapter, entry, ask, trial }: {
     version: number;
     chapter?: string | undefined;
     entry?: string | undefined;
     ask?: AskCoauthor | undefined;
+    trial?: TrialView | undefined;
 })
 {
     const [read, setRead] = useState<AdventureDocument | null>();
@@ -50,6 +52,7 @@ export function AdventureView({ version, chapter, entry, ask }: {
         <section class="adventure" aria-labelledby="adventure-title">
             <PageHead section={adventurePage} id="adventure-title" />
             <p class="adventure-lead">{t("The document for whoever will run the adventure: made from the pages, it grows as you and the co-author write them.")}</p>
+            {trial !== undefined && <TrialLine trial={trial} ask={ask} />}
             {read === undefined && <p class="browse-none">{problem ?? t("Reading…")}</p>}
             {read === null && <p class="browse-none">{t("This page could not be read now: try again in a moment.")}</p>}
             {read && <Chapters document={read} open={chapter} entry={entry} besides={besides} ask={ask} />}

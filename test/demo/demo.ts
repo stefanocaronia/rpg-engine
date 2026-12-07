@@ -204,6 +204,8 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
         // The library's books indexed in the demo's own folder, read here in the demo's process (D-491 (13)).
         bookIndex: join(`${folder}-home`, "library"),
         readLibrary: () => void readLibraryHere(join(`${folder}-home`, "library")),
+        // An adventure's trials in the demo's own data folder (D-638): the page shows one written by hand in .trials/, and the demo never starts one.
+        ...(writing ? { trials: { folder: join(`${folder}-home`, "trials"), models: () => Promise.resolve([]), playerReady: () => false, start: () => ({ failed: "the demo starts no trial" }) } } : {}),
     };
 
     if (setup) {

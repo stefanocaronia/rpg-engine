@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: täydellinen opas
 
 **RPG Engine** antaa sinun pelata pöytäroolipeliä, jossa **tekoäly toimii pelinjohtajana**. Pelaat **kojelaudassa**, tietokoneesi ikkunassa, jossa ovat hahmolomake, nopat, kartat, päiväkirja ja **keskustelu** pelinjohtajan kanssa.
@@ -223,6 +223,16 @@ Jos kirjoitettua maailmaa ei ole, pelinjohtaja rakentaa sellaisen lähtökohtasi
 Jos haluat pelata seikkailun tai omistamasi kirjan, liitä sen tiedosto keskusteluun klemmarilla ja pyydä: *[OOC: Tuo tämä seikkailu kampanjaksemme. Älä kerro minulle mitään, mitä siinä on.]* Tekoälysovelluksesi keskustelussa anna sen polku, esimerkiksi `D:\Books\adventure.pdf`: kampanjan ulkopuolista tiedostoa luetaan vasta, kun olet sanonut kyllä. Se luetaan parhaiten tekstinä, EPUB-, Word- tai PDF-tiedostona, jonka teksti on valittavissa.
 
 Koko asiakirja lähtee sen tekoälyn yritykselle, joka sen lukee. Kampanja pelataan vain kerran: jos haluat pelata saman seikkailun uudelleen, luo uusi kampanja.
+
+### 6.1 Seikkailun kirjoittaminen
+
+Voit myös kirjoittaa seikkailun itse tai muiden pelattavaksi, ja tekoäly toimii **kanssakirjoittajanasi**. Paina **Luo seikkailu**, anna sille **Nimi**, **Kieli** ja **Pelijärjestelmä** ja paina **Luo**. Seikkailu tallentuu `RPG Engine` -kansion sisällä olevaan `Adventures`-kansioon, ja RPG Enginen ikkuna luettelee sen kohdassa **Kirjoitettavat seikkailut**.
+
+Täällä ei pelata mitään: kanssakirjoittaja tietää kaikki salaisuudet ja puhuu niistä avoimesti. Avaa keskustelu ja paina **Aloita**. Ensin sovitte työtavasta: kuinka paljon kumpikin kirjoittaa ja mitä luette ennen kuin mikään kirjataan mukaan. Sen jälkeen kanssakirjoittaja ehdottaa, odottaa sinun kyllääsi, kirjoittaa ja kertoo, mitä kirjoitti ja minne. Liitä muistiinpanosi, kartat tai vaikka kokonainen kansio klemmarilla: kanssakirjoittaja lukee ne ja kysyy, mihin niitä tarvitaan.
+
+**Seikkailu**-sivu on asiakirja sille, joka seikkailua johtaa: sen luvut, henkilöt ja ryhmittymät sekä salaisuudet. Se kasvaa kirjoittaessasi ja kertoo, mitä vielä **tarvitaan vientiin**. Paina rivin vieressä **Kysy kanssakirjoittajalta**, niin kanssakirjoittaja täyttää aukon.
+
+Kun mitään ei puutu, pyydä kanssakirjoittajaa viemään seikkailu tai paina **Vie…** kohdassa **Paketit**: saat `.zip`-tiedoston, jonka voit säilyttää tai antaa muille. Jos haluat pelata sen, luo uusi kampanja ja lisää `.zip` kohdassa **Paketit** painamalla **Lisää**.
 
 ---
 

@@ -27,3 +27,9 @@ export function hostOfClient(client: string | undefined): HostId | undefined
 {
     return hostIds.find((id) => hosts[id].client === client);
 }
+
+/** An app by the name its player knows, such as Claude Code; any other name as it is. */
+export function hostName(host: string): string
+{
+    return hostIds.includes(host as HostId) ? hosts[host as HostId].name : host;
+}

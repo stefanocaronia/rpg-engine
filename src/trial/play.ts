@@ -1,0 +1,118 @@
+// A trial played (D-638): the master of the copy opens it unseen, then at each turn the simulated player answers what the master said, and the master answers
+// them, until the master closes the part, the player's turns run out, someone stops it, or something fails. Every turn goes into the dialogue as it comes.
+import { hostName } from "../core/hosts.ts";
+import { addToTranscript, mostTurns, stopAsked, type TrialEnd, type TrialState, writeTrial } from "./state.ts";
+import { choiceText, openingText, playerBrief } from "./words.ts";
+
+/** A master's turn: its words, the table's lines and the tools it used, with its questions and the player's choices; or why it failed. */
+export type MasterTurn = { said: string; lines: string[]; tools: string[]; asked: { question: string; chose: string; }[]; } | { failed: string; };
+
+/** The copy's table as a trial plays at it. */
+export interface TrialTable
+{
+    /** The master's turn for these words, quiet ones unseen by the player, each question with buttons answered by `choose` with the button's index. */
+    turn(text: string, quiet: boolean, choose: (question: string, labels: string[]) => Promise<number>): Promise<MasterTurn>;
+    /** Whether the master closed the part: a scene closed in the copy. */
+    closed(): boolean;
+    /** The player's characters as the copy has them now, for the player's brief. */
+    characters(): string;
+}
+
+/** What plays the party: an AI app's answer to a brief, none where it gave none. */
+export interface TrialPlayer
+{
+    write(brief: string): Promise<string | undefined>;
+}
+
+export interface TrialPlay
+{
+    folder: string;
+    state: TrialState;
+    table: TrialTable;
+    player: TrialPlayer;
+    /** The name of the adventure's language, in English, and the line of the table the adventure is written for, empty where it says none. */
+    language: string;
+    tableLine: string;
+    now: () => Date;
+}
+
+/** Why a step ended the trial. */
+type Ending = { how: TrialEnd; why?: string; };
+
+/** Plays the trial to its end, writing how it stands after each step; how it ended. */
+export async function playTrial(play: TrialPlay): Promise<TrialState>
+{
+    const { folder, table } = play;
+    let state: TrialState = { ...play.state, phase: "play" };
+    // What the player has seen, as they read it at each turn: never the master's opening.
+    const seen: string[] = [];
+
+    const end = (ending: Ending): TrialState => {
+        state = { ...state, phase: "done", end: ending.how, ended: play.now().toISOString(), ...(ending.why === undefined ? {} : { why: ending.why }) };
+        writeTrial(folder, state);
+        return state;
+    };
+
+    const brief = (): string => {
+        const game = seen.length === 0 ? "(The game starts now.)" : seen.join("\n\n");
+        return `${playerBrief(play.language, table.characters(), play.tableLine)}\n\n## The game so far\n\n${game}`;
+    };
+
+    const choose = async (question: string, labels: string[]): Promise<number> => {
+        const said = await play.player.write(`${brief()}\n\n${choiceText(question, labels)}`);
+        const number = Number(/\d+/.exec(said ?? "")?.[0] ?? "0");
+        return number < labels.length ? number : 0;
+    };
+
+    const masterTurn = async (text: string, quiet: boolean): Promise<Ending | undefined> => {
+        const turn = await table.turn(text, quiet, choose);
+
+        if ("failed" in turn) {
+            return { how: "failed", why: turn.failed };
+        }
+
+        addToTranscript(folder, masterBlock(state.turn, turn));
+        seen.push(...turn.asked.map((one) => `The master asked: ${one.question}\nYou chose: ${one.chose}`), `Master: ${turn.said}`);
+        return table.closed() ? { how: "closed" } : stopAsked(folder) ? { how: "stopped" } : undefined;
+    };
+
+    writeTrial(folder, state);
+    const opened = await masterTurn(openingText(state.part, state.at, state.party, mostTurns), true);
+
+    if (opened !== undefined) {
+        return end(opened);
+    }
+
+    while (state.turn < mostTurns) {
+        const said = (await play.player.write(`${brief()}\n\n## Your next message\n`))?.trim();
+
+        if (stopAsked(folder)) {
+            return end({ how: "stopped" });
+        }
+
+        if (said === undefined || said === "") {
+            return end({ how: "failed", why: `the player's app, ${hostName(state.player.host)} with ${state.player.model}, gave no answer` });
+        }
+
+        state = { ...state, turn: state.turn + 1 };
+        writeTrial(folder, state);
+        addToTranscript(folder, `## Turn ${state.turn} · Player\n\n${said}`);
+        seen.push(`You: ${said}`);
+        const answered = await masterTurn(said, false);
+
+        if (answered !== undefined) {
+            return end(answered);
+        }
+    }
+
+    return end({ how: "turns" });
+}
+
+// A master's turn in the dialogue: its questions and the choices made, its words, the table's lines and the tools it used.
+function masterBlock(turn: number, said: Extract<MasterTurn, { said: string; }>): string
+{
+    const asked = said.asked.map((one) => `> Asked: ${one.question} · chosen: ${one.chose}`);
+    const lines = said.lines.map((line) => `> Table: ${line}`);
+    const tools = said.tools.length === 0 ? [] : [`> Tools: ${said.tools.join(", ")}`];
+    return [`## Turn ${turn} · Master`, ...asked, said.said === "" ? "(no words)" : said.said, ...lines, ...tools].join("\n\n");
+}

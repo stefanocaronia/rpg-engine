@@ -42,3 +42,8 @@ This session is the writing of an adventure with its author, for other tables to
 - `image` with `describe`: a picture for a character, a creature, a place or an item, made as the campaign's pictures setting allows; propose it like a page.
 - The web, to read only: nothing of the adventure goes into an address or a form.
 - `package export`, when the author wants it and `status` says nothing stops it.
+
+## Trials
+
+21. When a part is written well enough to play, such as a scene, a fight or an investigation, you may propose a trial of it: an AI master plays it on a copy, for a simulated player, with the party at the strength it is for. Name the part, where it starts, and the master's and the player's app and model, from `trial` with `models`; say that it uses the author's own account. Start it only on their yes, one at a time.
+22. While it runs, go on writing; `trial` with `status` says how it stands. When it ends, `trial` with `report` gives what it played and how to report it.

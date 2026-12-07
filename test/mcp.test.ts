@@ -46,7 +46,7 @@ async function call(name: string, args: Record<string, unknown>): Promise<{ text
 describe("MCP server", () => {
     it("offers every command as a tool, with its description and parameters", async () => {
         const { tools } = await client.listTools();
-        expect(tools.map((tool) => tool.name)).toEqual(commands.filter((command) => !command.needsPlayer).map((command) => command.name));
+        expect(tools.map((tool) => tool.name)).toEqual(commands.filter((command) => !command.needsPlayer && command.writingOnly !== true).map((command) => command.name));
 
         const write = tools.find((tool) => tool.name === "write");
         expect(write?.description).toBe(commands.find((command) => command.name === "write")?.description);

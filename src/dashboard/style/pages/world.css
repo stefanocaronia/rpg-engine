@@ -540,7 +540,16 @@
     }
 
     /* A real city (CIT-12): in place of the blocks its water and parks, filled with no edge where their tiles cut them, and its railways, an ink bed with
-       paper ties near; its streets as the town's own, and their names on them, smaller than the page's ways'. */
+       paper ties near; its streets as the town's own, and their names on them, smaller than the page's ways'. Its water's shores are inked as the painted
+       one, under the water: half of each shows. */
+    .real-water-edge {
+        fill: none;
+        stroke: var(--map-edge-water, #2f5b80);
+        stroke-width: 2.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
     .real-water {
         fill: var(--bio-water);
     }

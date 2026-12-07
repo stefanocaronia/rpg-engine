@@ -5,7 +5,7 @@
 // brief as Antigravity's. Without any, the page shows its own picture all the same (D-389). The text and the import outside the chat are Codex's and Claude's;
 // in OpenCode, OpenCode's first, in Antigravity, its agy's first (D-579 (1)).
 import type { DocumentReader, MadePicture, PictureFallback, PictureMaker, PicturesReady, PictureSubject, TextWriter } from "../core/context.ts";
-import { hostOfClient, hosts } from "../core/hosts.ts";
+import { type HostId, hostOfClient, hosts } from "../core/hosts.ts";
 import { antigravityPainter, antigravityReader, antigravityWriter } from "./antigravity.ts";
 import { antigravityBrief, chatBrief, drawnBrief } from "./briefs.ts";
 import { claudePictures, claudeReader, claudeWriter } from "./claude.ts";
@@ -228,6 +228,23 @@ export function hostWriter(
         write: (brief) => (writers().find((writer) => writer.ready()) ?? codex).write(brief),
     };
 }
+
+/**
+ * The simulated player of an adventure's trial (D-638): the program of `host` with the model given, as Claude Code, Codex and OpenCode take one for a single
+ * answer with no tool; none for another host, as Antigravity, whose writer plays the model chosen in it. It throws for a model the shell would not read as a word.
+ */
+export function playerWriter(host: HostId, model: string): TextWriter | undefined
+{
+    const writers: Partial<Record<HostId, () => TextWriter>> = {
+        claudeCode: () => claudeWriter(claudePictures(), model),
+        codex: () => codexWriter(codexPictures(), model),
+        openCode: () => openCodeWriter(undefined, model),
+    };
+    return writers[host]?.();
+}
+
+/** The hosts whose program plays a trial's party with a model given (D-638), as playerWriter makes it. */
+export const playerHosts: HostId[] = ["claudeCode", "codex", "openCode"];
 
 /**
  * The importer of this computer for the chat `host` names (D-489 (1)): Codex in Codex, else Claude first, which Elena's probe measured, then Codex; in OpenCode,

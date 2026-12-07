@@ -24,6 +24,7 @@ import { type Admit, changePhone, fromPhone, phoneNow, sendPhoneCode } from "./p
 import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
+import { changeTrial, trialNow } from "./trial.ts";
 import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, runForPlayer, takeLayerOff } from "./writes.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
@@ -147,6 +148,8 @@ const routes: Record<string, Route> = {
     // GitHub connected from the page alone (D-598): the device flow, the private repository and its remote; the code drawn as a QR code.
     "/api/git": { get: ({ response, served }) => gitNow(response, served), post: ({ request, response, served }) => changeGit(request, response, served) },
     "/api/git/code": { get: ({ response, served }) => sendGitHubCode(response, served) },
+    // The adventure's trial on its author's page (D-638): how it stands, as trial status says it, and Stop.
+    "/api/trial": { get: ({ response, served }) => trialNow(response, served), post: ({ request, response, served }) => changeTrial(request, response, served) },
     "/api/catalog": { get: ({ response, served, url }) => catalogNow(response, served, url.searchParams.get("fresh") === "true") },
     // The campaign's table asks a chat's own server for the page, from this computer: one page for each campaign.
     "/api/yield": { post: ({ request, response, served }) => yieldPage(request, response, served) },

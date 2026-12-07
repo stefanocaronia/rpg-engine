@@ -13,6 +13,8 @@ export interface RealCity
     credit: string;
     /** The open lines of each kind, a path for each square of the map they start in, in km, north up: the page turns them onto the screen with a transform. */
     lines: Map<string, RealPiece[]>;
+    /** The water's shores as the engine works them out, with no side on a tile's cut or the extract's edge, a path for each square of the map, in km. */
+    shores: RealPiece[];
     /** The areas of each kind, the water and the parks, one path a kind: the pieces their tiles cut them in fill as one, with no edge on the cuts, and a hole stays a hole. */
     areas: Map<string, string>;
     /** The named ways and waters, the most important first, each with its pieces joined where they meet. */
@@ -56,6 +58,7 @@ export interface PlacedName
 // The kinds of a real city's lines, as the engine names them (CIT-4, CIT-10): ways, the most important first, then the water's and the railways.
 const wayKinds = ["avenue", "street", "alley", "stairs"];
 const waterKinds = ["river", "canal"];
+const shoreKind = "shore";
 // From how near, in pixels a km, the alleys and the stairs show: nearer than the streets, as a real city has as many footpaths as streets.
 export const alleysFrom = 320;
 // The size of a street's name, in pixels, as the CSS writes it; how much a name's letters take of it across; the room left at its ends.
@@ -110,13 +113,22 @@ export function realCity(streets: RealStreets): RealCity
         };
     }).sort((first, second) => nameRank(first.kind) - nameRank(second.kind) || second.length - first.length);
     const lines = new Map([...squares].map(([kind, byKind]) => [kind, [...byKind].map(([square, { box, paths }]) => ({ square, box, d: paths.join("") }))]));
-    return { town: streets.town, credit: streets.credit, lines, areas: new Map([...areas].map(([kind, paths]) => [kind, paths.join("")])), names };
+    // The shores apart from the lines: no way, name or key entry is made of them.
+    const shores = lines.get(shoreKind) ?? [];
+    lines.delete(shoreKind);
+    return { town: streets.town, credit: streets.credit, lines, shores, areas: new Map([...areas].map(([kind, paths]) => [kind, paths.join("")])), names };
 }
 
 /** The paths of a kind's lines in a box of the map: near, only those in sight. */
 export function piecesIn(city: RealCity, kind: string, box: KmBox): RealPiece[]
 {
     return (city.lines.get(kind) ?? []).filter((piece) => meets(piece.box, box));
+}
+
+/** The paths of a real city's shores in a box of the map: near, only those in sight. */
+export function shoresIn(city: RealCity, box: KmBox): RealPiece[]
+{
+    return city.shores.filter((piece) => meets(piece.box, box));
 }
 
 /** Whether a kind of a real city's lines shows at a zoom: water, parks, railways and avenues as soon as the city opens; the streets with the blocks; nearer, the alleys and stairs. */

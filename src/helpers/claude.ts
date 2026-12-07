@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { DocumentReader, MadePicture, PictureMaker, PicturesReady, PictureSubject, TextWriter } from "../core/context.ts";
 import { endingOf, stopGently } from "../core/process.ts";
 import { svgBrief } from "./briefs.ts";
-import { helperEnvironment, helperState, knownReady } from "./programs.ts";
+import { helperEnvironment, helperState, isProgramWord, knownReady } from "./programs.ts";
 import { cleanSvg, svgIn } from "./svg.ts";
 
 // How long a picture may take before the engine gives it up: the probe's took 18 to 74 seconds.
@@ -17,18 +17,26 @@ const longestReading = 30 * 60 * 1000;
 // Off Windows a line of the shell leads a group of its own: stopped, Claude Code goes with it, where the shell alone would go and leave it.
 const ownGroup = process.platform !== "win32";
 
-// Claude Code without the chat's own settings, tools, memory or session, Sonnet at low effort: only the brief, and what the system prompt asks as its answer.
-const briefOnly = (claude: string, prompt: string): string =>
-    `${claude} -p --model sonnet --effort low --output-format json --tools "" --setting-sources "" --strict-mcp-config --no-session-persistence `
+// Claude Code without the chat's own settings, tools, memory or session, Sonnet at low effort unless another model is given: only the brief, and what the
+// system prompt asks as its answer.
+const briefOnly = (claude: string, prompt: string, model = "sonnet"): string =>
+    `${claude} -p --model "${model}" --effort low --output-format json --tools "" --setting-sources "" --strict-mcp-config --no-session-persistence `
     + `--disable-slash-commands --max-budget-usd 0.5 --system-prompt "${prompt}"`;
 // The SVG as its answer, and a writer of text (D-406).
 const drawing = (claude: string): string => briefOnly(claude, "You draw pictures as SVG code from a brief. You reply with the SVG alone.");
-const writing = (claude: string): string => briefOnly(claude, "You write what a brief asks, and only that.");
+const writing = (claude: string, model?: string): string => briefOnly(claude, "You write what a brief asks, and only that.", model);
 
-/** Claude Code on this computer as a writer of text (D-406): ready where the player's Claude login lets it draw too. */
-export function claudeWriter(maker: PictureMaker = claudePictures()): TextWriter
+/**
+ * Claude Code on this computer as a writer of text (D-406): ready where the player's Claude login lets it draw too. With a model, as Claude Code names it,
+ * the simulated player of a trial (D-638), a name that the shell reads as nothing but a word.
+ */
+export function claudeWriter(maker: PictureMaker = claudePictures(), model?: string): TextWriter
 {
-    return { ready: () => maker.ready().ready, write };
+    if (model !== undefined && !isProgramWord(model)) {
+        throw new Error(`${model} is no model's name Claude Code takes: give one of its list, as trial models shows it.`);
+    }
+
+    return { ready: () => maker.ready().ready, write: (brief) => write(brief, model) };
 }
 
 /** Claude Code on this computer as the importer (D-489 (1)): ready where the player's Claude login lets it draw too. */
@@ -122,12 +130,12 @@ function make(subject: PictureSubject): Promise<MadePicture | { refused: string;
 }
 
 /** Claude's answer to a brief, in an empty folder of its own; none when it failed or gave none in time. */
-function write(brief: string): Promise<string | undefined>
+function write(brief: string, model?: string): Promise<string | undefined>
 {
     const folder = mkdtempSync(join(tmpdir(), "rpg-writing-"));
 
     return new Promise((done) => {
-        const child = spawn(writing(claude), { shell: true, detached: ownGroup, windowsHide: true, cwd: folder, env: helperEnvironment("claude"), stdio: ["pipe", "pipe", "ignore"] });
+        const child = spawn(writing(claude, model), { shell: true, detached: ownGroup, windowsHide: true, cwd: folder, env: helperEnvironment("claude"), stdio: ["pipe", "pipe", "ignore"] });
         const ending = endingOf(child);
         let output = "";
         const timer = setTimeout(() => void stopGently(ending), longest);

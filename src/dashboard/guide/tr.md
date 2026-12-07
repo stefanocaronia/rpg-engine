@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: eksiksiz kılavuz
 
 **RPG Engine**, masa başı rol yapma oyununu **yapay zekâ oyun yöneticisiyle** oynamanı sağlar. Oyunu **gösterge panelinde** oynarsın: bilgisayarındaki bu pencerede karakter kağıdın, zarlar, haritalar, günlüğün ve oyun yöneticisiyle **sohbetin** bulunur.
@@ -223,6 +223,16 @@ Yazılı bir dünya yoksa oyun yöneticisi senin ana fikrinden bir dünya kurar 
 Sahip olduğun bir macerayı ya da kitabı oynamak için dosyasını sohbete ataşla ekle ve şunu yaz: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Yapay zekâ uygulamanın sohbetinde ise dosyanın yolunu ver, örneğin `D:\Books\adventure.pdf`: kampanyanın dışındaki bir dosya, ancak sen evet dedikten sonra okunur. En iyi metin, EPUB, Word ya da metni seçilebilen bir PDF olarak okunur.
 
 Belgenin tamamı, onu okuyan yapay zekânın şirketine gider. Bir kampanya yalnızca bir kez oynanır: aynı macerayı yeniden oynamak için yeni bir kampanya oluştur.
+
+### 6.1 Macera yazmak
+
+Bir yapay zekâyla **Ortak yazar** olarak birlikte, kendin ya da başkaları oynasın diye bir macera da yazabilirsin. **Macera oluştur** düğmesine bas, bir **Ad**, bir **Dil** ve bir **Oyun sistemi** seç, sonra **Oluştur** düğmesine bas. Macera, `RPG Engine` içindeki `Adventures` klasörüne kaydedilir. RPG Engine penceresi onu **Yazılan maceralar** altında listeler.
+
+Burada oyun oynanmaz: ortak yazar bütün sırları bilir ve onlardan açıkça söz eder. Sohbeti aç ve **Başla** düğmesine bas. Önce nasıl çalışacağınızda anlaşırsınız: her biriniz ne kadar yazacak ve bir şey eklenmeden önce neyi okuyacaksınız. Sonra ortak yazar bir öneride bulunur, senin evetini bekler, yazar ve neyi nereye yazdığını sana söyler. Notlarını, haritalarını ya da bir klasörün tamamını ataşla ekleyebilirsin: ortak yazar onları okur ve ne işe yaradıklarını sorar.
+
+**Macera** sayfası, macerayı yönetecek kişi için hazırlanmış belgedir: bölümleri, kişileri ve hizipleri, sırları. Sen yazdıkça büyür ve **Dışa aktarmak için gerekli** olan eksikleri de gösterir. O boşluğu ortak yazara doldurtmak için satırın yanındaki **Ortak yazara sor** düğmesine bas.
+
+Hiçbir eksik kalmayınca ortak yazardan macerayı dışa aktarmasını iste ya da **Paketler** bölümündeki **Dışa aktar…** düğmesine bas: elinde saklayabileceğin ya da başkalarına verebileceğin bir `.zip` dosyası olur. Oynamak için yeni bir kampanya oluştur ve `.zip` dosyasını **Paketler** bölümünde **Ekle** düğmesiyle ekle.
 
 ---
 

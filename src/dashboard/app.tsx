@@ -10,6 +10,7 @@ import { ActStrip } from "./acts/strip.tsx";
 import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionShown } from "./address.ts";
 import { AdventureView } from "./adventure/adventure.tsx";
 import type { AskCoauthor } from "./adventure/gaps.ts";
+import { useTrial } from "./adventure/trial-line.tsx";
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
@@ -816,6 +817,15 @@ function App()
         }
         : undefined;
 
+    // The adventure's trial (D-638): its end told to the co-author unseen, where the chat stays as it is, as the trial ends wherever the author is.
+    const trial = useTrial({
+        on: author,
+        version: shown.version,
+        campaign: shown.campaign,
+        chat: master.table !== true || chatNow === undefined || chatNow.state === "ended" ? "closed" : chatNow.state === "turn" || master.sending ? "busy" : "free",
+        say: (prompt) => void master.say(prompt, true),
+    });
+
     // Beside the page the chat has no section: its address gives its panel the focus, and leads to the party.
     useEffect(() => {
         if (dockSide !== undefined && address.section === "chat") {
@@ -1098,7 +1108,7 @@ function App()
                                                             }}
                                                         />
                                                     )}
-                                                    {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} />}
+                                                    {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
                                                     {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
                                                     {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
                                                     {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}

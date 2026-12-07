@@ -223,6 +223,16 @@ To play an adventure or a book you own, attach its file in the chat with the pap
 
 The whole document goes to the company of the AI that reads it. A campaign is played once: to play the same adventure again, create a new campaign.
 
+### 6.1 Writing an adventure
+
+You can also write an adventure, for you or others to play, with an AI as your **co-author**. Press **Create an adventure**, give it a **Name**, a **Language** and a **Game system**, and press **Create**. It goes in the `Adventures` folder inside `RPG Engine`, and RPG Engine's window lists it under **Adventures being written**.
+
+Nothing is played here: the co-author knows every secret and speaks of them openly. Open the chat and press **Begin**. First you agree how you work: how much each of you writes, and what you read before it goes in. Then the co-author proposes, waits for your yes, writes, and tells you what it wrote and where. Attach your notes, maps or a whole folder with the paper clip: the co-author reads them and asks what they are for.
+
+The **Adventure** page is the document for whoever will run it: its chapters, its people and factions, its secrets. It grows as you write, and says what is still **needed to export**. Press **Ask the co-author** beside a line to have it fill that gap.
+
+When nothing is missing, ask the co-author to export it, or press **Export…** in **Packages**: you get a `.zip` to keep or give to others. To play it, create a new campaign and add the `.zip` in **Packages**, under **Add**.
+
 ---
 
 ## 7. Your data <!-- icon: lock -->

@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Catalog, CatalogEntry, PackageKind, PackagesView, ShownInstalledTheme, ShownLanguage } from "../api.ts";
+import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
@@ -315,7 +316,9 @@ function CatalogRow(
         entry.language === undefined || entry.kind === "language" ? "" : languageName(entry.language, pageLanguage()) ?? entry.language,
         entry.stars === undefined || entry.stars === 0 ? "" : `★ ${entry.stars}`,
         asksYes ? t("has code: asks your yes") : "",
-        entry.kind === "system" && here === "none" && view.system !== null ? t("for a new campaign: this one stays in {system}", { system: systemNameLabel(view.system.name) }) : "",
+        entry.kind === "system" && here === "none" && view.system !== null
+            ? (writing() ? t("for a new adventure: this one stays in {system}", { system: systemNameLabel(view.system.name) }) : t("for a new campaign: this one stays in {system}", { system: systemNameLabel(view.system.name) }))
+            : "",
     ].filter((fact) => fact !== "");
     const version = entry.update && entry.installed !== undefined && entry.installed !== "" && entry.version !== undefined
         ? (
@@ -364,14 +367,16 @@ function CatalogRow(
                 ? (
                     <span class="package-here">
                         <Icon name="check" />
-                        {entry.kind === "adventure" || entry.kind === "extension" ? t("In the campaign") : t("On this computer")}
+                        {entry.kind === "adventure" || entry.kind === "extension" ? (writing() ? t("In the adventure") : t("In the campaign")) : t("On this computer")}
                     </span>
                 )
                 : elsewhere && here === "none"
                 ? (
                     <span class="package-here">
                         <Icon name="lock" />
-                        {t("for {system}: this campaign plays {campaign}", { system: entry.system === undefined ? "" : systemNameLabel(entry.system), campaign: view.system === null ? "" : systemNameLabel(view.system.name) })}
+                        {writing()
+                            ? t("for {system}: this adventure is for {campaign}", { system: entry.system === undefined ? "" : systemNameLabel(entry.system), campaign: view.system === null ? "" : systemNameLabel(view.system.name) })
+                            : t("for {system}: this campaign plays {campaign}", { system: entry.system === undefined ? "" : systemNameLabel(entry.system), campaign: view.system === null ? "" : systemNameLabel(view.system.name) })}
                     </span>
                 )
                 : entry.kind === "system" && here === "none"

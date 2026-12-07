@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine：完整指南
 
 **RPG Engine** 让你和一位 **AI 主持人**一起玩桌面角色扮演游戏。你在**仪表盘**里玩：这是电脑上的一个窗口，里面有你的角色卡、骰子、地图、日志，还有和主持人的**聊天**。
@@ -223,6 +223,16 @@ RPG Engine 会在每个场景结束时为战役存档。何时可以回到过去
 想玩自己持有的冒险模组或书籍，请用回形针把文件附到聊天里，然后说：*[Import this adventure as our campaign. Don't tell me anything that's in it.]* 如果是在你的 AI 应用的聊天里，就改为给出文件路径，例如 `D:\Books\adventure.pdf`：战役文件夹以外的文件，要等你同意后才会读取。文本、EPUB、Word，或者可以选中文字的 PDF，读取效果最好。
 
 整份文档都会发送给运行这个 AI 的公司。一个战役只能玩一次：想再玩同一个冒险，请新建一个战役。
+
+### 6.1 撰写冒险
+
+你也可以和 AI 一起撰写冒险，作为你的**合著者**，写好后自己玩，或者给别人玩。点击**创建冒险**，填写**名称**、**语言**和**游戏系统**，然后点击**创建**。冒险会存放在 `RPG Engine` 里的 `Adventures` 文件夹中，RPG Engine 的窗口会把它列在**创作中的冒险**下。
+
+这里不进行游戏：合著者知道所有秘密，也会直接谈论它们。打开聊天，点击**开始**。首先，你们要商定合作方式：各自写多少，以及内容写入之前要先读什么。之后，合著者会先提出方案，等你同意后再动笔，并告诉你写了什么、写在哪里。你可以用回形针附上你的笔记、地图或整个文件夹：合著者会读取它们，并问你它们的用途。
+
+**冒险**页面是写给主持者的文档，包括章节、人物和势力，以及秘密。它会随着你的创作不断充实，并列出还有哪些内容**导出时必需**。点击某一行旁边的**问合著者**，就可以让它补上这处空缺。
+
+一切齐备后，可以请合著者导出，也可以在**扩展包**中点击**导出…**：你会得到一个 `.zip` 文件，可以自己保存，也可以分享给别人。想玩这个冒险，请新建一个战役，然后在**扩展包**里点击**添加**，加入这个 `.zip`。
 
 ---
 

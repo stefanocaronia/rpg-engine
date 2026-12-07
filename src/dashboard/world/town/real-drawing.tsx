@@ -1,11 +1,11 @@
-// A real city drawn (CIT-12): in place of the blocks its water and parks, filled with no edge where their tiles cut them, and its railways; with the ways, its
+// A real city drawn (CIT-12): in place of the blocks its water, its shore inked, and parks, with no edge where their tiles cut them, and its railways; with the ways, its
 // streets as the town's own are drawn, ink lines far and paved between edges near, so that real and invented ways join as on a road map. Its lines stay in km
 // under one transform, made once for each version of them: moving the map changes the transform, and which squares of lines are in sight, alone.
 import type { VNode } from "preact";
 import type { MapView } from "../map.ts";
 import { waterWidths } from "../map.ts";
 import { streetLeast, streetWeights, wayWidths } from "./blocks.ts";
-import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrder } from "./real.ts";
+import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrder, shoresIn } from "./real.ts";
 
 // How heavy a real city's ways are far, against an invented town's: a real city has many more of them; from how near, in pixels a km, they are paved, later
 // than an invented town's, as a real city's streets would make a paving of the whole town.
@@ -30,6 +30,7 @@ export function RealGround({ city, index, view, sight, transform }: { city: Real
     const park = city.areas.get("park");
     const railNear = view.s >= railTiesFrom;
     const rails = piecesIn(city, "rail", sight);
+    const shores = shoresIn(city, sight);
     // The park's trees as the blocks' pattern draws them, kept their size on the screen under the transform in km.
     const trees = `scale(${1 / view.s} ${-1 / view.s})`;
     return (
@@ -43,6 +44,8 @@ export function RealGround({ city, index, view, sight, transform }: { city: Real
             </defs>
             <g transform={transform}>
                 {park !== undefined && <path class="real-park" d={park} fill={`url(#${parkId})`} />}
+                {/* The shores the engine works out, under the water: where one runs inside other water, as where two extracts overlap, the water covers it. */}
+                {shores.map((piece) => <path key={piece.square} class="real-water-edge" d={piece.d} vector-effect="non-scaling-stroke" />)}
                 {water !== undefined && <path class="real-water" d={water} />}
                 {railNear
                     ? rails.map((piece) => (

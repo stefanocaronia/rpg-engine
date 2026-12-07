@@ -15,6 +15,7 @@ import { getVersion } from "../core/version.ts";
 import { systemPageReader } from "../documents/index.ts";
 import { hostPictures, hostReader } from "../helpers/index.ts";
 import { npmPackages } from "../packages/index.ts";
+import { trialRunner } from "../server/trial/index.ts";
 import { loadSystemCode } from "../systems/index.ts";
 
 export interface CommandLineResult
@@ -45,6 +46,7 @@ export async function runCommandLine(
         ocr: systemPageReader(process.platform, process.env),
         readLibrary: libraryRunner(),
         download: downloadBytes,
+        trials: trialRunner(),
         terminal: true,
     },
 ): Promise<CommandLineResult>
@@ -241,12 +243,12 @@ function writingHere(context: Context): boolean
     }
 }
 
-/** The commands in two groups, each with the first sentence of its description, and those of the campaign's extensions; in a campaign for writing, none that plays. */
+/** The commands in two groups, each with the first sentence of its description, and those of the campaign's extensions; in a campaign for writing, none that plays, elsewhere none of the writing's alone. */
 function generalHelp(own: AnyCommand[], writing: boolean): string
 {
     const width = Math.max(...[...commands, ...own].map((command) => command.name.length));
     const line = (name: string, description: string): string => `  ${name.padEnd(width)} ${firstSentence(withExamples(description))}`;
-    const listed = (command: AnyCommand): boolean => !command.needsPlayer && !(writing && command.playOnly === true);
+    const listed = (command: AnyCommand): boolean => !command.needsPlayer && !(writing && command.playOnly === true) && !(!writing && command.writingOnly === true);
     const groupLines = (group: string): string[] => commands.filter((command) => command.group === group && listed(command)).map((command) => line(command.name, command.description));
     return [
         `rpg-engine ${getVersion()}`,

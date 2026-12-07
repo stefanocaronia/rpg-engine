@@ -61,6 +61,20 @@ Read-only: no. Positional parameters: `action`, `name`.
 - `folder` (`string`, optional): new: where to make it; else a folder of its name here
 - `kind` (`"theme" | "system" | "extension"`, optional): new: what to make, theme (by default), system or extension; name is its title, or its npm name
 
+### trial
+
+Trials of the adventure being written: a master and a simulated player play a part of it in a copy, to see how it plays.
+
+Read-only: no. Positional parameters: `action`.
+
+- `action` (`"models" | "start" | "status" | "stop" | "report"`, required): models, start, status, stop or report
+- `at` (`string`, optional): start: the place or page of the adventure where the trial starts
+- `part` (`string`, optional): start: the part of the adventure to try, in a few words, such as the night at the mill
+- `party` (`string`, optional): start: the party's strength, such as four characters of the third level; else the adventure's own
+- `master` (`string`, optional): start: the master's app and model, as app:model from models, such as codex:gpt-5
+- `effort` (`string`, optional): start: the master's effort, one of its model's
+- `player` (`string`, optional): start: the player's app and model, as app:model from models; Claude Code, Codex or OpenCode
+
 ## Game
 
 ### instructions

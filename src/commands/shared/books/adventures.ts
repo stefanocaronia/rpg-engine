@@ -277,6 +277,12 @@ export function storyTouching(root: string, adventure: InstalledAdventure): LogE
  */
 export function exportAdventure(root: string, context: Context, credits: { author?: string; license?: string; }): AdventureExported
 {
+    return exportAdventureTo(root, context, credits);
+}
+
+/** Exports the campaign's world as exportAdventure does, into the file given, as a trial's copy takes it (D-638); else into exports/, by the campaign's name. */
+export function exportAdventureTo(root: string, context: Context, credits: { author?: string; license?: string; }, into?: string): AdventureExported
+{
     // An adventure being written goes out only once it can be played (D-629): with its opening and the place it starts in.
     if (campaignKind(root) === "writing") {
         refuseUnplayable(root, context);
@@ -338,7 +344,7 @@ export function exportAdventure(root: string, context: Context, credits: { autho
         ...(start === undefined ? {} : { start }),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
-    const file = join(root, exportsFolderName, `${settings.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim()}.adventure.zip`);
+    const file = into ?? join(root, exportsFolderName, `${settings.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim()}.adventure.zip`);
     files().writeBytes(file, packAdventure(manifest, { ...kept, ...layers.carried }));
     const adventures = brought.map((adventure) => adventure.title);
     return {

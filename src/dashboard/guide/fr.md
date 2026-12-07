@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine : le guide complet
 
 **RPG Engine** te permet de jouer à un jeu de rôle sur table avec une **IA comme MJ**. Tu joues dans le **Tableau de bord**, une fenêtre sur ton ordinateur avec ta fiche, les dés, les cartes, ton journal et le **chat** avec le MJ.
@@ -223,6 +223,16 @@ Sans monde écrit, le MJ en construit un à partir de ton point de départ, et l
 Pour jouer une aventure ou un livre que tu possèdes, joins son fichier dans le chat avec le trombone et demande : *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Dans le chat de ton appli d'IA, donne plutôt son chemin, comme `D:\Books\adventure.pdf` : un fichier extérieur à la campagne n'est lu qu'après ton accord. La lecture est meilleure avec du texte, un EPUB, un document Word ou un PDF dont le texte peut être sélectionné.
 
 Le document entier est transmis à l'entreprise de l'IA qui le lit. Une campagne se joue une seule fois : pour rejouer la même aventure, crée une nouvelle campagne.
+
+### 6.1 Écrire une aventure
+
+Tu peux aussi écrire une aventure, pour toi ou pour d'autres joueurs, avec une IA comme **Coauteur**. Appuie sur **Créer une aventure**, donne-lui un **Nom**, une **Langue** et un **Système de jeu**, puis appuie sur **Créer**. Elle est placée dans le dossier `Adventures` à l'intérieur de `RPG Engine`, et la fenêtre de RPG Engine la liste sous **Aventures en cours d'écriture**.
+
+Rien n'est joué ici : le coauteur connaît tous les secrets et en parle ouvertement. Ouvre le chat et appuie sur **Commencer**. Vous convenez d'abord de votre façon de travailler : la part d'écriture de chacun, et ce que tu relis avant que quelque chose soit ajouté. Ensuite, le coauteur propose, attend ton accord, écrit, et t'indique ce qu'il a écrit et où. Joins tes notes, tes cartes ou un dossier entier avec le trombone : le coauteur les lit et demande à quoi elles servent.
+
+La page **Aventure** est le document destiné à la personne qui fera jouer l'aventure : ses chapitres, ses personnages et ses factions, ses secrets. Elle s'enrichit au fil de l'écriture et indique ce qui est encore **Requis pour l'export**. Appuie sur **Demander au coauteur** à côté d'une ligne pour qu'il comble ce manque.
+
+Quand il ne manque plus rien, demande au coauteur de l'exporter, ou appuie sur **Exporter…** dans **Paquets** : tu obtiens un `.zip` à garder ou à donner à d'autres. Pour y jouer, crée une nouvelle campagne et ajoute le `.zip` dans **Paquets**, avec **Ajouter**.
 
 ---
 

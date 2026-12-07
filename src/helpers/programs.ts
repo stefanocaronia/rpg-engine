@@ -263,6 +263,12 @@ export function knownReady(check: () => PicturesReady): (again?: boolean) => Pic
     };
 }
 
+/** Whether a name given to a program's line between double quotes, as a model's, is read by every shell as itself: no quote, $, %, space or backtick. */
+export function isProgramWord(value: string): boolean
+{
+    return /^[A-Za-z0-9][\w.:/@[\]-]{0,199}$/.test(value);
+}
+
 /**
  * The environment of a program: the chat's variables and any API key taken away, where its login and its shell are kept (D-342, D-425); and on Windows the shell
  * told not to look for programs in the folder it starts in, which could be a campaign's.

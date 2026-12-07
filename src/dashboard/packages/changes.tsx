@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { putPageBack } from "../api.ts";
 import type { ShownLayer } from "../data.ts";
+import { writing } from "../kind.ts";
 import { changedItem } from "../parts/changed.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -84,13 +85,15 @@ export function ChangedPages({ layers, sceneOpen = false, open, onChanged }: { l
             {shown && (
                 <>
                     <h4 class="eyebrow package-sub" id="packages-changed" tabIndex={-1} ref={heading}>
-                        {t("Changed in this campaign")}
+                        {writing() ? t("Changed in this adventure") : t("Changed in this campaign")}
                         <span class="package-count">{layers.length}</span>
                     </h4>
                     <p class="package-note">
                         {layers.some(isRead)
-                            ? t("These pages of the game system changed for this campaign: each line has what the game system gave, then what it is now, in bold.")
-                            : t("These pages of the game system changed for this campaign.")}
+                            ? (writing()
+                                ? t("These pages of the game system changed for this adventure: each line has what the game system gave, then what it is now, in bold.")
+                                : t("These pages of the game system changed for this campaign: each line has what the game system gave, then what it is now, in bold."))
+                            : (writing() ? t("These pages of the game system changed for this adventure.") : t("These pages of the game system changed for this campaign."))}
                     </p>
                 </>
             )}
@@ -118,7 +121,7 @@ export function ChangedPages({ layers, sceneOpen = false, open, onChanged }: { l
                             </>
                         )
                         : <p>{t("Your character does not know what changed in {name}: you put it back without knowing what you take away.", { name: nameOf(asking) })}</p>}
-                    <p>{t("It cannot be undone from this page: ask the master to write it again.")}</p>
+                    <p>{writing() ? t("It cannot be undone from this page: ask the co-author to write it again.") : t("It cannot be undone from this page: ask the master to write it again.")}</p>
                     <div class="confirm-buttons">
                         {/* Closed as Escape closes it, so that the focus goes back to the page's button. */}
                         <button type="button" class="button" autoFocus onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Cancel")}</button>
@@ -175,7 +178,7 @@ function ChangedFields({ layer, back = false }: { layer: ShownLayer; back?: bool
     // The names of the parts are the game's words: each keeps its own order in a page written from right to left.
     const rewritten = [...(layer.introduction === true ? [t("its description")] : []), ...layer.sections.map(isolated)];
     const system = t("the game system gives");
-    const campaign = t("this campaign has");
+    const campaign = writing() ? t("this adventure has") : t("this campaign has");
     return (
         <ul class={back ? "changed-fields back" : "changed-fields"}>
             {layer.fields.map((field) => (

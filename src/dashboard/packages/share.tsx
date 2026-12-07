@@ -1,6 +1,7 @@
 // The campaign shared as an adventure, from the Adventures card: who wrote it, its licence, and the link to download it.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { exportCampaign } from "../api.ts";
+import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
 
@@ -43,8 +44,8 @@ export function ShareCampaign()
                 <Icon name="share" />
             </span>
             <span class="package-text">
-                <strong class="package-title" id="package-export-title">{t("This campaign, as an adventure")}</strong>
-                <span class="package-about">{t("The world as it was at the start, without the player characters: a .zip to give to others.")}</span>
+                <strong class="package-title" id="package-export-title">{writing() ? t("This adventure, to share") : t("This campaign, as an adventure")}</strong>
+                <span class="package-about">{writing() ? t("The adventure as it is now: a .zip to give to others.") : t("The world as it was at the start, without the player characters: a .zip to give to others.")}</span>
             </span>
             <span class="package-actions">
                 <button

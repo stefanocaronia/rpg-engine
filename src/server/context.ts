@@ -14,6 +14,7 @@ import { gitHub } from "../git/index.ts";
 import { computerHelpers, hostPictures, hostReader, hostWriter } from "../helpers/index.ts";
 import { npmEngine, npmPackages } from "../packages/index.ts";
 import { loadSystemCode } from "../systems/index.ts";
+import { trialRunner } from "./trial/index.ts";
 
 /** The chat a server serves now, as its context reads it: the name its client gives itself, none before it says it, and the environment it started in. */
 export interface ChatSide
@@ -37,6 +38,8 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
         // The command line that started this server runs the import apart, `rpg import` in the campaign's folder, with the chat's own helper.
         importRunner: (root) => spawn(process.execPath, [process.argv[1] ?? "", "import"], { cwd: root, detached: true, stdio: "ignore", windowsHide: true, env: importEnvironment(chat) }).unref(),
         helpers: computerHelpers(),
+        // An adventure's trials, played apart by this engine's own command line (D-638).
+        trials: trialRunner(),
         packages: npmPackages(packagesFolder()),
         engine: npmEngine(),
         confirm: systemConfirm(process.platform, process.env),

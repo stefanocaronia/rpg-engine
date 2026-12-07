@@ -9,7 +9,7 @@ import type { Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import type { WorldMap } from "../src/dashboard/data.ts";
 import { waysOf } from "../src/dashboard/world/map.ts";
-import { distanceToLine, insideArea, isFree, type LatLon, lineLength, readRealFile, type RealLine, toMetres } from "../src/map/index.ts";
+import { distanceToLine, insideArea, isFree, type LatLon, lineLength, readRealFile, type RealLine, tileSeams, toMetres } from "../src/map/index.ts";
 import { loadWorld, mapKey, type Page } from "../src/pages/index.ts";
 import { encodeArchive, fakeWeb, geocoded, lineAt, type SyntheticFeature, tilesOf } from "./real-tiles.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
@@ -65,6 +65,8 @@ const streets: SyntheticFeature[] = [
         parts: [lineAt(anchor, [[150, -550], [350, -550], [350, -350], [150, -350], [150, -550]]), lineAt(anchor, [[220, -480], [280, -480], [280, -420], [220, -420], [220, -480]])],
     },
     square("landuse", "park", -400, 100, 120),
+    // A pond across the edge of two tiles at zoom 15, 160 m west of the centre: its shore never along the edge.
+    square("water", "water", -200, -880, 80),
     // Across the river from the middle, as a street of a real city past a canal; one whose sides are taken by two lanes; a square.
     road("Via Oltre", "minor_road", "residential", [[-880, 480], [-680, 480]]),
     road("Via Doppia", "minor_road", "residential", [[550, -650], [700, -650]]),
@@ -613,6 +615,27 @@ describe("moving and seeing in a real city (CIT-12)", () => {
         expect(shown.version).toBe(map.real?.[0].version);
         expect(shown.lines.some((line) => line.name === "Corso Grande")).toBe(true);
         expect(shown.lines.every((line) => line.points.every((point) => Math.hypot(point.x, point.y) <= 1.001))).toBe(true);
+    });
+
+    it("CIT-10, CIT-12: the shores of the water come as open lines, never as ways, none of their sides on a seam of the tiles", async () => {
+        await ok("move", "Ettore", "--to", "Taverna del Molo");
+        const extract = fileOf("Borgo").extract;
+        const seams = tileSeams(extract as NonNullable<typeof extract>);
+        const shown = JSON.parse(await ok("view", "--streets", "Borgo", "--json")) as { lines: { kind: string; closed: boolean; points: { x: number; y: number; }[]; }[]; };
+        const shores = shown.lines.filter((line) => line.kind === "shore");
+        const waters = extract?.lines.filter((line) => line.kind === "water") ?? [];
+        const onSeam = (points: { east: number; north: number; }[]): number =>
+            points.slice(1).filter((point, index) => (point.east === points[index].east && seams.east.includes(point.east)) || (point.north === points[index].north && seams.north.includes(point.north))).length;
+        // The pond comes in two pieces, each with a side on the seam at 160 m west; the lake and its island whole.
+        expect(seams.east).toContain(-160);
+        expect(waters.reduce((count, line) => count + onSeam([...line.points, line.points[0]]), 0)).toBe(2);
+        expect(shores.every((line) => !line.closed)).toBe(true);
+        expect(shores.reduce((count, line) => count + onSeam(line.points.map((point) => ({ east: Math.round(point.x * 1000), north: Math.round(point.y * 1000) }))), 0)).toBe(0);
+        expect(shores.filter((line) => line.points.some((point) => point.x === -0.2 || point.x === -0.12))).toHaveLength(2);
+        expect(shores.filter((line) => line.points.some((point) => point.x === 0.15 || point.x === 0.22))).toHaveLength(2);
+        const world = loadWorld(folder);
+        const laid = realLaid(world, mapKey(world, world.pages.find((page) => page.name === "Borgo") as Page))[0];
+        expect(laid.shores).toHaveLength(4);
     });
 
     type ShownMap = { roads: { name: string; points: { x: number; y: number; km: number; name?: string; }[]; }[]; real?: { version: string; }[]; };

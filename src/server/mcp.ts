@@ -370,10 +370,10 @@ function toolConfig(command: AnyCommand, examples: Examples, kind: CampaignKind 
     return { description: withExamples(describedFor(command, kind), examples), inputSchema: shownSchema(command, examples), annotations, _meta: meta };
 }
 
-/** The core's commands a server lists for a campaign of this kind: in one for writing, none of those that play (D-627). */
+/** The core's commands a server lists for a campaign of this kind: in one for writing, none of those that play (D-627); in one to play, none of the writing's alone. */
 function shownCommands(kind: CampaignKind): AnyCommand[]
 {
-    return kind === "writing" ? commands.filter((command) => command.playOnly !== true) : commands;
+    return kind === "writing" ? commands.filter((command) => command.playOnly !== true) : commands.filter((command) => command.writingOnly !== true);
 }
 
 /** What a host reads of a command: in a campaign for writing, its description for the co-author where it has one (D-627). */

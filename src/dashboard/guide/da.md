@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: den komplette guide
 
 **RPG Engine** lader dig spille et bordrollespil med **en AI som spilleder**. Du spiller i **dashboardet**, et vindue på din computer med dit karakterark, terningerne, kortene, din dagbog og **chatten** med spillederen.
@@ -223,6 +223,16 @@ Uden en skrevet verden bygger spilleder en ud fra din præmis og husker den.
 Vil du spille et eventyr eller en bog, du ejer, så vedhæft filen i chatten med papirclipsen og skriv: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* I din AI-apps chat skal du i stedet give stien, for eksempel `D:\Books\adventure.pdf`: en fil uden for kampagnen læses først, når du har sagt ja. Den læses bedst som tekst, EPUB, Word eller en PDF, hvor teksten kan markeres.
 
 Hele dokumentet går til det AI-selskab, der læser det. En kampagne spilles kun én gang: Vil du spille det samme eventyr igen, så opret en ny kampagne.
+
+### 6.1 At skrive et eventyr
+
+Du kan også skrive et eventyr, som du selv eller andre kan spille, sammen med en AI som din **medforfatter**. Tryk på **Opret et eventyr**, giv det et **Navn**, et **Sprog** og et **Spilsystem**, og tryk på **Opret**. Det lægges i mappen `Adventures` inde i `RPG Engine`, og RPG Engines vindue viser det under **Eventyr under skrivning**.
+
+Her spiller du ikke: Medforfatteren kender alle hemmeligheder og taler åbent om dem. Åbn chatten, og tryk på **Begynd**. Først aftaler I, hvordan I arbejder: hvor meget hver af jer skriver, og hvad du læser, før det kommer med. Derefter kommer medforfatteren med forslag, venter på dit ja, skriver og fortæller dig, hvad den har skrevet, og hvor. Vedhæft dine noter, kort eller en hel mappe med papirclipsen: Medforfatteren læser dem og spørger, hvad de skal bruges til.
+
+Siden **Eventyr** er dokumentet til den, der skal lede spillet: dets kapitler, dets personer og fraktioner, dets hemmeligheder. Det vokser, efterhånden som du skriver, og viser, hvad der stadig **Kræves for at eksportere**. Tryk på **Spørg medforfatteren** ved siden af en linje, så udfylder den hullet.
+
+Når intet mangler, så bed medforfatteren om at eksportere det, eller tryk på **Eksportér…** under **Pakker**: Du får en `.zip`, som du kan gemme eller give videre. For at spille det skal du oprette en ny kampagne og tilføje `.zip`-filen under **Pakker** med **Tilføj**.
 
 ---
 

@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: heildarleiðbeiningar
 
 **RPG Engine** lætur þig spila borðhlutverkaleik með **gervigreind sem sögumann**. Þú spilar í **yfirlitinu**, glugga á tölvunni þinni með persónublaðinu þínu, teningunum, kortunum, dagbókinni og **spjallinu** við sögumanninn.
@@ -223,6 +223,16 @@ Ef þú ert ekki með skrifaðan heim býr sögumaðurinn til heim út frá fors
 Til að spila ævintýri eða bók sem þú átt skaltu hengja skrána við í spjallinu með bréfaklemmunni og biðja um það: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Í spjalli gervigreindarforritsins þíns gefurðu í staðinn slóðina að henni, til dæmis `D:\Books\adventure.pdf`: skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
 
 Allt skjalið fer til fyrirtækisins sem rekur gervigreindina sem les það. Herferð er spiluð einu sinni: til að spila sama ævintýri aftur skaltu búa til nýja herferð.
+
+### 6.1 Að skrifa ævintýri
+
+Þú getur líka skrifað ævintýri, fyrir þig eða aðra til að spila, með gervigreind sem **meðhöfund**. Ýttu á **Búa til ævintýri**, gefðu því **Nafn**, **Tungumál** og **Leikjakerfi** og ýttu á **Búa til**. Það fer í möppuna `Adventures` inni í `RPG Engine`, og gluggi RPG Engine sýnir það undir **Ævintýri í skrifum**.
+
+Hér er ekkert spilað: meðhöfundurinn þekkir öll leyndarmál og ræðir þau opinskátt. Opnaðu spjallið og ýttu á **Byrja**. Fyrst komið þið ykkur saman um vinnulagið: hversu mikið hvort ykkar skrifar og hvað þið lesið áður en það er fært inn. Síðan kemur meðhöfundurinn með tillögu, bíður eftir að þú samþykkir, skrifar og segir þér hvað hann skrifaði og hvar. Hengdu minnisblöðin þín, kort eða heila möppu við með bréfaklemmunni: meðhöfundurinn les þau og spyr til hvers þau eru.
+
+Síðan **Ævintýri** er skjalið fyrir þann sem stýrir ævintýrinu: kaflar þess, persónur og fylkingar, leyndarmál. Það stækkar eftir því sem þú skrifar og sýnir hvað er enn **Þarf fyrir útflutning**. Ýttu á **Spyrja meðhöfundinn** við hlið línu til að láta hann fylla í eyðuna.
+
+Þegar ekkert vantar skaltu biðja meðhöfundinn um að flytja ævintýrið út, eða ýta á **Flytja út…** í **Pakkar**: þá færðu `.zip` skrá til að geyma eða gefa öðrum. Til að spila það skaltu búa til nýja herferð og bæta `.zip` skránni við í **Pakkar** með **Bæta við**.
 
 ---
 

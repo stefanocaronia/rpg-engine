@@ -474,4 +474,74 @@
             display: none;
         }
     }
+
+    /* The adventure's trial under the lead (D-638): a notice of the page's, its words wrapping before the button at the end, the master's app and model quiet
+       after them; once over, the notice without its lift, as a line that stays a while. */
+    .adventure-trials {
+        display: grid;
+        gap: 8px;
+        container-type: inline-size;
+    }
+
+    .adventure-trial {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    /* Where its words wrap, the icon stays by their first line. */
+    @container (width < 640px) {
+        .adventure-trial {
+            align-items: flex-start;
+        }
+
+        .adventure-trial > svg.icon {
+            margin-block-start: 1px;
+        }
+    }
+
+    .adventure-trial.over,
+    .adventure-trial.elsewhere {
+        box-shadow: none;
+    }
+
+    /* Another adventure's: its words alone beside the icon, which never wraps away from them. */
+    .adventure-trial.elsewhere {
+        flex-wrap: nowrap;
+    }
+
+    .adventure-trial-words {
+        display: flex;
+        flex: 1 1 24ch;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 10px;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .adventure-trial-words:focus-visible {
+        outline-offset: 4px;
+    }
+
+    .adventure-trial-master,
+    .adventure-trial-why {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .adventure-trial-why {
+        overflow-wrap: anywhere;
+    }
+
+    .adventure-trial > .button {
+        flex: none;
+        margin-inline-start: auto;
+    }
+
+    .adventure-trial-problem {
+        margin: 0;
+        color: var(--low);
+        font-weight: 600;
+    }
 }

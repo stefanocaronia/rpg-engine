@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { PackageKind, PackageWork } from "../api.ts";
+import { writing } from "../kind.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
 import { Command } from "../settings/settings.tsx";
@@ -245,7 +246,7 @@ function workingText(action: PackageWork["action"]): string
     const texts: Record<PackageWork["action"], string> = {
         add: t("Adding…"),
         update: t("Updating…"),
-        remove: t("Taking it out of the campaign…"),
+        remove: writing() ? t("Taking it out of the adventure…") : t("Taking it out of the campaign…"),
         uninstall: t("Uninstalling…"),
         library: t("Changing the library…"),
         engine: t("Updating RPG Engine…"),

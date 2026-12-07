@@ -5,7 +5,7 @@ const args = process.argv.slice(2);
 
 // "rpg mcp" turns the process into a server for an AI host, or, where its campaign's table is on, a pipe to it; "rpg table" is that table, which serves
 // the campaign's page with no chat open and runs its chats' commands (D-582), "rpg table --stop" asks it to end; "rpg --read-library" reads the player's books apart, as rules starts it (LIB-3);
-// "rpg --listen" is the doorbell for the player's sentences on the dashboard (D-495), Claude Code's, or with its host's name another's (D-578);
+// "rpg --trial <folder>" plays an adventure's trial apart, as trial start starts it (D-638); "rpg --listen" is the doorbell for the player's sentences on the dashboard (D-495), Claude Code's, or with its host's name another's (D-578);
 // "rpg --scenes" is Claude Code's hook that gives the master the last scenes back after a summary (D-618 (4));
 // "rpg --approve" is Antigravity's hook that lets the rpg tools run, "rpg --approve codex" Codex's that fences the character agent (T-256), "rpg --fence" the hook that fences Antigravity's importer; everything else is a command.
 if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
@@ -51,6 +51,10 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     const { runIcon, runOpen, sayAndEnd } = await import("./open.ts");
     // The icon runs it in a console nobody reads: it ends once its line is out, whatever was left open.
     sayAndEnd(await (args[0] === "open" ? runOpen : runIcon)(args.slice(1)));
+} else if (args.length === 2 && args[0] === "--trial") {
+    // A trial of an adventure, which trial start runs apart (D-638): its copy's table in this process, the master and the simulated player.
+    const { runTrialHere } = await import("../server/trial/index.ts");
+    process.exit(await runTrialHere(args[1]));
 } else if (args[0] === "--read-library") {
     const { readLibraryHere } = await import("../commands/shared/books/library-reader.ts");
     await readLibraryHere();

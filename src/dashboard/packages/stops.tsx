@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { addSource, changePackage, type PackageOutcome, type PackageWork, readPackages } from "../api.ts";
 import type { ShownStop } from "../data.ts";
+import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { t } from "../text.ts";
@@ -85,7 +86,11 @@ export function StopScreen({ stops, version, onChanged }: { stops: ShownStop[]; 
                 </span>
                 <h2 id="stopped-title" tabIndex={-1}>{t("The game is stopped")}</h2>
             </div>
-            <p class="packages-lead">{t("Some packages of this campaign cannot be used as they are. The game waits until you fix them, then goes on by itself.")}</p>
+            <p class="packages-lead">
+                {writing()
+                    ? t("Some packages of this adventure cannot be used as they are. Writing waits until you fix them, then goes on by itself.")
+                    : t("Some packages of this campaign cannot be used as they are. The game waits until you fix them, then goes on by itself.")}
+            </p>
             <section class="card" aria-labelledby="stopped-packages">
                 <CardHead icon={iconPath("packages")} title={<h3 id="stopped-packages">{t("Packages")}</h3>} note={String(stops.length)} />
                 <div class="card-body package-body">
@@ -136,7 +141,7 @@ function StopAction({ stop, busy, onFix }: { stop: ShownStop; busy: boolean; onF
         ? [t("Install"), t("Install {name}", { name }), "download" as const]
         : stop.remedy === "reinstall"
         ? [t("Install it again"), t("Install {name} again", { name }), "update" as const]
-        : [t("Take out"), t("Take {name} out of this campaign", { name }), "minus" as const];
+        : [t("Take out"), writing() ? t("Take {name} out of this adventure", { name }) : t("Take {name} out of this campaign", { name }), "minus" as const];
     return (
         <button type="button" class="button package-button accent" aria-label={named} aria-disabled={busy} onClick={() => !busy && onFix()}>
             <Icon name={icon} />
@@ -162,7 +167,7 @@ function problemText(stop: ShownStop): string
         case "reinstall":
             return t("It does not read: install it again.");
         case "remove":
-            return t("It does not fit this campaign as it is.");
+            return (writing() ? t("It does not fit this adventure as it is.") : t("It does not fit this campaign as it is."));
     }
 }
 

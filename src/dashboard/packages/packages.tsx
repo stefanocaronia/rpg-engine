@@ -26,6 +26,7 @@ import {
     updateEngine,
 } from "../api.ts";
 import type { ShownLayer } from "../data.ts";
+import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
@@ -276,7 +277,15 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
             ? run(at, "update", entry.source, () => addSource(entry.source), () => doneText("update", label))
             : change(at, "update", name, label);
     const addToLibrary = (path: string): Promise<void> =>
-        run("library", "library", path, () => changeLibrary("add", path), () => t("The folder is on this computer and in this campaign: its books are read now, then the master searches them."));
+        run(
+            "library",
+            "library",
+            path,
+            () => changeLibrary("add", path),
+            () => (writing()
+                ? t("The folder is on this computer and in this adventure: its books are read now, then the co-author searches them.")
+                : t("The folder is on this computer and in this campaign: its books are read now, then the master searches them.")),
+        );
     // One the computer has not leaves the list once taken out: what came of it is said under the field.
     const useInCampaign = (path: string, use: boolean, away: boolean): Promise<void> =>
         run(
@@ -284,7 +293,11 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
             "library",
             path,
             () => changeLibrary(use ? "add" : "remove", path),
-            () => (use ? t("In this campaign: the master searches its books.") : away ? t("{name} is out of the campaign.", { name: path }) : t("Off in this campaign: it stays on this computer.")),
+            () => (use
+                ? (writing() ? t("In this adventure: the co-author searches its books.") : t("In this campaign: the master searches its books."))
+                : away
+                ? (writing() ? t("{name} is out of the adventure.", { name: path }) : t("{name} is out of the campaign.", { name: path }))
+                : (writing() ? t("Off in this adventure: it stays on this computer.") : t("Off in this campaign: it stays on this computer."))),
             away && !use ? "library" : undefined,
         );
 
@@ -292,7 +305,14 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
         setAsking(undefined);
 
         if (asked.kind === "adventure") {
-            void run(`adventure:${asked.title}`, "remove", asked.title, () => changePackage("remove", asked.title), () => t("{name} is out of the campaign.", { name: asked.title }), "adventures");
+            void run(
+                `adventure:${asked.title}`,
+                "remove",
+                asked.title,
+                () => changePackage("remove", asked.title),
+                () => (writing() ? t("{name} is out of the adventure.", { name: asked.title }) : t("{name} is out of the campaign.", { name: asked.title })),
+                "adventures",
+            );
         } else if (asked.kind === "library") {
             void run(
                 `library:${asked.path}`,
@@ -323,7 +343,7 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     return (
         <section class="page-stack packages" aria-labelledby="packages-title">
             <PageHead section="packages" id="packages-title" />
-            <p class="packages-lead">{t("What is added to the game. The master hears of each change at their next move.")}</p>
+            <p class="packages-lead">{writing() ? t("What is added to the adventure. The co-author hears of each change at their next answer.") : t("What is added to the game. The master hears of each change at their next move.")}</p>
             {problem !== undefined && <p class="saves-said problem" role="alert">{problem}</p>}
             <PageTabs
                 section="packages"
@@ -518,7 +538,7 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
                 </div>
             )}
             {asking?.kind === "adventure" && (
-                <Confirm title={t("Take {name} out of the campaign?", { name: asking.title })} onClose={() => setAsking(undefined)}>
+                <Confirm title={writing() ? t("Take {name} out of the adventure?", { name: asking.title }) : t("Take {name} out of the campaign?", { name: asking.title })} onClose={() => setAsking(undefined)}>
                     <p>{t("Its places, people and pages leave the world. To have it again, add it once more.")}</p>
                     <div class="confirm-buttons">
                         <button type="button" class="button" autoFocus onClick={() => setAsking(undefined)}>{t("Cancel")}</button>
@@ -528,7 +548,11 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
             )}
             {asking?.kind === "library" && (
                 <Confirm title={t("Take {path} off this computer?", { path: asking.name })} onClose={() => setAsking(undefined)}>
-                    <p>{t("No campaign searches it any more, and the text RPG Engine read of its books is deleted. The books stay where they are.")}</p>
+                    <p>
+                        {writing()
+                            ? t("No campaign or adventure searches it any more, and the text RPG Engine read of its books is deleted. The books stay where they are.")
+                            : t("No campaign searches it any more, and the text RPG Engine read of its books is deleted. The books stay where they are.")}
+                    </p>
                     <div class="confirm-buttons">
                         <button type="button" class="button" autoFocus onClick={() => setAsking(undefined)}>{t("Cancel")}</button>
                         <button type="button" class="button danger final" onClick={() => confirmed(asking)}>{t("Take off")}</button>

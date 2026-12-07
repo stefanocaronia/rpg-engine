@@ -115,6 +115,8 @@ describe("architecture", () => {
             "importer/work.ts",
             "library/books.ts",
             "library/folders.ts",
+            // An adventure's trials, which the trial's own process writes in, and the mark of the one a computer plays (D-638).
+            "trial/state.ts",
             // The mark of the one process that reads the books or runs an import, beside their folders (LIB-3).
             "core/process-mark.ts",
             // The chats the AI hosts keep in their own folders, outside the campaign (T-225).
@@ -166,6 +168,8 @@ describe("architecture", () => {
             "commands/shared/books/library-reader.ts",
             // The engine itself, apart, to run an import.
             "server/context.ts",
+            // The engine itself, apart, to play an adventure's trial (D-638).
+            "server/trial/index.ts",
             // The player's browser, asked which it is and started apart, for the launcher's window.
             "desktop/browser.ts",
             // PowerShell, which makes the icon's shortcuts on Windows; gio, which marks it trusted on a Linux desktop.

@@ -16,6 +16,8 @@ import {
     type RealGround,
     type RealKind,
     type RealLine,
+    shoreLines,
+    tileSeams,
     toMetres,
     type TownWay,
     waterWidths,
@@ -51,6 +53,8 @@ export interface LaidReal
     ground: RealGround;
     rivers: TownWay[];
     lineOf: Map<TownWay, RealLine>;
+    /** The shores of its water (CIT-10), as open lines in metres of its map: never a way, nor ground a place keeps clear of. */
+    shores: Point[][];
     /** What the lines came from, as the page's version of them reads it. */
     stamp: string;
 }
@@ -254,5 +258,11 @@ function layLines(real: RealTown & { anchor: LatLon; }, files: (RealFile | undef
         islands: ways.filter((one) => one.line.kind === "water" && one.line.hole === true).map((one) => one.line.points),
         rivers,
     };
-    return { town: real.town, anchor: real.anchor, ways, credit: extracts[0]?.credit ?? "", ground, rivers, lineOf: new Map(ways.map((one) => [one.way, one.line])), stamp };
+    // The water's sides where tiles or an extract's cover cut it are no shore: those of every extract, as a tile's edge at zoom 13 is one at 15 too.
+    const seams = extracts.map(tileSeams);
+    const rings = lines.filter((line) => line.kind === "water" && line.closed).map((line) => line.points);
+    const shores = shoreLines(rings, { east: seams.flatMap((one) => one.east), north: seams.flatMap((one) => one.north) }, extracts.map(extractCover))
+        .map((shore) => shore.map((point) => ({ east: point.east + east, north: point.north + north })));
+    const lineOf = new Map(ways.map((one) => [one.way, one.line]));
+    return { town: real.town, anchor: real.anchor, ways, credit: extracts[0]?.credit ?? "", ground, rivers, lineOf, shores, stamp };
 }

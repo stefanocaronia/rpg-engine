@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,63cce6bb,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: de complete handleiding
 
 **RPG Engine** laat je een tafelrollenspel spelen met een **AI als spelleider**. Je speelt in het **dashboard**, een venster op je computer met je karakterblad, de dobbelstenen, de kaarten, je dagboek en de **chat** met de spelleider.
@@ -223,6 +223,16 @@ Als er geen uitgewerkte wereld is, bouwt de spelleider er een uit jouw uitgangsp
 Wil je een avontuur of een boek spelen dat je zelf hebt? Voeg het bestand in de chat toe met de paperclip en vraag: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* In de chat van je AI-app geef je in plaats daarvan het pad op, zoals `D:\Books\adventure.pdf`: een bestand buiten de campagne wordt pas gelezen na jouw ja. Het leest het best als tekst, EPUB, Word of een pdf waarvan je de tekst kunt selecteren.
 
 Het hele document gaat naar het bedrijf van de AI die het leest. Een campagne speel je één keer: wil je hetzelfde avontuur opnieuw spelen, maak dan een nieuwe campagne.
+
+### 6.1 Een avontuur schrijven
+
+Je kunt ook zelf een avontuur schrijven, om te spelen of om aan anderen te geven, met een AI als **co-auteur**. Druk op **Avontuur maken**, geef het een **Naam**, een **Taal** en een **Spelsysteem**, en druk op **Aanmaken**. Het komt in de map `Adventures` in `RPG Engine`. In het venster van RPG Engine staat het onder **Avonturen in wording**.
+
+Hier wordt niets gespeeld: de co-auteur kent elk geheim en praat er openlijk over. Open de chat en druk op **Beginnen**. Eerst spreken jullie af hoe je werkt: hoeveel jullie elk schrijven en wat je leest voordat het erin komt. Daarna doet de co-auteur een voorstel, wacht op jouw ja, schrijft, en vertelt je wat er is geschreven en waar. Voeg je notities, kaarten of een hele map toe met de paperclip: de co-auteur leest ze en vraagt waar ze voor dienen.
+
+De pagina **Avontuur** is het document voor wie het avontuur gaat leiden: de hoofdstukken, de personages en facties, de geheimen. Het groeit mee terwijl je schrijft en laat zien wat nog **Nodig voor de export** is. Druk op **Vraag het de co-auteur** naast een regel om die leemte te laten invullen.
+
+Als er niets meer ontbreekt, vraag je de co-auteur om het te exporteren. Of je drukt op **Exporteren…** bij **Pakketten**: dan krijg je een `.zip` om te bewaren of aan anderen te geven. Wil je het spelen? Maak dan een nieuwe campagne en voeg de `.zip` toe bij **Pakketten**, onder **Toevoegen**.
 
 ---
 

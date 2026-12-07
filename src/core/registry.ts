@@ -27,6 +27,8 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     openWhileStopped?: true;
     /** The command plays the game: a campaign for writing has none of them (D-627). */
     playOnly?: true;
+    /** The command serves only the writing of an adventure, as its trials (D-638): a campaign to play does not list it. */
+    writingOnly?: true;
     /** What a host reads of the command in a campaign for writing, where it differs (D-627). */
     writingDescription?: string;
     /** The command may take minutes, as an installation: the MCP server reports its progress meanwhile, so that a host does not give up on it. */

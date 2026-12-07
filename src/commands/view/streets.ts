@@ -47,11 +47,16 @@ export function streetsShown(sight: PlaceSight, town: string): StreetsShown | un
     // A street a known road page is comes with that road, on the map, never twice (CIT-12).
     const own = found.laid.ways.map((one) => one.line).filter((line) => line.name === undefined || !found.roads.has(comparableText(line.name)));
     const lines = found.cells.flatMap((cell) => clipLines(own, cell));
+    // The shores cut as open lines: where a cell known ends the water, no shore is drawn along it.
+    const shores = found.cells.flatMap((cell) => found.laid.shores.flatMap((shore) => clipOpen(shore, cell)));
     return {
         town,
         version: versionOf(found.laid, found.cells, found.roads),
         credit: creditOf(found.laid),
-        lines: lines.map((line) => ({ kind: line.kind, ...(line.name === undefined ? {} : { name: line.name }), closed: line.closed, ...(line.hole === true ? { hole: true as const } : {}), points: line.points.map(km) })),
+        lines: [
+            ...lines.map((line) => ({ kind: line.kind, ...(line.name === undefined ? {} : { name: line.name }), closed: line.closed, ...(line.hole === true ? { hole: true as const } : {}), points: line.points.map(km) })),
+            ...shores.map((points) => ({ kind: "shore", closed: false, points: points.map(km) })),
+        ],
     };
 }
 
@@ -203,10 +208,13 @@ function knownLaid(sight: PlaceSight): KnownLaid[]
     });
 }
 
+// What the lines sent hold, in the version too: a page open since before they held the shores asks for them again.
+const linesShape = "shores";
+
 /** A version of what the character sees: the lines laid, the cells known and the streets its roads give, so that the page asks again only when one changes. */
 function versionOf(laid: LaidReal, cells: Point[][], roads: Set<string>): string
 {
-    const text = `${laid.stamp} ${cells.map((cell) => cell.map((point) => `${Math.round(point.east)},${Math.round(point.north)}`).join(" ")).join("|")} ${[...roads].sort().join("|")}`;
+    const text = `${linesShape} ${laid.stamp} ${cells.map((cell) => cell.map((point) => `${Math.round(point.east)},${Math.round(point.north)}`).join(" ")).join("|")} ${[...roads].sort().join("|")}`;
     let hash = 0;
 
     for (const character of text) {

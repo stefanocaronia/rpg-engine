@@ -1,6 +1,6 @@
 # Architecture
 
-rpg-engine is a set of commands over a campaign folder of markdown and YAML files, served as a command line (`rpg`) and as an MCP server (`rpg mcp`), with a dashboard for the player. This page maps how the parts work together; [structure.md](structure.md) says where they are and what each depends on, the code says the rest. [AGENTS.md](../AGENTS.md) holds the development rules.
+rpg-engine is a set of commands over a campaign folder of markdown and YAML files, served as a command line (`rpg`) and as an MCP server (`rpg mcp`), with a dashboard for the player. This page maps how the parts work together; [structure.md](structure.md) says where they are, the code the rest. [AGENTS.md](../AGENTS.md) holds the development rules.
 
 Comments and tests cite rule codes such as `INH-4` or `CON-1`: `grep -r "INH-4" src test` finds the code and the tests of a rule.
 
@@ -28,6 +28,7 @@ world/          the pages, one folder per type
 rules/ images/  house rules and pictures (optional)
 .saves/         saves, one zip each
 .imports/       documents being made adventures
+.trials/        trials of the adventure
 inbox/          files the player attached, for the master
 layers/<system>/   the campaign's changes to the system's pages
 extensions/<name>/state.yaml   a package's own state
@@ -39,7 +40,7 @@ AGENTS.md, CLAUDE.md, .mcp.json, .claude/, .codex/, .agents/, opencode.json, .op
 
 - `init` creates it ([campaign/create-campaign.ts](../src/campaign/create-campaign.ts)); on an existing campaign it only refreshes the host files ([campaign/host-files.ts](../src/campaign/host-files.ts)), as the MCP server does as it starts.
 - A campaign is the nearest folder upwards with a `campaign.yaml`.
-- **The router:** outside a campaign, `rpg mcp` is a router for Antigravity ([server/route/](../src/server/route/)): one child server per campaign, a call sent to a campaign's child only when `rpg --approve` noted its conversation as playing there, never to another campaign's.
+- **The router:** outside a campaign, `rpg mcp` is a router for Antigravity ([server/route/](../src/server/route/)): one child server per campaign, a call sent to a campaign's child only when `rpg --approve` noted its conversation there.
 
 ### Pages
 
@@ -50,8 +51,9 @@ A page is a markdown file under `world/` ([pages/world.ts](../src/pages/world.ts
 A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/` and `layers/<system>/world/` ([adventures/](../src/adventures/)).
 
 - `package install` copies it all or nothing, logged, so a save undoes it; `package export` writes the starting world ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
-- `import` makes a document an adventure, one outside the campaign with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
+- `import` makes a document an adventure, with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
 - `init --kind writing` makes a campaign that only writes one, with a co-author, its document (`view --adventure`) and gaps ([commands/shared/campaign/writing.ts](../src/commands/shared/campaign/writing.ts), [gaps.ts](../src/commands/shared/campaign/gaps.ts)).
+- `trial` plays a part against a simulated player, in a copy with the adventure installed ([commands/trial/](../src/commands/trial/), [server/trial/](../src/server/trial/)).
 
 ### A game system
 
@@ -132,7 +134,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **Hosts:** the page lists every host with its account, install state and models ([helpers/access.ts](../src/helpers/access.ts)); a host the player is signed out of is never started.
 - **The master's tools:** rpg commands, web search and page reading, the character subagent; tools that touch the computer are taken away where the host allows, and one run anyway stops the turn.
 - **Marks:** `[roll <id>]`, `[clock <page>]` and `[turns]` in the master's words become data once the message is complete ([server/table/marks.ts](../src/server/table/marks.ts)).
-- **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time, and the rest of the page as it stood then: the table keeps the player's view as each turn passes (`sight` on the next turn's first message, `passed` until it comes).
+- **Fight turns:** `scene next` passes only a turn the master told; the page shows each turn in its time, as the page stood then: the table keeps the player's view as each turn passes (`sight` on the next turn's first message, `passed` until it comes).
 - **Context:** each driver tells the tokens in the master's context (a `context` event); the page reads them as `chat.memory` against 200,000, where Claude
   Code and Codex summarize the chat by themselves (`compactAt`). `{ renew: true }` gives the master a last turn the page never shows, to write what is open
   into the campaign (`chat.renewing`), then opens a new chat in the same host and model.

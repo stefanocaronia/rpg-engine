@@ -19,13 +19,17 @@ function streetsAt(centre: MapPoint): RealStreets
         town: "Altamarea",
         version: "1",
         credit: "© OpenStreetMap contributors",
-        lines: demoRealLines().map((line) => ({
-            kind: line.kind,
-            ...(line.name === undefined ? {} : { name: line.name }),
-            closed: line.closed,
-            ...(line.hole === true ? { hole: true as const } : {}),
-            points: line.points.map((point) => ({ x: centre.x + point.east / 1000, y: centre.y + point.north / 1000 })),
-        })),
+        lines: [
+            ...demoRealLines().map((line) => ({
+                kind: line.kind,
+                ...(line.name === undefined ? {} : { name: line.name }),
+                closed: line.closed,
+                ...(line.hole === true ? { hole: true as const } : {}),
+                points: line.points.map((point) => ({ x: centre.x + point.east / 1000, y: centre.y + point.north / 1000 })),
+            })),
+            // A shore as the engine works it out, after the lines: open, with no name.
+            { kind: "shore", closed: false, points: [{ x: centre.x - 0.3, y: centre.y - 0.2 }, { x: centre.x - 0.1, y: centre.y - 0.25 }] },
+        ],
     };
 }
 
@@ -62,6 +66,10 @@ describe("a real city on the map (CIT-12)", () => {
     it("makes a path a kind of line for each square of the map, and one a kind of area, the areas' pieces together so that their cuts take no edge", () => {
         expect([...city.lines.keys()].sort()).toEqual(["alley", "avenue", "rail", "river", "stairs", "street"]);
         expect([...city.areas.keys()].sort()).toEqual(["park", "water"]);
+        // The engine's shores apart from the lines, so that no way, name or key entry is made of them.
+        expect(city.shores).toHaveLength(1);
+        expect(city.shores[0].d.startsWith("M")).toBe(true);
+        expect(city.names.some((one) => one.kind === "shore")).toBe(false);
         // The river's water in two pieces, cut where a tile would, the pond and its island: one path of four rings, the island's turned against the pond's,
         // though the data gives both the same way, so that it stays ground.
         const water = city.areas.get("water") ?? "";
@@ -122,7 +130,10 @@ describe("a real city on the map (CIT-12)", () => {
         const scene = { town: { name: "Altamarea", within: [], ...centre, radius: 0.8, fabric: "dense" }, quarters: [], places: [centre], ways: [], waters: [] };
         const classesOf = (real: unknown): string[] => nodesOf(TownDrawing({ scene, index: 0, view, size, line, X, Y, real, transform: "matrix(1 0 0 1 0 0)" })).map((node) => String(node.props.class ?? ""));
         const real = classesOf(city);
-        expect(real).toEqual(expect.arrayContaining(["real-ground", "real-water", "real-park", "rail-bed"]));
+        expect(real).toEqual(expect.arrayContaining(["real-ground", "real-water-edge", "real-water", "real-park", "rail-bed"]));
+        // The engine's shores under the water's fill, so that where one runs inside other water the water covers it.
+        expect(real.filter((one) => one === "real-water-edge")).toHaveLength(1);
+        expect(real.indexOf("real-water-edge")).toBeLessThan(real.indexOf("real-water"));
         expect(real).not.toContain("block");
         expect(classesOf("waiting")).not.toContain("block");
         expect(classesOf("waiting")).not.toContain("real-ground");

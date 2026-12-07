@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
 import { type EngineView, readEngine } from "../api.ts";
+import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import type { Notice } from "../shell/notices.tsx";
@@ -132,7 +133,7 @@ export function EngineCard({ engine, updated, newer, state, onUpdate }: { engine
                     <PackageRow
                         tile="engine"
                         name={engineName}
-                        about={t("What runs the game: the master's tools and this page.")}
+                        about={writing() ? t("What runs the engine: the co-author's tools and this page.") : t("What runs the game: the master's tools and this page.")}
                         meta={engine !== undefined && <VersionMeta version={engine.version} newer={shownNewer} />}
                         needs={why === undefined ? undefined : <span class="package-needs">{why}</span>}
                         actions={newer !== undefined
@@ -191,8 +192,12 @@ function RestartNote({ updated }: { updated: EngineUpdated; })
     }, []);
 
     const steps = updated.restart === "app"
-        ? [t("Quit the app you play in completely, not just its window, then open it again."), t("Start a new chat in the campaign, as you always do."), t("Reload this page.")]
-        : [t("Close this chat."), t("Start a new chat in the campaign, as you always do."), t("Reload this page.")];
+        ? [
+            t("Quit the app you play in completely, not just its window, then open it again."),
+            writing() ? t("Start a new chat in the adventure, as you always do.") : t("Start a new chat in the campaign, as you always do."),
+            t("Reload this page."),
+        ]
+        : [t("Close this chat."), writing() ? t("Start a new chat in the adventure, as you always do.") : t("Start a new chat in the campaign, as you always do."), t("Reload this page.")];
     return (
         <div ref={note} class="package-said package-restart" role="status" tabIndex={-1}>
             <p>{`✓ ${t("RPG Engine {version} is installed.", { version: updated.to })}`}</p>

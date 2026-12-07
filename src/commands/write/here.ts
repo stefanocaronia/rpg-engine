@@ -2,11 +2,11 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText } from "../../core/text.ts";
-import { type FieldChange, formatPosition, type Page, pagesWithName, type Position, withPage, type World, writePage } from "../../pages/index.ts";
-import { type Journey, journeyPoint, journeyStart, moversMap, moversNamed, type OnRoad, readJourney, saveJourney } from "../shared/places/journey.ts";
+import { type FieldChange, formatPosition, locate, type Page, pagesWithName, type Position, withPage, type World, writePage } from "../../pages/index.ts";
+import { type Journey, journeyPoint, journeyStart, moversNamed, type OnRoad, readJourney, saveJourney } from "../shared/places/journey.ts";
 import { movePages } from "../shared/places/moves.ts";
 import { measuredStops } from "../shared/places/placed.ts";
-import { positionFromWrite, regionAt } from "../shared/places/positions.ts";
+import { positionFromWrite } from "../shared/places/positions.ts";
 import { lengthText, roadsOf } from "../shared/places/roads.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 
@@ -66,12 +66,13 @@ export function hereFields(here: Here, change: FieldChange): FieldChange
 
 /**
  * After the place is written `here` (TRV-14): on a road, it becomes a stop that splits the stretch at the point, and the road holds it; in the open, the region
- * that covers the point holds it. Those who travel go into it, and the journey goes on from it. Returns the world after it and what write says.
+ * the travellers are in holds it. Those who travel go into it, and the journey goes on from it. Returns the world after it and what write says.
  */
 export function placeHere(root: string, context: Context, world: World, page: Page, here: Here): { world: World; notes: string[]; }
 {
     let now = world;
-    const holder = here.on === undefined ? (here.at === undefined ? undefined : regionAt(now, here.at, moversMap(now, here.journey, here.movers)?.path)?.page) : pagesWithName(now, here.on.road)[0];
+    // In the open, the place that holds the travellers, where the journey left them (TRV-12): near an edge, the point's region may be another.
+    const holder = here.on === undefined ? (here.at === undefined || here.movers[0] === undefined ? undefined : locate(now, here.movers[0]).chain[0]) : pagesWithName(now, here.on.road)[0];
     const notes: string[] = [];
 
     if (here.on !== undefined) {
@@ -89,7 +90,7 @@ export function placeHere(root: string, context: Context, world: World, page: Pa
 
     const placeNow = pagesWithName(now, page.name)[0];
     const moved = movePages(root, context, now, here.movers.map((mover) => pagesWithName(now, mover.name)[0]), placeNow);
-    saveJourney(root, { ...here.journey, on: undefined, at: undefined });
+    saveJourney(root, { ...here.journey, on: undefined, at: undefined, in: undefined });
     const where = holder === undefined ? "in the open" : `in ${holder.name}`;
     return { world: moved.world, notes: [...notes, `${here.movers.map((mover) => mover.name).join(", ")} ${here.movers.length === 1 ? "is" : "are"} now in ${page.name}, ${where}; the journey goes on from there.`, ...moved.notes] };
 }

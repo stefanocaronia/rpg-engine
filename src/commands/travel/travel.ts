@@ -186,13 +186,14 @@ export const travel = defineCommand({
         const total = { metres: plan.legs.reduce((sum, leg) => sum + leg.length, 0), minutes: plan.legs.reduce((sum, leg) => sum + leg.length / leg.metresAMinute, 0) };
         const headingLeft = plan.goal.heading !== undefined && input.distance !== undefined ? total.metres - covered.metres : undefined;
         const onRoad = stop !== undefined && "on" in stop.spot ? stop.spot.on : undefined;
-        // Where it stopped in the open, and on which map (POS-8).
-        const open = { at: point, map: point === undefined ? undefined : plan.map?.name };
+        // Where it stopped in the open, on which map (POS-8), and the place the walk left them in: the movers' pages are found again in the world after it.
+        const holder = point === undefined ? undefined : locate(world, world.pages.find((page) => page.path === movers[0].path) ?? movers[0]).chain[0];
+        const open = { at: point, map: point === undefined ? undefined : plan.map?.name, in: holder?.name };
         saveJourney(root, stop === undefined ? { ...kept, ...open } : { ...kept, to: plan.goal.to?.name, heading: plan.goal.heading, left: headingLeft, on: onRoad, ...open });
         const ending: Ending = stop === undefined
             ? plan.goal.to === undefined ? { kind: "reached" } : { kind: "arrived", chain: [plan.stays ?? plan.goal.to, ...locate(world, plan.stays ?? plan.goal.to).chain].map((page) => page.name) }
-            : { kind: stop.kind, where: spotText(world, stop.spot, date, measures, plan.map?.path), left: leftText(plan, total, covered, headingLeft, measures) };
-        const around = point === undefined || plan.from === undefined ? [] : aroundLines(world, roads, plan.from, point, measures, plan.map?.path);
+            : { kind: stop.kind, where: spotText(world, stop.spot, date, measures, holder, plan.map?.path), left: leftText(plan, total, covered, headingLeft, measures) };
+        const around = point === undefined || plan.from === undefined ? [] : aroundLines(world, roads, plan.from, point, measures, holder, plan.map?.path);
         const merged = mergedTimes(walked.times);
         // What holds around the player character where the journey ended, not where the last hour passed (ENV-5).
         const extensionLines = merged === undefined ? [] : await timePassedLines(root, context, now, addDuration(now, merged.passed));
@@ -282,6 +283,13 @@ function walk(root: string, context: Context, start: World, movers: Page[], plan
         return done.due;
     };
 
+    // Stopped at a point, they go into the smallest region that covers it (TRV-12): the leg's region is a sample's, which near an edge is another's.
+    const settle = (spot: Spot): void => {
+        if ("at" in spot) {
+            goInto(regionAt(world, spot.at, plan.map?.path)?.page ?? null);
+        }
+    };
+
     const walked = (stop?: Walked["stop"]): Walked => ({ stop, here, reached, covered, times, notes, world, date });
 
     for (const [index, leg] of plan.legs.entries()) {
@@ -310,7 +318,9 @@ function walk(root: string, context: Context, start: World, movers: Page[], plan
 
         if (minutes < planned) {
             covered = { metres: covered.metres + leg.length * (minutes / planned), minutes: covered.minutes + exact * (minutes / planned) };
-            return walked({ kind: minutes < wanted ? "event" : "day", spot: leg.at(leg.length * (minutes / planned)) });
+            const spot = leg.at(leg.length * (minutes / planned));
+            settle(spot);
+            return walked({ kind: minutes < wanted ? "event" : "day", spot });
         }
 
         exactSoFar += exact;
@@ -326,6 +336,10 @@ function walk(root: string, context: Context, start: World, movers: Page[], plan
         if (!last && leg.passes !== undefined) {
             reached.push(`${leg.passes} (${formatGameDate(date)})`);
         }
+    }
+
+    if (here !== undefined) {
+        settle(here);
     }
 
     return walked();
@@ -525,12 +539,11 @@ function destinationPosition(world: World, destination: Page): Position
 }
 
 /**
- * What is around a point in the open of a map (TRV-13, POS-8): the region and its terrain, the places near, the roads crossed on the way, and how to make the
+ * What is around a point in the open of a map (TRV-13, POS-8): the region that holds the movers and its terrain, the places near, the roads crossed on the way, and how to make the
  * spot a place.
  */
-function aroundLines(world: World, roads: Roads, from: Position, point: Position, measures: Measures, map = ""): string[]
+function aroundLines(world: World, roads: Roads, from: Position, point: Position, measures: Measures, region: Page | undefined, map = ""): string[]
 {
-    const region = regionAt(world, point, map)?.page;
     const terrain = region === undefined ? undefined : environmentAt(world, region).find(({ entry }) => entry.name.toLowerCase() === "terrain")?.entry.value;
     const crossed = crossedRoads(world, roads, from, point, measures, map);
     return [
@@ -656,7 +669,7 @@ function dayMinutes(hours: number): number
 }
 
 /** "on Sentiero dei colli, 8 km past Bivio, toward Ponte, at day 3, 13:00"; "at Bivio at day 3, 10:30"; "in Brughiera Nera, 3 km west of Torre, at day 5, 16:00". */
-function spotText(world: World, spot: Spot, date: GameDate, measures: Measures, map = ""): string
+function spotText(world: World, spot: Spot, date: GameDate, measures: Measures, holder: Page | undefined, map = ""): string
 {
     if ("on" in spot) {
         return `on ${spot.on.road}, ${lengthText(spot.on.done, measures)} past ${spot.on.from}, toward ${spot.on.toward}, at ${formatGameDate(date)}`;
@@ -666,9 +679,8 @@ function spotText(world: World, spot: Spot, date: GameDate, measures: Measures, 
         return `at ${spot.place} at ${formatGameDate(date)}`;
     }
 
-    const region = regionAt(world, spot.at, map)?.page.name;
     const point = pointText(world, spot.at, measures, map);
-    return `${region === undefined ? "in the open" : `in ${region}`}, ${point.includes(" of ") ? point : `at ${point}`}, at ${formatGameDate(date)}`;
+    return `${holder === undefined ? "in the open" : `in ${holder.name}`}, ${point.includes(" of ") ? point : `at ${point}`}, at ${formatGameDate(date)}`;
 }
 
 /** "16 km left to Rocca, 3h 20m of travel"; "4 km left west"; nothing for a way with no end. */

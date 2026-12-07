@@ -1,5 +1,6 @@
 // What a change of the Packages page came to, in the player's words: what went wrong, what was added or done, what uninstalling does.
 import type { EngineOutcome, PackageAction, PackageKind, PackageOutcome, PackageWork } from "../api.ts";
+import { writing } from "../kind.ts";
 import { t } from "../text.ts";
 import type { Said } from "./rows.tsx";
 
@@ -12,7 +13,14 @@ export function failure(at: string, action: PackageWork["action"], name: string,
 
     if (outcome.code === "no-window") {
         const command = action === "library" ? `rpg config library --add "${name}"` : `rpg package install ${/\s/.test(name) ? `"${name}"` : name}`;
-        return { at, problem: true, text: t("No window for your yes opens on this computer: add it from your terminal, in the campaign's folder."), command };
+        return {
+            at,
+            problem: true,
+            text: writing()
+                ? t("No window for your yes opens on this computer: add it from your terminal, in the adventure's folder.")
+                : t("No window for your yes opens on this computer: add it from your terminal, in the campaign's folder."),
+            command,
+        };
     }
 
     if (outcome.code === "busy") {
@@ -49,8 +57,8 @@ export function engineFailure(outcome: Extract<EngineOutcome, { done: false; }>)
 export function addedText(kind: PackageKind | undefined): string
 {
     const texts: Record<PackageKind, string> = {
-        adventure: t("The adventure is in the campaign: the master brings it into the story when you want it."),
-        extension: t("The extension is in the campaign: it counts from now on."),
+        adventure: writing() ? t("Its pages are in your adventure now: the co-author can build on them.") : t("The adventure is in the campaign: the master brings it into the story when you want it."),
+        extension: writing() ? t("The extension is in the adventure: it counts from now on.") : t("The extension is in the campaign: it counts from now on."),
         system: t("The game system is on this computer, for a new campaign."),
         language: t("The language is on this computer, for every campaign."),
         theme: t("The theme is on this computer, for every campaign: choose it in Settings, under Theme."),
@@ -63,7 +71,7 @@ export function doneText(action: PackageAction, name: string): string
 {
     const texts: Record<PackageAction, string> = {
         update: t("{name} is updated.", { name }),
-        remove: t("{name} is out of the campaign: it stays on this computer.", { name }),
+        remove: writing() ? t("{name} is out of the adventure: it stays on this computer.", { name }) : t("{name} is out of the campaign: it stays on this computer.", { name }),
         uninstall: t("{name} is off this computer.", { name }),
     };
     return texts[action];
@@ -77,7 +85,13 @@ export function uninstallText(what: "system" | "extension" | "language" | "theme
     }
 
     if (what === "system") {
-        return <p>{t("It goes off this computer: a new campaign can no longer choose it. This campaign does not change.")}</p>;
+        return (
+            <p>
+                {writing()
+                    ? t("It goes off this computer: a new campaign or adventure can no longer choose it. This adventure does not change.")
+                    : t("It goes off this computer: a new campaign can no longer choose it. This campaign does not change.")}
+            </p>
+        );
     }
 
     if (what === "language") {
@@ -86,8 +100,12 @@ export function uninstallText(what: "system" | "extension" | "language" | "theme
 
     return (
         <>
-            <p>{t("It goes off this computer, and out of this campaign. Another campaign that uses it asks to install it again.")}</p>
-            <p class="confirm-note">{t("What it wrote in the campaign stays, and comes back if you install it again.")}</p>
+            <p>
+                {writing()
+                    ? t("It goes off this computer, and out of this adventure. Another campaign or adventure that uses it asks to install it again.")
+                    : t("It goes off this computer, and out of this campaign. Another campaign that uses it asks to install it again.")}
+            </p>
+            <p class="confirm-note">{writing() ? t("What it wrote in the adventure stays, and comes back if you install it again.") : t("What it wrote in the campaign stays, and comes back if you install it again.")}</p>
         </>
     );
 }
