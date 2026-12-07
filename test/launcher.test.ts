@@ -952,7 +952,7 @@ describe("the way back from a campaign's page", () => {
     }
 
     it("gives the campaign's root always, and the launcher's link where it answers", async () => {
-        const url = await serve(launcherWay(home, version, () => Promise.resolve(false)));
+        const url = await serve(launcherWay(home, () => version, () => Promise.resolve(false)));
 
         expect((await call(url, "GET", "/api/home")).body).toEqual({ root: folder });
         const launcher = await startLauncher();
@@ -990,11 +990,21 @@ describe("the way back from a campaign's page", () => {
             return new Promise((done) => setTimeout(() => done(true), 50));
         };
 
-        const url = await serve(launcherWay(home, version, opening));
+        const url = await serve(launcherWay(home, () => version, opening));
 
         const twice = await Promise.all([1, 2].map(() => call(url, "POST", "/api/home", { start: true })));
         expect(twice.map((one) => one.body)).toEqual([{ url: launcher.url, window: true }, { url: launcher.url, window: true }]);
         expect(windows).toEqual([`launcher ${launcher.url}`]);
+    });
+
+    it("reaches the launcher of the engine updated under a running table, by the version on disk at the time, and never asks it to quit", async () => {
+        let installed = "1.2.2";
+        const way = launcherWay(home, () => installed, () => Promise.resolve(false));
+        installed = version;
+        const launcher = await startLauncher();
+
+        expect(await way.reach()).toEqual({ url: launcher.url });
+        expect(await way.find()).toEqual({ url: launcher.url });
     });
 });
 

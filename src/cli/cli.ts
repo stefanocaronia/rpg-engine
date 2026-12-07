@@ -40,7 +40,7 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     const { userDataFolder } = await import("../core/context.ts");
     const { getVersion } = await import("../core/version.ts");
     const { computerHelpers } = await import("../helpers/index.ts");
-    process.exit(await runTable(undefined, { launcher: launcherWay(userDataFolder(), getVersion()), master: { helpers: computerHelpers() } }));
+    process.exit(await runTable(undefined, { launcher: launcherWay(userDataFolder(), getVersion), master: { helpers: computerHelpers() } }));
 } else if (args.length === 1 && args[0] === "launcher") {
     // The launcher, which lists the campaigns of this computer and opens them; "rpg open" shows its page in a window, "rpg icon" puts that on the desktop.
     // As the table's, its end waits for the AI apps it started.

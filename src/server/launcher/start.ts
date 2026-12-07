@@ -86,11 +86,12 @@ export async function reachLauncher(home: string, version: string, starter: Laun
 
 /**
  * The way from a campaign's page back to the launcher, for its table: the launcher's link where one answers, the launcher reached, and its page opened in an
- * application window of its own, one at a time.
+ * application window of its own, one at a time. The engine's version is read at each reach: one updated under a running table starts a launcher of the
+ * new version, which the table must not take for another engine's and ask to quit.
  */
 export function launcherWay(
     home: string,
-    version: string,
+    version: () => string,
     opener: WindowOpener = async (url, kind) => (await openWindow(url, kind, process.platform)).opened === "window",
 ): { find(): Promise<{ url: string; } | undefined>; reach(): Promise<{ url: string; } | RefusalBody>; open(url: string): Promise<boolean>; }
 {
@@ -100,7 +101,7 @@ export function launcherWay(
             const there = await findLauncher(home);
             return there?.answered === undefined ? undefined : { url: there.url };
         },
-        reach: () => reachLauncher(home, version),
+        reach: () => reachLauncher(home, version()),
         open: (url) => open(url, "launcher"),
     };
 }
