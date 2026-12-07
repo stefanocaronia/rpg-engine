@@ -74,6 +74,7 @@ Read-only: no. Positional parameters: `action`.
 - `master` (`string`, optional): start: the master's app and model, as app:model from models, such as codex:gpt-5
 - `effort` (`string`, optional): start: the master's effort, one of its model's
 - `player` (`string`, optional): start: the player's app and model, as app:model from models; Claude Code, Codex or OpenCode
+- `turn` (`integer`, optional): report: the turn of the dialogue to read from, when one answer did not hold it all
 
 ## Game
 

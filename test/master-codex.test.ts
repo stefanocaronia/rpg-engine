@@ -380,7 +380,7 @@ describe("the master in Codex", () => {
             await until(() => turnEnds(events).length === 1);
             expect(events.filter((event) => event.type === "tool").map((event) => event.type === "tool" && [event.kind, event.state])).toEqual([["shell", "started"], ["shell", "done"]]);
             expect(turnEnds(events)).toEqual([
-                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let the master use commandExecution", code: "tool-unasked", values: { tool: "commandExecution" } },
+                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let this chat use commandExecution", code: "tool-unasked", values: { tool: "commandExecution" } },
             ]);
             expect(host.written.some((message) => message.method === "turn/interrupt")).toBe(true);
             expect(events.some((event) => event.type === "text")).toBe(false);
@@ -396,7 +396,7 @@ describe("the master in Codex", () => {
                 {
                     type: "turnEnd",
                     reason: "failed",
-                    why: "the host ran a tool without asking: commandExecution read /etc/passwd, and the table lets the master read only the campaign's folder",
+                    why: "the host ran a tool without asking: commandExecution read /etc/passwd, and the table lets this chat read only the campaign's folder",
                     code: "read-outside",
                     values: { tool: "commandExecution", path: "/etc/passwd" },
                 },
@@ -415,7 +415,7 @@ describe("the master in Codex", () => {
 
             expect(await opened(tableKinds)).toEqual([{ type: "turnEnd", reason: "done" }]);
             expect(await opened(["rpg", "read", "web"])).toEqual([
-                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let the master use webSearch", code: "tool-unasked", values: { tool: "webSearch" } },
+                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let this chat use webSearch", code: "tool-unasked", values: { tool: "webSearch" } },
             ]);
         });
 
@@ -531,7 +531,7 @@ describe("the master in Codex", () => {
             expect(await ran({ type: "commandExecution", command: "dir", cwd: folder, commandActions: [{ type: "unknown", command: "dir" }] })).toEqual([{
                 type: "turnEnd",
                 reason: "failed",
-                why: "the host ran a tool without asking: the table does not let the master use commandExecution",
+                why: "the host ran a tool without asking: the table does not let this chat use commandExecution",
                 code: "tool-unasked",
                 values: { tool: "commandExecution" },
             }]);

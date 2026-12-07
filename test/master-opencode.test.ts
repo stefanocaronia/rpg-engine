@@ -324,7 +324,7 @@ describe("the master in OpenCode", () => {
             expect(await ran({ name: "read", kind: "read", rawInput: { filePath: "/home/player/.ssh/id_rsa" } })).toEqual([{
                 type: "turnEnd",
                 reason: "failed",
-                why: "the host ran a tool without asking: read read /home/player/.ssh/id_rsa, and the table lets the master read only the campaign's folder",
+                why: "the host ran a tool without asking: read read /home/player/.ssh/id_rsa, and the table lets this chat read only the campaign's folder",
                 code: "read-outside",
                 values: { tool: "read", path: "/home/player/.ssh/id_rsa" },
             }]);
@@ -332,7 +332,7 @@ describe("the master in OpenCode", () => {
             expect(await ran({ name: "read", kind: "read", rawInput: {} })).toEqual([{
                 type: "turnEnd",
                 reason: "failed",
-                why: "the host ran a tool without asking: read read a path it did not say, and the table lets the master read only the campaign's folder",
+                why: "the host ran a tool without asking: read read a path it did not say, and the table lets this chat read only the campaign's folder",
                 code: "read-unsaid",
                 values: { tool: "read" },
             }]);
@@ -954,7 +954,7 @@ function options(host: FakeHost): MasterOptions
 /** A turn failed as the agent ran, without asking, a tool the table does not allow: its words, its code and the tool as its value. */
 function unasked(tool: string): MasterEvent[]
 {
-    return [{ type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let the master use ${tool}`, code: "tool-unasked", values: { tool } }];
+    return [{ type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let this chat use ${tool}`, code: "tool-unasked", values: { tool } }];
 }
 
 /** The protocol begun, as OpenCode answers. */

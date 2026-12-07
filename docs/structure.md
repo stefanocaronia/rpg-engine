@@ -59,7 +59,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `helpers` | The AI hosts' programs as the player's own: found, installed, signed in, stopped; those inside the desktop apps (`desktop.ts`); each host's account and sign-in from a page (`access.ts`); the writers and readers they run for imports, pictures, translations and a trial's player (`opencode.ts`, `antigravity.ts`) |
 | `documents` | The player's documents as text and pictures: PDF (by OCR where it has no text), Word, OpenDocument, EPUB, HTML, RTF, text |
 | `importer` | The import's folder: a document in pieces, how far it is, the adventure the helper writes |
-| `trial` | An adventure's trials: where each is kept and how it stands, the one a computer plays at a time, the turns between a copy's master and a simulated player, what each is told |
+| `trial` | An adventure's trials: where each is kept and how it stands, the one a computer plays at a time, the turns between a copy's master and a simulated player, what each is told, and the report of one that ended |
 | `library` | The player's books: their text indexed once in the local data folder, read apart one at a time |
 | `confirm` | A yes or no asked in a window of the operating system, and a folder chosen in another |
 | `map` | The world map: roads, quickest way, compass, distances, the hexes of its grid; a town's plane geometry: cells, lines, the free points a place can take; a real city's streets from OpenStreetMap ([real/](../src/map/real/)): PMTiles read by ranges, vector tiles, the geocoder's search, the walk along its ways, the shores of its water |

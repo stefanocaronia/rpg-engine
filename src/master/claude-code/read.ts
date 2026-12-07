@@ -55,8 +55,8 @@ function readControlRequest(state: State, message: Message): void
     const outside = kindAllowed && tool.kind === "read" ? pathOutside(request.tool_name, request.input, state.folder) : undefined;
     const allowed = kindAllowed && outside === undefined;
     const refused = outside === undefined
-        ? `The table does not let the master use ${request.tool_name}: it plays with the rpg commands.`
-        : `The table lets the master read only the campaign's folder: ${request.tool_name} asked for ${outside}.`;
+        ? `The table does not let this chat use ${request.tool_name}: it works with the rpg commands.`
+        : `The table lets this chat read only the campaign's folder: ${request.tool_name} asked for ${outside}.`;
     const answer = allowed ? { behavior: "allow", updatedInput: request.input } : { behavior: "deny", message: refused };
     write(state, controlAnswer(id, answer));
     tell(state, { type: "permission", name: tool.name, kind: tool.kind, allowed });

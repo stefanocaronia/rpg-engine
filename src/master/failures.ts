@@ -149,15 +149,15 @@ export function modelRefusal(): Failure
 /** A tool of a kind the table does not allow. */
 export function toolNotAllowed(tool: string): Failure
 {
-    return failure("tool-unasked", `the table does not let the master use ${tool}`, { tool });
+    return failure("tool-unasked", `the table does not let this chat use ${tool}`, { tool });
 }
 
 /** A tool that read outside the campaign's folder: the path it asked, or none where it did not say what it read. */
 export function readOutside(tool: string, path: string | undefined): Failure
 {
     return path === undefined
-        ? failure("read-unsaid", `${tool} read a path it did not say, and the table lets the master read only the campaign's folder`, { tool })
-        : failure("read-outside", `${tool} read ${path}, and the table lets the master read only the campaign's folder`, { tool, path });
+        ? failure("read-unsaid", `${tool} read a path it did not say, and the table lets this chat read only the campaign's folder`, { tool })
+        : failure("read-outside", `${tool} read ${path}, and the table lets this chat read only the campaign's folder`, { tool, path });
 }
 
 export function agentUnknown(): Failure

@@ -143,13 +143,18 @@ export interface OfferedModel
     metered?: true;
 }
 
+/** Whether an AI app is signed in on this computer: in, out, or unknown where its status said nothing or the engine does not ask it. */
+export type AppAccount = "in" | "out" | "unknown";
+
 /** The trials of an adventure on this computer (D-638): their folder, beside the engine's other local data; what each AI app offers; a trial started apart. */
 export interface TrialRunner
 {
     /** Where the copies are played and the mark of the one trial is kept, out of any campaign and any profile that syncs. */
     folder: string;
-    /** The models each AI app of this computer offers, asked of the app; an app not here, or not answering, has none. */
-    models(): Promise<{ host: HostId; models: OfferedModel[]; }[]>;
+    /** The models each AI app of this computer offers, asked of the app, with its account; an app not here, signed out or not answering has none. */
+    models(): Promise<{ host: HostId; models: OfferedModel[]; account: AppAccount; }[]>;
+    /** Whether a host's app is signed in on this computer, as its own status says; unknown where it does not say, or the engine does not ask it. */
+    account(host: HostId): Promise<AppAccount>;
     /** Whether a host's program can play the party with that model on this computer now. */
     playerReady(host: HostId, model: string): boolean;
     /** Starts the trial of the folder given in a process of its own, outliving the chat: its process's id, or why it could not start. */

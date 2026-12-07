@@ -120,7 +120,7 @@ describe("the master in Antigravity", () => {
             ["call_mcp_tool", "other"],
         ]);
         expect(turnEnds(events)).toEqual([
-            { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let the master use call_mcp_tool", code: "tool-unasked", values: { tool: "call_mcp_tool" } },
+            { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let this chat use call_mcp_tool", code: "tool-unasked", values: { tool: "call_mcp_tool" } },
         ]);
         expect(events.filter((event) => event.type === "permission")).toEqual([]);
     });
@@ -227,7 +227,7 @@ describe("the master in Antigravity", () => {
 
         it("refuses a timer with any field beside its wait and its words, as one that repeats, and a look at a task by an action not seen", async () => {
             const stopped = (name: string): MasterEvent[] => [
-                { type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let the master use ${name}`, code: "tool-unasked", values: { tool: name } },
+                { type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let this chat use ${name}`, code: "tool-unasked", values: { tool: name } },
             ];
             expect((await waited("schedule", { DurationSeconds: 10, Prompt: "Check again.", Recurring: true })).ends).toEqual(stopped("schedule"));
             expect((await waited("schedule", { DurationSeconds: "10", Prompt: "Check again." })).ends).toEqual(stopped("schedule"));
@@ -259,7 +259,7 @@ describe("the master in Antigravity", () => {
             expect(turnEnds(events)).toEqual([{
                 type: "turnEnd",
                 reason: "failed",
-                why: `the host ran a tool without asking: read_file read ${answers("another-chat")}, and the table lets the master read only the campaign's folder`,
+                why: `the host ran a tool without asking: read_file read ${answers("another-chat")}, and the table lets this chat read only the campaign's folder`,
                 code: "read-outside",
                 values: { tool: "read_file", path: answers("another-chat") },
             }]);

@@ -3,40 +3,23 @@
 import { dirname } from "node:path";
 import { z } from "zod";
 import { campaignKind, readSettings, requireCampaign } from "../../campaign/index.ts";
-import type { Context, OfferedModel } from "../../core/context.ts";
+import type { AppAccount, Context, OfferedModel } from "../../core/context.ts";
 import { type HostId, hostIds, hostName, hostOfClient, hosts } from "../../core/hosts.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { isProgramWord, playerHosts } from "../../helpers/index.ts";
 import { pageNamedQuietly } from "../../pages/index.ts";
-import {
-    askToStop,
-    copyFolder,
-    lastTrial,
-    mostTurns,
-    newTrial,
-    noteRunning,
-    reportText,
-    reserveTrial,
-    runningTrial,
-    transcriptFile,
-    type Trial,
-    trialAlive,
-    trialLogFile,
-    type TrialSide,
-    type TrialState,
-    writeTrial,
-} from "../../trial/index.ts";
+import { askToStop, copyFolder, lastTrial, mostTurns, newTrial, noteRunning, reserveTrial, runningTrial, type Trial, trialAlive, trialReport, type TrialSide, type TrialState, writeTrial } from "../../trial/index.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { dropExport, exportForTrial, makeCopy } from "./copy.ts";
 import { adventureStrength } from "./party.ts";
 
 type TrialResult =
-    | { kind: "models"; hosts: { host: HostId; master: boolean; player: boolean; models: OfferedModel[]; }[]; leftOut: boolean; }
+    | { kind: "models"; hosts: { host: HostId; master: boolean; player: boolean; models: OfferedModel[]; account: AppAccount; }[]; leftOut: boolean; }
     | { kind: "started"; state: TrialState; }
     | { kind: "status"; trial?: Trial; alive: boolean; elsewhere?: { title: string; state: TrialState; }; }
     | { kind: "stopping"; state: TrialState; }
-    | { kind: "report"; state: TrialState; transcript: string; log: string; };
+    | { kind: "report"; text: string; };
 
 export const trial = defineCommand({
     name: "trial",
@@ -45,7 +28,7 @@ export const trial = defineCommand({
         + "models lists the models of this computer's AI apps, as app:model, for the master and for the player; propose a pair to the author, with the part, where it starts and the party's strength. "
         + "start starts one only once the author said yes: at, the place or page where it starts; part, what is tried, in a few words; party, the strength the master makes the party at, "
         + "else the one the adventure says; master and player, each as app:model; effort, the master's. One trial at a time on this computer: it runs apart, up to 15 of the "
-        + "player's turns, and ends when its master closes the scene of the part. status says how far it is, or how it ended; stop ends it; report gives its dialogue and log, and how to tell the author what it showed. "
+        + "player's turns, and ends when its master closes the scene of the part. status says how far it is, or how it ended; stop ends it; report gives its dialogue and what the engine did, in pages by turn, and how to tell the author what it showed. "
         + 'Example: trial start, at "Old mill", part "the night at the mill", master codex:gpt-5, player claudeCode:haiku.',
     group: "campaign",
     positionals: ["action"],
@@ -58,6 +41,9 @@ export const trial = defineCommand({
         master: z.string().trim().min(1).optional().describe("start: the master's app and model, as app:model from models, such as codex:gpt-5"),
         effort: z.string().trim().min(1).optional().describe("start: the master's effort, one of its model's"),
         player: z.string().trim().min(1).optional().describe("start: the player's app and model, as app:model from models; Claude Code, Codex or OpenCode"),
+        turn: z.preprocess((value) => (typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : value), z.number().int().min(0)).optional().describe(
+            "report: the turn of the dialogue to read from, when one answer did not hold it all",
+        ),
     }),
 
     async run(input, context): Promise<TrialResult>
@@ -82,7 +68,10 @@ export const trial = defineCommand({
             const listed = await trials.models();
             return {
                 kind: "models",
-                hosts: listed.map(({ host, models }) => ({ host, master: !(inAntigravity && isAntigravity(host)), player: playerHosts.includes(host), models })),
+                hosts: listed.map(({ host, models, account }) => {
+                    const signedIn = account !== "out";
+                    return { host, master: signedIn && !(inAntigravity && isAntigravity(host)), player: signedIn && playerHosts.includes(host), models, account };
+                }),
                 leftOut: inAntigravity,
             };
         }
@@ -103,7 +92,7 @@ export const trial = defineCommand({
             throw new Refusal(`No trial of this adventure was played yet: ${input.action === "stop" ? "nothing to stop" : "nothing to report"}. Start one with trial start, once the author agrees.`, "no-trial");
         }
 
-        return input.action === "stop" ? stopped(last, context) : reported(last);
+        return input.action === "stop" ? stopped(last, context) : reported(last, input.turn);
     },
 
     format(result)
@@ -127,15 +116,7 @@ export const trial = defineCommand({
         }
 
         if (result.kind === "report") {
-            const { state } = result;
-            return [
-                `Trial ${state.number}, "${state.part}" from [[${state.at}]]: ${endText(state)}`,
-                `Its dialogue, the master's and the player's by turn, with the questions, the table's lines and the tools the master used: ${result.transcript}.`,
-                `The log of the campaign it was played in, a JSON line for each thing the engine did, as rolls, scenes, pages written and revealed: ${result.log}.`,
-                `The campaign itself stays in ${state.copy} until the next trial.`,
-                "",
-                reportText,
-            ].join("\n");
+            return result.text;
         }
 
         return statusText(result);
@@ -157,7 +138,7 @@ async function started(root: string, context: Context, trials: string, input: { 
 
     const master = sideOf(input.master, "master", input.effort);
     const player = sideOf(input.player, "player");
-    refuseSides(context, master, player);
+    await refuseSides(context, master, player);
     const page = pageNamedQuietly(campaignWorld(root, context), input.at);
 
     if (page === undefined || page.system !== undefined) {
@@ -244,13 +225,16 @@ function stopped(last: Trial, context: Context): TrialResult
     return { kind: "stopping", state: last.state };
 }
 
-function reported(last: Trial): TrialResult
+/** What a trial that ended played: how it ended, how to report it, what the engine did and the dialogue; from `turn` on, the dialogue alone. */
+function reported(last: Trial, turn: number | undefined): TrialResult
 {
     if (last.state.phase !== "done" && trialAlive(last.state)) {
         throw new Refusal(`Trial ${last.state.number} is still played, at turn ${last.state.turn} of ${mostTurns}: report it once it ended, as trial status says.`, "trial-running");
     }
 
-    return { kind: "report", state: last.state, transcript: transcriptFile(last.folder), log: trialLogFile(last.folder) };
+    const { state } = last;
+    const ending = `Trial ${state.number}, "${state.part}" from [[${state.at}]], ${sideText(state.master)} as master and ${sideText(state.player)} as the player: ${endText(state)}`;
+    return { kind: "report", text: trialReport(last, ending, turn) };
 }
 
 /** A master or a player as app:model; the effort beside the master's. */
@@ -267,8 +251,11 @@ function sideOf(given: string | undefined, role: "master" | "player", effort?: s
     return { host, model, ...(effort === undefined ? {} : { effort }) };
 }
 
-/** Refuses a player that cannot play here, and Antigravity as master from Antigravity's own chat, whose tools a trial there would change (D-638 (2)). */
-function refuseSides(context: Context, master: TrialSide, player: TrialSide): void
+/**
+ * Refuses a player that cannot play here, a master whose app is signed out on this computer, and Antigravity as master from Antigravity's own chat, whose
+ * tools a trial there would change (D-638 (2)).
+ */
+async function refuseSides(context: Context, master: TrialSide, player: TrialSide): Promise<void>
 {
     const playerHost = player.host as HostId;
 
@@ -285,6 +272,17 @@ function refuseSides(context: Context, master: TrialSide, player: TrialSide): vo
             `${hosts[playerHost].name} cannot play the party on this computer now: it is not here, or not signed in. Choose another player from trial models. Nothing started.`,
             "trial-player-not-ready",
             { app: hosts[playerHost].name },
+        );
+    }
+
+    const masterHost = master.host as HostId;
+
+    if ((await context.trials?.account(masterHost)) === "out") {
+        throw new Refusal(
+            `${hosts[masterHost].name} cannot be the trial's master on this computer now: it is not signed in. The author signs in from ${hosts[masterHost].name} itself `
+                + "or from RPG Engine's launcher; else choose another master from trial models. Nothing started.",
+            "trial-master-not-ready",
+            { app: hosts[masterHost].name },
         );
     }
 
@@ -381,18 +379,30 @@ function statusText(result: Extract<TrialResult, { kind: "status"; }>): string
 
 function modelsText(result: Extract<TrialResult, { kind: "models"; }>): string
 {
-    const lines = result.hosts.map(({ host, master, player, models }) => {
+    const lines = result.hosts.map(({ host, master, player, models, account }) => {
+        if (account === "out") {
+            return `- ${hosts[host].name}: not signed in on this computer: the author signs in from ${hosts[host].name} itself or from RPG Engine's launcher, then ask models again.`;
+        }
+
         const roles = master && player ? "master or player" : master ? "master" : player ? "player" : "neither";
         const free = models.filter((model) => model.metered !== true);
         const paid = models.length - free.length;
-        const listed = free.map((model) => `${host}:${model.id}${model.efforts.length === 0 ? "" : ` (${model.efforts.join(", ")})`}${model.advised === true ? " *" : ""}`);
+        const listed = free.map((model) => `${host}:${model.id}${namedApart(model) ? `, ${model.name}` : ""}${model.efforts.length === 0 ? "" : ` (${model.efforts.join(", ")})`}${model.advised === true ? " *" : ""}`);
         const more = paid === 0 ? [] : [`and ${paid} more paid by each answer on the author's key`];
         return models.length === 0 ? `- ${hosts[host].name}: not on this computer, or it gave no models.` : `- ${hosts[host].name}, as ${roles}: ${[...listed, ...more].join("; ")}.`;
     });
     return [
-        "The models of this computer's AI apps for a trial, as app:model with their efforts (* the app's own default):",
+        "The models of this computer's AI apps for a trial, as app:model, each with the name its app gives it: prefer the newest of a kind; then their efforts (* the app's own default):",
         ...lines,
         ...(result.leftOut ? ["Antigravity is not offered as master: a trial there would change the tools of this chat, which is Antigravity's."] : []),
         "Propose to the author the part to try, where it starts, the party's strength, a master and a player; start only on their yes. A trial spends the author's own accounts.",
     ].join("\n");
+}
+
+// Whether the app names a model otherwise than its id, as an alias or an older id pinned beside the newest: the name tells them apart. Gemini 4 for
+// gemini-4 tells nothing.
+function namedApart(model: OfferedModel): boolean
+{
+    const bare = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    return bare(model.name) !== "" && bare(model.name) !== bare(model.id);
 }

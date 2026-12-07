@@ -326,8 +326,8 @@ async function authorChoice(root: string, context: Context, question: string, in
 
     if (context.page?.storyTold?.() === false) {
         throw new Error(
-            "Not asked. Nothing you wrote since the author's words says what this question is about, and only what you write reaches the author: first write, as "
-                + "the text of your message, the proposals it chooses among; then call ask again.",
+            "Not asked: the author has seen neither this question nor its answers, as only what you write reaches them. Write the question and each answer in your "
+                + "message, then call ask again; never point to them as above.",
         );
     }
 

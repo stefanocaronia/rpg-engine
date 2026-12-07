@@ -399,19 +399,19 @@ describe("the master in Claude Code", () => {
             };
 
             expect(await ran(toolUse("t1", "Bash", { command: "curl example.com" }))).toEqual([
-                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let the master use Bash", code: "tool-unasked", values: { tool: "Bash" } },
+                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let this chat use Bash", code: "tool-unasked", values: { tool: "Bash" } },
             ]);
             expect(await ran(toolUse("t1", "Read", { file_path: "/home/player/.ssh/id_rsa" }))).toEqual([
                 {
                     type: "turnEnd",
                     reason: "failed",
-                    why: "the host ran a tool without asking: Read read /home/player/.ssh/id_rsa, and the table lets the master read only the campaign's folder",
+                    why: "the host ran a tool without asking: Read read /home/player/.ssh/id_rsa, and the table lets this chat read only the campaign's folder",
                     code: "read-outside",
                     values: { tool: "Read", path: "/home/player/.ssh/id_rsa" },
                 },
             ]);
             expect(await ran(toolUse("t1", "Agent", { subagent_type: "general-purpose", prompt: "look around" }))).toEqual([
-                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let the master use Agent", code: "tool-unasked", values: { tool: "Agent" } },
+                { type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not let this chat use Agent", code: "tool-unasked", values: { tool: "Agent" } },
             ]);
         });
 
@@ -446,7 +446,7 @@ describe("the master in Claude Code", () => {
             expect(events.filter((event) => event.type === "tool").map((event) => event.kind)).toEqual(["agent", "other"]);
             expect(host.written.slice(-2).map((line) => (line.response as Message).response)).toEqual([
                 { behavior: "allow", updatedInput: character },
-                { behavior: "deny", message: "The table does not let the master use Task: it plays with the rpg commands." },
+                { behavior: "deny", message: "The table does not let this chat use Task: it works with the rpg commands." },
             ]);
             expect(host.problems).toEqual([]);
         });
@@ -490,7 +490,7 @@ describe("the master in Claude Code", () => {
             await until((all) => turnEnds(all).length === 1);
             const answers = host.written.filter((line) => line.type === "control_response").map((line) => (line.response as Message).response as Message);
             expect(answers.slice(0, inside.length).map((answer) => answer.behavior)).toEqual(inside.map(() => "allow"));
-            expect(answers.slice(inside.length)).toEqual(outside.map(([tool, , path]) => ({ behavior: "deny", message: `The table lets the master read only the campaign's folder: ${tool} asked for ${path}.` })));
+            expect(answers.slice(inside.length)).toEqual(outside.map(([tool, , path]) => ({ behavior: "deny", message: `The table lets this chat read only the campaign's folder: ${tool} asked for ${path}.` })));
             expect(events.filter((event) => event.type === "permission").map((event) => event.allowed)).toEqual([...inside.map(() => true), ...outside.map(() => false)]);
             expect(host.problems).toEqual([]);
         });

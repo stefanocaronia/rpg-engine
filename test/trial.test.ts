@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 import { readAdventureZip } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import type { Context, TrialRunner } from "../src/core/context.ts";
+import { trial as trialCommand } from "../src/commands/trial/trial.ts";
+import type { AppAccount, Context, TrialRunner } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import type { MasterChat, MasterDriver, MasterEvent } from "../src/master/index.ts";
@@ -25,6 +26,7 @@ let context: Context;
 let started: string[];
 let ready: boolean;
 let pid: number;
+let codexAccount: AppAccount;
 
 beforeEach(async () => {
     folder = makeTempFolder();
@@ -32,6 +34,7 @@ beforeEach(async () => {
     started = [];
     ready = true;
     pid = process.pid;
+    codexAccount = "in";
     context = { ...testContext(folder), trials: runner() };
     await ok("init", "--name", "Il mulino", "--kind", "writing", "--system", "fake", "--language", "it");
     await ok("config", "premise", "Un mulino che macina di notte.");
@@ -47,11 +50,12 @@ function runner(): TrialRunner
         folder: trials,
         models: () =>
             Promise.resolve([
-                { host: "claudeCode", models: [{ id: "haiku", name: "Haiku", efforts: ["low", "high"], advised: true }] },
-                { host: "codex", models: [] },
-                { host: "antigravity", models: [{ id: "gemini-4", name: "Gemini 4", efforts: [] }] },
-                { host: "openCode", models: [{ id: "opencode/free-one", name: "Free", efforts: [] }, { id: "anthropic/opus", name: "Opus", efforts: [], metered: true }] },
+                { host: "claudeCode", models: [{ id: "haiku", name: "Haiku", efforts: ["low", "high"], advised: true }], account: "in" },
+                { host: "codex", models: [], account: codexAccount },
+                { host: "antigravity", models: [{ id: "gemini-4", name: "Gemini 4", efforts: [] }], account: "unknown" },
+                { host: "openCode", models: [{ id: "opencode/free-one", name: "Free", efforts: [] }, { id: "anthropic/opus", name: "Opus", efforts: [], metered: true }], account: "unknown" },
             ]),
+        account: (host) => Promise.resolve(host === "codex" ? codexAccount : "in"),
         playerReady: () => ready,
         start: (trial) => {
             started.push(trial);
@@ -100,7 +104,8 @@ describe("trial", () => {
         expect(models).toContain("- Claude Code, as master or player: claudeCode:haiku (low, high) *.");
         expect(models).toContain("- Codex: not on this computer, or it gave no models.");
         expect(models).toContain("- Antigravity, as master: antigravity:gemini-4.");
-        expect(models).toContain("- OpenCode, as master or player: openCode:opencode/free-one; and 1 more paid by each answer on the author's key.");
+        expect(models).toContain("- OpenCode, as master or player: openCode:opencode/free-one, Free; and 1 more paid by each answer on the author's key.");
+        expect(models).toContain("each with the name its app gives it: prefer the newest of a kind");
         expect(models).toContain("start only on their yes");
 
         context = { ...context, host: () => hosts.antigravity.client };
@@ -202,10 +207,29 @@ describe("trial", () => {
         writeFileSync(join(trial?.folder ?? "", "state.yaml"), stringify({ ...trial?.state, phase: "done", end: "closed", turn: 6, ended: "2026-10-02T11:00:00.000Z" }));
         expect(await ok("trial", "status")).toContain("the master closed the part at the player's turn 6 of 15.");
         const report = await ok("trial", "report");
-        expect(report).toContain(`Its dialogue, the master's and the player's by turn, with the questions, the table's lines and the tools the master used: ${join(trial?.folder ?? "", "transcript.md")}.`);
-        expect(report).toContain(join(trial?.folder ?? "", "log.jsonl"));
+        expect(report).toContain(
+            'Trial 1, "la notte al mulino" from [[Mulino]], Claude Code with haiku (low) as master and Codex with gpt-5 as the player: the master closed the part at the player\'s turn 6 of 15.',
+        );
         expect(report).toContain("Up to six findings, the one that would hurt another table most first");
+        expect(report).toContain("The trial has no dialogue: it ended before the master's first narration.");
+        expect(report).toContain("- No log of the copy was kept.");
+        expect(report).toContain(`The campaign itself stays in ${trial?.state.copy} until the next trial.`);
+        expect(report).not.toContain("transcript.md");
+        expect(await refused("trial", "report", "--turn", "1")).toContain("Trial 1 has no dialogue");
         expect(await refused("trial", "stop")).toContain("Trial 1 already ended");
+    });
+
+    it("lists an app signed out on this computer as neither master nor player, and refuses it as master", async () => {
+        codexAccount = "out";
+        const models = await ok("trial", "models");
+        expect(models).toContain("- Codex: not signed in on this computer: the author signs in from Codex itself or from RPG Engine's launcher, then ask models again.");
+        expect(models).not.toMatch(/codex:/);
+
+        const asMaster = await refused(...starting.map((word) => (word === "claudeCode:haiku" ? "codex:gpt-5" : word === "codex:gpt-5" ? "claudeCode:haiku" : word)));
+        expect(asMaster).toContain("Codex cannot be the trial's master on this computer now: it is not signed in.");
+        const given = trialCommand.input.parse({ action: "start", at: "Mulino", part: "la notte", master: "codex:gpt-5", player: "claudeCode:haiku" });
+        await expect(trialCommand.run(given, context)).rejects.toMatchObject({ code: "trial-master-not-ready", values: { app: "Codex" } });
+        expect(started).toEqual([]);
     });
 
     it("stop marks stopped at once a trial whose process is gone", async () => {
@@ -218,6 +242,91 @@ describe("trial", () => {
 
     it("starts nothing from inside a run of the engine's own helper", () => {
         expect(trialRunner({ RPG_HELPER: "1" }).start(join(folder, ".trials", "1"))).toEqual({ failed: "this is a run of RPG Engine's own helper, which starts no trial" });
+    });
+});
+
+describe("trial report", () => {
+    /** A trial whose player's turns ran out, with that dialogue and that log of its copy, a broken line last; its folder. */
+    async function ended(transcript: string, log: object[]): Promise<string>
+    {
+        await ok(...starting);
+        const trial = lastTrial(folder);
+        const done = trial?.folder ?? "";
+        writeFileSync(join(done, "state.yaml"), stringify({ ...trial?.state, phase: "done", end: "turns", turn: 15, ended: "2026-10-02T11:00:00.000Z" }));
+        writeFileSync(join(done, "transcript.md"), transcript);
+        writeFileSync(join(done, "log.jsonl"), `${log.map((line) => JSON.stringify(line)).join("\n")}\n{"broken\n`);
+        return done;
+    }
+
+    const entry = (type: string, data: object, more: object = {}): object => ({ id: type, at: "2026-10-02T10:00:00Z", type, by: "master", visibility: "public", data, ...more });
+    const turnOf = (number: number, size: number): string => `## Turn ${number} · Player\n\nBruna: "${"a".repeat(size)}"\n\n## Turn ${number} · Master\n\nLa notte ${number}.\n\n`;
+
+    it("gives how it ended, how to report it, what the engine did once the master took the copy, the party made and the hidden too, and the dialogue, with the files last", async () => {
+        const done = await ended('## Turn 0 · Master\n\nIl mulino tace.\n\n## Turn 1 · Player\n\nBruna: "Busso."\n\n## Turn 1 · Master\n\nNessuno apre.\n\n', [
+            entry("campaign-created", { name: "Il mulino" }),
+            entry("config-changed", { setting: "mentor", value: "off" }),
+            entry("page-created", { page: "Bruna", type: "character" }),
+            entry("mode-changed", { from: "setup", to: "play" }),
+            entry("roll", { notation: "1d20+4", total: 6, result: "1d20+4 = 6 [2] + 4", why: "Percezione: sentire la ruota", check: "Percezione", who: "Bruna", dice: [{ sides: 20, value: 2 }] }, {
+                by: "player",
+                date: "day 1, 22:00",
+            }),
+            entry("page-updated", { page: "Mugnaio", set: { hp: 4, "hit-dice-d10": 1 }, text: "Mente\nsul\tsacco.", knows: ["[[Bruna]]", "[[Mulino]]"], from: null }, { visibility: "hidden" }),
+            entry("counter-changed", { page: "La piena", before: "0/6", after: "1/6", by: 1, why: "x".repeat(400) }),
+        ]);
+        const report = await ok("trial", "report");
+        expect(report).toMatch(/^Trial 1, "la notte al mulino" from \[\[Mulino\]\], Claude Code with haiku \(low\) as master and Codex with gpt-5 as the player: the player's 15 turns ran out/);
+        expect(report).toContain("Up to six findings");
+        expect(report).toContain("- day 1, 22:00 · player · roll: Bruna; Percezione: sentire la ruota; 1d20+4 = 6 [2] + 4\n");
+        expect(report).toContain("- master · page-updated, hidden: page Mugnaio; set hp 4, hit-dice-d10 1; text Mente sul sacco.; knows [[Bruna]], [[Mulino]]\n");
+        expect(report).toContain("- master · mode-changed: from setup; to play\n");
+        const counter = report.split("\n").find((line) => line.includes("counter-changed")) ?? "";
+        expect([...counter].length).toBe(200);
+        expect(counter.endsWith("…")).toBe(true);
+        expect(report).not.toContain("campaign-created");
+        expect(report).not.toContain("mentor");
+        expect(report).toContain("- master · page-created: page Bruna; type character\n");
+        expect(report).toContain('## Turn 0 · Master\n\nIl mulino tace.\n\n## Turn 1 · Player\n\nBruna: "Busso."\n\n## Turn 1 · Master\n\nNessuno apre.');
+        expect(report.indexOf("Up to six findings")).toBeLessThan(report.indexOf("roll: Bruna"));
+        expect(report.indexOf("roll: Bruna")).toBeLessThan(report.indexOf("## Turn 0"));
+        expect(report.trimEnd().split("\n").at(-1)).toBe(
+            `For an app that reads files: the dialogue in ${join(done, "transcript.md")}; the log of the campaign it was played in, a JSON line for each thing the engine did, in ${join(done, "log.jsonl")}. The campaign itself stays in ${
+                lastTrial(folder)?.state.copy
+            } until the next trial.`,
+        );
+        expect(report).not.toContain("The dialogue goes on");
+        expect(await refused("trial", "report", "--turn", "2")).toContain("The dialogue of trial 1 goes from turn 0 to 1: give turn one of those.");
+    });
+
+    it("gives a long dialogue in answers under the cap, cut between turns, each next one from the turn given", async () => {
+        const turns = Array.from({ length: 16 }, (_, number) => turnOf(number, 2500)).join("");
+        await ended(turns, [entry("mode-changed", { from: "setup", to: "play" })]);
+        const pages = [await ok("trial", "report")];
+
+        for (let next = /The dialogue goes on: trial report, turn (\d+)\.\s*$/.exec(pages[0]); next !== null; next = /The dialogue goes on: trial report, turn (\d+)\.\s*$/.exec(pages.at(-1) ?? "")) {
+            pages.push(await ok("trial", "report", "--turn", next[1]));
+            expect(pages.length).toBeLessThan(10);
+        }
+
+        expect(pages.length).toBeGreaterThan(1);
+        expect(pages.every((page) => page.length <= 24_000)).toBe(true);
+        expect(pages.slice(1).some((page) => page.includes("Up to six findings") || page.includes("mode-changed"))).toBe(false);
+        const heads = pages.join("\n").match(/^## Turn \d+ · Master$/gm) ?? [];
+        expect(heads).toEqual(Array.from({ length: 16 }, (_, number) => `## Turn ${number} · Master`));
+        expect(pages.at(-1)).toContain("For an app that reads files:");
+        expect(pages.slice(0, -1).some((page) => page.includes("For an app that reads files:"))).toBe(false);
+    });
+
+    it("gives whole a turn longer than one answer, then where the dialogue goes on", async () => {
+        await ended(`${turnOf(0, 100)}${turnOf(1, 30_000)}${turnOf(2, 100)}`, []);
+        const first = await ok("trial", "report");
+        expect(first).toContain("- The master did nothing in the copy.");
+        expect(first.trimEnd()).toMatch(/## Turn 0 · Master\n\nLa notte 0\.\n\nThe dialogue goes on: trial report, turn 1\.$/);
+        const long = await ok("trial", "report", "--turn", "1");
+        expect(long).toContain(`Bruna: "${"a".repeat(30_000)}"`);
+        expect(long).not.toContain("## Turn 0");
+        expect(long.trimEnd()).toMatch(/La notte 1\.\n\nThe dialogue goes on: trial report, turn 2\.$/);
+        expect((await ok("trial", "report", "--turn", "2")).trimEnd()).toMatch(/La notte 2\.\n\nFor an app that reads files: .* until the next trial\.$/s);
     });
 });
 

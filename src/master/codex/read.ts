@@ -44,8 +44,8 @@ function readRequest(state: State, method: string, id: unknown, params: Message)
     const outside = state.allowed.includes(tool.kind) && tool.kind === "read" ? pathOutside(state, tool) : undefined;
     const allowed = state.allowed.includes(tool.kind) && outside === undefined;
     const refusal = outside === undefined
-        ? `The table does not let the master use ${tool.name}: it plays with the rpg commands.`
-        : `The table lets the master read only the campaign's folder: ${tool.name} asked for ${outside}.`;
+        ? `The table does not let this chat use ${tool.name}: it works with the rpg commands.`
+        : `The table lets this chat read only the campaign's folder: ${tool.name} asked for ${outside}.`;
     write(state, result(id, approvalAnswer(method, tool, allowed, refusal)));
 
     if (allowed && item !== undefined) {

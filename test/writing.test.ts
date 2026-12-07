@@ -266,6 +266,10 @@ describe("the commands that play (AUT-2)", () => {
             await expect(ask.run(ask.input.parse(roll), asking)).rejects.toThrow(refusal);
         }
 
+        // Asked before the co-author wrote anything since the author's words: the author would see buttons for proposals never shown.
+        const unwritten = ask.run(ask.input.parse({ question: "Who opens it?", options: ["Bruna", "A stranger"] }), { ...asking, page: { ...author, storyTold: () => false } });
+        await expect(unwritten).rejects.toThrow("Not asked: the author has seen neither this question nor its answers, as only what you write reaches them.");
+
         context = asking;
         const client = await chat();
 

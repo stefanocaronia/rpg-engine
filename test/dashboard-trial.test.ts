@@ -28,7 +28,7 @@ beforeEach(async () => {
 
 function runner(): TrialRunner
 {
-    return { folder: trials, models: () => Promise.resolve([]), playerReady: () => false, start: () => ({ failed: "the test starts none" }) };
+    return { folder: trials, models: () => Promise.resolve([]), account: () => Promise.resolve("in"), playerReady: () => false, start: () => ({ failed: "the test starts none" }) };
 }
 
 const state: Omit<TrialState, "number"> = {
