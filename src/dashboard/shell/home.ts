@@ -19,6 +19,8 @@ export interface Home
 // starts anew is back sooner.
 const askEvery = 4 * 60_000;
 const lostAfter = 10_000;
+// How long a window that was asked to close waits before it takes it that the browser keeps it open.
+const closeWait = 300;
 
 /** The launcher's link where it answers, and the campaign's folder; nothing where the page cannot ask. */
 export async function readHome(): Promise<Home>
@@ -55,7 +57,7 @@ export function reopenAddress(url: string, root: string): string
 /** The way back as the page holds it. */
 export interface HomeWays
 {
-    /** Goes to the campaigns: the launcher's page in a window of its own, else this window sent there, sized as the launcher's. */
+    /** Goes to the campaigns: the launcher's page in a window of its own and this one closed, else this window sent there, sized as the launcher's. */
     go(): void;
     /** The launcher is being reached. */
     busy: boolean;
@@ -139,8 +141,9 @@ export function useHome(table: boolean, live: boolean): HomeWays | undefined
         setProblem(undefined);
         void reachHome().then((reached) => {
             if ("url" in reached && reached.window) {
-                // The launcher's window opened beside this one: the page stays.
-                setBusy(false);
+                // The launcher's window opened: this one closes, and stays only where the browser keeps it open.
+                window.close();
+                window.setTimeout(() => setBusy(false), closeWait);
             } else if ("url" in reached) {
                 // The page leaves: the button waits until it has.
                 window.location.assign(markedAddress(reached.url));
