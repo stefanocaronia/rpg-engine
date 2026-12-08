@@ -20,8 +20,11 @@ import {
     isBuilt,
     lengthText,
     liftedOf,
+    mapKey,
     mapLayout,
+    mapNameOf,
     mapPart,
+    mapTitle,
     marksOf,
     meander,
     namedInTowns,
@@ -243,6 +246,20 @@ describe("the maps on the page (D-320)", () => {
         expect(main.roads[0].points).toHaveLength(1);
         expect(main.ghost).toBeUndefined();
         expect(waysOf(worlds, "Guado")).toEqual([{ road: "Pozzo", kind: "portal", to: "Città", km: 0.5, map: "Sottosuolo" }]);
+    });
+
+    it("keys a map the character does not know by its id, and never names it (VIEW-7)", () => {
+        const unknown: WorldMap = {
+            ...worlds,
+            maps: [{ name: "Valle", main: true }, { id: "?1", under: "Valle" }],
+            places: [worlds.places[0], { ...worlds.places[1], map: "?1" }],
+            roads: [{ ...worlds.roads[0], points: [worlds.roads[0].points[0], { ...worlds.roads[0].points[1], map: "?1" }] }],
+        };
+        expect(mapKey(unknown.maps[1])).toBe("?1");
+        expect(mapPart(unknown, "?1").places.map((place) => place.name)).toEqual(["Città"]);
+        expect(mapPart(unknown, "?1").ghost?.places.map((place) => place.name)).toEqual(["Guado"]);
+        expect(mapNameOf(unknown, { map: "?1" })).toBe("?1");
+        expect([mapTitle(unknown, "?1"), mapTitle(unknown, "?2"), mapTitle(unknown, "Valle")]).toEqual([undefined, undefined, "Valle"]);
     });
 
     it("lights the same hexes near the known ways however many segments they have, found by their cells rather than one by one", () => {

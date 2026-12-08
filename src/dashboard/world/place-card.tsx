@@ -10,7 +10,7 @@ import { placeKindLabel } from "../parts/map-symbols.ts";
 import { plainLine } from "../parts/markdown.tsx";
 import { PictureButton, PicturePlace, useDrawn } from "../parts/picture.tsx";
 import { t } from "../text.ts";
-import { type Area, lengthText, type MapLayout, type Spot, waysOf } from "./map.ts";
+import { type Area, lengthText, type MapLayout, mapTitle, type Spot, waysOf } from "./map.ts";
 
 /**
  * The card of a place: its picture, what it is and where, its text as the character knows it, what it holds, its ways, the scene when the party is there; a
@@ -116,7 +116,7 @@ export function PlaceCard(
                                             {` ${t("to")} `}
                                             {way.map === undefined || way.to === undefined ? way.to ?? t("somewhere you do not know") : (
                                                 <button type="button" class="way-to-map" onClick={() => onGo(way.map as string, way.to)}>
-                                                    {t("{place}, on {map}", { place: way.to, map: way.map })}
+                                                    {wayThere(map, way.to, way.map)}
                                                 </button>
                                             )}
                                             {way.km !== undefined && " · "}
@@ -137,6 +137,13 @@ export function PlaceCard(
             </div>
         </div>
     );
+}
+
+/** A way's end on another map, by the map's name; on one the character does not know, never its id (VIEW-7). */
+function wayThere(map: WorldMap, place: string, key: string): string
+{
+    const title = mapTitle(map, key);
+    return title === undefined ? t("{place}, on a map you do not know", { place }) : t("{place}, on {map}", { place, map: title });
 }
 
 /** Where a place is: in a town, its quarter and the town, as the line of the places above the page says; elsewhere its region. */

@@ -85,16 +85,18 @@ export interface MapRoad
 }
 
 /**
- * A map the character knows (POS-8): its name, the main map's being the campaign's; the map it lies under or mirrors, sharing its coordinates; and when it is a
- * level's, as a ship's deck, the structure and the level's number (LVL-4), for the strip of the levels in place of a tab of its own.
+ * A map on the character's world map (POS-8, VIEW-7): one it knows by its name, the main map's being the campaign's; one it does not know, with something it
+ * knows on it, by an id alone, "?1", "?2", never its name. The map it lies under or mirrors, sharing its coordinates, by the key the points give it; when it is
+ * a level's, as a ship's deck, of a structure it knows, the structure, and the level's number when it knows the level (LVL-4).
  */
 export interface KnownMap
 {
-    name: string;
+    name?: string;
+    id?: string;
     main?: true;
     under?: string;
     mirror?: string;
-    level?: { structure: string; number: number; };
+    level?: { structure: string; number?: number; };
 }
 
 /**
@@ -138,28 +140,30 @@ export function shownMap(sight: PlaceSight, measures: Measures, campaign: string
     // Here is the party's place and what holds it, never a neighbour, however near (CIT-2).
     const here = new Set(locate(world, knowledge.pc).chain);
     const party = partyAt === undefined ? undefined : { at: partyAt, map: partyMap?.path ?? "", here };
-    const partyShown = partyMap === undefined ? undefined : knownMapOf(world, partyMap, known);
-    return {
-        ...drawnWorld(sight, measures, campaign, roads, party, partyShown?.name),
-        ...(partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyShown), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } }),
-        trail: shownTrail(sight, roads, known),
-    };
+    const names = mapNames(world, known);
+    const partyShown = partyMap === undefined ? undefined : names.of(partyMap);
+    const shownParty = partyAt === undefined ? {} : { party: { ...mapPoint(partyAt, partyShown), ...(partyPlace === undefined ? {} : { place: partyPlace.name }) } };
+    const trail = shownTrail(sight, roads, names);
+    return { ...drawnWorld(sight, measures, campaign, roads, names, party, partyShown), ...shownParty, trail };
 }
 
 /** The world map of a campaign for writing (AUT-6): every place, road and real city its author knows, with no party, no trail and no here. */
 export function authorMap(sight: PlaceSight, measures: Measures, campaign: string): ShownMap
 {
-    return { ...drawnWorld(sight, measures, campaign, roadsOf(sight.world), undefined, undefined), trail: [], writing: true };
+    const known = (page: Page): boolean => page.system === undefined && knowsPage(sight.knowledge, page);
+    return { ...drawnWorld(sight, measures, campaign, roadsOf(sight.world), mapNames(sight.world, known), undefined, undefined), trail: [], writing: true };
 }
 
 /**
  * What the map draws of the world the sight knows: the unit, the maps, the places, those on the party's map nearest it first, the roads and the real cities.
+ * The maps last, when the rest has named those it does not know.
  */
 function drawnWorld(
     sight: PlaceSight,
     measures: Measures,
     campaign: string,
     roads: Roads,
+    names: MapNames,
     party: PartyOnMap | undefined,
     partyMap: string | undefined,
 ): Omit<ShownMap, "party" | "trail">
@@ -167,18 +171,19 @@ function drawnWorld(
     const { world, knowledge } = sight;
     const known = (page: Page): boolean => page.system === undefined && knowsPage(knowledge, page);
     const places = world.pages.filter((page) => page.type === "place" && known(page) && !roads.pages.has(page.name)).flatMap((page) => {
-        const shown = mapPlace(sight, roads, page, known, party);
+        const shown = mapPlace(sight, roads, page, known, names, party);
         return shown === undefined ? [] : [shown];
     });
     const system = campaignSystem(sight.root, sight.context);
     const real = realCitiesShown(sight);
+    const shownRoads = [...roads.pages.values()].filter(known).flatMap((road) =>
+        (realRoadCourses(sight, road, names.of) ?? roadCourse(world, road, known, names, knowledge.waysBeside?.get(road) ?? [])).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))
+    );
     return {
         unit: measures.units === "imperial" ? { name: "mi", km: measures.imperial.mile / 1000, foot: measures.imperial.foot } : { name: "km", km: 1 },
-        maps: knownMaps(world, places, known, campaign),
+        maps: knownMaps(world, places, known, names, campaign),
         places: nearestFirst(places, party?.at, partyMap),
-        roads: [...roads.pages.values()].filter(known).flatMap((road) =>
-            (realRoadCourses(sight, road, (page) => knownMapOf(world, page, known)) ?? roadCourse(world, road, known, knowledge.waysBeside?.get(road) ?? [])).map((course) => ({ name: road.name, kind: kindOf(system, road).name, ...course }))
-        ),
+        roads: shownRoads,
         ...(real.length === 0 ? {} : { real }),
     };
 }
@@ -204,9 +209,12 @@ export function mapText(map: ShownMap): string
     const regions = map.places.filter((place) => (place.radius !== undefined || place.hexes !== undefined) && place.map === partyMap);
     const where = map.party === undefined ? "" : `, nearest first, from where the party is${map.party.place === undefined ? "" : ` (${map.party.place})`}`;
     const line = (place: MapPlace): string => `- ${place.name}${place.kind === undefined ? "" : ` (${place.kind})`}${place.from === undefined ? "" : `: ${fromText(place.from, map.unit)}`}`;
-    const others = map.maps.filter((known) => (known.main ? undefined : known.name) !== partyMap).flatMap((known) => {
-        const there = drawn.filter((place) => place.map === (known.main ? undefined : known.name));
-        return there.length === 0 ? [] : [`On ${known.main ? "the main map" : `the map of ${known.name}`}: ${there.map((place) => place.name).join(", ")}.`];
+    const keyOf = (known: KnownMap): string | undefined => known.main ? undefined : known.name ?? known.id;
+    const others = map.maps.filter((known) => keyOf(known) !== partyMap).flatMap((known) => {
+        const there = drawn.filter((place) => place.map === keyOf(known)).map((place) => place.name).join(", ");
+        // A map the character does not know is never named: what it knows there is elsewhere (VIEW-7).
+        const on = known.main ? "On the main map" : known.name === undefined ? "Elsewhere, on a map the character does not know" : `On the map of ${known.name}`;
+        return there === "" ? [] : [`${on}: ${there}.`];
     });
     return [
         points.length === 0
@@ -225,7 +233,7 @@ export function placeKind(page: Page): string | undefined
 }
 
 /** A place as the map shows it; none for one neither drawn nor held by a place that is. Its distance from the party only on the party's map. */
-function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, party: PartyOnMap | undefined): MapPlace | undefined
+function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Page) => boolean, names: MapNames, party: PartyOnMap | undefined): MapPlace | undefined
 {
     const { world } = sight;
     const at = placedPosition(world, page);
@@ -243,7 +251,7 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
     const kind = placeKind(page);
     const voice = (name: string): string | undefined => environmentAt(world, page).find(({ entry }) => comparableText(entry.name) === name)?.entry.value;
     const image = shownImage(sight.root, sight.context, world, page, (base) => knowsPage(sight.knowledge, base));
-    const map = knownMapOf(world, page, known);
+    const map = names.of(page);
     const near = at !== undefined && party !== undefined && mapKey(world, page) === party.map;
     // Worked out with every sister, known or not, but only its own corners are given: never another's name, centre or radius (CIT-8).
     const cell = region === undefined ? undefined : quarterCell(world, region);
@@ -251,7 +259,7 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
         name: page.name,
         ...(kind === undefined ? {} : { kind }),
         ...(at === undefined ? {} : mapPoint(at, map)),
-        ...(at !== undefined || map === undefined ? {} : { map: map.name }),
+        ...(at !== undefined || map === undefined ? {} : { map }),
         within: holders.map((holder) => holder.name),
         ...(region === undefined ? {} : { radius: km(region.radius) }),
         ...(!area || voice("biome") === undefined ? {} : { biome: voice("biome") }),
@@ -268,20 +276,24 @@ function mapPlace(sight: PlaceSight, roads: Roads, page: Page, known: (page: Pag
  * The maps the character knows (POS-8): the main one, the campaign's, when it knows a place drawn there; each held by a place it knows, or where it knows a
  * place drawn; with the map each lies under or mirrors.
  */
-function knownMaps(world: World, places: MapPlace[], known: (page: Page) => boolean, campaign: string): KnownMap[]
+function knownMaps(world: World, places: MapPlace[], known: (page: Page) => boolean, names: MapNames, campaign: string): KnownMap[]
 {
-    const roots = world.pages.filter((page) => page.type === "place" && page.system === undefined && mapOf(world, page).root === page);
+    const roots = world.pages.filter((page) => page.type === "place" && page.system === undefined && mapOf(world, page).root === page && known(page));
     const drawnOn = new Set(places.filter((place) => place.x !== undefined || place.hexes !== undefined).map((place) => place.map ?? ""));
-    const name = (page: Page): string => knownMapOf(world, page, known)?.name ?? campaign;
+
+    const shown = (root: Page, key: { name: string; } | { id: string; }): KnownMap => {
+        const aligned = mapOf(world, root).aligned;
+        const above = aligned === undefined ? undefined : names.above(aligned.of, campaign);
+        // A level of a structure it knows; the number only of a level it knows (LVL-4).
+        const level = levelOf(world, root);
+        const leveled = level?.page === root && known(level.structure) ? { level: { structure: level.structure.name, ...(known(root) ? { number: level.number } : {}) } } : {};
+        return { ...key, ...(aligned === undefined || above === undefined ? {} : aligned.how === "under" ? { under: above } : { mirror: above }), ...leveled };
+    };
+
     return [
         ...(drawnOn.has("") ? [{ name: campaign, main: true as const }] : []),
-        ...roots.filter((root) => known(root) || drawnOn.has(root.name)).map((root): KnownMap => {
-            const aligned = mapOf(world, root).aligned;
-            // A level the character knows, of a structure it knows: never the number of one it does not (LVL-4).
-            const level = levelOf(world, root);
-            const leveled = level?.page === root && known(root) && known(level.structure) ? { level: { structure: level.structure.name, number: level.number } } : {};
-            return { name: root.name, ...(aligned === undefined ? {} : aligned.how === "under" ? { under: name(aligned.of) } : { mirror: name(aligned.of) }), ...leveled };
-        }),
+        ...roots.map((root) => shown(root, { name: root.name })),
+        ...[...names.unnamed].map(([root, id]) => shown(root, { id })),
     ];
 }
 
@@ -307,7 +319,7 @@ function nearestFirst(places: MapPlace[], partyAt: Point | undefined, partyMap: 
  * A known road's course (VIEW-7): from its first known stop with a point to its last, an unknown stop as a point alone, and the beginnings toward unknown ones
  * beyond; in a town, also the stretches between two stops that pass beside where the character has been (CIT-7). A piece for each run of stretches.
  */
-function roadCourse(world: World, road: Page, known: (page: Page) => boolean, beside: BeenAt[]): Omit<MapRoad, "name" | "kind">[]
+function roadCourse(world: World, road: Page, known: (page: Page) => boolean, names: MapNames, beside: BeenAt[]): Omit<MapRoad, "name" | "kind">[]
 {
     const read = measuredStops(world, road);
 
@@ -340,12 +352,12 @@ function roadCourse(world: World, road: Page, known: (page: Page) => boolean, be
         }
 
         const run = stops.slice(start, end + 1);
-        const points = run.map((stop, index) => ({ ...(known(stop.page) ? { name: stop.page.name } : {}), ...mapPoint(stop.at, knownMapOf(world, stop.page, known)), km: index === 0 ? 0 : km(stop.metres) }));
+        const points = run.map((stop, index) => ({ ...(known(stop.page) ? { name: stop.page.name } : {}), ...mapPoint(stop.at, names.of(stop.page)), km: index === 0 ? 0 : km(stop.metres) }));
 
         // From a known end toward the next stop beyond it on the same map, a beginning only.
         const beyond = (stop: PointedStop, others: PointedStop[]): MapPoint | undefined => {
             const next = others.find((other) => other.map === stop.map)?.at;
-            return !known(stop.page) || next === undefined ? undefined : stub(stop.at, next, knownMapOf(world, stop.page, known));
+            return !known(stop.page) || next === undefined ? undefined : stub(stop.at, next, names.of(stop.page));
         };
 
         const before = beyond(stops[start], stops.slice(0, start).reverse());
@@ -387,7 +399,7 @@ function pointedStops(world: World, read: { stops: string[]; lengths: (number | 
 }
 
 /** The beginning of a road from a point toward another: at most stubMetres, at most half the way. */
-function stub(from: Point, toward: Point, map: Page | undefined): MapPoint | undefined
+function stub(from: Point, toward: Point, map: string | undefined): MapPoint | undefined
 {
     const distance = distanceBetween(from, toward);
 
@@ -400,12 +412,12 @@ function stub(from: Point, toward: Point, map: Page | undefined): MapPoint | und
 }
 
 /** The trail on the map: each point with its map; in a real city, with the walk along its streets from the point before (CIT-12). */
-function shownTrail(sight: PlaceSight, roads: Roads, known: (page: Page) => boolean): TrailPoint[]
+function shownTrail(sight: PlaceSight, roads: Roads, names: MapNames): TrailPoint[]
 {
     const walked = trailWalks(sight);
     return trailOf(sight, roads).map((step, index, steps) => {
         const via = index === 0 ? undefined : walked(steps[index - 1], step);
-        return { ...mapPoint(step.at, knownMapOf(sight.world, step.page, known)), ...(via === undefined ? {} : { via }) };
+        return { ...mapPoint(step.at, names.of(step.page)), ...(via === undefined ? {} : { via }) };
     });
 }
 
@@ -512,26 +524,58 @@ function stopsBetween(world: World, road: Page, from: Page, to: Page): { at: Poi
 }
 
 /**
- * The map a page is drawn on as the character knows it (VIEW-7, POS-8): one it does not know that lies under another or mirrors it goes by the nearest it knows
- * whose coordinates it shares, at last the main one, never by its own name; none for the main one. One with coordinates of its own keeps its root.
+ * How one view names the maps (VIEW-7, POS-8): of: the key of the map a page is drawn on, none for the main one, the name of one the character knows, and of one
+ * it does not an id, "?1", "?2", in the order the view first draws something on them, so it never tells how many there are; unnamed: those ids. above: the key
+ * of the map a page is on as far as the view tells it, climbing past the maps it does not know and draws nothing on, at last the main one, the campaign's name.
  */
-function knownMapOf(world: World, page: Page, known: (page: Page) => boolean): Page | undefined
+interface MapNames
 {
-    const seen = new Set<Page>();
-    let map = mapOf(world, page);
-
-    while (map.root !== undefined && map.aligned !== undefined && !known(map.root) && !seen.has(map.root)) {
-        seen.add(map.root);
-        map = mapOf(world, map.aligned.of);
-    }
-
-    return map.root;
+    of(page: Page): string | undefined;
+    above(page: Page, campaign: string): string | undefined;
+    unnamed: Map<Page, string>;
 }
 
-/** A point in km with its map, none for the main one. */
-function mapPoint(point: Point, map?: Page): MapPoint
+function mapNames(world: World, known: (page: Page) => boolean): MapNames
 {
-    return { x: km(point.east), y: km(point.north), ...(map === undefined ? {} : { map: map.name }) };
+    const unnamed = new Map<Page, string>();
+
+    const of = (page: Page): string | undefined => {
+        const root = mapOf(world, page).root;
+
+        if (root === undefined || known(root)) {
+            return root?.name;
+        }
+
+        const id = unnamed.get(root) ?? `?${unnamed.size + 1}`;
+        unnamed.set(root, id);
+        return id;
+    };
+
+    const above = (page: Page, campaign: string): string | undefined => {
+        const seen = new Set<Page>();
+        let map = mapOf(world, page);
+
+        while (map.root !== undefined && !known(map.root) && !unnamed.has(map.root) && !seen.has(map.root)) {
+            seen.add(map.root);
+
+            // Coordinates of its own, and nothing drawn there: no map shown shares them.
+            if (map.aligned === undefined) {
+                return undefined;
+            }
+
+            map = mapOf(world, map.aligned.of);
+        }
+
+        return map.root === undefined ? campaign : known(map.root) ? map.root.name : unnamed.get(map.root);
+    };
+
+    return { of, above, unnamed };
+}
+
+/** A point in km with its map's key, none for the main one. */
+function mapPoint(point: Point, map?: string): MapPoint
+{
+    return { x: km(point.east), y: km(point.north), ...(map === undefined ? {} : { map }) };
 }
 
 /** Where a place that is not the party's is from the party (D-318): the km and the point of the compass, however near (CIT-2); at the same point, to the metre, no way. */

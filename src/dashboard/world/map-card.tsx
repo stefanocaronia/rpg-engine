@@ -15,9 +15,11 @@ import {
     heldView,
     type Lifted,
     liftedOf,
+    mapKey,
     type MapLayout,
     mapNameOf,
     type MapPart,
+    mapTitle,
     type MapView,
     paintedFocus,
     partyDrawnAt,
@@ -279,8 +281,15 @@ export function MapCard(
     const spot = layout.spots.find((one) => one.name === chosen);
     const known = placesKnown(map);
     const label = layout.partySpot === undefined ? t("World map") : t("World map, your party at {place}", { place: layout.partySpot.name });
-    const here = full.maps.find((known) => known.name === part.name);
+    const here = full.maps.find((known) => mapKey(known) === part.name);
     const partyMap = full.party === undefined ? undefined : mapNameOf(full, full.party);
+
+    // A map the character does not know is never named, nor its id said (VIEW-7).
+    const titled = (key: string, named: (map: string) => string, unnamed: string): string => {
+        const title = mapTitle(full, key);
+        return title === undefined ? unnamed : named(title);
+    };
+
     return (
         <section class="card map-card" aria-labelledby="map-title">
             <header class="map-head">
@@ -289,9 +298,9 @@ export function MapCard(
                     {[
                         // The author knows them all: a count of places, never of what someone knows (AUT-6).
                         writing() ? (known === 1 ? t("1 place") : t("{count} places", { count: known })) : known === 1 ? t("1 place you know") : t("{count} places you know", { count: known }),
-                        here?.under === undefined ? undefined : t("under {map}", { map: here.under }),
-                        here?.mirror === undefined ? undefined : t("the mirror of {map}", { map: here.mirror }),
-                        partyMap === undefined || partyMap === part.name ? undefined : t("your party is on {map}", { map: partyMap }),
+                        here?.under === undefined ? undefined : titled(here.under, (map) => t("under {map}", { map }), t("under a map you do not know")),
+                        here?.mirror === undefined ? undefined : titled(here.mirror, (map) => t("the mirror of {map}", { map }), t("the mirror of a map you do not know")),
+                        partyMap === undefined || partyMap === part.name ? undefined : titled(partyMap, (map) => t("your party is on {map}", { map }), t("your party is on a map you do not know")),
                     ].filter((text) => text !== undefined).join(" · ")}
                 </span>
                 <button type="button" class="map-to-list" onClick={() => document.getElementById("places-title")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
@@ -299,7 +308,7 @@ export function MapCard(
                     <span>{t("List")}</span>
                 </button>
             </header>
-            {full.maps.length > 1 && <MapTabs maps={full.maps} current={part.name} partyMap={partyMap} onGo={onGo} />}
+            {full.maps.length > 1 && <MapTabs map={full} current={part.name} partyMap={partyMap} onGo={onGo} />}
             <div
                 ref={box}
                 class="map"

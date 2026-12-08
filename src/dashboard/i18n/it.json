@@ -2037,5 +2037,11 @@
   "{page} changed after you opened it, as the co-author wrote on it: its text now is below. Your words stay in the box: save to write them over it.": "La pagina {page} è cambiata dopo che l'hai aperta, perché il coautore ci ha scritto: sotto c'è il suo testo di ora. Le tue parole restano nel riquadro: salva per scriverle sopra.",
   "More themes in Packages": "Altri temi nei Pacchetti",
   "GitHub asks to wait a minute.": "GitHub chiede di aspettare un minuto.",
-  "It answers only a few searches a minute: the catalog asks again by itself.": "Risponde solo a poche ricerche al minuto: il catalogo riprova da solo."
+  "It answers only a few searches a minute: the catalog asks again by itself.": "Risponde solo a poche ricerche al minuto: il catalogo riprova da solo.",
+  "A map you do not know": "Una mappa che non conosci",
+  "A map you do not know, with {places}": "Una mappa che non conosci, con {places}",
+  "under a map you do not know": "sotto una mappa che non conosci",
+  "the mirror of a map you do not know": "lo specchio di una mappa che non conosci",
+  "your party is on a map you do not know": "il tuo gruppo è su una mappa che non conosci",
+  "{place}, on a map you do not know": "{place}, su una mappa che non conosci"
 }

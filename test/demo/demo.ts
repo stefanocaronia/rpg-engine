@@ -1037,7 +1037,7 @@ async function makeDemoTown(rpg: (...args: string[]) => Promise<void>, folder: s
  * Palazzo Corvi, a palace by Guadoscuro, for the strip of the levels (LVL-1 to LVL-6, D-641): the Soffitta, with no map, the Primo piano and the Piano terra with theirs, and
  * the Cantina, which the character has never seen, down the service stairs it knows; the grand stairs, the attic's ladder and a lift between the floors. Ettore
  * on the Primo piano, Lupa on the Piano terra. Then the Rete, levels down a descent with no place on the map, the first two known, for `move` to take them there;
- * and a ship, its two decks under its map.
+ * a ship, its two decks under its map, and a third it does not know, with a cabin it knows; and a dungeon it does not know, with a cell it knows.
  */
 async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promise<void>
 {
@@ -1068,9 +1068,15 @@ async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promis
     await place("Cassero", "position=0 km E, 0 km N", "--in=Coperta");
     await place("Deposito", "position=20 m N of [[Cassero]]", "--in=Stiva");
     await place("Boccaporto", "kind=trapdoor", "stops=[[Cassero]], 6 m, [[Deposito]]");
+    // Maps the character does not know, with a place it knows on each (VIEW-7): a deck under the ship's, down a ladder it knows; a dungeon of its own.
+    await place("Ponte inferiore", "level=-1", "map=under [[Nave Corvina]]", "--in=Nave Corvina");
+    await place("Cabina del nostromo", "position=0 km E, 0 km N", "--in=Ponte inferiore");
+    await place("Scaletta", "kind=ladder", "stops=[[Deposito]], 4 m, [[Cabina del nostromo]]");
+    await place("Sotterraneo dei Corvi", "map=own");
+    await place("Cella del monaco", "position=0 km E, 0 km N", "--in=Sotterraneo dei Corvi");
     const known = [
         ...["Palazzo Corvi", "Piano terra", "Primo piano", "Soffitta", "Scalone", "Scala di servizio", "Scala della soffitta", "Montacarichi", "Rete", "Livello 1", "Livello 2"],
-        ...["Discesa", "Nave Corvina", "Coperta", "Stiva", "Cassero", "Deposito", "Boccaporto"],
+        ...["Discesa", "Nave Corvina", "Coperta", "Stiva", "Cassero", "Deposito", "Boccaporto", "Cabina del nostromo", "Scaletta", "Cella del monaco"],
     ];
     await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
     await rpg("move", "Ettore", "Lupa", "--to", "Palazzo Corvi");

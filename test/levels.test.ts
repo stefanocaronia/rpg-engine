@@ -269,10 +269,10 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
         return JSON.parse(await ok("view", "--json", ...args)) as Record<string, any>;
     }
 
-    /** Whether no output of the player's view, its JSON on one line, has these words: the overview, the world map, the world, as `"number":-1`. */
+    /** Whether no output of the player's view, its JSON on one line, has these words: the overview, the world map, the world, as `"number":-1`; nor the map in the chat. */
     async function untold(...names: string[]): Promise<void>
     {
-        const outputs = await Promise.all([[], ["--map"], ["--world"]].map(async (args) => JSON.stringify(await seen(...args))));
+        const outputs = [...await Promise.all([[], ["--map"], ["--world"]].map(async (args) => JSON.stringify(await seen(...args)))), await ok("view", "--map")];
         expect(names.filter((name) => outputs.some((output) => output.includes(name)))).toEqual([]);
     }
 
@@ -434,24 +434,25 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
             expect((await seen("--map")).maps).toEqual([{ name: "Nave" }, { name: "Ponte 1", under: "Nave", level: { structure: "Nave", number: 1 } }]);
             expect((await seen()).place.levels.passages).toEqual([{ road: "Boccaporto", kind: "ladder", upper: "Ponte 1" }]);
             await untold("Ponte 2", "Stiva");
-            // A place known on a deck it does not know: the deck's map is drawn for it, never with the deck's number.
+            // A place known on a deck it does not know: the deck's map is drawn for it, in the ship's group, with no name and no number.
             await ok("reveal", "Stiva");
-            expect((await seen("--map")).maps.flatMap((map: { level?: { number: number; }; }) => (map.level === undefined ? [] : [map.level.number]))).toEqual([1]);
+            expect((await seen("--map")).maps).toEqual([{ name: "Nave" }, { name: "Ponte 1", under: "Nave", level: { structure: "Nave", number: 1 } }, { id: "?1", under: "Nave", level: { structure: "Nave" } }]);
+            await untold("Ponte 2", '"number":0');
             await ok("move", "Ettore", "--to", "Stiva");
             expect((await seen("--map")).maps).toContainEqual({ name: "Ponte 2", under: "Nave", level: { structure: "Nave", number: 0 } });
         });
 
-        it("VIEW-7, POS-8: a road through a deck it does not know draws that stop on the ship's map, never the deck's; so does a place it knows there", async () => {
+        it("VIEW-7, POS-8: a road through a deck it does not know draws that stop on a map with no name; so does a place it knows there", async () => {
             await ok("write", "Cabina", "--type", "place", "--set", "position=40 m N of [[Plancia]]", "--in", "Ponte 1");
             await ok("write", "Giro", "--type", "place", "--set", "kind=path", "--set", "stops=[[Plancia]], 20 m, [[Stiva]], 20 m, [[Cabina]]");
             await ok("reveal", "Cabina", "Giro");
             const road = (await seen("--map")).roads.find((one: { name: string; }) => one.name === "Giro");
-            expect(road.points.map((point: { map?: string; }) => point.map)).toEqual(["Ponte 1", "Nave", "Ponte 1"]);
+            expect(road.points.map((point: { map?: string; }) => point.map)).toEqual(["Ponte 1", "?1", "Ponte 1"]);
             await untold("Ponte 2", "Stiva");
             await ok("reveal", "Stiva");
             const map = await seen("--map");
-            expect(map.maps.map((one: { name: string; }) => one.name)).toEqual(["Nave", "Ponte 1"]);
-            expect(map.places.find((place: { name: string; }) => place.name === "Stiva")).toMatchObject({ x: 0, y: 0.02, map: "Nave", within: ["Nave"] });
+            expect(map.maps.map((one: { name?: string; id?: string; }) => one.name ?? one.id)).toEqual(["Nave", "Ponte 1", "?1"]);
+            expect(map.places.find((place: { name: string; }) => place.name === "Stiva")).toMatchObject({ x: 0, y: 0.02, map: "?1", within: ["Nave"] });
             await untold("Ponte 2");
         });
     });
@@ -468,18 +469,29 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
             await ok("move", "Ettore", "--to", "Guadoscuro");
         });
 
-        it("VIEW-7: the places it knows under a map it does not know are on the nearest map it knows, at last the main one, and that map is never named", async () => {
+        it("VIEW-7: what it knows under a map it does not know stays on that map, at its point, with an id and no name; each such map its own", async () => {
             await ok("reveal", "Pozzo", "Fondo");
             const map = await seen("--map");
-            expect(map.maps).toEqual([{ name: "Valle", main: true }]);
-            expect(map.roads.find((one: { name: string; }) => one.name === "Pozzo").points.map((point: { map?: string; }) => point.map)).toEqual([undefined, undefined, undefined]);
-            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).toMatchObject({ x: 0, y: -4 });
-            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).not.toHaveProperty("map");
+            expect(map.maps).toEqual([{ name: "Valle", main: true }, { id: "?1", under: "?2" }, { id: "?2", under: "Valle" }]);
+            expect(map.roads.find((one: { name: string; }) => one.name === "Pozzo").points.map((point: { map?: string; }) => point.map)).toEqual([undefined, "?2", "?1"]);
+            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).toMatchObject({ x: 0, y: -4, map: "?1" });
+            expect(await ok("view", "--map")).toContain("Elsewhere, on a map the character does not know: Fondo.");
             await untold("Sottosuolo", "Abisso", "Città");
-            // The map it knows under one it does not: under the main map, never the one between.
+            // The map it knows under one it does not: under that one, by its id.
             await ok("reveal", "Abisso");
-            expect((await seen("--map")).maps).toEqual([{ name: "Valle", main: true }, { name: "Abisso", under: "Valle" }]);
+            expect((await seen("--map")).maps).toEqual([{ name: "Valle", main: true }, { name: "Abisso", under: "?1" }, { id: "?1", under: "Valle" }]);
             await untold("Sottosuolo", "Città");
+        });
+
+        it("VIEW-7: a map with coordinates of its own it does not know, with a place it knows on it, has an id and no name, apart from the others", async () => {
+            await ok("write", "Inferi", "--type", "place", "--set", "map=own");
+            await ok("write", "Porta", "--type", "place", "--set", "position=2 km E, 0 km N", "--in", "Inferi");
+            await ok("reveal", "Porta", "Fondo");
+            const map = await seen("--map");
+            expect(map.maps).toEqual([{ name: "Valle", main: true }, { id: "?1", under: "Valle" }, { id: "?2" }]);
+            expect(map.places.find((place: { name: string; }) => place.name === "Porta")).toMatchObject({ x: 2, y: 0, map: "?2", within: [] });
+            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).toMatchObject({ map: "?1" });
+            await untold("Inferi", "Abisso", "Sottosuolo", "?3");
         });
     });
 });

@@ -15,7 +15,7 @@ import { CalendarTab } from "./calendar.tsx";
 import { wayLabel } from "./key.tsx";
 import { DocumentsTab, LoreTab } from "./lore.tsx";
 import { MapCard } from "./map-card.tsx";
-import { isBuilt, mapLayout, mapNameOf, mapPart } from "./map.ts";
+import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart } from "./map.ts";
 import { areaWords, PlacesList } from "./places.tsx";
 
 // The section's tabs, the map's first: its address is the section's own.
@@ -98,7 +98,10 @@ function MapTab(
     const [focus, setFocus] = useState({ name: "", count: 0 });
     // The map shown (POS-8): the one the player picked, else the party's, else the first the character knows.
     const [picked, setPicked] = useState<string>();
-    const current = map === undefined ? undefined : [picked, map.party === undefined ? undefined : mapNameOf(map, map.party), map.maps[0]?.name].find((name) => name !== undefined && map.maps.some((known) => known.name === name));
+    const first = map?.maps[0];
+    const current = map === undefined
+        ? undefined
+        : [picked, map.party === undefined ? undefined : mapNameOf(map, map.party), first === undefined ? undefined : mapKey(first)].find((key) => key !== undefined && map.maps.some((known) => mapKey(known) === key));
     const part = useMemo(() => (map === undefined || current === undefined ? undefined : mapPart(map, current)), [map, current]);
     // What the current map draws, as the drawing reads a world map: its places, its roads, its party.
     const drawn = useMemo(() => (map === undefined || part === undefined ? undefined : { ...map, places: part.places, roads: part.roads, party: part.party, trail: [] }), [map, part]);

@@ -1,7 +1,7 @@
 // The world map as the page works it out (D-318): what is drawn as a point or an area, the ways as drawn by hand, what the fog lifts, the hexes and the
 // regions' edges, where the labels go, the ways of a place. Hexes are only the drawing, never a measure: they grow as the map goes farther. Pure, so the tests
 // read it; what looks random is seeded by names and places, so the map is the same at every drawing.
-import type { MapPlace, MapPoint, WorldMap } from "../data.ts";
+import type { KnownMap, MapPlace, MapPoint, WorldMap } from "../data.ts";
 import { numberText, t } from "../text.ts";
 import { geographyOf, hexCentre, hexCorners, hexKey, hexKm, hexOfPoint, ownCircle, type PaintedWater, type Region, roundWater } from "./geography.ts";
 
@@ -869,17 +869,31 @@ export function waysOf(map: WorldMap, name: string): Way[]
     });
 }
 
-/** The map a point or a place is on, by name: the main map's for one that names none. */
+/** The map a point or a place is on, by its key: the main map's for one that names none. */
 export function mapNameOf(map: WorldMap, thing: { map?: string; }): string
 {
-    return thing.map ?? map.maps.find((known) => known.main)?.name ?? "";
+    const main = map.maps.find((known) => known.main);
+    return thing.map ?? (main === undefined ? "" : mapKey(main));
+}
+
+/** The key that names a map everywhere on the page: its name, or for one the character does not know its id, "?1" (VIEW-7). */
+export function mapKey(known: KnownMap): string
+{
+    return known.name ?? known.id ?? "";
+}
+
+/** A map's name for the page's words, by its key; none for one the character does not know, never its id. */
+export function mapTitle(map: WorldMap, key: string): string | undefined
+{
+    const known = map.maps.find((one) => mapKey(one) === key);
+    return known === undefined ? (key.startsWith("?") ? undefined : key) : known.name;
 }
 
 /** One map of the world as drawn (POS-8): what is on it, its roads cut where they leave it, the trail's runs on it, its passages, the map it lies over as a ghost. */
 export function mapPart(map: WorldMap, name: string): MapPart
 {
     const on = (thing: { map?: string; }): boolean => mapNameOf(map, thing) === name;
-    const known = map.maps.find((one) => one.name === name);
+    const known = map.maps.find((one) => mapKey(one) === name);
     const under = known?.under ?? known?.mirror;
     const passages = map.roads.flatMap((road) =>
         road.points.flatMap((point, index) => {

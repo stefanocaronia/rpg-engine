@@ -696,6 +696,29 @@
         font-weight: 700;
     }
 
+    /* A map the character does not know (VIEW-7): «? Elsewhere», dashed as the «?» of the strip of the levels. */
+    .map-tab.unknown {
+        border-style: dashed;
+        border-color: var(--muted);
+        color: var(--muted);
+        font-style: italic;
+    }
+
+    .map-tab.unknown .map-tab-mark {
+        display: grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        border: 1px dashed currentColor;
+        border-radius: var(--radius-s);
+        font-style: normal;
+    }
+
+    .map-tab.unknown[aria-current="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
     .map-tab-party {
         width: 8px;
         height: 8px;
@@ -724,6 +747,7 @@
         background: none;
         color: var(--accent);
         font: inherit;
+        text-align: start;
         text-decoration: underline;
         cursor: pointer;
     }

@@ -1,19 +1,25 @@
 // The maps the character knows, as the world map's tabs (POS-8). A level's own map, as a ship's deck (LVL-4), is no tab apart: it goes with the others of its
-// structure, in one group named by it, after the structure's own map when the character knows it, the highest level first, each with its mark.
-import type { KnownMap } from "../data.ts";
+// structure, in one group named by it, after the structure's own map when the character knows it, the highest level first, each with its mark. A map the
+// character does not know, with something it knows on it (VIEW-7), is a dashed "? Elsewhere", never its id; a level of it after the levels known.
+import type { KnownMap, WorldMap } from "../data.ts";
 import { levelMark } from "../place/strip.ts";
 import { t } from "../text.ts";
+import { mapKey, mapNameOf } from "./map.ts";
 
 /** A map of a level, with its structure and number. */
 type LevelMap = KnownMap & { level: NonNullable<KnownMap["level"]>; };
 
-/** The tabs: `current` is the map shown, `partyMap` the one where the party is, `onGo` what a tab touched does. */
-export function MapTabs({ maps, current, partyMap, onGo }: { maps: KnownMap[]; current: string; partyMap: string | undefined; onGo(name: string): void; })
+/** The tabs of the maps of `map`: `current` is the key of the map shown, `partyMap` the one where the party is, `onGo` what a tab touched does. */
+export function MapTabs({ map, current, partyMap, onGo }: { map: WorldMap; current: string; partyMap: string | undefined; onGo(key: string): void; })
 {
-    const tab = (map: KnownMap) => <MapTab key={map.name} map={map} current={map.name === current} party={map.name === partyMap} onGo={onGo} />;
+    const tab = (known: KnownMap) => {
+        const key = mapKey(known);
+        return <MapTab key={key} known={known} tip={known.name === undefined ? unknownTip(map, key) : undefined} current={key === current} party={key === partyMap} onGo={onGo} />;
+    };
+
     return (
         <nav class="map-tabs" aria-label={t("Maps")}>
-            {mapGroups(maps).map((group) =>
+            {mapGroups(map.maps).map((group) =>
                 group.structure === undefined ? group.own !== undefined && tab(group.own) : (
                     <span key={`group ${group.structure}`} class="map-tab-group" role="group" aria-label={group.structure}>
                         {group.own === undefined ? <span class="map-tab-structure" aria-hidden="true">{group.structure}</span> : tab(group.own)}
@@ -25,16 +31,35 @@ export function MapTabs({ maps, current, partyMap, onGo }: { maps: KnownMap[]; c
     );
 }
 
-/** One map's tab: its name, a level's with its mark first; the gold dot where the party is. */
-function MapTab({ map, current, party, onGo }: { map: KnownMap; current: boolean; party: boolean; onGo(name: string): void; })
+/** One map's tab: its name, a level's with its mark first; one the character does not know, "? Elsewhere"; the gold dot where the party is. */
+function MapTab({ known, tip, current, party, onGo }: { known: KnownMap; tip: string | undefined; current: boolean; party: boolean; onGo(key: string): void; })
 {
+    const unknown = known.name === undefined;
+    const number = known.level?.number;
     return (
-        <button type="button" class="map-tab" aria-current={current ? "true" : undefined} onClick={() => onGo(map.name)}>
-            {map.level !== undefined && <span class="map-tab-mark num" dir="ltr">{levelMark(map.level.number)}</span>}
-            {map.name}
+        <button
+            type="button"
+            class={unknown ? "map-tab unknown" : "map-tab"}
+            aria-current={current ? "true" : undefined}
+            aria-description={tip}
+            data-tip={tip}
+            onClick={() => onGo(mapKey(known))}
+        >
+            {unknown
+                ? <span class="map-tab-mark" aria-hidden="true">?</span>
+                : number !== undefined && <span class="map-tab-mark num" dir="ltr">{levelMark(number)}</span>}
+            {known.name ?? t("Elsewhere")}
             {party && <span class="map-tab-party" aria-label={t("your party is here")} />}
         </button>
     );
+}
+
+/** What tells two unknown maps apart, with no number to read as a count: the places the character knows on it. */
+function unknownTip(map: WorldMap, key: string): string
+{
+    const names = map.places.filter((place) => place.x !== undefined && mapNameOf(map, place) === key).map((place) => place.name);
+    const shown = names.length > 3 ? [...names.slice(0, 3), "…"] : names;
+    return shown.length === 0 ? t("A map you do not know") : t("A map you do not know, with {places}", { places: shown.join(", ") });
 }
 
 /** The maps in their order, each alone, or with the others of its structure where it or one of its levels first comes. */
@@ -44,7 +69,7 @@ function mapGroups(maps: KnownMap[]): { structure?: string; own?: KnownMap; leve
     const groups: { structure?: string; own?: KnownMap; levels: LevelMap[]; }[] = [];
 
     for (const map of maps) {
-        const structure = map.level?.structure ?? (structures.has(map.name) ? map.name : undefined);
+        const structure = map.level?.structure ?? (map.name !== undefined && structures.has(map.name) ? map.name : undefined);
         const group = groups.find((one) => structure !== undefined && one.structure === structure) ?? { ...(structure === undefined ? {} : { structure }), levels: [] };
 
         if (!groups.includes(group)) {
@@ -58,5 +83,7 @@ function mapGroups(maps: KnownMap[]): { structure?: string; own?: KnownMap; leve
         }
     }
 
-    return groups.map((group) => ({ ...group, levels: group.levels.toSorted((one, other) => other.level.number - one.level.number) }));
+    // A level the character does not know has no number: after those it knows, as nothing says where it lies.
+    const height = (map: LevelMap): number => map.level.number ?? -Number.MAX_SAFE_INTEGER;
+    return groups.map((group) => ({ ...group, levels: group.levels.toSorted((one, other) => height(other) - height(one)) }));
 }

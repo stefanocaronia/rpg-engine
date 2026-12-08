@@ -758,15 +758,21 @@ export interface MapRoad
     after?: MapPoint;
 }
 
-/** A map the character knows (POS-8, D-320): its name, the main map's being the campaign's; and the map it lies under or mirrors, sharing its coordinates. */
+/**
+ * A map on the character's world map (POS-8, D-320, VIEW-7, D-641): one it knows has its name, the main map's being the campaign's; one it does not know, with a
+ * place, a road's point or the trail it knows on it, has no name but an opaque id, "?1", "?2", shown as "? Elsewhere": never a page's name, and never a count of
+ * the maps it does not know. The points' map, under and mirror give a map by its key, its name or its id. Under or mirror: the map it shares its coordinates with.
+ */
 export interface KnownMap
 {
-    name: string;
+    name?: string;
+    /** The key of a map the character does not know, in place of its name; a page name never starts with "?". */
+    id?: string;
     main?: true;
     under?: string;
     mirror?: string;
-    /** A level's map, as a ship's deck under the ship's (LVL-4): its structure and the level's number, for the strip in place of a tab of its own. */
-    level?: { structure: string; number: number; };
+    /** A level's map, as a ship's deck under the ship's (LVL-4): its structure, known; the level's number only when the level is known, so never for one with an id. */
+    level?: { structure: string; number?: number; };
 }
 
 /** The world map as the character knows it (VIEW-7, D-318): the player's unit and its km, the maps it knows, the places nearest the party first, the roads, the party and its trail. */

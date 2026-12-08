@@ -59,9 +59,9 @@ export function streetsShown(sight: PlaceSight, town: string): StreetsShown | un
 /**
  * The course of a road page that is a street of a real city (CIT-12): the page is that street, all of it, so its whole real line, cut to the cells the
  * character knows as the other real streets, with the stops it knows named where they stand on it; none when it knows none; undefined for any other road. Its
- * points carry the map the city is drawn on as the character knows it, which mapOn gives (VIEW-7).
+ * points carry the key of the map the city is drawn on as the character knows it, which mapOn gives (VIEW-7).
  */
-export function realRoadCourses(sight: PlaceSight, road: Page, mapOn: (page: Page) => Page | undefined): { points: ShownPoint[]; }[] | undefined
+export function realRoadCourses(sight: PlaceSight, road: Page, mapOn: (page: Page) => string | undefined): { points: ShownPoint[]; }[] | undefined
 {
     const { world, knowledge } = sight;
     const real = realRoadLine(world, road);
@@ -78,8 +78,8 @@ export function realRoadCourses(sight: PlaceSight, road: Page, mapOn: (page: Pag
         const on = point === undefined ? undefined : nearestOnLine(point, real.line)?.point;
         return on === undefined || page === undefined ? [] : [{ name: page.name, point: on }];
     });
-    const root = mapOn(real.town.page);
-    return (found?.cells ?? []).flatMap((cell) => clipOpen(real.line, cell)).map((piece) => ({ points: shownPoints(withStops(piece, stops), root?.name) }));
+    const on = mapOn(real.town.page);
+    return (found?.cells ?? []).flatMap((cell) => clipOpen(real.line, cell)).map((piece) => ({ points: shownPoints(withStops(piece, stops), on) }));
 }
 
 /** A point of the trail: where it is, and the page that gives it. */
