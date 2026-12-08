@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { type GapCode as EngineGapCode, gapCodes } from "../src/commands/shared/campaign/gaps.ts";
-import { chapterLacks, lackLine, lackNote, lackPrompt, lacksCount } from "../src/dashboard/adventure/gaps.ts";
+import { chapterLacks, checkPrompt, handStart, lackLine, lackNote, lackPrompt, lacksCount } from "../src/dashboard/adventure/gaps.ts";
 import { placeTree } from "../src/dashboard/adventure/tree.ts";
 import type { AdventureChapter, AdventureDocument, Gap, GapCode, PlaceEntry } from "../src/dashboard/data.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
@@ -14,6 +14,28 @@ const sameCodes: [GapCode] extends [EngineGapCode] ? ([EngineGapCode] extends [G
 const codes = gapCodes.filter((code) => code !== "unsaid");
 
 const gap = (code: GapCode, more: Partial<Gap> = {}): Gap => ({ code, text: `the engine's words for ${code}`, ...more });
+
+describe("the author's hand on the document (D-642)", () => {
+    it("writes by hand only a page's own text or secret, under its own card; fields, pages to make and lines of no page stay the co-author's", () => {
+        expect(handStart([gap("place-no-text", { page: "Cantina" })], "cantina")).toBe("");
+        expect(handStart([gap("opening-no-text", { page: "Inizio" })], "Inizio")).toBe("");
+        expect(handStart([gap("no-secret", { page: "Bruna" })], "Bruna")).toBe("> [!secret] Secret\n> ");
+        expect(handStart([gap("opening-no-secret", { page: "Inizio" })], "Inizio")).toMatch(/^> \[!secret\] /);
+        const coauthors = (["creature-no-numbers", "no-voice", "place-no-map", "place-no-position", "no-page", "quest-no-steps"] as GapCode[]).map((code) => handStart([gap(code, { page: "Bruna" })], "Bruna"));
+        expect(coauthors).toEqual(coauthors.map(() => undefined));
+        expect(handStart([gap("place-no-text", { page: "Cantina" })], "Bruna")).toBeUndefined();
+        expect(handStart([gap("no-opening")], "Inizio")).toBeUndefined();
+    });
+
+    it("asks the co-author, unseen, to check a page written by hand: spelling and its logic in the adventure, proposals before any change", () => {
+        const prompt = checkPrompt("Bruna");
+        expect(prompt).toContain("Read it with show Bruna");
+        expect(prompt).toContain("spelling and grammar");
+        expect(prompt).toContain("its logic against the rest of the adventure");
+        expect(prompt).toContain("write nothing before the author's yes");
+        expect(prompt).toContain("Answer in the adventure's language.");
+    });
+});
 
 describe("the adventure's document", () => {
     it("says each thing it lacks in words of its own, the page and the names in them, never the engine's text", () => {

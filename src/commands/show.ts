@@ -1,6 +1,6 @@
 import { basename, isAbsolute, relative } from "node:path";
 import { z } from "zod";
-import { requireCampaign } from "../campaign/index.ts";
+import { campaignKind, requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
 import { files } from "../core/store.ts";
@@ -119,6 +119,11 @@ export const show = defineCommand({
             throw new Error(`${page.name} has no section or secret "${reference.section}". ${partsOf(world, page)}${groups}`);
         }
 
+        // The page read whole, its text by hand is no longer unread (D-642).
+        if (!isCopy && reference.section === undefined) {
+            context.handWritten?.read(page.name);
+        }
+
         const { chain, alsoIn } = isCopy ? { chain: [], alsoIn: [] } : locate(world, page);
         const sheet = group?.lines ?? (reference.section === undefined ? sheetLines(world, system, page) : []);
         const inherited = inheritedByBase(world, page);
@@ -168,7 +173,8 @@ export const show = defineCommand({
             problems: world.problems,
             loot: reference.section === undefined ? (lootNote(world, system, page, chain) ?? fallenCopiesNote(root, world, system, page)) : undefined,
             // What the character knows is view's, once in a chat (D-530): show holds what they have not found out.
-            knows: firstInChat(context, "show-knows") ? knowsNote : undefined,
+            // A campaign for writing has no player to ask (D-627).
+            knows: campaignKind(root) === "game" && firstInChat(context, "show-knows") ? knowsNote : undefined,
             seen: input.picture === true ? pagePictureSeen(root, context, world, page) : undefined,
         };
     },

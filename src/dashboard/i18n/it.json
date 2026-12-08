@@ -2016,5 +2016,16 @@
   "Zoom in": "Ingrandisci",
   "Zoom out": "Rimpicciolisci",
   "It goes off this computer: where you chose it, the page goes back to {name}.": "Lascia questo computer: dove l'avevi scelto, la pagina torna a {name}.",
+  "Write it yourself": "Scrivilo tu",
+  "Edit": "Modifica",
+  "Edit {name}": "Modifica {name}",
+  "Give the page a name.": "Dai un nome alla pagina.",
+  "Text": "Testo",
+  "As the page is written: ## starts a section, > [!secret] a secret, [[Name]] links a page.": "Come è scritta la pagina: ## apre una sezione, > [!secret] un segreto, [[Nome]] collega una pagina.",
+  "Its text now": "Il suo testo ora",
+  "You wrote it by hand.": "L'hai scritta tu.",
+  "Have the co-author check it": "Falla controllare al coautore",
+  "You asked the co-author to check {page}.": "Hai chiesto al coautore di controllare {page}.",
+  "{page} changed after you opened it, as the co-author wrote on it: its text now is below. Your words stay in the box: save to write them over it.": "La pagina {page} è cambiata dopo che l'hai aperta, perché il coautore ci ha scritto: sotto c'è il suo testo di ora. Le tue parole restano nel riquadro: salva per scriverle sopra.",
   "More themes in Packages": "Altri temi nei Pacchetti"
 }

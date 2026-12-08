@@ -9,7 +9,7 @@ import { type PageTranslator, pageTranslator } from "../../commands/shared/books
 import type { Catalog } from "../../commands/shared/packages/catalog.ts";
 import { loadCampaignCode } from "../../commands/shared/packages/code.ts";
 import { themesFolder } from "../../commands/shared/packages/unpacked.ts";
-import type { Context, Player, SystemTexts } from "../../core/context.ts";
+import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
 import type { RefusalBody } from "../../core/refusal.ts";
 import type { SessionStore } from "../../core/session-store.ts";
 import { withFiles } from "../../core/store.ts";
@@ -22,6 +22,7 @@ import { answers, askPage, builtPage, send } from "../page/index.ts";
 import { type Acts, newActs } from "../player-acts.ts";
 import { choicesNews } from "./choices.ts";
 import type { EngineAsked } from "./engine.ts";
+import { handWrittenOf } from "./hand.ts";
 import { type PageMaster, rollTeller } from "./master.ts";
 import { callBegins, deliverActs, pageNews } from "./news.ts";
 import { closeDoor, homeAddresses, openKeptPhone, type PhoneDoor, type PhoneKeeper, phoneKeeper } from "./phone/index.ts";
@@ -57,6 +58,8 @@ export interface Dashboard
     notify(): void;
     /** Tells the pages that the table's chat with the master changed, and each reads that alone. */
     chatChanged(): void;
+    /** The pages written by hand that the co-author has not read since (D-642). */
+    handWritten: HandWritten;
     /** Brings the player's sentences waiting to the master, as at a call's end. */
     deliver(): void;
     close(): Promise<void>;
@@ -197,6 +200,7 @@ export async function startDashboard(context: Context, session: SessionStore, op
                 declined: new Set<string>(),
                 changed: new Map<string, PlayerSetting>(),
                 events: [],
+                handWritten: new Set<string>(),
                 left: new Set<string>(),
                 stories: new Map(),
                 shared: new Map<string, string>(),
@@ -306,6 +310,8 @@ export interface Served
     changed: Map<string, PlayerSetting>;
     /** What the player did with the saves on the page since the master's last call, in order (D-359). */
     events: string[];
+    /** The pages the author wrote by hand on the adventure's document, by comparable name, that the co-author has not read since (D-642). */
+    handWritten: Set<string>;
     /** The setup's choices the player left to the master on the page, shown so until the master makes them (D-370). */
     left: Set<string>;
     /** The stories the player proposed for their characters, by name, each with the page's opening text then: waiting until the master writes it (D-386). */
@@ -488,6 +494,7 @@ function serve(server: Server, served: Served): Dashboard
     return {
         url: `http://127.0.0.1:${served.port}`,
         player: pagePlayer(served),
+        handWritten: handWrittenOf(served),
         news: (told) => {
             // The player's doings on the page, then the choices they confirmed (D-556).
             const page = pageNews(served, told);

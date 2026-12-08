@@ -268,6 +268,15 @@
         background: var(--panel);
     }
 
+    /* Room in the head for the author's pencil, in the card's corner. */
+    .adventure-entry:has(> header > .adventure-pencil) {
+        position: relative;
+    }
+
+    .adventure-entry:has(> header > .adventure-pencil) > .adventure-entry-head {
+        padding-inline-end: 36px;
+    }
+
     .adventure-entry .markdown {
         max-width: 68ch;
     }
@@ -514,6 +523,115 @@
     }
 
     .adventure-ask[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    /* Ask the co-author, or write it yourself: the two together at the line's end. */
+    .adventure-ask + .adventure-ask {
+        margin-inline-start: 0;
+    }
+
+    /* The author's pencil, in the card's corner (D-642). */
+    .adventure-pencil {
+        position: absolute;
+        inset-block-start: 8px;
+        inset-inline-end: 8px;
+        color: var(--muted);
+    }
+
+    .adventure-entry.editing {
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+    }
+
+    /* A page's name and text written by hand: the fields of a page in the making, the text in the story's serif. */
+    .adventure-edit {
+        display: grid;
+        gap: 10px;
+    }
+
+    .adventure-edit-field {
+        display: grid;
+        gap: 4px;
+    }
+
+    .adventure-edit-name,
+    .adventure-edit-text {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-s);
+        background: var(--panel-2);
+        color: var(--ink);
+        font: inherit;
+    }
+
+    .adventure-edit-name {
+        font-weight: 650;
+    }
+
+    .adventure-edit-text {
+        min-height: 10lh;
+        max-height: 70vh;
+        resize: vertical;
+        field-sizing: content;
+        font-family: var(--serif);
+        line-height: 1.5;
+        scrollbar-width: none;
+    }
+
+    .adventure-edit-name:focus-visible,
+    .adventure-edit-text:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+    }
+
+    .adventure-edit-hint {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+    }
+
+    .adventure-edit-problem {
+        margin: 0;
+        color: var(--low);
+        font-weight: 600;
+    }
+
+    /* The page's text as the co-author left it meanwhile, to read beside the author's own. */
+    .adventure-edit-now {
+        padding: 8px 12px;
+        border: 1px dashed var(--rule);
+        border-radius: var(--radius-m);
+        background: var(--panel-2);
+    }
+
+    .adventure-edit-now .eyebrow {
+        margin: 0 0 4px;
+    }
+
+    .adventure-edit-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* A page written by hand waits for the co-author's check: a quiet line, the button at its end. */
+    .adventure-check {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .adventure-check > span {
+        flex: 1 1 12rem;
+    }
+
+    .adventure-check .button[aria-disabled="true"] {
         opacity: 0.45;
         cursor: default;
     }

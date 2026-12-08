@@ -15,6 +15,7 @@ import { fromOwnPage, pageFile, pageHtml, pagePolicy, pageWrites, refusedAt, sec
 import { choicesRequest } from "./choices.ts";
 import { catalogPreviewAddress, packagePageFile, pageModulesOf, pageWords, sendCatalogPreview, sendImage, sendInstalledThemeFile, sendPacked, themeNow, themesAddress } from "./files.ts";
 import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
+import { handPage } from "./hand.ts";
 import { homeNow, startHome } from "./home.ts";
 import { attachFile } from "./inbox.ts";
 import type { Served } from "./index.ts";
@@ -149,6 +150,8 @@ const routes: Record<string, Route> = {
     "/api/git": { get: ({ response, served }) => gitNow(response, served), post: ({ request, response, served }) => changeGit(request, response, served) },
     "/api/git/code": { get: ({ response, served }) => sendGitHubCode(response, served) },
     // The adventure's trial on its author's page (D-638): how it stands, as trial status says it, and Stop.
+    // A page's text and name as the author changes them by hand on the adventure's document (D-642).
+    "/api/page-text": { get: ({ request, response, served, url }) => handPage(request, response, served, url), post: ({ request, response, served, url }) => handPage(request, response, served, url) },
     "/api/trial": { get: ({ response, served }) => trialNow(response, served), post: ({ request, response, served }) => changeTrial(request, response, served) },
     "/api/catalog": { get: ({ response, served, url }) => catalogNow(response, served, url.searchParams.get("fresh") === "true") },
     // The preview of a theme the catalog lists, from its repository (D-640).

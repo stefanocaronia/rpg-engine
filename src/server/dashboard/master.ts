@@ -184,11 +184,12 @@ const noRenew = refusalWords("This page cannot start a new chat with the master:
 const questionWaits = refusalWords("The master asks a question its buttons answer: answer it there.", "question-waits");
 
 // What the page's quiet words ask, which the chat keeps as a line of the table's, by a code the page says in its language: a picture of a page (T-328), or
-// what the adventure lacks, of a page or of the whole.
+// what the adventure lacks, of a page or of the whole, or the check of a page its author wrote by hand (D-642).
 const pageName = z.string().trim().min(1).max(300);
 const noteAsked = z.discriminatedUnion("code", [
     z.object({ code: z.literal("picture-asked"), page: pageName }).strict(),
     z.object({ code: z.literal("lack-asked"), page: pageName.optional() }).strict(),
+    z.object({ code: z.literal("check-asked"), page: pageName }).strict(),
 ]);
 
 // A host the engine knows, by its id; a model's name, blank for the table to refuse in words, else one the host's program may take.

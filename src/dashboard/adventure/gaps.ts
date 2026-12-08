@@ -2,7 +2,7 @@
 // sentence a click on it sends the co-author. The data for whoever runs it that is not said yet makes one line, not one each.
 import type { SayNote } from "../api.ts";
 import type { AdventureChapter, AdventureDocument, Gap } from "../data.ts";
-import { capitalized, listText, t } from "../text.ts";
+import { capitalized, foldedText, listText, t } from "../text.ts";
 
 /** A line of what lacks: the gaps it says, one alone but for the data not said yet, which go together. */
 export type Lack = Gap[];
@@ -84,6 +84,37 @@ export function lackPrompt(lack: Lack): string
     return `The author asks you, from the adventure's document, for what it says is still missing: ${missing}. Check first with ${check} that it still is: if not, `
         + "say so in a line. Else fill it as you agreed with the author: propose, then write after their yes, unless they told you to write; ask them what only "
         + "they can know. Answer in the adventure's language.";
+}
+
+/**
+ * Whether the author may write by hand what a line under page `page` lacks (D-642): only its text, a secret too, never fields nor other pages; what the
+ * editor adds at the end to start it, an empty secret for a secret, nothing for text. Undefined where only the co-author fills it.
+ */
+export function handStart(lack: Lack, page: string): string | undefined
+{
+    const [gap] = lack;
+
+    if (gap === undefined || lack.length > 1 || gap.page === undefined || foldedText(gap.page) !== foldedText(page)) {
+        return undefined;
+    }
+
+    if (gap.code === "no-secret" || gap.code === "opening-no-secret") {
+        return `> [!secret] ${t("Secret")}\n> `;
+    }
+
+    return gap.code === "opening-no-text" || gap.code === "place-no-text" ? "" : undefined;
+}
+
+/**
+ * What a click on a page written by hand sends the co-author to check it (D-642), never shown in the chat: the spelling and the grammar, and the logic and
+ * coherence with the rest of the adventure, then proposals, changing nothing before the author's yes. In English, as `lackPrompt`.
+ */
+export function checkPrompt(page: string): string
+{
+    return `The author wrote the page ${page} by hand on the adventure's document and asks you to check it. Read it with show ${page}, and what it names. Check `
+        + "its spelling and grammar in the adventure's language, and its logic against the rest of the adventure: names, facts, places and distances, who knows "
+        + "what, its secrets, the quests and the times, links to pages that exist, and what whoever runs it needs to know. Say in the chat what you find, briefly, "
+        + "and propose each correction; write nothing before the author's yes. If all is well, say so in a line. Answer in the adventure's language.";
 }
 
 /** What a page is, by its type, in the page's language: a person, a faction, an event…; a type of a package's as written. */

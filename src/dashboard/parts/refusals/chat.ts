@@ -13,6 +13,8 @@ export const tableLines: Phrases = {
     "picture-asked": (values) => t("You asked for a picture of {page}: it shows on the dashboard as soon as it is ready.", values),
     // What the adventure lacks, asked of the co-author from its document: of a page, or of the whole.
     "lack-asked": (values) => values.page === undefined ? t("You asked the co-author what the adventure lacks.") : t("You asked the co-author what {page} lacks.", values),
+    // A page the author wrote by hand, given the co-author to check (D-642).
+    "check-asked": (values) => t("You asked the co-author to check {page}.", values),
     "picture-ready": (values) => t("The picture of {page} is ready.", values),
     "picture-refused": (values) => t("The picture of {page} could not be made: {why}", values),
 };

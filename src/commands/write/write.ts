@@ -153,6 +153,13 @@ export const write = defineCommand({
     run(input, context): WriteResult | Promise<WriteResult>
     {
         const root = requireCampaign(context.folder);
+        const byHand = input.page.split("#")[0].trim();
+
+        // The author's text by hand is read before it is written over, never lost unseen (D-642).
+        if (context.handWritten?.unread(byHand) === true) {
+            throw new Error(`The author wrote the text of ${byHand} by hand after you last read it: read it with show ${byHand}, then write on their text. Nothing changed.`);
+        }
+
         const world = campaignWorld(root, context);
         // Outside a real city a write never waits for the network (CIT-13): the same call as before.
         return mayBeReal(world, input) ? writeInRealCity(root, context, world, input) : writtenPage(input, context, []);

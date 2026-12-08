@@ -53,6 +53,7 @@ A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/` 
 - `package install` copies it all or nothing, logged, so a save undoes it; `package export` writes the starting world ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
 - `import` makes a document an adventure, with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
 - `init --kind writing` makes a campaign that only writes one, with a co-author, its document (`view --adventure`) and gaps ([commands/shared/campaign/writing.ts](../src/commands/shared/campaign/writing.ts), [gaps.ts](../src/commands/shared/campaign/gaps.ts)).
+- Its author edits pages by hand ([by-hand.ts](../src/commands/write/by-hand.ts)).
 - `trial` plays a part against a simulated player, in a copy with the adventure installed ([commands/trial/](../src/commands/trial/), [server/trial/](../src/server/trial/)).
 
 ### A game system
@@ -139,7 +140,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
   Code and Codex summarize the chat by themselves (`compactAt`). `{ renew: true }` gives the master a last turn the page never shows, to write what is open
   into the campaign (`chat.renewing`), then opens a new chat in the same host and model.
   After Claude Code summarizes, its `SessionStart` hook `rpg --scenes` ([server/scenes.ts](../src/server/scenes.ts)) gives the master back
-  the last scenes word for word, at most 10,000 characters: from the table's chat file, or from the transcript of a chat opened by hand.
+  the last scenes word for word: from the table's chat file, or from the transcript of a chat opened by hand.
 - **Log:** `tables/<key>.log` ([server/table/log.ts](../src/server/table/log.ts)), never a word of the chat.
 
 ### The launcher

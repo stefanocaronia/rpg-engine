@@ -4,7 +4,7 @@ import { comparableText, withArticle } from "../core/text.ts";
 import { holdRefusal } from "./containers.ts";
 import { changeFields, type FieldChange, holdsNestedList, joinPageFile, readFields, splitPageFile } from "./file.ts";
 import { baseChain, baseFieldOf, baseValue, derivedPages, ownFieldChange, sameAsBase } from "./inheritance.ts";
-import { introductionText, partContent, readSection, repeatedNames, secretNames, sectionTitles, type TextMode, writeText } from "./markdown.ts";
+import { introductionText, partContent, readSection, repeatedNames, secretNames, sectionTitles, type TextMode, trimBlankLines, writeText } from "./markdown.ts";
 import { type ListHolder, pageListType, strayEntry, strayListedMessage } from "./page-lists.ts";
 import { isKind, notKindReason } from "./stacks/kinds.ts";
 import { checkStackEdits, checkStacks, isKindNamed } from "./stacks/writes.ts";
@@ -18,6 +18,8 @@ import { checkPageName, findPage, heldNames, holdersOf, isCountedItem, linksIn, 
 export interface PageChange extends FieldChange
 {
     text?: string;
+    /** The whole text of the page, its sections and secrets included, in place of the one it has: as its author writes it by hand (D-642). */
+    body?: string;
     /** The section or secret that `text` is for; the introduction if left out. */
     section?: string;
     /** Add `text` at the end instead of replacing. */
@@ -70,7 +72,11 @@ export function writePage(world: World, name: string, type: PageType | undefined
     const changedFields = [...Object.keys(change.set ?? {}), ...Object.keys(change.add ?? {}), ...Object.keys(change.remove ?? {})];
     const frontmatter = withoutBaseValues(world, existing, { name, type: pageType, path }, changedFields, changedFields.length > 0 || change.unset !== undefined ? changeFields(file.frontmatter, change, path) : file.frontmatter);
     const written = { name: existing?.name ?? name, type: pageType, path, fields: readFields(frontmatter, path), body: file.body };
-    const body = change.text === undefined || mode === undefined ? file.body : writeOwnText(withPage(world, existing, written), written, { ...change, text: change.text, mode });
+    const body = change.body !== undefined
+        ? trimBlankLines(change.body.replaceAll("\r\n", "\n"))
+        : change.text === undefined || mode === undefined
+        ? file.body
+        : writeOwnText(withPage(world, existing, written), written, { ...change, text: change.text, mode });
     checkNames(name, file.body, body);
 
     if (changedFields.length > 0) {
@@ -242,10 +248,14 @@ function textMode(change: PageChange): TextMode | undefined
 function checkChange(existing: Page | undefined, type: PageType | undefined, change: PageChange): void
 {
     // A new type alone is a change: the page moves to the folder of that type (D-159).
-    const changesSomething = [change.set, change.unset, change.add, change.remove, change.text].some((part) => part !== undefined) || (type !== undefined && existing?.type !== type);
+    const changesSomething = [change.set, change.unset, change.add, change.remove, change.text, change.body].some((part) => part !== undefined) || (type !== undefined && existing?.type !== type);
 
     if (existing !== undefined && !changesSomething) {
         throw new Error(`Nothing to write on ${existing.name}: give fields to set, add or remove, or text.`);
+    }
+
+    if (change.body !== undefined && (change.text !== undefined || change.section !== undefined || change.append === true)) {
+        throw new Error("Give the page's whole text alone, or its introduction, a section or a secret with text: not both.");
     }
 
     if (change.section?.trim() === "") {

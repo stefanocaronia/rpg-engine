@@ -1,7 +1,7 @@
 // The adventure's document on its author's page (D-630): the section's own, first in the bar of a campaign for writing. The chapters as a list, each with what
 // it still lacks, the open one unfolding its entries, each a link to it in the reader; the chapter open beside the list on a wide screen, in its place on a
 // phone, in the address with the entry asked so that Back returns to it; at its foot the way to the chapter before and after. The engine composes it from the
-// pages; the page reads it again as they change, keeping the chapter open and where it was read.
+// pages; the page reads it again as they change, keeping the chapter open and where it was read. Its author writes a page's text and name in its card.
 import { Fragment } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { adventurePage, readAddress, sectionAddress } from "../address.ts";
@@ -14,6 +14,7 @@ import { isolated, listText, numberText, t } from "../text.ts";
 import { Browse, useOpened } from "../world/lore.tsx";
 import { ChapterBody, chapterTitle, documentLinks, revealEntry } from "./chapters.tsx";
 import { type AskCoauthor, lacksCount } from "./gaps.ts";
+import { HandContext, useHand } from "./hand.tsx";
 import { chapterOutline, type OutlineItem } from "./outline.ts";
 import { TrialLine, type TrialView } from "./trial-line.tsx";
 
@@ -37,6 +38,7 @@ export function AdventureView({ version, chapter, entry, ask, trial }: {
     const [problem, setProblem] = useState<string>();
     const reads = useRef(0);
     const besides = useMedia(wide);
+    const hand = useHand(ask);
 
     // Read again whenever the game changes; only the last reading counts, and the last one shown stays while the next comes.
     useEffect(() => {
@@ -56,7 +58,11 @@ export function AdventureView({ version, chapter, entry, ask, trial }: {
             {trial !== undefined && <TrialLine trial={trial} ask={ask} />}
             {read === undefined && <p class="browse-none">{problem ?? t("Reading…")}</p>}
             {read === null && <p class="browse-none">{t("This page could not be read now: try again in a moment.")}</p>}
-            {read && <Chapters document={read} open={chapter} entry={entry} besides={besides} ask={ask} />}
+            {read && (
+                <HandContext.Provider value={hand}>
+                    <Chapters document={read} open={chapter} entry={entry} besides={besides} ask={ask} />
+                </HandContext.Provider>
+            )}
         </section>
     );
 }

@@ -546,6 +546,51 @@ export async function putPageBack(page: string, shown: string): Promise<PutBackO
     }
 }
 
+/** A page's own text as its author edits it by hand (D-642): its name, its markdown without its fields, and the version it was read at. */
+export interface HandText
+{
+    name: string;
+    body: string;
+    version: string;
+}
+
+/** What a write by hand comes to: the page as written, or why not, with the page's text now when the co-author wrote on it meanwhile. */
+export type HandOutcome = { done: HandText; } | { error: string; now?: HandText; };
+
+/** A page's text to edit by hand, while an adventure is written (D-642). */
+export function readHandText(page: string): Promise<HandOutcome>
+{
+    return handRequest(fetch(`/api/page-text?page=${encodeURIComponent(page)}`));
+}
+
+/** Writes a page's whole text by hand, over the version read: refused, with its text now, when it changed meanwhile. */
+export function writeHandText(page: string, body: string, version: string): Promise<HandOutcome>
+{
+    return handRequest(fetch("/api/page-text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, body, version }) }));
+}
+
+/** Gives a page a new name by hand, every link following it. */
+export function renameByHand(page: string, to: string): Promise<HandOutcome>
+{
+    return handRequest(fetch("/api/page-text", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, to }) }));
+}
+
+async function handRequest(sent: Promise<Response>): Promise<HandOutcome>
+{
+    try {
+        const response = await sent;
+        const body = await response.json().catch(() => ({})) as Refused & Partial<HandText> & { now?: HandText; };
+
+        if (response.ok && typeof body.body === "string" && typeof body.name === "string" && typeof body.version === "string") {
+            return { done: { name: body.name, body: body.body, version: body.version } };
+        }
+
+        return { error: refusalText(body, t("It did not reach the game: try again.")), ...(body.now === undefined ? {} : { now: body.now }) };
+    } catch {
+        return { error: t("It did not reach the game: try again.") };
+    }
+}
+
 /** The largest picture the page sends, as the engine takes it: 5 MB. */
 export const largestPicture = 5 * 1024 * 1024;
 
@@ -747,7 +792,7 @@ export async function readMaster(): Promise<MasterNow>
 export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install: { host: string; }; } | { hosts: true; };
 
 /** What quiet words of the page's ask, which the chat shows as a line of the table's: a picture of a page (T-328), what the adventure lacks, of a page or all. */
-export type SayNote = { code: "picture-asked"; page: string; } | { code: "lack-asked"; page?: string; };
+export type SayNote = { code: "picture-asked"; page: string; } | { code: "lack-asked"; page?: string; } | { code: "check-asked"; page: string; };
 
 /**
  * What the page asks of the table's chat with the master: to open one, taking up the last unless fresh, the player's words, to stop the turn, to close it,

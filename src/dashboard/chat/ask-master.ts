@@ -60,7 +60,7 @@ export function drawingTurn(shown: Pick<MasterShown, "chat" | "messages"> | unde
 
     // The turn's messages: those after the note, until the player's next words or the page's next request.
     const after = messages.slice(noted + 1);
-    const next = after.findIndex((message) => message.from === "player" || asked(message) || (message.from === "table" && message.code === "lack-asked"));
+    const next = after.findIndex((message) => message.from === "player" || asked(message) || (message.from === "table" && (message.code === "lack-asked" || message.code === "check-asked")));
     const turn = next < 0 ? after : after.slice(0, next);
 
     if (next < 0 && shown.chat.state === "turn") {

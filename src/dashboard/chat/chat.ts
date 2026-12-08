@@ -690,7 +690,7 @@ function coAuthorModelWords(model: string, effort: string | undefined, dropped: 
 /** Whether a word of the table's is no trouble, drawn quietly: what became of the master's model, or what the page asked of them, as a picture. */
 export function aboutModel(message: ChatSaid): boolean
 {
-    return message.from === "table" && (message.code === "model" || message.code === "model-kept" || message.code === "picture-asked" || message.code === "picture-ready" || message.code === "lack-asked");
+    return message.from === "table" && (message.code === "model" || message.code === "model-kept" || message.code === "picture-asked" || message.code === "picture-ready" || message.code === "lack-asked" || message.code === "check-asked");
 }
 
 /** The name of the app the chat plays in, open or ended; none before a chat. */
@@ -755,7 +755,7 @@ function spokeLast(messages: ChatMessage[]): boolean
     for (let i = messages.length - 1; i >= 0; i--) {
         const message = messages[i]!;
 
-        if (message.from === "player" || (message.from === "table" && (message.code === "picture-asked" || message.code === "lack-asked"))) {
+        if (message.from === "player" || (message.from === "table" && (message.code === "picture-asked" || message.code === "lack-asked" || message.code === "check-asked"))) {
             return false;
         }
 

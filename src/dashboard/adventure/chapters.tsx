@@ -2,9 +2,9 @@
 // quest; how a character speaks, its secrets in their box, a creature's numbers in their cards, closed at first, the places one after the other with
 // where each stands and where the adventure starts, the ways with their km, the documents on their paper, every secret with the page it is in. A chapter's
 // pages are cards joined into one block, as the entries of a manual. What a page or a chapter still lacks is a dashed line in the muted ink, never a
-// problem's colour, with the way to ask the co-author for it where the page has the chat.
+// problem's colour, with the way to ask the co-author for it where the page has the chat, and to write it by hand where it is a page's text (D-642).
 import type { ComponentChildren } from "preact";
-import { useId } from "preact/hooks";
+import { useEffect, useId, useRef } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress } from "../api.ts";
 import type { AdventureChapter, AdventureDocument, PageEntry, PlaceEntry, RoadEntry, ShownQuest } from "../data.ts";
@@ -20,7 +20,8 @@ import { capitalized, foldedText, isolated, listText, numberText, t, tParts } fr
 import { wayLabel } from "../world/key.tsx";
 import { documentLook } from "../world/known.ts";
 import { documentLabel } from "../world/lore.tsx";
-import { type AskCoauthor, chapterLacks, type Lack, lackLine, lackNote, lackPrompt, typeLabel } from "./gaps.ts";
+import { type AskCoauthor, chapterLacks, handStart, type Lack, lackLine, lackNote, lackPrompt, typeLabel } from "./gaps.ts";
+import { CheckLine, HandEditor, useHandContext } from "./hand.tsx";
 import { placeTree } from "./tree.ts";
 
 /** Where a name of the document leads: a quest to its card, a document to its paper, any other page to its page in the World; a name with no page stays words. */
@@ -230,8 +231,20 @@ function Entry({ name, href, kind, badges, picture, where, lacks, ask, children 
 })
 {
     const id = useId();
+    const hand = useHandContext();
+    const editing = hand?.editing !== undefined && foldedText(hand.editing.name) === foldedText(name) ? hand.editing : undefined;
+    const pencil = useRef<HTMLButtonElement>(null);
+
+    // Back from the editor, the focus on the card's pencil, as the page now calls it.
+    useEffect(() => {
+        if (hand?.returning !== undefined && foldedText(hand.returning) === foldedText(name) && editing === undefined) {
+            pencil.current?.focus();
+            hand.returned();
+        }
+    }, [hand?.returning, editing]);
+
     return (
-        <article class="adventure-entry" aria-labelledby={id} data-entry={name}>
+        <article class={editing === undefined ? "adventure-entry" : "adventure-entry editing"} aria-labelledby={id} data-entry={name}>
             <header class="adventure-entry-head">
                 {where !== undefined && where.length > 0 && (
                     <p class="adventure-where">
@@ -248,9 +261,28 @@ function Entry({ name, href, kind, badges, picture, where, lacks, ask, children 
                 <h4 id={id} dir="auto" tabIndex={-1}>{href === undefined ? name : <a class="adventure-name" href={href}>{name}</a>}</h4>
                 {kind !== undefined && <span class="adventure-kind">{kind}</span>}
                 {badges}
+                {hand !== undefined && editing === undefined && (
+                    <button
+                        ref={pencil}
+                        type="button"
+                        class="icon-button adventure-pencil tip-left"
+                        aria-label={t("Edit {name}", { name })}
+                        data-tip={t("Edit")}
+                        onClick={() => hand.edit(name)}
+                    >
+                        <Icon name="pencil" />
+                    </button>
+                )}
             </header>
-            {children}
-            <Lacks lacks={lacks} ask={ask} />
+            {editing === undefined
+                ? (
+                    <>
+                        {children}
+                        <CheckLine name={name} />
+                        <Lacks lacks={lacks} ask={ask} page={name} />
+                    </>
+                )
+                : <HandEditor name={name} start={editing.start} />}
         </article>
     );
 }
@@ -374,9 +406,10 @@ function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; 
  * The lines of what lacks: what is missing, a word where it stops the export, and the way to ask the co-author for it where the page has the chat, which a
  * click sends them unseen; while the chat cannot take it, the button says why.
  */
-function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: AskCoauthor | undefined; })
+function Lacks({ lacks, ask, page }: { lacks: Lack[]; ask?: AskCoauthor | undefined; page?: string | undefined; })
 {
     const id = useId();
+    const hand = useHandContext();
     return (
         <>
             {lacks.map((lack, index) => (
@@ -394,6 +427,18 @@ function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: AskCoauthor | undefined; }
                             onClick={() => ask.waits === undefined && ask.send(lackPrompt(lack), lackNote(lack))}
                         >
                             <Icon name="chat" />
+                        </button>
+                    )}
+                    {hand !== undefined && page !== undefined && handStart(lack, page) !== undefined && (
+                        <button
+                            type="button"
+                            class="icon-button adventure-ask"
+                            aria-label={t("Write it yourself")}
+                            aria-describedby={`${id}-${index}`}
+                            data-tip={t("Write it yourself")}
+                            onClick={() => hand.edit(page, handStart(lack, page))}
+                        >
+                            <Icon name="pencil" />
                         </button>
                     )}
                 </p>

@@ -76,6 +76,8 @@ export interface Context
      * never goes, as for a call the user stopped (D-341); the parts it tells count as told in `told`, the call's own.
      */
     news?: (told?: Set<string>) => { lines: string[]; restore(): void; };
+    /** The pages the author wrote by hand on the adventure's document that the co-author has not read since (D-642): write refuses them until show reads them. */
+    handWritten?: HandWritten;
     /** What makes pictures from words on this computer (D-308), as Codex with the player's login; missing where none can, as in tests. */
     pictures?: PictureMaker;
     /** Lines for the master's next call, as of a picture that came after its call answered (D-572); MCP only. */
@@ -471,6 +473,13 @@ export interface Spending
     shown(): SpendAsked;
     spend(field: string): string | undefined;
     spent(): string | undefined;
+}
+
+/** The pages written by hand that the co-author has not read since: `unread` asks of one, `read` marks it read. */
+export interface HandWritten
+{
+    unread(name: string): boolean;
+    read(name: string): void;
 }
 
 export interface Player

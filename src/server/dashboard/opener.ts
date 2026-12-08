@@ -134,4 +134,5 @@ export function showPage(context: Context, dashboard: Dashboard | undefined, hel
     context.dashboardHeld = dashboard === undefined && held !== undefined;
     context.page = dashboard?.player;
     context.news = dashboard?.news;
+    context.handWritten = dashboard?.handWritten;
 }
