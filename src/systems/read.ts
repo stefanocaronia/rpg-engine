@@ -237,6 +237,21 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: token-icons.field: ${iconField} is not declared in fields.`);
     }
 
+    // The values' icons are for text fields; where the field's names are closed, for those names alone (D-643).
+    const iconProblem = Object.entries(data["value-icons"] ?? {}).flatMap(([field, icons]) => {
+        const closed = Object.entries(values).find(([named]) => comparableText(named) === comparableText(field))?.[1];
+        const stray = closed === undefined ? undefined : Object.keys(icons).find((value) => !closed.some((name) => comparableText(name) === comparableText(value)));
+        return kindOf(field) !== "text"
+            ? [`value-icons.${field}: declare ${field} as a text in fields, or give no icons to it.`]
+            : stray === undefined
+            ? []
+            : [`value-icons.${field}: "${stray}" is not one of the names ${field} takes in values: ${closed?.join(", ")}.`];
+    })[0];
+
+    if (iconProblem !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${iconProblem}`);
+    }
+
     const asking = settingsAsking(data.settings ?? {});
 
     if (asking !== undefined) {
@@ -301,6 +316,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         rollNames: Object.fromEntries(Object.entries(data["roll-names"] ?? {}).map(([dice, names]) => [plainRoll(dice), typeof names === "string" ? { [data.language]: names } : names])),
         ...(data["sheet-headline"] === undefined ? {} : { sheetHeadline: data["sheet-headline"] }),
         ...(data["token-icons"] === undefined ? {} : { tokenIcons: data["token-icons"] }),
+        valueIcons: data["value-icons"] ?? {},
         ...(data["sheet-actions"] === undefined ? {} : { sheetActions: data["sheet-actions"] }),
         sheetVerbs: Object.fromEntries(Object.entries(data["sheet-verbs"] ?? {}).map(([verb, words]) => [verb, sheetVerbOf(words)])),
         ...(data["sheet-cards"] === undefined ? {} : { sheetCards: { rail: data["sheet-cards"].rail ?? [], order: data["sheet-cards"].order ?? [], atHand: data["sheet-cards"]["at-hand"] ?? [] } }),

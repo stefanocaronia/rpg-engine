@@ -173,6 +173,8 @@ export interface SheetNumber
     /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
     look?: "marks" | "bar";
     items?: string[];
+    /** The icon the system gives this value of a text field in value-icons, as an alignment's: the d of a path on a grid of 24. */
+    icon?: string;
     beside?: string;
     besideField?: string;
     marks: number;

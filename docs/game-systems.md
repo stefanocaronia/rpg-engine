@@ -104,6 +104,7 @@ status-line: [level, hp, temp-hp?]
 | `sheet-icons` | a group's icon, an SVG path on a 24 grid |
 | `token-icons` | `{field, icons}`: a token's mark by a field's value |
 | `sheet-headline` | the line under a name, as `"Level {level} {classes}"` |
+| `value-icons` | `{field: {value: path}}`: a text field's icons, before its value in that line and in page code |
 | `sheet-cards` | `{rail, order, at-hand}`: where the dashboard puts groups |
 | `sheet-actions` | list fields to verbs (`attack`, `use`, `equip`, `unequip` or the system's) the player acts with |
 | `sheet-verbs` | the system's verbs: `{label, title, says, says-on, says-at, says-self}` |

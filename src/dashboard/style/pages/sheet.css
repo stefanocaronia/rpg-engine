@@ -113,6 +113,20 @@
         font-weight: 600;
     }
 
+    /* A value of the line with the system's icon, as an alignment (D-643): its icon, then its word. */
+    .headline-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        vertical-align: bottom;
+    }
+
+    .headline-value .icon {
+        flex: none;
+        width: 20px;
+        height: 20px;
+    }
+
     /* The mood, in the band alone (D-305, D-419): its face of 20 pixels on a disc like the robot's screen, then its word. */
     .mood-word {
         display: inline-flex;

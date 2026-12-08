@@ -313,6 +313,8 @@ export interface GameSystem
     sheetHeadline?: string;
     /** The icon on the token of one of the party (D-414): by the name of the first item of a field that has one, such as a class of classes. */
     tokenIcons?: { field: string; icons: Record<string, string>; };
+    /** An icon for each value of a text field, by field and value, as for each alignment (D-643): the line under the name draws it before the value. */
+    valueIcons: Record<string, Record<string, string>>;
     /** The names the game gives some rolls, by their dice as rollName reads them, and by language: 2d20kh1, with advantage (D-399). */
     rollNames: Record<string, Record<string, string>>;
     /** Where the dashboard puts the groups of the sheet (D-295): those of its rail, in order, the order of the others, and the fields and groups at hand in a fight (D-315). */

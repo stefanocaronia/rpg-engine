@@ -1,5 +1,5 @@
 // What the page shows as last read, held back while a card's dice fly, and whose sheet it reads when the address names no one.
-import type { Asked, CalendarDay, ChoicesNow, Member, Moment, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
+import type { Asked, CalendarDay, ChoicesNow, HeadlinePart, Member, Moment, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
 import type { PackCard } from "../packages/card.ts";
 import { hasTurns } from "../play/turns.tsx";
 
@@ -16,6 +16,8 @@ export interface Shown
     chosen?: string;
     /** The line under the chosen one's name, such as Level 3 Cleric. */
     headline?: string;
+    /** The same line in pieces, when a value in it has an icon (D-643). */
+    headlineParts?: HeadlinePart[];
     /** What the chosen one's sheet shows comes from a page of the game system the campaign changed (D-564). */
     layered?: true | undefined;
     sheet: SheetGroup[];
@@ -72,6 +74,7 @@ export function withHeld(before: Shown, next: Shown, hold: boolean): Shown
         party: shown.party,
         chosen: shown.chosen,
         headline: shown.headline,
+        headlineParts: shown.headlineParts,
         layered: shown.layered,
         sheet: shown.sheet,
         cards: shown.cards,
@@ -108,4 +111,4 @@ export function turnKey(scene: ShownScene | undefined): string
 }
 
 /** What a roll changes of the sheet and the fight, which the page shows only once its dice land. */
-type Steady = Pick<Shown, "party" | "chosen" | "headline" | "layered" | "sheet" | "cards" | "text" | "knownBy" | "story" | "openScene" | "pack">;
+type Steady = Pick<Shown, "party" | "chosen" | "headline" | "headlineParts" | "layered" | "sheet" | "cards" | "text" | "knownBy" | "story" | "openScene" | "pack">;

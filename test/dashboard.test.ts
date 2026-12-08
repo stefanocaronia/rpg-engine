@@ -169,9 +169,14 @@ describe("view as data (VIEW-1, D-272)", () => {
         // Under the name, the system's headline, a list as its items' names (D-288), in the campaign's language where the system has its words (D-403); where
         // the page puts the groups (D-295), and those at hand in a fight (D-315).
         expect(data.headline).toBe("ferryman, grado 3");
+        // A value with the system's icon has it before its word, in the line and on the sheet (D-643).
+        expect(data.headlineParts).toEqual([{ text: "ferryman", icon: "M4 12h16 M12 4v16" }, { text: ", grado 3" }]);
+        expect(group("Person").values.find((value: SheetValue) => value.field === "calling")).toMatchObject({ text: "ferryman", icon: "M4 12h16 M12 4v16" });
         // A field left empty takes with it its part of the headline, up to the comma before the next.
         await ok("write", "Ettore", "--unset", "calling");
-        expect(JSON.parse(await ok("view", "Ettore", "--json")).headline).toBe("grado 3");
+        const uncalled = JSON.parse(await ok("view", "Ettore", "--json"));
+        expect(uncalled.headline).toBe("grado 3");
+        expect(uncalled.headlineParts).toBeUndefined();
         await ok("write", "Ettore", "--set", "calling=ferryman");
         expect(data.cards).toEqual({ rail: ["Traits"], order: ["Struggle", "Knacks", "Gear", "Person"], atHand: ["grit", "guard", "speed"] });
         // A trait rolls the bonus beside it, for fun (D-280).

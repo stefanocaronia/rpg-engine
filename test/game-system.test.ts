@@ -329,6 +329,13 @@ describe("the sheet of a system (DAT-2, SYS-8)", () => {
         expect(findSystem([near], "prova")?.tokenIcons).toEqual({ field: "doti", icons: { Guerriero: "M4 4L20 20" } });
         system(near, "prova", `${declared}token-icons: { field: mestiere, icons: {} }\n`);
         expect(() => findSystem([near], "prova")).toThrow("token-icons.field: mestiere is not declared in fields.");
+        // The icons of a text field's values, for its closed names alone when it has them (D-643).
+        system(near, "prova", `${declared}values: { motto: [audace, prudente] }\nvalue-icons: { motto: { audace: "M4 4L20 20" } }\n`);
+        expect(findSystem([near], "prova")?.valueIcons).toEqual({ motto: { audace: "M4 4L20 20" } });
+        system(near, "prova", `${declared}value-icons: { doti: { forte: "M4 4L20 20" } }\n`);
+        expect(() => findSystem([near], "prova")).toThrow("value-icons.doti: declare doti as a text in fields, or give no icons to it.");
+        system(near, "prova", `${declared}values: { motto: [audace, prudente] }\nvalue-icons: { motto: { pigro: "M4 4L20 20" } }\n`);
+        expect(() => findSystem([near], "prova")).toThrow('value-icons.motto: "pigro" is not one of the names motto takes in values: audace, prudente.');
         system(far, "altro", declared);
         expect(findSystem([far], "altro")?.sheetHeadline).toBeUndefined();
     });

@@ -123,6 +123,8 @@ export interface SheetValue
     look?: "marks" | "bar";
     /** The names of a list, links read as their names. */
     items?: string[];
+    /** The icon the system gives this value of a text field, as for an alignment (D-643): the d of a path on a grid of 24. */
+    icon?: string;
     /** For a list of pages of the system (SYS-14), where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
     pages?: string[];
     /**
@@ -309,11 +311,24 @@ export function tokenIcon(world: World, system: GameSystem | undefined, page: Pa
     }).map(iconOf).find((icon) => icon !== undefined);
 }
 
+/** A piece of the line under a character's name: its words, and before them the icon of the value it shows, when the system gives one (D-643). */
+export interface HeadlinePart
+{
+    text: string;
+    icon?: string;
+}
+
 /**
  * The line under a character's name on the dashboard (D-288): the system's headline, each field in braces as the sheet shows it and a list as the names of its
  * items, as Level 3 Cleric, in the campaign's language when the system has its words (D-403); none when the system has none, or when its fields are all empty.
  */
 export function sheetHeadline(world: World, system: GameSystem | undefined, page: Page, words?: SystemWords): string | undefined
+{
+    return sheetHeadlineParts(world, system, page, words)?.map((part) => part.text).join("");
+}
+
+/** The same line in pieces, each value with its icon when the system gives one (D-643); none as above. */
+export function sheetHeadlineParts(world: World, system: GameSystem | undefined, page: Page, words?: SystemWords): HeadlinePart[] | undefined
 {
     const headline = words?.headline ?? system?.sheetHeadline;
 
@@ -335,13 +350,57 @@ export function sheetHeadline(world: World, system: GameSystem | undefined, page
         return undefined;
     }
 
-    // Its parts between commas, each kept with the comma before it unless it names fields all empty: "{calling}, rank {level}" without a calling is rank 3.
-    const parts = headline.split(/(\s*[,;،、，]\s*)/);
+    // Its parts between commas or spaced middle dots, each kept with the comma before it unless it names fields all empty: "{calling}, rank {level}" without a
+    // calling is rank 3.
+    const parts = headline.split(/(\s*[,;،、，]\s*|\s+·\s+)/);
     const kept = parts.flatMap((part, at) => {
         const fields = [...part.matchAll(/\{([^{}]+)\}/g)].map((match) => shown(match[1]));
-        return at % 2 === 1 || (fields.length > 0 && fields.every((text) => text === "")) ? [] : [{ text: part.replace(/\{([^{}]+)\}/g, (_, field: string) => shown(field)), before: parts[at - 1] ?? "" }];
+        return at % 2 === 1 || (fields.length > 0 && fields.every((text) => text === "")) ? [] : [{ part, before: parts[at - 1] ?? "" }];
     });
-    return kept.map((part, at) => (at === 0 ? part.text : `${part.before}${part.text}`)).join("").replace(/\s+/g, " ").trim();
+    const pieces = kept.flatMap(({ part, before }, at) => [{ text: at === 0 ? "" : before }, ...part.split(/(\{[^{}]+\})/).map((piece) => headlinePiece(piece, shown, fields, system))]);
+    return joinedPieces(pieces);
+}
+
+/** A piece of a headline: words as they are, or a field in braces as the sheet shows it, with the icon of its value. */
+function headlinePiece(piece: string, shown: (field: string) => string, fields: Record<string, unknown>, system: GameSystem | undefined): HeadlinePart
+{
+    const field = /^\{([^{}]+)\}$/.exec(piece)?.[1];
+
+    if (field === undefined) {
+        return { text: piece };
+    }
+
+    const icon = valueIcon(system, field, valueNamed(fields, field));
+    return { text: shown(field), ...(icon === undefined ? {} : { icon }) };
+}
+
+/** The pieces with their spaces made one and the ends trimmed, those of plain words joined into one. */
+function joinedPieces(pieces: HeadlinePart[]): HeadlinePart[]
+{
+    const joined = pieces.reduce<HeadlinePart[]>((all, piece) => {
+        const last = all.at(-1);
+        return piece.icon === undefined && last !== undefined && last.icon === undefined ? [...all.slice(0, -1), { text: last.text + piece.text }] : [...all, piece];
+    }, []);
+    const spaced = joined.map((piece) => ({ ...piece, text: piece.text.replace(/\s+/g, " ") }));
+    const first = spaced[0];
+    const last = spaced.at(-1);
+
+    if (first !== undefined) {
+        first.text = first.text.trimStart();
+    }
+
+    if (last !== undefined) {
+        last.text = last.text.trimEnd();
+    }
+
+    return spaced.filter((piece) => piece.text !== "");
+}
+
+/** The icon the system gives a value of a text field (D-643), by the value as the file writes it; none for another field or value. */
+export function valueIcon(system: GameSystem | undefined, field: string, value: unknown): string | undefined
+{
+    const icons = Object.entries(system?.valueIcons ?? {}).find(([named]) => comparableText(named) === comparableText(field))?.[1];
+    return icons === undefined || typeof value !== "string" ? undefined : Object.entries(icons).find(([named]) => comparableText(named) === comparableText(value))?.[1];
 }
 
 /**

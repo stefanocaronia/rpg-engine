@@ -8,7 +8,7 @@ import { useContext, useEffect, useId, useRef, useState } from "preact/hooks";
 import { itemVerbs, thingKey, thingVerbs } from "../acts/acts.ts";
 import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import { readExplanations } from "../api.ts";
-import type { ActVerb, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
+import type { ActVerb, HeadlinePart, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
 import { ExtensionRoot } from "../packages/page-code.tsx";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
@@ -39,9 +39,11 @@ const backstoryCard = "Backstory";
 export type FreeRoll = (roll: SheetRoll, label: string, who?: string) => void;
 
 export function MemberSheet(
-    { member, headline, layered, sheet, cards, text, knownBy, story, version, onRoll, scene, choices = [] }: {
+    { member, headline, headlineParts, layered, sheet, cards, text, knownBy, story, version, onRoll, scene, choices = [] }: {
         member: Member;
         headline?: string;
+        /** The same line in pieces, when a value in it has the system's icon, as an alignment (D-643). */
+        headlineParts?: HeadlinePart[] | undefined;
         /** What the sheet shows comes from a page of the game system the campaign changed (D-564). */
         layered?: boolean;
         sheet: SheetGroup[];
@@ -86,7 +88,7 @@ export function MemberSheet(
                             {(headline !== undefined && headline !== "") || member.mood !== undefined
                                 ? (
                                     <p class="headline">
-                                        {headline}
+                                        {headlineParts === undefined ? headline : <HeadlinePieces parts={headlineParts} />}
                                         {headline !== undefined && headline !== "" && member.mood !== undefined && " · "}
                                         {member.mood !== undefined && (
                                             <span class="mood-word">
@@ -409,6 +411,25 @@ export function Card(
             <CardHeader icon={icon} title={<h3>{title ?? name}</h3>} preview={preview} open={open} onToggle={toggle} />
             {children}
         </details>
+    );
+}
+
+/** The line under the name in pieces: a value with the system's icon has it before its word, as the mood its face (D-643). */
+function HeadlinePieces({ parts }: { parts: HeadlinePart[]; })
+{
+    return (
+        <>
+            {parts.map((part, index) =>
+                part.icon === undefined ? <Fragment key={index}>{part.text}</Fragment> : (
+                    <span key={index} class="headline-value">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={part.icon} />
+                        </svg>
+                        {part.text}
+                    </span>
+                )
+            )}
+        </>
     );
 }
 

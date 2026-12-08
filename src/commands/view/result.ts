@@ -10,7 +10,7 @@ import type { Mode } from "../shared/campaign/mode.ts";
 import type { ResetPoint, SaveMode } from "../shared/campaign/saves.ts";
 import type { MoodMoment } from "../shared/characters/moods.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
-import type { SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
+import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
 import type { AdventureDocument } from "./adventure.ts";
 import type { ShownChapter, ShownQuest, ShownThought } from "./journal.ts";
 import type { ShownLayer } from "./layers.ts";
@@ -75,6 +75,8 @@ export type ViewResult =
         layered?: true;
         /** The line under the character's name on the dashboard (D-288). */
         headline?: string;
+        /** The same line in pieces, when a value in it has an icon of the system, as an alignment (D-643). */
+        headlineParts?: HeadlinePart[];
         sheet: SheetGroupData[];
         /** Where the dashboard puts the groups of the sheet, as the system says (D-295), and those at hand in a fight (D-315). */
         cards?: { rail: string[]; order: string[]; atHand: string[]; };

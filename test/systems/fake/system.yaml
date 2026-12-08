@@ -85,6 +85,9 @@ sheet-headline: "{calling}, rank {level}"
 sheet-icons:
   Struggle: "M12 3 19 5.5V11c0 4.6-3 8.1-7 9.5-4-1.4-7-4.9-7-9.5V5.5Z"
   Knacks: "M12 3.5a4 4 0 1 1 0 8a4 4 0 1 1 0-8Z"
+# The icon of a calling, before it in the line under the name (D-643).
+value-icons:
+  calling: { ferryman: "M4 12h16 M12 4v16" }
 token-icons:
   field: vocations
   icons:

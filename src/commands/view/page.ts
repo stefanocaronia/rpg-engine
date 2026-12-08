@@ -13,7 +13,7 @@ import { type Knowledge, knownSecretsApart, knownText, knowsPage, pageKnownBy, p
 import { type Measures, measuresOf } from "../shared/places/index.ts";
 import { lineExperience } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
-import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadline, type SheetValue, statBlock, thingBlock } from "../shared/sheet/sheet.ts";
+import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadlineParts, type SheetValue, statBlock, thingBlock, valueIcon } from "../shared/sheet/sheet.ts";
 import { hasSheet } from "../shared/sheet/system-fields.ts";
 import { thresholdValue } from "../shared/sheet/thresholds.ts";
 import { isLayered } from "./layers.ts";
@@ -39,9 +39,11 @@ export function shownPage(
     const groups = !party ? thingBlock(world, system, page) : hasSheet(world, page) ? sheetData(world, system, page) : block(world, system, page);
     const priced = withItemImages(root, context, world, withCoins(speedInUnits(groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
     // On the sheet of one of the party who keeps it, the counter a fight follows has its thresholds and its state, as on their line: what draws a group draws its notches.
-    const sheet = party && hasSheet(world, page) ? priced.map((group) => ({ ...group, values: group.values.map((value) => fightMarks(world, system, page, value)) })) : priced;
+    const marked = party && hasSheet(world, page) ? priced.map((group) => ({ ...group, values: group.values.map((value) => fightMarks(world, system, page, value)) })) : priced;
+    const sheet = withValueIcons(marked, system);
     const language = readSettings(root).language;
-    const headline = party ? sheetHeadline(world, system, page, system === undefined || language === undefined ? undefined : systemWordsOf(root, system, language, context)) : undefined;
+    const headlineParts = party ? sheetHeadlineParts(world, system, page, system === undefined || language === undefined ? undefined : systemWordsOf(root, system, language, context)) : undefined;
+    const headline = headlineParts?.map((part) => part.text).join("");
     const cards = party && hasSheet(world, page) ? system?.sheetCards : undefined;
     // Only the player's own characters act from the sheet: the others act as the master says (D-495). Talking to someone needs no game: a system without
     // actions of its own still gives the player's characters theirs, none, so that the people around can be talked to.
@@ -56,6 +58,7 @@ export function shownPage(
         title: `${page.name} (${page.type ?? "page"})`,
         ...(isLayered(world, page, (base) => knowsPage(knowledge, base)) ? { layered: true as const } : {}),
         ...(headline === undefined ? {} : { headline }),
+        ...(headlineParts?.some((part) => part.icon !== undefined) === true ? { headlineParts } : {}),
         sheet,
         ...(cards === undefined ? {} : { cards }),
         ...(actions === undefined ? {} : { actions }),
@@ -141,6 +144,17 @@ export function lineValues(world: World, page: Page, counters: Record<string, un
             ...(need === undefined ? {} : { levelNeed: need }),
         };
     });
+}
+
+/** A sheet with the icon the system gives each value of a text field that has one, as an alignment (D-643). */
+function withValueIcons(groups: SheetGroupData[], system: GameSystem | undefined): SheetGroupData[]
+{
+    const withIcon = (value: SheetValue): SheetValue => {
+        const icon = value.kind === "text" ? valueIcon(system, value.field, value.text) : undefined;
+        return icon === undefined ? value : { ...value, icon };
+    };
+
+    return groups.map((group) => ({ ...group, values: group.values.map(withIcon) }));
 }
 
 /** A sheet with the speed told in the units of the story (D-328), as the maps tell their measures: 30 ft is 9 m in metric. */

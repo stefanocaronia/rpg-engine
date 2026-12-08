@@ -208,6 +208,11 @@ export const systemSchema = z.object({
         field: z.string().min(1),
         icons: z.record(z.string().min(1), z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16")),
     }).strict().optional(),
+    "value-icons": z.record(
+        z.string().min(1),
+        z.record(z.string().min(1), z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16")),
+        { error: 'write it as a text field, and for each of its values the d of an SVG path on a grid of 24, such as {alignment: {"lawful good": "M4.5 4.5h15v15h-15Z"}}' },
+    ).optional(),
     "sheet-dice": z.record(z.string().regex(sheetDicePattern), z.array(z.string().min(1)).min(1), {
         error: "write it as dice alone, with what they do past rolling, as 1d20, 2d6+1d4 or 1d10!oio, and the fields of the sheet rolled with them, such as 1d20: [athletics, stealth]",
     }).optional(),

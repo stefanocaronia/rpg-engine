@@ -12,9 +12,9 @@ export type { CardPage, FigureSize };
  * additions to the game system and asking the player, 4 the code in the dashboard's page, 5 one contract for every kind of package, 6 the fields of
  * knowledge of a game system (sheet-knowledge), 7 what a page carries and the pictures of the dashboard's states, 8 where a game system's oracle says yes, 9 a game system's dawn, 10 where a chip stands,
  * 11 dice that explode once, targets of rolls, the sheet a system draws, its counters' looks and the page kit's Counter, 12 the fields a computed field needs,
- * 13 the lists whose entries are pages (page-lists) and what an item opens into (opens).
+ * 13 the lists whose entries are pages (page-lists) and what an item opens into (opens), 14 the icons of a text field's values (value-icons).
  */
-export const packageApi = 13;
+export const packageApi = 14;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

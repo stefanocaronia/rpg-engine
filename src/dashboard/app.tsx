@@ -330,6 +330,7 @@ function App()
                         foreground,
                         chosen: member?.name,
                         headline: page?.kind === "page" ? page.headline : undefined,
+                        headlineParts: page?.kind === "page" ? page.headlineParts : undefined,
                         layered: page?.kind === "page" ? page.layered : undefined,
                         sheet: page?.kind === "page" ? page.sheet : [],
                         cards: page?.kind === "page" ? page.cards : undefined,
@@ -1172,6 +1173,7 @@ function App()
                                                                     key={member.name}
                                                                     member={member}
                                                                     headline={shown.headline}
+                                                                    headlineParts={shown.headlineParts}
                                                                     layered={shown.layered === true}
                                                                     sheet={shown.sheet}
                                                                     cards={shown.cards}

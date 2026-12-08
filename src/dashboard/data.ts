@@ -8,6 +8,13 @@ export interface Counter
     min?: number;
 }
 
+/** A piece of the line under a character's name, with the icon of the value it shows when the system gives one, as an alignment's (D-643). */
+export interface HeadlinePart
+{
+    text: string;
+    icon?: string;
+}
+
 /** A value of a sheet or of someone's line: its text as the chat gives it, and what the widgets need. */
 export interface SheetValue
 {
@@ -18,6 +25,8 @@ export interface SheetValue
     /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
     look?: "marks" | "bar";
     items?: string[];
+    /** The icon the system gives this value of a text field, as an alignment's (D-643): the d of a path on a grid of 24. */
+    icon?: string;
     /** For a list of pages of the system, where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
     pages?: string[];
     always?: { from: string[]; items: string[]; pages?: string[]; };
@@ -814,7 +823,19 @@ export type View =
         writing?: true;
     }
     // layered: what the page shows comes from a page of the game system the campaign changed with a layer, itself or one it derives from.
-    | { kind: "page"; title: string; layered?: true; headline?: string; sheet: SheetGroup[]; cards?: SheetCards; actions?: Partial<Record<string, ActVerb[]>>; text: string; story?: string; knownBy?: { secret: string; who: string[]; }[]; }
+    | {
+        kind: "page";
+        title: string;
+        layered?: true;
+        headline?: string;
+        headlineParts?: HeadlinePart[];
+        sheet: SheetGroup[];
+        cards?: SheetCards;
+        actions?: Partial<Record<string, ActVerb[]>>;
+        text: string;
+        story?: string;
+        knownBy?: { secret: string; who: string[]; }[];
+    }
     | { kind: "section"; title: string; lines: string[]; text: string; }
     | ({ kind: "map"; } & WorldMap)
     | ({ kind: "streets"; } & RealStreets)
