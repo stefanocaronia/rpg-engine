@@ -3,6 +3,7 @@
 // «The chat ended:». What the app said itself stays as it came, in a sentence of its own after the page's.
 import { writing } from "../../kind.ts";
 import { t } from "../../text.ts";
+import { realTimeLabel } from "../labels.ts";
 import type { Phrases, Values } from "./phrases.ts";
 
 export const failures: Phrases = {
@@ -42,6 +43,13 @@ export const failures: Phrases = {
             : t("The master's answer reached the longest its model can write. Ask them to go on."),
     "too-many-steps": () => writing() ? t("The co-author took more steps than one turn allows. Ask them to go on.") : t("The master took more steps than one turn allows. Ask them to go on."),
     "model-refused": () => t("The model refused to go on. Try saying it another way."),
+    "free-limit": (values) => {
+        const back = realTimeLabel(values.until ?? "");
+        const used = back === undefined
+            ? t("The free models of {host} are used up for now, and {host} did not say when they come back.", values)
+            : t("The free models of {host} are used up for now: they come back {when}.", { ...values, when: back.short });
+        return `${used} ${writing() ? t("Until then, choose another model for the co-author.") : t("Until then, choose another model for the master.")}`;
+    },
     // What the master, or the co-author in a campaign for writing, may not use at the table.
     "tool-unasked": (values) =>
         writing()

@@ -350,6 +350,27 @@ describe("the notes of which campaign a conversation plays", () => {
         expect(approval(JSON.stringify({ conversationId: "child", toolCall: { name: "read_file", args: {} } }))).toEqual({ decision: "ask" });
     });
 
+    it("deny the master at the table, by the limits in its environment, what the table would refuse, saying why; a subagent's call is answered as before (T-306)", () => {
+        const brain = join(home, "brain");
+        const subagents = join(brain, "master", ".system_generated", "subagents");
+        mkdirSync(subagents, { recursive: true });
+        writeFileSync(join(subagents, "child.json"), JSON.stringify({ conversationId: "child", subagentDescriptor: { typeName: "rpg-character" } }));
+        writeFileSync(join(subagents, "painter.json"), JSON.stringify({ conversationId: "painter", subagentDescriptor: { typeName: "image-generator" } }));
+        const atTable = { RPG_TABLE_LIMITS: JSON.stringify({ folder: campaign, allowed: ["rpg", "web", "fetch", "agent", "image"], readable: [join(campaign, "inbox")] }) };
+        const call = (name: string, conversationId: string, args: object = {}): string => JSON.stringify({ conversationId, artifactDirectoryPath: join(brain, conversationId), cwd: campaign, toolCall: { name, args } });
+        const page = join(campaign, "world", "Bruno.md");
+        expect(approval(call("read_file", "master", { Path: page }), atTable)).toEqual({ decision: "deny", reason: expect.stringContaining(`${page} is not for this chat to read`) as string });
+        expect(approval(call("run_command", "master", { CommandLine: "dir" }), atTable)).toMatchObject({ decision: "deny" });
+        expect(approval(call("read_file", "master", { Path: join(campaign, "inbox", "notes.md") }), atTable)).toEqual({ decision: "ask" });
+        expect(approval(call("call_mcp_tool", "master", { ServerName: "rpg", ToolName: "roll" }), atTable)).toEqual({ decision: "auto_approve" });
+        expect(approval(call("search_web", "master"), atTable)).toEqual({ decision: "ask" });
+        // The painter's own reading and the character's are theirs to answer as before.
+        expect(approval(call("read_file", "painter", { Path: page }), atTable)).toEqual({ decision: "ask" });
+        expect(approval(call("read_file", "child", { Path: page }), atTable)).toEqual({ decision: "deny", reason: subagentRefusal });
+        // Away from the table, as in the player's own Antigravity, the player is asked.
+        expect(approval(call("run_command", "master", { CommandLine: "dir" }), {})).toEqual({ decision: "ask" });
+    });
+
     it("refuse Codex's character agent every tool but the rpg server's view, and leave every other call as it is (T-256)", () => {
         const call = (tool: string, agent?: string): string => JSON.stringify({ hook_event_name: "PreToolUse", tool_name: tool, ...(agent === undefined ? {} : { agent_type: agent, agent_id: "a1" }) });
         const refused = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: subagentRefusal } });

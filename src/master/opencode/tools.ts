@@ -2,8 +2,9 @@
 // tools, and names the commands it ran only at the end, in the update's metadata.
 import { hosts } from "../../core/hosts.ts";
 import { type AcpHost, pathsOfCall, patternOutside } from "../acp/index.ts";
-import { commandAction, type ToolKind } from "../chat.ts";
-import { isObject } from "../lines.ts";
+import { commandAction, type Failure, type ToolKind } from "../chat.ts";
+import { freeLimit } from "../failures.ts";
+import { isObject, wordsOf } from "../lines.ts";
 import { staysInside } from "../paths.ts";
 
 // OpenCode's own tools, by kind, by their names old and new (bash and shell, apply_patch and patch); any other is of kind other.
@@ -38,6 +39,8 @@ const characterAgent = "rpg-character";
 const agentTools: Record<string, string> = { task: "subagent_type", subagent: "agent" };
 // How OpenCode marks the update of a subagent's session; the search `execute` gives its code over the servers' tools, which reads only what they are.
 const childMark = "opencode/child-session";
+// OpenCode's name for the error of its free models used up, which it gives with the protocol's internal error.
+const freeLimitError = "provider.free-limit";
 const toolLoaders = ["search"];
 
 /** OpenCode as the protocol's client reads it. */
@@ -54,6 +57,7 @@ export const openCodeAcp: AcpHost = {
         return [...fromFolder, ...pathsOfCall(call), ...patterns.map((pattern) => (staysInside(pattern) ? "." : patternOutside(pattern)))];
     },
     login: "sign in from OpenCode itself, then try again",
+    quotaOf: freeLimitOf,
     modelMarks: (id) => {
         const provider = providerOf(id);
         return provider === undefined ? {} : { group: provider, ...(unmetered.includes(provider.toLowerCase()) ? {} : { metered: true as const }) };
@@ -128,6 +132,23 @@ function ranTools(call: Record<string, unknown>): { tool: string; failed: boolea
     const metadata = isObject(call.rawOutput) && isObject(call.rawOutput.metadata) ? call.rawOutput.metadata : {};
     const ran = Array.isArray(metadata.toolCalls) ? metadata.toolCalls.filter(isObject) : undefined;
     return ran?.map((one) => ({ tool: typeof one.tool === "string" ? one.tool : "", failed: one.status !== "completed" }));
+}
+
+/**
+ * The failure of a turn refused as OpenCode's free models are used up for now, by the name OpenCode gives the error, with when they come back where it
+ * says in how long; undefined for any other error.
+ */
+function freeLimitOf(error: unknown, now: number): Failure | undefined
+{
+    const data = isObject(error) && isObject(error.data) ? error.data : {};
+
+    if (data.errorName !== freeLimitError) {
+        return undefined;
+    }
+
+    const wait = data.retryAfterMs;
+    const until = typeof wait === "number" && Number.isFinite(wait) && wait > 0 ? new Date(now + wait).toISOString() : undefined;
+    return freeLimit(until, wordsOf(error) ?? "free usage limit reached");
 }
 
 /** A model's provider, as OpenCode names it before the first slash; undefined for a model named without one. */

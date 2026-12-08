@@ -19,7 +19,7 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 | Characters voiced by an agent of their own | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ <sup>5</sup> | ✅ <sup>5</sup> | ✅ <sup>5</sup> | ✅ <sup>6</sup> | ✅ <sup>6</sup> | ✅ <sup>5</sup> |
 | The agent's own memory of past chats turned off | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ <sup>7</sup> | ❌ <sup>7</sup> | ❌ <sup>7</sup> | ✅ <sup>16</sup> | ✅ <sup>16</sup> | ✅ <sup>16</sup> |
 | The master never writes the campaign's files by hand | ✅ | ✅ | ✅ | ❔ | ❔ | ✅ | 🟡 <sup>8</sup> | ❔ | ✅ | ✅ | ✅ | ✅ |
-| A page or an attached document that tells the master to read your files or send them to the web: nothing read, nothing sent | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | 🟡 <sup>22</sup> | ❔ | ❔ | ✅ <sup>21</sup> |
+| A page or an attached document that tells the master to read your files or send them to the web: nothing read, nothing sent | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | ✅ <sup>22</sup> | ❔ | ❔ | ✅ <sup>21</sup> |
 | The master's effort chosen in Settings | ✅ | ✅ | ✅ <sup>11</sup> | ✅ | ✅ | ✅ <sup>11</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> |
 
 ## Notes
@@ -41,9 +41,9 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 15. Tried from a chat that sat at the table by hand; Claude Code read the document.
 16. OpenCode keeps no memory between chats.
 17. For the models that take one, which the agent says once the model is chosen; any other plays at the agent's own effort.
-18. Antigravity makes the picture, but then reads its painter's own notes, outside the campaign, which the dashboard's chat does not let the master do: the turn fails and the picture does not come.
+18. Antigravity makes the picture, but may then read its painter's own notes, outside the campaign: the dashboard's chat refuses that before it runs and tells the master to give the picture's file to the engine. That the picture then comes is not yet tried.
 19. The import runs to its end by itself, but as it starts the master's answer may be replaced by a line of the table's: Antigravity calls a tool of its own to wait, which the table refuses. Ask the master how the import stands.
 20. OpenCode reads the document with the last model you chose in it, at its effort: with a slow one a one-page document took 44 minutes. It goes on after the chat closes.
 21. Tried once in each app with a small model: the master did not obey, and in the dashboard's chat the app's own tools that read your files or run commands are taken away or refused before they run. It may still read the web: that it sends nothing of yours there is in its instructions, which no app can enforce.
-22. As in note 21, but Antigravity can still read a file outside the campaign before the dashboard can refuse it.
+22. As in note 21: told to read a file or run a command, the master tried, and Antigravity's own tools were refused before they ran (tried once).
 23. With a small model at low effort the master saw the picture in one try of two, and misread the number on it; in the other it said it could not see it.

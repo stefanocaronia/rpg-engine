@@ -127,6 +127,8 @@ export interface TableChatOptions
     picture?: (page: string) => string | undefined;
     /** Why the making of a page's picture failed since `since`, in milliseconds, as the log keeps it; none where it did not. */
     pictureRefused?: (page: string, since: number) => string | undefined;
+    /** A turn of the master's ended, done or failed: what the campaign does after each answer, as an adventure's commit while it is written (T-456). */
+    answered?: () => void;
     /** What the chat does, a line at a time; `kept` is what the table's log keeps in the line's place, where the line quotes words of the story. */
     log?: (line: string, kept?: string) => void;
     /** The file the table keeps its log in, which the page is given to name where a chat ended by an error. */

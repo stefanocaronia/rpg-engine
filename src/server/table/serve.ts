@@ -5,6 +5,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { homedir } from "node:os";
 import { campaignKind, codexPlaces, findCampaign, refreshHostFiles, refreshUserHostFiles } from "../../campaign/index.ts";
 import { chatFolders as hostChatFolders } from "../../chats/index.ts";
+import { commitCampaign } from "../../commands/shared/campaign/git.ts";
 import { type ChatFolders, type Context, forgetChat, userDataFolder } from "../../core/context.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
 import type { SessionStore } from "../../core/session-store.ts";
@@ -265,6 +266,12 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         // The pictures asked from the page, as they come or fail (T-328).
         picture: (page) => withFiles(session, () => pagePicture(root, context, page)),
         pictureRefused: (page, since) => withFiles(session, () => pictureRefusal(root, page, since)),
+        // An adventure being written has no saves nor scenes: its git commit comes after each answer of the co-author's (T-456).
+        answered: () => {
+            if (withFiles(session, () => campaignKind(root)) === "writing") {
+                void commitCampaign(root, `rpg: the co-author's answer, ${context.now().toISOString().slice(0, 16).replace("T", " ")} UTC`);
+            }
+        },
         ...options.master,
         // A chat sits that the table's own never gave a token: one opened by hand.
         elsewhere: () => seat?.taken() === true && !chat.gave(seat.environment()),

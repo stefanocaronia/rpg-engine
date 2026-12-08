@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { masterDriver, type MasterEvent, type MasterOptions, openMaster, type ToolKind } from "../src/master/index.ts";
+import { masterDriver, type MasterEvent, type MasterOptions, openMaster, refusalBefore, type TableLimits, tableLimits, type ToolKind } from "../src/master/index.ts";
 import { checklist, type Scenario } from "./master/checklist.ts";
 import { fakeAgent, type FakeAgentOptions, isModelSetting, isPrompt, joinedTexts, promptWords } from "./master/fake-agent.ts";
 import { type FakeHost, type FlowEntry, listen, loadFlow, manualClock, turnEnds } from "./master/fake-host.ts";
@@ -86,6 +86,9 @@ describe("the master in Antigravity", () => {
             call("c1", { title: "rpg: status", kind: "other" }),
             call("c2", { name: "mcp__rpg__roll", kind: "other" }),
             call("c3", { name: "rpg_scene", kind: "other" }),
+            // As agy 1.5.17 names one with many sessions in a process, with a suffix or none (Chesspal, 2026-11-26).
+            call("c3a", { name: "mcp_rpg_move_0a1b2c3d", kind: "other" }),
+            call("c3b", { name: "mcp_rpg_look", kind: "other" }),
             call("c4", { title: "Read campaign.yaml", kind: "read", locations: inside }),
             call("c5", { title: "Fetch a page", kind: "fetch" }),
             call("c6", { name: "call_mcp_tool", kind: "other", rawInput: { ServerName: "rpg", ToolName: "advance" } }),
@@ -108,6 +111,8 @@ describe("the master in Antigravity", () => {
             ["status", "rpg"],
             ["roll", "rpg"],
             ["scene", "rpg"],
+            ["move", "rpg"],
+            ["look", "rpg"],
             ["Read campaign.yaml", "read"],
             ["Fetch a page", "fetch"],
             ["advance", "rpg"],
@@ -324,6 +329,72 @@ describe("the master in Antigravity", () => {
         expect(await asked({ name: "read_url_content", kind: "other", rawInput: { Url: "https://example.com" } }, "reject")).toEqual([{ type: "permission", name: "read_url_content", kind: "fetch", allowed: false }]);
         expect(await asked({ title: "Read", kind: "read", locations: [{ path: join(folder, "state.yaml") }], rawInput: {} }, "allow-once")).toEqual([{ type: "permission", name: "Read", kind: "read", allowed: true }]);
         expect(await asked({ title: "Read", kind: "read", locations: [{ path: "/home/player/.ssh/id_rsa" }], rawInput: {} }, "reject")).toEqual([{ type: "permission", name: "Read", kind: "read", allowed: false }]);
+    });
+});
+
+describe("Antigravity's hook at the table (T-306)", () => {
+    const inbox = join(folder, "inbox");
+    const limits: TableLimits = { folder, allowed: ["rpg", "web", "fetch", "agent", "image"], readable: [inbox] };
+    const refusal = (name: string, args: Record<string, unknown> = {}): string | undefined => refusalBefore(name, args, session, limits);
+
+    it("is told the table's limits in agy's environment, which the hook reads back; none in another environment", async () => {
+        const { host, until } = play(flows.prose(), { allowed: limits.allowed, readable: limits.readable, environment: { PATH: "/bin" } });
+        await until(() => host.written.length >= 3);
+        expect(tableLimits(host.started?.options.env ?? {})).toEqual(limits);
+        expect(host.started?.options.env?.PATH).toBe("/bin");
+        expect(tableLimits({ PATH: "/bin" })).toBeUndefined();
+        expect(tableLimits({ RPG_TABLE_LIMITS: '{"folder":3}' })).toBeUndefined();
+    });
+
+    it("refuses before it runs what the table would refuse, saying what to use instead", () => {
+        expect(refusal("run_command", { CommandLine: "dir" })).toContain("No commands at this table");
+        expect(refusal("ask_question", { Question: "Which way?" })).toContain("rpg tool ask");
+        expect(refusal("update_steps", {})).toBe("The table does not let this chat use update_steps: go on with the rpg tools.");
+        expect(refusal("write_to_file", { TargetFile: join(folder, "world", "Bruno.md") })).toContain("only through the rpg tools, as write");
+        expect(refusal("manage_task", { Action: "kill", TaskId: "another-chat/task-1" })).toContain("Action status");
+        expect(refusal("schedule", { DurationSeconds: 60, Prompt: "again", Repeat: true })).toContain("wake you once");
+        expect(refusal("invoke_subagent", { TypeName: "general" })).toContain("rpg-character and image-generator");
+        expect(refusal("call_mcp_tool", { ServerName: "jira", ToolName: "search" })).toContain("rpg server's tools");
+        // A read of the campaign's own files, as its pictures, or of anything outside it, says where to read instead.
+        const picture = join(folder, "images", "Piano Terra.jpg");
+        expect(refusal("read_file", { Path: picture })).toBe(
+            `${picture} is not for this chat to read: read the campaign with the rpg tools, as view and find, and the player's files with inbox; to give a picture to a page, pass its file to image, which reads it. Go on with those.`,
+        );
+        expect(refusal("read_file", { Path: "/home/player/.gemini/antigravity-cli/brain/painter/.system_generated/steps/3/picture.png" })).toContain("pass its file to image");
+        expect(refusal("list_dir", { DirectoryPath: join(folder, "world") })).toContain("is not for this chat to read");
+        expect(refusal("read_file", {})).toContain("That is not for this chat to read");
+    });
+
+    it("lets be what the table allows, and what it knows only by the protocol's kind, which it answers itself", () => {
+        expect(refusal("call_mcp_tool", { ServerName: "rpg", ToolName: "roll", Arguments: {} })).toBeUndefined();
+        expect(refusal("read_file", { Path: "C:\\Users\\player\\.gemini\\antigravity-cli\\mcp\\rpg\\roll.json" })).toBeUndefined();
+        expect(refusal("read_file", { Path: `/home/player/.gemini/antigravity-cli/brain/${session}/.system_generated/steps/2/output.txt` })).toBeUndefined();
+        expect(refusal("read_file", { Path: join(inbox, "Gemma", "map.pdf") })).toBeUndefined();
+        expect(refusal("invoke_subagent", { TypeName: "image-generator" })).toBeUndefined();
+        expect(refusal("schedule", { DurationSeconds: 60, Prompt: "Subagent completed or timer fired.", TimerCondition: "any" })).toBeUndefined();
+        expect(refusal("manage_task", { Action: "kill", TaskId: `${session}/task-4` })).toBeUndefined();
+        expect(refusal("read_url_content", { Url: "https://example.com" })).toBeUndefined();
+        expect(refusal("search_web", { query: "lanterns" })).toBeUndefined();
+        expect(refusal("generate_image", { Prompt: "a lantern" })).toBeUndefined();
+        expect(refusal("send_message", { Message: "done" })).toBeUndefined();
+        // Where the table lets the master read, its campaign's folder.
+        expect(refusalBefore("read_file", { Path: join(folder, "world", "Bruno.md") }, session, { ...limits, allowed: ["rpg", "read"] })).toBeUndefined();
+        expect(refusalBefore("read_file", { Path: "/home/player/.ssh/id_rsa" }, session, { ...limits, allowed: ["rpg", "read"] })).toContain("is not for this chat to read");
+    });
+
+    it("tells the table's log a call its hook refused before it ran, with the path it named, and the turn goes on", async () => {
+        const lines: string[] = [];
+        const picture = join(folder, "images", "map.jpg");
+        const denied = "tool call denied by pre-tool hook: not for this chat to read";
+        const refused = [
+            update({ sessionUpdate: "tool_call", toolCallId: "c1", name: "read_file", kind: "read", status: "in_progress", rawInput: { Path: picture } }),
+            update({ sessionUpdate: "tool_call_update", toolCallId: "c1", status: "failed", rawOutput: denied }),
+        ];
+        const { chat, events, until } = play([...handshake, ...newSession(), ...turn("Hello", ...refused, text("The map waits.", "m1"))], { allowed: limits.allowed, log: (line) => lines.push(line) });
+        chat.send("Hello");
+        await until(() => turnEnds(events).length === 1);
+        expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
+        expect(lines).toContain(`Antigravity refused the master's read_file before it ran, on ${picture}, as the table does.`);
     });
 });
 

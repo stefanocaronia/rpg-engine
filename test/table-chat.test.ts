@@ -346,6 +346,19 @@ describe("the table's chat with the master", () => {
         expect(readFlow(root, flow, 50).messages).toEqual([{ id: 1, from: "master", text: "The tavern is loud tonight." }]);
     });
 
+    it("tells the campaign each turn's end, done or failed, never a turn the host only goes on with: an adventure written commits there (T-456)", () => {
+        let answered = 0;
+        const { chat, master } = opened({ answered: () => answered++ });
+        chat.say("Write the inn.");
+        master.emit({ type: "text", block: 0, text: "Written." });
+        expect(answered).toBe(0);
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(answered).toBe(1);
+        chat.say("And its cellar.");
+        master.emit({ type: "turnEnd", reason: "failed", why: "the model did not answer" });
+        expect(answered).toBe(2);
+    });
+
     it("keeps the line of what quiet words ask once their turn begins, never when refused, and says nothing of a turn that ends silent for it (T-328)", () => {
         const { chat, master } = opened();
         const note = { text: "A picture of Bruna was asked for from the dashboard: it shows there when it is ready.", mark: { code: "picture-asked", values: { page: "Bruna" } } };

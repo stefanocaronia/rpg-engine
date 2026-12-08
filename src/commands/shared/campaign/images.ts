@@ -93,9 +93,15 @@ export function imageFile(root: string, context: Context, value: unknown): strin
  */
 export function shownImage(root: string, context: Context, world: World, page: Page, known: (base: Page) => boolean = () => true): { file: string; version: number; } | undefined
 {
-    const holder = [page, ...baseChain(world, page).filter(known)].find((source) => imageFileName(ownImage(source)) !== undefined);
-    const file = holder === undefined ? undefined : imageFile(root, context, ownImage(holder));
+    const file = shownImageFile(root, context, world, page, known);
     return file === undefined ? undefined : { file: basename(file), version: Math.trunc(files().modified(file) ?? 0) };
+}
+
+/** The full path of the picture a page shows, as shownImage finds it; undefined when it shows none. */
+export function shownImageFile(root: string, context: Context, world: World, page: Page, known: (base: Page) => boolean = () => true): string | undefined
+{
+    const holder = [page, ...baseChain(world, page).filter(known)].find((source) => imageFileName(ownImage(source)) !== undefined);
+    return holder === undefined ? undefined : imageFile(root, context, ownImage(holder));
 }
 
 /** The page's own image field, as written; undefined when it has none. */

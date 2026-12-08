@@ -1,4 +1,6 @@
 // Pictures of pages (D-267): the formats a picture can have, the image command, what a page inherits and what validate finds missing.
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,6 +11,7 @@ import { FileStore, withFiles } from "../src/core/store.ts";
 import type { PlayerSetting } from "../src/dashboard/data.ts";
 import { hostPictures, paintedBrief } from "../src/helpers/index.ts";
 import { imageFileName, readImage } from "../src/images/index.ts";
+import { createMcpServer } from "../src/server/mcp.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
@@ -159,6 +162,43 @@ image: "[[Lupo.png]]"`);
         );
         expect(await refused("image", "Lantern", picture("a.png", png))).toContain("Lantern is an item of the game system fake: read-only. Give the picture to a page of the campaign that derives from it");
         expect(existsSync(join(folder, "images"))).toBe(false);
+    });
+});
+
+describe("show with picture: the page's picture for the AI to see (T-463)", () => {
+    it("says a page has none, gives a drawing's code, and only when asked", async () => {
+        expect(await ok("show", "Ennio", "--picture")).toContain("Ennio has no picture.");
+        await ok("image", "Ennio", picture("ennio.svg", svg));
+        const drawn = await ok("show", "Ennio", "--picture");
+        expect(drawn).toContain("Ennio's picture, images/Ennio.svg, is a drawing as SVG code:");
+        expect(drawn).toContain('viewBox="0 0 512 512"');
+        expect(await ok("show", "Ennio")).not.toContain("is a drawing");
+    });
+
+    it("gives the picture it inherits to the MCP host as an image beside the text", async () => {
+        await ok("image", "Lupo", picture("lupo.png", png));
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        await createMcpServer(context).connect(serverTransport);
+        const client = new Client({ name: "test", version: "1.0.0" });
+        await client.connect(clientTransport);
+        const result = await client.callTool({ name: "show", arguments: { page: "Bianco", picture: true } });
+        const content = result.content as { type: string; text?: string; data?: string; mimeType?: string; }[];
+        expect(content[0].text).toContain("Bianco's picture, images/Lupo.png, comes with this answer for you to see.");
+        expect(content[1]).toEqual({ type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" });
+        // Not asked, no picture.
+        const plain = await client.callTool({ name: "show", arguments: { page: "Bianco" } });
+        expect((plain.content as { type: string; }[]).filter((part) => part.type === "image")).toEqual([]);
+        await client.close();
+    });
+
+    it("tells a picture too big to show, or one that is no picture any more", async () => {
+        await ok("image", "Ennio", picture("ennio.png", png));
+        const big = new Uint8Array(4 * 1024 * 1024);
+        big.set(png);
+        writeFileSync(join(folder, "images", "Ennio.png"), big);
+        expect(await ok("show", "Ennio", "--picture")).toContain("Ennio's picture, images/Ennio.png, is too big to show you (4.0 MB, more than 3.5 MB): ask the player what it shows.");
+        writeFileSync(join(folder, "images", "Ennio.png"), "<html>no</html>");
+        expect(await ok("show", "Ennio", "--picture")).toContain("Ennio's picture, images/Ennio.png, cannot be read:");
     });
 });
 

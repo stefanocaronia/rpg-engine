@@ -218,6 +218,44 @@ describe("the master in OpenCode", () => {
             }]);
         });
 
+        it("fails the turn, with the chat kept, when OpenCode's free models are used up: when they come back where it says in how long, never a sign-in (T-457)", async () => {
+            // OpenCode's answer to a prompt over its free quota, as its protocol gives it: the message of 2.3.0's run of 7 December, the wait its log said then.
+            const words = "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go";
+            const wait = 46_969_000;
+            const refusedTurn = (data: Message): FlowEntry[] => [
+                { dir: "in", msg: { jsonrpc: "2.0", id: 101, method: "session/prompt", params: { sessionId: "ses_1", prompt: [{ type: "text", text: "Hello" }] } } },
+                { dir: "out", msg: { jsonrpc: "2.0", id: 101, error: { code: -32603, message: words, data } } },
+            ];
+            const before = Date.now();
+            const { chat, events, until } = play([...begin(), ...newSession(), ...refusedTurn({ service: "session", errorName: "provider.free-limit", status: 429, retryAfterMs: wait })]);
+            chat.send("Hello");
+            await until(() => turnEnds(events).length === 1);
+            const [ended] = turnEnds(events);
+            const back = ended.type === "turnEnd" ? Date.parse(ended.values?.until ?? "") : Number.NaN;
+            expect(back).toBeGreaterThanOrEqual(before + wait);
+            expect(back).toBeLessThanOrEqual(Date.now() + wait);
+            expect(ended).toEqual({
+                type: "turnEnd",
+                reason: "failed",
+                why: `the host's free models are used up for now; they come back at ${new Date(back).toISOString()}: choose another model, or wait. The host said: ${words}`,
+                code: "free-limit",
+                values: { until: new Date(back).toISOString(), why: words },
+            });
+            expect(events.some((event) => event.type === "ended")).toBe(false);
+
+            // Where OpenCode does not say how long, as 2.3.0 did not: no moment.
+            const unsaid = play([...begin(), ...newSession(), ...refusedTurn({ service: "session", errorName: "provider.free-limit" })]);
+            unsaid.chat.send("Hello");
+            await unsaid.until(() => turnEnds(unsaid.events).length === 1);
+            expect(turnEnds(unsaid.events)).toEqual([{
+                type: "turnEnd",
+                reason: "failed",
+                why: `the host's free models are used up for now: choose another model, or wait. The host said: ${words}`,
+                code: "free-limit",
+                values: { why: words },
+            }]);
+        });
+
         it("ends the chat when the agent is not ready within 60 seconds", async () => {
             const clock = manualClock();
             const { chat, host, events, until } = play([...begin(), ...newSession()], { later: clock.later }, { ignore: ["session/set_config_option"] });

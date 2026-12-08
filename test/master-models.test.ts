@@ -432,6 +432,13 @@ describe("an effort a model of a host cannot take", () => {
         expect(effortFailure("openCode", { ...driver, effortsOnceChosen: true }, known, "haiku", "low")).toBeUndefined();
     });
 
+    it("is none where the host's models have not come yet and the driver names no efforts of its own, never «choose one of .» (T-458)", () => {
+        const perModel: MasterDriver = { ...driver, efforts: [], effortsOnceChosen: true };
+        expect(effortFailure("antigravity", perModel, [], "gemini-4-neon", "high")).toBeUndefined();
+        expect(effortFailure("antigravity", { ...driver, efforts: [] }, [], "gemini-4-neon", "high")).toBeUndefined();
+        expect(effortFailure("claudeCode", driver, [], "typed-by-hand", "max")?.code).toBe("effort-unknown");
+    });
+
     it("says the words alone to who asks only for them", () => {
         expect(effortRefused("claudeCode", driver, known, "opus", "high")).toBe("Opus 5.5 takes no effort high in Claude Code: choose one of low, max.");
         expect(effortRefused("claudeCode", driver, known, "opus", "max")).toBeUndefined();

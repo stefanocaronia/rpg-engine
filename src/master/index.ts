@@ -7,6 +7,7 @@ import { codex } from "./codex/index.ts";
 import { effortNone, effortNotOfModel, effortUnknown } from "./failures.ts";
 import { openCode } from "./opencode/index.ts";
 
+export { refusalBefore, type TableLimits, tableLimits } from "./antigravity/index.ts";
 export { isHostName, traceVariable, withoutTrace } from "./chat.ts";
 export type { EndCode, Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions, ToolKind } from "./chat.ts";
 export { type ModelKeeper, modelKeeper } from "./keeper.ts";
@@ -129,8 +130,9 @@ export function effortFailure(host: HostId, driver: MasterDriver, known: MasterM
 {
     const listed = known.find((one) => one.id === model);
     const efforts = listed?.efforts ?? driver.efforts;
-    // Not known until the model is chosen: the driver sets the effort only where that model takes it.
-    const notKnown = driver.effortsOnceChosen === true && listed !== undefined && listed.efforts.length === 0;
+    // Not known until the model is chosen: the driver sets the effort only where that model takes it. So too where the host's models have not come yet and
+    // the driver has no efforts of its own: there are none to name (T-458).
+    const notKnown = (driver.effortsOnceChosen === true && listed !== undefined && listed.efforts.length === 0) || (listed === undefined && efforts.length === 0);
 
     if (effort === undefined || notKnown || efforts.includes(effort)) {
         return undefined;

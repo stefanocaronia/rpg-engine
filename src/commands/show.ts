@@ -1,6 +1,9 @@
+import { basename, isAbsolute, relative } from "node:path";
 import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
+import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
+import { files } from "../core/store.ts";
 import { comparableText, sameName, valueNamed, withArticle } from "../core/text.ts";
 import {
     backlinks,
@@ -27,7 +30,10 @@ import {
 } from "../pages/index.ts";
 import { featureParts } from "../progression/index.ts";
 import type { GameSystem } from "../systems/index.ts";
+import { shownImageFile } from "./shared/campaign/images.ts";
+import { sizeText } from "./shared/campaign/inbox.ts";
 import { firstInChat } from "./shared/campaign/parts.ts";
+import { largestShown, longestDrawing, type SeenPicture, seenPicture } from "./shared/campaign/seen-picture.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "./shared/campaign/world.ts";
 import { keepsDiary, thoughtsIn, thoughtsShown } from "./shared/characters/thoughts.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
@@ -55,6 +61,7 @@ export const show = defineCommand({
     positionals: ["page"],
     input: z.object({
         page: z.string().describe("name of the page, or of a copy in the open scene; Page#Name shows one section or one secret, a group of a character's sheet, or one field whole"),
+        picture: z.boolean().optional().describe("true to see the page's picture too, beside the text, as a floor plan to map; leave it out otherwise, as a picture is long to read"),
     }),
 
     run(input, context)
@@ -162,6 +169,7 @@ export const show = defineCommand({
             loot: reference.section === undefined ? (lootNote(world, system, page, chain) ?? fallenCopiesNote(root, world, system, page)) : undefined,
             // What the character knows is view's, once in a chat (D-530): show holds what they have not found out.
             knows: firstInChat(context, "show-knows") ? knowsNote : undefined,
+            seen: input.picture === true ? pagePictureSeen(root, context, world, page) : undefined,
         };
     },
 
@@ -224,9 +232,56 @@ export const show = defineCommand({
         const diary = result.diary.lines.length > 0 ? `Diary, in their words, the last lines${result.diary.hidden ? " (hidden from the player)" : ""}:\n${result.diary.lines.map((line) => `- ${line}`).join("\n")}` : "";
         const links = result.linkedFrom.length > 0 ? `Linked from:\n${result.linkedFrom.map((link) => `- ${link.page}: ${link.places.join(", ")}`).join("\n")}` : "";
         const notes = [result.loot ?? "", result.knows ?? ""].filter((note) => note !== "").join("\n");
-        return [header, sheet, fields, worked, ...inheritedFields, result.text, ...inheritedText, diary, links, skippedPagesNote(result.problems), notes].filter((block) => block !== "").join("\n\n");
+        const picture = result.seen === undefined ? "" : pictureText(result.page, result.seen);
+        return [header, sheet, fields, worked, ...inheritedFields, result.text, ...inheritedText, diary, links, skippedPagesNote(result.problems), notes, picture].filter((block) => block !== "")
+            .join("\n\n");
+    },
+
+    pictures(result)
+    {
+        return result.seen !== undefined && "seen" in result.seen && result.seen.seen === "picture" ? [result.seen.picture] : [];
     },
 });
+
+/** The picture a page shows, its own or one it inherits, for the AI to see, with its file from the campaign's folder; none where it shows none. */
+type PageSeen = (SeenPicture & { file: string; }) | { file: string; problem: string; } | { none: true; };
+
+function pagePictureSeen(root: string, context: Context, world: World, page: Page): PageSeen
+{
+    const path = shownImageFile(root, context, world, page);
+
+    if (path === undefined) {
+        return { none: true };
+    }
+
+    // A picture of the game system's own images folder is named by its file alone.
+    const inCampaign = relative(root, path).replaceAll("\\", "/");
+    const file = inCampaign.startsWith("..") || isAbsolute(inCampaign) ? basename(path) : inCampaign;
+    return { file, ...seenPicture(path, file, files().size(path) ?? 0) };
+}
+
+/** What show says of the picture asked: that it comes with the answer, its code as a drawing, or why it does not. */
+function pictureText(page: string, seen: PageSeen): string
+{
+    if ("none" in seen) {
+        return `${page} has no picture.`;
+    }
+
+    if ("problem" in seen) {
+        return `${page}'s picture, ${seen.file}, cannot be read: ${seen.problem}`;
+    }
+
+    if (seen.seen === "drawing") {
+        return `${page}'s picture, ${seen.file}, is a drawing as SVG code:\n\n${seen.code}`;
+    }
+
+    if (seen.seen === "big") {
+        return `${page}'s picture, ${seen.file}, is too big to show you (${sizeText(seen.size)}, more than ${sizeText(seen.drawing === true ? longestDrawing : largestShown)}): `
+            + "ask the player what it shows.";
+    }
+
+    return `${page}'s picture, ${seen.file}, comes with this answer for you to see. If you see none, your app shows you no pictures from tools: ask the player what it shows.`;
+}
 
 /** "The campaign changes it with its layer layers/5e/…: hp; the section Bite.": what a layer changed on a page of the game system (SYS-11). */
 function layerLine(page: Page): string

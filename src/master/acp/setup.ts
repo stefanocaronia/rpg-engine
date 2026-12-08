@@ -213,6 +213,7 @@ function promptAnswered(state: State, turn: Turn, answer: Message): void
 
     const why = failureOf(answer);
     const reason = isObject(answer.result) ? answer.result.stopReason : undefined;
+    const quota = why === undefined ? undefined : state.host.quotaOf?.(answer.error, Date.now());
 
     if (turn.failure !== undefined) {
         endTurn(state, "failed", turn.failure);
@@ -221,6 +222,9 @@ function promptAnswered(state: State, turn: Turn, answer: Message): void
         endTurn(state, "done");
     } else if (turn.interrupted || reason === "cancelled") {
         endTurn(state, "interrupted");
+    } else if (quota !== undefined) {
+        // A quota of the host's provider: the chat stays, for the player to choose another model or wait.
+        endTurn(state, "failed", quota);
     } else if (why !== undefined && isNotSignedIn(state, answer)) {
         // The player is no longer signed in: no turn plays until they are, so the chat ends saying so.
         refused(state, answerFailure(state, answer, (said) => hostSaid(said ?? why)));

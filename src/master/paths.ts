@@ -1,5 +1,6 @@
 // The paths a tool that reads asks for, held to the campaign's folder: the master reads its campaign, nothing else on the player's computer.
-import { isAbsolute, posix, win32 } from "node:path";
+import { isAbsolute, posix, resolve, win32 } from "node:path";
+import { realPath } from "../core/files.ts";
 
 /**
  * Whether a path, a relative one from the folder, is the folder or within it; on Windows whatever the case of its letters. A path from the home (~) never
@@ -31,4 +32,14 @@ export function inside(path: string, folder: string, platform: string = process.
 export function staysInside(pattern: unknown): boolean
 {
     return typeof pattern === "string" && !isAbsolute(pattern) && !/^([a-zA-Z]:|[\\/~])/.test(pattern) && !/[{}]/.test(pattern) && !pattern.split(/[\\/]/).includes("..");
+}
+
+/**
+ * Whether a read names only files of the readable folders, within the folder: each as the system finds it, so that a link there to elsewhere is no file of
+ * theirs; a read that names none is not.
+ */
+export function readsOnly(paths: unknown[], folder: string, readable: string[]): boolean
+{
+    const real = (path: string): string => realPath(resolve(folder, /^[\\/][a-zA-Z]:[\\/]/.test(path) ? path.slice(1) : path));
+    return paths.length > 0 && paths.every((path) => typeof path === "string" && inside(path, folder) && readable.some((one) => inside(real(path), realPath(one))));
 }

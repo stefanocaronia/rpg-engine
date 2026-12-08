@@ -1,10 +1,8 @@
 // Reading the agent's lines: answers to the table's requests, the agent's own requests, and the session's updates; a line not understood changes nothing.
-import { resolve } from "node:path";
-import { realPath } from "../../core/files.ts";
 import type { Failure, ToolKind } from "../chat.ts";
 import { agentUnasked, modelSwitched, ranWithoutAsking, readOutside, toolNotAllowed } from "../failures.ts";
 import { error, isObject, type Message, result } from "../lines.ts";
-import { inside } from "../paths.ts";
+import { inside, readsOnly } from "../paths.ts";
 import { askToStop, nextBlock, playing, tell, write } from "../state.ts";
 import { heardHost } from "./host-turn.ts";
 import { pathWords } from "./host.ts";
@@ -83,16 +81,10 @@ function mayRun(state: State, tool: { name: string; kind: ToolKind; }, call: Mes
     return outside === undefined ? undefined : readOutside(tool.name, pathWords(outside));
 }
 
-/**
- * Whether a read names only files of the folders the table lets the host's own reading read, as the inbox: there a PDF comes with its pictures, which
- * inbox gives as text alone. Each as the system finds it, so that a link there to elsewhere is no file of theirs.
- */
+/** Whether a read names only files of the folders the table lets the host's own reading read, as the inbox: there a PDF comes with its pictures, which inbox gives as text alone. */
 function readsOnlyReadable(state: State, call: Message): boolean
 {
-    const paths = state.host.pathsOf(call);
-    const real = (path: string): string => realPath(resolve(state.folder, /^[\\/][a-zA-Z]:[\\/]/.test(path) ? path.slice(1) : path));
-    return paths.length > 0
-        && paths.every((path) => typeof path === "string" && inside(path, state.folder) && state.readable.some((folder) => inside(real(path), realPath(folder))));
+    return readsOnly(state.host.pathsOf(call), state.folder, state.readable);
 }
 
 function readUpdate(state: State, params: Message): void
@@ -202,6 +194,10 @@ function readToolCall(state: State, update: Message): void
         if (child !== undefined) {
             state.children.add(child);
         }
+    } else if (state.host.refusedBefore?.(call) === true) {
+        // The turn goes on: the log says what the master tried, as the path it would have read, where the host said no before it ran.
+        const path = state.host.pathsOf(call).find((one) => typeof one === "string");
+        state.log(`${state.name} refused the master's ${tool.name} before it ran${path === undefined ? "" : `, on ${pathWords(path)}`}, as the table does.`);
     }
 }
 

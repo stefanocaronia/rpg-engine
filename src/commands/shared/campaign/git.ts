@@ -1,4 +1,5 @@
-// The campaign in its git repository (D-576): a commit at the start of a session, at each save and at each end of a scene, then a push, as the settings say,
+// The campaign in its git repository (D-576): a commit at the start of a session, at each save and at each end of a scene (for an adventure written, after
+// each answer of the co-author's, which the table asks for: T-456), then a push, as the settings say,
 // with the changes of the copy online brought in first; and those changes at the player's asking (T-355).
 import { join, resolve } from "node:path";
 import { hostFileNames, inboxFolderName, portFileName, readSettings, sessionsFolderName } from "../../../campaign/index.ts";

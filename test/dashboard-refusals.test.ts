@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { changeMaster, changePhone, changeSaves, changeSetting, sendNote, sendSetupWord, sendStory, unshareNote } from "../src/dashboard/api.ts";
 import { chatNews, endedLog, endedWords, tableWords } from "../src/dashboard/chat/chat.ts";
 import type { ChatSaid, MasterShown } from "../src/dashboard/data.ts";
+import { setWriting } from "../src/dashboard/kind.ts";
 import { openCampaign } from "../src/dashboard/launcher/api.ts";
 import { campaignWhy, failureText, installWhy, refusalText, signInWhy, tableLineText } from "../src/dashboard/parts/refusals.ts";
 import { appRefusals } from "../src/dashboard/parts/refusals/apps.ts";
@@ -50,6 +51,7 @@ const endCodes: Record<EndCode, string> = {
     "answer-too-long": "",
     "too-many-steps": "",
     "model-refused": "",
+    "free-limit": "until? why",
     "tool-unasked": "tool",
     "read-outside": "tool path",
     "read-unsaid": "tool",
@@ -270,6 +272,24 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         // A screen reader hears the line as the page says it.
         const turn = shown({ chat: { host: "claudeCode", model: "sonnet", state: "turn" } });
         expect(chatNews(turn, { ...turn, chat: { host: "claudeCode", model: "sonnet", state: "idle" }, messages: [line({ code: "turn-failed" })] })).toBe("Il turno del master non è andato a buon fine: scrivigli di nuovo.");
+    });
+
+    it("says that the free models are used up with when they come back where the app said it, and what to choose meanwhile, for the master or the co-author (T-457)", () => {
+        const line = (values: Record<string, string>): ChatSaid => ({ id: 9, from: "table", text: "The table's English.", code: "free-limit", values: { why: "Free usage limit reached.", ...values } });
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(0, 57, 0, 0);
+        const time = new Intl.DateTimeFormat("it", { timeStyle: "short" }).format(tomorrow);
+        expect(tableWords(line({ until: tomorrow.toISOString() }), "OpenCode"))
+            .toBe(`I modelli gratuiti di OpenCode sono esauriti per ora: tornano domani, ${time}. Fino ad allora, scegli un altro modello per il master.`);
+        expect(tableWords(line({}), "OpenCode")).toBe("I modelli gratuiti di OpenCode sono esauriti per ora, e OpenCode non ha detto quando tornano. Fino ad allora, scegli un altro modello per il master.");
+        setWriting(true);
+
+        try {
+            expect(tableWords(line({}), "OpenCode")).toBe("I modelli gratuiti di OpenCode sono esauriti per ora, e OpenCode non ha detto quando tornano. Fino ad allora, scegli un altro modello per il coautore.");
+        } finally {
+            setWriting(false);
+        }
     });
 
     it("says why the chat ended by its code, with what the app said after it, and names the table's log for a report", () => {

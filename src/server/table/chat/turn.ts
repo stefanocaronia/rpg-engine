@@ -260,6 +260,7 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
     }
 
     Object.assign(opened, { spoke: undefined, noted: undefined, refused: undefined, nudged: undefined, byHost: undefined, changed: undefined, pending: undefined });
+    options.answered?.();
 
     // The turn's end follows the player's words that began it, in the file too.
     if (state.sending === undefined) {

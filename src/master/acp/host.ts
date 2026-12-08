@@ -1,5 +1,5 @@
 // What a host's driver tells the protocol's client: the program's arguments, how its tools are read, and how its player signs in.
-import type { ToolKind } from "../chat.ts";
+import type { Failure, ToolKind } from "../chat.ts";
 import { isObject, type Message } from "../lines.ts";
 
 /** A host spoken to by the Agent Client Protocol, as its driver describes it. */
@@ -16,6 +16,8 @@ export interface AcpHost
     toolOf(call: Message, session: string | undefined): { name: string; kind: ToolKind; action?: string; };
     /** The paths a call of kind read asks for, as given, "." for the folder it runs in; none where nothing says what it reads. Any not text is outside. */
     pathsOf(call: Message): unknown[];
+    /** Whether a call that failed was refused before it ran by the host's own hook, which holds it to the table's limits; never, by default. */
+    refusedBefore?(call: Message): boolean;
     /** The tools a call ran within itself, which the agent names only at its end; none for most calls. */
     innerTools(call: Message): { name: string; kind: ToolKind; failed: boolean; }[];
     /** For a host that tells a subagent's work among its chat's updates: the subagent's session an update is of, undefined for the master's own. */
@@ -26,6 +28,8 @@ export interface AcpHost
     login: string;
     /** For a host whose error for a player not signed in is not known yet: words of an error that say so, beside the protocol's own code. */
     signInWords?: RegExp;
+    /** For a host whose provider refuses a turn for a quota of its own: the failure that says so, with when it comes back from `now`; undefined for any other error. */
+    quotaOf?(error: unknown, now: number): Failure | undefined;
     /** For a host that lists the models of many providers: a model's provider, and whether it is paid apart for each answer, by its id. */
     modelMarks?(id: string): { group?: string; metered?: true; };
     /** How early a model is kept, lowest first, before the list is cut: the first not paid apart is the one a chat proposes. All alike by default. */

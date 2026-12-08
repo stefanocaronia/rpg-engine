@@ -1,12 +1,11 @@
-import { extname } from "node:path";
 import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { files } from "../core/store.ts";
 import { readDocument } from "../documents/index.ts";
-import { imageOfBytes } from "../images/index.ts";
 import { type InboxFile, inboxFile, inboxFiles, sizeText } from "./shared/campaign/inbox.ts";
+import { largestShown, longestDrawing, seenPicture } from "./shared/campaign/seen-picture.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 /** What inbox gives: the files listed, one removed, a picture to see, a drawing's code, or a piece of a document's text. */
@@ -103,38 +102,22 @@ export const inbox = defineCommand({
     },
 });
 
-// The largest picture the master is shown, as the AI apps take one: about 5 MB once encoded for them. The page makes the player's smaller before.
-const largestShown = 3.5 * 1024 * 1024;
-
-// The longest drawing the master is given as code, as image takes the SVG it draws itself.
-const longestDrawing = 100 * 1024;
-
-// How much text a piece of a document gives at a time, about a chapter.
+// How much text a piece of a document gives at a time, about a chapter. The page makes the player's pictures smaller than the largest shown before.
 const pieceLength = 24_000;
-
-// The media types of the pictures the master sees, by the format the engine finds in their bytes.
-const pictureTypes: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 
 function pictureOf(found: InboxFile): InboxResult
 {
-    if (found.size > largestShown) {
-        return { act: "big", file: found.name, size: found.size, ...(extname(found.path).toLowerCase() === ".svg" ? { drawing: true as const } : {}) };
+    const seen = seenPicture(found.path, found.name, found.size);
+
+    if ("problem" in seen) {
+        throw new Error(`${seen.problem} Ask the player for it again, as a PNG, JPEG or WebP picture; remove this one with inbox, remove. Nothing changed.`);
     }
 
-    const bytes = files().bytes(found.path) ?? new Uint8Array();
-    const read = imageOfBytes(bytes, found.name);
-
-    if ("problem" in read) {
-        throw new Error(`${read.problem} Ask the player for it again, as a PNG, JPEG or WebP picture; remove this one with inbox, remove. Nothing changed.`);
-    }
-
-    if (read.extension === "svg") {
-        return bytes.length > longestDrawing
-            ? { act: "big", file: found.name, size: found.size, drawing: true }
-            : { act: "drawing", file: found.name, code: new TextDecoder().decode(bytes) };
-    }
-
-    return { act: "picture", file: found.name, format: read.extension.toUpperCase().replace("JPG", "JPEG"), size: found.size, picture: { data: bytes, type: pictureTypes[read.extension] } };
+    return seen.seen === "picture"
+        ? { act: "picture", file: found.name, format: seen.format, size: seen.size, picture: seen.picture }
+        : seen.seen === "drawing"
+        ? { act: "drawing", file: found.name, code: seen.code }
+        : { act: "big", file: found.name, size: seen.size, ...(seen.drawing === true ? { drawing: true as const } : {}) };
 }
 
 /** A piece of a document's text, its parts whole and each with its label, as the page or part of the document it is. */
