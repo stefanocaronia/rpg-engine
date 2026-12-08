@@ -103,7 +103,7 @@ export function CalendarTab({ calendar }: { calendar: ShownCalendar; })
                         {!writing() && <span class="calendar-key-lived">{t("Days of the story")}</span>}
                         {!writing() && <span class="calendar-key-scene">{t("Scene")}</span>}
                         <span class="calendar-key-deadline">
-                            <Icon name="hourglass" />
+                            <Icon name="timer" />
                             {t("Deadline")}
                         </span>
                     </p>
@@ -145,7 +145,7 @@ function Deadlines({ calendar }: { calendar: ShownCalendar; })
 {
     return (
         <section class="card" aria-labelledby="calendar-deadlines-title">
-            <CardHead icon={iconPath("hourglass")} title={<h3 id="calendar-deadlines-title">{t("Deadlines")}</h3>} />
+            <CardHead icon={iconPath("timer")} title={<h3 id="calendar-deadlines-title">{t("Deadlines")}</h3>} />
             <ul class="calendar-deadlines">
                 {calendar.deadlines.map((deadline) => (
                     <li key={deadline.quest}>
@@ -181,7 +181,7 @@ function Year({ calendar, month }: { calendar: ShownCalendar; month: CalendarMon
     );
 }
 
-/** A day of the grid: its number, today ringed, the story's days lit, a dot for each scene, the hourglass of a deadline; its words for a screen reader. */
+/** A day of the grid: its number, today ringed, the story's days lit, a dot for each scene, the timer of a deadline; its words for a screen reader. */
 function DayCell({ calendar, day, label, chosen, focusable, onChoose }: { calendar: ShownCalendar; day: number; label: number; chosen: boolean; focusable: boolean; onChoose: () => void; })
 {
     const marks = dayMarks(calendar, day);
@@ -197,7 +197,7 @@ function DayCell({ calendar, day, label, chosen, focusable, onChoose }: { calend
             <span class="calendar-day-number num" aria-hidden="true">{label}</span>
             <span class="calendar-day-marks" aria-hidden="true">
                 {marks.scenes.slice(0, 3).map((scene) => <span key={scene.number} class="calendar-scene-dot" />)}
-                {marks.deadlines.length > 0 && <Icon name="hourglass" />}
+                {marks.deadlines.length > 0 && <Icon name="timer" />}
             </span>
         </button>
     );
@@ -220,7 +220,7 @@ function DayDetails({ calendar, day }: { calendar: ShownCalendar; day: number; }
                     {marks.deadlines.map((deadline) => (
                         <li key={deadline.quest}>
                             <a class="calendar-line" href={sectionAddress("journal", "quests")}>
-                                <Icon name="hourglass" />
+                                <Icon name="timer" />
                                 <span>{t("Deadline of {quest}", { quest: isolated(deadline.quest) })}</span>
                             </a>
                         </li>

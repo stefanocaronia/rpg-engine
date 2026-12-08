@@ -33,6 +33,18 @@ describe("a page's text on the dashboard (D-275)", () => {
         expect(plainLine("Vedi [[Valle#Incontri]] e [[#Sotto]].")).toBe("Vedi Valle › Incontri e Sotto.");
     });
 
+    it("keeps bold and italics around a link and across it", () => {
+        expect(shown("**[[Bertoldo]]** e *da [[Bertoldo]])*: **L'oste [[Bertoldo]] (da *[[Conte Ugo]]*)**")).toBe(
+            '<p><strong><a href="#/world/lore/Bertoldo">Bertoldo</a></strong> e <em>da <a href="#/world/lore/Bertoldo">Bertoldo</a>)</em>: '
+                + '<strong>L\'oste <a href="#/world/lore/Bertoldo">Bertoldo</a> (da <em><a href="#/world/lore/Conte%20Ugo">Conte Ugo</a></em>)</strong></p>',
+        );
+    });
+
+    it("draws code within a line as written, with no link nor emphasis in it", () => {
+        expect(shown("Il master è `claudeCode:opus` e `[[Bertoldo]]`.")).toBe("<p>Il master è <code>claudeCode:opus</code> e <code>[[Bertoldo]]</code>.</p>");
+        expect(shown("Usa `a_b_c` e `*x*`.")).toBe("<p>Usa <code>a_b_c</code> e <code>*x*</code>.</p>");
+    });
+
     it("reads the links of a field's value, as a place's environment, with the same rules: never the brackets", () => {
         expect(html(InlineText({ text: "[[Bertoldo#Incontri]] di notte", link }))).toBe('<a href="#/world/lore/Bertoldo">Bertoldo › Incontri</a> di notte');
         expect(html(InlineText({ text: "[[Valle dell'Orsa#Incontri|tabella]], **buio**" }))).toBe("tabella, <strong>buio</strong>");

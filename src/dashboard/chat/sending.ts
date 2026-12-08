@@ -1,7 +1,7 @@
 // The table's chat with the master as the page holds it (D-582): read again whenever the server says something changed, and what the player asks of it,
 // each answered with the chat as it is after; an answer that comes after a newer one is left out.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster } from "../api.ts";
+import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster, type SayNote } from "../api.ts";
 import type { ChatChoice, MasterNow, MasterShown, TurnSight } from "../data.ts";
 import { writing } from "../kind.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
@@ -42,9 +42,9 @@ export interface MasterChat
     open(choice: ChatChoice, fresh: boolean): Promise<boolean>;
     /**
      * The player's words, with the files attached: each sent to the campaign's inbox first, then the words that name them. `quiet`, the page's own sentence,
-     * as Begin sends: to the master alone, never in the chat, and without the files.
+     * as Begin sends: to the master alone, never in the chat, and without the files; with it, `note`, what it asks, which the chat shows as the table's line.
      */
-    say(text: string, quiet?: boolean): Promise<boolean>;
+    say(text: string, quiet?: boolean, note?: SayNote): Promise<boolean>;
     stop(): Promise<boolean>;
     close(): Promise<boolean>;
     /** A new chat in the same app, as the master's memory is almost full (D-618): the master closes this one with a last turn first. */
@@ -153,11 +153,11 @@ export function useMasterChat(): MasterChat
             thumbOf(files.current.find((one) => one.id === id))?.close();
             keepFiles(files.current.filter((one) => one.id !== id));
         },
-        say: async (text, quiet = false) => {
+        say: async (text, quiet = false, note) => {
             const going = files.current;
 
             if (quiet) {
-                return ask({ say: text, quiet: true });
+                return ask({ say: text, quiet: true, ...(note === undefined ? {} : { note }) });
             }
 
             if (going.length === 0) {

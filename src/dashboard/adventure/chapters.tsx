@@ -1,6 +1,7 @@
 // A chapter of the adventure's document (D-630), each page whole as the author's view gives it (AUT-6): its name leads to its page in the World, or to its
-// quest; how a character speaks, its secrets in their box, a creature's numbers to read, the places as a tree with where the adventure starts, the ways with
-// their km, the documents on their paper, every secret with the page it is in. What a page or a chapter still lacks is a dashed line in the muted ink, never a
+// quest; how a character speaks, its secrets in their box, a creature's numbers in their cards, closed at first, the places one after the other with
+// where each stands and where the adventure starts, the ways with their km, the documents on their paper, every secret with the page it is in. A chapter's
+// pages are cards joined into one block, as the entries of a manual. What a page or a chapter still lacks is a dashed line in the muted ink, never a
 // problem's colour, with the way to ask the co-author for it where the page has the chat.
 import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
@@ -19,7 +20,7 @@ import { capitalized, foldedText, isolated, listText, numberText, t, tParts } fr
 import { wayLabel } from "../world/key.tsx";
 import { documentLook } from "../world/known.ts";
 import { documentLabel } from "../world/lore.tsx";
-import { type AskCoauthor, chapterLacks, type Lack, lackLine, lackPrompt, typeLabel } from "./gaps.ts";
+import { type AskCoauthor, chapterLacks, type Lack, lackLine, lackNote, lackPrompt, typeLabel } from "./gaps.ts";
 import { placeTree } from "./tree.ts";
 
 /** Where a name of the document leads: a quest to its card, a document to its paper, any other page to its page in the World; a name with no page stays words. */
@@ -140,7 +141,7 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
     switch (chapter.id) {
         case "opening":
             return (
-                <>
+                <div class="adventure-entries">
                     {chapter.entries.map((entry) => (
                         <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={t("Opening page")} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
                             {entry.start !== undefined && (
@@ -156,15 +157,15 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
                             )}
                         </Entry>
                     ))}
-                </>
+                </div>
             );
         case "quests":
-            return <>{chapter.entries.map((quest) => <Quest key={quest.name} quest={quest} lacks={quest.gaps.map((gap) => [gap])} links={links} ask={ask} />)}</>;
+            return <div class="adventure-entries">{chapter.entries.map((quest) => <Quest key={quest.name} quest={quest} lacks={quest.gaps.map((gap) => [gap])} links={links} ask={ask} />)}</div>;
         case "places":
             return <Places entries={chapter.entries} links={links} ask={ask} />;
         case "documents":
             return (
-                <>
+                <div class="adventure-entries">
                     {chapter.entries.map((entry) => (
                         <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={documentLabel(entry.document)} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
                             <div class={`paper look-${documentLook(entry.document)}`}>
@@ -174,7 +175,7 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
                             </div>
                         </Entry>
                     ))}
-                </>
+                </div>
             );
         case "secrets":
             return (
@@ -192,7 +193,7 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
             );
         default:
             return (
-                <>
+                <div class="adventure-entries">
                     {chapter.entries.map((entry) => (
                         <Entry key={entry.name} name={entry.name} href={links(entry.name)} kind={pageKind(entry)} picture={entry} lacks={entry.gaps.map((gap) => [gap])} ask={ask}>
                             {entry.voice !== undefined && (
@@ -200,7 +201,7 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
                                     <span class="adventure-label">{t("How they speak")}</span> <q dir="auto">{entry.voice}</q>
                                 </p>
                             )}
-                            {entry.sheet.length > 0 && <SheetToRead name={entry.name} sheet={entry.sheet} version={0} />}
+                            {entry.sheet.length > 0 && <SheetToRead name={entry.name} sheet={entry.sheet} version={0} open={false} place="adventure" />}
                             <PageText entry={entry} links={links} />
                             {entry.clock !== undefined && (
                                 <div class="quest-measures">
@@ -209,18 +210,20 @@ function Entries({ chapter, links, ask }: { chapter: AdventureChapter; links: Do
                             )}
                         </Entry>
                     ))}
-                </>
+                </div>
             );
     }
 }
 
-/** A page of the document: its name leading to its page, what it is, its parts, and what it still lacks. */
-function Entry({ name, href, kind, badges, picture, lacks, ask, children }: {
+/** A page of the document: where it stands, small over its name, its name leading to its page, what it is, its parts, and what it still lacks. */
+function Entry({ name, href, kind, badges, picture, where, lacks, ask, children }: {
     name: string;
     href?: string | undefined;
     kind?: string | undefined;
     badges?: ComponentChildren;
     picture?: PageEntry | PlaceEntry | undefined;
+    /** The places that hold it, the outermost first. */
+    where?: string[] | undefined;
     lacks: Lack[];
     ask?: AskCoauthor | undefined;
     children?: ComponentChildren;
@@ -230,6 +233,17 @@ function Entry({ name, href, kind, badges, picture, lacks, ask, children }: {
     return (
         <article class="adventure-entry" aria-labelledby={id} data-entry={name}>
             <header class="adventure-entry-head">
+                {where !== undefined && where.length > 0 && (
+                    <p class="adventure-where">
+                        <span class="visually-hidden">{t("Inside")}:</span>
+                        {where.map((place, index) => (
+                            <span key={index}>
+                                {index > 0 && <span class="adventure-where-step" aria-hidden="true">›</span>}
+                                <bdi>{place}</bdi>
+                            </span>
+                        ))}
+                    </p>
+                )}
                 {picture !== undefined && <EntryPicture entry={picture} />}
                 <h4 id={id} dir="auto" tabIndex={-1}>{href === undefined ? name : <a class="adventure-name" href={href}>{name}</a>}</h4>
                 {kind !== undefined && <span class="adventure-kind">{kind}</span>}
@@ -295,50 +309,61 @@ function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[];
 }
 
 /**
- * The places as a tree along what holds what, the branch the adventure starts in first, as the engine orders them: each with its text and its secrets, and the
- * place it starts in marked; then the ways, with their stops and the km between them.
+ * The places one after the other in the order of their tree, the branch the adventure starts in first, as the engine orders them: each with where it stands,
+ * its text and its secrets, and the place it starts in marked; then the ways, with their stops and the km between them.
  */
 function Places({ entries, links, ask }: { entries: (PlaceEntry | RoadEntry)[]; links: DocumentLinks; ask?: AskCoauthor | undefined; })
 {
     const places = entries.filter((entry): entry is PlaceEntry => !("road" in entry));
     const roads = entries.filter((entry): entry is RoadEntry => "road" in entry);
     const tree = placeTree(places);
+    const ordered: { place: PlaceEntry; where: string[]; }[] = [];
 
-    const branch = (place: PlaceEntry) => (
-        <li key={place.name}>
-            <Entry
-                name={place.name}
-                href={links(place.name)}
-                kind={capitalized(placeKindLabel(place.kind) ?? t("Place"))}
-                picture={place}
-                badges={place.start === true ? <span class="adventure-badge">{t("It starts here")}</span> : undefined}
-                lacks={place.gaps.map((gap) => [gap])}
-                ask={ask}
-            >
-                {place.text.trim() !== "" && <Markdown text={place.text} link={links} />}
-            </Entry>
-            {(tree.children.get(place.name) ?? []).length > 0 && <ul class="adventure-tree">{(tree.children.get(place.name) ?? []).map(branch)}</ul>}
-        </li>
-    );
+    const walk = (place: PlaceEntry, where: string[]): void => {
+        ordered.push({ place, where });
+        (tree.children.get(place.name) ?? []).forEach((child) => walk(child, [...where, place.name]));
+    };
+
+    tree.roots.forEach((root) => walk(root, []));
 
     return (
         <>
-            {tree.roots.length > 0 && <ul class="adventure-tree root">{tree.roots.map(branch)}</ul>}
+            {ordered.length > 0 && (
+                <div class="adventure-entries">
+                    {ordered.map(({ place, where }) => (
+                        <Entry
+                            key={place.name}
+                            name={place.name}
+                            href={links(place.name)}
+                            kind={capitalized(placeKindLabel(place.kind) ?? t("Place"))}
+                            picture={place}
+                            where={where}
+                            badges={place.start === true ? <span class="adventure-badge">{t("It starts here")}</span> : undefined}
+                            lacks={place.gaps.map((gap) => [gap])}
+                            ask={ask}
+                        >
+                            {place.text.trim() !== "" && <Markdown text={place.text} link={links} />}
+                        </Entry>
+                    ))}
+                </div>
+            )}
             {roads.length > 0 && (
                 <section class="adventure-ways" aria-labelledby="adventure-ways">
                     <h4 class="eyebrow" id="adventure-ways">{t("Ways")}</h4>
-                    {roads.map((road) => (
-                        <Entry key={road.name} name={road.name} href={links(road.name)} kind={wayLabel(road.kind)} lacks={road.gaps.map((gap) => [gap])} ask={ask}>
-                            <p class="adventure-route">
-                                {road.points.map((point, index) => (
-                                    <span key={index}>
-                                        {index > 0 && <span class="adventure-km num">{t("{count} km", { count: numberText(point.km) })}</span>}
-                                        {point.name === undefined ? null : <NameLink name={point.name} links={links} />}
-                                    </span>
-                                ))}
-                            </p>
-                        </Entry>
-                    ))}
+                    <div class="adventure-entries">
+                        {roads.map((road) => (
+                            <Entry key={road.name} name={road.name} href={links(road.name)} kind={wayLabel(road.kind)} lacks={road.gaps.map((gap) => [gap])} ask={ask}>
+                                <p class="adventure-route">
+                                    {road.points.map((point, index) => (
+                                        <span key={index}>
+                                            {index > 0 && <span class="adventure-km num">{t("{count} km", { count: numberText(point.km) })}</span>}
+                                            {point.name === undefined ? null : <NameLink name={point.name} links={links} />}
+                                        </span>
+                                    ))}
+                                </p>
+                            </Entry>
+                        ))}
+                    </div>
                 </section>
             )}
         </>
@@ -366,7 +391,7 @@ function Lacks({ lacks, ask }: { lacks: Lack[]; ask?: AskCoauthor | undefined; }
                             aria-describedby={`${id}-${index}`}
                             aria-disabled={ask.waits !== undefined}
                             data-tip={ask.waits ?? t("Ask the co-author")}
-                            onClick={() => ask.waits === undefined && ask.send(lackPrompt(lack))}
+                            onClick={() => ask.waits === undefined && ask.send(lackPrompt(lack), lackNote(lack))}
                         >
                             <Icon name="chat" />
                         </button>

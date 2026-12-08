@@ -751,6 +751,9 @@ async function makeWritingDemo(context: Context, folder: string, system: DemoSys
     // A creature with its numbers: the 5e's from its stat block, free play's in the campaign's own words.
     const numbers = system === "5e" ? ["--set", "creature=[[Bandit]]"] : ["--set", "hp=11/11"];
     await rpg("write", "Sussurrante", "--type", "creature", ...numbers, "--text", "Un cultista incappucciato, con un coltello ricurvo e una lanterna schermata.");
+    // A thing whose numbers are one line, the 5e's weight: the document says them under its name, with no sheet to open.
+    const weight = system === "5e" ? ["--set", "weight=0.1"] : [];
+    await rpg("write", "Sigillo spezzato", "--type", "item", ...weight, "--text", "Un sigillo di cera nera spezzato in due, con l'impronta di una luna.");
     // A name with no page yet, which the document says is still to write.
     await rpg("write", "I rapitori chiamano rinforzi", "--type", "event", "--set", "clock=0/4", "--set", "clock-name=Rinforzi in arrivo", "--text", "Se la torre viene scoperta, la setta manda a chiamare i suoi da [[Porto Salso]].");
 
@@ -778,6 +781,9 @@ async function makeWritingDemo(context: Context, folder: string, system: DemoSys
         "Pergamena spessa, col sigillo azzurro della Rocca.\n\n*A chiunque incontri il latore: dategli acqua, fuoco e risposte.*\n\n— Ser Aldo di Vetta",
     );
     await rpg("write", "Lettera del castellano#Il poscritto", "--secret", "--text", "Scritto col succo di limone, si legge solo alla fiamma: «Non fidatevi dell'oste».");
+    // A note with a picture wider than its paper, which the document draws as wide as the paper.
+    copyFileSync(join(import.meta.dirname, "locanda-del-guado.webp"), join(folder, "images", "Biglietto sotto la porta.webp"));
+    await rpg("write", "Biglietto sotto la porta", "--type", "item", "--set", "document=note", "--set", "image=[[Biglietto sotto la porta.webp]]", "--text", "*Stanotte, al guado.*");
     await rpg(
         "write",
         "Pioggia sul guado",

@@ -8,7 +8,7 @@ import { fromLabel } from "../parts/game-words.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { placeKindLabel } from "../parts/map-symbols.ts";
 import { plainLine } from "../parts/markdown.tsx";
-import { PictureButton } from "../parts/picture.tsx";
+import { PictureButton, PicturePlace, useDrawn } from "../parts/picture.tsx";
 import { t } from "../text.ts";
 import { type Area, lengthText, type MapLayout, type Spot, waysOf } from "./map.ts";
 
@@ -36,6 +36,7 @@ export function PlaceCard(
     const inside = layout.inside(place.name);
     const ways = waysOf(map, place.name);
     const closer = useRef<HTMLButtonElement>(null);
+    const drawn = useDrawn(place.name);
 
     // Its text, read when the card opens: the first lines as the character knows them.
     useEffect(() => {
@@ -63,6 +64,12 @@ export function PlaceCard(
                     <div class="picture-host">
                         <img class="pc-image" src={pictureAddress(place.image)} alt="" />
                         <PictureButton page={place.name} has icon />
+                    </div>
+                )}
+                {place.image === undefined && drawn && (
+                    <div class="picture-host">
+                        <PicturePlace class="pc-image" />
+                        <PictureButton page={place.name} has={false} icon />
                     </div>
                 )}
                 <div class="pc-body">

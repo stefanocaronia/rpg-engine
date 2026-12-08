@@ -136,6 +136,8 @@ const motions: Record<DieMotion, [number[], (time: number) => number][]> = {
     roll: [[[1, 0, 0], smooth(1300)], [[0, 0.3, 1], smooth(2100)]],
     landed: [[[1, 0.35, 0.2], (time) => ((2 * Math.PI) / 3) * easeOut(Math.min(time / landingTime, 1))]],
     write: [[[0, 1, 0], smooth(3000)]],
+    // As a pencil: the die leans on a corner whose tip traces small circles, two sways out of phase, while it slowly turns.
+    draw: [[[1, 0, 0], (time) => 0.2 * Math.sin((time / 900) * 2 * Math.PI)], [[0, 0, 1], (time) => 0.2 * (Math.cos((time / 900) * 2 * Math.PI) - 1)], [[0, 1, 0], smooth(7000)]],
     wait: [[tiltedUp, hopTurn]],
 };
 

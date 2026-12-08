@@ -44,9 +44,15 @@
         z-index: 1;
     }
 
-    /* The quest's picture at the strip's top, beside its name. */
-    .followed > .followed-picture {
+    /* The quest's picture at the strip's top, beside its name, and the star at the picture's middle (40px, 36px on a phone, against the star's 32px), so
+       that the two stay together however tall the words make the strip. */
+    .followed > .followed-picture,
+    .followed > .followed-star {
         align-self: start;
+    }
+
+    .followed > .followed-star {
+        margin-block-start: 4px;
     }
 
     .followed-name {
@@ -84,6 +90,7 @@
         .followed > .followed-star {
             grid-row: 1 / span 2;
             grid-column: 1;
+            margin-block-start: 2px;
         }
 
         .followed > .followed-picture {

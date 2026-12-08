@@ -346,6 +346,102 @@ describe("the table's chat with the master", () => {
         expect(readFlow(root, flow, 50).messages).toEqual([{ id: 1, from: "master", text: "The tavern is loud tonight." }]);
     });
 
+    it("keeps the line of what quiet words ask once their turn begins, never when refused, and says nothing of a turn that ends silent for it (T-328)", () => {
+        const { chat, master } = opened();
+        const note = { text: "A picture of Bruna was asked for from the dashboard: it shows there when it is ready.", mark: { code: "picture-asked", values: { page: "Bruna" } } };
+        master.refuses = true;
+        expect(chat.say("Make a picture of Bruna.", undefined, undefined, true, note)).toBe("busy");
+        expect(chat.shown().messages).toEqual([]);
+        master.refuses = false;
+        expect(chat.say("Make a picture of Bruna.", undefined, undefined, true, note)).toBe("sent");
+        const line = { id: 2, from: "table", text: note.text, code: "picture-asked", values: { page: "Bruna" } };
+        expect(chat.shown().messages).toEqual([line]);
+        // Made without a word, as told: no line that the master said nothing.
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages).toEqual([line]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages).toEqual([line]);
+        // The next turn of the player's words is as ever.
+        chat.say("Hello");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.at(-1)).toMatchObject({ from: "table", code: "turn-silent" });
+    });
+
+    it("keeps the line of what the adventure lacks, asked from the page, and says a turn that answers it without a word is silent, as any other", () => {
+        const { chat, master } = opened();
+        const note = { text: "The author asked the co-author what Cantina lacks.", mark: { code: "lack-asked", values: { page: "Cantina" } } };
+        expect(chat.say("Fill what Cantina lacks.", undefined, undefined, true, note)).toBe("sent");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.map((message) => message.from === "table" ? message.code : message.from)).toEqual(["lack-asked", "turn-silent"]);
+        expect(chat.awaitsPictures()).toBe(false);
+    });
+
+    it("keeps no message of the master's with no word, as a lone dash: the turn is silent, and the next words are kept as ever (T-328)", () => {
+        const { chat, master } = opened();
+        chat.say("Open the door");
+        master.emit({ type: "text", block: 0, text: " — " });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages).toEqual([
+            { id: 1, from: "player", text: "Open the door" },
+            { id: 3, from: "table", text: "The master ended its turn without writing anything. Write to it again.", code: "turn-silent" },
+        ]);
+        // Punctuation that words follow is the start of a message.
+        chat.say("Again");
+        master.emit({ type: "text", block: 0, text: "—" });
+        master.emit({ type: "text", block: 0, text: " the door opens." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.at(-1)).toEqual({ id: 5, from: "master", text: "— the door opens." });
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages.map((message) => message.text)).not.toContain(" — ");
+    });
+
+    it("says in the chat that a picture asked from the page is ready, or why it failed, once each, and forgets one not heard of in three minutes (T-328)", () => {
+        let time = 1_000_000;
+        const pictures = new Map<string, string>([["Bruna", "bruna.png?v=1"]]);
+        const refusals = new Map<string, { why: string; at: number; }>();
+        const { chat, master } = opened({
+            now: () => time,
+            picture: (page) => pictures.get(page),
+            pictureRefused: (page, since) => {
+                const refused = refusals.get(page);
+                return refused !== undefined && refused.at >= since ? refused.why : undefined;
+            },
+        });
+
+        const ask = (page: string): void => {
+            const note = { text: `A picture of ${page} was asked for.`, mark: { code: "picture-asked", values: { page } } };
+            expect(chat.say(`Draw ${page}.`, undefined, undefined, true, note)).toBe("sent");
+            master.emit({ type: "turnEnd", reason: "done" });
+        };
+
+        const lines = () => chat.shown().messages.filter((message) => message.from === "table" && message.code !== "picture-asked");
+
+        // A refusal older than the request is another's.
+        refusals.set("Anwy", { why: "old", at: time - 1 });
+        ask("Bruna");
+        ask("Anwy");
+        ask("Lupa");
+        expect(chat.awaitsPictures()).toBe(true);
+        // Nothing changed yet: nothing said.
+        chat.campaignChanged();
+        expect(lines()).toEqual([]);
+        // Bruna's new picture came; Anwy's making failed.
+        time += 1000;
+        pictures.set("Bruna", "bruna.webp?v=2");
+        refusals.set("Anwy", { why: "the maker refused it.", at: time });
+        chat.campaignChanged();
+        expect(lines()).toEqual([
+            { id: expect.any(Number), from: "table", text: "The picture of Bruna is ready.", code: "picture-ready", values: { page: "Bruna" } },
+            { id: expect.any(Number), from: "table", text: "The picture of Anwy could not be made: the maker refused it.", code: "picture-refused", values: { page: "Anwy", why: "the maker refused it." } },
+        ]);
+        // Never twice; Lupa's past three minutes is forgotten without a word.
+        time += 3 * 60_000 + 1;
+        pictures.set("Lupa", "lupa.png?v=1");
+        chat.campaignChanged();
+        expect(lines()).toHaveLength(2);
+        expect(chat.awaitsPictures()).toBe(false);
+    });
+
     it("logs what failed while it heard the master", () => {
         const { master } = opened();
         master.options.failed?.(new Error("the page's delivery broke"));

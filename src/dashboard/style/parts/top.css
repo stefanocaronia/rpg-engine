@@ -870,6 +870,19 @@
         scale: -1 1;
     }
 
+    /* The arc of something at work turns, as a spinner; under reduced motion it stands. */
+    @media (prefers-reduced-motion: no-preference) {
+        svg.icon.spins {
+            animation: icon-spins 1.1s linear infinite;
+        }
+    }
+
+    @keyframes icon-spins {
+        to {
+            rotate: 1turn;
+        }
+    }
+
     /* A narrow screen, as the browser beside the chat or a phone: one column, the band stacked, the strip small. */
     @media (max-width: 600px) {
         .master {

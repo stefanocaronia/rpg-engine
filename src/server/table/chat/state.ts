@@ -52,6 +52,8 @@ export interface ChatState
     models: ModelKeeper;
     /** Each host's account, looked at in the background; once it changes, as an installation ended, whether each host is on this computer is looked at again. */
     access: AccessKeeper | undefined;
+    /** The pages whose picture the page asked for, with the picture each showed then and when (T-328). */
+    pictures: Map<string, { before?: string; at: number; }>;
 }
 
 // What keeps a chat from opening, or its model from changing, that names nothing.
@@ -90,6 +92,7 @@ export function chatState(options: TableChatOptions): ChatState
         fightTurn: { untold: 0, next: false },
         models: modelKeeper({ ask: (host) => askModels(host, { ...options, folder: options.root }, driverOf), changed: () => options.changed(), now }),
         access: undefined,
+        pictures: new Map(),
     };
     state.access = options.helpers === undefined ? undefined : accessKeeper({
         helpers: options.helpers,

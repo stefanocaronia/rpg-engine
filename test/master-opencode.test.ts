@@ -476,8 +476,8 @@ describe("the master in OpenCode", () => {
             expect(await childRuns(character, { name: "execute", rawInput: { code: "return await tools.rpg.view({ as: 'Bertoldo' });" } })).toEqual([{ type: "turnEnd", reason: "done" }]);
             expect(await childRuns(character, { name: "bash", rawInput: { command: "dir" } })).toEqual(unasked("bash"));
             const read = (path: string): Promise<MasterEvent[]> => childRuns(character, { name: "read", rawInput: { filePath: path } });
-            expect(await read("/home/player/.ssh/id_rsa")).toEqual(unasked("read"));
-            expect(await read(join(folder, "world", "a.md"))).toEqual(unasked("read"));
+            expect(await read("/home/player/.ssh/id_rsa")).toEqual(unasked("read", "/home/player/.ssh/id_rsa"));
+            expect(await read(join(folder, "world", "a.md"))).toEqual(unasked("read", join(folder, "world", "a.md")));
         });
 
         it("fails the turn for a session no subagent the table allows started", async () => {
@@ -952,9 +952,12 @@ function options(host: FakeHost): MasterOptions
 }
 
 /** A turn failed as the agent ran, without asking, a tool the table does not allow: its words, its code and the tool as its value. */
-function unasked(tool: string): MasterEvent[]
+/** The turn's end for a tool the table does not let the chat use; a read says the path it read. */
+function unasked(tool: string, path?: string): MasterEvent[]
 {
-    return [{ type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let this chat use ${tool}`, code: "tool-unasked", values: { tool } }];
+    return path === undefined
+        ? [{ type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let this chat use ${tool}`, code: "tool-unasked", values: { tool } }]
+        : [{ type: "turnEnd", reason: "failed", why: `the host ran a tool without asking: the table does not let this chat use ${tool}, which read ${path}`, code: "tool-unasked", values: { tool, path } }];
 }
 
 /** The protocol begun, as OpenCode answers. */

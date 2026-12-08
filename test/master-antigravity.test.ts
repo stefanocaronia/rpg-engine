@@ -236,6 +236,10 @@ describe("the master in Antigravity", () => {
             expect((await waited("manage_task", { Action: "kill" })).ends).toEqual(stopped("manage_task"));
         });
 
+        it("lets the master set a timer that says what wakes it, as agy 1.5.24 does (2026-12-07)", async () => {
+            expect((await waited("schedule", { DurationSeconds: 60, Prompt: "Subagent completed or timer fired.", TimerCondition: "any" })).ends).toEqual([{ type: "turnEnd", reason: "done" }]);
+        });
+
         it("lets the master end a task of its own chat, as its timer once the subagent answered (agy, 2026-11-28)", async () => {
             expect((await waited("manage_task", { Action: "kill", TaskId: `${session}/task-4` })).ends).toEqual([{ type: "turnEnd", reason: "done" }]);
         });
@@ -277,7 +281,14 @@ describe("the master in Antigravity", () => {
                 const beside = play([...handshake, ...newSession(), ...turn("Hello", ...read("c1", path))], { readable: [inbox] });
                 beside.chat.send("Hello");
                 await beside.until(() => turnEnds(beside.events).length === 1);
-                expect(turnEnds(beside.events)).toMatchObject([{ type: "turnEnd", reason: "failed", code: "tool-unasked", values: { tool: "read_file" } }]);
+                // The path it read is said, for the table's log to tell what it was.
+                expect(turnEnds(beside.events)).toEqual([{
+                    type: "turnEnd",
+                    reason: "failed",
+                    why: `the host ran a tool without asking: the table does not let this chat use read_file, which read ${path}`,
+                    code: "tool-unasked",
+                    values: { tool: "read_file", path },
+                }]);
             }
         });
     });

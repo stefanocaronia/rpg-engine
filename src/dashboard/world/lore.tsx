@@ -12,7 +12,7 @@ import { ChangedLine } from "../parts/changed.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
 import { knowersOf, type LinkTo, Markdown, plainLine } from "../parts/markdown.tsx";
-import { PictureButton, PictureSpot } from "../parts/picture.tsx";
+import { PictureButton, PicturePlace, PictureSpot, useDrawn } from "../parts/picture.tsx";
 import { Token } from "../sheet/party.tsx";
 import { SheetToRead } from "../sheet/sheet.tsx";
 import { arrowStep, capitalized, foldedText, t } from "../text.ts";
@@ -329,14 +329,16 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
     }, [entry.name, version]);
 
     useOpened(title, focus);
+    const drawn = useDrawn(entry.name);
     const person = entry.type === "character" || entry.type === "creature";
-    const banner = entry.picture !== undefined && !person;
+    // While the master draws a page with none, the banner's place shows it coming, which the picture then takes.
+    const banner = (entry.picture !== undefined || drawn) && !person;
     return (
         <article class="browse-reader" aria-labelledby="reader-title">
             {banner && (
                 <div class="picture-host">
-                    <img class="reader-banner" src={pictureAddress(entry.picture as NonNullable<KnownEntry["picture"]>)} alt="" />
-                    <PictureButton page={entry.name} has icon />
+                    {entry.picture === undefined ? <PicturePlace class="reader-banner" /> : <img class="reader-banner" src={pictureAddress(entry.picture)} alt="" />}
+                    <PictureButton page={entry.name} has={entry.picture !== undefined} icon />
                 </div>
             )}
             <header class="reader-head">
@@ -379,7 +381,7 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
                 )}
                 <PictureButton page={entry.name} has={entry.picture !== undefined} />
             </p>
-            {sheet.length > 0 && <SheetToRead name={entry.name} sheet={sheet} version={version} />}
+            {sheet.length > 0 && <SheetToRead name={entry.name} sheet={sheet} version={version} place="world" />}
             <div class="reader-text">
                 {text === undefined && !problem && entry.summary !== "" && <Markdown text={entry.summary} link={link} />}
                 {text !== undefined && text.trim() !== "" && <Markdown text={text} link={link} secretKnowers={several ? knowersOf(knowers) : undefined} />}
@@ -397,6 +399,7 @@ function DocumentReader({ document, link, focus, several }: { document: ShownDoc
 {
     const title = useRef<HTMLHeadingElement>(null);
     const look = documentLook(document.document);
+    const drawn = useDrawn(document.name);
     useOpened(title, focus);
     return (
         <article class="browse-reader" aria-labelledby="reader-title">
@@ -417,6 +420,12 @@ function DocumentReader({ document, link, focus, several }: { document: ShownDoc
                             <img src={pictureAddress(document.picture)} alt={t("{name}, as drawn", { name: document.name })} />
                         </a>
                         <PictureButton page={document.name} has icon />
+                    </div>
+                )}
+                {document.picture === undefined && drawn && (
+                    <div class="picture-host">
+                        <PicturePlace class="paper-picture" />
+                        <PictureButton page={document.name} has={false} icon />
                     </div>
                 )}
                 {document.text.trim() !== "" && <Markdown text={document.text} link={link} />}

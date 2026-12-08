@@ -3,12 +3,13 @@
 import type { AdventureChapter, Gap, PlaceEntry } from "../data.ts";
 import { placeTree } from "./tree.ts";
 
-/** An entry of a chapter's index: the name the reader's entry is found by, how many lines it lacks, the entries under it. */
+/** An entry of a chapter's index: the name the reader's entry is found by, how many lines it lacks, the entries under it; `way` for a way, after the places. */
 export interface OutlineItem
 {
     name: string;
     lacks: number;
     children: OutlineItem[];
+    way?: true;
 }
 
 /** The index of a chapter, in the reader's order. */
@@ -20,7 +21,7 @@ export function chapterOutline(chapter: AdventureChapter): OutlineItem[]
             const roads = chapter.entries.filter((entry) => "road" in entry);
             const tree = placeTree(places);
             const branch = (place: PlaceEntry): OutlineItem => ({ ...item(place), children: (tree.children.get(place.name) ?? []).map(branch) });
-            return [...tree.roots.map(branch), ...roads.map(item)];
+            return [...tree.roots.map(branch), ...roads.map((road) => ({ ...item(road), way: true as const }))];
         }
 
         case "secrets": {

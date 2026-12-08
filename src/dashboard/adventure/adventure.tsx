@@ -2,7 +2,8 @@
 // it still lacks, the open one unfolding its entries, each a link to it in the reader; the chapter open beside the list on a wide screen, in its place on a
 // phone, in the address with the entry asked so that Back returns to it; at its foot the way to the chapter before and after. The engine composes it from the
 // pages; the page reads it again as they change, keeping the chapter open and where it was read.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { Fragment } from "preact";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { adventurePage, readAddress, sectionAddress } from "../address.ts";
 import { readAdventure } from "../api.ts";
 import type { AdventureChapter, AdventureDocument } from "../data.ts";
@@ -88,7 +89,17 @@ function Chapters({ document, open, entry, besides, ask }: {
                         <span class="browse-count num">{chapters.length}</span>
                     </h3>
                     <ol class="browse-rows">
-                        {chapters.map((one, index) => <ChapterRow key={one.id} document={document} chapter={one} number={index + 1} current={one.id === shown?.id} unfolded={one === unfolded} />)}
+                        {chapters.map((one, index) => (
+                            <ChapterRow
+                                key={one.id}
+                                document={document}
+                                chapter={one}
+                                number={index + 1}
+                                current={one.id === shown?.id}
+                                unfolded={one === unfolded}
+                                reading={asked !== undefined && one.id === asked.id ? entry : undefined}
+                            />
+                        ))}
                     </ol>
                 </section>
             </div>
@@ -111,7 +122,15 @@ function Chapters({ document, open, entry, besides, ask }: {
 }
 
 /** A chapter in the list: its number, its title, what it holds by name, and how much it still lacks; unfolded, its entries under it in place of the names. */
-function ChapterRow({ document, chapter, number, current, unfolded }: { document: AdventureDocument; chapter: AdventureChapter; number: number; current: boolean; unfolded: boolean; })
+function ChapterRow({ document, chapter, number, current, unfolded, reading }: {
+    document: AdventureDocument;
+    chapter: AdventureChapter;
+    number: number;
+    current: boolean;
+    unfolded: boolean;
+    /** The entry the address asks, marked as the one read. */
+    reading?: string | undefined;
+})
 {
     const lacks = lacksCount(document, chapter);
     const names = chapterNames(chapter);
@@ -137,30 +156,73 @@ function ChapterRow({ document, chapter, number, current, unfolded }: { document
                     {lacks > 0 && <span class="adventure-lacks" id={`adventure-lacks-${chapter.id}`}>{t("{count} to write", { count: lacks })}</span>}
                 </span>
             </a>
-            {outline.length > 0 && <Outline items={outline} chapter={chapter.id} labelledBy={`adventure-row-${chapter.id}`} />}
+            {outline.length > 0 && <Outline items={outline} chapter={chapter.id} reading={reading} labelledBy={`adventure-row-${chapter.id}`} />}
         </li>
     );
 }
 
-/** The entries of the chapter unfolded, each a link to it in the reader, the places under what holds them; the count of what each lacks, quiet, after its name. */
-function Outline({ items, chapter, labelledBy }: { items: OutlineItem[]; chapter: AdventureChapter["id"]; labelledBy?: string; })
+/**
+ * The entries of the chapter unfolded, each a link to it in the reader; the places as a tree of folders, each that holds others with its chevron that opens
+ * and closes them, open at first; the count of what each lacks, quiet, after its name.
+ */
+function Outline({ items, chapter, reading, labelledBy, lane }: {
+    items: OutlineItem[];
+    chapter: AdventureChapter["id"];
+    reading?: string | undefined;
+    labelledBy?: string;
+    lane?: boolean;
+})
 {
+    // The chevrons' lane, kept by every row of a tree so that the names line up; a chapter with no tree has none.
+    const folds = lane ?? items.some((item) => item.children.length > 0);
     return (
-        <ul class="adventure-outline" aria-labelledby={labelledBy}>
+        <ul class={folds ? "adventure-outline tree" : "adventure-outline"} aria-labelledby={labelledBy}>
             {items.map((item, index) => (
-                <li key={index}>
-                    <a class="adventure-outline-link" href={sectionAddress(adventurePage, chapter, item.name)} onClick={(event) => again(event, chapter, item.name)}>
-                        <span class="adventure-outline-name" dir="auto">{item.name}</span>
-                        {item.lacks > 0 && (
-                            <>
-                                <span class="adventure-outline-lacks num" aria-hidden="true">{numberText(item.lacks)}</span> <span class="visually-hidden">{t("{count} to write", { count: item.lacks })}</span>
-                            </>
-                        )}
-                    </a>
-                    {item.children.length > 0 && <Outline items={item.children} chapter={chapter} />}
-                </li>
+                <Fragment key={index}>
+                    {/* The ways after the places, under their word, as the reader has them. */}
+                    {item.way === true && items[index - 1]?.way !== true && (
+                        <li class="adventure-outline-group eyebrow" role="presentation">
+                            {t("Ways")}
+                        </li>
+                    )}
+                    <OutlineRow item={item} chapter={chapter} reading={reading} lane={folds && item.way !== true} />
+                </Fragment>
             ))}
         </ul>
+    );
+}
+
+/** An entry of the index: its chevron where it holds others, its link, marked as the chapter's row is when it is the one read, and what it holds while open. */
+function OutlineRow({ item, chapter, reading, lane }: { item: OutlineItem; chapter: AdventureChapter["id"]; reading?: string | undefined; lane: boolean; })
+{
+    const [open, setOpen] = useState(true);
+    const name = useId();
+    const holds = item.children.length > 0;
+    return (
+        <li>
+            <div class="adventure-outline-row">
+                {holds && (
+                    <button type="button" class="adventure-outline-fold" aria-expanded={open} aria-labelledby={name} onClick={() => setOpen(!open)}>
+                        <Icon name="fold" />
+                    </button>
+                )}
+                {!holds && lane && <span class="adventure-outline-fold" aria-hidden="true" />}
+                <a
+                    class="adventure-outline-link"
+                    href={sectionAddress(adventurePage, chapter, item.name)}
+                    aria-current={item.name === reading ? "location" : undefined}
+                    onClick={(event) => again(event, chapter, item.name)}
+                >
+                    <span class="adventure-outline-name" id={name} dir="auto">{item.name}</span>
+                    {item.lacks > 0 && (
+                        <>
+                            <span class="adventure-outline-lacks num" aria-hidden="true">{numberText(item.lacks)}</span> <span class="visually-hidden">{t("{count} to write", { count: item.lacks })}</span>
+                        </>
+                    )}
+                </a>
+            </div>
+            {holds && open && <Outline items={item.children} chapter={chapter} reading={reading} lane />}
+        </li>
     );
 }
 

@@ -58,6 +58,17 @@
         height: 18px;
     }
 
+    /* Beside it, the control that asks the master for the picture (T-328): the same plate, before it; dimmed while the chat is closed or answering. */
+    .picture-give.icon {
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .picture-give.icon .picture-redraw[aria-disabled="true"] {
+        color: color-mix(in srgb, var(--on-veil) 45%, transparent);
+        cursor: default;
+    }
+
     /* On a coin, smaller, on its rim at the upper end, across from the pip of its side, as the lower end has the pip of its state; ringed by the panel to stand
        apart from the picture. */
     .picture-spot > .picture-give {
@@ -95,6 +106,11 @@
         inset-inline: 33px auto;
     }
 
+    /* With the master's control, one over the other down that rim, the player's on top, clear of the row's name. */
+    li.picture-host > .picture-give.icon {
+        flex-direction: column-reverse;
+    }
+
     /* Under a pointer: seen over the picture or the row under it, with the keyboard, while it sends and after a refusal. */
     @media (hover: hover) {
         :is(.picture-spot, .picture-host) > .picture-give:not(.sending, .refused, :has(:focus-visible)) {
@@ -112,6 +128,19 @@
             width: 44px;
             height: 44px;
             margin: calc((var(--plate) - 44px) / 2);
+        }
+
+        /* Two plates side by side keep their targets apart: 44 px each, never overlapping. */
+        .picture-give.icon {
+            gap: 12px;
+        }
+
+        :is(.picture-spot, li.picture-host) > .picture-give.icon {
+            gap: 20px;
+        }
+
+        .picture-spot:has(.token.large) > .picture-give.icon {
+            gap: 14px;
         }
     }
 
@@ -141,6 +170,94 @@
     .picture-spot .picture-plate .picture-wait {
         width: 12px;
         height: 12px;
+    }
+
+    /* A picture the master is making (T-328): a veil over it with their die drawing in the page's gold and the words under it; on a coin or a row's thumb
+       the die alone, a mark with its tip. A page with no picture shows its place meanwhile, as big as the picture will be. */
+    .picture-drawing {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 8px;
+        padding: 8px;
+        border-radius: inherit;
+        background: color-mix(in srgb, var(--veil) 58%, transparent);
+        backdrop-filter: blur(2px) saturate(0.5);
+        color: var(--on-veil);
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .picture-drawing .master-die {
+        width: 40px;
+        height: 40px;
+        overflow: visible;
+        stroke-linejoin: round;
+    }
+
+    .picture-drawing .master-die .shade {
+        fill: #6e4c0c;
+    }
+
+    .picture-drawing .master-die .face {
+        fill: var(--gold);
+        stroke: var(--veil);
+        stroke-width: 0.6;
+    }
+
+    .picture-drawing-words {
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.3;
+        text-shadow: 0 1px 2px color-mix(in srgb, var(--veil) 70%, transparent);
+    }
+
+    /* Small: the die alone, a mark whose tip says it, as a finger has no other way to read it. */
+    .picture-drawing.small {
+        padding: 0;
+        pointer-events: auto;
+    }
+
+    .picture-drawing.small .master-die {
+        width: 20px;
+        height: 20px;
+    }
+
+    .picture-spot > .picture-drawing {
+        border-radius: var(--portrait-radius, 50%);
+    }
+
+    .picture-spot:has(.token.large) > .picture-drawing .master-die {
+        width: 30px;
+        height: 30px;
+    }
+
+    /* In a row, over its thumb alone: 44 px at the row's top start, past its padding. */
+    li.picture-host > .picture-drawing {
+        inset-block: 6px auto;
+        inset-inline: 10px auto;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-m);
+    }
+
+    li.picture-host:has(> .browse-row > .token) > .picture-drawing {
+        border-radius: var(--portrait-radius, 50%);
+    }
+
+    /* The place of a picture still to come, as big as the picture would be: a quiet ground under the veil of its drawing. */
+    .picture-place {
+        display: block;
+        background:
+            radial-gradient(circle at 30% 35%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+            color-mix(in srgb, var(--muted) 22%, var(--panel));
+    }
+
+    .paper-picture.picture-place {
+        aspect-ratio: 4 / 3;
     }
 
     /* Refused: the plate ringed in the colour of what went wrong, why under it, until the next try. */

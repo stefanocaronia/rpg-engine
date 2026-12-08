@@ -9,21 +9,26 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import type { ChatMessage, ChatSaid, Member, ShownRoll } from "../data.ts";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
-import { InlineText, Markdown, type OwnParts } from "../parts/markdown.tsx";
+import { InlineText, type LinkTo, Markdown, type OwnParts } from "../parts/markdown.tsx";
 import { t } from "../text.ts";
-import { aboutModel, answerShown, atEnd, speaker, tableWords } from "./chat.ts";
+import { aboutModel, answerShown, atEnd, speaker, tableWords, worded } from "./chat.ts";
 import { marksDrawer } from "./drawn-marks.tsx";
 import { SaidFiles } from "./files.tsx";
 import { rollsTold } from "./marks.ts";
+import { type ChatLinks, namesLinked } from "./names.ts";
 import { type ChatRun, masterBlocks, playerRuns } from "./ooc.ts";
 import { type ChatAsking, ChatQuestion } from "./question.tsx";
 import { ChatRollLine } from "./roll.tsx";
 
-/** What the chat draws of the game: the party, for whom a roll is for, and whether more than one player character plays. */
+/**
+ * What the chat draws of the game: the party, for whom a roll is for, and whether more than one player character plays; in a campaign for writing, the
+ * names of the pages its words link.
+ */
 export interface ChatGame
 {
     party: Member[];
     several: boolean;
+    links?: ChatLinks | undefined;
 }
 
 // How near its top or its end, in pixels, the list still counts as there: no shade for a pixel or two left.
@@ -144,7 +149,7 @@ export function ChatLog({ messages, asking, game, app, foot }: {
                             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
                             : message.from === "roll"
                             ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
-                            : <Said key={message.id} message={message} rolls={rolls} app={app} />
+                            : <Said key={message.id} message={message} rolls={rolls} app={app} links={game.links} />
                     )}
                     {foot}
                 </ol>
@@ -165,17 +170,24 @@ export function ChatLog({ messages, asking, game, app, foot }: {
  * or a word of the table's with its icon, quiet and in the page's words where it only says what became of the master's model; what is out of the game apart
  * in each.
  */
-function Said({ message, rolls, app }: { message: ChatSaid; rolls: ReadonlyMap<string, ShownRoll>; app: string | undefined; })
+function Said({ message, rolls, app, links }: { message: ChatSaid; rolls: ReadonlyMap<string, ShownRoll>; app: string | undefined; links?: ChatLinks | undefined; })
 {
     if (message.from === "master") {
+        // Punctuation alone, as a lone dash a model writes when told to say nothing, is no message: the table drops it once complete.
+        if (!worded(message.text)) {
+            return null;
+        }
+
         const marks = marksDrawer(rolls, message.marks);
+        // The pages the co-author names, each a link to its entry in the document.
+        const linked = (text: string): string => (links === undefined ? text : namesLinked(text, links.names));
         return (
             <li class="chat-message from-master">
                 <span class="visually-hidden">{speaker("master")}</span>
                 <div class="chat-prose" dir="auto">
                     {masterBlocks(message.text).map((block, index) =>
                         block.kind === "text"
-                            ? <Markdown key={index} text={block.text} lines own={marks} />
+                            ? <Markdown key={index} text={linked(block.text)} link={links?.to} lines own={marks} />
                             : block.kind === "ooc"
                             ? (
                                 <p key={index} class="chat-ooc" dir="auto">
@@ -186,7 +198,7 @@ function Said({ message, rolls, app }: { message: ChatSaid; rolls: ReadonlyMap<s
                             : (
                                 <div key={index} class="markdown">
                                     <p class="md-lines" dir="auto">
-                                        <Runs runs={block.runs} marks={marks} />
+                                        <Runs runs={block.runs.map((run) => (run.ooc ? run : { ...run, text: linked(run.text) }))} marks={marks} link={links?.to} />
                                     </p>
                                 </div>
                             )
@@ -217,7 +229,7 @@ function Said({ message, rolls, app }: { message: ChatSaid; rolls: ReadonlyMap<s
  * The runs of a line: the story's words as they are, the master's, which come with what draws their marks, with their bold and italics too; those out of the
  * game in their own look.
  */
-function Runs({ runs, marks }: { runs: ChatRun[]; marks?: OwnParts; })
+function Runs({ runs, marks, link }: { runs: ChatRun[]; marks?: OwnParts; link?: LinkTo | undefined; })
 {
     const markdown = marks !== undefined;
     return (
@@ -230,7 +242,7 @@ function Runs({ runs, marks }: { runs: ChatRun[]; marks?: OwnParts; })
                         </span>
                     )
                     : markdown
-                    ? <InlineText key={index} text={run.text} own={marks} />
+                    ? <InlineText key={index} text={run.text} link={link} own={marks} />
                     : run.text
             )}
         </>

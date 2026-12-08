@@ -1,10 +1,13 @@
 // A picture of the player's own for a page they see (D-572 (3)): a file of their computer, sent to the game, which makes it the page's picture in place of the
 // one it has. Over the corner of a page's pictures, a small square on the veil, seen under the pointer and with the keyboard, always on touch (PictureSpot for a
 // coin, a .picture-host for a picture that fills its box); as words in the open page of the World. Its look is this file's and picture.css's alone. A picture
-// pasted with Ctrl+V goes to the control with the focus, else to the one of the picture under the pointer (T-235).
+// pasted with Ctrl+V goes to the control with the focus, else to the one of the picture under the pointer (T-235). Beside it, where the page has the chat, the
+// one that asks the master to make the picture again (T-328), and over each picture of that page the master's die drawing until the new one comes.
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { givePicture } from "../api.ts";
+import { type AskMaster, AskMasterContext } from "../chat/ask-master.ts";
+import { MasterDie } from "../chat/die/die.tsx";
 import { t } from "../text.ts";
 import { Icon } from "./icons.tsx";
 
@@ -41,6 +44,7 @@ export function PictureButton({ page, has, icon = false, rim = false, row = fals
     const [sending, setSending] = useState(false);
     const [problem, setProblem] = useState<string>();
     const [said, setSaid] = useState("");
+    const ask = useContext(AskMasterContext);
     // With a keyboard at hand, the words say a picture can be pasted too.
     const paste = typeof matchMedia === "function" && matchMedia("(any-pointer: fine)").matches ? t("Or paste one with Ctrl+V (⌘V on a Mac).") : undefined;
     const words = has ? t("Change the picture…") : t("Add a picture…");
@@ -106,28 +110,174 @@ export function PictureButton({ page, has, icon = false, rim = false, row = fals
         }
     };
 
+    // Over a picture the master's control stands before the player's, which keeps the corner; in words it follows it.
+    const redraw = <RedrawButton page={page} has={has} icon={icon} tip={icon && !rim && !row} row={row} ask={ask} onAsked={() => setSaid(t("Asked for a picture of {page}.", { page }))} />;
+    const drawing = ask?.drawing.get(page);
     const classes = ["picture-give", icon ? "icon" : "", sending ? "sending" : "", problem === undefined ? "" : "refused"].filter((name) => name !== "");
     return (
-        <span ref={own} class={classes.join(" ")}>
-            <input ref={input} type="file" accept={pictureTypes} hidden tabIndex={-1} onChange={(event) => void send(event.currentTarget.files?.[0])} />
-            <button
-                type="button"
-                class={icon ? (rim || row ? "icon-button" : "icon-button tip-left") : "button package-button"}
-                aria-label={named}
-                aria-description={paste}
-                data-tip={icon ? (sending ? t("Sending…") : paste === undefined ? words : `${words} ${paste}`) : undefined}
-                aria-busy={sending}
-                aria-disabled={sending ? "true" : undefined}
-                tabIndex={row ? -1 : undefined}
-                onClick={choose}
-            >
-                {icon ? <span class="picture-plate">{sending ? <Waiting /> : <Icon name="picture" />}</span> : sending ? <Waiting /> : <Icon name="picture" />}
-                {!icon && (sending ? t("Sending…") : words)}
-            </button>
-            {problem !== undefined && <span class="picture-problem" role="alert">{problem}</span>}
-            <span class="visually-hidden" role="status">{said}</span>
+        <>
+            {icon && drawing !== undefined && ask !== undefined && <Drawing page={page} before={drawing} small={rim || row} ask={ask} />}
+            <span ref={own} class={classes.join(" ")} data-page={page}>
+                <input ref={input} type="file" accept={pictureTypes} hidden tabIndex={-1} onChange={(event) => void send(event.currentTarget.files?.[0])} />
+                {icon && redraw}
+                <button
+                    type="button"
+                    class={icon ? (rim || row ? "icon-button" : "icon-button tip-left") : "button package-button"}
+                    aria-label={named}
+                    aria-description={paste}
+                    data-tip={icon ? (sending ? t("Sending…") : paste === undefined ? words : `${words} ${paste}`) : undefined}
+                    aria-busy={sending}
+                    aria-disabled={sending ? "true" : undefined}
+                    tabIndex={row ? -1 : undefined}
+                    onClick={choose}
+                >
+                    {icon ? <span class="picture-plate">{sending ? <Waiting /> : <Icon name="picture" />}</span> : sending ? <Waiting /> : <Icon name="picture" />}
+                    {!icon && (sending ? t("Sending…") : words)}
+                </button>
+                {!icon && redraw}
+                {problem !== undefined && <span class="picture-problem" role="alert">{problem}</span>}
+                <span class="visually-hidden" role="status">{said}</span>
+            </span>
+        </>
+    );
+}
+
+/** Whether the master is drawing `page`'s picture, asked from the page: a page with none shows its picture's place meanwhile (PicturePlace). */
+export function useDrawn(page: string): boolean
+{
+    return useContext(AskMasterContext)?.drawing.has(page) ?? false;
+}
+
+/** The place of a picture still to come, as big as the picture `class` makes, for the veil of its drawing to stand in. */
+export function PicturePlace({ class: kind }: { class: string; })
+{
+    return <span class={`${kind} picture-place`} aria-hidden="true" />;
+}
+
+/**
+ * A picture of `page` the master is making: over it, or over its place, a veil with their die drawing and the words, only the die on a small one, the words
+ * then for a screen reader and as a tip. It goes once the host shows a picture other than those `before`, decoded, or when the page's drawings let it go.
+ */
+function Drawing({ page, before, small = false, ask }: { page: string; before: readonly string[]; small?: boolean; ask: AskMaster; })
+{
+    const own = useRef<HTMLSpanElement>(null);
+    const words = ask.asker === "author" ? t("The co-author is drawing…") : t("The master is drawing…");
+
+    useEffect(() => {
+        const host = own.current?.parentElement ?? null;
+
+        if (host === null) {
+            return undefined;
+        }
+
+        const look = (): boolean => {
+            const image = host.querySelector("img");
+            const shown = shownPicture(host);
+
+            if (image === null || shown === "" || before.includes(shown)) {
+                return false;
+            }
+
+            void image.decode().catch(() => undefined).then(() => ask.drawn(page));
+            return true;
+        };
+
+        if (look()) {
+            return undefined;
+        }
+
+        const watch = new MutationObserver(() => {
+            if (look()) {
+                watch.disconnect();
+            }
+        });
+        watch.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ["src"] });
+        return () => watch.disconnect();
+    }, [page, before]);
+
+    return (
+        <span ref={own} class={small ? "picture-drawing small" : "picture-drawing"} data-tip={small ? words : undefined}>
+            <MasterDie motion="draw" />
+            <span class={small ? "visually-hidden" : "picture-drawing-words"}>{words}</span>
         </span>
     );
+}
+
+/**
+ * The control that asks the master of the chat for a picture of `page`, made as the campaign makes its pictures: "Ask for a new picture", or "Ask for a
+ * picture" while it shows none. The player stays where they are: the picture changes when the master sets it, and the master answers in the chat. Dimmed,
+ * saying why, while the chat is closed or answering; none without a chat on the page.
+ */
+export function RedrawButton({ page, has, icon, tip, row, ask, onAsked }: { page: string; has: boolean; icon: boolean; tip: boolean; row: boolean; ask: AskMaster | undefined; onAsked(): void; })
+{
+    if (ask === undefined) {
+        return null;
+    }
+
+    const words = has ? t("Ask for a new picture") : t("Ask for a picture");
+    const named = has ? t("Ask for a new picture: {page}", { page }) : t("Ask for a picture: {page}", { page });
+    // One asked is being drawn: no other until it comes.
+    const waits = ask.drawing.has(page) ? t("The picture is being drawn: it shows here as soon as it is ready.") : ask.waits;
+
+    const press = (event: MouseEvent): void => {
+        // Over a picture that opens something, the click is the control's alone.
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (waits === undefined) {
+            ask.draw(page, pagePictures(page));
+            void ask.send(redrawPrompt(page, ask.asker), { code: "picture-asked", page }).then((sent) => {
+                if (!sent) {
+                    ask.drawn(page);
+                }
+            });
+            onAsked();
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            class={icon ? (tip ? "picture-redraw icon-button tip-left" : "picture-redraw icon-button") : "picture-redraw button package-button"}
+            aria-label={named}
+            aria-description={waits}
+            data-tip={icon ? waits ?? words : waits}
+            aria-disabled={waits === undefined ? undefined : "true"}
+            tabIndex={row ? -1 : undefined}
+            onClick={press}
+        >
+            {icon
+                ? (
+                    <span class="picture-plate">
+                        <Icon name="redraw" />
+                    </span>
+                )
+                : <Icon name="redraw" />}
+            {!icon && words}
+        </button>
+    );
+}
+
+/**
+ * What the control that asks for a picture sends the master, never shown in the chat: make it as the campaign makes its pictures and set it, saying nothing,
+ * as the page says it was asked and shows it coming; why in a line where it cannot be made. In English, as the master's instructions are.
+ */
+export function redrawPrompt(page: string, asker: "player" | "author" = "player"): string
+{
+    return `The ${asker} asks you, from their dashboard, for a new picture of ${page}. Make it as this campaign makes its pictures (pictures-by in config) and set it `
+        + "with image. Write nothing in the chat when it is set or being made: the dashboard says it. If it cannot be made, say why in one line, in the campaign's "
+        + "language. Do not open or change a scene for it.";
+}
+
+/** The addresses of the pictures of `page` the dashboard shows now, wherever it has its control. */
+function pagePictures(page: string): string[]
+{
+    if (typeof document === "undefined") {
+        return [];
+    }
+
+    const hosts = Array.from(document.querySelectorAll<HTMLElement>(".picture-give")).filter((control) => control.dataset.page === page).map((control) => control.parentElement);
+    return [...new Set(hosts.map(shownPicture).filter((address) => address !== ""))];
 }
 
 /**

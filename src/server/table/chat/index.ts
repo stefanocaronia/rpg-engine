@@ -4,6 +4,7 @@ import { askBegins, askEnds } from "./ask.ts";
 import { fightTurnTold, owed, storyTold, unseen, untold } from "./checks.ts";
 import { changeModel } from "./model.ts";
 import { closeChat, hostWish, openChat, takeUpLast } from "./open.ts";
+import { picturesChanged } from "./pictures.ts";
 import { renew } from "./renew.ts";
 import { shown } from "./shown.ts";
 import { chatState, isOpen } from "./state.ts";
@@ -23,8 +24,10 @@ export function tableChat(options: TableChatOptions): TableChat
         hostWish: (wish) => hostWish(state, wish),
         changeModel: (model, effort) => changeModel(state, model, effort),
         renew: () => renew(state),
-        say: (text, shownText, files, quiet) => say(state, text, shownText, files, quiet),
+        say: (text, shownText, files, quiet, note) => say(state, text, shownText, files, quiet, note),
         stop: () => stop(state),
+        awaitsPictures: () => state.pictures.size > 0,
+        campaignChanged: () => picturesChanged(state),
         close: () => closeChat(state, true),
         release: () => closeChat(state, false),
         listened: () => takeUpLast(state),

@@ -14,9 +14,9 @@ export type SecretKnowers = (title: string) => string[] | undefined;
 
 /**
  * What a place draws of its own within a line: the line's words in pieces, each words for the text to go on reading, or what the place draws in their
- * stead. Bold or italics around one drawn piece alone are left out.
+ * stead. Bold or italics around one drawn piece alone are left out, but around one `emphasized`.
  */
-export type OwnParts = (words: string) => (string | { drawn: ComponentChildren; })[];
+export type OwnParts = (words: string) => (string | { drawn: ComponentChildren; emphasized?: true; })[];
 
 /**
  * A text; with `lines`, a paragraph keeps its line breaks, as words written line by line in a chat: a page's own are joined, as markdown reads them. With
@@ -228,39 +228,56 @@ function foundOut(who: string[]): string
  */
 function inline(text: string, link: LinkTo | undefined, own?: OwnParts): ComponentChildren[]
 {
-    return text.split(/(!?\[\[[^\]]*\]\])/).filter((piece) => piece !== "").flatMap((piece, index) => {
-        const found = /^(!?)\[\[([^\]|]*)(?:\|([^\]]*))?\]\]$/.exec(piece);
+    // The links are read within the bold and italics, as drawn pieces of their own, so that emphasis around or across a link holds.
+    const withLinks: OwnParts = (words) =>
+        words.split(/(!?\[\[[^\]]*\]\])/).filter((piece) => piece !== "").flatMap((piece) => {
+            const found = /^(!?)\[\[([^\]|]*)(?:\|([^\]]*))?\]\]$/.exec(piece);
 
-        if (found === null) {
-            return emphasis(piece, index, own);
-        }
+            if (found === null) {
+                return own?.(piece) ?? [piece];
+            }
 
-        const [, embed, target, said] = found;
+            const [, embed, target, said] = found;
 
-        if (embed !== "" && pictureFile.test(target.split("#")[0].trim())) {
-            return [];
-        }
+            if (embed !== "" && pictureFile.test(target.split("#")[0].trim())) {
+                return [];
+            }
 
-        const name = linkedName(target);
-        const words = said?.trim() || targetWords(target);
-        const plain = said === undefined || foldedText(said.trim()) === foldedText(name);
-        const address = name === "" || !plain ? undefined : link?.(name);
-        return address === undefined ? emphasis(words, index, own) : [<a key={index} class="md-link" href={address}>{words}</a>];
-    });
+            const name = linkedName(target);
+            const shown = said?.trim() || targetWords(target);
+            const plain = said === undefined || foldedText(said.trim()) === foldedText(name);
+            const address = name === "" || !plain ? undefined : link?.(name);
+            return address === undefined ? own?.(shown) ?? [shown] : [{ drawn: <a class="md-link" href={address}>{shown}</a>, emphasized: true }];
+        });
+    return emphasis(text, 0, withLinks);
 }
 
-/** Bold and italics; within them, and around them, what the place draws its own way, which bold or italics around it alone do not hold. */
-function emphasis(text: string, at: number, own?: OwnParts): ComponentChildren[]
+/**
+ * Bold and italics; within them, and around them, what the place draws its own way, which bold or italics around it alone do not hold, but for a piece that
+ * takes them, as a link.
+ */
+function emphasis(text: string, at: number | string, own?: OwnParts): ComponentChildren[]
 {
-    return text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)/).filter((piece) => piece !== "").flatMap((piece, index): ComponentChildren[] => {
+    // Code first, as it is written; bold may hold italics of its own, as **the inn (by *the ford*)**.
+    return text.split(/((?<!`)`[^`\n]+`(?!`)|\*\*\*[^*]+\*\*\*|\*\*(?:[^*]|\*[^*]+\*)+\*\*|\*[^*]+\*|_[^_]+_)/).filter((piece) => piece !== "").flatMap((piece, index): ComponentChildren[] => {
         const key = `${at}-${index}`;
+
+        if (/^`[^`\n]+`$/.test(piece)) {
+            return [<code key={key}>{piece.slice(1, -1)}</code>];
+        }
+
         const marks = /^\*\*\*.+\*\*\*$/.test(piece) ? 3 : /^\*\*.+\*\*$/.test(piece) ? 2 : /^([*_]).+\1$/.test(piece) ? 1 : 0;
         const words = marks === 0 ? piece : piece.slice(marks, -marks);
+
+        if (marks === 2 && words.includes("*")) {
+            return [<strong key={key}>{emphasis(words, `${key}`, own)}</strong>];
+        }
+
         const parts = own?.(words) ?? [words];
         const drawn = parts.map((part, place) => (typeof part === "string" ? part : <Fragment key={`${key}-${place}`}>{part.drawn}</Fragment>));
 
         // Plain words, or one piece of the place's own with emphasis around it alone.
-        if (marks === 0 || (parts.length === 1 && typeof parts[0] !== "string")) {
+        if (marks === 0 || (parts.length === 1 && typeof parts[0] !== "string" && parts[0].emphasized !== true)) {
             return drawn;
         }
 

@@ -10,8 +10,10 @@ import { ActStrip } from "./acts/strip.tsx";
 import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionShown } from "./address.ts";
 import { AdventureView } from "./adventure/adventure.tsx";
 import type { AskCoauthor } from "./adventure/gaps.ts";
+import { useEntryLinks } from "./adventure/links.ts";
 import { useTrial } from "./adventure/trial-line.tsx";
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
+import { type AskMaster, AskMasterContext, useDrawings } from "./chat/ask-master.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
 import { rollsDue, rollsIn, type WaitingRoll, worldInSight } from "./chat/fight-turns.ts";
@@ -784,7 +786,9 @@ function App()
     const asking: ChatAsking | undefined = live && waiting !== undefined && chatWaits
         ? { asked: waiting, here: askedAt === "chat", who: asker, answered: answering === waiting.id, words: waiting.forced !== true, onAnswered: () => void read() }
         : undefined;
-    const chatGame: ChatGame = { party: shown.party, several };
+    // In a campaign for writing the pages the co-author names lead to their entries in the document (AUT-6).
+    const chatLinks = useEntryLinks(shown.version, author);
+    const chatGame: ChatGame = { party: shown.party, several, links: chatLinks };
 
     // The chat's place as the player picks it: back in its tab, the page shows its section; the focus stays on the button picked, wherever the chat went.
     const placeChat = (side: ChatSide): void => {
@@ -800,20 +804,40 @@ function App()
     // What the author asks the co-author for, from a line of what the adventure lacks (D-630): sent to them alone, as Begin's sentence, the author's words in
     // the field kept; the chat shows their answer, in the panel beside the page or in the chat's section. Not while the chat is closed or answering.
     const chatNow = master.shown?.chat;
+    const chatClosed = chatNow === undefined || chatNow.state === "ended";
+    const chatBusy = !chatClosed && (chatNow.state === "turn" || master.sending);
     const askCoauthor: AskCoauthor | undefined = master.table === true
         ? {
-            waits: chatNow === undefined || chatNow.state === "ended"
+            waits: chatClosed
                 ? t("The co-author answers here, in your AI app on this computer: open the chat to write.")
-                : chatNow.state === "turn" || master.sending
+                : chatBusy
                 ? t("The co-author is answering…")
                 : undefined,
-            send: (prompt) => {
-                void master.say(prompt, true);
+            send: (prompt, note) => {
+                void master.say(prompt, true, note);
 
                 if (dockSide === undefined) {
                     window.location.assign(sectionAddress("chat"));
                 }
             },
+        }
+        : undefined;
+    // What the page's own controls ask the master, as a new picture (T-328): sent to them alone, the player left where they are, the page saying in the chat
+    // what was asked and showing the picture being drawn until it comes. Not while the chat is closed or answering; none without a chat on the page.
+    const drawings = useDrawings(master.shown);
+    const drawingNow = drawings.drawing.size === 0 ? undefined : { answering: drawings.answering };
+    const askMaster: AskMaster | undefined = master.table === true
+        ? {
+            waits: chatClosed
+                ? author
+                    ? t("The co-author answers here, in your AI app on this computer: open the chat to write.")
+                    : t("The master answers here, in your AI app on this computer: open the chat to play.")
+                : chatBusy
+                ? author ? t("The co-author is answering…") : t("The master is answering…")
+                : undefined,
+            send: (prompt, note) => master.say(prompt, true, note),
+            asker: author ? "author" : "player",
+            ...drawings,
         }
         : undefined;
 
@@ -822,7 +846,7 @@ function App()
         on: author,
         version: shown.version,
         campaign: shown.campaign,
-        chat: master.table !== true || chatNow === undefined || chatNow.state === "ended" ? "closed" : chatNow.state === "turn" || master.sending ? "busy" : "free",
+        chat: master.table !== true || chatClosed ? "closed" : chatBusy ? "busy" : "free",
         say: (prompt) => void master.say(prompt, true),
     });
 
@@ -1031,7 +1055,7 @@ function App()
                                         ? (
                                             <div class="setup-with-chat">
                                                 <SetupView setup={setup} />
-                                                <ChatPage chat={master} place={chatBeside ? "beside" : "under"} asking={asking} game={chatGame} />
+                                                <ChatPage chat={master} place={chatBeside ? "beside" : "under"} asking={asking} game={chatGame} trial={trial} drawing={drawingNow} />
                                             </div>
                                         )
                                         : <SetupView setup={setup} />
@@ -1076,86 +1100,96 @@ function App()
                                                 />
                                             )}
                                             <div class="body">
-                                                <main>
-                                                    {blocked && <StopScreen stops={stops} version={shown.version} onChanged={() => void read()} />}
-                                                    {address.section === "about" && <About product={productName} system={shown.system} />}
-                                                    {address.section === "help" && <Help />}
-                                                    {!blocked && tableShown && <TableSection>{tableCards}</TableSection>}
-                                                    {address.section === "chat" && master.table === true && dockSide === undefined && (
-                                                        <ChatPage chat={master} entering={ledToChat.current} asking={asking} game={chatGame} tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />} />
-                                                    )}
-                                                    {/* The quest the player follows, small, where the story goes on (D-367), when the table does not hold it. */}
-                                                    {!blocked && !table && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
-                                                    {!blocked && address.section === "scene" && (
-                                                        <SceneView
-                                                            place={shown.place}
-                                                            scene={shown.openScene}
-                                                            actor={actor}
-                                                            foreground={shown.foreground}
-                                                            several={several}
-                                                            party={shown.party}
-                                                            turnsBeside={table}
-                                                            {...(phone ? { turnsWay: sectionAddress("table") } : {})}
-                                                            onShowCard={(name) => {
-                                                                handed.current = { who: name, turn: turnKey(shown.openScene) };
-                                                                void read();
-                                                            }}
-                                                            own={{
-                                                                sheet: shown.chosen === actor?.name ? shown.sheet : [],
-                                                                cards: shown.cards,
-                                                                version: shown.version,
-                                                                onRoll: throwFromSheet,
-                                                            }}
-                                                        />
-                                                    )}
-                                                    {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
-                                                    {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
-                                                    {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
-                                                    {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
-                                                    {address.section === "packages" && (
-                                                        <PackagesPage
-                                                            version={shown.version}
-                                                            tab={address.tab}
-                                                            item={address.name}
-                                                            layers={shown.layers}
-                                                            sceneOpen={shown.openScene !== undefined}
-                                                            onChanged={() => void read()}
-                                                        />
-                                                    )}
-                                                    {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
-                                                    {!blocked && address.section === "choices" && (
-                                                        <ChoicesPage
-                                                            who={choicesWho(address.tab, shown.choices, shown.party)}
-                                                            open={address.name}
-                                                            choices={shown.choices}
-                                                            member={shown.party.find((one) => one.name === choicesWho(address.tab, shown.choices, shown.party))}
-                                                            version={shown.version}
-                                                            flying={thrown !== undefined && thrown.id !== landed ? thrown : undefined}
-                                                            onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
-                                                        />
-                                                    )}
-                                                    {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} />}
-                                                    {!blocked && address.section === "party" && member && (
-                                                        // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
-                                                        <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
-                                                            <MemberSheet
-                                                                key={member.name}
-                                                                member={member}
-                                                                headline={shown.headline}
-                                                                layered={shown.layered === true}
-                                                                sheet={shown.sheet}
-                                                                cards={shown.cards}
-                                                                text={shown.text}
-                                                                knownBy={shown.knownBy}
-                                                                story={shown.story}
-                                                                version={shown.version}
-                                                                onRoll={throwFromSheet}
-                                                                scene={shown.openScene}
-                                                                choices={choicesOf(shown.choices, member.name)}
+                                                <AskMasterContext.Provider value={askMaster}>
+                                                    <main>
+                                                        {blocked && <StopScreen stops={stops} version={shown.version} onChanged={() => void read()} />}
+                                                        {address.section === "about" && <About product={productName} system={shown.system} />}
+                                                        {address.section === "help" && <Help />}
+                                                        {!blocked && tableShown && <TableSection>{tableCards}</TableSection>}
+                                                        {address.section === "chat" && master.table === true && dockSide === undefined && (
+                                                            <ChatPage
+                                                                chat={master}
+                                                                entering={ledToChat.current}
+                                                                asking={asking}
+                                                                game={chatGame}
+                                                                trial={trial}
+                                                                drawing={drawingNow}
+                                                                tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />}
                                                             />
-                                                        </PlayerActsContext.Provider>
-                                                    )}
-                                                </main>
+                                                        )}
+                                                        {/* The quest the player follows, small, where the story goes on (D-367), when the table does not hold it. */}
+                                                        {!blocked && !table && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
+                                                        {!blocked && address.section === "scene" && (
+                                                            <SceneView
+                                                                place={shown.place}
+                                                                scene={shown.openScene}
+                                                                actor={actor}
+                                                                foreground={shown.foreground}
+                                                                several={several}
+                                                                party={shown.party}
+                                                                turnsBeside={table}
+                                                                {...(phone ? { turnsWay: sectionAddress("table") } : {})}
+                                                                onShowCard={(name) => {
+                                                                    handed.current = { who: name, turn: turnKey(shown.openScene) };
+                                                                    void read();
+                                                                }}
+                                                                own={{
+                                                                    sheet: shown.chosen === actor?.name ? shown.sheet : [],
+                                                                    cards: shown.cards,
+                                                                    version: shown.version,
+                                                                    onRoll: throwFromSheet,
+                                                                }}
+                                                            />
+                                                        )}
+                                                        {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
+                                                        {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
+                                                        {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
+                                                        {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
+                                                        {address.section === "packages" && (
+                                                            <PackagesPage
+                                                                version={shown.version}
+                                                                tab={address.tab}
+                                                                item={address.name}
+                                                                layers={shown.layers}
+                                                                sceneOpen={shown.openScene !== undefined}
+                                                                onChanged={() => void read()}
+                                                            />
+                                                        )}
+                                                        {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
+                                                        {!blocked && address.section === "choices" && (
+                                                            <ChoicesPage
+                                                                who={choicesWho(address.tab, shown.choices, shown.party)}
+                                                                open={address.name}
+                                                                choices={shown.choices}
+                                                                member={shown.party.find((one) => one.name === choicesWho(address.tab, shown.choices, shown.party))}
+                                                                version={shown.version}
+                                                                flying={thrown !== undefined && thrown.id !== landed ? thrown : undefined}
+                                                                onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
+                                                            />
+                                                        )}
+                                                        {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} />}
+                                                        {!blocked && address.section === "party" && member && (
+                                                            // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
+                                                            <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
+                                                                <MemberSheet
+                                                                    key={member.name}
+                                                                    member={member}
+                                                                    headline={shown.headline}
+                                                                    layered={shown.layered === true}
+                                                                    sheet={shown.sheet}
+                                                                    cards={shown.cards}
+                                                                    text={shown.text}
+                                                                    knownBy={shown.knownBy}
+                                                                    story={shown.story}
+                                                                    version={shown.version}
+                                                                    onRoll={throwFromSheet}
+                                                                    scene={shown.openScene}
+                                                                    choices={choicesOf(shown.choices, member.name)}
+                                                                />
+                                                            </PlayerActsContext.Provider>
+                                                        )}
+                                                    </main>
+                                                </AskMasterContext.Provider>
                                                 {stopped
                                                     ? null
                                                     : table
@@ -1225,7 +1259,7 @@ function App()
                                 />
                                 {/* The chat beside the page, at the side the player has it (D-582). */}
                                 {dockSide !== undefined && dock.width !== undefined && (
-                                    <ChatPanel chat={master} asking={asking} game={chatGame} side={dockSide} width={dock.width} windowWidth={dock.windowWidth} onSide={placeChat} onWidth={dock.setWidth} />
+                                    <ChatPanel chat={master} asking={asking} game={chatGame} trial={trial} drawing={drawingNow} side={dockSide} width={dock.width} windowWidth={dock.windowWidth} onSide={placeChat} onWidth={dock.setWidth} />
                                 )}
                             </div>
                         </PlayerActsContext.Provider>

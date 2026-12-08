@@ -58,6 +58,21 @@
         font-size: 0.85rem;
     }
 
+    /* Code within a line, as a field's name the co-author writes: on the ground of a code block, as small. */
+    .markdown code {
+        padding: 1px 5px;
+        border-radius: var(--radius-xs);
+        background: var(--panel-2);
+        font-size: 0.85em;
+        overflow-wrap: anywhere;
+    }
+
+    .md-pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+    }
+
     .md-secret .eyebrow {
         margin-bottom: 4px;
         color: var(--accent);

@@ -2489,3 +2489,112 @@ describe("a picture pasted with Ctrl+V (T-235)", () => {
         expect(got).toEqual([png, png]);
     });
 });
+
+describe("a picture asked of the master from the page (T-328)", () => {
+    type Pressed = { preventDefault(): void; stopPropagation(): void; };
+    type Button = { type: string; props: { class: string; "aria-label": string; "aria-description"?: string; "data-tip"?: string; "aria-disabled"?: string; tabIndex?: number; onClick(event: Pressed): void; children: unknown[]; }; };
+    type Note = { code: string; page: string; };
+    type Ask = {
+        send(prompt: string, note?: Note): Promise<boolean>;
+        waits?: string;
+        asker: "player" | "author";
+        drawing: ReadonlyMap<string, readonly string[]>;
+        draw(page: string, pictures: readonly string[]): void;
+        drawn(page: string): void;
+    };
+    const asks = (more: Partial<Ask> = {}): Ask => ({ send: async () => true, asker: "player", drawing: new Map(), draw: () => undefined, drawn: () => undefined, ...more });
+    type Props = { page: string; has: boolean; icon: boolean; tip: boolean; row: boolean; ask: Ask | undefined; onAsked(): void; };
+
+    // The page's .tsx modules are typed by the page's own tsconfig, which has JSX: loaded by their address, with the functions' types.
+    const load = async () => await import(new URL("../src/dashboard/parts/picture.tsx", import.meta.url).href) as { RedrawButton: (props: Props) => Button | null; redrawPrompt: (page: string, asker?: "player" | "author") => string; };
+
+    /** The control for Bruna's picture, with what it sent and how many times it said it asked. */
+    async function control(props: Partial<Props>, ask: Ask = asks())
+    {
+        const { RedrawButton } = await load();
+        const sent: string[] = [];
+        const notes: Note[] = [];
+        const drawn: string[] = [];
+        let asked = 0;
+        const asking: Ask = {
+            ...ask,
+            send: async (prompt, note) => {
+                sent.push(prompt);
+
+                if (note !== undefined) {
+                    notes.push(note);
+                }
+
+                return await ask.send(prompt, note);
+            },
+            draw: (page) => void drawn.push(page),
+        };
+        const button = RedrawButton({ page: "Bruna", has: true, icon: true, tip: true, row: false, ask: asking, onAsked: () => void asked++, ...props });
+
+        const press = (): boolean => {
+            let kept = false;
+            button?.props.onClick({ preventDefault: () => void (kept = true), stopPropagation: () => undefined });
+            return kept;
+        };
+
+        return { button, sent, notes, drawn, asked: () => asked, press };
+    }
+
+    it("tells the master, never in the chat, to make it as the campaign makes its pictures and set it without a word, why in a line if not, with no scene", async () => {
+        const { redrawPrompt } = await load();
+        const prompt = redrawPrompt("Bruna");
+        expect(prompt).toContain("a new picture of Bruna");
+        expect(prompt).toContain("pictures-by");
+        expect(prompt).toContain("set it with image");
+        // The page says it was asked and shows it coming: the master stays silent, unless it cannot be made.
+        expect(prompt).toContain("Write nothing in the chat when it is set or being made");
+        expect(prompt).toContain("If it cannot be made, say why in one line");
+        expect(prompt).not.toContain("that it is there");
+        expect(prompt).toContain("Do not open or change a scene");
+        expect(prompt).toMatch(/^The player asks you/);
+        expect(redrawPrompt("Bruna", "author")).toMatch(/^The author asks you/);
+    });
+
+    it("sends it by a click and leaves the player where they are, the click the control's alone; makes one where the page shows none", async () => {
+        const { redrawPrompt } = await load();
+        const over = await control({});
+        expect([over.button?.props["aria-label"], over.button?.props["data-tip"], over.button?.props["aria-disabled"]]).toEqual(["Ask for a new picture: Bruna", "Ask for a new picture", undefined]);
+        expect(over.press()).toBe(true);
+        expect([over.sent, over.asked()]).toEqual([[redrawPrompt("Bruna")], 1]);
+        // The table keeps its line of it, by its code, and the page shows Bruna drawn.
+        expect([over.notes, over.drawn]).toEqual([[{ code: "picture-asked", page: "Bruna" }], ["Bruna"]]);
+
+        const none = await control({ has: false, icon: false });
+        expect(none.button?.props["aria-label"]).toBe("Ask for a picture: Bruna");
+        expect(none.button?.props.class).toContain("button");
+        expect(none.button?.props.children).toContain("Ask for a picture");
+        expect(none.button?.props["data-tip"]).toBeUndefined();
+        // In a list's row, no stop of Tab, as the page it opens has the control.
+        expect((await control({ row: true })).button?.props.tabIndex).toBe(-1);
+    });
+
+    it("is dimmed while the chat is closed or answering, saying why, and sends nothing; it is not there on a page with no chat of its own", async () => {
+        const waits = "The master is answering…";
+        const busy = await control({}, asks({ waits }));
+        expect([busy.button?.props["aria-disabled"], busy.button?.props["data-tip"], busy.button?.props["aria-description"]]).toEqual(["true", waits, waits]);
+        busy.press();
+        expect([busy.sent, busy.asked()]).toEqual([[], 0]);
+        expect((await control({ icon: false }, asks({ waits }))).button?.props["data-tip"]).toBe(waits);
+        expect((await control({ ask: undefined })).button).toBeNull();
+    });
+
+    it("is dimmed while its picture is being drawn, saying so, and asks no other; a refused request lets the picture go", async () => {
+        const drawing = await control({}, asks({ drawing: new Map([["Bruna", []]]) }));
+        expect([drawing.button?.props["aria-disabled"], drawing.button?.props["data-tip"]]).toEqual(["true", "The picture is being drawn: it shows here as soon as it is ready."]);
+        drawing.press();
+        expect([drawing.sent, drawing.drawn]).toEqual([[], []]);
+        // Another page's drawing leaves it as it is.
+        expect((await control({}, asks({ drawing: new Map([["Anwy", []]]) }))).button?.props["aria-disabled"]).toBeUndefined();
+
+        const letGo: string[] = [];
+        const refused = await control({}, asks({ send: async () => false, drawn: (page) => void letGo.push(page) }));
+        refused.press();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(letGo).toEqual(["Bruna"]);
+    });
+});

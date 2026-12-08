@@ -25,9 +25,9 @@ const inputTools = ["call_mcp_tool", "invoke_subagent", "manage_subagents", "man
 const allowedAgents = ["rpg-character", "image-generator"];
 const agentActions = ["list", "kill"];
 // How the master waits for a subagent it started, as agy 1.5.17 was seen to: a timer that wakes it once, its fields those alone (one that repeats would
-// spend the player's quota by itself); a look at a subagent's task, which changes nothing; and the end of a task of its own chat, as of its timer once the
-// subagent answered (agy, 2026-11-28).
-const timerFields = ["DurationSeconds", "Prompt"];
+// spend the player's quota by itself), with what wakes it, as agy 1.5.24 adds (TimerCondition "any", the timer or the subagent's end); a look at a
+// subagent's task, which changes nothing; and the end of a task of its own chat, as of its timer once the subagent answered (agy, 2026-11-28).
+const timerFields = ["DurationSeconds", "Prompt", "TimerCondition"];
 const taskActions = ["status"];
 const ownTaskActions = ["kill"];
 
@@ -135,7 +135,8 @@ function toolOfInput(name: string, call: Record<string, unknown>, session: strin
     }
 
     if (name === "schedule") {
-        const once = Object.keys(input).every((field) => timerFields.includes(field)) && typeof input.DurationSeconds === "number" && typeof input.Prompt === "string";
+        const once = Object.keys(input).every((field) => timerFields.includes(field)) && typeof input.DurationSeconds === "number" && typeof input.Prompt === "string"
+            && (input.TimerCondition === undefined || typeof input.TimerCondition === "string");
         return { name, kind: once ? "agent" : "other" };
     }
 

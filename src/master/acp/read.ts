@@ -64,7 +64,8 @@ function readRequest(state: State, message: Message): void
 function mayRun(state: State, tool: { name: string; kind: ToolKind; }, call: Message): Failure | undefined
 {
     if (!state.allowed.includes(tool.kind)) {
-        return tool.kind === "read" && readsOnlyReadable(state, call) ? undefined : toolNotAllowed(tool.name);
+        const read = tool.kind === "read" ? state.host.pathsOf(call).find((path) => typeof path === "string") : undefined;
+        return tool.kind === "read" && readsOnlyReadable(state, call) ? undefined : toolNotAllowed(tool.name, read === undefined ? undefined : pathWords(read));
     }
 
     if (tool.kind !== "read") {

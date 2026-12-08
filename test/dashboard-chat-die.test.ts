@@ -17,7 +17,9 @@ describe("the master's die", () => {
         expect(turnMotion(inTurn({ tool: "roll" }))).toBe("roll");
         expect(turnMotion(inTurn({ tool: "ask" }))).toBe("wait");
         expect(turnMotion(inTurn(), true)).toBe("wait");
-        expect(turnMotion(inTurn({ tool: "image" }))).toBe("think");
+        expect(turnMotion(inTurn({ tool: "image" }))).toBe("draw");
+        expect(turnMotion(inTurn({ tool: "mcp__rpg__image", toolKind: "rpg" }))).toBe("draw");
+        expect(turnMotion(inTurn({ tool: "generate_image", toolKind: "image" }))).toBe("draw");
         expect(turnMotion(inTurn({ tool: "WebSearch", toolKind: "web" }))).toBe("read");
         expect(turnMotion(inTurn({ tool: "Task", toolKind: "agent" }))).toBe("think");
         expect(turnMotion(inTurn({ tool: "anything-else" }))).toBe("think");
@@ -34,6 +36,7 @@ describe("the master's die", () => {
         expect(nextMotion("landed", "write", landingTime)).toBe("write");
         expect(nextMotion("wait", "think", 0)).toBe("think");
         expect(nextMotion("think", "think", 0)).toBe("think");
+        expect([nextMotion("write", "draw", motionHold - 1), nextMotion("write", "draw", motionHold), nextMotion("draw", "write", motionHold)]).toEqual(["write", "draw", "write"]);
     });
 
     it("hops three times, then once in a while, each a high hop and a low one, on the ground between hops and before they start", () => {
@@ -67,7 +70,7 @@ describe("the master's die", () => {
         expect(faces(restingTurn).match(/<polygon class="shade"/g)).toHaveLength(front.length);
         expect(faces(restingTurn)).not.toContain("style=");
 
-        for (const motion of ["think", "read", "note", "story", "roll", "landed", "write", "wait"] as const) {
+        for (const motion of ["think", "read", "note", "story", "roll", "landed", "write", "draw", "wait"] as const) {
             const turn = turnBy(motion, 300, 1700);
             // A rotation keeps lengths: each row of unit length.
             turn.forEach((row) => expect(Math.hypot(...row)).toBeCloseTo(1, 9));

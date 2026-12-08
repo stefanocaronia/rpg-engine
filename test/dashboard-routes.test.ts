@@ -290,6 +290,27 @@ describe("the chat with the master in the page", () => {
         expect((await json("POST", masterPort, { say: "Hello", quiet: false })).status).toBe(400);
     });
 
+    it("keeps the table's line of a picture the page asks for with quiet words, by its code alone (T-328)", async () => {
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        // A note goes only with quiet words, and only a code the table knows.
+        expect((await json("POST", masterPort, { say: "Draw Bruna.", note: { code: "picture-asked", page: "Bruna" } })).status).toBe(400);
+        expect((await json("POST", masterPort, { say: "Draw Bruna.", quiet: true, note: { code: "anything", page: "Bruna" } })).status).toBe(400);
+        expect((await json("POST", masterPort, { say: "Draw Bruna.", quiet: true, note: { code: "picture-asked", page: "Bruna", text: "Free words." } })).status).toBe(400);
+        expect(await json("POST", masterPort, { say: "Draw Bruna.", quiet: true, note: { code: "picture-asked", page: "Bruna" } })).toMatchObject({
+            status: 202,
+            body: { chat: { state: "turn" }, messages: [{ from: "table", code: "picture-asked", values: { page: "Bruna" } }] },
+        });
+        expect(masters[0].sent).toEqual(["Draw Bruna."]);
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+        // A picture needs its page; what the adventure lacks may be of a page or of the whole.
+        expect((await json("POST", masterPort, { say: "Draw.", quiet: true, note: { code: "picture-asked" } })).status).toBe(400);
+        expect(await json("POST", masterPort, { say: "Fill what lacks.", quiet: true, note: { code: "lack-asked" } })).toMatchObject({ status: 202 });
+        masters[0].emit({ type: "turnEnd", reason: "done" });
+        expect(await json("POST", masterPort, { say: "Fill Cantina.", quiet: true, note: { code: "lack-asked", page: "Cantina" } })).toMatchObject({ status: 202 });
+        const lines = (await json("GET", masterPort)).body as { messages: { code?: string; values?: Record<string, string>; }[]; };
+        expect(lines.messages.filter((message) => message.code === "lack-asked").map((message) => message.values)).toEqual([undefined, { page: "Cantina" }]);
+    });
+
     it("keeps what the player attaches in the inbox, and names it to the master after their words, the page keeping the words and the files (D-589 (4))", async () => {
         const attach = (name: string, body: Uint8Array, headers: Record<string, string> = {}) => upload(masterPort, "/api/inbox", body, { "x-file-name": encodeURIComponent(name), ...headers });
         const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);

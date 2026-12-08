@@ -158,15 +158,28 @@ export function SheetAtHand({ member, sheet, names, version, onRoll }: { member:
 
 /**
  * Someone's numbers as the author of a campaign for writing reads them (AUT-6): the system's groups as their cards, to read, with no roll, as nothing is
- * played there.
+ * played there; each with its head that opens and closes it, `open` at first or not, and remembered for this page in this `place`, apart from the sheets of
+ * play.
  */
-export function SheetToRead({ name, sheet, version }: { name: string; sheet: SheetGroup[]; version: number; })
+export function SheetToRead({ name, sheet, version, open = true, place }: { name: string; sheet: SheetGroup[]; version: number; open?: boolean; place: string; })
 {
     const plain = sheet.map((group) => ({ ...group, values: group.values.map(withoutRoll), ...(group.items === undefined ? {} : { items: group.items.map((item) => ({ ...item, values: item.values.map(withoutRoll) })) }) }));
     const fields = new Set(plain.flatMap((group) => group.values).map((value) => value.field));
     return (
         <div class="sheet-read">
-            {plain.map((group, index) => <Group key={group.name} member={name} group={group} sheet={plain} fields={fields} version={version} onRoll={() => undefined} first={index === 0} />)}
+            {plain.map((group, index) => (
+                <Group
+                    key={group.name}
+                    member={name}
+                    group={group}
+                    sheet={plain}
+                    fields={fields}
+                    version={version}
+                    onRoll={() => undefined}
+                    first={index === 0}
+                    kept={{ key: `${place}:${name}:${group.name}`, open }}
+                />
+            ))}
         </div>
     );
 }
@@ -225,7 +238,7 @@ function ValueLine({ values, fields, boxes = [] }: { values: SheetValue[]; field
 
 /** A group of the sheet as its card; the `first` after the rail starts open on a phone too, the one play needs most as the system orders them. */
 function Group(
-    { member, group, sheet, fields, version, onRoll, first }: {
+    { member, group, sheet, fields, version, onRoll, first, kept }: {
         member: string;
         group: SheetGroup;
         /** The whole sheet the group is of, which the system's drawing of a group reads any other value from. */
@@ -234,6 +247,8 @@ function Group(
         version: number;
         onRoll: FreeRoll;
         first?: boolean;
+        /** Read by an author, not played: remembered by a name of its own, apart from the same group of a sheet in play, and open at first or not. */
+        kept?: { key: string; open: boolean; } | undefined;
     },
 )
 {
@@ -323,6 +338,7 @@ function Group(
             onReach={explain}
             held={lit}
             first={first}
+            kept={kept}
         >
             {own !== undefined && !ownBroken && (
                 <ExtensionRoot
@@ -369,7 +385,7 @@ function Group(
 
 /** A card of the sheet the player opens and closes (D-284): its icon and title on the left, what it holds while closed, the chevron on the right. */
 export function Card(
-    { name, title, icon, layout, preview, onReach, held, first, children }: {
+    { name, title, icon, layout, preview, onReach, held, first, kept, children }: {
         name: string;
         /** Its title in the page's language, where its name, which keeps it open or closed, is English. */
         title?: string;
@@ -380,11 +396,13 @@ export function Card(
         preview?: string;
         onReach?: () => void;
         held?: boolean;
+        /** Remembered by this name in place of its own, and open at first or not, as a sheet read by an author. */
+        kept?: { key: string; open: boolean; } | undefined;
         children: ComponentChildren;
     },
 )
 {
-    const [chosen, toggle] = useOpen(name, first);
+    const [chosen, toggle] = useOpen(kept?.key ?? name, first, kept?.open);
     const open = chosen || held === true;
     return (
         <details class={`group group-${layout}`} open={open} onPointerEnter={onReach} onFocusIn={onReach}>

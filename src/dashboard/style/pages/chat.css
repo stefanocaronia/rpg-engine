@@ -330,6 +330,50 @@
         margin: 0;
     }
 
+    /* A trial at work, as a helper of the co-author's: a word of the table's on the blue of a note, its arc turning, how far it is, its master in small,
+       and the stop's square at the end. */
+    .chat-message.from-table.chat-trial {
+        align-items: center;
+        border-color: color-mix(in srgb, var(--info) 40%, var(--rule));
+        background: light-dark(color-mix(in srgb, var(--info) 10%, white), color-mix(in srgb, var(--info) 9%, var(--panel)));
+        font-weight: 400;
+    }
+
+    .chat-message.from-table.chat-trial > svg.icon {
+        color: var(--info);
+    }
+
+    /* Its stop in the ink of its button, as on the adventure's document (pages/adventure.css). */
+    .chat-message.from-table .trial-stop svg.icon {
+        color: inherit;
+    }
+
+    .chat-trial-body {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .chat-trial-words {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 8px;
+        margin: 0;
+    }
+
+    .chat-trial-master {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .chat-trial-problem {
+        margin: 4px 0 0;
+        color: var(--low);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
     /* A question of the master's among the messages. While it waits here it is the question over the page in small, its ground and its edge, with the same
        buttons (parts/asked.css), which only get the room of the chat; one answered at its own place on the page, and one that ended, are its text and what
        became of it, quiet, on the ground of a bubble of who speaks. */

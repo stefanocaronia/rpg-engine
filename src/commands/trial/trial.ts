@@ -14,6 +14,9 @@ import { campaignWorld } from "../shared/campaign/world.ts";
 import { dropExport, exportForTrial, makeCopy } from "./copy.ts";
 import { adventureStrength } from "./party.ts";
 
+// The author's page tells the co-author of a trial's end by itself (D-628): a timer of theirs would only spend the author's quota on looks at it.
+const toldAtEnd = "The author's page tells you when it ends: set no timer and do not wait for it.";
+
 type TrialResult =
     | { kind: "models"; hosts: { host: HostId; master: boolean; player: boolean; models: OfferedModel[]; account: AppAccount; }[]; leftOut: boolean; }
     | { kind: "started"; state: TrialState; }
@@ -105,7 +108,7 @@ export const trial = defineCommand({
             const { state } = result;
             return [
                 `Trial ${state.number} started: "${state.part}" from [[${state.at}]], the party: ${state.party}; ${sideText(state.master)} as master, ${sideText(state.player)} as the player.`,
-                `It plays apart in a copy of the adventure, up to ${mostTurns} of the player's turns, and ends when the master closes the part's scene. Tell the author; trial status says how far it is, trial stop ends it, trial report once it ended.`,
+                `It plays apart in a copy of the adventure, up to ${mostTurns} of the player's turns, and ends when the master closes the part's scene. Tell the author; trial status says how far it is, trial stop ends it, trial report once it ended. ${toldAtEnd}`,
             ].join(" ");
         }
 
@@ -367,7 +370,7 @@ function statusText(result: Extract<TrialResult, { kind: "status"; }>): string
 
     if (result.alive) {
         const where = state.phase === "copy" ? "its copy is being made" : `turn ${state.turn} of ${mostTurns}`;
-        return [`${what}: it runs, ${where}. trial stop ends it.`, ...elsewhere].join("\n");
+        return [`${what}: it runs, ${where}. trial stop ends it. ${toldAtEnd}`, ...elsewhere].join("\n");
     }
 
     if (state.phase !== "done") {

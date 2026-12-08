@@ -18,6 +18,7 @@
 //   the game was closed, its flow as it was written with a question left without an answer at its end, cut short until the next turn begins; "whole",
 //   its flow ending with the master's words, taken up until the player says something; "empty", taken up with no flow kept, as an old chat)
 //   ooc        an answer with words out of the game, a paragraph of them and some among the story's, and brackets that are the story's
+//   names      a co-author's answer that names the pages of the demo for writing, which the page links to their entries (AUT-6)
 //   fight      an answer of a fight: the outcome of the player's action, then the turns of two foes and a companion, each a message the table marks as a
 //              turn's first (T-402), a roll in the first; with "ask", the second foe's turn asks the player the demo's first question, as a reaction.
 //              Each turn passes in the demo's fight too, and its first message keeps the player's view as the one before passed, as the table keeps it
@@ -88,6 +89,8 @@ interface Pending
 // How long a chat opened by hand sits at the demo's table, and the pause between the pieces of an answer.
 const elsewhereFor = 15_000;
 const pieceEvery = 60;
+// How long the demo's master draws a picture asked from the page before its turn ends without a word.
+const pictureFor = 9000;
 // How long an app takes to say the model it runs, after the chat opens or its model changes.
 const sessionAfter = 500;
 // The model and the effort the demo's Claude Code does not take in an open chat.
@@ -113,6 +116,13 @@ const answer = [
     // no event's, which shows nothing.
     "Uno dei briganti fischia verso la finestra [clock I briganti chiamano rinforzi] e i tavoli rovesciati decidono chi muove [turns]. Nessuno guarda il guado [clock Nebbia sul guado].",
     "Tre cose attirano il tuo sguardo:\n\n- un mantello fradicio appeso accanto al fuoco, che nessuno reclama;\n- una mappa inchiodata alla trave, con un segno rosso sulla Torre;\n- la botola della cantina, socchiusa.\n\nChe cosa fai?",
+];
+
+// The co-author names pages of the demo for writing: whole names, one inside a longer one, one in an engine's mark and one in code, which stay words.
+const named = [
+    "Ho scritto Bertoldo, l'oste della Locanda del Guado: il cunicolo della cantina porta al Fiume Scuro, e di là a Guadoscuro.",
+    "Il **Sussurrante** aspetta *alla Torre dei Sussurri* [clock I rapitori chiamano rinforzi]; il `Sigillo spezzato` resta da scrivere.",
+    "**L'arrivo alla Locanda del Guado (da *Pioggia sul guado*)**: il primo passo.",
 ];
 
 const offGame = [
@@ -491,7 +501,14 @@ export function demoMaster(
     const heard = (open: Chat, text: string): void => {
         const said = text.toLowerCase();
 
-        if (/\bfail\b/.test(said)) {
+        if (/\bnew picture of\b/.test(said)) {
+            // A picture asked from the page: the master draws a while and ends without a word, as told; the demo never makes one (T-328).
+            Object.assign(open, { tool: "mcp__rpg__image", toolKind: "rpg" });
+            later(pictureFor, () => Object.assign(open, { state: "idle", tool: undefined, toolKind: undefined }));
+        } else if (/\bfrom the adventure's document\b/.test(said)) {
+            // What the adventure lacks, asked from its document: answered as any words, whatever the words of the demo it holds, as "missing".
+            tell(open, answer);
+        } else if (/\bfail\b/.test(said)) {
             const why = "upstream connect error or disconnect/reset before headers";
             later(900, () => {
                 open.state = "idle";
@@ -559,6 +576,8 @@ export function demoMaster(
             });
         } else if (/\booc\b/.test(said)) {
             tell(open, offGame);
+        } else if (/\bnames\b/.test(said)) {
+            tell(open, named);
         } else if (/\bcodex\b/.test(said)) {
             const codex = hosts.find("codex");
             const signed = codex?.account !== "in";
@@ -707,7 +726,7 @@ export function demoMaster(
             changed();
             return undefined;
         },
-        say: (text, shown, files, quiet) => {
+        say: (text, shown, files, quiet, note) => {
             const open = chat;
 
             if (open === undefined || open.state === "ended") {
@@ -728,9 +747,11 @@ export function demoMaster(
                 return "busy";
             }
 
-            // Quiet words, as Begin sends, are the master's alone, as at the table.
+            // Quiet words, as Begin sends, are the master's alone, as at the table; what they ask, a line of the table's.
             if (quiet !== true) {
                 add("player", shown ?? text, files);
+            } else if (note !== undefined) {
+                messages.push({ id: ++lastId, from: "table", text: note.text, ...note.mark });
             }
 
             cutShort = false;

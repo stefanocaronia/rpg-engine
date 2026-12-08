@@ -20,6 +20,7 @@ import { type Door, welcome } from "./door.ts";
 import { probeTable } from "./hello.ts";
 import { tableLog, tableLogFile } from "./log.ts";
 import { storyMarks, turnSight } from "./marks.ts";
+import { pagePicture, pictureRefusal } from "./pictures.ts";
 import { knock, makeTablesFolder, newToken, readPlace, removePlace, removeRefusal, removeSocketFile, type TablePlace, type TableRefusal, tableSocket, writePlace, writeRefusal } from "./place.ts";
 import { type Seat, tableSeat } from "./seat.ts";
 import { programsWait, turnStopWait } from "./stop.ts";
@@ -261,6 +262,9 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         // The marks of the master's words, read through the table's files as its commands read them.
         marks: (text) => withFiles(session, () => storyMarks(root, context, text)),
         sight: () => withFiles(session, () => turnSight(root, context)),
+        // The pictures asked from the page, as they come or fail (T-328).
+        picture: (page) => withFiles(session, () => pagePicture(root, context, page)),
+        pictureRefused: (page, since) => withFiles(session, () => pictureRefusal(root, page, since)),
         ...options.master,
         // A chat sits that the table's own never gave a token: one opened by hand.
         elsewhere: () => seat?.taken() === true && !chat.gave(seat.environment()),
@@ -280,6 +284,12 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     const launcher = options.launcher === undefined ? {} : { launcher: options.launcher };
     // The page a chat of the campaign serves is asked for, and served here.
     dashboard = await startDashboard(context, session, { ...launcher, ...options.dashboard, master: chat, takeOver: true, opensPhone: true });
+    // As the campaign changes, a picture asked from the page that came or failed is said in the chat.
+    session.onChange(() => {
+        if (chat.awaitsPictures()) {
+            void session.ready().then(() => chat.campaignChanged());
+        }
+    });
 
     if (dashboard === undefined) {
         session.close();

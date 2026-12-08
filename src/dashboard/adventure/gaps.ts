@@ -1,5 +1,6 @@
 // What the adventure's document still lacks (D-629, D-630), in the page's own words by the engine's codes: the dashed line under a page or a chapter, and the
 // sentence a click on it sends the co-author. The data for whoever runs it that is not said yet makes one line, not one each.
+import type { SayNote } from "../api.ts";
 import type { AdventureChapter, AdventureDocument, Gap } from "../data.ts";
 import { capitalized, listText, t } from "../text.ts";
 
@@ -59,8 +60,16 @@ export function lackLine(lack: Lack): string
 /** How the page asks the co-author for what lacks, where it has the chat: `send` the sentence, never shown in the chat; `waits`, why not now, as the chat is closed. */
 export interface AskCoauthor
 {
-    send(prompt: string): void;
+    /** The sentence, with the note of what it asks, which the chat shows as the table's line. */
+    send(prompt: string, note?: SayNote): void;
     waits?: string | undefined;
+}
+
+/** The note of a line of what lacks, for the chat to say what the author asked: of its page, or of the whole adventure. */
+export function lackNote(lack: Lack): SayNote
+{
+    const page = lack[0]?.page;
+    return page === undefined ? { code: "lack-asked" } : { code: "lack-asked", page };
 }
 
 /**

@@ -147,9 +147,12 @@ export function modelRefusal(): Failure
 // What the table does not let the master use.
 
 /** A tool of a kind the table does not allow. */
-export function toolNotAllowed(tool: string): Failure
+export function toolNotAllowed(tool: string, path?: string): Failure
 {
-    return failure("tool-unasked", `the table does not let this chat use ${tool}`, { tool });
+    // A read says the path it read, for the table's log to tell what it was.
+    return path === undefined
+        ? failure("tool-unasked", `the table does not let this chat use ${tool}`, { tool })
+        : failure("tool-unasked", `the table does not let this chat use ${tool}, which read ${path}`, { tool, path });
 }
 
 /** A tool that read outside the campaign's folder: the path it asked, or none where it did not say what it read. */

@@ -22,11 +22,15 @@ export interface TableChat extends PageMaster
     renew(): RefusalBody | undefined;
     /**
      * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
-     * the player attached, by their names in the campaign's inbox. `quiet` words, the page's own sentence as Begin sends, go to the master and are kept nowhere.
+     * the player attached, by their names in the campaign's inbox. `quiet` words, the page's own sentence as Begin sends, go to the master and are kept nowhere;
+     * `note`, the table's line of what they ask, is kept once the turn begins, and the turn may end without a word.
      */
-    say(text: string, shown?: string, files?: string[], quiet?: boolean): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: Line): "sent" | "busy" | "closed";
     /** Stops the master's turn. */
     stop(): void;
+    /** Whether a picture asked from the page is awaited; the campaign changed, the files read anew: one that came, or failed, is said in the chat. */
+    awaitsPictures(): boolean;
+    campaignChanged(): void;
     /** Closes the chat at the player's word; the campaign's last choice stays for the next, which the next table no longer takes up by itself. */
     close(): void;
     /** Closes the chat as the table ends, or as no page is there: the next table takes it up again. */
@@ -119,6 +123,10 @@ export interface TableChatOptions
     switched?: () => void;
     newToken?: () => string;
     now?: () => number;
+    /** The picture a page shows now, as its file and when it changed; none without one. */
+    picture?: (page: string) => string | undefined;
+    /** Why the making of a page's picture failed since `since`, in milliseconds, as the log keeps it; none where it did not. */
+    pictureRefused?: (page: string, since: number) => string | undefined;
     /** What the chat does, a line at a time; `kept` is what the table's log keeps in the line's place, where the line quotes words of the story. */
     log?: (line: string, kept?: string) => void;
     /** The file the table keeps its log in, which the page is given to name where a chat ended by an error. */
@@ -159,6 +167,8 @@ export interface OpenChat
     said: boolean;
     /** Whether the master wrote anything in this turn, and the tool the table refused it in it; whether the table wrote to it once in this turn of the player's. */
     spoke?: boolean;
+    /** Whether the turn answers quiet words the page noted in the chat, as a picture asked for: one that ends without a word is no trouble. */
+    noted?: boolean;
     refused?: string;
     nudged?: boolean;
     /** Whether the turn that runs is one the host began by itself: the player's turn goes on, its rolls still owed. */

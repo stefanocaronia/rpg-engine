@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { readAddress, sectionAddress, sectionLabel, sectionTabs } from "../src/dashboard/address.ts";
 import { changeMaster, readMaster } from "../src/dashboard/api.ts";
+import { drawingTurn } from "../src/dashboard/chat/ask-master.ts";
 import {
     aboutModel,
     answerShown,
@@ -18,6 +19,7 @@ import {
     chatView,
     choiceLine,
     choiceOf,
+    drawsNow,
     effortsOf,
     endedWords,
     expiredHost,
@@ -50,9 +52,11 @@ import {
     unseenWords,
     waitingQuestion,
     withModel,
+    worded,
     wordsToSend,
 } from "../src/dashboard/chat/chat.ts";
 import type { ChatMessage, ChatSaid, MasterShown } from "../src/dashboard/data.ts";
+import { setWriting } from "../src/dashboard/kind.ts";
 import { nextOn } from "../src/dashboard/parts/choosing.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
 import { pageFolder } from "./i18n/phrases.ts";
@@ -238,6 +242,24 @@ describe("the chat with the master on the page (D-582)", () => {
             "Il master riflette…",
         ]);
         await setLanguage("en");
+    });
+
+    it("says the master and the co-author drawing by the game's image command or a tool that draws, the co-author at work for any other (T-328)", () => {
+        const words = (more: Partial<NonNullable<MasterShown["chat"]>>): string | undefined => turnWords({ host: "antigravity", model: "gemini", state: "turn", ...more });
+        expect([words({ tool: "mcp__rpg__image", toolKind: "rpg" }), words({ tool: "generate_image", toolKind: "image" })]).toEqual(["The master is drawing…", "The master is drawing…"]);
+        setWriting(true);
+
+        try {
+            expect([
+                words({ tool: "mcp__rpg__image", toolKind: "rpg" }),
+                words({ tool: "image" }),
+                words({ tool: "generate_image", toolKind: "image" }),
+                words({ tool: "mcp__rpg__write", toolKind: "rpg" }),
+                words({ tool: "Read", toolKind: "read" }),
+            ]).toEqual(["The co-author is drawing…", "The co-author is drawing…", "The co-author is drawing…", "The co-author is at work…", "The co-author is at work…"]);
+        } finally {
+            setWriting(false);
+        }
     });
 
     it("holds each line of what the master does a second and a half before the next, and then shows the last one wanted, the ones between never (T-401)", () => {
@@ -671,6 +693,18 @@ describe("the first access to an app, and the model for who does not know them (
         expect(tableWords(line({ code: "model-kept", model: "Haiku 4.5", asked: "Fable 5.2" }), undefined)).toBe("The table's English.");
         expect(tableWords(line({ code: "other", model: "x" }), "Claude Code")).toBe("The table's English.");
         expect([aboutModel(line({ code: "model", model: "x" })), aboutModel(line({ code: "model-kept" })), aboutModel(line({}))]).toEqual([true, true, false]);
+        // A picture asked from the page: said by the page, quiet as a note, in its words by its code (T-328).
+        const picture = line({ code: "picture-asked", values: { page: "Casa di Anwy" } });
+        expect([tableWords(picture, undefined), aboutModel(picture)]).toEqual(["You asked for a picture of Casa di Anwy: it shows on the dashboard as soon as it is ready.", true]);
+        // What the author asked the co-author of the adventure's document, quiet: of a page, or of the whole.
+        const lack = line({ code: "lack-asked", values: { page: "Cantina" } });
+        expect([tableWords(lack, undefined), aboutModel(lack)]).toEqual(["You asked the co-author what Cantina lacks.", true]);
+        expect(tableWords(line({ code: "lack-asked" }), undefined)).toBe("You asked the co-author what the adventure lacks.");
+        // That it came, quiet too; that it failed, a trouble, with why.
+        const ready = line({ code: "picture-ready", values: { page: "Casa di Anwy" } });
+        const refused = line({ code: "picture-refused", values: { page: "Casa di Anwy", why: "the maker refused it." } });
+        expect([tableWords(ready, undefined), aboutModel(ready)]).toEqual(["The picture of Casa di Anwy is ready.", true]);
+        expect([tableWords(refused, undefined), aboutModel(refused)]).toEqual(["The picture of Casa di Anwy could not be made: the maker refused it.", false]);
         const open = { host: "claudeCode", model: "opus", state: "turn" as const };
         const changed = shown({ chat: { ...open, state: "idle" }, messages: [line({ code: "model", model: "Opus 5.5" })] });
         expect(chatApp(changed)).toBe("Claude Code");
@@ -696,5 +730,57 @@ describe("the first access to an app, and the model for who does not know them (
         expect(sent).toEqual([{ signIn: { host: "codex" } }, { signIn: { host: "codex", cancel: true } }, { install: { host: "openCode" } }, { hosts: true }, { model: { model: "opus", effort: "high" } }]);
         vi.stubGlobal("fetch", () => Promise.resolve(new Response(JSON.stringify({ error: "Codex asks to sign in.", code: "signin", ...answer }), { status: 409 })));
         expect(await changeMaster({ open: { host: "codex", model: "gpt", fresh: true } })).toEqual({ shown: answer, error: "Codex asks to sign in.", code: "signin" });
+    });
+});
+
+describe("a picture being drawn, asked from the page (T-328)", () => {
+    const note = (id: number, page = "Bruna"): ChatMessage => ({ id, from: "table", text: "Asked.", code: "picture-asked", values: { page } });
+    const chat = (state: "idle" | "turn" | "ended", messages: ChatMessage[]) => ({ chat: { host: "claudeCode" as const, model: "sonnet", state }, messages });
+
+    it("waits for the turn that answers it, goes on silent, and is over when the master wrote why, the turn failed or the chat ended", () => {
+        const before: ChatMessage = { id: 4, from: "master", text: "An older answer." };
+        // Not begun yet, or another page's: running.
+        expect(drawingTurn(chat("idle", [before]), "Bruna", 4)).toBe("running");
+        expect(drawingTurn(chat("turn", [before, note(5, "Anwy")]), "Bruna", 4)).toBe("running");
+        expect(drawingTurn(chat("turn", [before, note(5)]), "Bruna", 4)).toBe("running");
+        // Ended without a word, as the master was told: the picture comes.
+        expect(drawingTurn(chat("idle", [before, note(5)]), "Bruna", 4)).toBe("silent");
+        expect(drawingTurn(chat("turn", [before, note(5), { id: 6, from: "player", text: "Next." }]), "Bruna", 4)).toBe("silent");
+        // Ended in words, or failed: it will not.
+        expect(drawingTurn(chat("idle", [before, note(5), { id: 6, from: "master", text: "The picture could not be made." }]), "Bruna", 4)).toBe("over");
+        expect(drawingTurn(chat("idle", [before, note(5), { id: 6, from: "table", text: "Failed.", code: "turn-failed" }]), "Bruna", 4)).toBe("over");
+        expect(drawingTurn(chat("ended", [before, note(5)]), "Bruna", 4)).toBe("over");
+        expect(drawingTurn(undefined, "Bruna", 4)).toBe("over");
+        // A note older than the request is another request's.
+        expect(drawingTurn(chat("idle", [note(3), before]), "Bruna", 4)).toBe("running");
+        // The table said it came or failed: over, even after a silent turn; another page's word says nothing of it.
+        const news = (code: string, page = "Bruna"): ChatMessage => ({ id: 7, from: "table", text: "News.", code, values: { page } });
+        expect(drawingTurn(chat("idle", [before, note(5), news("picture-ready")]), "Bruna", 4)).toBe("over");
+        expect(drawingTurn(chat("idle", [before, note(5), news("picture-refused")]), "Bruna", 4)).toBe("over");
+        expect(drawingTurn(chat("idle", [before, note(5), news("picture-ready", "Anwy")]), "Bruna", 4)).toBe("silent");
+        // A message of no word, as a lone dash a model writes for nothing, is no why.
+        expect(drawingTurn(chat("idle", [before, note(5), { id: 6, from: "master", text: " — … " }]), "Bruna", 4)).toBe("silent");
+    });
+
+    it("says nothing of a turn that ended without a word, and words of no letter are none, in any script", () => {
+        expect([worded("—"), worded(" … — . "), worded("Sì"), worded("٣"), worded("絵")]).toEqual([false, false, true, true, true]);
+        const turn = { host: "claudeCode" as const, model: "sonnet", state: "turn" as const };
+        const asked = note(5);
+        const silent = shown({ chat: { ...turn, state: "idle" }, messages: [asked, { id: 6, from: "master", text: "—" }] });
+        expect(chatNews(shown({ chat: turn, messages: [asked] }), silent)).toBeUndefined();
+        const spoke = shown({ chat: { ...turn, state: "idle" }, messages: [asked, { id: 6, from: "master", text: "It cannot be made." }] });
+        expect(chatNews(shown({ chat: turn, messages: [asked] }), spoke)).toBe("The master answered.");
+    });
+
+    it("says the master draws while a picture asked from the page is drawn: in the turn that answers it whatever they do, and after it until it comes", () => {
+        const at = (state: "idle" | "turn" | "ended", more = {}) => ({ host: "claudeCode" as const, model: "sonnet", state, ...more });
+        expect(drawsNow(at("turn", { tool: "Read", toolKind: "read" }), false, { answering: true })).toBe(true);
+        expect(drawsNow(at("idle"), false, { answering: false })).toBe(true);
+        // Another turn, a question waiting, a chat ended or renewed, or nothing drawn: the rules of the turn.
+        expect(drawsNow(at("turn"), false, { answering: false })).toBe(false);
+        expect(drawsNow(at("turn"), true, { answering: true })).toBe(false);
+        expect(drawsNow(at("ended"), false, { answering: false })).toBe(false);
+        expect(drawsNow(at("turn", { renewing: true }), false, { answering: true })).toBe(false);
+        expect(drawsNow(at("idle"), false, undefined)).toBe(false);
     });
 });

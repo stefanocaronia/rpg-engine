@@ -36,7 +36,9 @@ const iconPaths = {
     close: "M6 6l12 12 M18 6 6 18",
     clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 7.5V12l3 2",
     calendar: "M4 6h16v14H4Z M4 10h16 M8 3v4 M16 3v4",
-    hourglass: "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9",
+    timer: "M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15Z M10 2.5h4 M12 2.5V6 M12 10v3.5l2.5 1.5 M18 7l1.5-1.5",
+    // An arc that turns as a spinner while something works, as a trial does (parts/top.css).
+    working: "M12 3.5a8.5 8.5 0 1 1-8.5 8.5",
     place: "M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5Z",
     aside: "M6 6l6 6-6 6 M12 6l6 6-6 6",
     send: "M5 12h13 M13 6l6 6-6 6",
@@ -116,6 +118,8 @@ const iconPaths = {
     file: "M6 3h8l4 4v14H6Z M14 3v4h4 M9 13h6 M9 16.5h6",
     folder: "M3 5h6.5l2 2.5H21V20H3Z",
     picture: "M3.5 5h17v14h-17Z M3.5 16l5-5 4.5 4.5 3-3 4.5 4.5 M15.5 7a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3Z",
+    // A picture the master makes again for a page (T-328): a brush.
+    redraw: "M19.2 3.8a1.5 1.5 0 0 1 2.1 2.1L14 13.2 11.9 11.1Z M10.8 12c-2.4 0-4.3 1.8-4.3 4.2 0 1.7-1 2.9-3 3.6 3.4 1.3 8.7.9 9.4-3.4.3-1.8-.4-3.4-2.1-4.4Z",
     library: "M4 6h3.5v14.5H4Z M9 3.5h3.5v17H9Z M9 7.5h3.5 M16.5 20.5l3.3-.9-3.4-12.5-3.3.9Z",
     search: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13Z M15.5 15.5 20 20",
     language: "M4 5h9 M8.5 3v2 M6 5c.5 3 2.8 5.5 6 7 M11 5c-.6 3-2.5 5.6-5.5 7.3 M12.5 21l4-9 4 9 M14 17.5h5",
@@ -266,7 +270,7 @@ export function isIconName(name: string): name is IconName
 export function Icon({ name }: { name: IconName; })
 {
     return (
-        <svg class={turning.has(name) ? "icon turns" : "icon"} viewBox="0 0 24 24" aria-hidden="true">
+        <svg class={turning.has(name) ? "icon turns" : name === "working" ? "icon spins" : "icon"} viewBox="0 0 24 24" aria-hidden="true">
             <path d={themedIcon(name) ?? iconPaths[name]} />
         </svg>
     );

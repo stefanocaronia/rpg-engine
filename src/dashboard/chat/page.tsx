@@ -6,6 +6,8 @@
 // memory is almost full, at a turn's end, that line offers a new chat; while the master closes this one, it says the new one is being prepared (D-618).
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { ChatTrial, type TrialView } from "../adventure/trial-line.tsx";
+import { trialOver } from "../adventure/trial.ts";
 import type { MasterShown } from "../data.ts";
 import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
@@ -24,6 +26,7 @@ import {
     type ChatView,
     chatView,
     choiceLine,
+    drawsNow,
     effortsOf,
     endedLog,
     endedWords,
@@ -52,13 +55,17 @@ import { ChatWords, touchPhone } from "./words.tsx";
  * `tools` are the place's own controls, at the end of the chat's head: where the chat stands. `asking` is the question the page is asked now and where it
  * is answered, for the one that waits among the messages; `game` what the rolls among them are drawn with.
  */
-export function ChatPage({ chat, place = "section", entering = false, tools, asking, game }: {
+export function ChatPage({ chat, place = "section", entering = false, tools, asking, game, trial, drawing }: {
     chat: MasterChat;
     place?: ChatPlace;
     entering?: boolean;
     tools?: ComponentChildren;
     asking?: ChatAsking | undefined;
     game: ChatGame;
+    /** The adventure's trial, in a campaign for writing: drawn at the chat's end while it runs. */
+    trial?: TrialView | undefined;
+    /** While a picture asked from the page is being drawn: whether the master's turn that answers it still runs (T-328). */
+    drawing?: { answering: boolean; } | undefined;
 })
 {
     const shown = chat.shown;
@@ -157,10 +164,14 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
         }
     });
 
+    // A picture asked from the page is being drawn: in the turn that answers it, whatever the master's tool, and after it until it comes, a line of its own.
+    const draws = shown !== undefined && drawsNow(shown.chat, waitingQuestion(shown.messages) !== undefined, drawing);
     // What the master does, each line standing its time before the next.
     const turn = useHeldLine(
         shown === undefined
             ? undefined
+            : draws
+            ? (writing() ? t("The co-author is drawing…") : t("The master is drawing…"))
             : shown.chat?.renewing === true
             ? (writing() ? t("The co-author is preparing the new chat…") : t("The master is preparing the new chat…"))
             : turnWords(shown.chat, waitingQuestion(shown.messages) !== undefined),
@@ -179,6 +190,16 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     const offer = view === "open" ? chatOffer(shown) : undefined;
     const some = shown.messages.length > 0;
     const offering = offer === undefined ? undefined : <ChatOffering offer={offer} busy={chat.sending} alone={!some} onSend={(words) => void chat.say(words, true)} />;
+    // A trial at work stands at the end, over what the chat offers, as a helper of the co-author's would: only while it runs, so that its coming brings the end in sight.
+    const running = trial?.shown?.trial !== undefined && !trialOver(trial.shown.trial) ? trial : undefined;
+    const foot = running !== undefined
+        ? (
+            <>
+                <ChatTrial trial={running} />
+                {offering}
+            </>
+        )
+        : offering;
     const open = view === "open" ? shown.chat : undefined;
     const playing = open === undefined ? undefined : shown.hosts.find((one) => one.id === open.host);
     const log = endedLog(shown);
@@ -233,14 +254,14 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {...(view === "open" ? dropTarget : {})}
             >
                 {/* The messages are the open chat's alone: a chat closed, ended or played elsewhere shows none. */}
-                {some && view === "open" && <ChatLog messages={shown.messages} asking={asking} game={game} app={chatApp(shown)} foot={offering} />}
+                {some && view === "open" && <ChatLog messages={shown.messages} asking={asking} game={game} app={chatApp(shown)} foot={foot} />}
                 {!some && view === "open" && <div class="chat-empty">{offering}</div>}
                 {holding !== undefined && <HeldTurnsLine held={holding} />}
                 {renews && memory !== undefined && <RenewLine share={memory.share} sending={chat.sending} onRenew={() => void chat.renew()} />}
                 {holding === undefined && !renews && turn !== undefined && (
                     <p class={waits ? "chat-turn waits" : "chat-turn"}>
                         {/* The master's die, moving by what they do; waiting for the player it hops, and rests while they write. */}
-                        <MasterDie motion={turnMotion(shown.chat, waiting) ?? "think"} quiet={waits && chat.draft.trim() !== ""} />
+                        <MasterDie motion={draws ? "draw" : (turnMotion(shown.chat, waiting) ?? "think")} quiet={waits && chat.draft.trim() !== ""} />
                         <span class="chat-turn-words">{turn}</span>
                     </p>
                 )}

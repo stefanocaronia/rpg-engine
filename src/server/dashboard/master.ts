@@ -36,9 +36,10 @@ export interface PageMaster
     renew?(): RefusalBody | undefined;
     /**
      * The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it, and the names of the `files` the
-     * player attached to it, in the campaign's inbox; `quiet` words, the page's own sentence as Begin sends, go to the master alone, never in the chat.
+     * player attached to it, in the campaign's inbox; `quiet` words, the page's own sentence as Begin sends, go to the master alone, never in the chat; with
+     * them, `note` is a line of the table's the chat keeps once the master's turn begins, as what the page asked of them.
      */
-    say(text: string, shown?: string, files?: string[], quiet?: boolean): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: { text: string; mark: LineMark; }): "sent" | "busy" | "closed";
     stop(): void;
     close(): void;
     active(): boolean;
@@ -182,19 +183,28 @@ const noRenew = refusalWords("This page cannot start a new chat with the master:
 // A question waits that the player's own words do not answer, as the dice of a rest.
 const questionWaits = refusalWords("The master asks a question its buttons answer: answer it there.", "question-waits");
 
+// What the page's quiet words ask, which the chat keeps as a line of the table's, by a code the page says in its language: a picture of a page (T-328), or
+// what the adventure lacks, of a page or of the whole.
+const pageName = z.string().trim().min(1).max(300);
+const noteAsked = z.discriminatedUnion("code", [
+    z.object({ code: z.literal("picture-asked"), page: pageName }).strict(),
+    z.object({ code: z.literal("lack-asked"), page: pageName.optional() }).strict(),
+]);
+
 // A host the engine knows, by its id; a model's name, blank for the table to refuse in words, else one the host's program may take.
 const hostAsked = z.enum(hostIds as [HostId, ...HostId[]]);
 const modelAsked = z.string().min(1).max(200).refine((model) => model.trim() === "" || isHostName(model));
 
 const asked = z.union([
     // The player's words, which may be none where files go with them: the files' names in the campaign's inbox, as the page sent them there; `quiet`, the
-    // page's own sentence, as Begin sends, which the chat does not show.
+    // page's own sentence, as Begin sends, which the chat does not show, with the note of what it asks, which the chat shows.
     z.object({
         say: z.string().transform((text) => text.trim()).pipe(z.string().max(mostWords)),
         files: z.array(z.string().min(1).max(300)).max(mostAttached).optional(),
         quiet: z.literal(true).optional(),
+        note: noteAsked.optional(),
     }).strict()
-        .refine((wish) => wish.say !== "" || (wish.files ?? []).length > 0),
+        .refine((wish) => (wish.say !== "" || (wish.files ?? []).length > 0) && (wish.note === undefined || wish.quiet === true)),
     z.object({ stop: z.literal(true) }).strict(),
     z.object({
         open: z.object({ host: hostAsked, model: modelAsked, effort: z.string().min(1).max(100).optional(), fresh: z.boolean().optional() }).strict(),
@@ -206,6 +216,18 @@ const asked = z.union([
     z.object({ install: z.object({ host: hostAsked }).strict() }).strict(),
     z.object({ hosts: z.literal(true) }).strict(),
 ]);
+
+/** The table's line for what the page asked the master: a picture, which they make without a word; what the adventure lacks, which they answer. */
+function noteLine(note: z.infer<typeof noteAsked>): { text: string; mark: LineMark; }
+{
+    if (note.code === "picture-asked") {
+        return { text: `A picture of ${note.page} was asked for from the dashboard: it shows there when it is ready.`, mark: { code: note.code, values: { page: note.page } } };
+    }
+
+    return note.page === undefined
+        ? { text: "The author asked the co-author what the adventure lacks.", mark: { code: note.code } }
+        : { text: `The author asked the co-author what ${note.page} lacks.`, mark: { code: note.code, values: { page: note.page } } };
+}
 
 /** The chat as the page shows it; `table: false` where no table keeps one. */
 export function masterNow(response: ServerResponse, served: Served): void
@@ -246,7 +268,8 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
             return;
         }
 
-        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name), wish.quiet === true);
+        const note = wish.note === undefined ? undefined : noteLine(wish.note);
+        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name), wish.quiet === true, note);
         const refused = { busy: served.asked === undefined ? answering : questionWaits, closed: noChat };
         sendJson(response, said === "sent" ? 202 : 409, said === "sent" ? shown(master) : { ...refused[said], ...shown(master) });
     } else if ("open" in wish) {

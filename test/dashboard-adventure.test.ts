@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { type GapCode as EngineGapCode, gapCodes } from "../src/commands/shared/campaign/gaps.ts";
-import { chapterLacks, lackLine, lackPrompt, lacksCount } from "../src/dashboard/adventure/gaps.ts";
+import { chapterLacks, lackLine, lackNote, lackPrompt, lacksCount } from "../src/dashboard/adventure/gaps.ts";
 import { placeTree } from "../src/dashboard/adventure/tree.ts";
 import type { AdventureChapter, AdventureDocument, Gap, GapCode, PlaceEntry } from "../src/dashboard/data.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
@@ -31,6 +31,9 @@ describe("the adventure's document", () => {
         expect(map).toContain("as you agreed with the author");
         const unsaid = lackPrompt([gap("unsaid", { text: "the party for whoever runs it" }), gap("unsaid", { text: "the length for whoever runs it" })]);
         expect(unsaid).toContain("still missing: the party for whoever runs it; the length for whoever runs it. Check first with status");
+        // The chat says what was asked, as the table's line: of the page, or of the whole adventure.
+        expect(lackNote([gap("place-no-map", { page: "Cantina" })])).toEqual({ code: "lack-asked", page: "Cantina" });
+        expect(lackNote([gap("unsaid", { text: "the party" })])).toEqual({ code: "lack-asked" });
     });
 
     it("puts the data not said yet in one line with the opening, and counts a chapter's lines with its pages' (AUT-6)", () => {

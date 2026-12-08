@@ -742,11 +742,21 @@ export async function readMaster(): Promise<MasterNow>
  */
 export type HostWish = { signIn: { host: string; cancel?: true; }; } | { install: { host: string; }; } | { hosts: true; };
 
+/** What quiet words of the page's ask, which the chat shows as a line of the table's: a picture of a page (T-328), what the adventure lacks, of a page or all. */
+export type SayNote = { code: "picture-asked"; page: string; } | { code: "lack-asked"; page?: string; };
+
 /**
  * What the page asks of the table's chat with the master: to open one, taking up the last unless fresh, the player's words, to stop the turn, to close it,
  * another model for the open chat between two turns; and what it asks of an app.
  */
-export type MasterWish = { open: ChatChoice & { fresh: boolean; }; } | { say: string; files?: string[]; quiet?: true; } | { stop: true; } | { close: true; } | { renew: true; } | { model: { model: string; effort?: string; }; } | HostWish;
+export type MasterWish =
+    | { open: ChatChoice & { fresh: boolean; }; }
+    | { say: string; files?: string[]; quiet?: true; note?: SayNote; }
+    | { stop: true; }
+    | { close: true; }
+    | { renew: true; }
+    | { model: { model: string; effort?: string; }; }
+    | HostWish;
 
 /** Asks it of the chat: the chat as it is after, and, when the table refuses or the game is away, why, in the page's words, with its code where it has one. */
 export async function changeMaster(wish: MasterWish): Promise<{ shown?: MasterNow; error?: string; code?: string; }>

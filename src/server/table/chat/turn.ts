@@ -4,6 +4,7 @@ import type { EndCode, MasterEvent } from "../../../master/index.ts";
 import { turnEnded } from "../flow.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
 import { forgetLostSession, remember } from "./open.ts";
+import { pictureAsked } from "./pictures.ts";
 import { add, keep, mostText, save, tableLine, write } from "./record.ts";
 import { renewed } from "./renew.ts";
 import { type ChatState, shownTurn } from "./state.ts";
@@ -34,7 +35,7 @@ const unreadMark = "The master wrote a mark in the story which stands for nothin
 const goOnLine = (name: string): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.`;
 
 /** The player's words to the master, as `TableChat.say` says. */
-export function say(state: ChatState, text: string, shown?: string, files?: string[], quiet = false): "sent" | "busy" | "closed"
+export function say(state: ChatState, text: string, shown?: string, files?: string[], quiet = false, note?: Line): "sent" | "busy" | "closed"
 {
     const current = state.chat;
 
@@ -58,9 +59,10 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
 
     // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said. Quiet words,
     // the page's own sentence as a click on Begin sends, are the master's alone: the turn begins after the last message, with none of the player's.
-    const said = quiet ? undefined : add(state, "player", shown ?? text, false, files);
+    // What quiet words ask, noted by the page, stands where the player's words would: a line of the table's, kept once the turn begins.
+    const said = quiet ? (note === undefined ? undefined : keep(state, { id: ++state.lastId, from: "table", text: note.text.slice(0, mostText), ...note.mark }, false)) : add(state, "player", shown ?? text, false, files);
     const from = said?.id ?? state.lastId;
-    Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined });
+    Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined, noted: quiet && note?.mark.code === "picture-asked" ? true : undefined });
     const sent = { ended: false };
     state.sending = sent;
     const accepted = current.master.send(text);
@@ -72,8 +74,13 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
             state.messages.pop();
         }
 
-        current.state = "idle";
+        Object.assign(current, { state: "idle", noted: undefined });
         return "busy";
+    }
+
+    // A picture asked from the page: the table says when it comes, or why not.
+    if (note?.mark.code === "picture-asked" && note.mark.values?.page !== undefined) {
+        pictureAsked(state, note.mark.values.page);
     }
 
     // A new turn: the chat is no longer one cut short, nor one just taken up; the rolls of the turns before are no longer the master's to tell.
@@ -187,9 +194,18 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
 /** The master's message of this turn is complete: its marks resolved, it is kept in the campaign, and what they write after it starts a new one. */
 export function replyDone(state: ChatState, opened: OpenChat): void
 {
-    if (opened.reply !== undefined) {
-        resolveMarks(state, opened.reply);
-        save(state, opened.reply);
+    const reply = opened.reply;
+
+    if (reply !== undefined && !worded(reply.text)) {
+        // A message with no word, as a lone dash a model writes when told to say nothing: neither the page nor the campaign keeps it.
+        const at = state.messages.indexOf(reply);
+
+        if (at >= 0) {
+            state.messages.splice(at, 1);
+        }
+    } else if (reply !== undefined) {
+        resolveMarks(state, reply);
+        save(state, reply);
     }
 
     Object.assign(opened, { reply: undefined, block: undefined });
@@ -237,12 +253,13 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
     if (event.reason === "failed") {
         tableLine(state, failedLine(event));
         options.log?.(`A turn of the master failed in ${hosts[opened.host].name}: ${event.why ?? "the host did not say why."}`);
-    } else if (event.reason === "done" && opened.spoke !== true && !byHost) {
-        // A turn that ends with nothing for the player to read, as some hosts end one after a tool they were refused: the page says so.
+    } else if (event.reason === "done" && opened.spoke !== true && !byHost && !(opened.noted === true && opened.refused === undefined)) {
+        // A turn that ends with nothing for the player to read, as some hosts end one after a tool they were refused: the page says so. Not where the page
+        // asked for what shows on it, as a picture, and the master did it without a word, as told.
         tableLine(state, silentLine(opened.refused));
     }
 
-    Object.assign(opened, { spoke: undefined, refused: undefined, nudged: undefined, byHost: undefined, changed: undefined, pending: undefined });
+    Object.assign(opened, { spoke: undefined, noted: undefined, refused: undefined, nudged: undefined, byHost: undefined, changed: undefined, pending: undefined });
 
     // The turn's end follows the player's words that began it, in the file too.
     if (state.sending === undefined) {
@@ -296,7 +313,8 @@ function goOn(state: ChatState, opened: OpenChat, end: Extract<MasterEvent, { ty
 // A piece of the master's prose joins their message of this turn; a new block of text, a new paragraph.
 function prose(state: ChatState, opened: OpenChat, block: number, text: string): void
 {
-    opened.spoke = true;
+    // Only words count as the master's: punctuation alone is no answer.
+    opened.spoke = opened.spoke === true || worded(text);
 
     if (opened.reply === undefined) {
         opened.reply = add(state, "master", text, false);
@@ -306,4 +324,10 @@ function prose(state: ChatState, opened: OpenChat, block: number, text: string):
     }
 
     opened.block = block;
+}
+
+// Whether text holds a word: a letter or a digit of any script.
+function worded(text: string): boolean
+{
+    return /[\p{L}\p{N}]/u.test(text);
 }

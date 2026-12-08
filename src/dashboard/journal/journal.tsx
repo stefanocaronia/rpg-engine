@@ -479,7 +479,7 @@ export function MeasureBar({ label, value, max }: { label: string; value: number
     );
 }
 
-/** The time left before a deadline, as a game's timer: an hourglass and 1d 12h left, red under a day; Time is up once it has come. */
+/** The time left before a deadline, as a game's timer: a stopwatch and 1d 12h left, red under a day; Time is up once it has come. */
 export function Deadline({ deadline }: { deadline: NonNullable<ShownQuest["deadline"]>; })
 {
     const minutes = deadline.minutes;
@@ -492,7 +492,7 @@ export function Deadline({ deadline }: { deadline: NonNullable<ShownQuest["deadl
     return (
         <span class={near ? "quest-deadline near" : "quest-deadline"} data-tip={by}>
             {minutes !== undefined && <span class="visually-hidden">{by}</span>}
-            <Icon name="hourglass" />
+            <Icon name="timer" />
             <span>
                 {text}
                 {left && <span class="quest-deadline-left">{` ${t("left")}`}</span>}

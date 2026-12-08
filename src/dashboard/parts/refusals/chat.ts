@@ -9,6 +9,12 @@ export const tableLines: Phrases = {
     "turn-silent": () => t("The master ended their turn without writing anything: write to them again."),
     "turn-silent-tool": (values) => t("The master ended their turn without writing anything, after trying to use {tool}, which they may not use here: write to them again.", values),
     "turn-failed": () => t("The master's turn failed: write to them again."),
+    // A picture asked from the page (T-328): the page says it, the master makes it without a word.
+    "picture-asked": (values) => t("You asked for a picture of {page}: it shows on the dashboard as soon as it is ready.", values),
+    // What the adventure lacks, asked of the co-author from its document: of a page, or of the whole.
+    "lack-asked": (values) => values.page === undefined ? t("You asked the co-author what the adventure lacks.") : t("You asked the co-author what {page} lacks.", values),
+    "picture-ready": (values) => t("The picture of {page} is ready.", values),
+    "picture-refused": (values) => t("The picture of {page} could not be made: {why}", values),
 };
 
 export const chatRefusals: Phrases = {

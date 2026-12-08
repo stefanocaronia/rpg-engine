@@ -341,14 +341,14 @@ export function turnWords(chat: MasterShown["chat"], waiting = false): string | 
 
     // The co-author of a campaign for writing works with no game to tell of: its words alone, whatever the tool (AUT-6).
     if (writing()) {
-        return chat.tool !== undefined ? t("The co-author is at work…") : chat.writes === false ? t("The co-author is thinking…") : t("The co-author is answering…");
+        return chat.tool !== undefined ? (draws(chat) ? t("The co-author is drawing…") : t("The co-author is at work…")) : chat.writes === false ? t("The co-author is thinking…") : t("The co-author is answering…");
     }
 
     return toolWords(chat) ?? (chat.writes === false ? t("The master is thinking…") : t("The master is answering…"));
 }
 
-/** How the master's die moves in their turn, by what they do: thinking, reading, taking notes, moving the story, rolling, writing, waiting for the player. */
-export type TurnMotion = "think" | "read" | "note" | "story" | "roll" | "write" | "wait";
+/** How the master's die moves in their turn, by what they do: thinking, reading, taking notes, moving the story, rolling, writing, drawing, waiting for the player. */
+export type TurnMotion = "think" | "read" | "note" | "story" | "roll" | "write" | "draw" | "wait";
 
 /** How the master's die moves now, by the same signs as their words: the tool's command or kind, then whether they wrote. Nothing out of a turn. */
 export function turnMotion(chat: MasterShown["chat"], waiting = false): TurnMotion | undefined
@@ -368,14 +368,26 @@ export function turnMotion(chat: MasterShown["chat"], waiting = false): TurnMoti
     }
 
     if (chat.toolKind !== undefined && chat.toolKind !== "rpg") {
-        return chat.toolKind === "read" || chat.toolKind === "web" || chat.toolKind === "fetch" ? "read" : "think";
+        return chat.toolKind === "read" || chat.toolKind === "web" || chat.toolKind === "fetch" ? "read" : chat.toolKind === "image" ? "draw" : "think";
     }
 
-    const command = chat.tool.toLowerCase().split(/__|[.:/\s]/).at(-1) ?? "";
+    const command = commandOf(chat.tool);
     return Object.hasOwn(commandMotions, command) ? commandMotions[command]! : "think";
 }
 
-// The die's motion of each command of the game; one not here, as drawing or setting the table up, is the master thinking.
+/** Whether the tool the master uses now makes a picture: the game's command, or a tool of the host's that draws. */
+function draws(chat: NonNullable<MasterShown["chat"]>): boolean
+{
+    return chat.tool !== undefined && (chat.toolKind !== undefined && chat.toolKind !== "rpg" ? chat.toolKind === "image" : commandOf(chat.tool) === "image");
+}
+
+/** A command of the game by the tool's name, as a host names it with its server's prefix. */
+function commandOf(tool: string): string
+{
+    return tool.toLowerCase().split(/__|[.:/\s]/).at(-1) ?? "";
+}
+
+// The die's motion of each command of the game; one not here, as setting the table up, is the master thinking.
 const commandMotions: Record<string, TurnMotion> = {
     status: "read",
     show: "read",
@@ -405,7 +417,22 @@ const commandMotions: Record<string, TurnMotion> = {
     mode: "story",
     reveal: "story",
     choices: "story",
+    image: "draw",
 };
+
+/**
+ * Whether the chat's line says the master draws, as a picture asked from the page is being drawn (`drawing`, none otherwise): in the turn that answers the
+ * request whatever they do there, but wait for the player, and after it, as a line of its own, until it comes; not in another turn, nor in a chat ended or
+ * being renewed.
+ */
+export function drawsNow(chat: MasterShown["chat"], waiting: boolean, drawing: { answering: boolean; } | undefined): boolean
+{
+    if (drawing === undefined || chat === undefined || chat.state === "ended" || chat.renewing === true || waiting) {
+        return false;
+    }
+
+    return chat.state !== "turn" || drawing.answering;
+}
 
 /** How long a line of what the master does stands at least before the next takes its place, in milliseconds: never a flicker. */
 export const turnLineHold = 1500;
@@ -660,10 +687,10 @@ function coAuthorModelWords(model: string, effort: string | undefined, dropped: 
     return effort === undefined ? t("From now on the co-author writes with {model}.", { model }) : t("From now on the co-author writes with {model}, thinking {effort}.", { model, effort });
 }
 
-/** Whether a word of the table's only says what became of the master's model: no trouble, drawn quietly. */
+/** Whether a word of the table's is no trouble, drawn quietly: what became of the master's model, or what the page asked of them, as a picture. */
 export function aboutModel(message: ChatSaid): boolean
 {
-    return message.from === "table" && (message.code === "model" || message.code === "model-kept");
+    return message.from === "table" && (message.code === "model" || message.code === "model-kept" || message.code === "picture-asked" || message.code === "picture-ready" || message.code === "lack-asked");
 }
 
 /** The name of the app the chat plays in, open or ended; none before a chat. */
@@ -704,10 +731,40 @@ export function chatNews(before: MasterShown | undefined, now: MasterShown): str
     if (was === "turn" && state === "idle") {
         const seen = Math.max(0, ...(before?.messages ?? []).map((message) => message.id));
         const told = now.messages.findLast((message) => message.from === "table" && message.id > seen);
-        return told?.from === "table" ? tableWords(told, chatApp(now)) : writing() ? t("The co-author answered.") : t("The master answered.");
+
+        if (told?.from === "table") {
+            return tableWords(told, chatApp(now));
+        }
+
+        // A turn that ended without a word, as one that made a picture the page asked for, answered nothing.
+        return !spokeLast(now.messages) ? undefined : writing() ? t("The co-author answered.") : t("The master answered.");
     }
 
     return undefined;
+}
+
+/** Whether text holds a word, a letter or a digit of any script: a master's message of punctuation alone, as a lone dash, says nothing. */
+export function worded(text: string): boolean
+{
+    return /[\p{L}\p{N}]/u.test(text);
+}
+
+// Whether the master wrote words since the turn's start: the player's last words, or the page's last request.
+function spokeLast(messages: ChatMessage[]): boolean
+{
+    for (let i = messages.length - 1; i >= 0; i--) {
+        const message = messages[i]!;
+
+        if (message.from === "player" || (message.from === "table" && (message.code === "picture-asked" || message.code === "lack-asked"))) {
+            return false;
+        }
+
+        if (message.from === "master" && worded(message.text)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**

@@ -1,6 +1,7 @@
 // The adventure's trial on its author's page (D-638): read while the page is open, more often while one runs; the line on the adventure's document that says
 // it, with Stop after a question; and, once it ended, what the co-author is sent, unseen, once for each trial (D-628).
 import { useEffect, useRef, useState } from "preact/hooks";
+import { speaker } from "../chat/chat.ts";
 import { Confirm } from "../parts/confirm.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { readKept, useKeptText } from "../shell/prefs.ts";
@@ -158,7 +159,11 @@ export function TrialLine({ trial, ask }: { trial: TrialView; ask?: AskCoauthor 
                         {!over && <bdi class="adventure-trial-master" dir="ltr">{masterLine(own)}</bdi>}
                         {over && own.why !== undefined && (own.end === "failed" || own.end === "stopped") && <span class="adventure-trial-why" dir="auto">{own.why}</span>}
                     </p>
-                    {!over && own.stopping !== true && <button type="button" class="button quiet" onClick={() => setAsking(true)}>{t("Stop")}</button>}
+                    {!over && own.stopping !== true && (
+                        <button type="button" class="icon-button trial-stop tip-left" aria-label={t("Stop the trial")} data-tip={t("Stop the trial")} onClick={() => setAsking(true)}>
+                            <Icon name="stop" />
+                        </button>
+                    )}
                     {over && trial.unreported && ask !== undefined && (
                         <button
                             type="button"
@@ -176,29 +181,78 @@ export function TrialLine({ trial, ask }: { trial: TrialView; ask?: AskCoauthor 
             {problem !== undefined && <p class="adventure-trial-problem" role="alert">{problem}</p>}
             {elsewhere !== undefined && (own === undefined || over) && (
                 <p class="notice info adventure-trial elsewhere">
-                    <Icon name="hourglass" />
+                    <Icon name="working" />
                     <span>{elsewhereLine(elsewhere, shown.most)}</span>
                 </p>
             )}
-            {asking && own !== undefined && (
-                <Confirm title={t("Stop the trial?")} onClose={() => setAsking(false)}>
-                    <p>{t("The master ends the turn under way, then the trial stops. What it played stays, for the co-author's report.")}</p>
-                    <div class="confirm-buttons">
-                        {/* Closed as Escape closes it, so that the focus goes back to Stop. */}
-                        <button type="button" class="button" autoFocus onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Cancel")}</button>
-                        <button type="button" class="button danger final" onClick={() => void confirmed()}>{t("Stop the trial")}</button>
-                    </div>
-                </Confirm>
-            )}
+            {asking && own !== undefined && <StopAsked onClose={() => setAsking(false)} onStop={() => void confirmed()} />}
         </div>
     );
 }
 
-// The trial's icon: the hourglass while it runs, a tick once the master closed it or its turns ran out, the stop's square, and a warning where it broke off.
+/**
+ * The trial in the co-author's chat while it runs, as a helper of theirs at work: a line at the chat's end with what is tried and how far, its master's app
+ * and model, and Stop after a question. Gone once it ended, when the page tells the co-author of its end.
+ */
+export function ChatTrial({ trial }: { trial: TrialView; })
+{
+    const [asking, setAsking] = useState(false);
+    const [problem, setProblem] = useState<string>();
+    const words = useRef<HTMLParagraphElement>(null);
+    const shown = trial.shown;
+    const own = shown?.trial;
+
+    if (shown === undefined || own === undefined || trialOver(own)) {
+        return null;
+    }
+
+    const confirmed = async (): Promise<void> => {
+        setAsking(false);
+        setProblem(await trial.stop());
+        words.current?.focus();
+    };
+
+    return (
+        <li class="chat-message from-table chat-trial">
+            <span class="visually-hidden">{speaker("table")}</span>
+            <Icon name="working" />
+            <div class="chat-trial-body">
+                <p class="chat-trial-words" tabIndex={-1} ref={words}>
+                    <span>{trialLine(own, shown.most)}</span>
+                    <bdi class="chat-trial-master" dir="ltr">{masterLine(own)}</bdi>
+                </p>
+                {problem !== undefined && <p class="chat-trial-problem" role="alert">{problem}</p>}
+            </div>
+            {own.stopping !== true && (
+                <button type="button" class="icon-button trial-stop tip-left" aria-label={t("Stop the trial")} data-tip={t("Stop the trial")} onClick={() => setAsking(true)}>
+                    <Icon name="stop" />
+                </button>
+            )}
+            {asking && <StopAsked onClose={() => setAsking(false)} onStop={() => void confirmed()} />}
+        </li>
+    );
+}
+
+/** The question before a trial stops. */
+function StopAsked({ onClose, onStop }: { onClose(): void; onStop(): void; })
+{
+    return (
+        <Confirm title={t("Stop the trial?")} onClose={onClose}>
+            <p>{t("The master ends the turn under way, then the trial stops. What it played stays, for the co-author's report.")}</p>
+            <div class="confirm-buttons">
+                {/* Closed as Escape closes it, so that the focus goes back to Stop. */}
+                <button type="button" class="button" autoFocus onClick={(event) => event.currentTarget.closest("dialog")?.close()}>{t("Cancel")}</button>
+                <button type="button" class="button danger final" onClick={onStop}>{t("Stop the trial")}</button>
+            </div>
+        </Confirm>
+    );
+}
+
+// The trial's icon: a turning arc while it runs, a tick once the master closed it or its turns ran out, the stop's square, and a warning where it broke off.
 function trialIcon(trial: NonNullable<TrialsShown["trial"]>): IconName
 {
     if (!trialOver(trial)) {
-        return "hourglass";
+        return "working";
     }
 
     return trial.phase === "done" && (trial.end === "closed" || trial.end === "turns") ? "check" : trial.phase === "done" && trial.end === "stopped" ? "stop" : "alert";

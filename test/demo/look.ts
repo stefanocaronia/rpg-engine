@@ -2,7 +2,7 @@
 // the page as a screen reader reads it. `npm run build`, then, for one:
 //   node --experimental-strip-types test/demo/look.ts --system 5e --width 360 --theme light --click "text=Combat" --click ".rows >> text=insight" --out tmp/look/combat.png
 // --click takes a Playwright selector, --dblclick one clicked twice in a row on the same point, --press a key (Tab, ArrowRight), --type words for what has the focus, --wait milliseconds, --wheel notches over the map
-// (in above 0; "12@.party-mark" over what a selector finds), --pinch a spread of two fingers on it (nearer above 1), in the order given; --full takes the whole page, --still reduces
+// (in above 0; "12@.party-mark" over what a selector finds), --pinch a spread of two fingers on it (nearer above 1), in the order given; --full takes the whole page, --scale the pixels of the screen per pixel of the page (1.25 for a screen scaled to 125%), --still reduces
 // motion; --ask 1 has the demo ask the page the first of its questions (D-279), as with --ask 1 --click ".asked-check" --wait 900 for a die in the air.
 // --chat gives the page the chat with a master of the demo's own (test/demo/master.ts), which answers each sentence typed; --resumed, a chat the campaign
 // takes up, cut as the game was closed; --taken-up, one taken up whole, and --taken-up-empty, one with no flow kept; --section opens the page at a
@@ -27,6 +27,7 @@ const { values, tokens } = parseArgs({
         url: { type: "string" },
         width: { type: "string", default: "1280" },
         height: { type: "string", default: "900" },
+        scale: { type: "string", default: "1" },
         theme: { type: "string", default: "dark" },
         click: { type: "string", multiple: true },
         dblclick: { type: "string", multiple: true },
@@ -77,6 +78,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
     const page = await browser.newPage({
         viewport: { width: Number(values.width), height: Number(values.height) },
+        deviceScaleFactor: Number(values.scale),
         colorScheme: values.theme === "light" ? "light" : "dark",
         reducedMotion: values.still ? "reduce" : "no-preference",
         ...(values.locale === undefined ? {} : { locale: values.locale }),

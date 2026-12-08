@@ -2,6 +2,7 @@
 // page's top beside it; with the chat in it as it is in its section; its inner edge is dragged, or moved with the arrows, to make it wider or narrower.
 // Three small buttons in the chat's head say where the chat stands: in its tab, on the left, on the right; who wants it out of the way puts it back in its tab.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { TrialView } from "../adventure/trial-line.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { chatSidePref, chatTallPref, chatWidthKey, useChoice, useKeptText, usePref } from "../shell/prefs.ts";
 import { pageDirection, t } from "../text.ts";
@@ -90,11 +91,15 @@ export function ChatPlaces({ side, onSide }: { side: ChatSide; onSide(side: Chat
 }
 
 /** The chat's panel at a side of the window. */
-export function ChatPanel({ chat, side, width, windowWidth, asking, game, onSide, onWidth }: {
+export function ChatPanel({ chat, side, width, windowWidth, asking, game, trial, drawing, onSide, onWidth }: {
     chat: MasterChat;
     /** The question the page is asked now, and what the chat's rolls are drawn with. */
     asking?: ChatAsking | undefined;
     game: ChatGame;
+    /** The adventure's trial, drawn in the chat while it runs. */
+    trial?: TrialView | undefined;
+    /** A picture asked from the page being drawn (T-328). */
+    drawing?: { answering: boolean; } | undefined;
     side: "left" | "right";
     width: number;
     windowWidth: number;
@@ -128,6 +133,8 @@ export function ChatPanel({ chat, side, width, windowWidth, asking, game, onSide
                 place="dock"
                 asking={asking}
                 game={game}
+                trial={trial}
+                drawing={drawing}
                 tools={
                     <>
                         <ChatPlaces side={side} onSide={onSide} />
