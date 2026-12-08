@@ -29,6 +29,11 @@ export function lengthText(metres: number, measures: Measures): string
 export function hoursText(minutes: number): string
 {
     const whole = Math.round(minutes);
+
+    if (minutes > 0 && whole === 0) {
+        return "under a minute";
+    }
+
     const [hours, rest] = [Math.floor(whole / 60), whole % 60];
     return [hours > 0 ? `${hours}h` : "", rest > 0 || hours === 0 ? `${rest}m` : ""].filter((part) => part !== "").join(" ");
 }

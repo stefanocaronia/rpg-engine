@@ -328,7 +328,7 @@ export function wayText(way: Way, from: string, measures: Measures): string
 export function durationText(minutes: number, hours: number): string
 {
     const days = Math.ceil(minutes / (hours * 60) - 1e-9);
-    return `${hoursText(Math.round(minutes))} of travel${days > 1 ? `, ${days} days at ${hours} h a day` : ""}`;
+    return `${hoursText(minutes)} of travel${days > 1 ? `, ${days} days at ${hours} h a day` : ""}`;
 }
 
 /** A road whose kind the system does not know (ROA-2, ROA-7): it is travelled as a road, which may not be what the campaign meant. Nothing without travel in the system. */

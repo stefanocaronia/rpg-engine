@@ -248,6 +248,16 @@ describe("the maps on the page (D-320)", () => {
         expect(waysOf(worlds, "Guado")).toEqual([{ road: "Pozzo", kind: "portal", to: "Città", km: 0.5, map: "Sottosuolo" }]);
     });
 
+    it("says a way of a few metres in metres, never 0 m: a trapdoor 6 m down between two decks (T-471)", () => {
+        const decks: WorldMap = {
+            ...worlds,
+            roads: [{ name: "Boccaporto", kind: "trapdoor", points: [{ name: "Guado", x: 0, y: 0, km: 0 }, { name: "Città", x: 0, y: -3, map: "Sottosuolo", km: 0.006 }] }],
+        };
+        const [way] = waysOf(decks, "Guado");
+        expect(way.km).toBe(0.006);
+        expect(lengthText(way.km ?? 0, decks.unit)).toBe("6 m");
+    });
+
     it("keys a map the character does not know by its id, and never names it (VIEW-7)", () => {
         const unknown: WorldMap = {
             ...worlds,

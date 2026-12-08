@@ -153,7 +153,9 @@ describe("a palace in a town (LVL-3, LVL-6, TRV-15, ROA-8, REV-4)", () => {
         await ok("move", "Ettore", "--to", "Cantina");
         const output = await ok("move", "Ettore", "--to", "Primo piano");
         expect(output).not.toContain("travel");
-        expect(await ok("route", "Cantina")).toContain("Primo piano → Piano terra → Cantina, 20 m by Scala.");
+        const route = await ok("route", "Cantina");
+        expect(route).toContain("Primo piano → Piano terra → Cantina, 20 m by Scala.");
+        expect(route).toContain(": under a minute of travel.");
         expect(await ok("validate")).toBe("No problems.");
     });
 
@@ -211,6 +213,16 @@ describe("a ship whose decks lie under its map (LVL-3, LVL-6, ROA-8, TRV-15, POS
         await ok("move", "Ettore", "--to", "Plancia");
     });
 
+    it("LVL-6: validate tells a deck with a map of its own and a place on it, with how to put it under its ship's; a deck with no place on it, nothing", async () => {
+        await ok("write", "Ponte 2", "--set", "map=own");
+        expect(await ok("validate")).toBe("No problems.");
+        await ok("write", "Ponte 1", "--set", "map=own");
+        const output = await ok("validate");
+        expect(output).toContain("Ponte 1, a level of Nave with places on its map (Plancia), has a map of its own: a level whose places stand on a map holds one under its structure");
+        expect(output).toContain('write Ponte 1, set map="under [[Nave]]"');
+        expect(output).not.toContain("Ponte 2");
+    });
+
     it("POS-8, LVL-6: a room placed from another deck's room is told nothing about the map, as its deck shares the coordinates", async () => {
         expect(await ok("write", "Stiva", "--type", "place", "--set", "position=20 m N of [[Plancia]]", "--in", "Ponte 2")).not.toContain("nothing holds it there");
     });
@@ -257,8 +269,17 @@ describe("a network with no place on the map (LVL-3, LVL-6, REV-3, REV-4, TRV-15
         const output = await ok("reveal", "Rete", "--map");
         expect(output).toContain("Ettore now knows from the map of Rete: 1 way, 4 places.");
         expect(output).not.toContain("Livello");
+        expect(output).not.toContain("no position");
         const page = readFileSync(join(folder, "world", "characters", "Ettore.md"), "utf8");
         expect([1, 2, 3, 4].every((level) => page.includes(`[[Livello ${level}]]`))).toBe(true);
+    });
+
+    it("REV-3, LVL-6: a structure of levels without a place on the map asks for no position, alone or by its map; one with a place on a level still does", async () => {
+        expect(await ok("reveal", "Rete")).toBe("Ettore now knows Rete.");
+        await ok("write", "Faro", "--type", "place");
+        await ok("write", "Cella", "--type", "place", "--set", "level=0", "--set", "map=under [[Faro]]", "--in", "Faro");
+        await ok("write", "Branda", "--type", "place", "--set", "position=0 km E, 0 km N", "--in", "Cella");
+        expect(await ok("reveal", "Faro")).toContain("Faro has no position, so the map does not show it yet");
     });
 });
 

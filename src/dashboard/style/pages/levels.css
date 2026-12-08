@@ -85,7 +85,8 @@
         flex: none;
         place-items: center;
         min-width: 32px;
-        height: 30px;
+        /* At least, so that with the text at 200% the number stays inside its square. */
+        min-height: 30px;
         padding-inline: 4px;
         border-radius: var(--radius-s);
         background: var(--cell);
@@ -215,7 +216,20 @@
         width: 100%;
     }
 
+    /* With the way back, a narrow header goes on two lines, never the title cut to its first letters: the button to its own, at the end. */
+    .card-head:has(> .level-back) {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    /* On one line the note fills the room and stays beside the button; the button alone on its line goes to the end by its own margin. */
+    .card-head:has(> .level-back) > .card-head-note {
+        flex-grow: 1;
+        text-align: end;
+    }
+
     .card-head .level-back {
+        margin-inline-start: auto;
         min-height: 32px;
         padding-inline: 10px;
         font-size: 0.85rem;

@@ -1037,7 +1037,8 @@ async function makeDemoTown(rpg: (...args: string[]) => Promise<void>, folder: s
  * Palazzo Corvi, a palace by Guadoscuro, for the strip of the levels (LVL-1 to LVL-6, D-641): the Soffitta, with no map, the Primo piano and the Piano terra with theirs, and
  * the Cantina, which the character has never seen, down the service stairs it knows; the grand stairs, the attic's ladder and a lift between the floors. Ettore
  * on the Primo piano, Lupa on the Piano terra. Then the Rete, levels down a descent with no place on the map, the first two known, for `move` to take them there;
- * a ship, its two decks under its map, and a third it does not know, with a cabin it knows; and a dungeon it does not know, with a cell it knows.
+ * a ship, its two decks under its map, and a third it does not know, with a cabin and a galley it knows; a dungeon it does not know, with a cell it knows; and a lighthouse
+ * of ten levels.
  */
 async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promise<void>
 {
@@ -1071,12 +1072,23 @@ async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promis
     // Maps the character does not know, with a place it knows on each (VIEW-7): a deck under the ship's, down a ladder it knows; a dungeon of its own.
     await place("Ponte inferiore", "level=-1", "map=under [[Nave Corvina]]", "--in=Nave Corvina");
     await place("Cabina del nostromo", "position=0 km E, 0 km N", "--in=Ponte inferiore");
+    await place("Cambusa", "position=12 m E of [[Cabina del nostromo]]", "--in=Ponte inferiore");
     await place("Scaletta", "kind=ladder", "stops=[[Deposito]], 4 m, [[Cabina del nostromo]]");
     await place("Sotterraneo dei Corvi", "map=own");
     await place("Cella del monaco", "position=0 km E, 0 km N", "--in=Sotterraneo dei Corvi");
+    // A lighthouse of ten levels, more than a strip shows at once, up one spiral stair, for `move` to take the party there.
+    const lighthouse = ["Base del faro", ...[1, 2, 3, 4, 5, 6, 7, 8].map((level) => `Piano ${level} del faro`), "Lanterna del faro"];
+    await place("Faro dei Corvi", "position=2 km W of [[Guadoscuro]]");
+
+    for (const [level, name] of lighthouse.entries()) {
+        await place(name, `level=${level}`, "--in=Faro dei Corvi");
+    }
+
+    await place("Scala a chiocciola", "kind=stairs", `stops=${lighthouse.map((name) => `[[${name}]]`).join(", 4 m, ")}`);
     const known = [
         ...["Palazzo Corvi", "Piano terra", "Primo piano", "Soffitta", "Scalone", "Scala di servizio", "Scala della soffitta", "Montacarichi", "Rete", "Livello 1", "Livello 2"],
-        ...["Discesa", "Nave Corvina", "Coperta", "Stiva", "Cassero", "Deposito", "Boccaporto", "Cabina del nostromo", "Scaletta", "Cella del monaco"],
+        ...["Discesa", "Nave Corvina", "Coperta", "Stiva", "Cassero", "Deposito", "Boccaporto", "Cabina del nostromo", "Cambusa", "Scaletta", "Cella del monaco"],
+        ...["Faro dei Corvi", ...lighthouse, "Scala a chiocciola"],
     ];
     await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
     await rpg("move", "Ettore", "Lupa", "--to", "Palazzo Corvi");

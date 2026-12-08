@@ -1,5 +1,6 @@
 // Levels on the map (LVL-3, LVL-6, D-641): the stairs between the levels of one structure are roads like any other, never a passage between maps, and a
 // change of level is a step, never a journey; the way to a place inside a structure goes to the structure's point on the map outside it.
+import type { Problem } from "../../../../core/problem.ts";
 import { type Level, levelOf, locate, mapKey, type Page, readMapField, type World } from "../../../../pages/index.ts";
 import { placedPosition } from "./placed.ts";
 
@@ -72,6 +73,26 @@ export function levelMapNotes(before: World, after: World, page: Page): string[]
     return levels.map(({ level, place }) => {
         const structure = levelOf(after, level)?.structure.name ?? "";
         return `${place.name} has a position on ${level.name}, a level of ${structure}: a level whose places stand on a map holds one under its structure, apart from the other levels' places: write ${level.name}, set map="under [[${structure}]]".`;
+    });
+}
+
+/** A level with places on its map that has a map of its own (LVL-6, POS-8): it holds one under its structure, as a deck under its ship's; a level with none is no problem. */
+export function levelMapProblems(world: World): Problem[]
+{
+    return world.pages.flatMap((level): Problem[] => {
+        const own = levelOf(world, level);
+        const structure = own?.page === level ? own.structure : undefined;
+
+        if (structure === undefined || readMapField(level.fields.map)?.how !== "own") {
+            return [];
+        }
+
+        const placed = world.pages.filter((page) => page !== level && levelOf(world, page)?.page === level && placedPosition(world, page) !== undefined).map((page) => page.name);
+        return placed.length === 0 ? [] : [{
+            path: level.path,
+            message: `${level.name}, a level of ${structure.name} with places on its map (${placed.join(", ")}), has a map of its own: a level whose places stand on a map holds one under its structure, as a deck under its ship's.`,
+            fix: `write ${level.name}, set map="under [[${structure.name}]]"`,
+        }];
     });
 }
 

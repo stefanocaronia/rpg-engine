@@ -192,8 +192,8 @@ function unplacedPlaces(world: World, lines: { learner: Page; links: string[]; }
     const places = [...new Set(players.flatMap((line) => line.links))].flatMap((link) => links(link)).filter((link) => link.section === undefined).flatMap((link) => {
         const page = pageNamed(world, link.page);
         // A region painted on the map (POS-9) shows there by its hexes; what it holds without a point of its own does not. A level without a place on the
-        // map asks for none: it shows in the strip of its levels (LVL-6).
-        const unplaced = page?.type === "place" && page.fields.stops === undefined && paintedOf(page) === undefined && levelOf(world, page) === undefined;
+        // map asks for none: it shows in the strip of its levels (LVL-6); nor does a structure of such levels alone, as a network.
+        const unplaced = page?.type === "place" && page.fields.stops === undefined && paintedOf(page) === undefined && levelOf(world, page) === undefined && !levelsOnly(world, page);
         return unplaced && [page, ...locate(world, page).chain].every((holder) => placedPosition(world, holder) === undefined) ? [page.name] : [];
     });
 
@@ -203,6 +203,12 @@ function unplacedPlaces(world: World, lines: { learner: Page; links: string[]; }
 
     const from = [...locate(world, player.learner).chain, ...world.pages].find((page) => placedPosition(world, page) !== undefined)?.name;
     return { places, ...(from === undefined ? {} : { from }) };
+}
+
+/** Whether a place is a structure whose levels, and all they hold, have no point on any map (LVL-6): it stands in the strip of its levels, not on the map. */
+function levelsOnly(world: World, page: Page): boolean
+{
+    return levelsOf(world, page).length > 0 && world.pages.every((other) => placedPosition(world, other) === undefined || !locate(world, other).chain.includes(page));
 }
 
 /** What reveal says of places with no point on the map: they are not on it until they have a position, given from a place that has one (POS-2). */

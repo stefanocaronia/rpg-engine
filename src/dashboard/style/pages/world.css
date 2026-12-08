@@ -707,9 +707,11 @@
     .map-tab.unknown .map-tab-mark {
         display: grid;
         place-items: center;
-        min-width: 18px;
-        height: 18px;
+        /* 18 px in rem, so that it grows with the text, the «?» inside at 200% too. */
+        min-width: 1.125rem;
+        min-height: 1.125rem;
         border: 1px dashed currentColor;
+        line-height: 1;
         border-radius: var(--radius-s);
         font-style: normal;
     }

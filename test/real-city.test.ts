@@ -664,8 +664,8 @@ describe("moving and seeing in a real city (CIT-12)", () => {
         await ok("move", "Ettore", "--to", "Angolo Nord");
         await ok("move", "Ettore", "--to", "Taverna del Molo");
         const map = JSON.parse(await ok("view", "--map", "--json")) as WorldMap;
-        expect(waysOf(map, "Taverna del Molo")).toEqual(expect.arrayContaining([expect.objectContaining({ road: "Corso Grande", to: "Angolo Nord", km: 0.7 })]));
-        expect(waysOf(map, "Angolo Nord")).toEqual(expect.arrayContaining([expect.objectContaining({ road: "Corso Grande", to: "Taverna del Molo", km: 0.7 })]));
+        expect(waysOf(map, "Taverna del Molo")).toEqual(expect.arrayContaining([expect.objectContaining({ road: "Corso Grande", to: "Angolo Nord", km: 0.71 })]));
+        expect(waysOf(map, "Angolo Nord")).toEqual(expect.arrayContaining([expect.objectContaining({ road: "Corso Grande", to: "Taverna del Molo", km: 0.71 })]));
     });
 
     it("CIT-12: a road page the character does not know leaves its real street whole among the others, and nothing of the page comes out", async () => {

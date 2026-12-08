@@ -856,9 +856,10 @@ export function waysOf(map: WorldMap, name: string): Way[]
                 km += road.points[step > 0 ? index : index + 1].km;
                 const point = road.points[index];
 
+                // To the metre, as a trapdoor between two decks is 6 m (T-471): lengthText rounds it as the unit asks.
                 if (point.name !== undefined) {
                     const there = mapNameOf(map, point);
-                    return [{ road: road.name, kind: road.kind, to: point.name, km: Math.round(km * 10) / 10, ...(there === mapNameOf(map, road.points[at]) ? {} : { map: there }) }];
+                    return [{ road: road.name, kind: road.kind, to: point.name, km: Math.round(km * 1000) / 1000, ...(there === mapNameOf(map, road.points[at]) ? {} : { map: there }) }];
                 }
             }
 
