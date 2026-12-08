@@ -1125,6 +1125,7 @@ function App()
                                                                 foreground={shown.foreground}
                                                                 several={several}
                                                                 party={shown.party}
+                                                                version={shown.version}
                                                                 turnsBeside={table}
                                                                 {...(phone ? { turnsWay: sectionAddress("table") } : {})}
                                                                 onShowCard={(name) => {

@@ -13,6 +13,7 @@ import { biomeLabel, biomes } from "../parts/map-symbols.ts";
 import { InlineText, knowersOf, type LinkTo, Markdown, type SecretKnowers } from "../parts/markdown.tsx";
 import { PictureButton, PictureSpot } from "../parts/picture.tsx";
 import { downTint, personState, StatusPip } from "../parts/status.tsx";
+import { LeveledMap } from "../place/look.tsx";
 import { PlaceMap } from "../place/view.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { Card } from "../sheet/sheet.tsx";
@@ -30,7 +31,7 @@ const bandTime = 250;
  * is at hand, `foreground` the one the map measures from, with `several` player characters (VIEW-12); `onShowCard` shows the card of another (D-480 (7)).
  * On a phone the order of the turns is the Table section's (`turnsWay`, its address): the band leads there, and the Scene has no card of it.
  */
-export function SceneView({ place, scene, actor, foreground, several = false, party, own, turnsBeside = false, turnsWay, onShowCard }: {
+export function SceneView({ place, scene, actor, foreground, several = false, party, own, version, turnsBeside = false, turnsWay, onShowCard }: {
     place?: ShownPlace;
     scene?: ShownScene;
     actor?: Member;
@@ -38,6 +39,8 @@ export function SceneView({ place, scene, actor, foreground, several = false, pa
     several?: boolean;
     party: Member[];
     own: OwnSheet;
+    /** The game's version, which changes with it: what the Scene reads apart, as a level looked at, is read again. */
+    version: number;
     turnsBeside?: boolean;
     turnsWay?: string;
     onShowCard?: (name: string) => void;
@@ -68,7 +71,10 @@ export function SceneView({ place, scene, actor, foreground, several = false, pa
                         <CharacterCard lead={actor} scene={turns} own={own} party={party} {...(several && onShowCard !== undefined ? { onShow: onShowCard } : {})} />
                     </div>
                 )}
-                {place?.map && <PlaceMap key="map" map={place.map} place={place.name} {...(turns?.turn === undefined ? {} : { acting: turns.turn })} self={foreground} />}
+                {/* On a level of a structure, the map with the strip of the levels beside it, or the strip alone (D-641). */}
+                {place?.levels !== undefined
+                    ? <LeveledMap key="map" place={place} strip={place.levels} version={version} party={party} acting={turns?.turn} self={foreground} />
+                    : place?.map && <PlaceMap key="map" map={place.map} place={place.name} {...(turns?.turn === undefined ? {} : { acting: turns.turn })} self={foreground} />}
                 {/* Who is here: under the map, who is where says it (D-325). */}
                 {turns === undefined && scene === undefined && place && place.here.length > 0 && place.map === undefined && (
                     <div key="groups" class="groups">

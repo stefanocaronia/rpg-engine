@@ -21,6 +21,7 @@ import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
 import { tokenIcon } from "../shared/sheet/sheet.ts";
 import { turnMarks } from "../shared/sheet/turn-uses.ts";
+import { type ShownLevels, shownLevels } from "./levels.ts";
 
 /** Someone at the place or in the scene as the player sees them: a name, or someone; their role and picture; for copies of a creature, how many. */
 export interface ShownPerson
@@ -71,6 +72,8 @@ export interface ShownPlace
     here: ShownPerson[];
     /** Its map, when it has one (GRD-6). */
     map?: ShownGrid;
+    /** On a level of a structure, the levels the character knows of it and the passages between them (LVL-4). */
+    levels?: ShownLevels;
 }
 
 /**
@@ -153,11 +156,14 @@ export interface PlaceSight
     words?: Record<string, string>;
 }
 
-/** Where the player character is, as it knows it; none when it is in no place it knows, as in the open on a journey. */
-export function shownPlace(sight: PlaceSight): ShownPlace | undefined
+/**
+ * Where the player character is, as it knows it; none when it is in no place it knows, as in the open on a journey. With a level it looks at from the strip
+ * (LVL-4), that level, with the party alone on it: the character is not there to see who else is.
+ */
+export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undefined
 {
     const { world, knowledge } = sight;
-    const places = locate(world, knowledge.pc).chain.filter((holder) => holder.type === "place" && knowsPage(knowledge, holder));
+    const places = (looked === undefined ? locate(world, knowledge.pc).chain : [looked, ...locate(world, looked).chain]).filter((holder) => holder.type === "place" && knowsPage(knowledge, holder));
     const place = places[0];
 
     if (place === undefined) {
@@ -175,12 +181,13 @@ export function shownPlace(sight: PlaceSight): ShownPlace | undefined
     // One the open scene gives by what the character sees of them is there in the scene alone, as one it does not know (D-568).
     const present = world.pages.filter((page) =>
         page.type === "character" && page.fields.status !== "dead" && locate(world, page).chain[0] === place
-        && (sight.party.includes(page) || (knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
+        && (sight.party.includes(page) || (looked === undefined && knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
     );
     const image = picture(sight, place);
     const grid = placeGrid(place)?.grid;
     const text = knownText(world, knowledge, place);
     const apart = knownSecretsApart(world, knowledge, place);
+    const levels = shownLevels(sight);
     return {
         name: place.name,
         ...(image === undefined ? {} : { image }),
@@ -195,7 +202,8 @@ export function shownPlace(sight: PlaceSight): ShownPlace | undefined
             ...hostileMark(scene, page.name),
             ...stateOf(sight, page),
         })),
-        ...(grid === undefined ? {} : { map: shownGrid(sight, place, grid) }),
+        ...(grid === undefined ? {} : { map: shownGrid(sight, place, grid, looked !== undefined) }),
+        ...(levels === undefined ? {} : { levels }),
     };
 }
 
@@ -322,21 +330,21 @@ export function seenInScene(world: World, party: Page[], scene: Pick<Scene, "wit
 
 /**
  * A place's map as the player sees it (GRD-6): who stands where, the party and the characters the character knows by name, the others of the open scene as
- * someone, its copies as the scene names them; a character it does not know outside the scene is not shown, as in VIEW-6.
+ * someone, its copies as the scene names them; a character it does not know outside the scene is not shown, as in VIEW-6. Looked at from afar, the party alone.
  */
-function shownGrid(sight: PlaceSight, place: Page, written: Grid): ShownGrid
+function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false): ShownGrid
 {
     const { grid, ground } = placeLook(sight.world, place, written);
     // What is not found yet looks like what lies under it: a hidden door like the wall, anything else like the floor (GRD-6).
     const hidden = new Map(grid.features.filter((feature) => feature.hidden).map((feature) => [feature.symbol, ["door", "open-door", "secret-door", "opening", "window"].includes(feature.kind) ? "#" : "."]));
     const lines = grid.lines.map((line) => [...line].map((symbol) => hidden.get(symbol) ?? symbol).join(""));
     const used = new Set(lines.join(""));
-    const scene = readOpenScene(sight.root).scene;
+    const scene = afar ? undefined : readOpenScene(sight.root).scene;
     const here = scene?.place !== undefined && comparableText(parsePageReference(scene.place).name) === comparableText(place.name) ? scene : undefined;
     const inScene = new Set((here?.with ?? []).map((link) => comparableText(parsePageReference(link).name)));
     const system = campaignSystem(sight.root, sight.context);
     const measures = measuresOf(sight.root, system);
-    const standings = standing(sight.world, place, here);
+    const standings = standing(sight.world, place, here).filter((one) => !afar || (one.page !== undefined && sight.party.includes(one.page)));
     const self = standings.find((one): one is Standing & { square: Square; } => one.page === sight.knowledge.pc && one.square !== undefined);
     const at = standings.flatMap((one): ShownGrid["at"] => {
         const square = one.square === undefined ? undefined : squareName(one.square);

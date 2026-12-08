@@ -229,6 +229,7 @@ Read-only: yes. Positional parameters: `page`.
 - `rolls` (`string`, optional): for the dashboard: how many of the last public rolls; 20 if left out
 - `map` (`boolean`, optional): the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions
 - `streets` (`string`, optional): for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes
+- `look` (`string`, optional): for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it
 - `settings` (`boolean`, optional): for the dashboard: the player's settings and what each value means
 - `saves` (`boolean`, optional): for the dashboard: the saves, and what the player may do with each
 - `setup` (`boolean`, optional): for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions

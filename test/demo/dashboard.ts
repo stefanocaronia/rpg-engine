@@ -18,6 +18,7 @@ const dashboard = await serveDemo(port === undefined ? undefined : [Number(port)
     launcher: process.argv.includes("--launcher") ? (process.argv.includes("--empty") ? "empty" : true) : false,
     hosts: hostsState(process.argv[process.argv.indexOf("--hosts") + 1]),
     town: process.argv.includes("--town"),
+    levels: process.argv.includes("--levels"),
     writing: process.argv.includes("--writing"),
 });
 

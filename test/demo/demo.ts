@@ -47,15 +47,17 @@ export interface DemoOptions
     hosts?: DemoHostsState;
     /** The party in Vallerana, a town west of Guadoscuro, with its quarters and its streets (CIT-1 to CIT-8), in place of the fight at the inn. */
     town?: boolean;
+    /** The party on a floor of a palace near Guadoscuro, a floor below it unknown down known stairs, and a network of levels with no place (LVL-1 to LVL-6). */
+    levels?: boolean;
     /** A campaign for writing an adventure (D-627), in place of the one in play: its author's page, with no party, scene nor dice (AUT-6). */
     writing?: boolean;
 }
 
-/** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, and the one for writing. */
-export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false): string
+/** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, the one on a palace's floor, and the one for writing. */
+export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false, levels = false): string
 {
     const name = setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e";
-    return join(import.meta.dirname, "..", "..", "tmp", setup ? name : writing ? `${name}-writing` : town ? `${name}-town` : name);
+    return join(import.meta.dirname, "..", "..", "tmp", setup ? name : writing ? `${name}-writing` : town ? `${name}-town` : levels ? `${name}-levels` : name);
 }
 
 /** The demo of free, the engine's own system. */
@@ -172,9 +174,9 @@ export interface DemoDashboard extends Dashboard
  * anew each time it is served, as a campaign leaves its setup as its questions are answered. With `launcher`, a launcher of the demo's own is served too
  * (test/demo/launcher.ts), which opens this campaign's page, and the page finds it as a table's page finds the real one.
  */
-export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, writing = false }: DemoOptions = {}): Promise<DemoDashboard>
+export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, levels = false, writing = false }: DemoOptions = {}): Promise<DemoDashboard>
 {
-    const folder = demoFolderOf(system, setup, town, writing);
+    const folder = demoFolderOf(system, setup, town, writing, levels);
     const missing = system === "5e" ? fifthEditionMissing() : undefined;
 
     if (missing !== undefined) {
@@ -219,7 +221,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     } else if (!existsSync(join(folder, "campaign.yaml"))) {
         // The 5e's code works out the sheet as Ettore is written.
         context.systemCode = await loadSystemCode(context.systemFolders);
-        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town));
+        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town ? "town" : levels ? "levels" : "fight"));
     }
 
     // A campaign for writing has no extension's commands, so no lock to pick (AUT-2).
@@ -626,7 +628,7 @@ const caveMap = [
  * coins of the campaign. In the 5e a cleric of the third level, whose chain mail and pack make him encumbered, a night at the camp eats a ration, and the
  * torch he lit on the road still burns; attuned to two of three things.
  */
-async function makeDemo(context: Context, folder: string, system: DemoSystem, town: boolean): Promise<void>
+async function makeDemo(context: Context, folder: string, system: DemoSystem, where: "fight" | "town" | "levels"): Promise<void>
 {
     const rpg = async (...args: string[]): Promise<void> => {
         const result = await runCommandLine(args, context);
@@ -676,7 +678,7 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, to
 
     // The torch he lights on the road: the 5e's, which burns down (UPK-3); in free play an effect of the campaign's words.
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
-    await (town ? makeDemoTown(rpg, folder) : makeDemoFight(rpg, folder, system));
+    await (where === "town" ? makeDemoTown(rpg, folder) : where === "levels" ? makeDemoLevels(rpg) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
 }
 
@@ -1030,6 +1032,87 @@ async function makeDemoTown(rpg: (...args: string[]) => Promise<void>, folder: s
         await rpg("move", "Ettore", "Lupa", "--to", stop);
     }
 }
+
+/**
+ * Palazzo Corvi, a palace by Guadoscuro, for the strip of the levels (LVL-1 to LVL-6, D-641): the Soffitta, with no map, the Primo piano and the Piano terra with theirs, and
+ * the Cantina, which the character has never seen, down the service stairs it knows; the grand stairs, the attic's ladder and a lift between the floors. Ettore
+ * on the Primo piano, Lupa on the Piano terra. Then the Rete, levels down a descent with no place on the map, the first two known, for `move` to take them there;
+ * and a ship, its two decks under its map.
+ */
+async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promise<void>
+{
+    const place = (name: string, ...fields: string[]): Promise<void> =>
+        rpg("write", name, "--type", "place", ...fields.flatMap((field) => field.startsWith("--") ? [field.slice(0, field.indexOf("=")), field.slice(field.indexOf("=") + 1)] : ["--set", field]));
+    await place("Palazzo Corvi", "position=400 m N of [[Guadoscuro]]", "--text=Il palazzo dei Corvi, tre piani di pietra grigia sopra una cantina che nessuno nomina.");
+    await place("Cantina", "level=-1", "--in=Palazzo Corvi");
+    await place("Piano terra", "level=0", "--in=Palazzo Corvi", "--text=L'atrio, le cucine, la porta sul cortile.");
+    await place("Primo piano", "level=1", "--in=Palazzo Corvi", "--text=La galleria dei ritratti e lo studio del conte.");
+    await place("Soffitta", "level=2", "--in=Palazzo Corvi");
+    await rpg("write", "Primo piano#Pianta", "--text", ["```map", ...floorMap, "```"].join("\n"));
+    await rpg("write", "Piano terra#Pianta", "--text", ["```map", ...groundMap, "```"].join("\n"));
+    await place("Scalone", "kind=stairs", "stops=[[Piano terra]], 6 m, [[Primo piano]]");
+    await place("Scala di servizio", "kind=stairs", "stops=[[Cantina]], 4 m, [[Piano terra]]");
+    await place("Scala della soffitta", "kind=ladder", "stops=[[Primo piano]], 3 m, [[Soffitta]]");
+    await place("Montacarichi", "kind=lift", "stops=[[Piano terra]], 6 m, [[Primo piano]]");
+    await place("Rete");
+
+    for (const level of [1, 2, 3, 4]) {
+        await place(`Livello ${level}`, `level=${-level}`, "--in=Rete");
+    }
+
+    await place("Discesa", "kind=discesa", "stops=[[Livello 1]], 100 m, [[Livello 2]], 100 m, [[Livello 3]], 100 m, [[Livello 4]]");
+    // A ship whose decks lie under its map, each a map of the World's, grouped under the ship.
+    await place("Nave Corvina", "map=own");
+    await place("Coperta", "level=1", "map=under [[Nave Corvina]]", "--in=Nave Corvina");
+    await place("Stiva", "level=0", "map=under [[Nave Corvina]]", "--in=Nave Corvina");
+    await place("Cassero", "position=0 km E, 0 km N", "--in=Coperta");
+    await place("Deposito", "position=20 m N of [[Cassero]]", "--in=Stiva");
+    await place("Boccaporto", "kind=trapdoor", "stops=[[Cassero]], 6 m, [[Deposito]]");
+    const known = [
+        ...["Palazzo Corvi", "Piano terra", "Primo piano", "Soffitta", "Scalone", "Scala di servizio", "Scala della soffitta", "Montacarichi", "Rete", "Livello 1", "Livello 2"],
+        ...["Discesa", "Nave Corvina", "Coperta", "Stiva", "Cassero", "Deposito", "Boccaporto"],
+    ];
+    await rpg("write", "Ettore", ...known.flatMap((name) => ["--add", `knows=[[${name}]]`]));
+    await rpg("move", "Ettore", "Lupa", "--to", "Palazzo Corvi");
+    await rpg("move", "Ettore", "--to", "Primo piano");
+    await rpg("move", "Ettore", "--at", "D3");
+    await rpg("move", "Lupa", "--to", "Piano terra");
+    await rpg("move", "Lupa", "--at", "F4");
+}
+
+/** The Piano terra of Palazzo Corvi: the hall, the kitchen with its hearth, the grand stairs and the service stairs down, the door to the yard. */
+const groundMap = [
+    "##############",
+    "#SS.....#....#",
+    "#SS.....+..CC#",
+    "#.......#....#",
+    "#.......#..r.#",
+    "#d......+....#",
+    "######+#######",
+    "",
+    "S scalone: stairs",
+    "d scala di servizio: stairs",
+    "C focolare: hearth, blocks",
+    "r madia: crate, blocks",
+    "G7 → [[Guadoscuro]]",
+];
+
+/** The Primo piano of Palazzo Corvi: the gallery, the count's study, the grand stairs and the attic's ladder. */
+const floorMap = [
+    "################",
+    "#SS....#.......#",
+    "#SS....+...tt..#",
+    "#......#...tt..#",
+    "###+####.......#",
+    "#......+.......#",
+    "#.L....#..cc...#",
+    "################",
+    "",
+    "S scalone: stairs",
+    "L scala della soffitta: ladder",
+    "t scrittoio: table, difficult",
+    "c cassapanca: crate, blocks",
+];
 
 /**
  * Corvinia, a big modern city 3 km wide in radius 30 km south of Guadoscuro: a centre and eight quarters round it, of every fabric; a grid of avenues and

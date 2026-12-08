@@ -1,0 +1,173 @@
+// The strip of the levels (LVL-4, D-641), beside the place's map in the Scene: the levels the character knows of the structure it stands in, from the top down,
+// with who of the party is on each and the passages it knows between them, a «?» where one leads to a level unseen (place/strip.ts). A level is a button that
+// shows its map; the strip is one Tab stop, the arrows go from level to level. On a phone the level where the character is and its neighbours, the rest in a sheet.
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useShades } from "../chat/shades.ts";
+import type { Member, ShownLevels, ShownPassage } from "../data.ts";
+import { Icon } from "../parts/icons.tsx";
+import { PhoneSheet } from "../parts/phone-sheet.tsx";
+import { Token } from "../sheet/party.tsx";
+import { arrowStep, capitalized, listText, t } from "../text.ts";
+import { levelMark, nearLines, passageKind, type StripLevel, type StripLine, stripLines } from "./strip.ts";
+
+/** The id of the strip, one on the page: where the focus goes back to the level shown, when the strip moves from card to card. */
+export const levelStripId = "level-strip";
+
+/**
+ * The strip: `shown` is the level whose map the card shows, `onShow` what a level touched does; `party` the party's members, for their tokens; `phone` cuts it
+ * to the level where the character is and its neighbours, with a button for the whole of it in a sheet; `labelledBy` the heading that names it, when the
+ * card's own does, else its own eyebrow.
+ */
+export function LevelStrip({ strip, shown, party, phone, labelledBy, onShow }: {
+    strip: ShownLevels;
+    shown: string;
+    party: Member[];
+    phone: boolean;
+    labelledBy?: string;
+    onShow(level: string): void;
+})
+{
+    const [whole, setWhole] = useState(false);
+    const opener = useRef<HTMLButtonElement>(null);
+    const lines = stripLines(strip);
+    // On a phone the levels round the character's, with every passage from them; the button for the rest only when there is a rest.
+    const near = phone ? nearLines(lines) : lines;
+
+    // A level chosen in the sheet: the sheet goes, the focus back to what opened it.
+    const fromSheet = (level: string): void => {
+        setWhole(false);
+        onShow(level);
+        requestAnimationFrame(() => opener.current?.focus());
+    };
+
+    return (
+        <nav id={levelStripId} class="level-strip" aria-labelledby={labelledBy ?? "level-strip-title"}>
+            {labelledBy === undefined && (
+                <p id="level-strip-title" class="eyebrow">
+                    <Icon name="levels" />
+                    {t("Levels of {structure}", { structure: strip.structure })}
+                </p>
+            )}
+            <LevelList lines={near} shown={shown} party={party} onShow={onShow} />
+            {near.length < lines.length && (
+                <button ref={opener} type="button" class="button quiet level-whole" aria-haspopup="dialog" onClick={() => setWhole(true)}>
+                    <Icon name="levels" />
+                    {t("Known levels")}
+                </button>
+            )}
+            {whole && (
+                <PhoneSheet title={t("Levels of {structure}", { structure: strip.structure })} kind="levels-sheet" onClose={() => setWhole(false)}>
+                    <div class="levels-sheet-body">
+                        <LevelList lines={lines} shown={shown} party={party} onShow={fromSheet} />
+                    </div>
+                </PhoneSheet>
+            )}
+        </nav>
+    );
+}
+
+/** The strip's lines as a list that scrolls when long, with no bar, the level shown kept in sight; one Tab stop, the arrows, Home and End inside. */
+function LevelList({ lines, shown, party, onShow }: { lines: StripLine[]; shown: string; party: Member[]; onShow(level: string): void; })
+{
+    const list = useRef<HTMLOListElement>(null);
+    const shades = useShades(list, lines.length);
+    const levels = lines.flatMap((line) => (line.kind === "level" ? [line.level.name] : []));
+    const stop = levels.includes(shown) ? shown : levels[0];
+
+    // The level shown in sight, as it changes, inside the list alone: the page does not scroll.
+    useEffect(() => {
+        const box = list.current;
+        const row = box?.querySelector<HTMLElement>(".level-row[aria-pressed='true']");
+
+        if (box === null || box === undefined || row === null || row === undefined) {
+            return;
+        }
+
+        const [top, bottom] = [row.offsetTop - 8, row.offsetTop + row.offsetHeight + 8];
+        box.scrollTop = top < box.scrollTop ? top : bottom > box.scrollTop + box.clientHeight ? bottom - box.clientHeight : box.scrollTop;
+    }, [shown]);
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+        const rows = [...(list.current?.querySelectorAll<HTMLButtonElement>("button.level-row") ?? [])];
+        const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+        const step = arrowStep(event.key);
+        const to = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : at === -1 || step === 0 ? undefined : Math.min(rows.length - 1, Math.max(0, at + step));
+
+        if (to !== undefined) {
+            event.preventDefault();
+            rows[to]?.focus();
+        }
+    };
+
+    return (
+        <ol ref={list} class={["level-list", shades].filter((name) => name !== "").join(" ")} onKeyDown={onKeyDown}>
+            {lines.map((line, index) => {
+                switch (line.kind) {
+                    case "level":
+                        return <LevelLine key={`level ${line.level.name}`} level={line.level} shown={line.level.name === shown} stop={line.level.name === stop} party={party} onShow={onShow} />;
+                    case "passage":
+                        return <PassageLine key={`passage ${index}`} passage={line.passage} open={line.open} />;
+                    case "unknown":
+                        return (
+                            <li key={`unknown ${index}`} class="level-line unknown">
+                                <span class="level-row">
+                                    <span class="level-mark" aria-hidden="true">?</span>
+                                    <span class="level-name">{capitalized(t("somewhere"))}</span>
+                                </span>
+                            </li>
+                        );
+                    case "gap":
+                        return <li key={`gap ${index}`} class="level-gap" aria-hidden="true" />;
+                }
+            })}
+        </ol>
+    );
+}
+
+/** A level the character knows: its mark and name, the tokens of who of the party is there, said by name to a screen reader; where it stands, its location. */
+function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; shown: boolean; stop: boolean; party: Member[]; onShow(level: string): void; })
+{
+    const members = (level.party ?? []).map((name) => party.find((member) => member.name === name) ?? { name, role: "companion" as const });
+    return (
+        <li class="level-line">
+            <button
+                type="button"
+                class="level-row"
+                aria-pressed={shown}
+                aria-current={level.here === true ? "location" : undefined}
+                tabIndex={stop ? 0 : -1}
+                aria-label={[`${levelMark(level.number)} ${level.name}`, ...(members.length === 0 ? [] : [listText(members.map((member) => member.name))])].join(", ")}
+                onClick={() => onShow(level.name)}
+            >
+                <span class="level-mark num" dir="ltr">{levelMark(level.number)}</span>
+                <span class="level-name" dir="auto">{level.name}</span>
+                {/* Where the character stands: a pin, as where the page says the party is, for the eye; aria-current for a screen reader. */}
+                {level.here === true && (
+                    <span class="level-here">
+                        <Icon name="place" />
+                    </span>
+                )}
+                {members.length > 0 && (
+                    <span class="level-party" aria-hidden="true">
+                        {members.map((member) => <Token key={member.name} member={member} />)}
+                    </span>
+                )}
+            </button>
+        </li>
+    );
+}
+
+/** A passage between two levels: the icon of its kind, its name, and its kind in words where the name does not say it; dashed toward a level unseen. */
+function PassageLine({ passage, open }: { passage: ShownPassage; open: boolean; })
+{
+    const kind = passageKind(passage);
+    return (
+        <li class={open ? "level-pass open" : "level-pass"}>
+            <span class="level-pass-mark">{kind.icon !== undefined && <Icon name={kind.icon} />}</span>
+            <span class="level-pass-words">
+                <bdi>{passage.road}</bdi>
+                {kind.label !== undefined && <span class="level-pass-kind">{` · ${kind.label}`}</span>}
+            </span>
+        </li>
+    );
+}

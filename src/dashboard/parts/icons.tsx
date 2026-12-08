@@ -33,6 +33,12 @@ const iconPaths = {
     road: "M4 20 10 4 M20 20 14 4 M12 6v2 M12 11v2 M12 16v2",
     path: "M5 20c4-3 10-3 8-8s-4-6 2-8",
     river: "M3 8c3 2 6-2 9 0s6-2 9 0 M3 14c3 2 6-2 9 0s6-2 9 0",
+    // The levels of a structure, one over the other (LVL-4), and the passages between them by their kind.
+    levels: "M12 3.5 20.5 8 12 12.5 3.5 8Z M3.5 12.5l8.5 4.5 8.5-4.5 M3.5 16.5l8.5 4.5 8.5-4.5",
+    stairs: "M3.5 20.5h5v-5h4v-5h4v-5h4",
+    ladder: "M7.5 3v18 M16.5 3v18 M7.5 7.5h9 M7.5 12h9 M7.5 16.5h9",
+    lift: "M5.5 3.5h13v17h-13Z M9 10l3-3 3 3 M9 14l3 3 3-3",
+    trapdoor: "M3.5 15.5h17v5h-17Z M8 15.5 13.5 5.5 M10 18h4",
     close: "M6 6l12 12 M18 6 6 18",
     clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 7.5V12l3 2",
     calendar: "M4 6h16v14H4Z M4 10h16 M8 3v4 M16 3v4",

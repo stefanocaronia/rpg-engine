@@ -386,6 +386,39 @@ export interface ShownPlace
     here: ShownPerson[];
     /** Its map, when it has one (GRD-6). */
     map?: ShownGrid;
+    /** On a level of a structure, the levels the character knows of it and the passages between them (LVL-4): the strip beside the map (D-641). */
+    levels?: ShownLevels;
+}
+
+/**
+ * The strip of the levels (LVL-4, D-641): of the structure where the player character stands, as a building, a ship or a network, the levels it knows and the
+ * passages it knows between them. Never a level it does not know, by name or number, nor how many levels there are: where a known passage leads to one, the
+ * passage alone, with that side left out (the strip's «?»).
+ */
+export interface ShownLevels
+{
+    /** The structure's name. */
+    structure: string;
+    /**
+     * The levels it knows, the highest first: name, number (higher above, 0 the ground, -1 a cellar; the strip's mark when the page has no other), whether the
+     * player character in the foreground stands on it, and who of the living party is on it, by name.
+     */
+    levels: { name: string; number: number; here?: true; party?: string[]; }[];
+    /** The passages it knows, the highest first. */
+    passages: ShownPassage[];
+}
+
+/**
+ * A passage between two levels (LVL-3): the road's name, its kind as the master wrote it (stairs, ladder, lift; road when none), the upper and the lower level
+ * by name, as in ShownLevels.levels. At least one of the two is given: when one is left out, the passage leads to a level the character does not know, above
+ * the lower or below the upper; the page draws its «?» there, with no name nor number. Two passages may leave from both sides toward the same unknown level.
+ */
+export interface ShownPassage
+{
+    road: string;
+    kind: string;
+    upper?: string;
+    lower?: string;
 }
 
 /** The map of the place where the party is (GRD-6, D-323): its rows of squares as written, its legend, where its squares lead, who stands where. */
@@ -732,6 +765,8 @@ export interface KnownMap
     main?: true;
     under?: string;
     mirror?: string;
+    /** A level's map, as a ship's deck under the ship's (LVL-4): its structure and the level's number, for the strip in place of a tab of its own. */
+    level?: { structure: string; number: number; };
 }
 
 /** The world map as the character knows it (VIEW-7, D-318): the player's unit and its km, the maps it knows, the places nearest the party first, the roads, the party and its trail. */
@@ -839,6 +874,8 @@ export type View =
     | { kind: "section"; title: string; lines: string[]; text: string; }
     | ({ kind: "map"; } & WorldMap)
     | ({ kind: "streets"; } & RealStreets)
+    // look=<level>: a level the character knows of the structure it stands in, looked at from the strip, with the party alone on its map (LVL-4).
+    | { kind: "look"; place: ShownPlace; }
     | { kind: "settings"; settings: PlayerSetting[]; }
     | { kind: "saves"; mode: string; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).

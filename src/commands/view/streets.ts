@@ -2,7 +2,7 @@
 // when it has none, with the credit; never what lies beyond. The map gives each real city a version, so that the page asks the lines once, when it changes.
 import { comparableText } from "../../core/text.ts";
 import { circlePolygon, clipLines, clipOpen, distanceBetween, lineLength, nearestOnLine, type Point } from "../../map/index.ts";
-import { locate, mapKey, mapOf, type Page, pagesWithName } from "../../pages/index.ts";
+import { locate, mapKey, type Page, pagesWithName } from "../../pages/index.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { type LaidReal, measuredStops, placedPosition, quarterCell, realLaid, realRoadLine, realWalk, regionsOf, roadsOf } from "../shared/places/index.ts";
 import type { PlaceSight } from "./place.ts";
@@ -58,9 +58,10 @@ export function streetsShown(sight: PlaceSight, town: string): StreetsShown | un
 
 /**
  * The course of a road page that is a street of a real city (CIT-12): the page is that street, all of it, so its whole real line, cut to the cells the
- * character knows as the other real streets, with the stops it knows named where they stand on it; none when it knows none; undefined for any other road.
+ * character knows as the other real streets, with the stops it knows named where they stand on it; none when it knows none; undefined for any other road. Its
+ * points carry the map the city is drawn on as the character knows it, which mapOn gives (VIEW-7).
  */
-export function realRoadCourses(sight: PlaceSight, road: Page): { points: ShownPoint[]; }[] | undefined
+export function realRoadCourses(sight: PlaceSight, road: Page, mapOn: (page: Page) => Page | undefined): { points: ShownPoint[]; }[] | undefined
 {
     const { world, knowledge } = sight;
     const real = realRoadLine(world, road);
@@ -77,7 +78,7 @@ export function realRoadCourses(sight: PlaceSight, road: Page): { points: ShownP
         const on = point === undefined ? undefined : nearestOnLine(point, real.line)?.point;
         return on === undefined || page === undefined ? [] : [{ name: page.name, point: on }];
     });
-    const root = mapOf(world, real.town.page).root;
+    const root = mapOn(real.town.page);
     return (found?.cells ?? []).flatMap((cell) => clipOpen(real.line, cell)).map((piece) => ({ points: shownPoints(withStops(piece, stops), root?.name) }));
 }
 

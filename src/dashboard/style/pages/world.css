@@ -673,6 +673,29 @@
         font-weight: 700;
     }
 
+    /* A structure's maps, as a ship's decks (LVL-4): one group named by it, its levels with their marks. */
+    .map-tab-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding: 2px;
+        border: 1px dashed var(--rule);
+        border-radius: 20px;
+    }
+
+    .map-tab-structure {
+        padding-inline: 10px 2px;
+        color: var(--muted);
+        font-family: var(--serif);
+    }
+
+    .map-tab-mark {
+        font-family: var(--number-font, var(--font));
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
     .map-tab-party {
         width: 8px;
         height: 8px;

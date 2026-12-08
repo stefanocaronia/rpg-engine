@@ -129,6 +129,8 @@ export type ViewResult =
     /** The world map as the player character knows it (VIEW-7). */
     | ({ kind: "map"; } & ShownMap)
     | ({ kind: "streets"; } & StreetsShown)
+    /** A level the character knows of the structure where it stands, looked at from the strip (LVL-4): as its place would be, with the party alone on it. */
+    | { kind: "look"; place: ShownPlace; }
     /** The player's settings, which the dashboard changes (D-341). */
     | { kind: "settings"; settings: PlayerSetting[]; }
     /**

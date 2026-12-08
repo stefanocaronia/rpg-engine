@@ -34,6 +34,7 @@ import { adventureText } from "./adventure.ts";
 import { authorSetup, authorView } from "./author.ts";
 import { questText, shownJournal } from "./journal.ts";
 import { shownLayers } from "./layers.ts";
+import { knownLevel } from "./levels.ts";
 import { mapText, shownMap } from "./map.ts";
 import { characterNamed, memoryOf, memoryText } from "./memory.ts";
 import { fightMarks, knownNamedPage, knownPage, lineValues, placeLook, shownName, shownPage, valueCoins } from "./page.ts";
@@ -65,6 +66,7 @@ export const view = defineCommand({
         rolls: z.string().optional().describe(`for the dashboard: how many of the last public rolls; ${rollsShown} if left out`),
         map: z.boolean().optional().describe("the world map as the player character knows it: the places it knows, nearest first, with kind, distance and direction, and the regions"),
         streets: z.string().optional().describe("for the dashboard's map: a real city's streets the player character sees, by the city's name, as the map's version of them changes"),
+        look: z.string().optional().describe("for the dashboard: a level the player character knows of the structure it stands in, by name, shown as its place is, with the party alone on it"),
         settings: z.boolean().optional().describe("for the dashboard: the player's settings and what each value means"),
         saves: z.boolean().optional().describe("for the dashboard: the saves, and what the player may do with each"),
         setup: z.boolean().optional().describe("for the dashboard: the campaign's mode and name, what the next mode needs, and the setup's questions"),
@@ -79,8 +81,8 @@ export const view = defineCommand({
     {
         const root = requireCampaign(context.folder);
 
-        if (input.as !== undefined && [input.diary, input.rolls, input.map, input.settings, input.saves, input.setup, input.journal, input.world].some((given) => given !== undefined)) {
-            throw new Error("Give as alone or with page: it is what that character knows, apart from the diary, the rolls, the map, the settings, the saves, the setup, the journal and the world.");
+        if (input.as !== undefined && [input.diary, input.rolls, input.map, input.look, input.settings, input.saves, input.setup, input.journal, input.world].some((given) => given !== undefined)) {
+            throw new Error("Give as alone or with page: it is what that character knows, apart from the diary, the rolls, the map, a level looked at, the settings, the saves, the setup, the journal and the world.");
         }
 
         // The player's settings, with or without a player character (D-341).
@@ -197,6 +199,10 @@ export const view = defineCommand({
             throw new Error("Give map alone: it is the world map, apart from the page, the diary and the rolls.");
         }
 
+        if (input.look !== undefined && [input.page, input.diary, input.rolls, input.map, input.streets].some((given) => given !== undefined)) {
+            throw new Error("Give look alone: it is a level's map, apart from the page, the diary, the rolls and the world map.");
+        }
+
         if (input.page !== undefined && input.page.trim() !== "") {
             if (input.diary !== undefined) {
                 throw new Error("Give page or diary, not both: diary goes with the whole view.");
@@ -248,6 +254,18 @@ export const view = defineCommand({
 
         if (input.as !== undefined) {
             return memoryOf({ ...sight, party: isPartyMember(pc) ? world.pages.filter((page) => page.type === "character" && isPartyMember(page)) : [pc] });
+        }
+
+        // A level of the strip looked at from afar, its map with the party alone on it (LVL-4, D-641).
+        if (input.look !== undefined) {
+            const level = knownLevel(sight, input.look);
+            const place = level === undefined ? undefined : shownPlace(sight, level);
+
+            if (place === undefined) {
+                throw new Error(`${input.look} is no level the player character knows of the structure it stands in: look takes one of those the dashboard's strip of the levels shows.`);
+            }
+
+            return { kind: "look", place };
         }
 
         if (input.map === true) {
@@ -347,6 +365,8 @@ export const view = defineCommand({
                 return mapText(result);
             case "streets":
                 return `${result.town}: ${result.lines.length} lines of its streets, version ${result.version} (${result.credit}).`;
+            case "look":
+                return [result.place.name, result.place.text].filter((block) => block !== "").join("\n\n");
             case "settings":
                 return result.settings.map((setting) => `${setting.name}: ${settingText(setting)}`).join("\n");
             case "setup":

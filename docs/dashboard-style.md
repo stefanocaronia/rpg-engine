@@ -71,7 +71,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 - **Page**: a `PageHead` (icon and title in the accent) over a `.page-stack` of cards, room left for the dice button. The page never changes section by itself. A long section: head, a line on what changes there do, tabs, then open cards.
 - **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page, scroll sideways instead. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
-- **Card**: `<details class="group">` with `CardHeader` (icon, title, preview while closed, chevron), keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card.
+- **Card**: `<details class="group">` with `CardHeader`, keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card.
 - **Buttons**: `.button`; `.gold` for the one main action of a view, `.quiet` secondary, `.danger` for loss. `.icon-button` always with `aria-label` and the same words in `data-tip`; `.tonal` when it floats. What goes somewhere is a link, what does something a button.
 - **Links**: in the accent, thinly underlined; `.md-link` to a game page; `OutLink` out to the web, with the outward arrow after its last word, announced to a screen reader. An address to type elsewhere is text to copy, not a link.
 - **Chips**: a listed thing (`.chips`), an effect (`.effect`), filters (`.filter-chips`, `aria-pressed`); a search field (`.search`); two to five values as `.segmented`; pictures as its `.tiles`. A setting that counts for nothing now is `.setting.off` with a line saying why, never opacity.
@@ -84,11 +84,12 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **The chat**: never a card; its own restful ground, no shadow. The master's words in the serif, without bubbles; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross, never colour alone.
 - **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where the action changes something and is confirmed; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes the focus.
-- **Tooltips**: one for the page (`.page-tip`, `shell/tooltip.ts`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
+- **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
 - **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`. So `::after` is taken: draw other marks with `::before` or an element.
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
 - **Pictures beside words**: at their top, never centred.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.
+- **Levels**: a structure's known levels from the top, beside a place's map (`place/levels.tsx`); a dashed «?» only where a known passage leads.
 - **Days**: rows of ten, never seven: the game has no weeks.
 - **Loading**: until the page's code has something to show, the served page shows the robot, the master's die spinning on its screen (`.loading`); no words: the language is not known yet.
 - **What is still to write**: only in a campaign for writing, a dashed line in `--muted` with a button to ask the co-author; never a problem's colour.
@@ -114,7 +115,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Keyboard**: everything is reachable; a group is one Tab stop with arrows inside; Esc closes; after a change focus goes somewhere sensible, never the body, and is never left under what stays on top. A dimmed control is `aria-disabled`, keeping its focus. Focus ring: the accent, 2 px, offset 2 px.
 - **Screen readers**: each part a landmark named by its heading; icons `aria-hidden` with the control named; what changes by itself in a polite `role="status"`, said once, short.
 - Text zoomed to 200% still fits; nothing depends on hover alone.
-- **Scrolling**: no scrollbar is drawn anywhere. A scrolling part shows a shade of its ground where there is more (`more-above`, `more-below`, `more-left`, `more-right`, `scroll-fade`), never words.
+- **Scrolling**: no scrollbar is drawn anywhere. A scrolling part shows a shade of its ground where there is more (`more-*`, `scroll-fade`), never words.
 
 ## 5. Drawing inside the page
 
@@ -129,7 +130,7 @@ Rules for a package's page code, which the page does not check:
 
 ## 6. The style sheet's files
 
-Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and imports the files; the build joins them into one `style.css` for the page and the packages' shadow roots (a constructed sheet takes no `@import`).
+Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and imports the files; the build joins them into one `style.css` for the page and the packages' shadow roots.
 
 | Layer | What | Where |
 |---|---|---|
@@ -150,6 +151,6 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 
 A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: each part reads a hook with today's look as default (`var(--hook, today)`). The page's own look is Lantern; Settings picks a theme per system, the system's default first ([game-systems.md](game-systems.md#theme)).
 
-- **Hooks:** the fonts (`--font`, `--title-font`, `--serif`, `--number-font`, `--story-scale`); titles (`--title-*`); textures (`--page-texture`, `--bar-*`, `--head-picture`); cards (`--card-*`); buttons and tabs (`--button-*`, `--tab-*`); marks (`--pip-*`, where bad marks stay apart by shape); shadows (`--lift`, `--raise`, `--raise-up`, `--overlay`); paper and maps (`--doc-*`, `--map-*`, `--m-*`, `--bio-*`); portraits (`--portrait-*`); the Theme dice (`--dice-body`, `--dice-ink`); the main action apart from the gold (`--action`, `--on-action`). The full list is in [the theme guide](guides/theme.md#themeyaml).
+- **Hooks:** the fonts (`--font`, `--title-font`, `--serif`, `--number-font`, `--story-scale`); titles (`--title-*`); textures (`--page-texture`, `--bar-*`, `--head-picture`); cards (`--card-*`); buttons and tabs (`--button-*`, `--tab-*`); marks (`--pip-*`, where bad marks stay apart by shape); shadows; paper and maps (`--doc-*`, `--map-*`, `--m-*`, `--bio-*`); portraits (`--portrait-*`); the Theme dice (`--dice-*`); the main action apart from the gold (`--action`, `--on-action`). The full list is in [the theme guide](guides/theme.md#themeyaml).
 - What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.
 - A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`.

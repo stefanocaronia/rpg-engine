@@ -2,7 +2,7 @@
 // shade along them, the floor's outline rounded where it meets rock, the ground by the place's look and its kinds, the things of the legend drawn by kind, by
 // square or by piece, doors and where squares lead, the squares' names; who stands where as coins, the one acting raised off the paper, a foe the master marked glowing (D-415); then the key, and who
 // is where in words, the map's twin.
-import { Fragment } from "preact";
+import { type ComponentChildren, Fragment } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { TalkName, usePlayerActs } from "../acts/names.tsx";
 import { useSideShades } from "../chat/shades.ts";
@@ -37,7 +37,7 @@ export interface Choosing
     onChoose(name: string | undefined): void;
 }
 
-export function PlaceMap({ map, place, acting, picking, choosing, bare = false, self: selfName }: {
+export function PlaceMap({ map, place, acting, picking, choosing, bare = false, self: selfName, beside, head }: {
     map: ShownGrid;
     place: string;
     acting?: string;
@@ -47,6 +47,9 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     bare?: boolean;
     /** With more than one player character, the one in the foreground, whom the distances are from (VIEW-12). */
     self?: string | undefined;
+    /** What stands beside the map in its card, as the strip of the levels (LVL-4), over it on a phone; and what the card's head adds after the place. */
+    beside?: ComponentChildren;
+    head?: ComponentChildren;
 })
 {
     const svg = useRef<SVGSVGElement>(null);
@@ -142,118 +145,126 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
             <path class="lm-shade" d={outline} clip-path="url(#lm-open)" filter="url(#lm-blur)" />
         </>
     );
+    const paper = (
+        <div ref={frame} class={["lm-frame", picking === undefined && choosing === undefined ? "" : "panned", shades].filter((name) => name !== "").join(" ")} style={{ "--map-width": String(width) }}>
+            {/* To choose a square or someone, each at least 44 px wide, the map scrolls rather than shrinks (D-325 (6)). */}
+            <svg
+                ref={svg}
+                class={`lm-svg lm-look-${map.ground}`}
+                viewBox={`0 0 ${width} ${height}`}
+                {...(picking === undefined && choosing === undefined ? {} : { width: width * 1.2 })}
+                role="img"
+                aria-label={t("Map of {place}", { place })}
+            >
+                <defs>
+                    <Patterns />
+                    <GlassDefs prefix="lm" />
+                    {/* A foe's glow (D-415): red, close round the token's edge. */}
+                    <radialGradient id="lm-hostile-glow">
+                        <stop class="lm-hostile-stop" offset="0.75" stop-opacity="0.3" />
+                        <stop class="lm-hostile-stop" offset="1" stop-opacity="0" />
+                    </radialGradient>
+                    <clipPath id="lm-open">
+                        <path d={floor} clip-rule="evenodd" />
+                    </clipPath>
+                    {fades && (
+                        // An open map has no outline: its ground fades into the paper at its edges, as the world goes on.
+                        <mask id="lm-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                            <rect x={X(0) + size * 0.35} y={Y(0) + size * 0.35} width={map.columns * size - size * 0.7} height={map.rows * size - size * 0.7} fill="#fff" filter="url(#lm-soft)" />
+                        </mask>
+                    )}
+                    {standing.map((one, index) => (
+                        <clipPath key={index} id={`lm-token-${index}`}>
+                            <circle cx={middle(one)[0]} cy={middle(one)[1]} r={size * (one.side ?? 1) * 0.43} />
+                        </clipPath>
+                    ))}
+                </defs>
+                <rect class="lm-paper" width={width} height={height} />
+                <g class="lm-walls">
+                    {squares.filter((square) => ["wall", "rock", "window"].includes(kindAt(map, square)) && nearRoom(square)).map((square) => (
+                        <Fragment key={squareName(square)}>
+                            <rect class="lm-wall-under" x={X(square.column)} y={Y(square.row)} width={size} height={size} />
+                            <rect class={`lm-wall ${kindAt(map, square)}`} x={X(square.column)} y={Y(square.row)} width={size} height={size} />
+                        </Fragment>
+                    ))}
+                </g>
+                {fades ? <g mask="url(#lm-fade)">{drawn}</g> : drawn}
+                {/* On the player's turn, the squares of the floor their character can no longer reach veiled, the others left as they are (D-328, D-340). */}
+                {reach.length > 0 && (
+                    <g class="lm-out" aria-hidden="true" clip-path="url(#lm-open)">
+                        {open.filter((square) => !reach.some((near) => near.column === square.column && near.row === square.row)).map((square) => (
+                            <rect key={squareName(square)} x={X(square.column)} y={Y(square.row)} width={size} height={size} />
+                        ))}
+                    </g>
+                )}
+                {reach.length > 0 && <path class="lm-reach-edge" d={reachEdge(map, reach, X, Y)} aria-hidden="true" />}
+                <path class="lm-outline" d={outline} filter="url(#lm-ink)" />
+                {squares.filter((square) => ["door", "open-door", "secret-door"].includes(kindAt(map, square))).map((square) => (
+                    <Door key={squareName(square)} kind={kindAt(map, square)} name={featureName(featureAt(square) ?? { name: "door", kind: "door" })} square={square} map={map} x={X(square.column)} y={Y(square.row)} />
+                ))}
+                {map.exits.map((exit, index) => {
+                    const square = squareOf(exit.square);
+                    return square === undefined ? null : <Exit key={exit.square} side={sides[index]} to={exit.to} x={X(square.column) + size / 2} y={Y(square.row) + size / 2} letters={Math.max(13, 12 / scale)} />;
+                })}
+                <g class="lm-coordinates" font-size={letters}>
+                    {Array.from({ length: map.columns }, (_, column) => <text key={`c${column}`} x={X(column) + size / 2} y={top - 10} text-anchor="middle">{columnName(column)}</text>)}
+                    {Array.from({ length: map.rows }, (_, row) => <text key={`r${row}`} x={left - 10} y={Y(row) + size / 2} text-anchor="end" dominant-baseline="middle">{row + 1}</text>)}
+                </g>
+                <g class="lm-tokens">
+                    {standing.map((one, index) => {
+                        // Talking needs someone else, never one of the player characters; choosing for an action takes the one acting too, as themselves, and
+                        // with more than one the others by name.
+                        const other = one.role !== "pc" || (choosing !== undefined && selfName !== undefined && one !== self);
+                        const shown = !other ? undefined : one.stranger ? strangerLabel(one.name) : one.name;
+                        const choice = tokens === undefined || (shown === undefined && choosing === undefined) ? undefined : {
+                            chosen: choosing !== undefined && choosing.selected === shown && shown !== undefined,
+                            onChoose: () => tokens.onChoose(shown),
+                        };
+                        return (
+                            <Token
+                                key={index}
+                                one={standingOf(one, one.role === "other" ? undefined : personState(widgets, one.name))}
+                                index={index}
+                                acting={one.name === acting}
+                                hostile={one.hostile === true}
+                                x={middle(one)[0]}
+                                y={middle(one)[1]}
+                                scale={scale}
+                                {...(choice === undefined ? {} : { choice })}
+                            />
+                        );
+                    })}
+                </g>
+                {picking !== undefined && (
+                    <g class="lm-picks">
+                        {squares.filter((square) => isStandable(map, square)).map((square) => (
+                            <rect
+                                key={squareName(square)}
+                                class={picking.selected === squareName(square) ? "lm-pick selected" : "lm-pick"}
+                                x={X(square.column) + 1}
+                                y={Y(square.row) + 1}
+                                width={size - 2}
+                                height={size - 2}
+                                rx={4}
+                                onClick={() => picking.onSelect(squareName(square))}
+                            >
+                                <title>{squareName(square)}</title>
+                            </rect>
+                        ))}
+                    </g>
+                )}
+            </svg>
+        </div>
+    );
     return (
         <section class={bare ? "lm bare" : "lm"} {...(bare ? { "aria-label": `${t("Map")}: ${place}` } : { "aria-labelledby": "lm-title" })}>
-            {!bare && <CardHead icon={iconPath("world")} title={<h3 id="lm-title">{t("Map")}</h3>} note={place} />}
-            <div ref={frame} class={["lm-frame", picking === undefined && choosing === undefined ? "" : "panned", shades].filter((name) => name !== "").join(" ")} style={{ "--map-width": String(width) }}>
-                {/* To choose a square or someone, each at least 44 px wide, the map scrolls rather than shrinks (D-325 (6)). */}
-                <svg
-                    ref={svg}
-                    class={`lm-svg lm-look-${map.ground}`}
-                    viewBox={`0 0 ${width} ${height}`}
-                    {...(picking === undefined && choosing === undefined ? {} : { width: width * 1.2 })}
-                    role="img"
-                    aria-label={t("Map of {place}", { place })}
-                >
-                    <defs>
-                        <Patterns />
-                        <GlassDefs prefix="lm" />
-                        {/* A foe's glow (D-415): red, close round the token's edge. */}
-                        <radialGradient id="lm-hostile-glow">
-                            <stop class="lm-hostile-stop" offset="0.75" stop-opacity="0.3" />
-                            <stop class="lm-hostile-stop" offset="1" stop-opacity="0" />
-                        </radialGradient>
-                        <clipPath id="lm-open">
-                            <path d={floor} clip-rule="evenodd" />
-                        </clipPath>
-                        {fades && (
-                            // An open map has no outline: its ground fades into the paper at its edges, as the world goes on.
-                            <mask id="lm-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
-                                <rect x={X(0) + size * 0.35} y={Y(0) + size * 0.35} width={map.columns * size - size * 0.7} height={map.rows * size - size * 0.7} fill="#fff" filter="url(#lm-soft)" />
-                            </mask>
-                        )}
-                        {standing.map((one, index) => (
-                            <clipPath key={index} id={`lm-token-${index}`}>
-                                <circle cx={middle(one)[0]} cy={middle(one)[1]} r={size * (one.side ?? 1) * 0.43} />
-                            </clipPath>
-                        ))}
-                    </defs>
-                    <rect class="lm-paper" width={width} height={height} />
-                    <g class="lm-walls">
-                        {squares.filter((square) => ["wall", "rock", "window"].includes(kindAt(map, square)) && nearRoom(square)).map((square) => (
-                            <Fragment key={squareName(square)}>
-                                <rect class="lm-wall-under" x={X(square.column)} y={Y(square.row)} width={size} height={size} />
-                                <rect class={`lm-wall ${kindAt(map, square)}`} x={X(square.column)} y={Y(square.row)} width={size} height={size} />
-                            </Fragment>
-                        ))}
-                    </g>
-                    {fades ? <g mask="url(#lm-fade)">{drawn}</g> : drawn}
-                    {/* On the player's turn, the squares of the floor their character can no longer reach veiled, the others left as they are (D-328, D-340). */}
-                    {reach.length > 0 && (
-                        <g class="lm-out" aria-hidden="true" clip-path="url(#lm-open)">
-                            {open.filter((square) => !reach.some((near) => near.column === square.column && near.row === square.row)).map((square) => (
-                                <rect key={squareName(square)} x={X(square.column)} y={Y(square.row)} width={size} height={size} />
-                            ))}
-                        </g>
-                    )}
-                    {reach.length > 0 && <path class="lm-reach-edge" d={reachEdge(map, reach, X, Y)} aria-hidden="true" />}
-                    <path class="lm-outline" d={outline} filter="url(#lm-ink)" />
-                    {squares.filter((square) => ["door", "open-door", "secret-door"].includes(kindAt(map, square))).map((square) => (
-                        <Door key={squareName(square)} kind={kindAt(map, square)} name={featureName(featureAt(square) ?? { name: "door", kind: "door" })} square={square} map={map} x={X(square.column)} y={Y(square.row)} />
-                    ))}
-                    {map.exits.map((exit, index) => {
-                        const square = squareOf(exit.square);
-                        return square === undefined ? null : <Exit key={exit.square} side={sides[index]} to={exit.to} x={X(square.column) + size / 2} y={Y(square.row) + size / 2} letters={Math.max(13, 12 / scale)} />;
-                    })}
-                    <g class="lm-coordinates" font-size={letters}>
-                        {Array.from({ length: map.columns }, (_, column) => <text key={`c${column}`} x={X(column) + size / 2} y={top - 10} text-anchor="middle">{columnName(column)}</text>)}
-                        {Array.from({ length: map.rows }, (_, row) => <text key={`r${row}`} x={left - 10} y={Y(row) + size / 2} text-anchor="end" dominant-baseline="middle">{row + 1}</text>)}
-                    </g>
-                    <g class="lm-tokens">
-                        {standing.map((one, index) => {
-                            // Talking needs someone else, never one of the player characters; choosing for an action takes the one acting too, as themselves, and
-                            // with more than one the others by name.
-                            const other = one.role !== "pc" || (choosing !== undefined && selfName !== undefined && one !== self);
-                            const shown = !other ? undefined : one.stranger ? strangerLabel(one.name) : one.name;
-                            const choice = tokens === undefined || (shown === undefined && choosing === undefined) ? undefined : {
-                                chosen: choosing !== undefined && choosing.selected === shown && shown !== undefined,
-                                onChoose: () => tokens.onChoose(shown),
-                            };
-                            return (
-                                <Token
-                                    key={index}
-                                    one={standingOf(one, one.role === "other" ? undefined : personState(widgets, one.name))}
-                                    index={index}
-                                    acting={one.name === acting}
-                                    hostile={one.hostile === true}
-                                    x={middle(one)[0]}
-                                    y={middle(one)[1]}
-                                    scale={scale}
-                                    {...(choice === undefined ? {} : { choice })}
-                                />
-                            );
-                        })}
-                    </g>
-                    {picking !== undefined && (
-                        <g class="lm-picks">
-                            {squares.filter((square) => isStandable(map, square)).map((square) => (
-                                <rect
-                                    key={squareName(square)}
-                                    class={picking.selected === squareName(square) ? "lm-pick selected" : "lm-pick"}
-                                    x={X(square.column) + 1}
-                                    y={Y(square.row) + 1}
-                                    width={size - 2}
-                                    height={size - 2}
-                                    rx={4}
-                                    onClick={() => picking.onSelect(squareName(square))}
-                                >
-                                    <title>{squareName(square)}</title>
-                                </rect>
-                            ))}
-                        </g>
-                    )}
-                </svg>
-            </div>
+            {!bare && <CardHead icon={iconPath("world")} title={<h3 id="lm-title">{t("Map")}</h3>} note={place}>{head}</CardHead>}
+            {beside === undefined ? paper : (
+                <div class="lm-split">
+                    {beside}
+                    {paper}
+                </div>
+            )}
             {!bare && <MapKey map={map} reach={reach.length > 0} self={selfName} />}
             {!bare && standing.length > 0 && (
                 <ul ref={where} class="lm-where" aria-label={t("Who is where")}>

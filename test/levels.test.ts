@@ -261,3 +261,225 @@ describe("a network with no place on the map (LVL-3, LVL-6, REV-3, REV-4, TRV-15
         expect([1, 2, 3, 4].every((level) => page.includes(`[[Livello ${level}]]`))).toBe(true);
     });
 });
+
+describe("the strip of the levels (LVL-4, D-641)", () => {
+    /** The player's view as the page reads it. */
+    async function seen(...args: string[]): Promise<Record<string, any>>
+    {
+        return JSON.parse(await ok("view", "--json", ...args)) as Record<string, any>;
+    }
+
+    /** Whether no output of the player's view, its JSON on one line, has these words: the overview, the world map, the world, as `"number":-1`. */
+    async function untold(...names: string[]): Promise<void>
+    {
+        const outputs = await Promise.all([[], ["--map"], ["--world"]].map(async (args) => JSON.stringify(await seen(...args))));
+        expect(names.filter((name) => outputs.some((output) => output.includes(name)))).toEqual([]);
+    }
+
+    describe("a palace of three floors", () => {
+        // The Palazzo: Cantina -1, Piano terra 0, Primo piano 1, the Scala from the bottom up; Bruna, a companion, at the Locanda, not in the Palazzo.
+        beforeEach(async () => {
+            await ok("write", "Locanda", "--type", "place");
+            await ok("write", "Palazzo", "--type", "place");
+            await ok("write", "Cantina", "--type", "place", "--set", "level=-1", "--in", "Palazzo");
+            await ok("write", "Piano terra", "--type", "place", "--set", "level=0", "--in", "Palazzo");
+            await ok("write", "Primo piano", "--type", "place", "--set", "level=1", "--in", "Palazzo");
+            await ok("write", "Scala", "--type", "place", "--set", "kind=stairs", "--set", "stops=[[Cantina]], 8 m, [[Piano terra]], 12 m, [[Primo piano]]");
+            await ok("write", "Bruna", "--type", "character", "--set", "role=companion");
+            await ok("move", "Ettore", "Bruna", "--to", "Locanda");
+        });
+
+        it("LVL-4: one floor known, the one below not, the stairs known: a «?» below, never the floor's name nor number", async () => {
+            await ok("move", "Ettore", "--to", "Primo piano");
+            await ok("reveal", "Scala");
+            expect((await seen()).place.levels).toEqual({
+                structure: "Palazzo",
+                levels: [{ name: "Primo piano", number: 1, here: true, party: ["Ettore"] }],
+                passages: [{ road: "Scala", kind: "stairs", upper: "Primo piano" }],
+            });
+            // The stairs go on below the floor below: no «?» beyond it, no count.
+            await untold("Piano terra", "Cantina", '"number":-1');
+        });
+
+        it("LVL-4: floors unknown above and below a known one give a «?» each side", async () => {
+            await ok("move", "Ettore", "--to", "Piano terra");
+            await ok("reveal", "Scala");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", lower: "Piano terra" }, { road: "Scala", kind: "stairs", upper: "Piano terra" }]);
+            await untold("Primo piano", "Cantina");
+        });
+
+        it("LVL-4: a floor unknown between two known ones gives a «?» from each, and nothing of its own", async () => {
+            await ok("move", "Ettore", "--to", "Primo piano");
+            await ok("reveal", "Scala");
+            await ok("reveal", "Cantina");
+            const levels = (await seen()).place.levels;
+            expect(levels.levels).toEqual([{ name: "Primo piano", number: 1, here: true, party: ["Ettore"] }, { name: "Cantina", number: -1 }]);
+            expect(levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano" }, { road: "Scala", kind: "stairs", lower: "Cantina" }]);
+            await untold("Piano terra", '"number":0');
+        });
+
+        it("LVL-4: stairs from room to room are known as far as the map draws a road: not past the last stop known, though both floors are", async () => {
+            await ok("write", "Soffitta", "--type", "place", "--set", "level=2", "--in", "Palazzo");
+            await ok("write", "Atrio", "--type", "place", "--in", "Piano terra");
+            await ok("write", "Ballatoio", "--type", "place", "--in", "Primo piano");
+            await ok("write", "Abbaino", "--type", "place", "--in", "Soffitta");
+            await ok("write", "Scalone", "--type", "place", "--set", "kind=stairs", "--set", "stops=[[Atrio]], 10 m, [[Ballatoio]], 10 m, [[Abbaino]]");
+            await ok("move", "Ettore", "--to", "Atrio");
+
+            for (const name of ["Scalone", "Primo piano", "Soffitta"]) {
+                await ok("reveal", name);
+            }
+
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scalone", kind: "stairs", upper: "Primo piano", lower: "Piano terra" }]);
+            await ok("reveal", "Ballatoio");
+            expect((await seen()).place.levels.passages).toEqual([
+                { road: "Scalone", kind: "stairs", upper: "Soffitta", lower: "Primo piano" },
+                { road: "Scalone", kind: "stairs", upper: "Primo piano", lower: "Piano terra" },
+            ]);
+        });
+
+        it("LVL-4: a passage the character does not know gives no «?»; out of the structure, no strip", async () => {
+            await ok("move", "Ettore", "--to", "Piano terra");
+            expect((await seen()).place.levels).toEqual({ structure: "Palazzo", levels: [{ name: "Piano terra", number: 0, here: true, party: ["Ettore"] }], passages: [] });
+            await untold("Scala", "Primo piano", "Cantina");
+            await ok("move", "Ettore", "--to", "Locanda");
+            expect((await seen()).place).not.toHaveProperty("levels");
+        });
+
+        it("LVL-4: the map of the structure revealed, every floor and the stairs between them, the highest first; the party on each it knows", async () => {
+            await ok("move", "Ettore", "--to", "Piano terra");
+            await ok("move", "Bruna", "--to", "Cantina");
+            // Bruna on a floor the character does not know is on none of the strip.
+            expect((await seen()).place.levels.levels).toEqual([{ name: "Piano terra", number: 0, here: true, party: ["Ettore"] }]);
+            await ok("reveal", "Palazzo", "--map");
+            expect((await seen()).place.levels).toEqual({
+                structure: "Palazzo",
+                levels: [{ name: "Primo piano", number: 1 }, { name: "Piano terra", number: 0, here: true, party: ["Ettore"] }, { name: "Cantina", number: -1, party: ["Bruna"] }],
+                passages: [{ road: "Scala", kind: "stairs", upper: "Primo piano", lower: "Piano terra" }, { road: "Scala", kind: "stairs", upper: "Piano terra", lower: "Cantina" }],
+            });
+        });
+
+        it("LVL-4: a known floor looked at from the strip: its map with the party alone on it; one unknown, or no floor, refused", async () => {
+            await ok("write", "Oste", "--type", "character", "--set", "role=npc");
+            await ok("write", "Cantina", "--text", "Botti.\n\n```map\n#####\n#...#\n#####\n```");
+            await ok("move", "Oste", "Bruna", "--to", "Cantina");
+            await ok("move", "Oste", "--at", "B2");
+            await ok("move", "Bruna", "--at", "D2");
+            await ok("move", "Ettore", "--to", "Piano terra");
+            expect(await refused("view", "--look", "Cantina")).toBe(
+                "Cantina is no level the player character knows of the structure it stands in: look takes one of those the dashboard's strip of the levels shows.",
+            );
+            await ok("reveal", "Cantina");
+            await ok("reveal", "Oste");
+            const looked = await seen("--look", "cantina");
+            expect(looked.kind).toBe("look");
+            expect(looked.place).toMatchObject({ name: "Cantina", within: ["Palazzo"], text: "Botti.", here: [{ name: "Bruna" }] });
+            expect(looked.place.map.at.map((one: { name: string; square: string; }) => [one.name, one.square])).toEqual([["Bruna", "D2"]]);
+            // Where the character stands is still the strip's here.
+            expect(looked.place.levels.levels.find((level: { here?: true; }) => level.here).name).toBe("Piano terra");
+            expect(await refused("view", "--look", "Locanda")).toContain("Locanda is no level the player character knows");
+            expect(await refused("view", "--look", "Cantina", "--map")).toBe("Give look alone: it is a level's map, apart from the page, the diary, the rolls and the world map.");
+        });
+    });
+
+    describe("a network with no place on the map", () => {
+        // The Rete, four levels joined by the Discesa, nowhere on the map; Ettore on the first.
+        beforeEach(async () => {
+            await ok("write", "Rete", "--type", "place");
+
+            for (const level of [1, 2, 3, 4]) {
+                await ok("write", `Livello ${level}`, "--type", "place", "--set", `level=${-level}`, "--in", "Rete");
+            }
+
+            await ok("write", "Discesa", "--type", "place", "--set", "kind=ladder", "--set", "stops=[[Livello 1]], 100 m, [[Livello 2]], 100 m, [[Livello 3]], 100 m, [[Livello 4]]");
+            await ok("move", "Ettore", "--to", "Livello 1");
+            await ok("reveal", "Discesa");
+        });
+
+        it("LVL-4: down the known way, a «?» below the first level alone; then two levels known with one between, a «?» from each and one beyond", async () => {
+            expect((await seen()).place.levels).toEqual({
+                structure: "Rete",
+                levels: [{ name: "Livello 1", number: -1, here: true, party: ["Ettore"] }],
+                passages: [{ road: "Discesa", kind: "ladder", upper: "Livello 1" }],
+            });
+            await untold("Livello 2", "Livello 3", "Livello 4", '"number":-2', '"number":-3', '"number":-4');
+            await ok("move", "Ettore", "--to", "Livello 3");
+            expect((await seen()).place.levels).toEqual({
+                structure: "Rete",
+                levels: [{ name: "Livello 1", number: -1 }, { name: "Livello 3", number: -3, here: true, party: ["Ettore"] }],
+                passages: [
+                    { road: "Discesa", kind: "ladder", upper: "Livello 1" },
+                    { road: "Discesa", kind: "ladder", lower: "Livello 3" },
+                    { road: "Discesa", kind: "ladder", upper: "Livello 3" },
+                ],
+            });
+            await untold("Livello 2", "Livello 4");
+        });
+    });
+
+    describe("a ship whose decks lie under its map", () => {
+        // The Nave, its decks under its map; the Plancia on Ponte 1, the Stiva on Ponte 2 down the Boccaporto. Ettore on the Plancia.
+        beforeEach(async () => {
+            await ok("write", "Nave", "--type", "place", "--set", "map=own");
+            await ok("write", "Ponte 1", "--type", "place", "--set", "level=1", "--set", "map=under [[Nave]]", "--in", "Nave");
+            await ok("write", "Ponte 2", "--type", "place", "--set", "level=0", "--set", "map=under [[Nave]]", "--in", "Nave");
+            await ok("write", "Plancia", "--type", "place", "--set", "position=0 km E, 0 km N", "--in", "Ponte 1");
+            await ok("write", "Stiva", "--type", "place", "--set", "position=20 m N of [[Plancia]]", "--in", "Ponte 2");
+            await ok("write", "Boccaporto", "--type", "place", "--set", "kind=ladder", "--set", "stops=[[Plancia]], 6 m, [[Stiva]]");
+            await ok("move", "Ettore", "--to", "Plancia");
+            await ok("reveal", "Boccaporto");
+        });
+
+        it("VIEW-7, LVL-4: a deck's map carries its ship and its number, for the strip; never the number of a deck it does not know", async () => {
+            expect((await seen("--map")).maps).toEqual([{ name: "Nave" }, { name: "Ponte 1", under: "Nave", level: { structure: "Nave", number: 1 } }]);
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Boccaporto", kind: "ladder", upper: "Ponte 1" }]);
+            await untold("Ponte 2", "Stiva");
+            // A place known on a deck it does not know: the deck's map is drawn for it, never with the deck's number.
+            await ok("reveal", "Stiva");
+            expect((await seen("--map")).maps.flatMap((map: { level?: { number: number; }; }) => (map.level === undefined ? [] : [map.level.number]))).toEqual([1]);
+            await ok("move", "Ettore", "--to", "Stiva");
+            expect((await seen("--map")).maps).toContainEqual({ name: "Ponte 2", under: "Nave", level: { structure: "Nave", number: 0 } });
+        });
+
+        it("VIEW-7, POS-8: a road through a deck it does not know draws that stop on the ship's map, never the deck's; so does a place it knows there", async () => {
+            await ok("write", "Cabina", "--type", "place", "--set", "position=40 m N of [[Plancia]]", "--in", "Ponte 1");
+            await ok("write", "Giro", "--type", "place", "--set", "kind=path", "--set", "stops=[[Plancia]], 20 m, [[Stiva]], 20 m, [[Cabina]]");
+            await ok("reveal", "Cabina", "Giro");
+            const road = (await seen("--map")).roads.find((one: { name: string; }) => one.name === "Giro");
+            expect(road.points.map((point: { map?: string; }) => point.map)).toEqual(["Ponte 1", "Nave", "Ponte 1"]);
+            await untold("Ponte 2", "Stiva");
+            await ok("reveal", "Stiva");
+            const map = await seen("--map");
+            expect(map.maps.map((one: { name: string; }) => one.name)).toEqual(["Nave", "Ponte 1"]);
+            expect(map.places.find((place: { name: string; }) => place.name === "Stiva")).toMatchObject({ x: 0, y: 0.02, map: "Nave", within: ["Nave"] });
+            await untold("Ponte 2");
+        });
+    });
+
+    describe("maps under others the character does not know (VIEW-7, POS-8, D-320)", () => {
+        // Under the main map, the Sottosuolo with its Città 3 km south of Guadoscuro, reached down the Pozzo; under the Città, the Abisso with its Fondo.
+        beforeEach(async () => {
+            await ok("write", "Guadoscuro", "--type", "place", "--set", "position=0 km E, 0 km N");
+            await ok("write", "Sottosuolo", "--type", "place", "--set", "map=under [[Guadoscuro]]");
+            await ok("write", "Città", "--type", "place", "--set", "position=3 km S of [[Guadoscuro]]", "--in", "Sottosuolo");
+            await ok("write", "Abisso", "--type", "place", "--set", "map=under [[Città]]");
+            await ok("write", "Fondo", "--type", "place", "--set", "position=1 km S of [[Città]]", "--in", "Abisso");
+            await ok("write", "Pozzo", "--type", "place", "--set", "kind=portal", "--set", "stops=[[Guadoscuro]], 1 km, [[Città]], 1 km, [[Fondo]]");
+            await ok("move", "Ettore", "--to", "Guadoscuro");
+        });
+
+        it("VIEW-7: the places it knows under a map it does not know are on the nearest map it knows, at last the main one, and that map is never named", async () => {
+            await ok("reveal", "Pozzo", "Fondo");
+            const map = await seen("--map");
+            expect(map.maps).toEqual([{ name: "Valle", main: true }]);
+            expect(map.roads.find((one: { name: string; }) => one.name === "Pozzo").points.map((point: { map?: string; }) => point.map)).toEqual([undefined, undefined, undefined]);
+            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).toMatchObject({ x: 0, y: -4 });
+            expect(map.places.find((place: { name: string; }) => place.name === "Fondo")).not.toHaveProperty("map");
+            await untold("Sottosuolo", "Abisso", "Città");
+            // The map it knows under one it does not: under the main map, never the one between.
+            await ok("reveal", "Abisso");
+            expect((await seen("--map")).maps).toEqual([{ name: "Valle", main: true }, { name: "Abisso", under: "Valle" }]);
+            await untold("Sottosuolo", "Città");
+        });
+    });
+});

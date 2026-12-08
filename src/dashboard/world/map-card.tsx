@@ -7,6 +7,7 @@ import { OutLink } from "../parts/out-link.tsx";
 import { pageDirection, t } from "../text.ts";
 import { Drawing } from "./drawing.tsx";
 import { Key } from "./key.tsx";
+import { MapTabs } from "./map-tabs.tsx";
 import {
     type Area,
     clampScale,
@@ -298,16 +299,7 @@ export function MapCard(
                     <span>{t("List")}</span>
                 </button>
             </header>
-            {full.maps.length > 1 && (
-                <nav class="map-tabs" aria-label={t("Maps")}>
-                    {full.maps.map((known) => (
-                        <button key={known.name} type="button" class="map-tab" aria-current={known.name === part.name ? "true" : undefined} onClick={() => onGo(known.name)}>
-                            {known.name}
-                            {known.name === partyMap && <span class="map-tab-party" aria-label={t("your party is here")} />}
-                        </button>
-                    ))}
-                </nav>
-            )}
+            {full.maps.length > 1 && <MapTabs maps={full.maps} current={part.name} partyMap={partyMap} onGo={onGo} />}
             <div
                 ref={box}
                 class="map"
