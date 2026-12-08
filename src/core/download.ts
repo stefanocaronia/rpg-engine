@@ -4,6 +4,20 @@ const longestWait = 2 * 60 * 1000;
 /** The most bytes one range of a map's archive is read in, from the web or a file (CIT-10): a tile or a directory weighs far less. */
 export const largestRange = 8 * 1024 * 1024;
 
+/** An address that answered with an error; `again`, when the site asked to wait, as GitHub does past its limit, is when it answers again, in ms since 1970. */
+export class DownloadRefused extends Error
+{
+    readonly status: number;
+    readonly again: number | undefined;
+
+    constructor(message: string, status: number, again?: number)
+    {
+        super(message);
+        this.status = status;
+        this.again = again;
+    }
+}
+
 /**
  * The bytes at an https address, at most `most`, asked with the headers given, as a User-Agent and a Range for a map's archive (CIT-10, CIT-13); it throws,
  * saying why, when the address is not https, does not answer, or gives more.
@@ -24,7 +38,7 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
     }
 
     if (!response.ok || response.body === null) {
-        throw new Error(`${url} answered ${response.status}: check the address, or download it and give the file.`);
+        throw new DownloadRefused(`${url} answered ${response.status}: check the address, or download it and give the file.`, response.status, againAt(response));
     }
 
     const chunks: Uint8Array[] = [];
@@ -57,4 +71,21 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
     }
 
     return bytes;
+}
+
+// When a site that refused for too many requests answers again: Retry-After in seconds, or GitHub's reset of a spent limit, in seconds since 1970.
+function againAt(response: Response): number | undefined
+{
+    if (response.status !== 403 && response.status !== 429) {
+        return undefined;
+    }
+
+    const after = Number(response.headers.get("retry-after"));
+
+    if (response.headers.get("retry-after") !== null && Number.isFinite(after)) {
+        return Date.now() + after * 1000;
+    }
+
+    const reset = Number(response.headers.get("x-ratelimit-reset"));
+    return response.headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(reset) && reset > 0 ? reset * 1000 : undefined;
 }

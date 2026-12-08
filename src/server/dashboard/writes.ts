@@ -556,9 +556,9 @@ export async function catalogNow(response: ServerResponse, served: Served, fresh
 
     try {
         await served.session.ready();
-        const read = await withFiles(served.session, () => catalog(requireCampaign(served.context.folder), served.context));
-        served.catalog = { at: served.context.now().getTime(), catalog: read };
-        sendJson(response, 200, read);
+        const read = await withFiles(served.session, () => catalog(requireCampaign(served.context.folder), served.context, kept?.github));
+        served.catalog = { at: served.context.now().getTime(), ...read };
+        sendJson(response, 200, read.catalog);
     } catch (error) {
         sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
     }

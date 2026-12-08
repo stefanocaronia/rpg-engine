@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { type AdventureManifest, readManifest } from "../../../adventures/index.ts";
 import type { CampaignKind } from "../../../core/campaign-kinds.ts";
 import type { Context, PackageInfo } from "../../../core/context.ts";
+import { DownloadRefused } from "../../../core/download.ts";
 import { ourSystems, readsApi } from "../../../core/packages/declarations.ts";
 import { files } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
@@ -53,7 +54,22 @@ export interface CatalogEntry
 export interface Catalog
 {
     entries: CatalogEntry[];
-    failed: { npm?: string; github?: string; };
+    /** `githubAgain`, when GitHub asked to wait, is when it may be searched again, in ms since 1970: meanwhile its packages are those it listed last time. */
+    failed: { npm?: string; github?: string; githubAgain?: number; };
+}
+
+/** What GitHub listed, each repository with the file at its top, and when it may be searched again if it asked to wait: the server keeps it between catalogs. */
+export interface GithubRead
+{
+    found: GithubFound[];
+    again?: number;
+}
+
+interface GithubFound
+{
+    kind: GithubTopic["kind"];
+    repository: Repository;
+    text: string;
 }
 
 /** A game system one may install for a campaign (D-513 (1)): its name, as package install takes it, what it is, and whether it is ours. */
@@ -116,16 +132,26 @@ const githubTopics = [
     { kind: "language", topic: "rpg-engine-language", file: "language.yaml" },
 ] as const;
 
+type GithubTopic = (typeof githubTopics)[number];
+
 // How many repositories of each topic are read, each with the file at its top: GitHub answers a search without a login only so many times an hour.
 const mostRepositories = 20;
 const kinds = new Set<string>(["system", "extension", "language"]);
 
-/** What npm and GitHub offer now, ours first, then by title; each source asked once, side by side. */
-export async function catalog(root: string, context: Context): Promise<Catalog>
+/**
+ * What npm and GitHub offer now, ours first, then by title; each source asked once, side by side. `last` is what GitHub listed the time before, which stands
+ * while GitHub asks to wait; the GitHub read comes back to be kept for the next time.
+ */
+export async function catalog(root: string, context: Context, last: GithubRead = { found: [] }): Promise<{ catalog: Catalog; github: GithubRead; }>
 {
-    const [npm, github] = await Promise.all([npmEntries(context), githubEntries(root, context)]);
+    const [npm, github] = await Promise.all([npmEntries(context), githubEntries(root, context, last)]);
     const entries = [...npm.entries, ...github.entries].sort((first, second) => Number(second.verified) - Number(first.verified) || first.title.localeCompare(second.title));
-    return { entries, failed: { ...(npm.failed === undefined ? {} : { npm: npm.failed }), ...(github.failed === undefined ? {} : { github: github.failed }) } };
+    const failed = {
+        ...(npm.failed === undefined ? {} : { npm: npm.failed }),
+        ...(github.failed === undefined ? {} : { github: github.failed }),
+        ...(github.read.again === undefined ? {} : { githubAgain: github.read.again }),
+    };
+    return { catalog: { entries, failed }, github: github.read };
 }
 
 async function npmEntries(context: Context): Promise<{ entries: CatalogEntry[]; failed?: string; }>
@@ -215,44 +241,73 @@ interface Here
  * The adventures, themes and languages GitHub has by their topics, the three searches side by side, each repository read from the file at its top; one without
  * one that reads is left out, and a search that fails leaves the others listed.
  */
-async function githubEntries(root: string, context: Context): Promise<{ entries: CatalogEntry[]; failed?: string; }>
+async function githubEntries(root: string, context: Context, last: GithubRead): Promise<{ entries: CatalogEntry[]; failed?: string; read: GithubRead; }>
 {
     const download = context.download;
 
     if (download === undefined) {
-        return { entries: [], failed: "only the game's server and the command line reach GitHub" };
+        return { entries: [], failed: "only the game's server and the command line reach GitHub", read: { found: [] } };
     }
 
-    const searched = await Promise.all(githubTopics.map(async (topic): Promise<{ topic: (typeof githubTopics)[number]; repositories: Repository[]; failed?: string; }> => {
+    // GitHub still asks to wait: it is not searched again before then, and what it listed last time stands.
+    const waiting = last.again !== undefined && context.now().getTime() < last.again;
+    const searched = await Promise.all(githubTopics.map(async (topic): Promise<{ topic: GithubTopic; found: GithubFound[]; failed?: string; again?: number; }> => {
+        const lastFound = last.found.filter((one) => one.kind === topic.kind);
+
+        if (waiting) {
+            return { topic, found: lastFound, failed: "GitHub asks to wait", again: last.again };
+        }
+
         try {
             const url = `https://api.github.com/search/repositories?q=topic:${topic.topic}&sort=stars&per_page=${mostRepositories}`;
-            const found = JSON.parse(new TextDecoder().decode(await download(url, 2 * 1024 * 1024, context.signal))) as { items?: Repository[]; };
-            return { topic, repositories: found.items ?? [] };
+            const repositories = (JSON.parse(new TextDecoder().decode(await download(url, 2 * 1024 * 1024, context.signal))) as { items?: Repository[]; }).items ?? [];
+            return { topic, found: await readTops(topic, repositories, download, context.signal) };
         } catch (error) {
+            if (error instanceof DownloadRefused && error.again !== undefined) {
+                return { topic, found: lastFound, failed: "GitHub asks to wait", again: error.again };
+            }
+
             // The reason without the long address, so that three searches refused alike read as one.
             const why = (error instanceof Error ? error.message : String(error)).replace(/^https:\/\/\S+ /, "").replace(/: check the address.*$/, "");
-            return { topic, repositories: [], failed: why };
+            return { topic, found: [], failed: why };
         }
     }));
     const here: Here = { adventures: installedAdventures(root), themes: themesHere(context), languages: installedLanguages(languageFolders(context)).filter((one) => isDataLanguage(context, one)) };
-    const read = await Promise.all(searched.flatMap(({ topic, repositories }) =>
-        repositories.map(async (repository): Promise<CatalogEntry | undefined> => {
-            try {
-                const raw = `https://raw.githubusercontent.com/${repository.full_name}/${repository.default_branch}/${topic.file}`;
-                const text = new TextDecoder().decode(await download(raw, 64 * 1024, context.signal));
-                return topic.kind === "adventure"
-                    ? adventureEntry(repository, readManifest(text, repository.full_name), here)
-                    : topic.kind === "theme"
-                    ? themeEntry(repository, text, here)
-                    : languageEntry(repository, text, here);
-            } catch {
-                return undefined;
-            }
-        })
-    ));
+    const found = searched.flatMap((one) => one.found);
+    const entries = found.map((one) => {
+        try {
+            return one.kind === "adventure"
+                ? adventureEntry(one.repository, readManifest(one.text, one.repository.full_name), here)
+                : one.kind === "theme"
+                ? themeEntry(one.repository, one.text, here)
+                : languageEntry(one.repository, one.text, here);
+        } catch {
+            return undefined;
+        }
+    }).filter((one) => one !== undefined);
     const reasons = [...new Set(searched.flatMap((one) => (one.failed === undefined ? [] : [one.failed])))];
-    const failed = reasons.map((why) => `GitHub could not be asked for its ${searched.filter((one) => one.failed === why).map((one) => `${one.topic.kind}s`).join(" and ")}: ${why}`);
-    return { entries: read.filter((one) => one !== undefined), ...(failed.length === 0 ? {} : { failed: failed.join("; ") }) };
+    const failed = reasons.map((why) => {
+        const kinds = searched.filter((one) => one.failed === why).map((one) => `${one.topic.kind}s`).join(" and ");
+        return why === "GitHub asks to wait"
+            ? `GitHub asks to wait before it is searched again, as it answers only a few searches a minute without a login: its ${kinds} are those it listed last time, if any`
+            : `GitHub could not be asked for its ${kinds}: ${why}`;
+    });
+    const again = Math.max(0, ...searched.map((one) => one.again ?? 0));
+    return { entries, ...(failed.length === 0 ? {} : { failed: failed.join("; ") }), read: { found, ...(again === 0 ? {} : { again }) } };
+}
+
+/** Each repository a search found with the file at its top, read side by side; one without it is left out. */
+async function readTops(topic: GithubTopic, repositories: Repository[], download: NonNullable<Context["download"]>, signal: AbortSignal | undefined): Promise<GithubFound[]>
+{
+    const read = await Promise.all(repositories.map(async (repository): Promise<GithubFound | undefined> => {
+        try {
+            const raw = `https://raw.githubusercontent.com/${repository.full_name}/${repository.default_branch}/${topic.file}`;
+            return { kind: topic.kind, repository, text: new TextDecoder().decode(await download(raw, 64 * 1024, signal)) };
+        } catch {
+            return undefined;
+        }
+    }));
+    return read.filter((one) => one !== undefined);
 }
 
 /** An adventure GitHub has, as its adventure.yaml says. */

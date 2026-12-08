@@ -436,7 +436,8 @@ export interface CatalogEntry
 export interface Catalog
 {
     entries: CatalogEntry[];
-    failed: { npm?: string; github?: string; };
+    /** `githubAgain`: GitHub asked to wait until then, in ms since 1970, and its packages are those it listed last time. */
+    failed: { npm?: string; github?: string; githubAgain?: number; };
 }
 
 /** The catalog (D-486), as the server keeps it for ten minutes; `fresh` asks npm and GitHub again. */

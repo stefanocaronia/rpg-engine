@@ -6,7 +6,7 @@ import type { PlayerSetting } from "../../commands/config/dashboard.ts";
 import { importShown } from "../../commands/import/import.ts";
 import { systemTexts } from "../../commands/shared/books/system-texts.ts";
 import { type PageTranslator, pageTranslator } from "../../commands/shared/books/words.ts";
-import type { Catalog } from "../../commands/shared/packages/catalog.ts";
+import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
 import { loadCampaignCode } from "../../commands/shared/packages/code.ts";
 import { themesFolder } from "../../commands/shared/packages/unpacked.ts";
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
@@ -340,8 +340,8 @@ export interface Served
     packageWork?: { name: string; action: PackageAction; phase: PackagePhase; };
     /** The packages the player said no to in a window of their computer, asked from the page: never asked again in this session (D-510). */
     declined: Set<string>;
-    /** What the page may add, as npm and GitHub said it last, and when (D-486). */
-    catalog?: { at: number; catalog: Catalog; };
+    /** What the page may add, as npm and GitHub said it last, and when (D-486); with GitHub's own read, which stands while GitHub asks to wait. */
+    catalog?: { at: number; catalog: Catalog; github: GithubRead; };
     /** The previews of the catalog's themes, by their address on GitHub, kept once read (D-640). */
     previews?: Map<string, Uint8Array>;
     /** What npm said of its latest rpg-engine, asked at most once a day (T-219). */

@@ -137,7 +137,9 @@ export function CatalogList(
     const shown = found.filter((entry) => chosen === "all" || entry.kind === chosen);
     // A row past the first ones stays in view while it is worked on or says what happened, as after a reload.
     const visible = all ? shown : shown.filter((entry, index) => index < limit || state(entry).work !== undefined || state(entry).said !== undefined);
-    const failed = catalog.error === undefined ? catalog.read?.failed ?? {} : { npm: catalog.error, github: catalog.error };
+    const failed: Catalog["failed"] = catalog.error === undefined ? catalog.read?.failed ?? {} : { npm: catalog.error, github: catalog.error };
+    // GitHub asking to wait is no failure: its packages of last time are listed, and the page asks again by itself.
+    const away = { ...(failed.npm === undefined ? {} : { npm: failed.npm }), ...(failed.github === undefined || failed.githubAgain !== undefined ? {} : { github: failed.github }) };
 
     // The rows asked for come after those shown: the focus goes to the first of them.
     const showAll = (): void => {
@@ -183,7 +185,8 @@ export function CatalogList(
                     {kinds.map((one) => chip(one, found.filter((entry) => entry.kind === one).length))}
                 </div>
             )}
-            {(failed.npm !== undefined || failed.github !== undefined) && <CatalogAway failed={failed} asking={catalog.asking} onRetry={onRetry} />}
+            {(away.npm !== undefined || away.github !== undefined) && <CatalogAway failed={away} asking={catalog.asking} onRetry={onRetry} />}
+            {failed.githubAgain !== undefined && <CatalogWait />}
             {catalog.asking && catalog.read === undefined && catalog.error === undefined && <p class="package-note" role="status">{t("Asking npm and GitHub…")}</p>}
             {!catalog.asking && entries.length === 0 && failed.npm === undefined && failed.github === undefined && <p class="package-note">{t("Nothing to add for now.")}</p>}
             {entries.length > 0 && shown.length === 0 && <p class="package-note">{t("Nothing matches “{query}”.", { query: query.trim() })}</p>}
@@ -293,6 +296,19 @@ function CatalogAway({ failed, asking, onRetry }: { failed: Catalog["failed"]; a
                     {t("Try again")}
                 </button>
             </div>
+        </div>
+    );
+}
+
+/** GitHub asked to wait, as it answers only a few searches a minute: what it listed last time is shown, and the page asks it again by itself. */
+function CatalogWait()
+{
+    return (
+        <div class="package-offline" role="status">
+            <Icon name="update" />
+            <p>
+                <strong>{t("GitHub asks to wait a minute.")}</strong> {t("It answers only a few searches a minute: the catalog asks again by itself.")}
+            </p>
         </div>
     );
 }

@@ -144,6 +144,18 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     useEffect(read, [version]);
     useEffect(readShelves, [version]);
     useEffect(() => askCatalog(false), []);
+
+    // GitHub asked to wait: the catalog is asked again once it answers, a second after its time.
+    const githubAgain = catalog.read?.failed.githubAgain;
+
+    useEffect(() => {
+        if (githubAgain === undefined) {
+            return undefined;
+        }
+
+        const timer = setTimeout(() => askCatalog(true), Math.max(githubAgain - Date.now(), 0) + 1000);
+        return () => clearTimeout(timer);
+    }, [githubAgain]);
     useEffect(askEngine, []);
 
     // Come from the game's stop screen to update RPG Engine: the focus on its card, once it is read.

@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { gitHubRepository } from "../src/commands/package/data.ts";
 import { packageCommand } from "../src/commands/package/package.ts";
-import { catalog } from "../src/commands/shared/packages/catalog.ts";
+import { type Catalog, catalog } from "../src/commands/shared/packages/catalog.ts";
 import { languageFolders } from "../src/commands/shared/packages/unpacked.ts";
 import type { Context, PackageManager } from "../src/core/context.ts";
+import { DownloadRefused } from "../src/core/download.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { getVersion } from "../src/core/version.ts";
 import { languagePackFor } from "../src/languages/index.ts";
@@ -623,7 +624,7 @@ describe("the catalog of GitHub's packages of data alone", () => {
         context = { ...context, download: github() };
         await rpg("package", "install", "https://github.com/ada/ledger");
         await rpg("package", "install", "https://github.com/ada/lingua-de/");
-        const read = await catalog(folder, context);
+        const read = (await catalog(folder, context)).catalog;
         const fromGitHub = read.entries.filter((one) => one.source.startsWith("https://github.com/"));
         expect(fromGitHub.map((one) => [one.kind, one.source, one.version, one.installed, one.update])).toEqual([
             ["language", "https://github.com/ada/lingua-de", "1.5.0", "1.2.0", true],
@@ -639,12 +640,12 @@ describe("the catalog of GitHub's packages of data alone", () => {
     it("never offers an update of one here from a .zip or from npm, nor of a theme installed without a version", async () => {
         await rpg("package", "install", zipOf(themeFiles(versioned("1.0.0"))));
         context = { ...context, extensionFolders: [npmGerman("@rpgengine/lang-de")] };
-        const elsewhere = await catalog(folder, { ...context, download: github() });
+        const elsewhere = (await catalog(folder, { ...context, download: github() })).catalog;
         expect(elsewhere.entries.filter((one) => one.kind !== "adventure").every((one) => one.installed === undefined && !one.update)).toBe(true);
 
         context = { ...context, download: github([], "name: Ledger\n") };
         await rpg("package", "install", "https://github.com/ada/ledger");
-        const unversioned = await catalog(folder, context);
+        const unversioned = (await catalog(folder, context)).catalog;
         expect(unversioned.entries.find((one) => one.source === "https://github.com/ada/ledger")).toMatchObject({ installed: "", update: false });
     });
 
@@ -658,7 +659,7 @@ describe("the catalog of GitHub's packages of data alone", () => {
                 "https://raw.githubusercontent.com/eve/ledger/main/theme.yaml": `name: Ledger\nversion: 9.0.0\nengine: "${engine}"\n`,
                 "https://raw.githubusercontent.com/ada/lingua-de/main/language.yaml": `code: de\nname: Deutsch\nversion: 1.5.0\nengine: "${engine}"\n`,
             });
-        const fromGitHub = async (engine: string) => (await catalog(folder, { ...context, download: asking(engine) })).entries.filter((one) => one.source.startsWith("https://github.com/") && one.kind !== "adventure");
+        const fromGitHub = async (engine: string) => (await catalog(folder, { ...context, download: asking(engine) })).catalog.entries.filter((one) => one.source.startsWith("https://github.com/") && one.kind !== "adventure");
 
         expect((await fromGitHub("99.0")).map((one) => [one.kind, one.source, one.version, one.installed, one.update, one.newer])).toEqual([
             ["language", "https://github.com/ada/lingua-de", "1.2.0", "1.2.0", false, { version: "1.5.0", engine: "99.0" }],
@@ -681,7 +682,7 @@ describe("the catalog of GitHub's packages of data alone", () => {
             return url.endsWith("/shots/preview.png") ? Promise.resolve(onePixel) : url.endsWith("/not-a-picture.png") ? Promise.resolve(new TextEncoder().encode("<svg/>")) : given(url);
         };
 
-        const read = await catalog(folder, { ...context, download });
+        const read = (await catalog(folder, { ...context, download })).catalog;
         const preview = read.entries.find((one) => one.source === "https://github.com/ada/ledger")?.preview;
         expect(preview).toEqual({
             dark: "/api/catalog/preview?repo=ada%2Fledger&branch=main&file=shots%2Fpreview.png",
@@ -733,8 +734,39 @@ describe("the catalog of GitHub's packages of data alone", () => {
     });
 
     it("lists the rest when one search fails, and says which", async () => {
-        const read = await catalog(folder, { ...context, download: github(["topic:rpg-engine-theme"]) });
+        const read = (await catalog(folder, { ...context, download: github(["topic:rpg-engine-theme"]) })).catalog;
         expect(read.entries.map((one) => one.kind).sort()).toEqual(["adventure", "language"]);
         expect(read.failed.github).toMatch(/^GitHub could not be asked for its themes: /);
+    });
+
+    it("lists what GitHub listed last time while it asks to wait, and searches it again only once its time has come", async () => {
+        const first = await catalog(folder, { ...context, download: github() });
+        const again = context.now().getTime() + 60_000;
+        const searches: string[] = [];
+
+        const limited = (url: string): Promise<Uint8Array> => {
+            if (url.startsWith("https://api.github.com/search/")) {
+                searches.push(url);
+                return Promise.reject(new DownloadRefused(`${url} answered 403: check the address, or download it and give the file.`, 403, again));
+            }
+
+            return github()(url);
+        };
+
+        const sources = (read: Catalog) => read.entries.map((one) => one.source).sort();
+
+        const waiting = await catalog(folder, { ...context, download: limited }, first.github);
+        expect(sources(waiting.catalog)).toEqual(sources(first.catalog));
+        expect(waiting.catalog.failed.githubAgain).toBe(again);
+        expect(waiting.catalog.failed.github).toMatch(/^GitHub asks to wait before it is searched again/);
+        expect(searches).toHaveLength(3);
+
+        // Before its time GitHub is not searched again; after it, it is, and answers.
+        const still = await catalog(folder, { ...context, download: limited }, waiting.github);
+        expect(searches).toHaveLength(3);
+        expect(sources(still.catalog)).toEqual(sources(first.catalog));
+        const later = await catalog(folder, { ...context, now: () => new Date(again + 1), download: github() }, still.github);
+        expect(later.catalog.failed).toEqual(first.catalog.failed);
+        expect(later.github.again).toBeUndefined();
     });
 });
