@@ -1,7 +1,7 @@
 // A town as the engine lays it out (CIT-3, CIT-6, CIT-8): the cells of its quarters, its ways as lines through their stops, the places with a point; the ground
 // where a place may go, and the words that say where a point is, places and ways first, the metres in brackets.
-import { readLog } from "../../../core/log.ts";
-import { comparableText } from "../../../core/text.ts";
+import { readLog } from "../../../../core/log.ts";
+import { comparableText } from "../../../../core/text.ts";
 import {
     cellOf,
     directionName,
@@ -21,16 +21,16 @@ import {
     spacingOf,
     type TownWay,
     waterWidths,
-} from "../../../map/index.ts";
-import { environmentAt, locate, mapKey, type Page, pagesWithName, type World } from "../../../pages/index.ts";
-import type { GameSystem } from "../../../systems/index.ts";
-import { realOf } from "../real/file.ts";
+} from "../../../../map/index.ts";
+import { environmentAt, locate, mapKey, type Page, pagesWithName, type World } from "../../../../pages/index.ts";
+import type { GameSystem } from "../../../../systems/index.ts";
 import { type LaidReal, realLaid, realWaterOf, realWaysBeside, realWaysNamed } from "../real/lines.ts";
-import { builtRegionOf, roadToTown } from "./built.ts";
-import { paintedOf, paintedRegions } from "./painted.ts";
-import { isInside, measuredStops, placedPosition, type Region, regionsOf } from "./placed.ts";
-import { ownFabric, pointOf, relationText } from "./positions.ts";
-import { lengthText, type Measures, roadsOf } from "./roads.ts";
+import { builtRegionOf, realOf, roadToTown } from "../world/built.ts";
+import { lengthText, type Measures } from "../world/measures.ts";
+import { paintedOf, paintedRegions } from "../world/painted.ts";
+import { isInside, measuredStops, placedPosition, type Region, regionsOf } from "../world/placed.ts";
+import { ownFabric, pointOf, relationText } from "../world/positions.ts";
+import { roadsOf } from "../world/roads.ts";
 
 /** A way of the town with its page. */
 export interface LaidWay

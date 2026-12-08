@@ -9,10 +9,8 @@ import type { GameSystem } from "../../systems/index.ts";
 import { addDuration, formatGameDate, type GameDate, minutesBetween } from "../../time/index.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
 import { textList, textsOf } from "../shared/inputs.ts";
+import { movePages } from "../shared/moves.ts";
 import { timePassedLines } from "../shared/packages/code.ts";
-import { type Journey, journeyPoint, journeyStart, moversMap, moversNamed, moversPosition, type OnRoad, readJourney, ridersOf, sameMovers, saveJourney, travelledSinceRest } from "../shared/places/journey.ts";
-import { movePages } from "../shared/places/moves.ts";
-import { nearPlaces, pointText, positionOf, regionAt } from "../shared/places/positions.ts";
 import {
     dayHours,
     durationText,
@@ -21,26 +19,42 @@ import {
     goingText,
     hoursText,
     isVehicleOnly,
+    type Journey,
+    journeyPoint,
+    journeyStart,
     kindOf,
     lengthText,
     type Measures,
     measuresOf,
+    moversMap,
+    moversNamed,
     moversOf,
+    moversPosition,
+    nearPlaces,
     noWayText,
+    type OnRoad,
     paceOf,
     partyLead,
+    pointText,
+    positionOf,
+    readJourney,
+    regionAt,
+    ridersOf,
     type RoadEnd,
     roadEndOf,
     type Roads,
     roadsOf,
+    sameMovers,
     sameSpot,
+    saveJourney,
     speedOf,
     stepEnd,
+    travelledSinceRest,
     travellingParty,
     unknownOnRoad,
     wayFor,
     wayText,
-} from "../shared/places/roads.ts";
+} from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { aroundLead, passedLines, passTime, type TimePassed } from "../shared/time/advance.ts";
 import { presentDate } from "../shared/time/time.ts";

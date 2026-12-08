@@ -56,16 +56,7 @@ import { campaignSystem, campaignWorld, leftOutNote, missingSystemHint, systemPr
 import { diaryDueLine } from "../shared/characters/thoughts.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
-import { builtRegionOf } from "../shared/places/built.ts";
-import { gridNotes } from "../shared/places/grids.ts";
-import { regionsOf } from "../shared/places/placed.ts";
-import { checkLeftOutLengths, mapLookNotes, shortRoadNotes } from "../shared/places/positions.ts";
-import { measuresOf } from "../shared/places/roads.ts";
-import { waterNotes } from "../shared/places/town.ts";
-import { arrivalTown, placeArrivals } from "../shared/real/arrivals.ts";
-import { realOf } from "../shared/real/file.ts";
-import { realCitiesOf, realTownOf } from "../shared/real/lines.ts";
-import { networkSignal } from "../shared/real/network.ts";
+import { arrivalTown, builtRegionOf, checkLeftOutLengths, gridNotes, mapLookNotes, measuresOf, networkSignal, placeArrivals, realCitiesOf, realOf, realTownOf, regionsOf, shortRoadNotes, waterNotes } from "../shared/places/index.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";

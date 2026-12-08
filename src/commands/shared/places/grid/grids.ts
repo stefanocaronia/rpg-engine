@@ -1,13 +1,13 @@
 // The map of a place in play (GRD-1–GRD-3, D-324): its grid from the page's text, who stands where on it as the place's `at` lists them, what of them is
 // wrong, and the squares a move leaves and takes.
-import { rememberedByText } from "../../../core/memo.ts";
-import type { Problem } from "../../../core/problem.ts";
-import { comparableText } from "../../../core/text.ts";
-import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../grid/index.ts";
-import { squareKinds } from "../../../map/index.ts";
-import { environmentAt, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../pages/index.ts";
-import type { Scene } from "../../../scene/index.ts";
-import { scenePlace } from "../scene/scene.ts";
+import { rememberedByText } from "../../../../core/memo.ts";
+import type { Problem } from "../../../../core/problem.ts";
+import { comparableText } from "../../../../core/text.ts";
+import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
+import { squareKinds } from "../../../../map/index.ts";
+import { environmentAt, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
+import type { Scene } from "../../../../scene/index.ts";
+import { scenePlace } from "../../scene/scene.ts";
 
 /** Someone or something on a place's map (GRD-3): the entry of `at` as written, the page or the copy of the open scene it names, and its square. */
 export interface Standing

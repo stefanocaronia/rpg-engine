@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { realLaid } from "../src/commands/shared/real/lines.ts";
+import { realLaid } from "../src/commands/shared/places/index.ts";
 import type { Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import type { WorldMap } from "../src/dashboard/data.ts";

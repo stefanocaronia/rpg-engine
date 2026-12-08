@@ -13,21 +13,43 @@ import { formatGameDate, type GameDate, minutesBetween, readGameDate } from "../
 import { picturesNote } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "./shared/campaign/world.ts";
 import { textList, textsOf, wholeNumber } from "./shared/inputs.ts";
+import { movePages } from "./shared/moves.ts";
 import { shortList, skippedPagesNote } from "./shared/notes.ts";
-import { builtRegionOf } from "./shared/places/built.ts";
-import { type Surrounding, surroundings, surroundingsChange } from "./shared/places/environment.ts";
-import { moveFacts } from "./shared/places/grid-moves.ts";
-import { atEntries, atEntry, clearCopies, offMapNote, placeGrid, type Standing, standing } from "./shared/places/grids.ts";
-import { readJourney } from "./shared/places/journey.ts";
-import { movePages } from "./shared/places/moves.ts";
-import { measuredStops } from "./shared/places/placed.ts";
-import { pointOf, relationText } from "./shared/places/positions.ts";
-import { lengthText, type Measures, measuresOf, roadEndOf, roadsOf, sameSpot } from "./shared/places/roads.ts";
-import { aroundText, minutesText, walkingMinutes, wayPoint } from "./shared/places/town.ts";
-import { arrivalTown, placeArrivals } from "./shared/real/arrivals.ts";
-import { realCitiesOf } from "./shared/real/lines.ts";
-import { networkSignal } from "./shared/real/network.ts";
-import { mainStreets, realWalk, walkLegs } from "./shared/real/walk.ts";
+import {
+    aroundText,
+    arrivalTown,
+    atEntries,
+    atEntry,
+    builtRegionOf,
+    clearCopies,
+    lengthText,
+    mainStreets,
+    measuredStops,
+    type Measures,
+    measuresOf,
+    minutesText,
+    moveFacts,
+    networkSignal,
+    offMapNote,
+    placeArrivals,
+    placeGrid,
+    pointOf,
+    readJourney,
+    realCitiesOf,
+    realWalk,
+    relationText,
+    roadEndOf,
+    roadsOf,
+    sameSpot,
+    type Standing,
+    standing,
+    type Surrounding,
+    surroundings,
+    surroundingsChange,
+    walkingMinutes,
+    walkLegs,
+    wayPoint,
+} from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
 import { copyName, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";

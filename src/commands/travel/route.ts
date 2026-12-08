@@ -6,21 +6,24 @@ import { distanceBetween } from "../../map/index.ts";
 import { bracketsHint, locate, mapKey, type Page, pageNamed, parsePageReference, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
-import { journeyStart, moversPosition, readJourney } from "../shared/places/journey.ts";
-import { pointText, positionOf } from "../shared/places/positions.ts";
 import {
     dayHours,
     durationText,
     gateStarts,
     type Going,
     goingText,
+    journeyStart,
     lengthText,
     type Measures,
     measuresOf,
     moversOf,
+    moversPosition,
     noWayText,
     paceOf,
     partyLead,
+    pointText,
+    positionOf,
+    readJourney,
     roadEndOf,
     roadsOf,
     sameSpot,
@@ -28,7 +31,7 @@ import {
     unknownOnRoad,
     wayFor,
     wayText,
-} from "../shared/places/roads.ts";
+} from "../shared/places/index.ts";
 import { townRoute } from "./in-town.ts";
 import { acrossHint, openLegs } from "./open.ts";
 

@@ -1,6 +1,7 @@
 // Built regions (CIT-1): a region whose environment has a fabric is built, a town, and so are its quarters within it. No other field says a place is a town.
 // How a road stands to a town (CIT-5): a way of the town, every stop inside it; a road that leaves it, some inside and some out; its gates, where they leave.
-import { type Page, pagesWithName, type World } from "../../../pages/index.ts";
+// A region's `real`, the place of the world it stands for (CIT-9), read here so that the world's files never reach the real city's.
+import { type Page, pagesWithName, type World } from "../../../../pages/index.ts";
 import { chainOnMap, isBuilt, isInside, measuredStops, type Region, regionsOf } from "./placed.ts";
 
 /**
@@ -31,4 +32,11 @@ export function gatesOf(world: World, roads: Iterable<Page>, town: Page): Page[]
         (measuredStops(world, road)?.stops ?? []).flatMap((name) => pagesWithName(world, name).slice(0, 1)).filter((stop) => isInside(world, stop, town))
     );
     return gates.filter((gate, index) => gates.indexOf(gate) === index);
+}
+
+/** The `real` of a region, the place it is in the world, in plain text; undefined without one. */
+export function realOf(page: Page): string | undefined
+{
+    const real = page.fields.real;
+    return typeof real === "string" && real.trim() !== "" ? real.trim() : undefined;
 }

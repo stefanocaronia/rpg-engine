@@ -9,7 +9,7 @@ import { adventureChapters, adventureData, adventureGaps, chapterOf, type Gap, m
 import { shownImage } from "../shared/campaign/images.ts";
 import { type QuestMeasures, questMeasures } from "../shared/campaign/quests.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
-import { measuresOf, roadsOf } from "../shared/places/roads.ts";
+import { measuresOf, roadsOf } from "../shared/places/index.ts";
 import { authorBlock } from "../shared/sheet/sheet.ts";
 import { readPresent } from "../shared/time/time.ts";
 import { authorQuests, type ShownQuest } from "./journal.ts";

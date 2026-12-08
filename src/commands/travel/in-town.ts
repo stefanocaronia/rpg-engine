@@ -4,13 +4,29 @@ import { comparableText } from "../../core/text.ts";
 import { cellOwner, crossingsAlong, distanceBetween, distanceToLine, type Point, pointAlong } from "../../map/index.ts";
 import { locate, mapKey, type Page, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
-import { builtRegionOf } from "../shared/places/built.ts";
-import { chainOnMap, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
-import { pointOf, relationText } from "../shared/places/positions.ts";
-import { lengthText, type Measures, sameSpot } from "../shared/places/roads.ts";
-import { type LaidWay, minutesText, townPoints, townWays, walkingMinutes } from "../shared/places/town.ts";
-import { realLaid, streetOrder } from "../shared/real/lines.ts";
-import { realWalk, walkLegs, walkText } from "../shared/real/walk.ts";
+import {
+    builtRegionOf,
+    chainOnMap,
+    type LaidWay,
+    lengthText,
+    measuredStops,
+    type Measures,
+    minutesText,
+    placedPosition,
+    pointOf,
+    realLaid,
+    realWalk,
+    type Region,
+    regionsOf,
+    relationText,
+    sameSpot,
+    streetOrder,
+    townPoints,
+    townWays,
+    walkingMinutes,
+    walkLegs,
+    walkText,
+} from "../shared/places/index.ts";
 
 // How finely the line is judged for the quarters it goes through, in metres, and at most how many times.
 const sampleMetres = 5;

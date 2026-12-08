@@ -9,10 +9,7 @@ import type { Scene } from "../scene/index.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { type KnownLink, knownLink, knownLinks } from "./shared/characters/knowledge.ts";
 import { textList, textsOf } from "./shared/inputs.ts";
-import { roadToTown } from "./shared/places/built.ts";
-import { paintedOf, paintedRegions } from "./shared/places/painted.ts";
-import { chainOnMap, placedPosition, regionsOf } from "./shared/places/placed.ts";
-import { roadsOf } from "./shared/places/roads.ts";
+import { chainOnMap, paintedOf, paintedRegions, placedPosition, regionsOf, roadsOf, roadToTown } from "./shared/places/index.ts";
 import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 

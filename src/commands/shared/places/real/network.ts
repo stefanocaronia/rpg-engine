@@ -2,12 +2,12 @@
 // Protomaps Basemap, each tried once; the geocoder, OpenStreetMap's by default; the engine's name and the repository's link with each request, and a search
 // a second at least after the one before. The streets come through one function, so that nothing else knows where from.
 import { basename, isAbsolute } from "node:path";
-import { readOneSetting, readStreetMaps, realServers } from "../../../campaign/index.ts";
-import type { Context } from "../../../core/context.ts";
-import { fileRange } from "../../../core/files.ts";
-import { getVersion } from "../../../core/version.ts";
-import { pauseFor } from "../../../core/wait.ts";
-import { type Bounds, type Detail, type Extract, type Found, latestBuild, type LatLon, type Point, type RangeReader, readExtract, readSearch, searchAddress, type Source } from "../../../map/index.ts";
+import { readOneSetting, readStreetMaps, realServers } from "../../../../campaign/index.ts";
+import type { Context } from "../../../../core/context.ts";
+import { fileRange } from "../../../../core/files.ts";
+import { getVersion } from "../../../../core/version.ts";
+import { pauseFor } from "../../../../core/wait.ts";
+import { type Bounds, type Detail, type Extract, type Found, latestBuild, type LatLon, type Point, type RangeReader, readExtract, readSearch, searchAddress, type Source } from "../../../../map/index.ts";
 
 /** What write says while campaign.yaml turns the search of places off: that it is off, and how to turn it on (CIT-13). */
 export const searchOffText = `campaign.yaml turns the search of places off (place-server: off); config place-server ${realServers.places} turns it on`;

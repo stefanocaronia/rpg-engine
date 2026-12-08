@@ -9,12 +9,27 @@ import { environmentAt, locate, mapKey, mapOf, type Page, pagesWithName, parsePa
 import { shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
-import { moversMap, moversNamed, moversPosition, readJourney } from "../shared/places/journey.ts";
-import { paintedOf } from "../shared/places/painted.ts";
-import { chainOnMap, measuredStops, placedPosition, regionsOf } from "../shared/places/placed.ts";
-import { positionOf } from "../shared/places/positions.ts";
-import { kindOf, type Measures, type Roads, roadsOf, travellingParty } from "../shared/places/roads.ts";
-import { type BeenAt, passesBeside, quarterCell, wayPoint } from "../shared/places/town.ts";
+import {
+    type BeenAt,
+    chainOnMap,
+    kindOf,
+    measuredStops,
+    type Measures,
+    moversMap,
+    moversNamed,
+    moversPosition,
+    paintedOf,
+    passesBeside,
+    placedPosition,
+    positionOf,
+    quarterCell,
+    readJourney,
+    regionsOf,
+    type Roads,
+    roadsOf,
+    travellingParty,
+    wayPoint,
+} from "../shared/places/index.ts";
 import type { PlaceSight } from "./place.ts";
 import { realCitiesShown, type RealCityShown, realRoadCourses, trailWalks } from "./streets.ts";
 

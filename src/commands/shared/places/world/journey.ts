@@ -1,13 +1,14 @@
 // A journey under way (D-258, TRV-8, TRV-9, TRV-12), kept in state.yaml under journey: what travels, where to or which way, where it stopped (on a road, or at
 // a point in the open), the pace, the hours travelled since the last rest.
-import { changeStateAt, readStateValues } from "../../../campaign/index.ts";
-import { readLength } from "../../../core/length.ts";
-import { comparableText } from "../../../core/text.ts";
-import { pointAlong, type Start, type Stretch } from "../../../map/index.ts";
-import { formatPosition, isEmptyField, locate, mapOf, type Page, pagesWithName, parsePageReference, type Position, readPosition, type World } from "../../../pages/index.ts";
-import { formatDuration, formatGameDate, type GameDate, minutesBetween, readDuration, readGameDate } from "../../../time/index.ts";
+import { changeStateAt, readStateValues } from "../../../../campaign/index.ts";
+import { readLength } from "../../../../core/length.ts";
+import { comparableText } from "../../../../core/text.ts";
+import { pointAlong, type Start, type Stretch } from "../../../../map/index.ts";
+import { formatPosition, isEmptyField, locate, mapOf, type Page, pagesWithName, parsePageReference, type Position, readPosition, type World } from "../../../../pages/index.ts";
+import { formatDuration, formatGameDate, type GameDate, minutesBetween, readDuration, readGameDate } from "../../../../time/index.ts";
+import { hoursText, lengthText, type Measures } from "./measures.ts";
 import { pointText, positionOf, regionAt } from "./positions.ts";
-import { hoursText, lengthText, type Measures, type Roads } from "./roads.ts";
+import type { Roads } from "./roads.ts";
 
 /** Where on a road a journey stopped (TRV-7): the road, its stretch by its place in the road, the ends of the stretch in the way it went, the metres done after `from`. */
 export interface OnRoad

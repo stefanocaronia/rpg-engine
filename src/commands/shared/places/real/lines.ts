@@ -1,7 +1,7 @@
 // A real city as the engine lays it out (CIT-9, CIT-12): its centre, found once; its lines from its file and from its quarters', in metres of its map, the
 // region's centre being the city's anchor; the ground a place keeps clear of, by a grid. Outside a real city, nothing.
-import { readLength } from "../../../core/length.ts";
-import { comparableText } from "../../../core/text.ts";
+import { readLength } from "../../../../core/length.ts";
+import { comparableText } from "../../../../core/text.ts";
 import {
     cutOpen,
     distanceToLine,
@@ -21,11 +21,11 @@ import {
     toMetres,
     type TownWay,
     waterWidths,
-} from "../../../map/index.ts";
-import { isEmptyField, mapKey, type Page, type World } from "../../../pages/index.ts";
-import { builtRegionOf } from "../places/built.ts";
-import { isBuilt, isInside, type Region, regionsOf } from "../places/placed.ts";
-import { readRegionFile, realOf } from "./file.ts";
+} from "../../../../map/index.ts";
+import { isEmptyField, mapKey, type Page, type World } from "../../../../pages/index.ts";
+import { builtRegionOf, realOf } from "../world/built.ts";
+import { isBuilt, isInside, type Region, regionsOf } from "../world/placed.ts";
+import { readRegionFile } from "./file.ts";
 
 /** A real city (CIT-9): its region, the place its `real` names, its file, and its anchor once found: where its metres start. */
 export interface RealTown

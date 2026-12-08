@@ -9,7 +9,7 @@ import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
-import { clearCopies, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/grids.ts";
+import { clearCopies, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/index.ts";
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";

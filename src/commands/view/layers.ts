@@ -4,7 +4,7 @@ import { comparableText, sameName, valueNamed, valueText } from "../../core/text
 import { baseChain, type Page, partContent, poundsInKilograms, systemOriginal, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { inKnownWords, type Knowledge, knowsPage } from "../shared/characters/knowledge.ts";
-import type { Measures } from "../shared/places/roads.ts";
+import type { Measures } from "../shared/places/index.ts";
 
 /** A page of the game system the campaign changed with a layer (SYS-11), as the dashboard lists it. */
 export interface ShownLayer

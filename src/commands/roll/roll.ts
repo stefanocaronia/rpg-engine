@@ -28,7 +28,7 @@ import type { GameSystem } from "../../systems/index.ts";
 import { firstInChat } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
 import { packagesRolled } from "../shared/packages/hooks.ts";
-import { moveOnMapNote } from "../shared/places/grids.ts";
+import { moveOnMapNote } from "../shared/places/index.ts";
 import { systemNamed } from "../shared/scene/effects.ts";
 import { behindTheScreen, namesNoOne, ofTheParty, screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
 import { copyPage, readOpenScene } from "../shared/scene/scene.ts";

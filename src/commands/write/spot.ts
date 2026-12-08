@@ -28,14 +28,38 @@ import {
     spiralCandidates,
 } from "../../map/index.ts";
 import { type FieldChange, formatPosition, isEmptyField, locate, mapKey, type Page, pageNamed, pagesWithName, parsePageReference, readPosition, withPage, type World, writePage } from "../../pages/index.ts";
-import { builtRegionOf, roadToTown } from "../shared/places/built.ts";
-import { paintedOf } from "../shared/places/painted.ts";
-import { edgeOfTown, measuredStops, placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
-import { pointOf } from "../shared/places/positions.ts";
-import { lengthText, type Measures, roadsOf } from "../shared/places/roads.ts";
-import { groundOf, heldQuarters, type LaidWay, type NamedWay, onOwnGround, quarterCell, quarterOf, shoreHint, sistersOf, whereText } from "../shared/places/town.ts";
-import { foundInTown, realSpot } from "../shared/real/found.ts";
-import { realCityProblem, realLaid, realStreetOf, realTownOf, realWaysNamed, streetOrder } from "../shared/real/lines.ts";
+import {
+    builtRegionOf,
+    edgeOfTown,
+    foundInTown,
+    groundOf,
+    heldQuarters,
+    type LaidWay,
+    lengthText,
+    measuredStops,
+    type Measures,
+    type NamedWay,
+    onOwnGround,
+    paintedOf,
+    placedPosition,
+    pointOf,
+    quarterCell,
+    quarterOf,
+    realCityProblem,
+    realLaid,
+    realSpot,
+    realStreetOf,
+    realTownOf,
+    realWaysNamed,
+    type Region,
+    regionsOf,
+    roadsOf,
+    roadToTown,
+    shoreHint,
+    sistersOf,
+    streetOrder,
+    whereText,
+} from "../shared/places/index.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 
 /** A place being written, for its point: its name, its page when it exists, the place that will hold it, its kind. */

@@ -1,7 +1,7 @@
 // A new page written in the hands of who holds it (CON-13): checked as move checks it before the page is written, then put there as move puts it.
 import type { Context } from "../../core/context.ts";
 import { bracketsHint, type FieldChange, type Page, pageCalled, pagesWithName, type PageType, parsePageReference, validHoldersOf, withPage, type World } from "../../pages/index.ts";
-import { movePages, pagesPlan } from "../shared/places/moves.ts";
+import { movePages, pagesPlan } from "../shared/moves.ts";
 
 /**
  * The page that will hold the page a write creates, given as `in` (CON-13): refused, before anything is written, for a holder that is not there, one that cannot hold

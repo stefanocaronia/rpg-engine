@@ -10,7 +10,7 @@ import { shownImage } from "../shared/campaign/images.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
 import { campaignSystem, systemWordsOf } from "../shared/campaign/world.ts";
 import { type Knowledge, knownSecretsApart, knownText, knowsPage, pageKnownBy, playerStory } from "../shared/characters/knowledge.ts";
-import { type Measures, measuresOf } from "../shared/places/roads.ts";
+import { type Measures, measuresOf } from "../shared/places/index.ts";
 import { lineExperience } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadline, type SheetValue, statBlock, thingBlock } from "../shared/sheet/sheet.ts";

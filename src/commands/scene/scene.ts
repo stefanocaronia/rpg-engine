@@ -11,7 +11,7 @@ import { commitCampaign } from "../shared/campaign/git.ts";
 import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
-import { noMapNote, offMapNote } from "../shared/places/grids.ts";
+import { noMapNote, offMapNote } from "../shared/places/index.ts";
 import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";

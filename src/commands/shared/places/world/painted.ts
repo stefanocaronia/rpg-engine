@@ -1,6 +1,6 @@
 // The hexes a region paints on its map (POS-9, D-637): its lines as the engine writes them, each turned into hexes of the grid the dashboard draws.
-import { type Hex, paintedHexes } from "../../../map/index.ts";
-import { mapKey, type Page, readHexLine, type World } from "../../../pages/index.ts";
+import { type Hex, paintedHexes } from "../../../../map/index.ts";
+import { mapKey, type Page, readHexLine, type World } from "../../../../pages/index.ts";
 
 /** A place that paints hexes (POS-9): its map, by its key (POS-8), and its hexes, as "column row". */
 export interface PaintedRegion

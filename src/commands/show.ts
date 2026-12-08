@@ -31,7 +31,7 @@ import { firstInChat } from "./shared/campaign/parts.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "./shared/campaign/world.ts";
 import { keepsDiary, thoughtsIn, thoughtsShown } from "./shared/characters/thoughts.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
-import { surroundings, surroundingsText } from "./shared/places/environment.ts";
+import { surroundings, surroundingsText } from "./shared/places/index.ts";
 import { holdsItems, isFallen, lootAdvice } from "./shared/scene/loot.ts";
 import { closedScenes, copyLink, copyPage, lastClosedCopies, openSceneLog, readOpenScene, scenePlace } from "./shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";

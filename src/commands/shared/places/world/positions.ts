@@ -1,9 +1,9 @@
 // Positions in play (D-259, POS-1–POS-8): where a place is, its own position or one worked out; relations turned into a position; regions; what is near a point;
 // each on its map, with the coordinates its map uses (D-320).
-import { lengthHelp, readLength } from "../../../core/length.ts";
-import type { Problem } from "../../../core/problem.ts";
-import { comparableText } from "../../../core/text.ts";
-import { biomes, directionHelp, directionName, directionTo, distanceBetween, fabrics, hexOf, hexWidth, meanPoint, placeKinds, pointFrom, readDirection, townKinds } from "../../../map/index.ts";
+import { lengthHelp, readLength } from "../../../../core/length.ts";
+import type { Problem } from "../../../../core/problem.ts";
+import { comparableText } from "../../../../core/text.ts";
+import { biomes, directionHelp, directionName, directionTo, distanceBetween, fabrics, hexOf, hexWidth, meanPoint, placeKinds, pointFrom, readDirection, townKinds } from "../../../../map/index.ts";
 import {
     environmentAt,
     formatPosition,
@@ -21,12 +21,12 @@ import {
     readStops,
     sameFrame,
     type World,
-} from "../../../pages/index.ts";
-import { realOf } from "../real/file.ts";
-import { builtRegionOf } from "./built.ts";
+} from "../../../../pages/index.ts";
+import { builtRegionOf, realOf } from "./built.ts";
+import { lengthText, type Measures } from "./measures.ts";
 import { hexKey, paintedOf, paintedRegions } from "./painted.ts";
 import { chainOnMap, isBuilt, measuredStops, placedPosition, regionsOf, unmeasuredWhy } from "./placed.ts";
-import { lengthText, type Measures, roadsOf } from "./roads.ts";
+import { roadsOf } from "./roads.ts";
 
 /** A relation written for a position (POS-2): a distance in metres, a direction in degrees, and the place it starts from. */
 interface Relation

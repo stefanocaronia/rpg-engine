@@ -4,12 +4,26 @@ import type { Context } from "../../core/context.ts";
 import { comparableText } from "../../core/text.ts";
 import { centreOf, type Found, isInhabited, type RealFile, realKinds } from "../../map/index.ts";
 import { isEmptyField, locate, type Page, pageCalled, parsePageReference, type World } from "../../pages/index.ts";
-import { builtRegionOf } from "../shared/places/built.ts";
-import { placedPosition, type Region, regionsOf } from "../shared/places/placed.ts";
-import { readRegionFile, realOf, savedSearch, writeRegionFile } from "../shared/real/file.ts";
-import { foundText, searchInTown, searchLimit } from "../shared/real/found.ts";
-import { realCityProblem, realTownOf } from "../shared/real/lines.ts";
-import { fetchExtract, reasonOf, searchOffText, searchPlaces, sourcesOf } from "../shared/real/network.ts";
+import {
+    builtRegionOf,
+    fetchExtract,
+    foundText,
+    placedPosition,
+    readRegionFile,
+    realCityProblem,
+    realOf,
+    realTownOf,
+    reasonOf,
+    type Region,
+    regionsOf,
+    savedSearch,
+    searchInTown,
+    searchLimit,
+    searchOffText,
+    searchPlaces,
+    sourcesOf,
+    writeRegionFile,
+} from "../shared/places/index.ts";
 
 /** A place about to be written, as the search before it needs it: its name, its page when it exists, the name of what will hold it, its fields. */
 export interface RealPlacing

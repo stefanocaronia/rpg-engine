@@ -14,7 +14,7 @@ import { firstInChat } from "../shared/campaign/parts.ts";
 import { isTickedOpenQuest, tickedQuestNote } from "../shared/campaign/quests.ts";
 import { isPlayerDead, makeSave, saveText } from "../shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
-import { clearCopies } from "../shared/places/grids.ts";
+import { clearCopies } from "../shared/places/index.ts";
 import { endEffects, endsWithScene, keptBy } from "../shared/scene/effects.ts";
 import { fallenLine, isFallen } from "../shared/scene/loot.ts";
 import { copyPage, rawScene, readOpenScene, saveScene } from "../shared/scene/scene.ts";

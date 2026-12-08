@@ -3,11 +3,8 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText } from "../../core/text.ts";
 import { type FieldChange, formatPosition, locate, type Page, pagesWithName, type Position, withPage, type World, writePage } from "../../pages/index.ts";
-import { type Journey, journeyPoint, journeyStart, moversNamed, type OnRoad, readJourney, saveJourney } from "../shared/places/journey.ts";
-import { movePages } from "../shared/places/moves.ts";
-import { measuredStops } from "../shared/places/placed.ts";
-import { positionFromWrite } from "../shared/places/positions.ts";
-import { lengthText, roadsOf } from "../shared/places/roads.ts";
+import { movePages } from "../shared/moves.ts";
+import { type Journey, journeyPoint, journeyStart, lengthText, measuredStops, moversNamed, type OnRoad, positionFromWrite, readJourney, roadsOf, saveJourney } from "../shared/places/index.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 
 /** Where a place written `here` goes (TRV-14): on a road at the point its journey stopped, or at a point in the open; with the journey and who travels. */

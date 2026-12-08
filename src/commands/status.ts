@@ -29,9 +29,7 @@ import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code.ts
 import { extensionsLine } from "./shared/packages/extensions.ts";
 import { type PackageStop, packageStops, stopsText } from "./shared/packages/stops.ts";
 import { packageUpdates } from "./shared/packages/updates.ts";
-import { surroundings, surroundingsText } from "./shared/places/environment.ts";
-import { journeyText, readJourney } from "./shared/places/journey.ts";
-import { measuresOf, roadsOf } from "./shared/places/roads.ts";
+import { journeyText, measuresOf, readJourney, roadsOf, surroundings, surroundingsText } from "./shared/places/index.ts";
 import { effectShown, keptEffects } from "./shared/scene/effects.ts";
 import { type ClosedScene, closedScenes, copyCounters, copyPage, partyAwayText, readOpenScene } from "./shared/scene/scene.ts";
 import { countersText, pageCounters, partyCounters } from "./shared/sheet/counters.ts";

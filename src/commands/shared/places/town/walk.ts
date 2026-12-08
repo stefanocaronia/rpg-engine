@@ -1,9 +1,9 @@
 // The way on foot along a real city's ways (CIT-12): its streets, alleys and stairs, and the ways of its pages, as a graph built once for its lines and kept;
 // the walk between two points of it, the stretches worth saying, and the words that say them with their turns.
-import { directionTo, joinedLegs, type Point, type StreetGraph, streetGraph, turnBetween, type Walk, walkBetween, type WalkLeg, type WalkLine } from "../../../map/index.ts";
-import { mapKey, type Page, type World } from "../../../pages/index.ts";
-import { townWays } from "../places/town.ts";
-import { realLaid, streetOrder } from "./lines.ts";
+import { directionTo, joinedLegs, type Point, type StreetGraph, streetGraph, turnBetween, type Walk, walkBetween, type WalkLeg, type WalkLine } from "../../../../map/index.ts";
+import { mapKey, type Page, type World } from "../../../../pages/index.ts";
+import { realLaid, streetOrder } from "../real/lines.ts";
+import { townWays } from "./town.ts";
 
 // How many graphs are kept, the last ones asked: one for each city of a campaign played, and its quarters.
 const keptGraphs = 4;

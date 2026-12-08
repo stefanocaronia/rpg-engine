@@ -1,10 +1,10 @@
 // Moving pages in play (D-151, CON-4, CON-5, CON-9), as move and scene do it: the move, its lines in the log, the events it sets off and what links to what moved.
-import type { Context } from "../../../core/context.ts";
-import { appendLogEntry } from "../../../core/log.ts";
-import { applyMove, concernsPlayer, isInParty, links, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../../pages/index.ts";
-import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "../time/events.ts";
-import { newDatedLogEntry, readPresent } from "../time/time.ts";
-import { withSquares } from "./grids.ts";
+import type { Context } from "../../core/context.ts";
+import { appendLogEntry } from "../../core/log.ts";
+import { applyMove, concernsPlayer, isInParty, links, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../pages/index.ts";
+import { withSquares } from "./places/index.ts";
+import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "./time/events.ts";
+import { newDatedLogEntry, readPresent } from "./time/time.ts";
 
 /** What a move did: the pages that changed place, the world after it and after the events it set off, the events it made due, and what the master should know. */
 export interface MoveDone

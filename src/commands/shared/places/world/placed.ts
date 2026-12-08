@@ -1,10 +1,10 @@
 // Where the places of a world are, worked out once for each world (D-194): their own positions (POS-1); a stop without one on the line between two stops of
 // its road that have one (POS-4), or on the edge of the town its road leaves (CIT-5); the lengths left out between two stops with a point (CIT-4); the regions
 // (POS-6). Each on its map, with the coordinates its map uses (POS-8).
-import { readLength } from "../../../core/length.ts";
-import { comparableText } from "../../../core/text.ts";
-import { distanceBetween, pointAlong } from "../../../map/index.ts";
-import { environmentAt, isEmptyField, locate, mapKey, type Page, pagesWithName, type Position, readPosition, readStops, sameFrame, type Stops, type World } from "../../../pages/index.ts";
+import { readLength } from "../../../../core/length.ts";
+import { comparableText } from "../../../../core/text.ts";
+import { distanceBetween, pointAlong } from "../../../../map/index.ts";
+import { environmentAt, isEmptyField, locate, mapKey, type Page, pagesWithName, type Position, readPosition, readStops, sameFrame, type Stops, type World } from "../../../../pages/index.ts";
 
 /** A region (POS-6): a place with a position and a radius, which covers the circle. */
 export interface Region

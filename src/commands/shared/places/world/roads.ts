@@ -1,14 +1,14 @@
-// Roads in play (D-256, D-260, D-262): the roads of the world as stretches, the stop a journey starts or ends at, how fast one goes on each stretch, the quickest
-// way, and the measures in the player's units.
-import { readTextSetting, unitSystems } from "../../../campaign/index.ts";
-import { formatLength, formatSpeed, type ImperialUnits, readSpeed, speedHelp, trueImperialUnits, type UnitSystem } from "../../../core/length.ts";
-import type { Problem } from "../../../core/problem.ts";
-import { comparableText, sameName } from "../../../core/text.ts";
-import { quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../map/index.ts";
-import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, pagesWithName, playerCharacters, type World } from "../../../pages/index.ts";
-import type { GameSystem, TravelKind } from "../../../systems/index.ts";
-import { effectiveFields } from "../sheet/effect-layer.ts";
+// Roads in play (D-256, D-260): the roads of the world as stretches, the stop a journey starts or ends at, how fast one goes on each stretch, the quickest way,
+// and the words that tell them.
+import { formatSpeed, readSpeed, speedHelp } from "../../../../core/length.ts";
+import type { Problem } from "../../../../core/problem.ts";
+import { comparableText, sameName } from "../../../../core/text.ts";
+import { quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../../map/index.ts";
+import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, pagesWithName, playerCharacters, type World } from "../../../../pages/index.ts";
+import type { GameSystem, TravelKind } from "../../../../systems/index.ts";
+import { effectiveFields } from "../../sheet/effect-layer.ts";
 import { builtRegionOf, gatesOf } from "./built.ts";
+import { hoursText, lengthText, type Measures } from "./measures.ts";
 import { measuredStops } from "./placed.ts";
 
 /** The roads of the world (ROA-4): their stretches, in the order of the pages and of their stops; the page of each road by its name; the names of the stops. */
@@ -39,13 +39,6 @@ export interface RoadEnd
 
 /** A way found from one of several starts to one of several stops (ROA-5): the start and the stop it took. */
 export type FoundWay = Way & { start: Start; goal: Page; };
-
-/** How the story measures (D-262): the campaign's units, and what the game's mile and foot are worth. */
-export interface Measures
-{
-    units: UnitSystem;
-    imperial: ImperialUnits;
-}
 
 /** The roads of the world (ROA-1, ROA-4): every place of the campaign with stops that read; a stretch counts only between two places of the campaign. */
 export function roadsOf(world: World): Roads
@@ -292,19 +285,6 @@ export function dayHours(system: GameSystem | undefined, roads: Roads, way: Way,
     return given ?? kind?.hours ?? system?.travel?.hours ?? 8;
 }
 
-/** The measures of the story (D-262): the campaign's units, metric when it has none, with the system's mile and foot, else the true ones. */
-export function measuresOf(root: string, system: GameSystem | undefined): Measures
-{
-    const written = readTextSetting(root, "units");
-    const units = unitSystems.find((name) => written !== undefined && comparableText(name) === comparableText(written)) ?? "metric";
-    return { units, imperial: system?.imperial ?? trueImperialUnits };
-}
-
-export function lengthText(metres: number, measures: Measures): string
-{
-    return formatLength(metres, measures.units, measures.imperial);
-}
-
 /** "at a normal pace (3 miles an hour)", "at 4.5 km an hour", "in Chiatta, at its speed": how they go, for outputs. */
 export function goingText(world: World, system: GameSystem | undefined, going: Going, measures: Measures): string
 {
@@ -348,14 +328,6 @@ export function durationText(minutes: number, hours: number): string
 {
     const days = Math.ceil(minutes / (hours * 60) - 1e-9);
     return `${hoursText(Math.round(minutes))} of travel${days > 1 ? `, ${days} days at ${hours} h a day` : ""}`;
-}
-
-/** A time in hours and minutes, never days, as travel counts it: 24h 40m, 45m. */
-export function hoursText(minutes: number): string
-{
-    const whole = Math.round(minutes);
-    const [hours, rest] = [Math.floor(whole / 60), whole % 60];
-    return [hours > 0 ? `${hours}h` : "", rest > 0 || hours === 0 ? `${rest}m` : ""].filter((part) => part !== "").join(" ");
 }
 
 /** A road whose kind the system does not know (ROA-2, ROA-7): it is travelled as a road, which may not be what the campaign meant. Nothing without travel in the system. */

@@ -8,7 +8,7 @@ import { situationPart } from "../campaign/parts.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { diaryDueLine } from "../characters/thoughts.ts";
 import { shortList, skippedPagesNote } from "../notes.ts";
-import { surroundings, surroundingsText } from "../places/environment.ts";
+import { surroundings, surroundingsText } from "../places/index.ts";
 import { endedByDate, endEffects } from "../scene/effects.ts";
 import { readOpenScene } from "../scene/scene.ts";
 import { dawnLines } from "./dawn.ts";

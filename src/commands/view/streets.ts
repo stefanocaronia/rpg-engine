@@ -4,11 +4,7 @@ import { comparableText } from "../../core/text.ts";
 import { circlePolygon, clipLines, clipOpen, distanceBetween, lineLength, nearestOnLine, type Point } from "../../map/index.ts";
 import { locate, mapKey, mapOf, type Page, pagesWithName } from "../../pages/index.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
-import { measuredStops, placedPosition, regionsOf } from "../shared/places/placed.ts";
-import { roadsOf } from "../shared/places/roads.ts";
-import { quarterCell, realRoadLine } from "../shared/places/town.ts";
-import { type LaidReal, realLaid } from "../shared/real/lines.ts";
-import { realWalk } from "../shared/real/walk.ts";
+import { type LaidReal, measuredStops, placedPosition, quarterCell, realLaid, realRoadLine, realWalk, regionsOf, roadsOf } from "../shared/places/index.ts";
 import type { PlaceSight } from "./place.ts";
 
 /** A real city on the map: its name, the version of what the character sees of its streets, and their credit. */

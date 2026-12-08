@@ -23,8 +23,7 @@ import { campaignSystem, campaignWorld, systemWordsOf } from "../shared/campaign
 import { type Knowledge, knowledgeOf, knownPart, knowsPage, pageKnownBy, playerKnowledge, secretKnownBy, withPagesKnown } from "../shared/characters/knowledge.ts";
 import { lastMoment, livingMood, masterMood } from "../shared/characters/moods.ts";
 import { thoughtsIn } from "../shared/characters/thoughts.ts";
-import { readJourney } from "../shared/places/journey.ts";
-import { measuresOf } from "../shared/places/roads.ts";
+import { measuresOf, readJourney } from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";

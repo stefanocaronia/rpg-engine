@@ -1,14 +1,14 @@
 // What OpenStreetMap found for a place of a real city (CIT-11), from the searches saved in the city's file: the point, and the words that say what it is.
-import type { Context } from "../../../core/context.ts";
-import { comparableText } from "../../../core/text.ts";
-import { boundsAround, distanceBetween, type Found, isInhabited, isStreetKind, kindText, type LatLon, levelText, type Point, type RealFile } from "../../../map/index.ts";
-import type { Page, World } from "../../../pages/index.ts";
-import { type Region, regionsOf } from "../places/placed.ts";
-import type { Measures } from "../places/roads.ts";
-import { groundOf, onOwnGround, whereText } from "../places/town.ts";
-import { readRegionFile, savedSearch, writeRegionFile } from "./file.ts";
-import { mapPointOf, realStreetOf, type RealTown, realTownOf } from "./lines.ts";
-import { reasonOf, searchPlaces, sourcesOf } from "./network.ts";
+import type { Context } from "../../../../core/context.ts";
+import { comparableText } from "../../../../core/text.ts";
+import { boundsAround, distanceBetween, type Found, isInhabited, isStreetKind, kindText, type LatLon, levelText, type Point, type RealFile } from "../../../../map/index.ts";
+import type { Page, World } from "../../../../pages/index.ts";
+import { readRegionFile, savedSearch, writeRegionFile } from "../real/file.ts";
+import { mapPointOf, realStreetOf, type RealTown, realTownOf } from "../real/lines.ts";
+import { reasonOf, searchPlaces, sourcesOf } from "../real/network.ts";
+import type { Measures } from "../world/measures.ts";
+import { type Region, regionsOf } from "../world/placed.ts";
+import { groundOf, onOwnGround, whereText } from "./town.ts";
 
 /** A spot of a real city (CIT-11): the point OpenStreetMap gives, when it found one, and what write says. */
 export interface RealSpot

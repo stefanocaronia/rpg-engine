@@ -1,15 +1,15 @@
 // A place with no position that comes into a real city after it was written (CIT-11): moved there, added to contains, or there already when the city becomes
 // real. Searched by its title as a new place; found, it takes its true point; not found, one added to contains gets a point as in any town, any other none.
-import type { Context } from "../../../core/context.ts";
-import { appendLogEntry } from "../../../core/log.ts";
-import type { LatLon } from "../../../map/index.ts";
-import { formatPosition, isEmptyField, locate, type Page, withPage, type World, writePage } from "../../../pages/index.ts";
-import { placedPosition, regionsOf } from "../places/placed.ts";
-import type { Measures } from "../places/roads.ts";
-import { newDatedLogEntry } from "../time/time.ts";
+import type { Context } from "../../../../core/context.ts";
+import { appendLogEntry } from "../../../../core/log.ts";
+import type { LatLon } from "../../../../map/index.ts";
+import { formatPosition, isEmptyField, locate, type Page, withPage, type World, writePage } from "../../../../pages/index.ts";
+import { newDatedLogEntry } from "../../time/time.ts";
+import { type RealTown, realTownOf } from "../real/lines.ts";
+import { searchOffText } from "../real/network.ts";
+import type { Measures } from "../world/measures.ts";
+import { placedPosition, regionsOf } from "../world/placed.ts";
 import { realSpot, searchInTown, type Unsearched } from "./found.ts";
-import { type RealTown, realTownOf } from "./lines.ts";
-import { searchOffText } from "./network.ts";
 
 /** A place that comes into a real city, and whether the engine chooses its point when OpenStreetMap does not have it, as for one added to contains (CIT-3). */
 export interface Arrival

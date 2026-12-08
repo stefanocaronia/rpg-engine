@@ -29,7 +29,7 @@ import {
     type World,
 } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
-import { type BeenAt, waysBesidePlaces } from "../places/town.ts";
+import { type BeenAt, waysBesidePlaces } from "../places/index.ts";
 import { readOpenScene } from "../scene/scene.ts";
 
 /** What a character knows: the pages, and the secrets by the page that writes them. */

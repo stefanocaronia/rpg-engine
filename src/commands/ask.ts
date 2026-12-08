@@ -14,7 +14,7 @@ import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheet
 import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
-import { placeGrid } from "./shared/places/grids.ts";
+import { placeGrid } from "./shared/places/index.ts";
 import { effectiveFields } from "./shared/sheet/effect-layer.ts";
 import { knowledgeNote } from "./shared/sheet/sheet.ts";
 import { type RestDice, restDice, spendDice } from "./shared/time/dice-pool.ts";

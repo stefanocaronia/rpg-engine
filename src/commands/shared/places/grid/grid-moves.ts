@@ -1,17 +1,17 @@
 // What a move on the map of a place tells the master (GRD-4, GRD-5): how far it went by the shortest way, in a fight whose side it left on the way, and who
 // stands next to it now; in a fight, on its turn, how far it has moved and what is left of its speed, which the open scene keeps for the turn.
-import { formatStep, readFirstLength } from "../../../core/length.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
-import { closedSquare, coveredSquares, type Footprint, type Grid, isNextTo, shortestWay, type Square, squareName } from "../../../grid/index.ts";
-import { isEmptyField, isPartyMember, type Page, type World } from "../../../pages/index.ts";
-import type { Scene } from "../../../scene/index.ts";
-import type { GameSystem, GridRules } from "../../../systems/index.ts";
-import { copyPage, inFight } from "../scene/scene.ts";
-import { effectiveFields } from "../sheet/effect-layer.ts";
-import { workedFields } from "../sheet/worked-out.ts";
-import { signedText } from "../sheet/worked-text.ts";
+import { formatStep, readFirstLength } from "../../../../core/length.ts";
+import { comparableText, valueNamed } from "../../../../core/text.ts";
+import { closedSquare, coveredSquares, type Footprint, type Grid, isNextTo, shortestWay, type Square, squareName } from "../../../../grid/index.ts";
+import { isEmptyField, isPartyMember, type Page, type World } from "../../../../pages/index.ts";
+import type { Scene } from "../../../../scene/index.ts";
+import type { GameSystem, GridRules } from "../../../../systems/index.ts";
+import { copyPage, inFight } from "../../scene/scene.ts";
+import { effectiveFields } from "../../sheet/effect-layer.ts";
+import { workedFields } from "../../sheet/worked-out.ts";
+import { signedText } from "../../sheet/worked-text.ts";
+import type { Measures } from "../world/measures.ts";
 import type { Standing } from "./grids.ts";
-import type { Measures } from "./roads.ts";
 
 /** A move on a place's map: who moves, as the place's `at` names them, from where to where, and the others on it as they stood before. */
 export interface MapMove

@@ -1,8 +1,7 @@
 // A region's hexes written (POS-9, D-637): each line's points turned into coordinates, as a position written as a relation (POS-2), and what write says of them.
 import { hexWidth, paintedHexes } from "../../map/index.ts";
 import { type FieldChange, formatHexLine, hexLinePoints, hexLinesHelp, type Page, type Position, readHexLine, widestHexLine, type World } from "../../pages/index.ts";
-import { paintedOf } from "../shared/places/painted.ts";
-import { positionFromWrite } from "../shared/places/positions.ts";
+import { paintedOf, positionFromWrite } from "../shared/places/index.ts";
 
 // How a line of hexes is written, for messages.
 const example = `${hexLinesHelp}; each point a position, such as 8.5 km E, 3 km S, or given from a place, such as 12 km NE of [[Guadoscuro]]: "30 km W, 6 km N to 30 km W, 40 km S"`;
