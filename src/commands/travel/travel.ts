@@ -33,6 +33,7 @@ import {
     nearPlaces,
     noWayText,
     type OnRoad,
+    outsidePlace,
     paceOf,
     partyLead,
     pointText,
@@ -49,6 +50,7 @@ import {
     saveJourney,
     speedOf,
     stepEnd,
+    stepWithin,
     travelledSinceRest,
     travellingParty,
     unknownOnRoad,
@@ -468,22 +470,30 @@ function openPlan(setting: Setting, input: { to?: string; across?: boolean; towa
     const pace = paceOf(system, input.pace ?? journey?.pace, undefined) as NonNullable<Going["pace"]>;
     const hours = setting.hours ?? system?.travel?.hours ?? 8;
     const destination = input.to === undefined ? undefined : placeNamed(world, input.to);
+    // Into a structure, as far as its point on the map outside it (LVL-6); within it, going in and changing level is a step.
+    const goal = destination === undefined ? undefined : outsidePlace(world, destination);
+    const within = destination === undefined || movers[0] === undefined ? undefined : stepWithin(world, movers[0], destination);
+
+    if (within !== undefined) {
+        throw new Error(`${movers[0].name} is already in ${within.name}: going in and changing level is a step, no journey: use move. Nothing changed.`);
+    }
+
     // Off the roads one stays on the map one is on: to another, a passage leads (POS-8, ROA-8).
     const map = moversMap(world, journey, movers);
 
-    if (destination !== undefined && mapKey(world, destination) !== (map?.path ?? "")) {
+    if (goal !== undefined && mapKey(world, goal) !== (map?.path ?? "")) {
         const where = (root: Page | undefined): string => (root === undefined ? "the main map" : `the map of ${root.name}`);
         throw new Error(
-            `${destination.name} is on ${where(mapOf(world, destination).root)}, ${movers[0].name} on ${where(map)}: across country one stays on one map. Go through a passage, a road of kind portal, or move them. Nothing changed.`,
+            `${goal.name} is on ${where(mapOf(world, goal).root)}, ${movers[0].name} on ${where(map)}: across country one stays on one map. Go through a passage, a road of kind portal, or move them. Nothing changed.`,
         );
     }
 
     // Already there only inside the destination: a region holds places kilometres apart, so being in the region is not being at them.
-    if (destination !== undefined && movers[0] !== undefined && [movers[0], ...locate(world, movers[0]).chain].includes(destination)) {
-        throw new Error(`${movers[0].name} is already in ${destination.name}: no journey, use move for a place inside it. Nothing changed.`);
+    if (goal !== undefined && movers[0] !== undefined && [movers[0], ...locate(world, movers[0]).chain].includes(goal)) {
+        throw new Error(`${movers[0].name} is already in ${goal.name}: no journey, use move for a place inside it. Nothing changed.`);
     }
 
-    const { target, bounded } = destination === undefined ? headingTarget(from, input.toward ?? "", input.distance, journey, pace.speed) : { target: destinationPosition(world, destination), bounded: true };
+    const { target, bounded } = goal === undefined ? headingTarget(from, input.toward ?? "", input.distance, journey, pace.speed) : { target: destinationPosition(world, goal), bounded: true };
     const length = distanceBetween(from, target);
     const legs = openLegs(world, system, from, target, pace.speed, map?.path);
     let start = 0;
@@ -503,7 +513,7 @@ function openPlan(setting: Setting, input: { to?: string; across?: boolean; towa
     const heading = input.toward === undefined ? undefined : directionName(readDirection(input.toward) ?? 0);
     const way = destination === undefined
         ? `${heading} from ${pointText(world, from, measures, map?.path)}, ${bounded ? `${lengthText(length, measures)} through ${through}; ${time}` : "until the day's travel ends"}`
-        : `straight from ${pointText(world, from, measures, map?.path)} to ${destination.name}, ${lengthText(length, measures)} through ${through}; ${time}`;
+        : `straight from ${pointText(world, from, measures, map?.path)} to ${goal?.name}, ${lengthText(length, measures)} through ${through}${goal === destination ? "" : `, then into ${destination.name}`}; ${time}`;
     return {
         legs: steps.length > 0 ? steps : [{ length: 0, metresAMinute: 1, then: destination, at: () => ({ at: target }) }],
         goal: { to: destination, heading, across: true },

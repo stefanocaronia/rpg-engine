@@ -39,11 +39,13 @@ import {
     realWalk,
     relationText,
     roadEndOf,
+    roadsJoin,
     roadsOf,
     sameSpot,
     sharedTown,
     type Standing,
     standing,
+    stepWithin,
     type Surrounding,
     surroundings,
     surroundingsChange,
@@ -542,7 +544,8 @@ function journeyNote(root: string, world: World, scene: Scene | undefined, syste
     const arrival = around === undefined ? "" : `${destination.name} is ${around}.`;
     const [from, to] = [member === undefined ? undefined : roadEndOf(world, roads, member), roadEndOf(world, roads, destination)];
 
-    if (from === undefined || to === undefined || sameSpot(world, from.spot, to.spot) !== undefined) {
+    // A journey only where roads lead, and never within a structure: changing level is a step (LVL-3).
+    if (member === undefined || from === undefined || to === undefined || sameSpot(world, from.spot, to.spot) !== undefined || !roadsJoin(roads, from, to) || stepWithin(world, member, destination) !== undefined) {
         return arrival === "" ? undefined : arrival;
     }
 

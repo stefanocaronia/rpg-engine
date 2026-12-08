@@ -8,6 +8,7 @@ import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, page
 import type { GameSystem, TravelKind } from "../../../../systems/index.ts";
 import { effectiveFields } from "../../sheet/effect-layer.ts";
 import { builtRegionOf, gatesOf } from "./built.ts";
+import { sharedStructure } from "./levels.ts";
 import { hoursText, lengthText, type Measures } from "./measures.ts";
 import { measuredStops } from "./placed.ts";
 
@@ -352,16 +353,24 @@ export function roadProblems(world: World, system: GameSystem | undefined): Prob
     });
 }
 
-/** The roads between places of different maps that are not passages (ROA-8): a road stays on one map, a passage joins two. */
+/** The roads between places of different maps that are not passages (ROA-8): a road stays on one map, a passage joins two; stairs join levels (LVL-3). */
 export function passageProblems(world: World, system: GameSystem | undefined): Problem[]
 {
     return [...roadsOf(world).pages.values()].flatMap((road) => {
-        const stops = roadsOf(world).stretches.filter((stretch) => stretch.road === road.name).flatMap((stretch) => [stretch.from, stretch.to]);
-        const maps = new Set(stops.map((name) => pagesWithName(world, name)[0]).filter((page) => page !== undefined).map((page) => mapKey(world, page)));
-        return maps.size < 2 || kindOf(system, road).name === "portal"
+        const names = new Set(roadsOf(world).stretches.filter((stretch) => stretch.road === road.name).flatMap((stretch) => [stretch.from, stretch.to]));
+        const stops = [...names].map((name) => pagesWithName(world, name)[0]).filter((page) => page !== undefined);
+        // Stairs between levels of one structure join their maps as any road does (LVL-3).
+        const apart = stops.some((stop, index) => stops.slice(index + 1).some((other) => mapKey(world, stop) !== mapKey(world, other) && sharedStructure(world, stop, other) === undefined));
+        return !apart || kindOf(system, road).name === "portal"
             ? []
             : [{ path: road.path, message: `${road.name} joins places of different maps, as only a passage does.`, fix: `write ${road.name}, set kind=portal, if it is one; else move its stops onto one map` }];
     });
+}
+
+/** Whether roads join two ends of a journey (TRV-15): a way of any kind from one to the other, for anyone, by the gates of the first too. */
+export function roadsJoin(roads: Roads, from: RoadEnd, to: RoadEnd): boolean
+{
+    return quickestOf(roads, from.stops.map((stop) => ({ stop: stop.name })), to, () => 1, gateStarts(from)) !== undefined;
 }
 
 /** Whether a vehicle travels only the kinds of road that are travelled in it, as a boat (TRV-2): some kind names it; a cart, which none names, goes at the pace. */

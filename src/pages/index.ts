@@ -27,6 +27,7 @@ export {
     writtenFieldName,
 } from "./inheritance.ts";
 export { layeredPage, layeredPages, layerFolder, type LayerMark, layerParts, layersFolderName, layerTakes, systemOriginal } from "./layers.ts";
+export { type Level, levelOf, levelProblems, levelsOf, readLevel } from "./levels.ts";
 export { carriedWeight, type LoadRule, poundsInKilograms, weightUnit } from "./load.ts";
 export { type MapField, mapKey, mapOf, mapProblems, type PlaceMap, readMapField, sameFrame } from "./maps.ts";
 export {

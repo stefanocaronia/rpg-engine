@@ -6,6 +6,7 @@ import { comparableText } from "../../../../core/text.ts";
 import { pointAlong, type Start, type Stretch } from "../../../../map/index.ts";
 import { formatPosition, isEmptyField, locate, mapOf, type Page, pagesWithName, parsePageReference, type Position, readPosition, type World } from "../../../../pages/index.ts";
 import { formatDuration, formatGameDate, type GameDate, minutesBetween, readDuration, readGameDate } from "../../../../time/index.ts";
+import { outsidePlace } from "./levels.ts";
 import { hoursText, lengthText, type Measures } from "./measures.ts";
 import { pointText, positionOf, regionAt } from "./positions.ts";
 import type { Roads } from "./roads.ts";
@@ -161,13 +162,16 @@ export function journeyStart(world: World, roads: Roads, journey: Journey, mover
     return { stretch, done: same(stretch.from, on.from) ? done : stretch.length - done };
 }
 
-/** The map the movers are on (POS-8): that of the place they are in; in the open, the one their journey stopped on. Undefined for the main map. */
+/**
+ * The map the movers are on (POS-8): that of the place they are in, outside its levels, as a ship's for who is on its deck (LVL-6); in the open, the one their
+ * journey stopped on. Undefined for the main map.
+ */
 export function moversMap(world: World, journey: Journey | undefined, movers: Page[]): Page | undefined
 {
     const mover = movers[0];
 
     if (mover !== undefined && locate(world, mover).chain.length > 0) {
-        return mapOf(world, mover).root;
+        return mapOf(world, outsidePlace(world, mover)).root;
     }
 
     return journey?.map === undefined ? undefined : pagesWithName(world, journey.map)[0];

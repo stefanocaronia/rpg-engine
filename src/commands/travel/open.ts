@@ -2,7 +2,7 @@
 import { crossingAlong, distanceBetween, pointAlong } from "../../map/index.ts";
 import { mapKey, type Page, pagesWithName, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
-import { builtRegionOf, lengthText, type Measures, placedPosition, positionOf, regionAt, relationText, type Roads, terrainFactor } from "../shared/places/index.ts";
+import { builtRegionOf, lengthText, type Measures, outsidePlace, placedPosition, positionOf, regionAt, relationText, type Roads, stepWithin, terrainFactor } from "../shared/places/index.ts";
 
 /** A leg of a straight line across country: the region it runs in, none in the open, its length in metres and the metres a minute at the pace there. */
 export interface OpenLeg
@@ -39,11 +39,16 @@ export function openLegs(world: World, system: GameSystem | undefined, from: Pos
     return total === 0 ? [] : legs;
 }
 
-/** " Straight across country it is 9 km north-east: travel to Torre, across.": the way off the roads, when both places have a position on one map (TRV-13, POS-8). */
+/**
+ * " Straight across country it is 9 km north-east: travel to Torre, across.": the way off the roads, when both places have a position on one map (TRV-13, POS-8),
+ * that outside their levels (LVL-6); none for a step within a structure.
+ */
 export function acrossHint(world: World, from: Page, to: Page, measures: Measures): string
 {
-    const [start, end] = [positionOf(world, from), positionOf(world, to)];
-    return start === undefined || end === undefined || mapKey(world, from) !== mapKey(world, to) ? "" : ` Straight across country it is ${relationText(start, end, measures)}: travel to ${to.name}, across.`;
+    const [first, second] = [outsidePlace(world, from), outsidePlace(world, to)];
+    const [start, end] = [positionOf(world, first), positionOf(world, second)];
+    const apart = start !== undefined && end !== undefined && mapKey(world, first) === mapKey(world, second) && stepWithin(world, from, to) === undefined;
+    return apart ? ` Straight across country it is ${relationText(start, end, measures)}: travel to ${to.name}, across.` : "";
 }
 
 /** "Strada vecchia, 3 km out": the roads of a map a straight line crosses, between stops with a position, each once, nearest first (TRV-13, POS-8). */

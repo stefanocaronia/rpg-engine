@@ -2,7 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText } from "../../core/text.ts";
-import { type FieldChange, formatPosition, locate, type Page, pagesWithName, type Position, withPage, type World, writePage } from "../../pages/index.ts";
+import { type FieldChange, formatPosition, locate, type Page, pagesWithName, type Position, sameFrame, withPage, type World, writePage } from "../../pages/index.ts";
 import { movePages } from "../shared/moves.ts";
 import { type Journey, journeyPoint, journeyStart, lengthText, measuredStops, moversNamed, type OnRoad, positionFromWrite, readJourney, roadsOf, saveJourney } from "../shared/places/index.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
@@ -94,9 +94,9 @@ export function placeHere(root: string, context: Context, world: World, page: Pa
 
 /**
  * A position given to a place (POS-2): the coordinates to write in place of relations, the place that becomes the map's centre when none had a position, and
- * what write says: how far apart the relations were, and the centre.
+ * what write says: how far apart the relations were, and the centre. `holder`, what a new place goes in, may share the coordinates, as one deck another's.
  */
-export function positionToWrite(world: World, name: string, change: FieldChange): { change: FieldChange; placed: Placed; }
+export function positionToWrite(world: World, name: string, change: FieldChange, holder?: Page): { change: FieldChange; placed: Placed; }
 {
     const value = change.set?.position;
 
@@ -110,7 +110,9 @@ export function positionToWrite(world: World, name: string, change: FieldChange)
         spread >= 10 ? `The relations given are up to ${lengthText(spread, { units: "metric", imperial: { mile: 0, foot: 0 } })} apart: ${name} is at their middle. If one is wrong, write the position again.` : "",
         origin === undefined ? "" : `${origin.name} is now the centre of the map, at 0 km E, 0 km N: every other position is given from a place that has one.`,
         // A place given its position from another map is on that map only once that map's place holds it (POS-8).
-        map === undefined ? "" : `${name} has its position on the map of ${map.name}, but nothing holds it there yet: put it in, such as write ${map.name}, add contains=[[${name}]].`,
+        map === undefined || (holder !== undefined && sameFrame(world, holder, map))
+            ? ""
+            : `${name} has its position on the map of ${map.name}, but nothing holds it there yet: put it in, such as write ${map.name}, add contains=[[${name}]].`,
     ].filter((note) => note !== "");
     return { change: { ...change, set: { ...change.set, position: formatPosition(position) } }, placed: { origin, notes } };
 }

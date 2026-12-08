@@ -20,6 +20,7 @@ import {
     moversOf,
     moversPosition,
     noWayText,
+    outsidePlace,
     paceOf,
     partyLead,
     pointText,
@@ -28,6 +29,7 @@ import {
     roadEndOf,
     roadsOf,
     sameSpot,
+    stepWithin,
     travellingParty,
     unknownOnRoad,
     wayFor,
@@ -83,7 +85,7 @@ export const route = defineCommand({
 
         if (input.across === true) {
             // Under way, the map is the movers' as travel judges it, which in the open is the one their journey stopped on (POS-8).
-            const map = journey === undefined ? mapKey(world, origin) : (moversMap(world, journey, movers)?.path ?? "");
+            const map = journey === undefined ? mapKey(world, outsidePlace(world, origin)) : (moversMap(world, journey, movers)?.path ?? "");
             const from = journey === undefined ? positionOf(world, origin) : moversPosition(world, roads, journey, movers);
             return acrossRoute(world, system, measures, from, map, origin, destination, input.pace);
         }
@@ -140,15 +142,22 @@ export const route = defineCommand({
 /** The way straight across country (TRV-12): the regions it goes through, the distance and the time at the pace; or why there is none, with how to give a position. */
 function acrossRoute(world: World, system: GameSystem | undefined, measures: Measures, from: Position | undefined, map: string, origin: Page, destination: Page, pace: string | undefined): RouteResult
 {
-    const to = positionOf(world, destination);
-    const missing = from === undefined ? origin : to === undefined ? destination : undefined;
+    // Into a structure, as far as its point on the map outside it; entering and changing level is a step (LVL-6).
+    const [goal, within] = [outsidePlace(world, destination), stepWithin(world, origin, destination)];
+
+    if (within !== undefined) {
+        return { kind: "there", text: `${origin.name} and ${destination.name} are both in ${within.name}: going in and changing level is a step, move is enough.` };
+    }
+
+    const to = positionOf(world, goal);
+    const missing = from === undefined ? origin : to === undefined ? goal : undefined;
 
     if (from === undefined || to === undefined) {
         return { kind: "none", text: `${missing?.name} has no position on the map: give it one, such as write ${missing?.name}, set position="12 km NE of [[<a place with one>]]".` };
     }
 
     // Across country one stays on one map (POS-8): to another, a passage leads.
-    if (mapKey(world, destination) !== map) {
+    if (mapKey(world, goal) !== map) {
         return { kind: "none", text: `${destination.name} is on another map than ${origin.name}: across country one stays on one map. A passage, a road of kind portal, leads from one to the other.` };
     }
 
@@ -156,7 +165,8 @@ function acrossRoute(world: World, system: GameSystem | undefined, measures: Mea
     const legs = openLegs(world, system, from, to, going.pace?.speed ?? 0, map);
     const through = legs.map((leg) => `${leg.region?.name ?? "the open"} (${lengthText(leg.length, measures)})`).join(", ");
     const minutes = legs.reduce((sum, leg) => sum + leg.length / leg.metresAMinute, 0);
-    const way = `Straight from ${pointText(world, from, measures, map)} to ${destination.name}, ${lengthText(distanceBetween(from, to), measures)} through ${through || "nothing"}`;
+    const into = goal === destination ? "" : `, then into ${destination.name}`;
+    const way = `Straight from ${pointText(world, from, measures, map)} to ${goal.name}, ${lengthText(distanceBetween(from, to), measures)} through ${through || "nothing"}${into}`;
     return { kind: "way", way, going: goingText(world, system, going, measures), time: durationText(minutes, system?.travel?.hours ?? 8), then: `To go: travel to ${destination.name}, across.` };
 }
 

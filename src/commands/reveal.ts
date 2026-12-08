@@ -4,7 +4,26 @@ import type { Context } from "../core/context.ts";
 import { appendLogEntry, readLog } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, withArticle } from "../core/text.ts";
-import { baseChain, isEmptyField, isPartyMember, isPlayerCharacter, links, locate, type Page, pageNamed, parsePageReference, playerCharacters, secretNames, shownPart, systemLabel, withPage, type World, writePage } from "../pages/index.ts";
+import {
+    baseChain,
+    isEmptyField,
+    isPartyMember,
+    isPlayerCharacter,
+    levelOf,
+    levelsOf,
+    links,
+    locate,
+    type Page,
+    pageNamed,
+    parsePageReference,
+    playerCharacters,
+    secretNames,
+    shownPart,
+    systemLabel,
+    withPage,
+    type World,
+    writePage,
+} from "../pages/index.ts";
 import type { Scene } from "../scene/index.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { type KnownLink, knownLink, knownLinks } from "./shared/characters/knowledge.ts";
@@ -172,8 +191,10 @@ function unplacedPlaces(world: World, lines: { learner: Page; links: string[]; }
     const player = players[0];
     const places = [...new Set(players.flatMap((line) => line.links))].flatMap((link) => links(link)).filter((link) => link.section === undefined).flatMap((link) => {
         const page = pageNamed(world, link.page);
-        // A region painted on the map (POS-9) shows there by its hexes; what it holds without a point of its own does not.
-        return page?.type === "place" && page.fields.stops === undefined && paintedOf(page) === undefined && [page, ...locate(world, page).chain].every((holder) => placedPosition(world, holder) === undefined) ? [page.name] : [];
+        // A region painted on the map (POS-9) shows there by its hexes; what it holds without a point of its own does not. A level without a place on the
+        // map asks for none: it shows in the strip of its levels (LVL-6).
+        const unplaced = page?.type === "place" && page.fields.stops === undefined && paintedOf(page) === undefined && levelOf(world, page) === undefined;
+        return unplaced && [page, ...locate(world, page).chain].every((holder) => placedPosition(world, holder) === undefined) ? [page.name] : [];
     });
 
     if (player === undefined || places.length === 0) {
@@ -240,7 +261,7 @@ function mapLearnables(world: World, learnable: Learnable, item: string): Learna
 
 /**
  * What a map of a place shows (REV-4): the place, and the regions and places with a point it holds, at every level and on its own map, and the ways with every
- * stop in it; never a road that leaves it, nor what a place without a radius holds, as the rooms of an inn.
+ * stop in it; never a road that leaves it, nor what a place without a radius holds, as the rooms of an inn. Of a structure, all its levels (LVL-4).
  */
 function mapShows(world: World, place: Page): Page[]
 {
@@ -256,7 +277,7 @@ function mapShows(world: World, place: Page): Page[]
 
     const inside = world.pages.filter((page) => page.type === "place" && page.system === undefined && !roads.has(page.name) && held(page) && (placedPosition(world, page) !== undefined || paintedOf(page) !== undefined));
     const ways = [...roads.values()].filter((road) => road !== place && roadToTown(world, road, place) === "way");
-    return [place, ...inside, ...ways];
+    return [...new Set([place, ...levelsOf(world, place).map((level) => level.page), ...inside, ...ways])];
 }
 
 /** "2 regions", "3 ways", "1 place": the pages named, by kind (REV-4). */

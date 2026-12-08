@@ -56,7 +56,23 @@ import { campaignSystem, campaignWorld, leftOutNote, missingSystemHint, systemPr
 import { diaryDueLine } from "../shared/characters/thoughts.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
-import { arrivalTown, builtRegionOf, checkLeftOutLengths, gridNotes, mapLookNotes, measuresOf, networkSignal, placeArrivals, realCitiesOf, realOf, realTownOf, regionsOf, shortRoadNotes, waterNotes } from "../shared/places/index.ts";
+import {
+    arrivalTown,
+    builtRegionOf,
+    checkLeftOutLengths,
+    gridNotes,
+    levelMapNotes,
+    mapLookNotes,
+    measuresOf,
+    networkSignal,
+    placeArrivals,
+    realCitiesOf,
+    realOf,
+    realTownOf,
+    regionsOf,
+    shortRoadNotes,
+    waterNotes,
+} from "../shared/places/index.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
@@ -122,7 +138,8 @@ const writeDescription = "Create or change a page of the world. "
     + 'A town of the real world takes real, where it is, such as set real="<district>, <city>": the engine fetches its streets once and finds each new place '
     + 'where it really is, or at a name or address, position="at <it>". '
     + 'A place with a map of its own, as another plane, has set map=own; map="under [[Guadoscuro]]" for the underdark, "mirror of [[Guadoscuro]]" for a plane that mirrors the land; '
-    + "a passage between maps is a road with kind=portal. ";
+    + "a passage between maps is a road with kind=portal. "
+    + "A floor, a deck or a level of a dungeon is a place in its building, ship or dungeon with set level=<number>, higher above, such as -1 for a cellar; stairs between levels are roads. ";
 const writeExample = 'Example: page Bruna, type character, set role=npc, text "A ferry keeper who knows every current of the river."';
 
 export const write = defineCommand({
@@ -359,7 +376,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     const measures = measuresOf(root, system);
     const placing = { name: reference.name, page: existing, holder: holder ?? (existing === undefined ? undefined : locate(world, existing).chain[0]), kind: fields.set?.kind ?? existing?.fields.kind };
     const spot = type === "place" && here === undefined ? spotToWrite(world, measures, placing, fields) : { change: fields, notes: [] };
-    const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields)) : { change: fields, placed: { notes: [] } };
+    const positioned = type === "place" ? positionToWrite(world, reference.name, here === undefined ? spot.change : hereFields(here, fields), holder) : { change: fields, placed: { notes: [] } };
     // A region's hexes, each point in coordinates (POS-9).
     fields = type === "place" ? hexesToWrite(world, reference.name, positioned.change) : positioned.change;
 
@@ -469,7 +486,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...(pointed?.notes ?? []),
             ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
             ...mapLookNotes(world, existing, now, page),
-            ...(page.type === "place" ? paintedNotes(existing, page) : []),
+            ...(page.type === "place" ? [...paintedNotes(existing, page), ...levelMapNotes(world, now, page)] : []),
             ...waterNotes(world, existing, now, page, measures),
             ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
         ]
