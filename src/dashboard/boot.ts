@@ -1,8 +1,7 @@
 // What the page does before its first drawing, a script of its own in the head, no module: the player's preferences the computer keeps for every device
-// (D-605), which /prefs.js gave just before, taken into this browser's copy; then the mode the player picked and the game's style as this browser last showed
-// it, its theme's values, its variant of colours, the system's free style and the theme's own sheet, so that a page read again is never drawn in the page's
-// own look first. The page's code takes them over when it starts (shell/system-style.ts, which says what the boot leaves it), and brings them up to date when
-// the server answers.
+// (D-605), which /prefs.js gave just before, taken into this browser's copy; then the mode the player picked and the theme as this browser last showed it,
+// its values, its variant of colours and its own sheet, so that a page read again is never drawn in the page's own look first. The page's code takes them
+// over when it starts (shell/system-style.ts, which says what the boot leaves it), and brings them up to date when the server answers.
 (() => {
     const kept = (key: string): string | undefined => {
         try {
@@ -33,16 +32,14 @@
 
     const text = (name: string): string => (typeof shown[name] === "string" ? shown[name] : "");
 
-    if (text("css") === "" && text("free") === "") {
+    if (text("css") === "") {
         return;
     }
 
     try {
-        const sheets = [text("css"), text("free")].map((css) => {
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(css);
-            return sheet;
-        });
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text("css"));
+        const sheets = [sheet];
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...sheets];
         window.rpgEngineBoot = { sheets };
 

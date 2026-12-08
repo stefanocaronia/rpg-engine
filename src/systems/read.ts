@@ -257,7 +257,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         title: data.title,
         language: data.language,
         attribution: data.attribution,
-        ...(data.theme === undefined ? {} : { theme: join(folder, data.theme) }),
+        ...(data.theme === undefined ? {} : { theme: data.theme }),
         fields: data.fields ?? {},
         coins: data.coins,
         coinMetals: data["coin-metals"] ?? {},

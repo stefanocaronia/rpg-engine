@@ -21,7 +21,6 @@ import { imageProblems } from "./images.ts";
 import { modeProblems } from "./mode.ts";
 import { moneyProblems } from "./money.ts";
 import { questProblems } from "./quests.ts";
-import { themeProblems } from "./theme.ts";
 import { campaignSystem, systemOccasions, systemProblems, systemSettingProblems } from "./world.ts";
 
 /** The line of status that counts the campaign's problems, for validate to list, `where` naming it; empty when it has none. */
@@ -49,7 +48,6 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...adventureProblems(root),
         ...system,
         ...systemSettingProblems(root, context),
-        ...themeProblems(root, context),
         ...moneyProblems(root, context),
         ...checkLog(root),
         ...checkWorld(world, { missingPages: campaignKind(root) !== "writing" }),

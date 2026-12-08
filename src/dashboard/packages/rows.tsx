@@ -34,8 +34,10 @@ export interface RowState
 
 /** A row of the page: the tile, the words, what can be done at the end; under them, the work going on and what happened. */
 export function PackageRow(
-    { tile, tone, name, badges, about, meta, needs, actions, focusable, row, fresh, children }: {
+    { tile, picture, tone, name, badges, about, meta, needs, actions, focusable, row, fresh, children }: {
         tile: IconName;
+        /** A picture in the place of the tile's icon, wider, as a theme's preview (D-640). */
+        picture?: ComponentChildren;
         tone?: "cover" | "dim" | "broken";
         name: ComponentChildren;
         badges?: ComponentChildren;
@@ -55,9 +57,17 @@ export function PackageRow(
 {
     return (
         <li class={fresh ? "package-row fresh" : "package-row"} {...(focusable || fresh ? { tabIndex: -1 } : {})} {...(row === undefined ? {} : { "data-row": row })}>
-            <span class={tone === undefined ? "package-tile" : `package-tile ${tone}`} aria-hidden="true">
-                <Icon name={tile} />
-            </span>
+            {picture === undefined
+                ? (
+                    <span class={tone === undefined ? "package-tile" : `package-tile ${tone}`} aria-hidden="true">
+                        <Icon name={tile} />
+                    </span>
+                )
+                : (
+                    <span class="package-tile picture" aria-hidden="true">
+                        {picture}
+                    </span>
+                )}
             <span class="package-text">
                 <span class="package-name">
                     <strong class="package-title">{name}</strong>

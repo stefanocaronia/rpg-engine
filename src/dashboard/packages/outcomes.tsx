@@ -1,6 +1,7 @@
 // What a change of the Packages page came to, in the player's words: what went wrong, what was added or done, what uninstalling does.
 import type { EngineOutcome, PackageAction, PackageKind, PackageOutcome, PackageWork } from "../api.ts";
 import { writing } from "../kind.ts";
+import { defaultThemeName } from "../shell/product.ts";
 import { t } from "../text.ts";
 import type { Said } from "./rows.tsx";
 
@@ -81,7 +82,7 @@ export function doneText(action: PackageAction, name: string): string
 export function uninstallText(what: "system" | "extension" | "language" | "theme")
 {
     if (what === "theme") {
-        return <p>{t("It goes off this computer: where you chose it, the page goes back to the game's style, or its own.")}</p>;
+        return <p>{t("It goes off this computer: where you chose it, the page goes back to {name}.", { name: defaultThemeName })}</p>;
     }
 
     if (what === "system") {

@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { arrowStep } from "../text.ts";
 import { nextOn } from "./choosing.ts";
+import { Icon } from "./icons.tsx";
 
 /**
  * A value to choose, with what it means when chosen, a picture before its name and words after it, as how it stands; `off` for one that cannot be chosen
@@ -19,14 +20,15 @@ export interface Option
 
 /**
  * Values to choose one of, as a radio group: the arrows move among them and choose, passing over those that cannot be chosen, one stop of Tab; the chosen
- * one in gold. Named, and described, by the ids given.
+ * one in gold. Named, and described, by the ids given. As `tiles`, each a picture with its name under it, as a gallery of themes.
  */
-export function Segmented({ label, described, options, value, onPick }: {
+export function Segmented({ label, described, options, value, onPick, tiles = false }: {
     label: string;
     described?: string | undefined;
     options: Option[];
     value?: string | undefined;
     onPick(value: string, byKey: boolean): void;
+    tiles?: boolean;
 })
 {
     const at = options.findIndex((option) => option.value === value);
@@ -51,7 +53,7 @@ export function Segmented({ label, described, options, value, onPick }: {
     };
 
     return (
-        <span class="segmented" role="radiogroup" aria-labelledby={label} aria-describedby={described} onKeyDown={move}>
+        <span class={tiles ? "segmented tiles" : "segmented"} role="radiogroup" aria-labelledby={label} aria-describedby={described} onKeyDown={move}>
             {options.map((option, index) => (
                 <button
                     key={option.value}
@@ -63,7 +65,12 @@ export function Segmented({ label, described, options, value, onPick }: {
                     onClick={() => option.value !== value && option.off !== true && onPick(option.value, false)}
                 >
                     {option.picture}
-                    {option.label}
+                    {tiles ? <span class="tile-name">{option.label}</span> : option.label}
+                    {tiles && option.value === value && (
+                        <span class="tile-check">
+                            <Icon name="check" />
+                        </span>
+                    )}
                     {option.after}
                 </button>
             ))}

@@ -336,6 +336,8 @@ export interface Served
     declined: Set<string>;
     /** What the page may add, as npm and GitHub said it last, and when (D-486). */
     catalog?: { at: number; catalog: Catalog; };
+    /** The previews of the catalog's themes, by their address on GitHub, kept once read (D-640). */
+    previews?: Map<string, Uint8Array>;
     /** What npm said of its latest rpg-engine, asked at most once a day (T-219). */
     engineLatest?: EngineAsked;
     /** The player's sentences said on the page, waiting for the master or heard lately (D-495). */

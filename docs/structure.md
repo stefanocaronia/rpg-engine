@@ -10,7 +10,7 @@ Where things are in the repository, what each module depends on, and where new c
 | [systems/](../systems/) | [free](../systems/free/), the one game system the engine ships; the others are packages of their own, as the [5e](https://github.com/stefanocaronia/rpg-engine-5e) |
 | [instructions/](../instructions/) | The game master's instructions, installed into each campaign |
 | [plugins/](../plugins/) | The engine's plugin for OpenCode, installed into each campaign as `.opencode/plugins/rpg.js`; it runs the doorbell on OpenCode's events |
-| [test/](../test/) | The tests, with the fake game system ([systems/fake](../test/systems/fake/)), the test extensions ([extensions/](../test/extensions/)), the demo campaign and the look at the page ([demo/](../test/demo/)), betasim's flows ([betasim/](../test/betasim/)), the fake hosts and recorded flows of the master's drivers ([master/](../test/master/)), the packages' tests against this engine ([downstream/](../test/downstream/)) and the site's build ([site/](../test/site/)) |
+| [test/](../test/) | The tests, with the fake game system ([systems/fake](../test/systems/fake/)), the test theme ([themes/ledger](../test/themes/ledger/)), the test extensions ([extensions/](../test/extensions/)), the demo campaign and the look at the page ([demo/](../test/demo/)), betasim's flows ([betasim/](../test/betasim/)), the fake hosts and recorded flows of the master's drivers ([master/](../test/master/)), the packages' tests against this engine ([downstream/](../test/downstream/)) and the site's build ([site/](../test/site/)) |
 | [playtests/](../playtests/) | Playtest scenarios: player profiles, starting points, checklists |
 | [docs/](.) | These docs and the guides to make a package ([guides/](guides/)); `npm run site` and [site.yml](../.github/workflows/site.yml) make the site from them |
 
@@ -44,7 +44,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `packages` | npm for every package, game systems and the engine included: install, update, a `.tgz` read |
 | `adventures` | Adventures as packages of content: their manifest, a `.zip` or folder checked whole, the `.zip` an export writes |
 | `languages` | Languages as packages: the dashboard's phrases, its Guide and a system's words |
-| `themes` | Dashboard themes, a system's or installed on their own: read, checked, written as CSS; a new theme's template |
+| `themes` | Dashboard themes, packages installed on their own: read, checked, written as CSS; a new theme's template |
 | `dice` | Dice notation, digital or physical faces, proofs for hidden rolls, random tables, the yes/no oracle, a target to reach |
 | `counters` | Counters such as `5/12` |
 | `money` | Coins and amounts, paying with change |

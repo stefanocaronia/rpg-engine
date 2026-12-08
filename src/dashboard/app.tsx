@@ -32,7 +32,7 @@ import { AskCard } from "./packages/ask-card.tsx";
 import { inCard, nextPackCard, type PackCard } from "./packages/card.ts";
 import { useEngineNotice } from "./packages/engine.tsx";
 import { PackagesPage } from "./packages/packages.tsx";
-import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, systemPageStyle, useNavPages } from "./packages/page-code.tsx";
+import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, useNavPages } from "./packages/page-code.tsx";
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
 import { StopScreen } from "./packages/stops.tsx";
@@ -139,7 +139,7 @@ function App()
     const [modules, setModules] = useState<ShownModule[]>([]);
     // Whether the page modules were read once: before, a package's page cannot yet be told missing.
     const [modulesRead, setModulesRead] = useState(false);
-    // The game's style turned on or off, or changed: every icon it draws anew is drawn again (D-528).
+    // The theme the page wears changed: every icon it draws anew is drawn again (D-528).
     const [, setStyled] = useState(0);
 
     useEffect(() => {
@@ -187,11 +187,8 @@ function App()
                 applyGameStyle();
             }
         }, () => undefined);
-        // The game's style: the theme of the system, and the free style sheet of its page module (D-528).
-        void Promise.all([readGameTheme(), modulesNow.then((read) => systemPageStyle(read.find((one) => one.kind === "system")), () => undefined)]).then(
-            ([theme, free]) => takeSystemStyle(theme, free),
-            () => undefined,
-        );
+        // The themes this computer has, and the system's default among them (D-639).
+        void readGameTheme().then((theme) => takeSystemStyle(theme), () => undefined);
         void modulesNow.then((read) => {
             if (modulesAsked <= moduleReading.current.shown) {
                 return;
@@ -1276,7 +1273,7 @@ fitOpenedWindow("campaign");
 // The preferences the computer keeps for every device, which the page's head took already, and those of this browser the computer lacks offered to it (D-605).
 takeSharedPrefs(window.rpgEnginePrefs ?? { shared: [], prefs: {} });
 restoreTheme();
-// The game's style as this browser last showed it, before the first drawing: the server's answer takes its place where it differs.
+// The theme as this browser last showed it, before the first drawing: the server's answer takes its place where it differs.
 restoreSystemStyle();
 startTooltips();
 noMenuOnHeldLinks();

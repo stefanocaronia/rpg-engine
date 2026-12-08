@@ -1,6 +1,7 @@
-// What tells a campaign apart in the launcher's list (D-528): the strong colour of its game system's theme with its text, in each look of the page, the
-// colours of the dice the theme gives; and its player character, with their portrait, served by the launcher at an address of its own, only that file. Read
-// as the campaign's page reads them; loaded with the commands at the first list, so that the launcher starts without them.
+// What tells a campaign apart in the launcher's list (D-528, D-639): the strong colour of its game system's default theme, when it is installed, with its
+// text, in each look of the page, the colours of the dice the theme gives; and its player character, with their portrait, served by the launcher at an
+// address of its own, only that file. Read as the campaign's page reads them; loaded with the commands at the first list, so that the launcher starts
+// without them.
 import { createHash } from "node:crypto";
 import type { Context } from "../../core/context.ts";
 import { findImage } from "../../images/index.ts";
@@ -25,7 +26,7 @@ async function commandsRead()
         import("../../commands/shared/campaign/theme.ts"),
         import("../../commands/shared/characters/knowledge.ts"),
     ]);
-    return { imageFolders: images.imageFolders, shownImage: images.shownImage, campaignTheme: theme.campaignTheme, playerCharacter: knowledge.playerCharacter };
+    return { imageFolders: images.imageFolders, shownImage: images.shownImage, systemDefaultTheme: theme.systemDefaultTheme, playerCharacter: knowledge.playerCharacter };
 }
 
 type CommandsRead = Awaited<ReturnType<typeof commandsRead>>;
@@ -33,7 +34,7 @@ type CommandsRead = Awaited<ReturnType<typeof commandsRead>>;
 function themeColours(read: CommandsRead, root: string, context: Context): CampaignFace
 {
     try {
-        const theme = read.campaignTheme(root, context)?.theme;
+        const theme = read.systemDefaultTheme(root, context)?.theme;
 
         const die = (mode: "light" | "dark"): { body: string; ink: string; } | undefined => {
             const colours = theme?.modes[mode].colours;

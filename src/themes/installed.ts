@@ -1,5 +1,5 @@
-// The themes installed on this computer for every campaign, as packages of data alone: each in a folder of its own named by its id, read and checked as a
-// game system's theme is; a linked one read from its author's folder.
+// The themes installed on this computer for every campaign, as packages of data alone: each in a folder of its own named by its id, read and checked; a
+// linked one read from its author's folder.
 import { join } from "node:path";
 import { files } from "../core/store.ts";
 import { nameId } from "./id.ts";

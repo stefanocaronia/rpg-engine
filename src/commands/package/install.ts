@@ -10,17 +10,19 @@ import { comparableText } from "../../core/text.ts";
 import { type Extension, recordConsent, shortName } from "../../extensions/index.ts";
 import { installedLanguages, languagePackProblems, readLanguagePack } from "../../languages/index.ts";
 import { isLocalSpec, isVerified, verifiedScope } from "../../packages/index.ts";
+import { readableSystems } from "../../systems/index.ts";
 import { campaignMode } from "../shared/campaign/mode.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { campaignExamples } from "../shared/examples.ts";
 import { loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code.ts";
 import { listedExtensions, runsCode } from "../shared/packages/extensions.ts";
-import { languageFolders } from "../shared/packages/unpacked.ts";
+import { isSameSource, languageFolders, themesHere, unpackedSource } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { playerYes } from "./consent.ts";
+import { themeFromLink } from "./data.ts";
 import { installedAs, installedExtensionFolder, type InstalledLanguage, isSystemHere, languagesHere, systemsHere, unreadSystemWhy, usable } from "./here.ts";
 import { pagePhrases, takeOffLanguage } from "./language.ts";
-import type { PackageResult } from "./result.ts";
+import type { PackageResult, SystemTheme } from "./result.ts";
 
 /**
  * Installs the game system the campaign in this context's folder plays, when it is one of ours that is not on this computer, as package install does, from
@@ -60,7 +62,9 @@ export async function installCampaignSystem(context: Context, tried: Set<string>
         }
 
         const version = result.kind === "system-installed" && result.system.version !== undefined ? ` ${result.system.version}` : "";
+        const theme = result.kind === "system-installed" ? systemThemeText(result.theme) : "";
         return `The campaign's game system, ${ours.name}, was not on this computer: RPG Engine installed it, ${ours.package}${version}, one of its own. Its pages and rules are there from now.`
+            + (theme === "" ? "" : ` ${theme}`)
             + namesNote(root, context, ours.name);
     });
 }
@@ -289,7 +293,40 @@ async function systemInstalled(root: string, context: Context, spec: string, nam
     appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: system.verified, kind: "system" }));
     const plays = readTextSetting(root, "system");
     const loaded = system.used && system.code ? await loadedNow(context, system.name) : undefined;
-    return { kind: "system-installed", system, ...(plays === undefined ? {} : { plays }), ...(loaded === undefined ? {} : { loaded }) };
+    const link = readableSystems(context.systemFolders).find((one) => one.name === system.name)?.theme;
+    const theme = link === undefined ? undefined : await defaultThemeInstalled(root, context, link);
+    return { kind: "system-installed", system, ...(plays === undefined ? {} : { plays }), ...(loaded === undefined ? {} : { loaded }), ...(theme === undefined ? {} : { theme }) };
+}
+
+/** What install says of the default theme of a system just installed (D-639): installed with it, or why not, the page keeping its own look; nothing else. */
+export function systemThemeText(theme: SystemTheme | undefined): string
+{
+    if (theme === undefined) {
+        return "";
+    }
+
+    return "installed" in theme
+        ? `Its theme of the dashboard, ${theme.installed}, is installed too: the page wears it unless the player picks another in Settings.`
+        : `Its theme of the dashboard, ${theme.link}, could not be installed: ${theme.why}; the page keeps its own look, Lantern. The player can add it later on the Packages page.`;
+}
+
+/**
+ * Installs the default theme a game system names (D-639), from its repository, unless a theme from there is installed already: its name, or why it could
+ * not be, which never stops the system's install; nothing when it was here.
+ */
+async function defaultThemeInstalled(root: string, context: Context, link: string): Promise<SystemTheme | undefined>
+{
+    if (themesHere(context).some((one) => isSameSource(unpackedSource(one.entry), link))) {
+        return undefined;
+    }
+
+    try {
+        const result = await themeFromLink(root, context, link);
+        return result.kind === "theme-installed" ? { installed: result.theme.name } : undefined;
+    } catch (error) {
+        const why = (error instanceof Error ? error.message : String(error)).replace(/\s*Nothing changed\.$/, "").replace(/\.$/, "");
+        return { link, why };
+    }
 }
 
 /** The code of the system the campaign plays, installed now, loaded at once when the process has none of it yet, as config system does (D-513 (1)). */

@@ -269,7 +269,7 @@ export interface GameSystem
     language: string;
     /** What a work that uses it must say of its source, when its license asks for it. */
     attribution?: string;
-    /** The folder of its theme of the dashboard, when it names one (D-528): read and checked by the themes module. */
+    /** Its default theme of the dashboard, a theme's GitHub repository, installed with the system (D-639); none when it names none. */
     theme?: string;
     /** The kind of each field it declares (SYS-8). */
     fields: Record<string, FieldKind>;

@@ -6,6 +6,7 @@ import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
+import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
 import { arrowStep, foldedText, isolated, pageDirection, t } from "../text.ts";
 import { PackageRow, pageLanguage, type RowState, SaidNote, Trust, WorkNote } from "./rows.tsx";
@@ -343,6 +344,7 @@ function CatalogRow(
     return (
         <PackageRow
             tile={kindIcon[entry.kind]}
+            picture={entry.kind === "theme" && (entry.preview?.light ?? entry.preview?.dark) !== undefined ? <ThemePicture preview={entry.preview} /> : undefined}
             tone={entry.kind === "adventure" ? "cover" : undefined}
             name={entryTitle(entry)}
             badges={

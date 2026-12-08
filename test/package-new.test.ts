@@ -50,7 +50,7 @@ describe("package new, a game system", () => {
 
         const checks = systemChecks(folder);
         expect(checks).toMatchObject({ name: "ironsworn-starforged", pages: 1, chapters: 4, unread: [], names: [], unquoted: [], bases: [], declarations: [], rules: [], values: [] });
-        expect(checks).toMatchObject({ undeclared: [], pictures: [], theme: [] });
+        expect(checks).toMatchObject({ undeclared: [], pictures: [] });
         expect(checks.attribution).toContain("Ironsworn Starforged, by its author");
         expect(readFileSync(join(folder, "src", "index.ts"), "utf8")).toContain('name: "ironsworn-starforged-roll"');
         expect(readFileSync(join(folder, "test", "system.test.ts"), "utf8")).toContain('testCampaign({ system: "ironsworn-starforged", systems: [repository] })');

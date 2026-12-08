@@ -74,7 +74,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Card**: `<details class="group">` with `CardHeader` (icon, title, preview while closed, chevron), keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card.
 - **Buttons**: `.button`; `.gold` for the one main action of a view, `.quiet` secondary, `.danger` for loss. `.icon-button` always with `aria-label` and the same words in `data-tip`; `.tonal` when it floats. What goes somewhere is a link, what does something a button.
 - **Links**: in the accent, thinly underlined; `.md-link` to a game page; `OutLink` out to the web, with the outward arrow after its last word, announced to a screen reader. An address to type elsewhere is text to copy, not a link.
-- **Chips**: a thing in a list (`.chips`), an effect (`.effect`), filters (`.filter-chips`, `aria-pressed`); a search field (`.search`); two to five values as `.segmented`. A setting that counts for nothing now is `.setting.off` with a line saying why, never opacity.
+- **Chips**: a listed thing (`.chips`), an effect (`.effect`), filters (`.filter-chips`, `aria-pressed`); a search field (`.search`); two to five values as `.segmented`; pictures as its `.tiles`. A setting that counts for nothing now is `.setting.off` with a line saying why, never opacity.
 - **Rows**: a list to open is a column of full-width buttons: name bold, meta muted, number at the end in `.num`. Sentences are lines, not chips.
 - **Changed mark**: a page the campaign changed has a small six-armed asterisk after its name (`ChangedMark`), muted, never inside a control.
 - **List and reader**: a list with a reader beside it from 900 px, in its place below; the open row is `aria-current`; focus goes to the reader's title, Back returns it.
@@ -135,7 +135,7 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 |---|---|---|
 | `guarantees` | What no sheet may remove: every `outline`, the tooltips, no clip or mask on a control, 16 px fields on touch; all `!important` | `guarantees.css` |
 | `tokens` | The custom properties of `:root` | `tokens.css` |
-| `theme` | The game system's theme, custom properties only | `/api/theme` |
+| `theme` | The theme the player picked, custom properties only | `/api/theme` |
 | `base` | Elements before any part | `base.css` |
 | `parts` | The parts of section 2, a file each | `parts/` |
 | `pages` | What belongs to one page | `pages/` |
@@ -146,10 +146,10 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 - An `outline` or anything of a tooltip goes in `guarantees.css`, `!important`, with the `--guard-*` colours, never a token.
 - Look for an existing class before adding one. Selectors stay flat.
 
-### The game's style
+### Themes
 
-A game system may name a theme ([game-systems.md](game-systems.md#theme)): colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: each part reads a hook with today's look as default (`var(--hook, today)`). Settings turns it off per system.
+A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: each part reads a hook with today's look as default (`var(--hook, today)`). The page's own look is Lantern; Settings picks a theme per system, the system's default first ([game-systems.md](game-systems.md#theme)).
 
-- **Hooks:** the fonts (`--font`, `--title-font`, `--serif`, `--number-font`, `--story-scale`); titles (`--title-*`); textures (`--page-texture`, `--bar-*`, `--head-picture`); cards (`--card-*`); buttons and tabs (`--button-*`, `--tab-*`); marks (`--pip-*`, where bad marks stay apart by shape); shadows (`--lift`, `--raise`, `--raise-up`, `--overlay`); paper and maps (`--doc-*`, `--map-*`, `--m-*`, `--bio-*`); portraits (`--portrait-*`); the Theme dice (`--dice-body`, `--dice-ink`); the main action apart from the gold (`--action`, `--on-action`). The full list is in [game-systems.md](game-systems.md#theme).
+- **Hooks:** the fonts (`--font`, `--title-font`, `--serif`, `--number-font`, `--story-scale`); titles (`--title-*`); textures (`--page-texture`, `--bar-*`, `--head-picture`); cards (`--card-*`); buttons and tabs (`--button-*`, `--tab-*`); marks (`--pip-*`, where bad marks stay apart by shape); shadows (`--lift`, `--raise`, `--raise-up`, `--overlay`); paper and maps (`--doc-*`, `--map-*`, `--m-*`, `--bio-*`); portraits (`--portrait-*`); the Theme dice (`--dice-body`, `--dice-ink`); the main action apart from the gold (`--action`, `--on-action`). The full list is in [the theme guide](guides/theme.md#themeyaml).
 - What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.
-- A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`. A system's `pageStyle` is unlayered, with the same switch, at its own risk.
+- A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`.

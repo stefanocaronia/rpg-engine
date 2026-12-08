@@ -1,9 +1,9 @@
-// The variants of a theme's colours on the page (D-601): which one the page shows, the theme's first until the player chooses, and the choice Settings
-// offers, kept in this browser for each theme.
+// The theme the page wears (D-639): an installed one, the system's default until the player chooses, or Lantern; and the variants of its colours (D-601),
+// the theme's first until the player chooses, and the choice Settings offers, kept in this browser for each theme.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ShownTheme, ShownVariant } from "../src/dashboard/data.ts";
-import { gameStyle, restoreSystemStyle, sampleMode, shownStyle, shownVariant, takeSystemStyle } from "../src/dashboard/shell/system-style.ts";
+import { gameStyle, restoreSystemStyle, sampleMode, shownInstalledTheme, shownStyle, shownVariant, systemStylePref, takeSystemStyle } from "../src/dashboard/shell/system-style.ts";
 import { launcherHtml, pageHtml } from "../src/server/page/index.ts";
 
 const colours = { paper: "#101010", ink: "#f0f0f0", accent: "#80c0ff", gold: "#e0b45c" };
@@ -13,18 +13,66 @@ function variant(id: string, name: string): ShownVariant
     return { id, name, sample: { light: colours, dark: colours } };
 }
 
-/** The theme of the system fake, with these variants, and an installed theme, Sea, with its own. */
-function read(game: ShownVariant[], sea: ShownVariant[] = []): ShownTheme
+/** The themes installed for the system fake: Ledger, its default unless `chosen` says none, and Sea, each with these variants. */
+function read(ledger: ShownVariant[], sea: ShownVariant[] = [], chosen: string | false = "ledger"): ShownTheme
 {
+    const sample = { light: colours, dark: colours };
     return {
         system: "fake",
-        name: "Ledger",
-        css: "@layer theme {}",
-        icons: {},
-        ...(game.length === 0 ? {} : { variants: game }),
-        themes: [{ id: "sea", name: "Sea", css: "@layer theme {}", icons: {}, ...(sea.length === 0 ? {} : { variants: sea }) }],
+        ...(chosen === false ? {} : { default: chosen }),
+        themes: [
+            { id: "ledger", name: "Ledger", css: "@layer theme {}", icons: {}, sample, ...(ledger.length === 0 ? {} : { variants: ledger }) },
+            { id: "sea", name: "Sea", css: "@layer theme {}", icons: {}, sample, preview: { light: "/themes/sea/preview-light.png", dark: "/themes/sea/preview-dark.png" }, ...(sea.length === 0 ? {} : { variants: sea }) },
+        ],
+        lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } },
     };
 }
+
+describe("the theme the page wears (D-639)", () => {
+    let kept: Map<string, string>;
+
+    beforeEach(() => {
+        kept = new Map();
+        Object.assign(globalThis, { localStorage: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } });
+    });
+
+    afterEach(() => {
+        Reflect.deleteProperty(globalThis, "localStorage");
+    });
+
+    it("is the system's default theme until the player chooses, when it is installed; else Lantern, the page's own look, always first", () => {
+        takeSystemStyle(read([]));
+        expect(systemStylePref("fake")).toEqual({ key: "rpg-engine.game-style.fake", initial: "theme:ledger", values: ["page", "theme:ledger", "theme:sea"] });
+        expect(shownInstalledTheme()).toBe("ledger");
+        takeSystemStyle(read([], [], false));
+        expect(systemStylePref("fake").initial).toBe("page");
+        expect(shownInstalledTheme()).toBeUndefined();
+        // A default that is not among those installed is no choice.
+        takeSystemStyle(read([], [], "gone"));
+        expect(systemStylePref("fake").initial).toBe("page");
+        // The game's own style is gone: a browser that kept it shows the initial again.
+        takeSystemStyle(read([]));
+        kept.set("rpg-engine.game-style.fake", "game");
+        expect(shownInstalledTheme()).toBe("ledger");
+        kept.set("rpg-engine.game-style.fake", "page");
+        expect(shownInstalledTheme()).toBeUndefined();
+    });
+
+    it("gives Settings each theme with its preview or its sample's colours, the default and Lantern's preview", () => {
+        takeSystemStyle(read([]));
+        expect(gameStyle()).toEqual({
+            system: "fake",
+            themes: [{ id: "ledger", name: "Ledger", sample: { light: colours, dark: colours } }, {
+                id: "sea",
+                name: "Sea",
+                preview: { light: "/themes/sea/preview-light.png", dark: "/themes/sea/preview-dark.png" },
+                sample: { light: colours, dark: colours },
+            }],
+            default: "ledger",
+            lantern: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" },
+        });
+    });
+});
 
 describe("the variant of colours the page shows (D-601)", () => {
     let kept: Map<string, string>;
@@ -39,61 +87,56 @@ describe("the variant of colours the page shows (D-601)", () => {
     });
 
     it("is the theme's first until the player chooses, then the one kept in this browser for that theme; one no longer offered goes back to the first", () => {
-        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("amber-night", "Amber Night")]), undefined);
+        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("amber-night", "Amber Night")]));
         expect(shownVariant()).toBe("ledger-green");
         const offered = gameStyle().variants;
         expect(offered?.offered.map((one) => one.name)).toEqual(["Ledger green", "Amber Night"]);
-        expect(offered?.choice).toEqual({ key: "rpg-engine.theme-variant.game.fake", initial: "ledger-green", values: ["ledger-green", "amber-night"] });
-        kept.set("rpg-engine.theme-variant.game.fake", "amber-night");
+        expect(offered?.choice).toEqual({ key: "rpg-engine.theme-variant.ledger", initial: "ledger-green", values: ["ledger-green", "amber-night"] });
+        kept.set("rpg-engine.theme-variant.ledger", "amber-night");
         expect(shownVariant()).toBe("amber-night");
         // The theme's author takes that variant away, or it stops reading: the first again.
-        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("moss", "Moss")]), undefined);
+        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("moss", "Moss")]));
         expect(shownVariant()).toBe("ledger-green");
     });
 
-    it("is kept apart for each theme: an installed theme's by its id, the game's by its system", () => {
-        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("amber-night", "Amber Night")], [variant("deep", "Deep"), variant("shallow", "Shallow")]), undefined);
-        kept.set("rpg-engine.theme-variant.game.fake", "amber-night");
+    it("is kept apart for each theme, by its id", () => {
+        takeSystemStyle(read([variant("ledger-green", "Ledger green"), variant("amber-night", "Amber Night")], [variant("deep", "Deep"), variant("shallow", "Shallow")]));
+        kept.set("rpg-engine.theme-variant.ledger", "amber-night");
         kept.set("rpg-engine.game-style.fake", "theme:sea");
         expect(shownVariant()).toBe("deep");
         expect(gameStyle().variants?.choice.key).toBe("rpg-engine.theme-variant.sea");
         kept.set("rpg-engine.theme-variant.sea", "shallow");
         expect(shownVariant()).toBe("shallow");
-        kept.set("rpg-engine.game-style.fake", "game");
+        kept.set("rpg-engine.game-style.fake", "theme:ledger");
         expect(shownVariant()).toBe("amber-night");
     });
 
     it("keeps the style shown and what the server gave, for a page read again to show them before its first drawing, with the player's choices", () => {
         const given = read([variant("ledger-green", "Ledger green"), variant("amber-night", "Amber Night")], [variant("deep", "Deep")]);
-        kept.set("rpg-engine.theme-variant.game.fake", "amber-night");
-        takeSystemStyle({ ...given, css: "@layer theme { :root { --paper: #0f1410; } }", style: "/theme/look.css?v=1&layer" }, ".band { color: red; }");
-        // What the page's boot reads: the sheets' text as shown, the variant, the theme's own sheet while it is on.
-        expect(JSON.parse(kept.get("rpg-engine.style-shown") ?? "")).toEqual({ css: "@layer theme { :root { --paper: #0f1410; } }", free: ".band { color: red; }", variant: "amber-night", own: "/theme/look.css?v=1&layer" });
+        const ledger = { ...given.themes?.[0], css: "@layer theme { :root { --paper: #0f1410; } }", style: "/themes/ledger/look.css?v=1&layer" } as NonNullable<ShownTheme["themes"]>[number];
+        kept.set("rpg-engine.theme-variant.ledger", "amber-night");
+        takeSystemStyle({ ...given, themes: [ledger, ...(given.themes?.slice(1) ?? [])] });
+        // What the page's boot reads: the sheet's text as shown, the variant, the theme's own sheet.
+        expect(JSON.parse(kept.get("rpg-engine.style-shown") ?? "")).toEqual({ css: "@layer theme { :root { --paper: #0f1410; } }", variant: "amber-night", own: "/themes/ledger/look.css?v=1&layer" });
         expect(shownStyle()).toEqual(JSON.parse(kept.get("rpg-engine.style-shown") ?? ""));
-        // A theme's own sheet goes with it always: an «off» a browser kept of the choice there once was turns nothing off.
-        kept.set("rpg-engine.theme-style.game.fake", "off");
-        expect(shownStyle().own).toBe("/theme/look.css?v=1&layer");
-        expect(Object.keys(gameStyle())).not.toContain("ownStyle");
-        // An installed theme chosen: its values alone, never the system's free style under another's colours, nor the system's theme's own sheet.
         kept.set("rpg-engine.game-style.fake", "theme:sea");
-        expect(shownStyle()).toEqual({ css: "@layer theme {}", free: "", variant: "deep" });
+        expect(shownStyle()).toEqual({ css: "@layer theme {}", variant: "deep" });
         kept.set("rpg-engine.game-style.fake", "page");
-        expect(shownStyle()).toEqual({ css: "", free: "" });
+        expect(shownStyle()).toEqual({ css: "" });
 
-        // The page read again: what the server gave is there before it answers, the theme's name and its variants with it.
+        // The page read again: what the server gave is there before it answers, the themes and their variants with it.
         const before = kept.get("rpg-engine.style-read") ?? "";
-        takeSystemStyle({}, undefined);
-        expect(gameStyle().name).toBeUndefined();
+        takeSystemStyle({});
+        expect(gameStyle().themes).toEqual([]);
         kept.set("rpg-engine.style-read", before);
-        kept.set("rpg-engine.game-style.fake", "game");
+        kept.set("rpg-engine.game-style.fake", "theme:ledger");
         restoreSystemStyle();
-        expect(gameStyle()).toMatchObject({ system: "fake", name: "Ledger", shows: true });
+        expect(gameStyle()).toMatchObject({ system: "fake", default: "ledger" });
         expect(shownVariant()).toBe("amber-night");
-        expect(shownStyle().free).toBe(".band { color: red; }");
         // Something kept that does not read leaves the page as it is.
         kept.set("rpg-engine.style-read", "{not json");
         restoreSystemStyle();
-        expect(gameStyle().name).toBe("Ledger");
+        expect(gameStyle().themes.map((one) => one.id)).toEqual(["ledger", "sea"]);
     });
 
     it("samples the variants in the mode where they differ: the one shown, or the other when they are alike in it", () => {
@@ -120,13 +163,13 @@ describe("the variant of colours the page shows (D-601)", () => {
     });
 
     it("shows a theme's one variant without a choice in Settings, and none for a theme without, nor under the page's own style", () => {
-        takeSystemStyle(read([variant("amber-night", "Amber Night")], [variant("deep", "Deep"), variant("shallow", "Shallow")]), undefined);
+        takeSystemStyle(read([variant("amber-night", "Amber Night")], [variant("deep", "Deep"), variant("shallow", "Shallow")]));
         expect(shownVariant()).toBe("amber-night");
         expect(gameStyle().variants).toBeUndefined();
         kept.set("rpg-engine.game-style.fake", "page");
         expect(shownVariant()).toBeUndefined();
-        takeSystemStyle(read([]), undefined);
-        kept.set("rpg-engine.game-style.fake", "game");
+        takeSystemStyle(read([]));
+        kept.set("rpg-engine.game-style.fake", "theme:ledger");
         expect([shownVariant(), gameStyle().variants]).toEqual([undefined, undefined]);
     });
 });

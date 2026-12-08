@@ -5,7 +5,9 @@ import { writing } from "../kind.ts";
 import { gameDateLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
 import { phraseLabel, systemTitleLabel } from "../parts/labels.ts";
+import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
+import { gameStyle } from "../shell/system-style.ts";
 import { t } from "../text.ts";
 import { OwnPageLinks } from "./page.tsx";
 import { PackageRow, pageLanguage, ReportLink, type RowState, SaidNote, Trust, UninstallButton, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
@@ -269,9 +271,12 @@ export function ThemeRow(
         );
     }
 
+    // Its preview, or the colours of its sample, in the mode shown, as Settings offers it (D-640).
+    const sample = gameStyle().themes.find((one) => one.id === theme.id)?.sample;
     return (
         <PackageRow
             tile="theme"
+            picture={theme.preview !== undefined || sample !== undefined ? <ThemePicture preview={theme.preview} sample={sample} /> : undefined}
             name={name}
             meta={(theme.version !== undefined || newer !== undefined || shown) && (
                 <>

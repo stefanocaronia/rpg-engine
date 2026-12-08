@@ -18,12 +18,12 @@ import { languagePackFor } from "../src/languages/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
 
-const fakeTheme = fileURLToPath(new URL("./systems/fake/theme/", import.meta.url));
+const ledgerTheme = fileURLToPath(new URL("./themes/ledger/", import.meta.url));
 
-/** The fake system's theme as a package's files, its theme.yaml changed by this function, with what a repository has beside it. */
+/** The test theme Ledger as a package's files, its theme.yaml changed by this function, with what a repository has beside it. */
 function themeFiles(change: (yaml: string) => string = (yaml) => yaml): Record<string, string>
 {
-    const read = (path: string): string => readFileSync(join(fakeTheme, path), "utf8");
+    const read = (path: string): string => readFileSync(join(ledgerTheme, path), "utf8");
     return {
         "theme.yaml": change(read("theme.yaml")),
         "icons/party.svg": read("icons/party.svg"),
@@ -76,6 +76,9 @@ function germanFiles(phrases: Record<string, string>, version = "1.2.0"): Record
         "README.md": "never kept\n",
     };
 }
+
+// The smallest PNG, a pixel: a theme's preview.
+const onePixel = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5b2b1d60000000049454e44ae426082", "hex");
 
 /** A theme.yaml with this version. */
 const versioned = (version: string) => (yaml: string): string => yaml.replace("name: Ledger\n", `name: Ledger\nversion: ${version}\n`);
@@ -241,7 +244,7 @@ describe("a theme linked for its author", () => {
         expect((await rpg("package", "list")).output).toContain(`Themes of the dashboard, which the player chooses in Settings: Ledger 0.3.0, linked from ${author}.`);
 
         // What the author changes is what the engine reads, at once.
-        writeFileSync(join(author, "theme.yaml"), versioned("0.4.0")(readFileSync(join(fakeTheme, "theme.yaml"), "utf8")));
+        writeFileSync(join(author, "theme.yaml"), versioned("0.4.0")(readFileSync(join(ledgerTheme, "theme.yaml"), "utf8")));
         expect((await rpg("package", "list")).output).toContain("Ledger 0.4.0, linked from");
     });
 
@@ -464,7 +467,7 @@ describe("the themes on the dashboard", () => {
     }
 
     it("adds one from a .zip the page sends, lists it, and gives its CSS at its own address while the system has none", async () => {
-        expect(JSON.parse((await send("GET", "/api/theme")).body)).toEqual({ system: "free" });
+        expect(JSON.parse((await send("GET", "/api/theme")).body)).toEqual({ system: "free", lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } } });
         const added = await send("POST", "/api/add", zipBytes(themeFiles()), { "content-type": "application/zip", "x-file-name": "ledger.zip" });
         expect(added.status).toBe(202);
         expect(JSON.parse(added.body)).toEqual({ kind: "theme" });
@@ -474,6 +477,21 @@ describe("the themes on the dashboard", () => {
         const given = JSON.parse((await send("GET", "/api/theme")).body) as { system: string; themes: { id: string; name: string; css: string; icons: Record<string, string>; }[]; };
         expect(given).toMatchObject({ system: "free", themes: [{ id: "ledger", name: "Ledger", icons: { party: "M5 4h14v16H5Z M9 9h6 M9 13h6" } }] });
         expect(given.themes[0].css).toContain('url("/themes/ledger/images/ruled.svg")');
+    });
+
+    it("lists a theme's preview at the address it is served at, a picture that runs nothing (D-640)", async () => {
+        const author = folderOf(themeFiles((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview:\n  dark: shots/dark.png\n  light: shots/light.png")));
+        mkdirSync(join(author, "shots"));
+        writeFileSync(join(author, "shots", "dark.png"), onePixel);
+        writeFileSync(join(author, "shots", "light.png"), onePixel);
+        await runCommandLine(["package", "install", author], { ...context, files: session });
+        const preview = { light: "/themes/ledger/shots/light.png", dark: "/themes/ledger/shots/dark.png" };
+        expect(JSON.parse((await send("GET", "/api/packages")).body).themes).toEqual([{ id: "ledger", name: "Ledger", preview }]);
+        expect((JSON.parse((await send("GET", "/api/theme")).body) as { themes: { preview: unknown; }[]; }).themes[0].preview).toEqual(preview);
+        expect((await send("GET", preview.light)).status).toBe(200);
+        const picture = await send("GET", preview.dark);
+        expect(picture).toMatchObject({ status: 200, type: "image/png" });
+        expect(picture.policy).toContain("sandbox");
     });
 
     it("serves a theme's files only from its folder, its pictures sandboxed, and nothing outside it", async () => {
@@ -651,6 +669,67 @@ describe("the catalog of GitHub's packages of data alone", () => {
             ["https://github.com/ada/ledger", "2.0.0", true, undefined],
             ["https://github.com/eve/ledger", "9.0.0", false, undefined],
         ]);
+    });
+
+    it("gives a theme's preview at an address of the dashboard, which reads only a well-formed picture's path from its repository (D-640)", async () => {
+        const ledger = "https://raw.githubusercontent.com/ada/ledger/main/theme.yaml";
+        const given = github([], undefined, { [ledger]: "name: Ledger\nversion: 2.0.0\npreview:\n  dark: ./shots/preview.png\n  light: shots/light.png\n" });
+        const asked: string[] = [];
+
+        const download = (url: string): Promise<Uint8Array> => {
+            asked.push(url);
+            return url.endsWith("/shots/preview.png") ? Promise.resolve(onePixel) : url.endsWith("/not-a-picture.png") ? Promise.resolve(new TextEncoder().encode("<svg/>")) : given(url);
+        };
+
+        const read = await catalog(folder, { ...context, download });
+        const preview = read.entries.find((one) => one.source === "https://github.com/ada/ledger")?.preview;
+        expect(preview).toEqual({
+            dark: "/api/catalog/preview?repo=ada%2Fledger&branch=main&file=shots%2Fpreview.png",
+            light: "/api/catalog/preview?repo=ada%2Fledger&branch=main&file=shots%2Flight.png",
+        });
+        const address = preview?.dark;
+        expect(read.entries.find((one) => one.source === "https://github.com/eve/ledger")?.preview).toBeUndefined();
+
+        const session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
+        const dashboard = await startDashboard({ ...context, files: session, download }, session, { ports: [0], page: folder }) as Dashboard;
+        const port = Number(new URL(dashboard.url).port);
+        const get = (path: string) =>
+            new Promise<{ status: number; type: string; policy: string; }>((done, fail) => {
+                request({ host: "127.0.0.1", port, path }, (response) => {
+                    response.resume();
+                    response.on("end", () => done({ status: response.statusCode ?? 0, type: String(response.headers["content-type"]), policy: String(response.headers["content-security-policy"]) }));
+                }).on("error", fail).end();
+            });
+
+        try {
+            const shown = await get(address ?? "");
+            expect(shown).toMatchObject({ status: 200, type: "image/png" });
+            expect(shown.policy).toContain("sandbox");
+            // Kept once read: GitHub is not asked again.
+            const count = asked.length;
+            expect((await get(address ?? "")).status).toBe(200);
+            expect(asked.length).toBe(count);
+
+            for (
+                const refused of [
+                    "repo=ada%2Fledger&branch=main&file=..%2Fsecret.png",
+                    "repo=ada%2F..&branch=main&file=preview.png",
+                    "repo=ada&branch=main&file=preview.png",
+                    "repo=ada%2Fledger&branch=..&file=preview.png",
+                    "repo=ada%2Fledger&branch=main&file=theme.yaml",
+                    "repo=ada%2Fledger&branch=main&file=%2Fpreview.png",
+                    "repo=ada%2Fledger&branch=main&file=not-a-picture.png",
+                    "repo=ada%2Fledger&branch=main",
+                ]
+            ) {
+                expect((await get(`/api/catalog/preview?${refused}`)).status, refused).toBe(404);
+            }
+
+            expect(asked.filter((url) => url.includes("secret") || url.includes(".."))).toEqual([]);
+        } finally {
+            await dashboard.close();
+            session.close();
+        }
     });
 
     it("lists the rest when one search fails, and says which", async () => {

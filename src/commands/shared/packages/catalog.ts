@@ -13,7 +13,7 @@ import { installedExtensions, readExtension, shortName } from "../../../extensio
 import { installedLanguages, type LanguagePack } from "../../../languages/index.ts";
 import { isVerified } from "../../../packages/index.ts";
 import { systemFolders } from "../../../systems/index.ts";
-import type { InstalledTheme } from "../../../themes/index.ts";
+import { type InstalledTheme, previewMapped, type ThemePreview } from "../../../themes/index.ts";
 import { type InstalledAdventure, installedAdventures } from "../books/adventures.ts";
 import { isDataLanguage, isSameSource, languageFolders, themesHere, unpackedSource } from "./unpacked.ts";
 
@@ -45,6 +45,8 @@ export interface CatalogEntry
     length?: string;
     language?: string;
     stars?: number;
+    /** A theme's preview by mode, when its theme.yaml names one (D-640): the dashboard's addresses, which read it from the repository. */
+    preview?: ThemePreview;
 }
 
 /** The catalog, and the source that did not answer, if any: the rest is listed all the same. */
@@ -275,7 +277,7 @@ function adventureEntry(repository: Repository, manifest: AdventureManifest, her
  */
 function themeEntry(repository: Repository, text: string, here: Here): CatalogEntry | undefined
 {
-    const read = parse(text) as { name?: unknown; version?: unknown; engine?: unknown; } | null;
+    const read = parse(text) as { name?: unknown; version?: unknown; engine?: unknown; preview?: unknown; } | null;
 
     if (typeof read?.name !== "string" || read.name.trim() === "") {
         return undefined;
@@ -283,7 +285,34 @@ function themeEntry(repository: Repository, text: string, here: Here): CatalogEn
 
     const name = read.name;
     const found = here.themes.find((one) => one.linked !== true && isSameSource(unpackedSource(one.entry), repository.html_url));
-    return readableEntry(githubEntry("theme", repository, name, versionOf(read.version), found === undefined ? undefined : (found.theme?.version ?? "")), read.engine);
+    const entry = githubEntry("theme", repository, name, versionOf(read.version), found === undefined ? undefined : (found.theme?.version ?? ""));
+    const preview = previewWritten(read.preview);
+    return readableEntry(preview === undefined ? entry : { ...entry, preview: previewMapped(preview, (file) => previewAddress(repository, file)) }, read.engine);
+}
+
+/** A theme's preview as its theme.yaml writes it, one file for both modes or one for each; its checks are made as it is installed. */
+function previewWritten(given: unknown): ThemePreview | undefined
+{
+    const file = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
+
+    if (typeof given !== "object" || given === null) {
+        const both = file(given);
+        return both === undefined ? undefined : { light: both, dark: both };
+    }
+
+    const byMode = given as Record<string, unknown>;
+    const [light, dark] = [file(byMode.light), file(byMode.dark)];
+    return light === undefined && dark === undefined ? undefined : { ...(light === undefined ? {} : { light }), ...(dark === undefined ? {} : { dark }) };
+}
+
+/**
+ * The address the dashboard serves a theme's preview at, read from its repository's branch (D-640): the server checks each part, and that it is a picture.
+ * The same as the route of src/server/dashboard/files.ts, catalogPreviewAddress.
+ */
+function previewAddress(repository: Repository, file: string): string
+{
+    const query = new URLSearchParams({ repo: repository.full_name, branch: repository.default_branch, file: file.replaceAll("\\", "/").replace(/^(\.\/)+/, "") });
+    return `/api/catalog/preview?${query.toString()}`;
 }
 
 /** A language GitHub has, by the code, name, version and engine its language.yaml gives: here only when it was installed from this repository, never npm's. */

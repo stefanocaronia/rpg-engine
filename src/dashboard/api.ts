@@ -1,5 +1,5 @@
 // What the page asks the dashboard's server: view, how the numbers of a group are made (FOR-8), and what the master asks, which a click answers (D-279).
-import type { ActsShown, AdventureDocument, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, RealStreets, ResetPoint, SharedPrefs, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
+import type { ActsShown, AdventureDocument, AskedNow, ChatChoice, ChoicesNow, MasterNow, PlayerSetting, PreviewByMode, RealStreets, ResetPoint, SharedPrefs, ShownModule, ShownTheme, ShownWidget, View, WorldMap } from "./data.ts";
 import { refusalText, type Refused } from "./parts/refusals.ts";
 import { t } from "./text.ts";
 
@@ -253,6 +253,8 @@ export interface ShownInstalledTheme
     id: string;
     name: string;
     version?: string;
+    /** The addresses of its preview by mode, when it gives one (D-640). */
+    preview?: PreviewByMode;
     problems?: string[];
 }
 
@@ -426,6 +428,8 @@ export interface CatalogEntry
     system?: string;
     /** Its latest version, when that one needs a newer RPG Engine: `version` is then the newest this one reads (D-515 (2)). */
     newer?: { version: string; engine?: string; };
+    /** A theme's preview by mode, when it names one: addresses of the dashboard's (D-640). */
+    preview?: PreviewByMode;
 }
 
 /** What npm and GitHub offer, and the one that did not answer, in its own words. */

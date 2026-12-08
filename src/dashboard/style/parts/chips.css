@@ -94,6 +94,105 @@
         color: var(--on-gold);
     }
 
+    /* Values as a gallery, as the themes in Settings (D-640): a tile each, its picture 16:10 and its name under it; the chosen one ringed in gold, with a
+       check on its picture, so that the gold is not the only sign. */
+    .segmented.tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 12px;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    .segmented.tiles button {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 6px;
+        padding: 4px 4px 7px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-m);
+        background: var(--float);
+        color: var(--muted);
+        text-align: start;
+    }
+
+    .segmented.tiles button[aria-checked="true"] {
+        border-color: var(--gold);
+        background: var(--float);
+        box-shadow: 0 0 0 1px var(--gold);
+        color: var(--ink);
+    }
+
+    /* A theme's picture, wherever it stands, in a gallery or in a row of Packages: its preview or its sample, 16:10, edged so that a pale one shows on
+       pale paper; a sample without colours of its own in the page's. */
+    .theme-picture {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        outline: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+        outline-offset: -1px;
+    }
+
+    .theme-sample.own .paper {
+        fill: var(--paper);
+    }
+
+    .theme-sample.own :is(.ink, .card) {
+        fill: var(--ink);
+        stroke: var(--ink);
+    }
+
+    .theme-sample.own .accent {
+        fill: var(--accent);
+    }
+
+    .theme-sample.own .gold {
+        fill: var(--gold);
+    }
+
+    .segmented .theme-picture {
+        border-radius: calc(var(--radius-m) - 3px);
+    }
+
+    /* Set apart, as a name is, on the side the page reads from. */
+    .tile-name {
+        display: block;
+        unicode-bidi: isolate;
+        overflow: hidden;
+        padding-inline: 4px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tile-check {
+        position: absolute;
+        inset-block-start: 10px;
+        inset-inline-end: 10px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--gold);
+        box-shadow: 0 0 0 2px var(--float);
+        color: var(--on-gold);
+    }
+
+    .tile-check svg.icon {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
     /* Lists as chips; what the parts add, apart. */
     .chips-block {
         display: grid;

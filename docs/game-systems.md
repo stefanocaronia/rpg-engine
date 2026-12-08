@@ -15,7 +15,6 @@ systems/<name>/
   words/<code>.yaml     its words in other languages (section 4)
   translations/<code>/  its pages and rules in another language (section 4)
   versions/<name>/      a version of its rules (section 2)
-  theme/                its dashboard theme (section 2)
   package.json          npm name, version, API, code (section 6)
   build/, test/         not shipped
 ```
@@ -37,35 +36,12 @@ Only `title` and `language` are required. Field names ignore case.
 
 ### Theme
 
-`theme: theme` names the folder holding `theme.yaml`, data the engine checks and turns into CSS custom properties. [dashboard-style.md](dashboard-style.md#the-games-style) says what each value changes.
+`theme: https://github.com/<owner>/<repo>` names the system's default theme of the dashboard, a theme's GitHub repository: a theme is a
+package of its own, never a folder of the system ([the theme guide](guides/theme.md)).
 
-| Key | Shape |
-|---|---|
-| `name` | text |
-| `version`, `engine` | its version; the lowest rpg-engine that reads it, quoted (`"0.22"`) |
-| `fonts` | `[{family, file, weight, license}]`: woff2, woff, ttf or otf, each with its license file |
-| `text-font`, `title-font`, `story-font` | a family of `fonts` |
-| `story-size` | 0.85 to 1.4 of the page's letters |
-| `number-font` | `text` or `title` |
-| `corners` | px, 0 to 16 |
-| `titles` | `{case: as-written, capitals or small-capitals, spacing}` |
-| `cards` | `{inner-line, ornament, corner, texture}` |
-| `buttons`, `tabs`, `bars`, `pips` | `{shape}`: rounded, square, pill, cut, underline, slanted, round as each allows |
-| `shadows` | soft, sharp, none or glow |
-| `papers` | `{documents, maps}` colours |
-| `portraits` | `{shape, frame}` |
-| `style` | a CSS file, added in layer `theme-style` over the page's rules |
-| `icons` | SVGs for party, scene, combat, journal, world, saves, help, settings, about, packages, menu |
-| `light`, `dark` | each mode's colours, both required |
-| `variants` | `[{name, light, dark}]`: colour variants offered in Settings |
-
-- **Mode colours**: required `paper`, `panel`, `rule`, `ink`, `muted`, `accent`, `gold`, `on-gold`, `ally`, `low`. Optional, else derived: `panel-2`, `float`, `gold-ink`, `warn`, `on-low`, `action`, `on-action`, `dice`, `on-dice`, `card-edge`, `title-glow`, `bar-edge`, `card-grain`, `shadow`, `portrait-frame`, `bar`.
-- **Mode pictures**: `page-texture`, `bar-texture`, `head-picture` as `{picture, fit: tile or cover}`; `page-ink`, `bar-ink`, `head-ink`, `head-ink-2` colour an SVG picture's `currentColor`.
-- **Maps**: `maps: {paper, ink, floor, things, water, land, roads}` in a mode; `paper` and `ink` required, the rest derived.
-- **Variants** change colours only, never pictures, faces, shapes or papers.
-- **Files** stay in the theme folder, at most 1000 KB each, named with their case on disk; icons are SVG paths on a 24 grid. The cards' texture SVG paints only in `currentColor`, with no style, picture, filter or animation. The `style` sheet's `url()` names only theme files, with no `@import` or font faces.
-- **Checks**: the engine measures contrast (text 4.5:1, focus ring 3:1) in each mode and variant; a failing theme is not used and `validate` names the colour to change.
-- A theme is also a package of its own, for any system: a repo with the topic `rpg-engine-theme`, a `.zip` or a folder with `theme.yaml` at its top; see [the theme guide](guides/theme.md).
+- Installing the system installs its theme too, unless a theme from that repository is here; a theme that cannot be installed never stops
+  the system's, and the result says why.
+- A campaign starts in the system's default theme when it is installed, else in Lantern, the page's own look; the player picks another in Settings.
 
 ### fields
 
@@ -259,4 +235,4 @@ Where data is not enough, a system brings code, with the contract of an extensio
 
 ## 7. Checks
 
-The test kit's `systemChecks(folder)` checks a system's pages, names, fields, rules, dice, coins, pictures and theme, and returns its `attribution`. A system keeps its own tests on the kit ([extensions.md](extensions.md#6-tests)).
+The test kit's `systemChecks(folder)` checks a system's pages, names, fields, rules, dice, coins and pictures, and returns its `attribution`. A system keeps its own tests on the kit ([extensions.md](extensions.md#6-tests)).

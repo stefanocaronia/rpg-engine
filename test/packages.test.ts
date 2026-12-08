@@ -1,5 +1,6 @@
 // The package command (D-27, D-428, D-436, D-439, D-441): installing an extension on this computer with npm, ours or another with the player's own yes, adding it to
 // the campaign, listing and removing; npm itself is a fake here, which copies the test extensions as it would install them.
+import { zipSync } from "fflate";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
@@ -115,6 +116,56 @@ describe("a game system as a package (D-485)", () => {
         expect(result.output).toBe("Installed the game system tiny 1.0.0, a tiny test system, not verified: at the player's risk. It is for a new campaign, chosen in its setup: this one plays free.");
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "package-installed", data: { package: "@test/system-tiny", kind: "system", verified: false } });
         expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toContain("system: free");
+    });
+
+    it("installs the theme the system names with it, once, and says so; one that cannot come leaves the system installed, and says why (D-639)", async () => {
+        const tiny = join(makeTempFolder(), "system-tiny");
+        mkdirSync(tiny, { recursive: true });
+        writeFileSync(join(tiny, "package.json"), JSON.stringify({ name: "@test/system-tiny", version: "1.0.0", "rpg-engine": { kind: "system", api: 5 } }));
+        writeFileSync(join(tiny, "system.yaml"), "title: a tiny test system\nlanguage: en\ntheme: github.com/ada/ledger/\n");
+        const ledger = fileURLToPath(new URL("./themes/ledger/", import.meta.url));
+        const zip = zipSync(Object.fromEntries(["theme.yaml", "icons/party.svg", "images/corner.svg", "images/ruled.svg"].map((path) => [`ledger-main/${path}`, readFileSync(join(ledger, path))])));
+        const asked: string[] = [];
+        let online = false;
+
+        const download = (url: string): Promise<Uint8Array> => {
+            asked.push(url);
+            return online && url === "https://codeload.github.com/ada/ledger/zip/HEAD" ? Promise.resolve(zip) : Promise.reject(new Error(`${url} answered 404`));
+        };
+
+        npm = fakeNpm(modules, { "@test/system-tiny": tiny });
+        const unpacked = join(makeTempFolder(), "unpacked");
+        context = { ...context, packages: npm, systemFolders: [...context.systemFolders, modules], confirm: windowAnswering("yes"), unpacked, download };
+
+        // Offline: the system is installed all the same, and the master hears why its theme is not.
+        const offline = await rpg("package", "install", "@test/system-tiny");
+        expect(offline.output).toContain("Installed the game system tiny 1.0.0");
+        expect(offline.output).toContain("Its theme of the dashboard, https://github.com/ada/ledger, could not be installed: https://codeload.github.com/ada/ledger/zip/HEAD answered 404;");
+        expect(offline.output).toContain("the page keeps its own look, Lantern.");
+        expect(existsSync(join(modules, "@test", "system-tiny"))).toBe(true);
+
+        online = true;
+        const installed = await rpg("package", "install", "@test/system-tiny");
+        expect(installed.output).toContain("Its theme of the dashboard, Ledger, is installed too");
+        expect(readFileSync(join(unpacked, "themes", "ledger", ".source"), "utf8")).toBe("https://github.com/ada/ledger\n");
+
+        // A theme from that repository is here: it is not downloaded again.
+        asked.length = 0;
+        const again = await rpg("package", "install", "@test/system-tiny");
+        expect(again.output).not.toContain("Its theme of the dashboard");
+        expect(asked).toEqual([]);
+    });
+
+    it("refuses a system whose theme is a folder of its own: a theme is a repository (D-639)", async () => {
+        const tiny = join(makeTempFolder(), "system-tiny");
+        mkdirSync(tiny, { recursive: true });
+        writeFileSync(join(tiny, "package.json"), JSON.stringify({ name: "@test/system-tiny", version: "1.0.0", "rpg-engine": { kind: "system", api: 5 } }));
+        writeFileSync(join(tiny, "system.yaml"), "title: a tiny test system\nlanguage: en\ntheme: theme\n");
+        npm = fakeNpm(modules, { "@test/system-tiny": tiny });
+        context = { ...context, packages: npm, systemFolders: [...context.systemFolders, modules], confirm: windowAnswering("yes") };
+        expect((await rpg("package", "install", "@test/system-tiny")).output).toContain(
+            "theme: write it as a theme's GitHub repository, such as https://github.com/you/your-theme: a theme is a package of its own, never a folder of the system",
+        );
     });
 });
 

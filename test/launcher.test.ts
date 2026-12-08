@@ -1,5 +1,6 @@
 // The launcher: the campaigns of this computer listed, made and opened by starting their tables, its page behind the dashboard's gate, its end, its window,
 // the folder window, the icon, and `rpg open`, `rpg launcher` and `rpg icon`. Everything from outside is the test's own: folders, clock, tables, browser.
+import { zipSync } from "fflate";
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { basename, join } from "node:path";
@@ -474,15 +475,26 @@ describe("the launcher's server", () => {
         expect((await call(launcher.url, "PUT", "/api/launcher")).status).toBe(405);
     });
 
-    it("gives each campaign its theme's dice colours and its player character, with their portrait at an address of its own, the only picture it serves", async () => {
+    it("gives each campaign its system's default theme's dice colours and its player character, with their portrait at an address of its own, the only picture it serves", async () => {
         const kept = await campaignIn(join(campaignsFolder(userHome), "Rocca"), "Rocca");
         const bare = await campaignIn(join(campaignsFolder(userHome), "Abbazia"), "Abbazia");
+        // The fake system names Ledger as its default theme, installed on this computer from that repository (D-639).
+        const systems = makeTempFolder();
+        const fake = join(systems, "fake");
+        cpSync(join(import.meta.dirname, "systems", "fake"), fake, { recursive: true });
+        writeFileSync(join(fake, "system.yaml"), readFileSync(join(fake, "system.yaml"), "utf8").replace("language: en\n", "language: en\ntheme: https://github.com/ada/ledger\n"));
+        const ledger = join(import.meta.dirname, "themes", "ledger");
+        const zip = zipSync(Object.fromEntries(["theme.yaml", "icons/party.svg", "images/corner.svg", "images/ruled.svg"].map((path) => [`ledger-main/${path}`, readFileSync(join(ledger, path))])));
+        const unpacked = join(makeTempFolder(), "unpacked");
+        const theme = await runCommandLine(["package", "install", "https://github.com/ada/ledger"], { ...testContext(kept), unpacked, download: () => Promise.resolve(zip) });
+        expect(theme.exitCode, theme.output).toBe(0);
         const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5b2b1d60000000049454e44ae426082", "hex");
         mkdirSync(join(kept, "images"), { recursive: true });
         writeFileSync(join(kept, "images", "ettore.png"), png);
         writeFileSync(join(kept, "world", "characters", "Ettore.md"), '---\nrole: pc\nimage: "[[ettore.png]]"\n---\n\n# Ettore\n');
         writeFileSync(join(bare, "world", "characters", "Mira.md"), "---\nrole: pc\n---\n\n# Mira\n");
-        const launcher = await startLauncher();
+        const base = testContext(userHome);
+        const launcher = await startLauncher({ context: { ...base, systemFolders: [systems, ...base.systemFolders], unpacked } });
         const read = await call(launcher.url, "GET", "/api/launcher");
         const campaigns = (read.body as { campaigns: { name: string; colours?: unknown; character?: { name: string; portrait?: string; }; }[]; }).campaigns;
         const rocca = campaigns.find((one) => one.name === "Rocca");

@@ -25,7 +25,7 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`). You do not need a
 3. Edit `theme.yaml`. It has the keys every theme needs set, and every other key in a comment: take the `#` off a line to use it. The page shows each change as you save it.
    - `name`, `version` and `engine` come first. `engine` is the lowest RPG Engine that reads the theme, in quotes: `engine: "0.35"`. `package new` writes the version you have.
    - `light` and `dark` are both required, each with ten colours: `paper`, `panel`, `rule`, `ink`, `muted`, `accent`, `gold`, `on-gold`, `ally`, `low`. The others are optional and derived when left out.
-   - Every file the theme names (fonts, pictures, icons, `style.css`) is a file of this folder, written from it, never a web address. Each file is at most 1000 KB. Each font names its licence file, `.txt` or `.md`, beside it.
+   - Every file the theme names (fonts, pictures, icons, `style.css`, its preview) is a file of this folder, written from it, never a web address. Each file is at most 1000 KB. Each font names its licence file, `.txt` or `.md`, beside it.
 
 4. Check it after each change:
 
@@ -51,9 +51,21 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`). You do not need a
 
    A variant that fails a check is left out alone; the theme and the other variants stay.
 
-6. Publish it on GitHub. Put the folder's contents at the top of a public repository (`theme.yaml` at the root of the default branch), add a licence file (`LICENSE`, `LICENSE.md` or `COPYING`), and give the repository the topic `rpg-engine-theme` (on GitHub: the gear beside **About**, then **Topics**).
+6. Add a preview, if you want: a screenshot of the dashboard of the demo campaign in your theme, 1280×800, PNG, JPEG or WebP, at most 1 MB.
+   Save it in the folder and name it in `theme.yaml`, as `preview: preview.png`. One is enough: Settings and the Packages page show it in both modes;
+   without one they show a sample of the theme's colours. To show each mode its own, give two:
 
-7. Check that it installs as others will get it. From a campaign folder:
+   ```yaml
+   preview:
+     light: preview-light.png
+     dark: preview-dark.png
+   ```
+
+   Either may be missing; the page then shows the other.
+
+7. Publish it on GitHub. Put the folder's contents at the top of a public repository (`theme.yaml` at the root of the default branch), add a licence file (`LICENSE`, `LICENSE.md` or `COPYING`), and give the repository the topic `rpg-engine-theme` (on GitHub: the gear beside **About**, then **Topics**).
+
+8. Check that it installs as others will get it. From a campaign folder:
 
    ```sh
    rpg package install https://github.com/<you>/<repository>
@@ -80,13 +92,48 @@ The dashboard's **Packages** page lists the repositories with the topic `rpg-eng
 - `Old Parchment 0.1.0 needs rpg-engine 0.99 or newer; this is 0.35.0.`: `engine` asks for a newer RPG Engine than the one installed. Update RPG Engine, or lower `engine`.
 - `variants.Pale: light: accent #eeeeee does not read: ...`: that variant is not offered; fix its colours.
 - `A theme old-parchment is installed on this computer already`: `package new` will not make a second theme with the same name. Pick another name, or remove that one with `rpg package uninstall theme:old-parchment`.
+- `preview: "preview.png" is no PNG, JPEG or WebP picture`: save the screenshot as one of those, or take it away.
 - `... is not empty`: `package new` needs an empty or new folder.
 
 To take a theme off the computer: `rpg package uninstall theme:<id>`, where `<id>` is its name in lower case with hyphens, such as `theme:old-parchment`.
 
+## theme.yaml
+
+Every key a theme may give; the engine checks them and turns them into CSS custom properties.
+[dashboard-style.md](../dashboard-style.md#themes) says what each value changes.
+
+| Key | Shape |
+|---|---|
+| `name` | text |
+| `version`, `engine` | its version; the lowest rpg-engine that reads it, quoted (`"0.22"`) |
+| `fonts` | `[{family, file, weight, license}]`: woff2, woff, ttf or otf, each with its license file |
+| `text-font`, `title-font`, `story-font` | a family of `fonts` |
+| `story-size` | 0.85 to 1.4 of the page's letters |
+| `number-font` | `text` or `title` |
+| `corners` | px, 0 to 16 |
+| `titles` | `{case: as-written, capitals or small-capitals, spacing}` |
+| `cards` | `{inner-line, ornament, corner, texture}` |
+| `buttons`, `tabs`, `bars`, `pips` | `{shape}`: rounded, square, pill, cut, underline, slanted, round as each allows |
+| `shadows` | soft, sharp, none or glow |
+| `papers` | `{documents, maps}` colours |
+| `portraits` | `{shape, frame}` |
+| `style` | a CSS file, added in layer `theme-style` over the page's rules |
+| `preview` | optional: a picture of the dashboard in the theme for both modes, or `light` and `dark`, PNG, JPEG or WebP, at most 1 MB each, 1280×800 |
+| `icons` | SVGs for party, scene, combat, journal, world, saves, help, settings, about, packages, menu |
+| `light`, `dark` | each mode's colours, both required |
+| `variants` | `[{name, light, dark}]`: colour variants offered in Settings |
+
+- **Mode colours**: required `paper`, `panel`, `rule`, `ink`, `muted`, `accent`, `gold`, `on-gold`, `ally`, `low`. Optional, else derived: `panel-2`, `float`, `gold-ink`, `warn`, `on-low`, `action`, `on-action`, `dice`, `on-dice`, `card-edge`, `title-glow`, `bar-edge`, `card-grain`, `shadow`, `portrait-frame`, `bar`.
+- **Mode pictures**: `page-texture`, `bar-texture`, `head-picture` as `{picture, fit: tile or cover}`; `page-ink`, `bar-ink`, `head-ink`, `head-ink-2` colour an SVG picture's `currentColor`.
+- **Maps**: `maps: {paper, ink, floor, things, water, land, roads}` in a mode; `paper` and `ink` required, the rest derived.
+- **Variants** change colours only, never pictures, faces, shapes or papers.
+- **Files** stay in the theme folder, at most 1000 KB each, named with their case on disk; icons are SVG paths on a 24 grid. The cards' texture SVG paints only in `currentColor`, with no style, picture, filter or animation. The `style` sheet's `url()` names only theme files, with no `@import` or font faces.
+- **Checks**: the engine measures contrast (text 4.5:1, focus ring 3:1) in each mode and variant; a failing theme is not offered and `package list` names the colour to change.
+
 ## Reference
 
-- Every key of `theme.yaml` and every check: [game-systems.md, theme](../game-systems.md#theme).
-- What each colour changes on the page: [dashboard-style.md, The game's style](../dashboard-style.md#the-games-style).
+- Every key of `theme.yaml` and every check: [theme.yaml](#themeyaml), above.
+- What each colour changes on the page: [dashboard-style.md, Themes](../dashboard-style.md#themes).
+- A game system names its default theme by its repository: [game-systems.md, Theme](../game-systems.md#theme).
 - How packages of data are installed: [extensions.md, Installing](../extensions.md#5-installing).
 - The `package` command and its options: [commands.md, package](../commands.md#package).

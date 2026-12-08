@@ -196,7 +196,6 @@ An extension or a game system may draw in the page with its own code, in the das
 | `cards` | `{page, title, icon, order}` cards at a page's end |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
-| `pageStyle` | system only: unlayered style over the whole page; classes are no contract |
 
 | Prop | For | Meaning |
 |---|---|---|
@@ -246,6 +245,7 @@ The `package` command; `--json` returns data.
 - The same command installs every kind, told by the file at its top: a game system (`system.yaml`), a language (`language.yaml`, from npm too), an adventure (`adventure.yaml`), a theme (`theme.yaml`).
 - **Data packages** (adventures, themes, languages) come from a GitHub link, a `.zip` or a folder. A GitHub repository carries the topic `rpg-engine-adventure`, `rpg-engine-theme` or `rpg-engine-language`; its link reads the default branch, or the branch or tag after `/tree/`.
 - A theme or a language is unpacked once for every campaign on the computer, and updated only from the repository it came from. Its `engine` in the yaml, quoted (`engine: "0.22"`), is the lowest RPG Engine that reads it.
+- A theme's optional `preview`, a picture of the page in it for each mode, shows in Settings and on the Packages page; without one, a sample of its colours.
 - `package install <folder> --link` reads a theme where it is, so its author sees each change live; `package new "<name>"` makes a theme from a template and links it.
 - The dashboard's Packages page installs by a link, an npm name, a folder or a file, and lists what npm and GitHub's topics offer.
 

@@ -16,7 +16,7 @@ import { readChosen } from "../shared/campaign/chosen.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
 import { installDataPackage, isDataSpec, readDataSpec } from "./data.ts";
 import { type InstalledSystem, issuesOf, languagesHere, systemsHere, usable } from "./here.ts";
-import { installed } from "./install.ts";
+import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
 import type { Available, Installed, ListedTheme, PackageResult } from "./result.ts";
 import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
@@ -167,6 +167,7 @@ export const packageCommand = defineCommand({
                     ? `The campaign has no system yet: if the player chose this one, set it with config, setting system, value ${system.name}.`
                     : `It is for a new campaign, chosen in its setup: this one plays ${result.plays}.`,
                 !system.code ? "" : result.plays === undefined ? "Its code runs once config sets it." : codeText(result.loaded),
+                systemThemeText(result.theme),
             ].filter((line) => line !== "").join(" ");
         }
 

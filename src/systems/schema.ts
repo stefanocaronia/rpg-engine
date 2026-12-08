@@ -1,5 +1,4 @@
 // The zod shape of system.yaml
-import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { fieldKinds } from "../core/field-kind.ts";
 import { lengthHelp, readLength, readSpeed, speedHelp } from "../core/length.ts";
@@ -136,12 +135,27 @@ function settingSchema(fewest: number)
     );
 }
 
+// A theme's repository on GitHub, as package install takes it: https://github.com/<owner>/<repo>, the scheme optional; written back whole.
+const themeLinkSchema = z.string().trim().transform((link, check) => {
+    const found = /^(?:https:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/i.exec(link);
+
+    if (found === null || /^\.+$/.test(found[2])) {
+        check.addIssue({
+            code: "custom",
+            message: "write it as a theme's GitHub repository, such as https://github.com/you/your-theme: a theme is a package of its own, never a folder of the system",
+        });
+        return z.NEVER;
+    }
+
+    return `https://github.com/${found[1]}/${found[2]}`;
+});
+
 export const systemSchema = z.object({
     title: z.string().min(1),
     language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/),
     attribution: z.string().min(1).optional(),
-    // Its theme of the dashboard (D-528): a folder of its own, written from it, as theme.
-    theme: z.string().min(1).refine((folder) => !isAbsolute(folder) && !folder.split(/[\\/]/).includes(".."), { error: "write it as a folder of the system, such as theme" }).optional(),
+    // Its default theme of the dashboard (D-639): a theme's GitHub repository, installed with the system.
+    theme: themeLinkSchema.optional(),
     fields: z.record(z.string(), z.enum(fieldKinds)).optional(),
     coins: z.union([z.string().min(1), z.record(z.string(), z.unknown())]).optional(),
     "coin-metals": z.record(z.string().min(1), z.string().min(1), { error: "write it as a map, each coin with its metal, such as {gp: gold, sp: silver}" }).optional(),

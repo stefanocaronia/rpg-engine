@@ -134,6 +134,19 @@ export async function installDataPackage(root: string, context: Context, data: D
     return data.kind === "theme" ? themeInstalled(root, context, data) : await dataLanguageInstalled(root, context, data);
 }
 
+/** Installs the theme of a GitHub repository, as package install does with its link: refused, saying why, when the repository holds no theme. */
+export async function themeFromLink(root: string, context: Context, link: string): Promise<PackageResult>
+{
+    const data = await readDataSpec(link, context);
+
+    if (data.kind !== "theme") {
+        throw new Refusal(`${link} has no ${themeFileName} at its top: it is no theme. Nothing changed.`, "not-theme", { name: link });
+    }
+
+    checkEngine(data);
+    return themeInstalled(root, context, data);
+}
+
 /**
  * Refuses a theme or a language whose file at its top asks a newer rpg-engine than this one, read loosely before any check, so that one with keys this engine
  * does not know yet says what it needs, as an npm package made for a newer API does.

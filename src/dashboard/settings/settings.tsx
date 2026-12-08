@@ -3,7 +3,7 @@
 // browser: the theme, the tokens' marks, the dice's sound, set and edges, the coins, rolling by hand.
 import type { ComponentChildren } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
-import { sectionLabel } from "../address.ts";
+import { sectionAddress, sectionLabel } from "../address.ts";
 import { changeSetting, readSettings, type SettingChange } from "../api.ts";
 import type { PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, texturePath } from "../dice/sets.ts";
@@ -15,8 +15,10 @@ import { CoinFace } from "../parts/faces.tsx";
 import { cardIcons, DieSwatch, Icon, iconPath, ThemeSwatch } from "../parts/icons.tsx";
 import { customLabel, itemLabel, leveledItemLabel, phraseLabel, rateParts, settingLabel, valueLabel } from "../parts/labels.ts";
 import { type Option, Segmented } from "../parts/segmented.tsx";
+import { ThemePicture } from "../parts/theme-picture.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { byHandPref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
+import { defaultThemeName } from "../shell/product.ts";
 import { applyGameStyle, gameStyle, installedStyle, sampleMode, systemStylePref } from "../shell/system-style.ts";
 import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
@@ -678,35 +680,29 @@ function withCommands(line: string)
 }
 
 /**
- * Under the theme, the game's style, when the campaign's system has one, a theme or a page style (D-528), or this computer has themes installed (D-574): the
- * game's, each installed theme by its name, or the page's, kept for that system; the game's left out when its theme does not pass the check of legibility,
- * which the page's then says. Under it, the theme's variants of colours. A theme's own style sheet goes with it always, but never in Settings.
+ * Under the mode, the theme (D-574, D-639): the page's own look, Lantern, always first, then each installed theme by its name, kept for the campaign's
+ * system, and the way to more in Packages; until the player chooses, the system's default theme where it is installed. Under it, the theme's variants of colours.
+ * A theme's own style sheet goes with it always, but never in Settings.
  */
 function gameStyleRows(): PageRow[]
 {
     const style = gameStyle();
-    const installed = style.themes.length > 0;
 
-    if (style.system === undefined || (!style.shows && !style.refused && !installed)) {
+    if (style.system === undefined) {
         return [];
     }
 
     const choice = systemStylePref(style.system);
-    const refusedMeans = style.refused && !style.shows ? { means: t("This game's style does not pass the page's check of legibility: the page keeps its own.") } : {};
-    const about = !installed
-        ? style.name === undefined ? t("the colours, faces and pictures of the game system") : t("the colours, faces and pictures of {name}, from the game system", { name: style.name })
-        : style.shows
-        ? t("the colours, faces and pictures: the game system's, a theme you installed, or the page's own")
-        : t("the colours, faces and pictures: a theme you installed, or the page's own");
-    const options: Option[] = [
-        ...(style.shows ? [{ value: "game", label: t("The game's") }] : []),
-        ...style.themes.map((one) => ({ value: installedStyle(one.id), label: one.name })),
-        { value: "page", label: t("The page's"), ...refusedMeans },
-    ];
+    const about = t("the colours, faces and pictures: {name}, the default, or a theme you installed", { name: defaultThemeName });
     const variants = style.variants;
     // The samples in the mode shown, unless the variants are alike in it and differ in the other: then the other's, and a line that says so.
     const sampled = variants === undefined ? shownTheme() : sampleMode(variants.offered, shownTheme());
     const mode = sampled;
+    // Each look as a tile of the gallery: its preview, or a page of its colours in the mode shown (D-640).
+    const options: Option[] = [
+        { value: "page", label: defaultThemeName, picture: <ThemePicture preview={style.lantern} sample="page" /> },
+        ...style.themes.map((one) => ({ value: installedStyle(one.id), label: one.name, picture: <ThemePicture preview={one.preview} sample={one.sample} /> })),
+    ];
     const elsewhere = sampled === shownTheme() ? {} : { note: sampled === "dark" ? t("These change the dark page alone.") : t("These change the light page alone.") };
     return [
         {
@@ -719,8 +715,10 @@ function gameStyleRows(): PageRow[]
                 writeChoice(choice, value);
                 applyGameStyle();
             },
-            // The names of the installed themes go under the row's, with room for them.
-            ...(installed ? { under: true } : {}),
+            // The gallery goes under the row's name, the width of the card.
+            under: true,
+            tiles: true,
+            note: <a class="md-link" href={sectionAddress("packages", "add")} onClick={() => window.scrollTo({ top: 0 })}>{t("More themes in Packages")}</a>,
         },
         // The variants of colours of the theme shown, by the names its author gave them, each with a sample in the mode shown (D-601).
         ...(variants === undefined ? [] : [{
@@ -756,12 +754,14 @@ interface PageRow
     value: string;
     pick(value: string): void;
     under?: boolean;
+    /** Its values as a gallery of pictures, each with its name under it. */
+    tiles?: boolean;
     /** A line under the choice, whatever is chosen. */
-    note?: string;
+    note?: ComponentChildren;
 }
 
 /**
- * The page's own settings, the same on every device (D-605), in four cards: its look, the theme and the game's style; the tokens' symbols and conditions; the dice's
+ * The page's own settings, the same on every device (D-605), in four cards: its look, light or dark and the theme it wears; the tokens' symbols and conditions; the dice's
  * sound, set and edges, the coins, rolling by hand; the chat with the master, how it shows the turns of the others in a fight (T-402).
  */
 function PageSettings()
@@ -933,7 +933,7 @@ function PageSetting({ row }: { row: PageRow; })
                 <span class="setting-name" id={id}>{row.name}</span>
                 <span class="setting-about" id={`${id}-about`}>{row.about}</span>
             </div>
-            <Segmented label={id} described={described} options={row.options} value={row.value} onPick={row.pick} />
+            <Segmented label={id} described={described} options={row.options} value={row.value} onPick={row.pick} tiles={row.tiles === true} />
             {(chosen?.means !== undefined || row.note !== undefined) && (
                 <div class="setting-after">
                     {chosen?.means !== undefined && (

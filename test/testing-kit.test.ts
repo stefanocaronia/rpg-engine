@@ -132,14 +132,8 @@ describe("testCampaign for a game system's own tests", () => {
 
     it("checks a system's own folder as every installed system is checked, by its package's name (SYS-2, SYS-8, D-267)", () => {
         const checks = systemChecks(fake);
-        expect(checks).toMatchObject({ name: "fake", unread: [], names: [], declarations: [], values: [], undeclared: [], pictures: [], theme: [] });
+        expect(checks).toMatchObject({ name: "fake", unread: [], names: [], declarations: [], values: [], undeclared: [], pictures: [] });
         expect(checks.pages).toBeGreaterThan(20);
-        // A variant of its theme's colours that does not read is a problem of the theme's, for its author, while the theme itself passes (D-601).
-        const copy = join(makeTempFolder(), "fake");
-        cpSync(fake, copy, { recursive: true });
-        const theme = join(copy, "theme", "theme.yaml");
-        writeFileSync(theme, `${readFileSync(theme, "utf8")}variants:\n  - name: Dim\n    dark: {ink: "#3a4038"}\n`);
-        expect(systemChecks(copy).theme[0]).toContain("variants.Dim: dark: ink #3a4038 does not read");
     });
 
     it("finds a picture linked in another case, and reads only the frontmatter for numbers without quotes", () => {

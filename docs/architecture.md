@@ -91,7 +91,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; never asks for credentials or keeps a token; a conflict pushes nothing | [git/](../src/git/) |
 | Pictures | A page's `image`, made by the chat, Codex, Antigravity's `agy` or the master's own image tool, as `pictures-by` says | [images/](../src/images/), [helpers/](../src/helpers/) |
 | Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
-| Themes | A dashboard theme from a system or a data package, checked and turned into CSS custom properties | [themes/](../src/themes/) |
+| Themes | Dashboard themes, data packages a system may name, checked and turned into CSS | [themes/](../src/themes/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
 | The player's view | What the player sees, never a secret; with `as`, what another character knows, for its agent; authors see all | [commands/view/](../src/commands/view/) |
 | Time and events | The game date and calendar; `advance` stops at the first event due (by date, clock or condition) and ends effects | [time/](../src/time/), [triggers/](../src/triggers/) |

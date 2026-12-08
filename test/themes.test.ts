@@ -1,5 +1,6 @@
-// The dashboard's themes (D-527, D-528): a game system's folder of data, read and checked as the engine reads the system, its CSS of custom properties written
-// by the engine; validate and the dashboard's server, on the fake system's theme and on copies of it made wrong.
+// The dashboard's themes (D-527, D-528, D-639): packages of data, read and checked as the engine reads a game system, their CSS of custom properties
+// written by the engine; the dashboard's server with a system's default theme; on the test theme Ledger and on copies of it made wrong.
+import { zipSync } from "fflate";
 import { cpSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ import { contrast, drawnOrnament, drawnTexture, folderPrint, readTheme, themeCss
 import { inPlay, makeTempFolder, testContext } from "./support.ts";
 
 const fake = fileURLToPath(new URL("./systems/fake", import.meta.url));
-const fakeTheme = join(fake, "theme");
+const fakeTheme = fileURLToPath(new URL("./themes/ledger", import.meta.url));
 
 /** A copy of the fake system's theme, its theme.yaml changed by this function, and files added by path; the folder. */
 function themeLike(change: (yaml: string) => string, files: Record<string, string | Uint8Array> = {}): string
@@ -814,33 +815,82 @@ describe("the icons a theme draws anew", () => {
     });
 });
 
-describe("a system's theme in a campaign", () => {
+describe("a theme's preview (D-640)", () => {
+    // The smallest PNG, a pixel.
+    const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5b2b1d60000000049454e44ae426082", "hex");
+
+    it("is not required: a theme without one passes; a file alone is the picture of both modes, and one may be given for each", () => {
+        expect(readTheme(fakeTheme).theme?.preview).toBeUndefined();
+        const both = readTheme(themeLike((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview:\n  dark: ./images/dark.png\n  light: images/light.png"), { "images/dark.png": png, "images/light.png": png }));
+        expect(both.problems).toEqual([]);
+        expect(both.theme?.preview).toEqual({ dark: "images/dark.png", light: "images/light.png" });
+        const light = readTheme(themeLike((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview: { light: light.png }"), { "light.png": png }));
+        expect(light.theme?.preview).toEqual({ light: "light.png" });
+        const alone = readTheme(themeLike((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview: ./images/preview.png"), { "images/preview.png": png }));
+        expect(alone.problems).toEqual([]);
+        expect(alone.theme?.preview).toEqual({ light: "images/preview.png", dark: "images/preview.png" });
+        expect(themeFilesNamed("name: Ledger\npreview: images/preview.png\n")).toEqual(["images/preview.png"]);
+        expect(themeFilesNamed("name: Ledger\npreview: { dark: dark.png, light: light.png }\n")).toEqual(["light.png", "dark.png"]);
+    });
+
+    it("refuses one that is missing, too heavy, no picture a page shows, or a picture of another kind than its name says, saying what to give", () => {
+        const problems = (file: string, bytes?: Uint8Array | string): string[] => readTheme(themeLike((yaml) => yaml.replace("name: Ledger", `name: Ledger\npreview: ${file}`), bytes === undefined ? {} : { [file]: bytes })).problems;
+        const help = "give a picture of the dashboard in this theme, PNG, JPEG or WebP, up to 1 MB, 1280×800 best, or take it away";
+        expect(problems("preview.png")[0]).toMatch(/^preview: "preview\.png" is not in the theme's folder .*; give a picture of the dashboard/);
+        expect(problems("preview.png", Buffer.concat([png, Buffer.alloc(1_000_001)]))[0]).toBe(`preview: "preview.png" weighs 1000 KB; a theme's file weighs at most 1000 KB; ${help}`);
+        expect(problems("preview.svg", "<svg/>")).toEqual([`preview: "preview.svg" must be a file .png, .webp, .jpg, .jpeg; ${help}`]);
+        expect(problems("preview.png", "<svg/>")).toEqual([`preview: "preview.png" is no PNG, JPEG or WebP picture, whatever its name says; ${help}`]);
+    });
+
+    it("checks the picture of each mode, and refuses a preview that gives none", () => {
+        const light = readTheme(themeLike((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview: { dark: dark.png, light: light.png }"), { "dark.png": png, "light.png": "<svg/>" }));
+        expect(light.problems).toEqual([
+            'preview.light: "light.png" is no PNG, JPEG or WebP picture, whatever its name says; give a picture of the dashboard in this theme, PNG, JPEG or WebP, up to 1 MB, 1280×800 best, or take it away',
+        ]);
+        const none = readTheme(themeLike((yaml) => yaml.replace("name: Ledger", "name: Ledger\npreview: {}")));
+        expect(none.problems.join("\n")).toContain("give the picture of one mode at least, as preview: { dark: preview-dark.png, light: preview-light.png }");
+        expect(none.theme).toBeUndefined();
+    });
+});
+
+describe("the themes on the dashboard of a campaign (D-639, D-640)", () => {
     let folder: string;
     let context: Context;
+    const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5b2b1d60000000049454e44ae426082", "hex");
 
     beforeEach(() => {
         folder = makeTempFolder();
-        context = testContext(folder);
+        context = { ...testContext(folder), unpacked: join(makeTempFolder(), "unpacked") };
     });
 
-    async function campaign(systems?: string): Promise<void>
+    /** A campaign of the fake system, which names this theme, if any, as its default. */
+    async function campaign(theme?: string): Promise<void>
     {
-        context = systems === undefined ? context : { ...context, systemFolders: [systems, ...context.systemFolders] };
+        const systems = makeTempFolder();
+        cpSync(fake, join(systems, "fake"), { recursive: true });
+
+        if (theme !== undefined) {
+            const yaml = join(systems, "fake", "system.yaml");
+            writeFileSync(yaml, readFileSync(yaml, "utf8").replace("language: en\n", `language: en\ntheme: ${theme}\n`));
+        }
+
+        context = { ...context, systemFolders: [systems, ...context.systemFolders] };
         const made = await runCommandLine(["init", "--name", "Ledger", "--language", "en", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], context);
         expect(made.exitCode, made.output).toBe(0);
         inPlay(folder);
     }
 
-    /** The fake system copied, its theme made wrong: its folder of systems. */
-    function wrongFake(): string
+    /** The Ledger theme, with a preview and these variants, installed from its repository on GitHub, as package install takes a link. */
+    async function installed(link: string, more = ""): Promise<void>
     {
-        const systems = makeTempFolder();
-        cpSync(fake, join(systems, "fake"), { recursive: true });
-        writeFileSync(join(systems, "fake", "theme", "theme.yaml"), readFileSync(join(fakeTheme, "theme.yaml"), "utf8").replace('muted: "#a9b3a0"', 'muted: "#4a5245"'));
-        return systems;
+        const theme = themeLike((yaml) => `${yaml.replace("name: Ledger", "name: Ledger\npreview: preview.png")}${more}`, { "preview.png": png });
+        const files = ["theme.yaml", "preview.png", "icons/party.svg", "images/corner.svg", "images/ruled.svg"];
+        const zip = zipSync(Object.fromEntries(files.map((path) => [`ledger-main/${path}`, readFileSync(join(theme, path))])));
+        const added = await runCommandLine(["package", "install", link], { ...context, download: () => Promise.resolve(zip) });
+        expect(added.exitCode, added.output).toBe(0);
     }
 
-    async function served(call: (get: (path: string) => Promise<{ status: number; body: string; type: string; }>) => Promise<void>): Promise<void>
+    async function served(call: (get: (path: string) => Promise<{ status: number; body: string; type: string; policy: string; }>) => Promise<void>): Promise<void>
     {
         const session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
         const dashboard = await startDashboard({ ...context, files: session }, session, { ports: [0], page: folder });
@@ -851,12 +901,12 @@ describe("a system's theme in a campaign", () => {
 
         const port = Number(new URL(dashboard.url).port);
         const get = (path: string) =>
-            new Promise<{ status: number; body: string; type: string; }>((done, fail) => {
+            new Promise<{ status: number; body: string; type: string; policy: string; }>((done, fail) => {
                 request({ host: "127.0.0.1", port, path }, (response) => {
                     let text = "";
                     response.setEncoding("utf8");
                     response.on("data", (chunk: string) => (text += chunk));
-                    response.on("end", () => done({ status: response.statusCode ?? 0, body: text, type: String(response.headers["content-type"]) }));
+                    response.on("end", () => done({ status: response.statusCode ?? 0, body: text, type: String(response.headers["content-type"]), policy: String(response.headers["content-security-policy"]) }));
                 }).on("error", fail).end();
             });
 
@@ -868,97 +918,44 @@ describe("a system's theme in a campaign", () => {
         }
     }
 
-    it("passes validate, and the dashboard gives its CSS, its icons and its files, only from its folder", async () => {
-        await campaign();
-        expect((await runCommandLine(["validate"], context)).output).toBe("No problems.");
+    it("gives the themes installed, each with a sample's colours and its preview, the system's default among them, and Lantern's preview", async () => {
+        await campaign("https://github.com/ada/ledger");
+        await installed("https://github.com/ada/ledger", variants);
         await served(async (get) => {
-            const given = JSON.parse((await get("/api/theme")).body) as { system: string; name: string; css: string; icons: Record<string, string>; };
-            expect(given).toMatchObject({ system: "fake", name: "Ledger", icons: { party: "M5 4h14v16H5Z M9 9h6 M9 13h6" } });
-            expect(given.css).toContain("@layer theme {");
-            expect(await get("/theme/images/ruled.svg")).toMatchObject({ status: 200, type: "image/svg+xml" });
-            expect((await get("/theme/images/corner.svg?ink=%23abcdef&mirrored")).body).toContain('stroke="#abcdef" stroke-width="1.5"><g transform="translate(24 0) scale(-1 1)">');
-
-            // An ink that is no colour is never written into the drawing.
-            const scripted = (await get("/theme/images/corner.svg?ink=%3Cscript%3Ealert(1)%3C/script%3E")).body;
-            expect(scripted).toContain('stroke="currentColor"');
-            expect(scripted).not.toContain("<script");
-
-            for (const refused of ["theme.yaml", "../system.yaml", "%2e%2e/system.yaml", "..%5Csystem.yaml", "images%5C..%5C..%5Csystem.yaml", "Images/corner.svg", "images/none.svg"]) {
-                expect((await get(`/theme/${refused}`)).status, refused).toBe(404);
-            }
-        });
-    });
-
-    it("gives a theme's own style sheet at an address that changes with it, as CSS, and its cards' texture in one colour (D-575)", async () => {
-        const systems = makeTempFolder();
-        cpSync(fake, join(systems, "fake"), { recursive: true });
-        const theme = join(systems, "fake", "theme");
-        const yaml = readFileSync(join(fakeTheme, "theme.yaml"), "utf8").replace("name: Ledger", "name: Ledger\nstyle: ./css/look.css");
-        writeFileSync(join(theme, "theme.yaml"), yaml.replace("  ornament: images/corner.svg", "  ornament: images/corner.svg\n  texture: {picture: images/grain.svg}"));
-        mkdirSync(join(theme, "css"));
-        writeFileSync(join(theme, "css", "look.css"), ".band { background: url(../images/ruled.svg); }");
-        writeFileSync(join(theme, "other.css"), ".band { display: none; }");
-        writeFileSync(join(theme, "images", "grain.svg"), '<svg viewBox="0 0 4 4"><path d="M0 0h1"/></svg>');
-        await campaign(systems);
-        await served(async (get) => {
-            // The page links a sheet of one line, which brings the theme's into the layer theme-style: its url() from its own folder, none of its braces out of it.
-            const given = JSON.parse((await get("/api/theme")).body) as { style: string; };
-            expect(given.style).toMatch(/^\/theme\/css\/look\.css\?v=[\w-]{12}&layer$/);
-            const linked = await get(given.style);
-            const sheet = given.style.replace(/&layer$/, "");
-            expect(linked).toMatchObject({ status: 200, type: "text/css; charset=utf-8", body: `@import url("${sheet}") layer(theme-style);\n` });
-            expect(await get(sheet)).toMatchObject({ status: 200, type: "text/css; charset=utf-8", body: ".band { background: url(../images/ruled.svg); }" });
-            expect((await get("/theme/other.css")).status).toBe(404);
-            expect((await get("/theme/images/grain.svg?ink=%23abcdef&texture")).body).toBe('<svg fill="#abcdef" viewBox="0 0 4 4"><path d="M0 0h1"/></svg>');
-            writeFileSync(join(theme, "css", "look.css"), ".band { color: inherit; }");
-            expect(JSON.parse((await get("/api/theme")).body).style).not.toBe(given.style);
-        });
-    });
-
-    it("gives the page the variants of colours that pass, each with a sample's colours, and says in validate the one that does not, while the theme is used (D-601)", async () => {
-        const systems = makeTempFolder();
-        cpSync(fake, join(systems, "fake"), { recursive: true });
-        writeFileSync(join(systems, "fake", "theme", "theme.yaml"), `${readFileSync(join(fakeTheme, "theme.yaml"), "utf8")}${variants}`);
-        await campaign(systems);
-        const checked = (await runCommandLine(["validate"], context)).output;
-        expect(checked).toContain("- fake: theme/theme.yaml: a variant of the colours of the game system fake's theme is not offered: variants.Dim: dark: ink #3a4038 does not read:");
-        expect(checked).not.toContain("is not used");
-        await served(async (get) => {
-            const given = JSON.parse((await get("/api/theme")).body) as { name: string; css: string; variants: { id: string; name: string; sample: unknown; }[]; };
-            expect(given.name).toBe("Ledger");
-            expect(given.variants.map((variant) => variant.id)).toEqual(["ledger-green", "amber-night"]);
-            expect(given.variants[1]).toEqual({
-                id: "amber-night",
-                name: "Amber Night",
-                sample: {
-                    light: { paper: "#efeee6", ink: "#1f2a1f", accent: "#6b4410", gold: "#6b4410" },
-                    dark: { paper: "#0f1410", ink: "#eef0e6", accent: "#e0b45c", gold: "#e0b45c" },
-                },
+            const given = JSON.parse((await get("/api/theme")).body) as { themes: { css: string; variants: { id: string; }[]; }[]; };
+            expect(given).toMatchObject({
+                system: "fake",
+                default: "ledger",
+                lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } },
+                themes: [{
+                    id: "ledger",
+                    name: "Ledger",
+                    icons: { party: "M5 4h14v16H5Z M9 9h6 M9 13h6" },
+                    sample: { light: { paper: "#efeee6", ink: "#1f2a1f" }, dark: { paper: "#0f1410", ink: "#eef0e6" } },
+                    preview: { light: "/themes/ledger/preview.png", dark: "/themes/ledger/preview.png" },
+                }],
             });
-            expect(given.css).toContain(':root[data-theme="dark"][data-theme-variant="amber-night"] {');
-        });
-    });
-
-    it("gives no theme without a campaign, and the system's name alone when it names none", async () => {
-        await served(async (get) => {
-            expect(JSON.parse((await get("/api/theme")).body)).toEqual({});
-        });
-        const made = await runCommandLine(["init", "--name", "Plain", "--language", "en", "--system", "free", "--difficulty", "normal", "--lethality", "dice"], context);
-        expect(made.exitCode, made.output).toBe(0);
-        await served(async (get) => {
-            expect(JSON.parse((await get("/api/theme")).body)).toEqual({ system: "free" });
+            // Its variants each with a sample, the one that does not read left out.
+            expect(given.themes[0].variants.map((variant) => variant.id)).toEqual(["ledger-green", "amber-night"]);
+            expect(given.themes[0].css).toContain(':root[data-theme="dark"][data-theme-variant="amber-night"] {');
+            const preview = await get("/themes/ledger/preview.png");
+            expect(preview).toMatchObject({ status: 200, type: "image/png" });
+            expect(preview.policy).toContain("sandbox");
+            // A game system's own theme is served no more.
             expect((await get("/theme/images/corner.svg")).status).toBe(404);
         });
     });
 
-    it("says in validate why a theme is not used, while the dashboard keeps its own look", async () => {
-        await campaign(wrongFake());
-        expect((await runCommandLine(["validate"], context)).output).toContain(
-            "- fake: theme/theme.yaml: the theme of the game system fake is not used, and the dashboard keeps its own look: dark: muted #4a5245 does not read: on panel #18201a is 2.05:1,",
-        );
+    it("gives no default when the system names none, or when its theme is not here; and Lantern's preview without a campaign", async () => {
         await served(async (get) => {
-            expect(JSON.parse((await get("/api/theme")).body)).toEqual({ system: "fake", refused: true });
-            expect((await get("/theme/images/ruled.svg")).status).toBe(404);
+            expect(JSON.parse((await get("/api/theme")).body)).toEqual({ lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } } });
+        });
+        await campaign("https://github.com/ada/ledger");
+        await installed("https://github.com/eve/ledger");
+        await served(async (get) => {
+            const given = JSON.parse((await get("/api/theme")).body) as { default?: string; themes: { id: string; }[]; };
+            expect(given.default).toBeUndefined();
+            expect(given.themes.map((theme) => theme.id)).toEqual(["ledger"]);
         });
     });
 });

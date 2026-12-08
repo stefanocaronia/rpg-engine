@@ -47,6 +47,10 @@
         justify-self: start;
     }
 
+    .setting.under > .segmented.tiles {
+        justify-self: stretch;
+    }
+
     /* On a phone, many values as a list in two columns, each picture under the one above. */
     @media (max-width: 600px) {
         .setting.under > .segmented {
@@ -626,6 +630,16 @@
         .segmented button {
             flex: 1 1 auto;
             padding: 0 8px;
+        }
+
+        /* A gallery's tiles in two columns, as the values above, each with its picture's room. */
+        .setting.under > .segmented.tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .segmented.tiles button {
+            padding: 4px 4px 7px;
         }
     }
 

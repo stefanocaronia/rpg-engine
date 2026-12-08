@@ -53,7 +53,7 @@ status-line: [luck, defense]
 # thresholds, conditions, combat, down       # what a counter's value means, effects, fights, falling
 # progression, tables, values                # levels, tables formulas read, closed lists
 # sheet-dice, sheet-actions, sheet-verbs     # the dashboard's free rolls and the player's actions
-# theme: theme                               # its theme of the dashboard, a folder
+# theme: https://github.com/you/your-theme   # its default theme of the dashboard, a theme's repository
 # icons, widgets, figures                    # its widgets on the dashboard, which its code's hooks fill
 `;
 }

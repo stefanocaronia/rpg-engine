@@ -215,6 +215,24 @@
         color: var(--low);
     }
 
+    /* A theme's preview, or its sample, in the tile's place: as tall, 16:10, its row's words moved over to make room (D-640). */
+    .package-row:has(> .package-tile.picture) {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+    }
+
+    /* A picture beside words stands at their top (dashboard-style.md). */
+    .package-tile.picture {
+        align-self: start;
+        width: 64px;
+        overflow: hidden;
+        border: 0;
+        background: none;
+    }
+
+    .package-tile.picture .theme-picture {
+        border-radius: var(--radius-s);
+    }
+
     .package-text {
         display: grid;
         gap: 2px;
@@ -821,6 +839,14 @@
             align-self: start;
         }
 
+        .package-row:has(> .package-tile.picture) {
+            grid-template-columns: 52px minmax(0, 1fr);
+        }
+
+        .package-tile.picture {
+            width: 52px;
+        }
+
         .package-tile svg.icon {
             width: 18px;
             height: 18px;
@@ -839,6 +865,10 @@
 
         .package-row:has(> .package-actions > .package-bin:only-child) {
             grid-template-columns: 32px minmax(0, 1fr) auto;
+        }
+
+        .package-row:has(> .package-tile.picture):has(> .package-actions > .package-bin:only-child) {
+            grid-template-columns: 52px minmax(0, 1fr) auto;
         }
 
         .package-row > .package-actions:has(> .package-bin:only-child) {

@@ -1108,21 +1108,42 @@ export interface ShownWidget extends WidgetSpot
 /** A package whose code draws in the page (D-510, D-511), as a widget or a module knows it: its name, version, module, figures and words. */
 export type PackageCode = Pick<ShownWidget, "extension" | "version" | "module" | "figures" | "words">;
 
-/** The theme of the campaign's game system as /api/theme gives it (D-528): nothing when it names none; refused when it does not pass its checks. */
+/**
+ * The themes the page may wear as /api/theme gives them (D-574, D-639, D-640): the campaign's system, the id of its default theme when it is installed, the
+ * themes installed that pass their checks, and the picture of the page's own look, Lantern.
+ */
 export interface ShownTheme
 {
     system?: string;
-    name?: string;
+    default?: string;
+    themes?: OfferedTheme[];
+    lantern?: { preview: PreviewByMode; };
+}
+
+/** The addresses of the pictures of the page dressed by a theme, one for each mode it gives (D-640): the page shows the one of its mode, or the other. */
+export interface PreviewByMode
+{
+    light?: string;
+    dark?: string;
+}
+
+/** A theme installed on this computer, as the page wears it. */
+export interface OfferedTheme
+{
+    id: string;
+    name: string;
     /** Its CSS: faces, and custom properties in the layer theme. */
-    css?: string;
+    css: string;
     /** The lines of the page's icons it draws anew, by name. */
-    icons?: Record<string, string>;
-    /** The address of the sheet of one line that brings its own style sheet into its layer, which changes with what that holds: the page links it last, unless the player turns it off or shows Settings (D-575). */
+    icons: Record<string, string>;
+    /** The address of the sheet of one line that brings its own style sheet into its layer, which changes with what that holds: the page links it last, unless the player shows Settings (D-575). */
     style?: string;
-    refused?: boolean;
     /** Its variants of colours, the first the one shown until the player chooses (D-601); none when it gives none. */
     variants?: ShownVariant[];
-    themes?: { id: string; name: string; css: string; icons: Record<string, string>; style?: string; variants?: ShownVariant[]; }[];
+    /** The colours of a sample of it in each mode, shown where it has no preview. */
+    sample: Record<"light" | "dark", VariantSample>;
+    /** The addresses of pictures of the page in it, by mode, when it gives one (D-640). */
+    preview?: PreviewByMode;
 }
 
 /** The player's preferences the computer keeps for every device (D-605), by the key the page keeps each by; and those keys, whole or the start of keys ending with a dot. */

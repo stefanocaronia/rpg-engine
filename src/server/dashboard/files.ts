@@ -1,12 +1,12 @@
-// What the dashboard serves besides the page's own files: a package's page code, the theme's files, the pictures and the page's words, each only from its
-// own folder.
+// What the dashboard serves besides the page's own files: a package's page code, the installed themes' files, the pictures and the page's words, each only
+// from its own folder.
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, extname, join, resolve } from "node:path";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
 import { imageFolders } from "../../commands/shared/campaign/images.ts";
-import { campaignTheme } from "../../commands/shared/campaign/theme.ts";
+import { systemDefaultTheme } from "../../commands/shared/campaign/theme.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
 import { campaignPackages } from "../../commands/shared/packages/code.ts";
 import { campaignPageModules, type PageModule, pagePrintMark } from "../../commands/shared/packages/extensions.ts";
@@ -15,14 +15,13 @@ import { realPath } from "../../core/files.ts";
 import { files, isInside, withFiles } from "../../core/store.ts";
 import { findHiddenImage, findImage } from "../../images/index.ts";
 import { languagePackFor, packGuide, packPhrases } from "../../languages/index.ts";
-import { drawnOrnament, drawnTexture, folderPrint, installedTheme, isThemeId, type Theme, themeCss, themeFile } from "../../themes/index.ts";
+import { drawnOrnament, drawnTexture, folderPrint, installedTheme, isPreviewPicture, isThemeId, previewMapped, type Theme, themeCss, themeFile } from "../../themes/index.ts";
 import { decoded, picturePolicy, readBody, securityHeaders, send, sendJson, sendTagged } from "../page/index.ts";
 import type { Served } from "./index.ts";
 
 const imageTypes: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
-// Where the page finds the theme's files, the system's and those installed on their own by their id, and what they may be: faces and pictures.
-export const themeAddress = "/theme";
+// Where the page finds the files of the themes installed, by their id, and what they may be: faces and pictures.
 export const themesAddress = "/themes";
 const themeTypes: Record<string, string> = { ...imageTypes, ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" };
 // A theme's own style sheet, served only as the one its theme.yaml names.
@@ -106,67 +105,71 @@ function styleOf(theme: Theme, address: string): { style?: string; }
 /** A theme's variants of colours that pass its checks, as Settings offers them: each with its id, its name and a sample's colours in each mode; nothing when it gives none. */
 function variantsOf(theme: Theme): { variants?: { id: string; name: string; sample: Record<"light" | "dark", Record<string, string>>; }[]; }
 {
-    const sample = ({ paper, ink, accent, gold }: Theme["modes"]["light"]["colours"]): Record<string, string> => ({ paper, ink, accent, gold });
-    const variants = theme.variants.map(({ id, name, modes }) => ({ id, name, sample: { light: sample(modes.light.colours), dark: sample(modes.dark.colours) } }));
+    const variants = theme.variants.map(({ id, name, modes }) => ({ id, name, sample: { light: sampleOf(modes.light.colours), dark: sampleOf(modes.dark.colours) } }));
     return variants.length === 0 ? {} : { variants };
+}
+
+/** The colours that tell a theme or a variant apart at a glance: the page's ground, its text, the accent and the strong colour. */
+function sampleOf({ paper, ink, accent, gold }: Theme["modes"]["light"]["colours"]): Record<string, string>
+{
+    return { paper, ink, accent, gold };
+}
+
+/** The address of a file of a theme, from the theme's own, each part of its path written as an address writes it. */
+function fileAddress(address: string, file: string): string
+{
+    return `${address}/${file.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /** The address of a theme's own style sheet, which changes with what it holds; undefined when it names none. */
 function sheetAddress(theme: Theme, address: string): string | undefined
 {
     const bytes = theme.style === undefined ? undefined : files().bytes(join(theme.folder, theme.style));
-    const at = `${address}/${(theme.style ?? "").split("/").map(encodeURIComponent).join("/")}`;
+    const at = fileAddress(address, theme.style ?? "");
     return bytes === undefined ? undefined : `${at}?v=${createHash("sha1").update(bytes).digest("base64url").slice(0, 12)}`;
 }
 
+/** Where the page finds the pictures of its own look, Lantern, in each mode, as the themes' previews are (D-640): files of the page's own. */
+export const lanternPreview = { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" };
+
 /**
- * The theme of the campaign's game system (D-528): its CSS of custom properties, its icons and its name, which the page uses while the player keeps the game's
- * style on; refused when it does not pass its checks, which validate says; the system's name alone when it names none. Beside it, the themes installed on
- * their own that pass their checks, for any system, each with its CSS at its own address, which the player chooses in Settings; none when there are none.
+ * The themes installed on this computer that pass their checks (D-574, D-639), for any system: each with its CSS at its own address, its icons, its own sheet,
+ * its variants, the colours of a sample and its preview, which the player chooses among in Settings; with the campaign's system and the id of its default
+ * theme, when it is installed; and the address of Lantern's preview, the page's own look.
  */
 export async function themeNow(response: ServerResponse, served: Served): Promise<void>
 {
     const root = findCampaign(served.context.folder);
     await served.session.ready();
     const system = root === undefined ? undefined : withFiles(served.session, () => campaignSystem(root, served.context));
-    const reading = root === undefined ? undefined : withFiles(served.session, () => campaignTheme(root, served.context));
+    const chosen = root === undefined ? undefined : withFiles(served.session, () => systemDefaultTheme(root, served.context));
     const installed = withFiles(served.session, () =>
         themesHere(served.context).flatMap(({ id, theme, linked }) => {
             // A linked theme's address changes with its files, so that the page takes a picture or a face its author changed, not the one it holds.
             const address = linked === true && theme !== undefined ? `${themesAddress}/${id}.${folderPrint([theme.folder])}` : `${themesAddress}/${id}`;
-            return theme === undefined ? [] : [{ id, name: theme.name, css: themeCss(theme, address), icons: theme.icons, ...styleOf(theme, address), ...variantsOf(theme) }];
+            return theme === undefined ? [] : [{
+                id,
+                name: theme.name,
+                css: themeCss(theme, address),
+                icons: theme.icons,
+                ...styleOf(theme, address),
+                ...variantsOf(theme),
+                sample: { light: sampleOf(theme.modes.light.colours), dark: sampleOf(theme.modes.dark.colours) },
+                ...(theme.preview === undefined ? {} : { preview: previewMapped(theme.preview, (file) => fileAddress(address, file)) }),
+            }];
         }));
-    const themes = installed.length === 0 ? {} : { themes: installed };
-
-    if (system === undefined) {
-        sendJson(response, 200, themes);
-    } else if (reading === undefined) {
-        // No theme, but the system's name, which keeps the player's switch of its page style, if its page module gives one.
-        sendJson(response, 200, { system: system.name, ...themes });
-    } else if (reading.theme === undefined) {
-        sendJson(response, 200, { system: reading.system, refused: true, ...themes });
-    } else {
-        const style = withFiles(served.session, () => (reading.theme === undefined ? {} : styleOf(reading.theme, themeAddress)));
-        sendJson(response, 200, { system: reading.system, name: reading.theme.name, css: themeCss(reading.theme, themeAddress), icons: reading.theme.icons, ...style, ...variantsOf(reading.theme), ...themes });
-    }
+    sendJson(response, 200, {
+        ...(system === undefined ? {} : { system: system.name }),
+        ...(chosen === undefined ? {} : { default: chosen.id }),
+        ...(installed.length === 0 ? {} : { themes: installed }),
+        lantern: { preview: lanternPreview },
+    });
 }
 
 /**
- * A file of the theme of the campaign's game system, at theme/<path>, only from its folder, by real paths, and only while the theme passes its checks: a face,
- * a picture or its style sheet. Its ornament comes in the colour asked, ?ink=#rrggbb, and turned for a page that reads right to left, &mirrored; its cards'
- * texture in the colour asked, &texture.
- */
-export async function sendThemeFile(name: string, query: URLSearchParams, request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
-{
-    const root = findCampaign(served.context.folder);
-    await served.session.ready();
-    const theme = root === undefined ? undefined : withFiles(served.session, () => campaignTheme(root, served.context))?.theme;
-    sendFileOfTheme(theme, name, themeAddress, query, request, response, served);
-}
-
-/**
- * A file of a theme installed on its own, at themes/<id>/<path>, as the system's theme sends its files: only from its folder, by real paths, and only while it
- * passes its checks; a picture runs nothing, whoever made it. A linked theme's id may carry a print of its files after a dot, themes/<id>.<print>/<path>.
+ * A file of a theme installed on this computer, at themes/<id>/<path>: a face, a picture or its style sheet, only from its folder, by real paths, and only
+ * while it passes its checks; a picture runs nothing, whoever made it. Its ornament comes in the colour asked, ?ink=#rrggbb, and turned for a page that reads
+ * right to left, &mirrored; its cards' texture in the colour asked, &texture. A linked theme's id may carry a print of its files after a dot, themes/<id>.<print>/<path>.
  */
 export async function sendInstalledThemeFile(path: string, query: URLSearchParams, request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
 {
@@ -294,4 +297,61 @@ export async function pageWords(request: IncomingMessage, response: ServerRespon
         return found === undefined ? undefined : { name: found.name, folder: found.folder };
     });
     sendJson(response, 200, withFiles(served.session, () => served.words.read(language.toLowerCase(), system)));
+}
+
+/** Where the page asks for the preview of a theme the catalog lists (D-640), by its repository, branch and file: ?repo=<owner/repo>&branch=<b>&file=<path>. */
+export const catalogPreviewAddress = "/api/catalog/preview";
+
+// The most a theme's preview may weigh, as its check says.
+const largestPreview = 1_000_000;
+
+/**
+ * The preview of a theme on GitHub, from its repository's raw files, kept for the server's life: only for a repository, a branch and a picture's path that are
+ * well formed, and only when what comes is a PNG, a JPEG or a WebP. It runs nothing, as every picture.
+ */
+export async function sendCatalogPreview(query: URLSearchParams, request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
+{
+    const url = previewUrl(query.get("repo") ?? "", query.get("branch") ?? "", query.get("file") ?? "");
+    const download = served.context.download;
+
+    if (url === undefined || download === undefined) {
+        send(response, 404, "text/plain; charset=utf-8", "No such preview: give a theme's repository, its branch and its preview's file, as the catalog does.");
+        return;
+    }
+
+    served.previews ??= new Map();
+    let bytes = served.previews.get(url);
+
+    if (bytes === undefined) {
+        try {
+            bytes = await download(url, largestPreview, served.context.signal);
+        } catch (error) {
+            send(response, 404, "text/plain; charset=utf-8", `The preview could not be read: ${error instanceof Error ? error.message : String(error)}.`);
+            return;
+        }
+
+        if (!isPreviewPicture(bytes)) {
+            send(response, 404, "text/plain; charset=utf-8", "That file is no PNG, JPEG or WebP picture.");
+            return;
+        }
+
+        served.previews.set(url, bytes);
+    }
+
+    sendTagged(request, response, bytes, { "Content-Type": imageTypes[extname(url).toLowerCase()], "Content-Security-Policy": picturePolicy });
+}
+
+/** The raw address of a file of a GitHub repository, for a picture alone; undefined when a part is not well formed or climbs out. */
+function previewUrl(repository: string, branch: string, file: string): string | undefined
+{
+    const named = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]+$/.test(repository) && !/\/\.+$/.test(repository);
+    const path = (text: string): boolean => /^[A-Za-z0-9._ \/-]+$/.test(text) && text.split("/").every((part) => part !== "" && !/^\.+$/.test(part));
+    const picture = [".png", ".jpg", ".jpeg", ".webp"].includes(extname(file).toLowerCase());
+
+    if (!named || !path(branch) || !path(file) || !picture) {
+        return undefined;
+    }
+
+    const encoded = (text: string): string => text.split("/").map(encodeURIComponent).join("/");
+    return `https://raw.githubusercontent.com/${repository}/${encoded(branch)}/${encoded(file)}`;
 }

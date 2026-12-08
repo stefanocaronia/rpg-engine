@@ -13,7 +13,7 @@ import { withFiles } from "../../core/store.ts";
 import { notationParts } from "../../dice/index.ts";
 import { fromOwnPage, pageFile, pageHtml, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
 import { choicesRequest } from "./choices.ts";
-import { packagePageFile, pageModulesOf, pageWords, sendImage, sendInstalledThemeFile, sendPacked, sendThemeFile, themeAddress, themeNow, themesAddress } from "./files.ts";
+import { catalogPreviewAddress, packagePageFile, pageModulesOf, pageWords, sendCatalogPreview, sendImage, sendInstalledThemeFile, sendPacked, themeNow, themesAddress } from "./files.ts";
 import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
 import { homeNow, startHome } from "./home.ts";
 import { attachFile } from "./inbox.ts";
@@ -151,6 +151,8 @@ const routes: Record<string, Route> = {
     // The adventure's trial on its author's page (D-638): how it stands, as trial status says it, and Stop.
     "/api/trial": { get: ({ response, served }) => trialNow(response, served), post: ({ request, response, served }) => changeTrial(request, response, served) },
     "/api/catalog": { get: ({ response, served, url }) => catalogNow(response, served, url.searchParams.get("fresh") === "true") },
+    // The preview of a theme the catalog lists, from its repository (D-640).
+    [catalogPreviewAddress]: { get: ({ request, response, served, url }) => sendCatalogPreview(url.searchParams, request, response, served) },
     // The campaign's table asks a chat's own server for the page, from this computer: one page for each campaign.
     "/api/yield": { post: ({ request, response, served }) => yieldPage(request, response, served) },
 };
@@ -191,8 +193,6 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
         // A language package's phrases or Guide, before the page's own (D-485 (3)).
     } else if (path.startsWith(`${themesAddress}/`)) {
         await sendInstalledThemeFile(path.slice(themesAddress.length + 1), url.searchParams, request, response, served);
-    } else if (path.startsWith(`${themeAddress}/`)) {
-        await sendThemeFile(path.slice(themeAddress.length + 1), url.searchParams, request, response, served);
     } else if (path.startsWith("/vendor/")) {
         sendFile(vendorModule(path.slice("/vendor/".length)), path, request, response, served.session);
     } else if (path.startsWith("/pkg/")) {

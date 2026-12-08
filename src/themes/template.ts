@@ -54,6 +54,8 @@ engine: "${engine}"               # the lowest rpg-engine that reads this theme,
 #   shape: round                 # round, rounded, square, cut
 #   frame: none                  # a frame inside their edge: none, thin, thick, double
 # style: style.css               # a style sheet of its own, added over the page's rules; see style.css
+# preview: preview.png          # a 1280x800 screenshot of the dashboard in this theme: png, jpg or webp, at most 1000 KB;
+#                                # or one for each mode, as { light: preview-light.png, dark: preview-dark.png }
 # icons:                         # the page's icons drawn anew: SVGs of paths alone on a grid of 24
 #   party: icons/party.svg       # party, scene, combat, journal, world, saves, help, settings, about, packages, menu
 
@@ -176,6 +178,11 @@ rpg package install <this folder> --link
 
 Then choose it in the Settings of the dashboard of any campaign on this computer. Linked, it is read from this folder: the dashboard shows each change you save.
 While it fails a check it is not offered, and \`rpg package list\` says why; a variant of its colours that fails one is left out alone, and the list names it.
+
+## Show it
+
+Take a screenshot of the dashboard in this theme, 1280×800 at best, save it here as \`preview.png\` and take the # off \`preview\` in \`theme.yaml\`: Settings
+and the Packages page show it; without one they show a sample of its colours. One is enough; give one for each mode if you want each shown its own.
 
 ## Share it
 

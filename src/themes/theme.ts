@@ -76,11 +76,20 @@ export interface Theme
     portraitFrame?: "none" | "thin" | "thick" | "double";
     /** A style sheet of its own, a file of the folder, which the page adds over its rules in a layer of its own, unchecked. */
     style?: string;
+    /** A picture of the page dressed by the theme in each mode, files of the folder, PNG, JPEG or WebP, which Settings and the Packages page show. */
+    preview?: ThemePreview;
     /** The lines of each icon it draws, by name: the d of its paths, on a grid of 24. */
     icons: Record<string, string>;
     modes: Record<ThemeModeName, ThemeMode>;
     /** Its variants of colours that pass the checks, the first the one shown until the player chooses; none for a theme that gives none. */
     variants: ThemeVariant[];
+}
+
+/** The pictures of the page dressed by a theme in each mode, the same file for both when it gives one; the page shows the one of its mode, or the other. */
+export interface ThemePreview
+{
+    light?: string;
+    dark?: string;
 }
 
 /** A variant of a theme: the theme with some colours of its own over each mode's, the others derived anew; its id is its name made safe for an attribute. */
@@ -238,6 +247,19 @@ export function readTheme(folder: string): ThemeReading
         problems.push(...styleProblems(folder, style));
     }
 
+    const preview = previewOf(given.preview);
+
+    // One picture for both modes is checked once, under its own key.
+    const previewKeys: [string, string | undefined][] = typeof given.preview === "string" ? [["preview", preview?.light]] : themeModes.map((mode) => [`preview.${mode}`, preview?.[mode]]);
+
+    for (const [key, picture] of previewKeys) {
+        const wrong = picture === undefined ? undefined : fileProblem(folder, picture, previewFiles) ?? pictureKindProblem(folder, picture);
+
+        if (wrong !== undefined) {
+            problems.push(`${key}: ${wrong}; give a picture of the dashboard in this theme, PNG, JPEG or WebP, up to 1 MB, 1280×800 best, or take it away`);
+        }
+    }
+
     const hooks: Hooks = { tabs: given.tabs?.shape ?? "underline", grain: cardTexture !== undefined, frame: (given.portraits?.frame ?? "none") !== "none", action: false, dice: false };
     const modes = {} as Record<ThemeModeName, ThemeMode>;
     // Each mode's pictures, which its variants keep as they are.
@@ -323,6 +345,7 @@ export function readTheme(folder: string): ThemeReading
         ...optional("portraitShape", given.portraits?.shape),
         ...optional("portraitFrame", given.portraits?.frame),
         ...optional("style", style),
+        ...optional("preview", preview),
         icons,
         modes,
         variants,
@@ -425,7 +448,8 @@ export function themeFilesNamed(text: string, read: (name: string) => string | u
     const fonts = Array.isArray(given.fonts) ? given.fonts.flatMap((font: unknown) => [field(font, "file"), field(font, "license")]) : [];
     const icons = typeof given.icons === "object" && given.icons !== null ? Object.values(given.icons) : [];
     const textures = ["light", "dark"].flatMap((mode) => ["page-texture", "bar-texture", "head-picture"].map((texture) => field(field(given[mode], texture), "picture")));
-    const named = [...fonts, ...icons, ...textures, field(given.cards, "ornament"), field(field(given.cards, "texture"), "picture"), given.style];
+    const previews = typeof given.preview === "object" && given.preview !== null ? themeModes.map((mode) => field(given.preview, mode)) : [given.preview];
+    const named = [...fonts, ...icons, ...textures, field(given.cards, "ornament"), field(field(given.cards, "texture"), "picture"), given.style, ...previews];
     const files = named.filter((one): one is string => typeof one === "string").map(written);
     const style = typeof given.style === "string" ? written(given.style) : undefined;
     const sheet = style === undefined ? undefined : read(style);
@@ -520,6 +544,9 @@ const fontFiles = [".woff2", ".woff", ".ttf", ".otf"];
 
 const pictureFiles = [".svg", ".png", ".webp", ".jpg", ".jpeg"];
 
+// What a theme's preview may be: a picture a browser shows in an <img>, never an SVG.
+const previewFiles = [".png", ".webp", ".jpg", ".jpeg"];
+
 const licenseFiles = [".txt", ".md"];
 
 // What a theme's file may weigh at most: a face, a picture.
@@ -608,6 +635,13 @@ const themeSchema = z.object({
     papers: z.object({ maps: colour.optional(), documents: colour.optional() }).strict().optional(),
     portraits: z.object({ shape: z.enum(["round", "rounded", "square", "cut"]).optional(), frame: z.enum(["none", "thin", "thick", "double"]).optional() }).strict().optional(),
     style: fileName.optional(),
+    // A file alone is the picture of both modes; one for each, either may be missing.
+    preview: z.union([
+        fileName,
+        z.object({ light: fileName.optional(), dark: fileName.optional() }).strict().refine((given) => given.light !== undefined || given.dark !== undefined, {
+            error: "give the picture of one mode at least, as preview: { dark: preview-dark.png, light: preview-light.png }",
+        }),
+    ]).optional(),
     icons: z.record(z.string(), fileName).optional(),
     light: modeSchema,
     dark: modeSchema,
@@ -875,6 +909,36 @@ function fileProblem(folder: string, name: string, kinds: readonly string[]): st
 
     const size = statSync(path).size;
     return size > mostBytes ? `"${name}" weighs ${Math.round(size / 1000)} KB; a theme's file weighs at most ${mostBytes / 1000} KB` : undefined;
+}
+
+/** Whether bytes are a picture a theme's preview may be, by their start: a PNG, a JPEG or a WebP. */
+export function isPreviewPicture(bytes: Uint8Array): boolean
+{
+    const starts = (...expected: number[]): boolean => expected.every((byte, index) => bytes[index] === byte);
+    const ascii = (from: number, text: string): boolean => new TextDecoder().decode(bytes.subarray(from, from + text.length)) === text;
+    return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) || starts(0xff, 0xd8, 0xff) || (ascii(0, "RIFF") && ascii(8, "WEBP"));
+}
+
+/** A theme's preview with each mode's file made into something else, as the address the dashboard serves it at. */
+export function previewMapped(preview: ThemePreview, change: (file: string) => string): ThemePreview
+{
+    return { ...optional("light", preview.light === undefined ? undefined : change(preview.light)), ...optional("dark", preview.dark === undefined ? undefined : change(preview.dark)) };
+}
+
+/** A theme's preview by mode, as written from its folder: a single file is the picture of both. */
+function previewOf(given: string | { light?: string | undefined; dark?: string | undefined; } | undefined): ThemePreview | undefined
+{
+    if (given === undefined) {
+        return undefined;
+    }
+
+    return previewMapped(typeof given === "string" ? { light: given, dark: given } : { ...optional("light", given.light), ...optional("dark", given.dark) }, written);
+}
+
+/** What keeps a file from being the picture its name says, by its first bytes; undefined when it is one. */
+function pictureKindProblem(folder: string, name: string): string | undefined
+{
+    return isPreviewPicture(readFileSync(join(folder, name)).subarray(0, 12)) ? undefined : `"${name}" is no PNG, JPEG or WebP picture, whatever its name says`;
 }
 
 /**

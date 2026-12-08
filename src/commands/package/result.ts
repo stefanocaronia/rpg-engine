@@ -1,5 +1,6 @@
 // What the package command gives back
 import type { Extension } from "../../extensions/index.ts";
+import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
 
@@ -9,7 +10,7 @@ export type PackageResult =
     | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; }
     | { kind: "removed"; name: string; }
     | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; }
-    | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; }
+    | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; }
     | { kind: "language-installed"; language: InstalledLanguage; replaced?: string; missing: number; }
     | {
         kind: "theme-installed";
@@ -27,6 +28,9 @@ export type PackageResult =
     | ({ kind: "adventure-installed"; } & AdventureInstalled)
     | ({ kind: "adventure-removed"; } & AdventureRemoved)
     | ({ kind: "exported"; } & AdventureExported);
+
+/** The default theme of a game system just installed (D-639): installed with it, by its name, or its repository and why it could not be. */
+export type SystemTheme = { installed: string; } | { link: string; why: string; };
 
 /** A package on this computer, as list gives it to the master and to the dashboard; broken when it does not read (D-442); with where its problems are reported. */
 export type Installed =
@@ -54,6 +58,8 @@ export interface ListedTheme
     id: string;
     name: string;
     version?: string;
+    /** The addresses the dashboard serves its preview at, by mode, when it gives one (D-640). */
+    preview?: ThemePreview;
     linked?: string;
     problems?: string[];
     /** What keeps a variant of its colours from being offered, while the theme is. */

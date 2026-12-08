@@ -1,5 +1,5 @@
-// A theme of the dashboard as a package of its own: unpacked for every campaign on this computer, or linked for its author, checked as a game system's theme
-// is, listed and taken away by its name or its id; a new one made from the template. Data alone, so no player's yes.
+// A theme of the dashboard as a package of its own: unpacked for every campaign on this computer, or linked for its author, checked as it is read,
+// listed and taken away by its name or its id; a new one made from the template. Data alone, so no player's yes.
 import { basename, join } from "node:path";
 import { parse } from "yaml";
 import { manifestFileName } from "../../adventures/index.ts";
@@ -9,7 +9,7 @@ import { appendLogEntry } from "../../core/log.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
-import { type InstalledTheme, linkFileName, readTheme, themeFileName, themeFilesNamed, themeId, themeTemplate } from "../../themes/index.ts";
+import { type InstalledTheme, linkFileName, previewMapped, readTheme, themeFileName, themeFilesNamed, themeId, themeTemplate } from "../../themes/index.ts";
 import { keptFiles, placeTrial, themesFolder, themesHere, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
@@ -129,6 +129,8 @@ export function themesListed(context: Context): ListedTheme[]
         id: one.id,
         name: one.theme?.name ?? one.id,
         ...(one.theme?.version === undefined ? {} : { version: one.theme.version }),
+        // Where the dashboard serves its preview, among its installed themes' files (D-640).
+        ...(one.theme?.preview === undefined ? {} : { preview: previewMapped(one.theme.preview, (file) => `/themes/${one.id}/${file.split("/").map(encodeURIComponent).join("/")}`) }),
         ...(one.linked === true ? { linked: one.folder } : {}),
         ...(one.problems.length === 0 ? {} : { problems: one.problems }),
         ...(one.variantProblems.length === 0 ? {} : { variantProblems: one.variantProblems }),
