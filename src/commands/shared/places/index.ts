@@ -2,7 +2,7 @@
 // as test/places-boundaries.test.ts checks: world, the map of the world; real, a real city's data (world); town (world, real); grid (world).
 
 // The map of the world: where places are, roads, journeys, the story's measures.
-export { builtRegionOf, realOf, roadToTown } from "./world/built.ts";
+export { builtRegionOf, realOf, roadToTown, sharedTown } from "./world/built.ts";
 export { type Journey, journeyPoint, journeyStart, journeyText, moversMap, moversNamed, moversPosition, type OnRoad, readJourney, ridersOf, sameMovers, saveJourney, travelledSinceRest } from "./world/journey.ts";
 export { hoursText, lengthText, type Measures, measuresOf } from "./world/measures.ts";
 export { paintedOf, paintedRegions } from "./world/painted.ts";

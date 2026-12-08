@@ -16,6 +16,7 @@ import {
     lengthText,
     type Measures,
     measuresOf,
+    moversMap,
     moversOf,
     moversPosition,
     noWayText,
@@ -81,7 +82,10 @@ export const route = defineCommand({
         const arrival = roadEndOf(world, roads, destination);
 
         if (input.across === true) {
-            return acrossRoute(world, system, measures, journey === undefined ? positionOf(world, origin) : moversPosition(world, roads, journey, movers), origin, destination, input.pace);
+            // Under way, the map is the movers' as travel judges it, which in the open is the one their journey stopped on (POS-8).
+            const map = journey === undefined ? mapKey(world, origin) : (moversMap(world, journey, movers)?.path ?? "");
+            const from = journey === undefined ? positionOf(world, origin) : moversPosition(world, roads, journey, movers);
+            return acrossRoute(world, system, measures, from, map, origin, destination, input.pace);
         }
 
         // Between two places of one town: as the crow flies, the time on foot as a fact, no time passing; and by its ways, when they join them (CIT-6).
@@ -134,7 +138,7 @@ export const route = defineCommand({
 });
 
 /** The way straight across country (TRV-12): the regions it goes through, the distance and the time at the pace; or why there is none, with how to give a position. */
-function acrossRoute(world: World, system: GameSystem | undefined, measures: Measures, from: Position | undefined, origin: Page, destination: Page, pace: string | undefined): RouteResult
+function acrossRoute(world: World, system: GameSystem | undefined, measures: Measures, from: Position | undefined, map: string, origin: Page, destination: Page, pace: string | undefined): RouteResult
 {
     const to = positionOf(world, destination);
     const missing = from === undefined ? origin : to === undefined ? destination : undefined;
@@ -144,8 +148,6 @@ function acrossRoute(world: World, system: GameSystem | undefined, measures: Mea
     }
 
     // Across country one stays on one map (POS-8): to another, a passage leads.
-    const map = mapKey(world, origin);
-
     if (mapKey(world, destination) !== map) {
         return { kind: "none", text: `${destination.name} is on another map than ${origin.name}: across country one stays on one map. A passage, a road of kind portal, leads from one to the other.` };
     }

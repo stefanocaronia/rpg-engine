@@ -14,6 +14,13 @@ export function builtRegionOf(world: World, page: Page): Region | undefined
     return chainOnMap(world, page).map((holder) => regions.find((region) => region.page === holder)).filter((region) => region !== undefined).findLast((region) => isBuilt(world, region.page));
 }
 
+/** The town two pages are both in (CIT-6), as the region the first is in; undefined when either is in none, or they are in different ones. */
+export function sharedTown(world: World, page: Page, other: Page): Region | undefined
+{
+    const town = builtRegionOf(world, page);
+    return town !== undefined && builtRegionOf(world, other)?.page === town.page ? town : undefined;
+}
+
 /**
  * How a road stands to a place (CIT-5, CIT-7, REV-4), as a town: a way of it when every stop that is a page is inside it, on its map; one that leaves it when
  * some are inside and some outside; undefined when none is inside.

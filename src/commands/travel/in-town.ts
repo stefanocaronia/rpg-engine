@@ -5,7 +5,6 @@ import { cellOwner, crossingsAlong, distanceBetween, distanceToLine, type Point,
 import { locate, mapKey, type Page, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import {
-    builtRegionOf,
     chainOnMap,
     type LaidWay,
     lengthText,
@@ -20,6 +19,7 @@ import {
     regionsOf,
     relationText,
     sameSpot,
+    sharedTown,
     streetOrder,
     townPoints,
     townWays,
@@ -42,9 +42,9 @@ const mostRealCrossed = 5;
 export function townRoute(world: World, system: GameSystem | undefined, measures: Measures, origin: Page, destination: Page): { lines: string[]; close: string; } | undefined
 {
     const from = origin.type === "place" ? origin : locate(world, origin).chain.find((holder) => holder.type === "place");
-    const town = from === undefined ? undefined : builtRegionOf(world, from);
+    const town = from === undefined ? undefined : sharedTown(world, from, destination);
 
-    if (from === undefined || town === undefined || builtRegionOf(world, destination)?.page !== town.page || sameSpot(world, from, destination) !== undefined) {
+    if (from === undefined || town === undefined || sameSpot(world, from, destination) !== undefined) {
         return undefined;
     }
 

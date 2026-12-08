@@ -41,6 +41,7 @@ import {
     roadEndOf,
     roadsOf,
     sameSpot,
+    sharedTown,
     type Standing,
     standing,
     type Surrounding,
@@ -512,12 +513,14 @@ function journeyNote(root: string, world: World, scene: Scene | undefined, syste
     const place = member === undefined ? undefined : locate(world, member).chain.find((holder) => holder.type === "place");
     // Right in a way of a town with no journey, from the point of its line where they stand (POS-4).
     const inWay = member === undefined || readJourney(root) !== undefined ? undefined : wayPoint(root, world, member);
-    const town = place === undefined ? undefined : (builtRegionOf(world, place) ?? (inWay === undefined ? undefined : builtRegionOf(world, inWay.stop)));
+    // The town is that of their place, or outside any, of the stop of the way they stand in.
+    const anchor = place === undefined || builtRegionOf(world, place) !== undefined ? place : (inWay?.stop ?? place);
+    const town = anchor === undefined ? undefined : sharedTown(world, anchor, destination);
 
     // Who arrives in a place of a town hears what is around it (CIT-6).
     const around = member === undefined || builtRegionOf(world, destination) === undefined ? undefined : aroundText(world, destination, pointOf(world, destination), measures);
 
-    if (place !== undefined && town !== undefined && builtRegionOf(world, destination)?.page === town.page) {
+    if (place !== undefined && town !== undefined) {
         const [from, to] = [inWay?.point ?? pointOf(world, place), pointOf(world, destination)];
         const relation = from === undefined || to === undefined ? "here" : relationText(from, to, measures);
         // In a real city the minutes are those of the walk along its ways (CIT-12), the way's main streets said; else of the straight line (CIT-6).

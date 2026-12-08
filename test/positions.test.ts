@@ -459,6 +459,19 @@ describe("the maps (POS-8, ROA-8, D-320)", () => {
         expect(map.party).toBeUndefined();
     });
 
+    it("POS-8: stopped in the open of a map of its own, route across measures on the map the journey stopped on, as travel does", async () => {
+        await placeTheMap();
+        await ok("write", "Isola", "--type", "place", "--set", "map=own");
+        await ok("write", "Faro", "--type", "place");
+        await ok("write", "Grotta", "--type", "place");
+        await ok("write", "Isola", "--add", "contains=[[Faro]]", "--add", "contains=[[Grotta]]");
+        await ok("write", "Grotta", "--set", "position=20 km N of [[Faro]]");
+        await ok("move", "Ettore", "Lena", "--to", "Faro");
+        await ok("travel", "Grotta", "--across", "--hours", "1");
+        expect(await ok("route", "Grotta", "--across")).toContain("to Grotta");
+        expect(await ok("route", "Grotta", "--across")).not.toContain("another map");
+    });
+
     it("ROA-8: a passage joins two maps, the journey says it goes through it; another road between maps is a problem", async () => {
         await underground();
         await ok("write", "Scala del Drago", "--type", "place", "--set", "kind=portal", "--set", "stops=[[Guadoscuro]], 500 m, [[Città]]");
