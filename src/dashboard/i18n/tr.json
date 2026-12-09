@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Ortak yazara sözlerin",
   "Your words to the master": "Oyun yöneticisine sözlerin",
   "Zoom in": "Yakınlaştır",
-  "Zoom out": "Uzaklaştır"
+  "Zoom out": "Uzaklaştır",
+  "Open {name} in VS Code": "{name} kampanyasını VS Code'da aç",
+  "Open {name}'s folder": "{name} klasörünü aç",
+  "{root} is not the folder of a campaign in the list.": "{root} listedeki hiçbir kampanyanın klasörü değil.",
+  "The folder did not open: open {root} yourself.": "Klasör açılmadı: {root} klasörünü kendin aç.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code başlamadı: {root} klasörünü VS Code'dan kendin aç."
 }

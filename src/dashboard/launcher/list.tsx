@@ -21,13 +21,16 @@ export interface ListStanding
     problem?: { root: string; text: string; log?: string; } | undefined;
 }
 
-export function CampaignList({ group, campaigns, standing, now, onOpen, onRemove }: {
+export function CampaignList({ group, campaigns, standing, now, vsCode, onOpen, onShow, onRemove }: {
     /** What starts the ids of its rows' parts, one for each list of the page. */
     group: string;
     campaigns: ListedCampaign[];
     standing: ListStanding;
     now: Date;
+    /** Whether VS Code is on this computer, to open a folder in. */
+    vsCode: boolean;
     onOpen(campaign: ListedCampaign): void;
+    onShow(campaign: ListedCampaign, app: "files" | "code"): void;
     onRemove(campaign: ListedCampaign): void;
 })
 {
@@ -57,7 +60,9 @@ export function CampaignList({ group, campaigns, standing, now, onOpen, onRemove
                     opening={standing.opening?.root === campaign.root ? standing.opening.words : undefined}
                     busy={standing.busy}
                     problem={standing.problem?.root === campaign.root ? standing.problem : undefined}
+                    vsCode={vsCode}
                     onOpen={() => onOpen(campaign)}
+                    onShow={(app) => onShow(campaign, app)}
                     onRemove={() => onRemove(campaign)}
                 />
             ))}
@@ -65,7 +70,7 @@ export function CampaignList({ group, campaigns, standing, now, onOpen, onRemove
     );
 }
 
-function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, onOpen, onRemove }: {
+function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, vsCode, onOpen, onShow, onRemove }: {
     id: string;
     campaign: ListedCampaign;
     chips: string[];
@@ -73,12 +78,16 @@ function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, onOp
     opening: string | undefined;
     busy: boolean;
     problem: { text: string; log?: string; } | undefined;
+    vsCode: boolean;
     onOpen(): void;
+    onShow(app: "files" | "code"): void;
     onRemove(): void;
 })
 {
     const state = campaignState(campaign);
     const remove = t("Remove {name} from the list…", { name: campaign.name });
+    const folder = t("Open {name}'s folder", { name: campaign.name });
+    const code = t("Open {name} in VS Code", { name: campaign.name });
     const character = campaign.character;
     const writing = campaign.kind === "writing";
     const words = (
@@ -130,9 +139,22 @@ function CampaignRow({ id, campaign, chips, opened, opening, busy, problem, onOp
                     </button>
                 )
                 : <div class="launcher-row unusable">{words}</div>}
-            <button type="button" class="icon-button launcher-remove tip-left" aria-label={remove} data-tip={remove} aria-disabled={busy} onClick={() => !busy && onRemove()}>
-                <Icon name="close" />
-            </button>
+            <span class="launcher-tools">
+                <button type="button" class="icon-button tip-left" aria-label={remove} data-tip={remove} aria-disabled={busy} onClick={() => !busy && onRemove()}>
+                    <Icon name="close" />
+                </button>
+                {/* Its files, to see or edit outside the game: only where its folder is there. */}
+                {state !== "missing" && (
+                    <button type="button" class="icon-button tip-left" aria-label={folder} data-tip={folder} onClick={() => onShow("files")}>
+                        <Icon name="folder" />
+                    </button>
+                )}
+                {state !== "missing" && vsCode && (
+                    <button type="button" class="icon-button tip-left" aria-label={code} data-tip={code} onClick={() => onShow("code")}>
+                        <Icon name="code" />
+                    </button>
+                )}
+            </span>
             {problem !== undefined && <p class="launcher-problem" role="alert" dir="auto">{problem.text}</p>}
             {problem?.log !== undefined && <LogFile file={problem.log} />}
         </li>

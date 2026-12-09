@@ -13,8 +13,8 @@ export interface BrowserSystem
 {
     exists: (path: string) => boolean;
     output: (command: string, args: string[]) => Promise<string>;
-    /** Starts a program apart from this process, which it outlives: whether it started. */
-    start: (command: string, args: string[]) => Promise<boolean>;
+    /** Starts a program apart from this process, which it outlives: whether it started; `verbatim`, on Windows, passes the arguments as written. */
+    start: (command: string, args: string[], options?: { verbatim?: boolean; }) => Promise<boolean>;
     /** Runs a program to its end, hidden, with these variables added to its environment and this on its input: what it printed, and whether it ended in time. */
     run: (command: string, args: string[], env: Record<string, string>, input: string) => Promise<{ printed: string; ended: boolean; }>;
 }
@@ -225,9 +225,9 @@ export const realSystem: BrowserSystem = {
             // A second at most: the window would rather open in Chrome or Edge than wait on a registry or a desktop that does not answer.
             execFile(command, args, { windowsHide: true, timeout: 1000 }, (error, output) => done(error === null ? output : ""));
         }),
-    start: (command, args) =>
+    start: (command, args, options) =>
         new Promise((done) => {
-            const opened = spawn(command, args, { detached: true, stdio: "ignore" });
+            const opened = spawn(command, args, { detached: true, stdio: "ignore", windowsVerbatimArguments: options?.verbatim === true });
             opened.once("spawn", () => {
                 opened.unref();
                 done(true);

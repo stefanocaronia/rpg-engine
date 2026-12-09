@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lookUntil } from "../src/core/wait.ts";
-import { placeCommand, readPlaced, realSystem, type WindowKind, type WindowPlace, windowTitles } from "../src/desktop/index.ts";
+import { bringToFront, placeCommand, readPlaced, realSystem, type WindowKind, type WindowPlace, type WindowsIdentity, windowTitles } from "../src/desktop/index.ts";
 import { makeTempFolder } from "./support.ts";
 
 // Its windows show on the screen in use: run in CI, and on a desk only when asked (RPG_REAL_WINDOW=1).
@@ -50,6 +50,22 @@ describe.runIf(windowsShown)("the window script on Windows, with a browser of th
         expect(windows["RPG Engine"]).toEqual(placed);
         expect(windows.Downloads).not.toEqual(placed);
         expect(windows.Downloads?.width).toBeLessThan(500);
+        // The window of ours carries the engine's id on the taskbar, as its shortcut does: pinned, it keeps the engine's icon (T-476); the other is left as it is.
+        const said = await logged(log);
+        expect(said).toContain("taskbar RpgEngine.RpgEngine RPG Engine\n");
+        expect(said).toContain("taskbar - Downloads\n");
+    }, 60_000);
+
+    it("gives the window the command and picture that open the engine again, and the id alone where the command is too long for Windows", async () => {
+        const short = { id: "RpgEngine.RpgEngine", relaunch: '"C:\\Windows\\System32\\conhost.exe" --headless C:\\node\\node.exe C:\\rpg\\cli.js open', icon: "C:\\rpg\\icon.ico" };
+        const logs = [join(makeTempFolder(), "short.txt"), join(makeTempFolder(), "long.txt")];
+        await place("launcher", [`--log=${logs[0]}`, "--title=RPG Engine", "--life=3000"], 20_000, short);
+        await place("launcher", [`--log=${logs[1]}`, "--title=RPG Engine", "--life=3000"], 20_000, { ...short, relaunch: `${short.relaunch} ${"x".repeat(300)}` });
+
+        expect(await logged(logs[0] ?? "")).toContain(`relaunch ${short.relaunch} | C:\\rpg\\icon.ico,0 | RPG Engine\n`);
+        const long = await logged(logs[1] ?? "");
+        expect(long).toContain("taskbar RpgEngine.RpgEngine RPG Engine\n");
+        expect(long).toContain("relaunch - | - | RPG Engine\n");
     }, 60_000);
 
     it("knows a window by its address while its page loads, and not by an address of another port that begins the same", async () => {
@@ -59,6 +75,14 @@ describe.runIf(windowsShown)("the window script on Windows, with a browser of th
 
         expect(windows["127.0.0.1:5750/"]).toEqual(placed);
         expect(windows["127.0.0.1:57501/"]).not.toEqual(placed);
+    }, 60_000);
+
+    it("brings a window open already to the front by its exact title, and says so; none where no window has it (T-477)", async () => {
+        const title = `RPG Engine front ${String(process.pid)}`;
+        await place("launcher", [`--title=${title}`, "--life=8000"], 1500);
+
+        expect(await bringToFront(title, systemRoot)).toBe(true);
+        expect(await bringToFront(`${title} gone`, systemRoot)).toBe(false);
     }, 60_000);
 
     it("places each window of two scripts started together, each its own", async () => {
@@ -79,9 +103,9 @@ describe.runIf(windowsShown)("the window script on Windows, with a browser of th
  * the whole computer's: a launcher opening a window holds it while it waits for its browser, eight seconds at most, and another run of these tests a few;
  * a wait of eight seconds, the engine's, would fail the test then.
  */
-async function place(kind: WindowKind, args: string[], wait = 20_000): Promise<WindowPlace | "opened" | undefined>
+async function place(kind: WindowKind, args: string[], wait = 20_000, identity?: WindowsIdentity): Promise<WindowPlace | "opened" | undefined>
 {
-    const command = placeCommand(browser, args, kind, systemRoot, windowTitles(kind, address));
+    const command = placeCommand(browser, args, kind, systemRoot, windowTitles(kind, address), identity);
     const ran = await realSystem.run(command.file, command.args, { ...command.env, RPG_WINDOW_WAIT: String(wait) }, command.input);
     return readPlaced(ran.printed);
 }
@@ -89,7 +113,7 @@ async function place(kind: WindowKind, args: string[], wait = 20_000): Promise<W
 /** Where each window of the fake browser was at its end, by its title, as its log says once it closed. */
 async function windowsIn(log: string): Promise<Record<string, WindowPlace>>
 {
-    const text = await lookUntil(async () => (existsSync(log) ? readFileSync(log, "utf8") : undefined), () => "", { within: 20_000, every: 100 });
+    const text = await logged(log);
     const windows: Record<string, WindowPlace> = {};
 
     for (const line of text.split("\n")) {
@@ -101,6 +125,12 @@ async function windowsIn(log: string): Promise<Record<string, WindowPlace>>
     }
 
     return windows;
+}
+
+/** What the fake browser wrote, once it closed. */
+function logged(log: string): Promise<string>
+{
+    return lookUntil(async () => (existsSync(log) ? readFileSync(log, "utf8") : undefined), () => "", { within: 20_000, every: 100 });
 }
 
 /** What a program printed, run hidden. */

@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "공동 작가에게 보내는 말",
   "Your words to the master": "GM에게 전할 말",
   "Zoom in": "확대",
-  "Zoom out": "축소"
+  "Zoom out": "축소",
+  "Open {name} in VS Code": "VS Code에서 {name} 열기",
+  "Open {name}'s folder": "{name}의 폴더 열기",
+  "{root} is not the folder of a campaign in the list.": "{root}은(는) 목록에 있는 캠페인의 폴더가 아니에요.",
+  "The folder did not open: open {root} yourself.": "폴더가 열리지 않았어요. {root}을(를) 직접 열어 주세요.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code가 시작되지 않았어요. VS Code에서 {root}을(를) 직접 열어 주세요."
 }

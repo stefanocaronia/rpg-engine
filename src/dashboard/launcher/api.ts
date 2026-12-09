@@ -39,6 +39,8 @@ export interface LauncherNow
     adventures: string;
     campaigns: ListedCampaign[];
     hosts: ChatHost[];
+    /** Whether VS Code is on this computer: a campaign's folder opens in it too. */
+    vsCode: boolean;
     /** The game systems a new campaign may play: `install` for one of ours this computer lacks, which making the campaign downloads. */
     systems: { name: string; title: string; install?: true; }[];
     languages: string[];
@@ -122,6 +124,12 @@ export function windowTitle(words: string): string
 export function forgetCampaign(root: string): Promise<{ campaigns: ListedCampaign[]; } | Refused>
 {
     return ask({ forget: { root } });
+}
+
+/** Opens a listed campaign's folder in the system's file manager, or in VS Code. */
+export function showFolder(root: string, app: "files" | "code"): Promise<object | Refused>
+{
+    return ask({ show: { root, app } });
 }
 
 /** Asks the launcher something of an AI app (T-290): to install it, to sign in to it, to look at the apps again; the apps after it, where it says them. */

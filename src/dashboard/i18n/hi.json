@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "सह-लेखक के लिए आपके शब्द",
   "Your words to the master": "गेम मास्टर के लिए आपके शब्द",
   "Zoom in": "ज़ूम इन",
-  "Zoom out": "ज़ूम आउट"
+  "Zoom out": "ज़ूम आउट",
+  "Open {name} in VS Code": "{name} को VS Code में खोलें",
+  "Open {name}'s folder": "{name} का फ़ोल्डर खोलें",
+  "{root} is not the folder of a campaign in the list.": "{root} सूची के किसी कैंपेन का फ़ोल्डर नहीं है।",
+  "The folder did not open: open {root} yourself.": "फ़ोल्डर नहीं खुला: {root} खुद खोलें।",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code शुरू नहीं हुआ: {root} को VS Code से खुद खोलें।"
 }

@@ -8,10 +8,11 @@ import { type CampaignKind, campaignKinds } from "../../core/campaign-kinds.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
 import { ourSystems } from "../../core/packages/declarations.ts";
+import { samePath } from "../../core/paths.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
-import type { WindowOpener } from "../../desktop/index.ts";
+import type { FolderApp, WindowOpener } from "../../desktop/index.ts";
 import type { AccessKeeper, HostAccess } from "../../helpers/index.ts";
 import { type ImageExtension, readImage } from "../../images/index.ts";
 import type { HostOffered } from "../../master/index.ts";
@@ -50,6 +51,10 @@ export interface LauncherServed
     making: MakeWhere;
     /** Opens a campaign's page in an application window of its own, once its table answers: whether one opened, else the page goes there itself. */
     openWindow: WindowOpener;
+    /** Opens a campaign's folder in the file manager or in VS Code: whether the program started. */
+    openFolder(folder: string, app: FolderApp): Promise<boolean>;
+    /** Whether VS Code is on this computer, for the page to offer it. */
+    vsCode(): boolean;
     /** Tells the pages that the list changed. */
     notify(): void;
     quit(): void;
@@ -70,7 +75,8 @@ interface Route
 const routes: Record<string, Route> = {
     "/api/launcher": { get: async (request, response, served) => sendJson(response, 200, await launcherNow(served)), post: changeLauncher },
     "/api/ping": {
-        get: (request, response, served) => sendJson(response, served.settled ? 200 : 503, { launcher: true, version: served.version, ...(served.settled ? {} : { starting: true }) }),
+        // With how many of its pages are open: `rpg open` brings the one there forward rather than opening another.
+        get: (request, response, served) => sendJson(response, served.settled ? 200 : 503, { launcher: true, version: served.version, pages: served.pages.size, ...(served.settled ? {} : { starting: true }) }),
     },
 };
 
@@ -165,6 +171,7 @@ const createAsked = z.object({
     model: word("the model's name").optional(),
     effort: word("the effort").optional(),
 }).strict();
+const showAsked = z.object({ root: folderPath, app: z.enum(["files", "code"]) }).strict();
 const quitAsked = z.object({ token: z.string().max(200) }).strict();
 // The folder window: its title, in the page's words, and the folder it opens in; or true, the system's own of both.
 const windowAsked = z.object({
@@ -186,7 +193,9 @@ const asked = z.union([
     z.object({ add: openAsked }).strict(),
     z.object({ pick: pickAsked }).strict(),
     z.object({ forget: openAsked }).strict(),
+    z.object({ show: showAsked }).strict(),
     z.object({ quit: quitAsked }).strict(),
+    z.object({ close: quitAsked }).strict(),
     z.object({ signIn: signInAsked }).strict(),
     z.object({ install: installAsked }).strict(),
     z.object({ hosts: z.literal(true) }).strict(),
@@ -199,13 +208,15 @@ const parts: Record<string, z.ZodType> = {
     add: openAsked,
     pick: windowAsked,
     forget: openAsked,
+    show: showAsked,
     quit: quitAsked,
+    close: quitAsked,
     signIn: signInAsked,
     install: installAsked,
 };
 
 const shapes = "Send one of { open: { root } }, { create: { name, folder?, language, system, kind?, host?, model?, effort? } }, { add: { root } }, { pick: true | { title?, start? } }, "
-    + "{ forget: { root } }, { quit: { token } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.";
+    + "{ forget: { root } }, { show: { root, app: files | code } }, { quit: { token } }, { close: { token } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.";
 
 // What the page reads where the launcher was given no programs to ask, as a launcher started by a test.
 const noAccess = refusalWords("This launcher cannot sign in to or install the AI apps: close it, start it again with rpg launcher, then try again.", "no-access-launcher");
@@ -220,12 +231,13 @@ async function launcherNow(served: LauncherServed): Promise<object>
         adventures: adventuresFolder(served.userHome),
         campaigns: await served.campaigns(),
         hosts: served.hosts(),
+        vsCode: served.vsCode(),
         systems: offeredSystems(served.making.context),
         languages: pageLanguages(served.page),
     };
 }
 
-/** What the page asks of the launcher: a campaign opened, made, added or forgotten, a folder chosen, the launcher's end, or what the AI apps need. */
+/** What the page asks of the launcher: a campaign opened, made, added, forgotten or shown in its folder, a folder chosen, the launcher's end, or what the AI apps need. */
 async function changeLauncher(request: IncomingMessage, response: ServerResponse, served: LauncherServed): Promise<void>
 {
     const body = await readBody(request, 16_000);
@@ -265,12 +277,23 @@ async function changeLauncher(request: IncomingMessage, response: ServerResponse
         forgetCampaign(served.home, wish.forget.root);
         served.notify();
         sendJson(response, 200, { campaigns: await served.campaigns() });
+    } else if ("show" in wish) {
+        await showFolder(wish.show.root, wish.show.app, response, served);
     } else if ("quit" in wish) {
         if (wish.quit.token === served.token) {
             sendJson(response, 200, {});
             served.quit();
         } else {
             sendJson(response, 403, { error: "Only who reads the launcher's place may ask it to quit." });
+        }
+    } else if ("close" in wish) {
+        // The pages open close themselves, as another window of the launcher takes their place: one launcher window at a time.
+        if (wish.close.token === served.token) {
+            const closed = served.pages.size;
+            served.pages.forEach((page) => page.write("event: close\ndata: {}\n\n"));
+            sendJson(response, 200, { closed });
+        } else {
+            sendJson(response, 403, { error: "Only who reads the launcher's place may close its pages." });
         }
     } else {
         changeAccess(wish, response, served);
@@ -338,6 +361,25 @@ async function addCampaign(root: string, response: ServerResponse, served: Launc
     rememberCampaign(served.home, root);
     served.notify();
     sendJson(response, 200, { campaigns: await served.campaigns() });
+}
+
+/**
+ * A listed campaign's folder opened in the file manager or in VS Code, for the player to see or edit its files; only a folder of the list, and only a
+ * folder: the file manager runs a program it is given.
+ */
+async function showFolder(root: string, app: FolderApp, response: ServerResponse, served: LauncherServed): Promise<void>
+{
+    const listed = (await served.campaigns()).some((campaign) => samePath(campaign.root, root));
+
+    // A campaign's folder holds its campaign.yaml: a path that is a file holds none.
+    if (!listed || !withFiles(new FileStore(), () => files().exists(join(root, "campaign.yaml")))) {
+        sendJson(response, 409, refusalWords(`${root} is no folder of a campaign in the list: only those open from here.`, "not-listed-folder", { root }));
+        return;
+    }
+
+    const opened = await served.openFolder(root, app);
+    const program = app === "code" ? "VS Code" : "the file manager";
+    sendJson(response, opened ? 200 : 409, opened ? {} : refusalWords(`${program} did not start: open ${root} from there yourself.`, `${app}-not-started`, { root }));
 }
 
 /** The system's window to choose a folder, one at a time: the folder chosen, a cancel, or why there is no window. */

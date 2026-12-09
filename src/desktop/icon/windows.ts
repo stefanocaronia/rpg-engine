@@ -8,18 +8,29 @@ import type { IconCommand, IconPlaces } from "./index.ts";
 // Compiling the shortcut's few lines of C# takes PowerShell a few seconds; a minute is more than any computer needs.
 const powerShellWait = 60_000;
 
+/** The id the taskbar knows RPG Engine by: its shortcuts and its windows share it, so a window pinned keeps the engine's icon and opens it again. */
+export const windowsAppId = "RpgEngine.RpgEngine";
+
+/** What a shortcut of RPG Engine's runs on Windows: Node through a console that shows nothing, with its arguments as one command line. */
+export function shortcutCommand(command: IconCommand, systemRoot: string): { target: string; arguments: string; }
+{
+    return { target: win32.join(systemRoot, "System32", "conhost.exe"), arguments: ["--headless", command.node, ...command.args].map(quoted).join(" ") };
+}
+
 /** Makes the shortcuts, on the desktop and in the Start menu as Windows names them for this user, or in `places`: their paths. */
 export function windowsIcons(command: IconCommand, image: string, places?: IconPlaces): Promise<string[]>
 {
     const systemRoot = process.env.SystemRoot ?? "C:\\Windows";
+    const runs = shortcutCommand(command, systemRoot);
     const env = {
         ...process.env,
         RPG_ICON_DESKTOP: places?.desktop ?? "",
         RPG_ICON_MENU: places?.menu ?? "",
-        RPG_ICON_TARGET: win32.join(systemRoot, "System32", "conhost.exe"),
-        RPG_ICON_ARGUMENTS: ["--headless", command.node, ...command.args].map(quoted).join(" "),
+        RPG_ICON_TARGET: runs.target,
+        RPG_ICON_ARGUMENTS: runs.arguments,
         RPG_ICON_FOLDER: command.folder,
         RPG_ICON_IMAGE: image,
+        RPG_ICON_APP_ID: windowsAppId,
     };
     const powerShell = win32.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
     const script = Buffer.from(shortcuts, "utf16le").toString("base64");
@@ -73,12 +84,30 @@ namespace RpgEngine
         void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    struct PropertyKey { public Guid Format; public uint Id; }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    struct PropVariant { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Pointer; }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    interface IPropertyStore
+    {
+        void GetCount(out uint count);
+        void GetAt(uint index, out PropertyKey key);
+        void GetValue(ref PropertyKey key, out PropVariant value);
+        void SetValue(ref PropertyKey key, ref PropVariant value);
+        void Commit();
+    }
+
     public static class Shortcut
     {
         // The path as written in the link, its variables not filled in.
         const uint rawPath = 4;
 
-        public static void Make(string file, string target, string arguments, string folder, string icon)
+        [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
+
+        public static void Make(string file, string target, string arguments, string folder, string icon, string appId)
         {
             IShellLinkW link = (IShellLinkW)new ShellLink();
             link.SetPath(target);
@@ -86,6 +115,7 @@ namespace RpgEngine
             link.SetWorkingDirectory(folder);
             link.SetIconLocation(icon, 0);
             link.SetDescription("RPG Engine");
+            SetAppId((IPropertyStore)link, appId);
             ((IPersistFile)link).Save(file, true);
 
             IShellLinkW read = (IShellLinkW)new ShellLink();
@@ -106,6 +136,27 @@ namespace RpgEngine
                 throw new Exception("the shortcut " + file + " did not keep what it was given (it would run " + readTarget + " " + readArguments + " in " + readFolder + "), so it was taken away");
             }
         }
+
+        // System.AppUserModel.ID, the taskbar's id, as the engine's windows carry it.
+        static void SetAppId(IPropertyStore store, string appId)
+        {
+            PropertyKey key = new PropertyKey();
+            key.Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+            key.Id = 5;
+            PropVariant value = new PropVariant();
+            value.Type = 31;
+            value.Pointer = Marshal.StringToCoTaskMemUni(appId);
+
+            try
+            {
+                store.SetValue(ref key, ref value);
+                store.Commit();
+            }
+            finally
+            {
+                PropVariantClear(ref value);
+            }
+        }
     }
 }
 `;
@@ -122,7 +173,7 @@ ${shellLink}
 $folders = if ($env:RPG_ICON_DESKTOP) { $env:RPG_ICON_DESKTOP, $env:RPG_ICON_MENU } else { [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs') }
 foreach ($folder in $folders) {
     $file = [IO.Path]::Combine($folder, 'RPG Engine.lnk')
-    [RpgEngine.Shortcut]::Make($file, $env:RPG_ICON_TARGET, $env:RPG_ICON_ARGUMENTS, $env:RPG_ICON_FOLDER, $env:RPG_ICON_IMAGE)
+    [RpgEngine.Shortcut]::Make($file, $env:RPG_ICON_TARGET, $env:RPG_ICON_ARGUMENTS, $env:RPG_ICON_FOLDER, $env:RPG_ICON_IMAGE, $env:RPG_ICON_APP_ID)
     $file
 }
 `;

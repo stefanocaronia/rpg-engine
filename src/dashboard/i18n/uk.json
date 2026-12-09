@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Твої слова співавтору",
   "Your words to the master": "Твої слова майстру",
   "Zoom in": "Наблизити",
-  "Zoom out": "Віддалити"
+  "Zoom out": "Віддалити",
+  "Open {name} in VS Code": "Відкрити {name} у VS Code",
+  "Open {name}'s folder": "Відкрити теку {name}",
+  "{root} is not the folder of a campaign in the list.": "{root} — не тека кампанії зі списку.",
+  "The folder did not open: open {root} yourself.": "Теку не вдалося відкрити: відкрий {root} самостійно.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code не запустився: відкрий {root} у VS Code самостійно."
 }

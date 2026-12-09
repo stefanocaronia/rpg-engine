@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "共作者への言葉",
   "Your words to the master": "GMへの発言",
   "Zoom in": "拡大",
-  "Zoom out": "縮小"
+  "Zoom out": "縮小",
+  "Open {name} in VS Code": "{name}をVS Codeで開く",
+  "Open {name}'s folder": "{name}のフォルダを開く",
+  "{root} is not the folder of a campaign in the list.": "{root} はリストにあるキャンペーンのフォルダではありません。",
+  "The folder did not open: open {root} yourself.": "フォルダを開けませんでした。{root} をご自身で開いてください。",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code を起動できませんでした。VS Code からご自身で {root} を開いてください。"
 }

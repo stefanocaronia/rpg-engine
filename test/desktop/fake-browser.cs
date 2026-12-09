@@ -1,6 +1,6 @@
 // A "browser" for the tests of the script that places a window on Windows: it opens small top-level windows of the class every Chromium gives its windows,
 // without taking the focus, and closes by itself a few seconds later, writing where each window ended. No page, no network. Arguments:
-//   --log=<file>        where it writes each window's frame, at its end
+//   --log=<file>        where it writes each window's frame and its id and relaunch values on the taskbar, at its end
 //   --title=<text>      the main window's title (none: no main window)
 //   --delay=<ms>        when the main window shows, after the start
 //   --other=<ms>:<text> another window, shown at that time with that title
@@ -113,10 +113,43 @@ static class FakeBrowser
             if (DwmGetWindowAttribute(one.Key, 9, out frame, 16) != 0) GetWindowRect(one.Key, out frame);
 
             written.Append("window " + (frame.right - frame.left) + "x" + (frame.bottom - frame.top) + " at " + frame.left + "," + frame.top + " " + one.Value + "\n");
+            written.Append("taskbar " + AppModel(one.Key, 5) + " " + one.Value + "\n");
+            written.Append("relaunch " + AppModel(one.Key, 2) + " | " + AppModel(one.Key, 3) + " | " + one.Value + "\n");
             DestroyWindow(one.Key);
         }
 
         if (log != null) File.WriteAllText(log, written.ToString(), new UTF8Encoding(false));
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropertyKey { public Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Explicit, Size = 24)] struct PropVariant { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Pointer; }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    interface IPropertyStore
+    {
+        void GetCount(out uint count);
+        void GetAt(uint index, out PropertyKey key);
+        void GetValue(ref PropertyKey key, out PropVariant value);
+        void SetValue(ref PropertyKey key, ref PropVariant value);
+        void Commit();
+    }
+
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, out IPropertyStore store);
+
+    // A text of the window's on the taskbar, as the script that placed it set it, by its key in System.AppUserModel: "-" where none was set.
+    static string AppModel(IntPtr window, uint id)
+    {
+        Guid iid = typeof(IPropertyStore).GUID;
+        IPropertyStore store;
+
+        if (SHGetPropertyStoreForWindow(window, ref iid, out store) != 0) return "-";
+
+        PropertyKey key = new PropertyKey();
+        key.Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+        key.Id = id;
+        PropVariant value;
+        store.GetValue(ref key, out value);
+        return value.Type == 31 ? Marshal.PtrToStringUni(value.Pointer) : "-";
     }
 
     // A small overlapped window, shown without taking the focus.

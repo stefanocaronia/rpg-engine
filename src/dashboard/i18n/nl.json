@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Je woorden aan de co-auteur",
   "Your words to the master": "Jouw woorden aan de spelleider",
   "Zoom in": "Inzoomen",
-  "Zoom out": "Uitzoomen"
+  "Zoom out": "Uitzoomen",
+  "Open {name} in VS Code": "{name} openen in VS Code",
+  "Open {name}'s folder": "De map van {name} openen",
+  "{root} is not the folder of a campaign in the list.": "{root} is niet de map van een campagne in de lijst.",
+  "The folder did not open: open {root} yourself.": "De map is niet geopend: open {root} zelf.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code is niet gestart: open {root} zelf vanuit VS Code."
 }

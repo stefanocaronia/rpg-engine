@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Deine Worte an die Co-Autorin",
   "Your words to the master": "Deine Worte an die Spielleitung",
   "Zoom in": "Vergrößern",
-  "Zoom out": "Verkleinern"
+  "Zoom out": "Verkleinern",
+  "Open {name} in VS Code": "{name} in VS Code öffnen",
+  "Open {name}'s folder": "Ordner von {name} öffnen",
+  "{root} is not the folder of a campaign in the list.": "{root} ist nicht der Ordner einer Kampagne aus der Liste.",
+  "The folder did not open: open {root} yourself.": "Der Ordner hat sich nicht geöffnet: öffne {root} selbst.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code wurde nicht gestartet: öffne {root} selbst in VS Code."
 }

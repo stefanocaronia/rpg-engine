@@ -10,7 +10,7 @@ import { childrenEnded, guardProcess } from "../../core/process.ts";
 import { refusalWords } from "../../core/refusal.ts";
 import { getVersion } from "../../core/version.ts";
 import { lookUntil } from "../../core/wait.ts";
-import { oneWindowAtATime, openWindow, type WindowOpener } from "../../desktop/index.ts";
+import { type FolderApp, oneWindowAtATime, openFolder, openWindow, realSystem, vsCodeProgram, type WindowOpener } from "../../desktop/index.ts";
 import { accessKeeper, hostCommand } from "../../helpers/index.ts";
 import { askModels, type HostOffered, hostProgram, hostsOffered, modelKeeper } from "../../master/index.ts";
 import { npmPackages } from "../../packages/index.ts";
@@ -72,6 +72,10 @@ export interface LauncherOptions
     probe?: (place: LauncherPlace) => Promise<LauncherProbed>;
     /** Opens a campaign's page in an application window of its own: the browser's, placed and sized for a campaign. */
     openWindow?: WindowOpener;
+    /** Opens a campaign's folder in the file manager or in VS Code. */
+    openFolder?: (folder: string, app: FolderApp) => Promise<boolean>;
+    /** Whether VS Code is on this computer. */
+    vsCode?: () => boolean;
 }
 
 /** A launcher opened, the link of one of this engine there already, one of another engine there, or why it could not start. */
@@ -315,6 +319,8 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         settled: false,
         making: { userHome: options.userHome, context: options.context, now: () => new Date(now()), models: (host) => models.known(host), tables },
         openWindow: oneWindowAtATime(options.openWindow ?? (async (address, kind) => (await openWindow(address, kind, options.platform)).opened === "window")),
+        openFolder: options.openFolder ?? ((folder, app) => openFolder(folder, app, options.platform, environment)),
+        vsCode: options.vsCode ?? (() => vsCodeProgram(options.platform, environment, realSystem.exists) !== undefined),
         notify,
         quit: () => void end("asked to quit"),
     };

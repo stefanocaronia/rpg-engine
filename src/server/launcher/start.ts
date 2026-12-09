@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { isRunning, startApart } from "../../core/process.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { lookUntil } from "../../core/wait.ts";
-import { oneWindowAtATime, openWindow, type WindowOpener } from "../../desktop/index.ts";
+import { bringToFront, oneWindowAtATime, openWindow, pageTitle, type WindowOpener } from "../../desktop/index.ts";
 import { askPage } from "../page/index.ts";
 import { type LauncherPlace, readLauncher, removeLauncher } from "./place.ts";
 
@@ -11,10 +11,10 @@ import { type LauncherPlace, readLauncher, removeLauncher } from "./place.ts";
  * What asking the launcher at its place finds: the engine it runs; gone where nothing listens there any more; silent where it is there and does not answer;
  * starting where it is still looking for one started beside it, which it may give way to.
  */
-export type LauncherProbed = { version: string; } | "gone" | "silent" | "starting";
+export type LauncherProbed = { version: string; pages?: number; } | "gone" | "silent" | "starting";
 
-/** A launcher at its place: the engine it answered with; none where it is there and does not answer, or is starting. */
-export type LauncherThere = LauncherPlace & { answered?: string; starting?: true; };
+/** A launcher at its place: the engine it answered with and how many of its pages are open; none where it is there and does not answer, or is starting. */
+export type LauncherThere = LauncherPlace & { answered?: string; pages?: number; starting?: true; };
 
 /** What reaching the launcher does outside this process: start it apart, ask it, wait; the tests give their own. */
 export interface LauncherStarter
@@ -49,7 +49,7 @@ export async function findLauncher(home: string, probe: (place: LauncherPlace) =
         return undefined;
     }
 
-    return probed === "silent" ? place : probed === "starting" ? { ...place, starting: true } : { ...place, answered: probed.version };
+    return probed === "silent" ? place : probed === "starting" ? { ...place, starting: true } : { ...place, answered: probed.version, pages: probed.pages ?? 0 };
 }
 
 /**
@@ -85,6 +85,26 @@ export async function reachLauncher(home: string, version: string, starter: Laun
 }
 
 /**
+ * The window of this engine's launcher brought forward, where one of its pages is open: whether it came, and no other window need open. On Windows the window
+ * comes to the front; where it does not, or on another system, the pages are asked to close, as the window opened next takes their place: one at a time.
+ */
+export async function launcherToFront(home: string, version: string, platform: string, bring: (title: string) => Promise<boolean> = windowToFront): Promise<boolean>
+{
+    const there = await findLauncher(home);
+
+    if (there?.answered !== version || (there.pages ?? 0) === 0) {
+        return false;
+    }
+
+    if (platform === "win32" && await bring(pageTitle)) {
+        return true;
+    }
+
+    await askToClose(there);
+    return false;
+}
+
+/**
  * The way from a campaign's page back to the launcher, for its table: the launcher's link where one answers, the launcher reached, and its page opened in an
  * application window of its own, one at a time. The engine's version is read at each reach: one updated under a running table starts a launcher of the
  * new version, which the table must not take for another engine's and ask to quit.
@@ -102,7 +122,8 @@ export function launcherWay(
             return there?.answered === undefined ? undefined : { url: there.url };
         },
         reach: () => reachLauncher(home, version()),
-        open: (url) => open(url, "launcher"),
+        // One launcher window: the one open already comes forward rather than another.
+        open: async (url) => await launcherToFront(home, version(), process.platform).catch(() => false) || await open(url, "launcher"),
     };
 }
 
@@ -126,8 +147,13 @@ export async function probeLauncher(place: LauncherPlace): Promise<LauncherProbe
         return "starting";
     }
 
-    const read = answer?.status === 200 ? parsed(answer.body) as { launcher?: unknown; version?: unknown; } | undefined : undefined;
-    return read?.launcher === true && typeof read.version === "string" ? { version: read.version } : "silent";
+    const read = answer?.status === 200 ? parsed(answer.body) as { launcher?: unknown; version?: unknown; pages?: unknown; } | undefined : undefined;
+
+    if (read?.launcher !== true || typeof read.version !== "string") {
+        return "silent";
+    }
+
+    return typeof read.pages === "number" ? { version: read.version, pages: read.pages } : { version: read.version };
 }
 
 /** Asks the launcher at a place to quit, with its token, as its own page would. */
@@ -136,10 +162,21 @@ export async function askToQuit(place: LauncherPlace): Promise<void>
     await askPage(place.url, "POST", "/api/launcher", { quit: { token: place.token } });
 }
 
+/** Asks the launcher at a place to close its pages, with its token, as another window of it takes their place. */
+export async function askToClose(place: LauncherPlace): Promise<void>
+{
+    await askPage(place.url, "POST", "/api/launcher", { close: { token: place.token } });
+}
+
 /** Starts `rpg launcher` apart from this process, in the player's home: the same Node and script as this one. */
 export function startLauncher(): void
 {
     startApart(process.execPath, [...process.execArgv, process.argv[1] ?? "", "launcher"], { cwd: homedir() });
+}
+
+function windowToFront(title: string): Promise<boolean>
+{
+    return bringToFront(title, process.env.SystemRoot ?? "C:\\Windows");
 }
 
 /** Why the launcher was not reached in time, by what was last found at its place: in words, with their code and values. */

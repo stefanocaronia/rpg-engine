@@ -15,7 +15,7 @@ import { productName } from "../shell/product.ts";
 import { ThemeCorner } from "../shell/theme-switch.tsx";
 import { markedAddress } from "../shell/window.ts";
 import { t } from "../text.ts";
-import { addCampaign, type CampaignWish, changeHost, createCampaign, forgetCampaign, type LauncherNow, type ListedCampaign, openCampaign, pickFolder, readLauncher } from "./api.ts";
+import { addCampaign, type CampaignWish, changeHost, createCampaign, forgetCampaign, type LauncherNow, type ListedCampaign, openCampaign, pickFolder, readLauncher, showFolder } from "./api.ts";
 import { BookDrawing } from "./book.tsx";
 import { campaignGroups, type CampaignKind, folderName, listedAt } from "./campaigns.ts";
 import { NewCampaignForm } from "./create.tsx";
@@ -73,6 +73,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     useEffect(() => {
         const events = new EventSource("/events");
         events.addEventListener("changed", read);
+        // Another window of the launcher is opening in this one's place: one at a time. A browser's tab the page did not open stays, as the browser keeps it.
+        events.addEventListener("close", () => window.close());
         events.onopen = read;
         read();
 
@@ -222,6 +224,12 @@ export function Launcher({ asked }: { asked?: string | undefined; })
         }
     };
 
+    /** Opens a campaign's folder outside the game: what went wrong said under it. */
+    const show = async (campaign: ListedCampaign, app: "files" | "code"): Promise<void> => {
+        const shown = await showFolder(campaign.root, app);
+        setProblem("error" in shown ? { root: campaign.root, text: shown.error } : undefined);
+    };
+
     /** What the player asks of an AI app: the apps as the launcher says them after, else read again; what went wrong said beside. */
     const wish = async (asked: HostWish): Promise<void> => {
         const answer = await changeHost(asked);
@@ -257,6 +265,8 @@ export function Launcher({ asked }: { asked?: string | undefined; })
         },
         now: new Date(),
         onOpen: (campaign: ListedCampaign) => void open(campaign.root, campaign.name),
+        vsCode: launcher?.vsCode === true,
+        onShow: (campaign: ListedCampaign, app: "files" | "code") => void show(campaign, app),
         onRemove: setRemoving,
     };
     return (

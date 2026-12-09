@@ -3,6 +3,7 @@
 // the browser, waits for its new window, known for ours by its title, and gives it its size, scaled by that window's DPI, centred in the work area of the
 // monitor it is on. One script at a time on the computer: two windows asked together are each placed by their own.
 import { win32 } from "node:path";
+import { type WindowsIdentity, windowsIdentity } from "../icon/index.ts";
 import { type WindowKind, type WindowPlace, windowSizes } from "./sizes.ts";
 
 /** A program to run, hidden, with what it needs in the environment and never in its script, and its script on its standard input. */
@@ -25,8 +26,11 @@ export interface WindowTitles
 // How long the script waits for its turn, then for the browser's new window, in ms.
 const windowWait = 8000;
 
-/** PowerShell starting `browser` with `args`, then placing its new window, the one with a title of ours, as a window of `kind` goes. */
-export function placeCommand(browser: string, args: string[], kind: WindowKind, systemRoot: string, titles: WindowTitles): PlaceCommand
+/**
+ * PowerShell starting `browser` with `args`, then placing its new window, the one with a title of ours, as a window of `kind` goes, and giving it the engine's
+ * identity on the taskbar, so that pinning it keeps the engine's icon and opens the engine again.
+ */
+export function placeCommand(browser: string, args: string[], kind: WindowKind, systemRoot: string, titles: WindowTitles, identity: WindowsIdentity = windowsIdentity(systemRoot)): PlaceCommand
 {
     const size = windowSizes[kind];
     return {
@@ -42,6 +46,9 @@ export function placeCommand(browser: string, args: string[], kind: WindowKind, 
             RPG_WINDOW_TITLES: titles.exact.join("\n"),
             RPG_WINDOW_ENDINGS: titles.endings.join("\n"),
             RPG_WINDOW_ADDRESS: titles.address,
+            RPG_WINDOW_APP_ID: identity.id,
+            RPG_WINDOW_RELAUNCH: identity.relaunch,
+            RPG_WINDOW_ICON: identity.icon,
         },
         input: placing,
     };
@@ -89,6 +96,30 @@ namespace RpgEngine
 
         delegate bool EachWindow(IntPtr window, IntPtr data);
 
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        struct PropertyKey { public Guid Format; public uint Id; }
+
+        [StructLayout(LayoutKind.Explicit, Size = 24)]
+        struct PropVariant { [FieldOffset(0)] public ushort Type; [FieldOffset(8)] public IntPtr Pointer; }
+
+        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+        interface IPropertyStore
+        {
+            void GetCount(out uint count);
+            void GetAt(uint index, out PropertyKey key);
+            void GetValue(ref PropertyKey key, out PropVariant value);
+            void SetValue(ref PropertyKey key, ref PropVariant value);
+            void Commit();
+        }
+
+        [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, out IPropertyStore store);
+        [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
+
+        // System.AppUserModel's keys: the id, the command, the picture and the name a pinned window keeps.
+        static readonly Guid appModel = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+        const uint relaunchCommand = 2, relaunchIcon = 3, relaunchName = 4, appModelId = 5;
+        const int maxPath = 260;
+
         [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] static extern bool EnumWindows(EachWindow each, IntPtr data);
@@ -107,6 +138,12 @@ namespace RpgEngine
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr window);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int show);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint thread, uint other, bool attach);
+        [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")] static extern uint ThreadOf(IntPtr window, IntPtr process);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int left, int top, int width, int height, uint flags);
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint id);
@@ -120,7 +157,7 @@ namespace RpgEngine
         const uint queryLimited = 0x1000;
         const uint noZOrder = 0x4, noActivate = 0x10, showWindow = 0x40;
 
-        public static string Open(string browser, string arguments, int width, int height, double share, int wait, string titles, string endings, string address)
+        public static string Open(string browser, string arguments, int width, int height, double share, int wait, string titles, string endings, string address, string appId, string relaunch, string icon)
         {
             BeAware();
             Mutex turn = Turn();
@@ -143,7 +180,11 @@ namespace RpgEngine
                 try
                 {
                     IntPtr window = NewWindow(browser, before, wait, Lines(titles), Lines(endings), address);
-                    return window == IntPtr.Zero ? "opened" : Place(window, width, height, share);
+                    if (window == IntPtr.Zero) return "opened";
+                    Mark(window, appId, relaunch, icon);
+                    string placed = Place(window, width, height, share);
+                    Front(window);
+                    return placed;
                 }
                 catch (Exception)
                 {
@@ -333,6 +374,81 @@ namespace RpgEngine
             return "placed " + (placed.Right - placed.Left) + "x" + (placed.Bottom - placed.Top) + " at " + placed.Left + "," + placed.Top;
         }
 
+        // The window the player asked for comes to the front, as it was opened by a process in the background, which Windows lets bring a window forward
+        // only once its thread joins the input of the window in front: else it opens behind, its button blinking on the taskbar.
+        static void Front(IntPtr window)
+        {
+            if (SetForegroundWindow(window) && GetForegroundWindow() == window) return;
+
+            uint own = GetCurrentThreadId(), front = ThreadOf(GetForegroundWindow(), IntPtr.Zero);
+            AttachThreadInput(own, front, true);
+
+            try
+            {
+                BringWindowToTop(window);
+                SetForegroundWindow(window);
+            }
+            finally
+            {
+                AttachThreadInput(own, front, false);
+            }
+        }
+
+        // The engine's identity on the taskbar, in place of the browser's: its id, as its shortcuts have, and the command and picture a pinned window keeps.
+        // The relaunch values go first, as the taskbar reads them when the id changes. Windows takes them only shorter than a path's limit: past it the id
+        // alone, and a window pinned takes the command and picture of the Start menu's shortcut, which has the same id. A window that refuses them all stays the
+        // browser's, and is placed all the same.
+        static void Mark(IntPtr window, string appId, string relaunch, string icon)
+        {
+            if (appId.Length == 0) return;
+
+            try
+            {
+                Guid iid = typeof(IPropertyStore).GUID;
+                IPropertyStore store;
+
+                if (SHGetPropertyStoreForWindow(window, ref iid, out store) != 0) return;
+
+                try
+                {
+                    if (relaunch.Length < maxPath && icon.Length + 2 < maxPath)
+                    {
+                        SetText(store, relaunchCommand, relaunch);
+                        SetText(store, relaunchName, "RPG Engine");
+                        SetText(store, relaunchIcon, icon + ",0");
+                    }
+
+                    SetText(store, appModelId, appId);
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(store);
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        static void SetText(IPropertyStore store, uint id, string text)
+        {
+            PropertyKey key = new PropertyKey();
+            key.Format = appModel;
+            key.Id = id;
+            PropVariant value = new PropVariant();
+            value.Type = 31;
+            value.Pointer = Marshal.StringToCoTaskMemUni(text);
+
+            try
+            {
+                store.SetValue(ref key, ref value);
+            }
+            finally
+            {
+                PropVariantClear(ref value);
+            }
+        }
+
         static List<IntPtr> BrowserWindows(string browser)
         {
             List<IntPtr> found = new List<IntPtr>();
@@ -412,7 +528,7 @@ Add-Type -TypeDefinition @'
 ${appWindow}
 '@
 $share = [double]::Parse($env:RPG_WINDOW_SHARE, [Globalization.CultureInfo]::InvariantCulture)
-[RpgEngine.AppWindow]::Open($env:RPG_WINDOW_BROWSER, $env:RPG_WINDOW_ARGUMENTS, [int]$env:RPG_WINDOW_WIDTH, [int]$env:RPG_WINDOW_HEIGHT, $share, [int]$env:RPG_WINDOW_WAIT, [string]$env:RPG_WINDOW_TITLES, [string]$env:RPG_WINDOW_ENDINGS, [string]$env:RPG_WINDOW_ADDRESS)
+[RpgEngine.AppWindow]::Open($env:RPG_WINDOW_BROWSER, $env:RPG_WINDOW_ARGUMENTS, [int]$env:RPG_WINDOW_WIDTH, [int]$env:RPG_WINDOW_HEIGHT, $share, [int]$env:RPG_WINDOW_WAIT, [string]$env:RPG_WINDOW_TITLES, [string]$env:RPG_WINDOW_ENDINGS, [string]$env:RPG_WINDOW_ADDRESS, [string]$env:RPG_WINDOW_APP_ID, [string]$env:RPG_WINDOW_RELAUNCH, [string]$env:RPG_WINDOW_ICON)
 }
 
 `;

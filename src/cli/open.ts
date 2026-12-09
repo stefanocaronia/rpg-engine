@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { userDataFolder } from "../core/context.ts";
 import { getVersion } from "../core/version.ts";
 import { type BrowserOpened, type IconPlaces, openInBrowser } from "../desktop/index.ts";
-import { reachLauncher, serveWaitingPage, type WaitingPage } from "../server/launcher/index.ts";
+import { launcherToFront, reachLauncher, serveWaitingPage, type WaitingPage } from "../server/launcher/index.ts";
 import { iconOnFirstRun, iconsMade, iconsRemoved, type Terminal } from "./icon.ts";
 
 /** What `rpg open` and `rpg icon` take from outside: this computer's folders and system, how the launcher is reached and its page opened; the tests give their own. */
@@ -17,6 +17,8 @@ export interface OpenWhere
     platform: string;
     version: string;
     reach?: () => Promise<{ url: string; } | { error: string; }>;
+    /** Brings the launcher's window there forward: whether it came, and no other need open. */
+    front?: () => Promise<boolean>;
     browser?: (url: string) => Promise<BrowserOpened>;
     /** The page the window shows while the launcher is reached. */
     waiting?: () => Promise<WaitingPage>;
@@ -43,7 +45,8 @@ export interface Streams
 }
 
 /**
- * `rpg open`: the launcher reached, started apart where none of this engine answers, then its page opened in a window; what happened in one line, with the
+ * `rpg open`: the launcher's window open already brought forward; else the launcher reached, started apart where none of this engine answers, then its page
+ * opened in a window; what happened in one line, with the
  * link for a terminal where no browser started. The first time in a terminal of a machine, it puts the icon there. A failure is also written to open.log in the data
  * folder, the last one alone, for the icon, which has no console.
  */
@@ -70,6 +73,13 @@ export async function runOpen(args: string[], where: OpenWhere = thisComputer())
 // launcher is there.
 async function openLauncherPage(where: OpenWhere, opened: () => void): Promise<Said>
 {
+    // One launcher window: the one open already comes forward, or closes as the new one opens.
+    const front = where.front ?? (() => launcherToFront(where.home, where.version, where.platform));
+
+    if (await front().catch(() => false)) {
+        return { output: "RPG Engine's campaigns were open already: their window is in front.", exitCode: 0 };
+    }
+
     const browser = where.browser ?? (async (url: string) => (await openInBrowser(url, "launcher", where.platform)).opened);
     const waiting = await (where.waiting ?? serveWaitingPage)().catch(() => undefined);
     const opening = waiting === undefined ? undefined : browser(waiting.url);

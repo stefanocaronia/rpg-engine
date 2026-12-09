@@ -2043,5 +2043,10 @@
   "under a map you do not know": "sotto una mappa che non conosci",
   "the mirror of a map you do not know": "lo specchio di una mappa che non conosci",
   "your party is on a map you do not know": "il tuo gruppo è su una mappa che non conosci",
-  "{place}, on a map you do not know": "{place}, su una mappa che non conosci"
+  "{place}, on a map you do not know": "{place}, su una mappa che non conosci",
+  "Open {name} in VS Code": "Apri {name} in VS Code",
+  "Open {name}'s folder": "Apri la cartella di {name}",
+  "{root} is not the folder of a campaign in the list.": "{root} non è la cartella di una campagna dell'elenco.",
+  "The folder did not open: open {root} yourself.": "La cartella non si è aperta: aprila tu, è {root}.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code non è partito: apri {root} da VS Code."
 }

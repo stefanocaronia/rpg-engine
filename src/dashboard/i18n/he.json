@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "המילים שלך לשותף לכתיבה",
   "Your words to the master": "הדברים שלך למנחה",
   "Zoom in": "הגדלה",
-  "Zoom out": "הקטנה"
+  "Zoom out": "הקטנה",
+  "Open {name} in VS Code": "פתיחת {name} ב-VS Code",
+  "Open {name}'s folder": "פתיחת התיקייה של {name}",
+  "{root} is not the folder of a campaign in the list.": "{root} אינה תיקייה של קמפיין מהרשימה.",
+  "The folder did not open: open {root} yourself.": "התיקייה לא נפתחה: יש לפתוח את {root} ידנית.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code לא הופעל: יש לפתוח את {root} ידנית מתוך VS Code."
 }

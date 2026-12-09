@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Cuvintele tale către coautor",
   "Your words to the master": "Cuvintele tale pentru maestrul de joc",
   "Zoom in": "Mărește",
-  "Zoom out": "Micșorează"
+  "Zoom out": "Micșorează",
+  "Open {name} in VS Code": "Deschide {name} în VS Code",
+  "Open {name}'s folder": "Deschide dosarul lui {name}",
+  "{root} is not the folder of a campaign in the list.": "{root} nu este dosarul unei campanii din listă.",
+  "The folder did not open: open {root} yourself.": "Dosarul nu s-a deschis: deschide {root} chiar tu.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code nu a pornit: deschide {root} chiar tu din VS Code."
 }

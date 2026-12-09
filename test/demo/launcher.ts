@@ -5,6 +5,7 @@
 //   pick     in turn: a folder that holds a campaign, no folder chosen, a folder that holds none
 //   add      a folder whose name starts with a capital B is a campaign; another is refused
 //   forget   takes one off the list
+//   show     opens no folder: La Torre Rotta's says the file manager did not start, the others that it did; VS Code is there
 //   signIn, install, hosts   what the page asks of an app (test/demo/hosts.ts), answered with the apps after it
 // Guadoscuro has its player character's portrait, the demo's Ettore, at /portraits/; Le Isole del Sale a theme's dice and a character without one.
 // Not part of the tests.
@@ -109,6 +110,7 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
         folder,
         campaigns,
         hosts: hosts.list(),
+        vsCode: true,
         systems: [{ name: "free", title: "Free play, without a game system" }, { name: "5e", title: "The fifth edition, from the SRD 5.1" }],
         languages: ["en", "ar", "de", "es", "fr", "he", "it", "ja", "pt", "zh"],
     });
@@ -125,6 +127,7 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
             add?: { root: string; };
             pick?: true;
             forget?: { root: string; };
+            show?: { root: string; app: "files" | "code"; };
             signIn?: unknown;
             install?: unknown;
             hosts?: true;
@@ -171,6 +174,9 @@ export async function serveDemoLauncher(campaign: string, empty = false, page = 
             await later(pickTime);
             const turn = picks++ % 3;
             sendJson(response, 200, turn === 0 ? { folder: join(home, "Giochi", "Brughiera") } : turn === 1 ? { cancelled: true } : { folder: join(home, "Documenti") });
+        } else if (wish.show !== undefined) {
+            const root = wish.show.root;
+            sendJson(response, root === tower ? 409 : 200, root === tower ? refusalWords(`The file manager did not start: open ${root} from there yourself.`, "files-not-started", { root }) : {});
         } else if (wish.forget !== undefined) {
             campaigns = campaigns.filter((one) => one.root !== wish.forget?.root);
             notify();

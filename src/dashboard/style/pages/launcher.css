@@ -364,21 +364,33 @@
         object-fit: cover;
     }
 
-    .launcher-remove {
+    /* What a card does besides opening, in a column at its end: taking it off the list, then its folder in the file manager and in VS Code. */
+    .launcher-tools {
         position: absolute;
         top: 6px;
         inset-inline-end: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .launcher-tools .icon-button {
         width: 32px;
         height: 32px;
     }
 
-    .launcher-remove svg.icon {
+    .launcher-tools svg.icon {
         width: 16px;
         height: 16px;
     }
 
-    .launcher-remove[aria-disabled="true"] {
+    .launcher-tools [aria-disabled="true"] {
         cursor: default;
+    }
+
+    /* The card as tall as its tools, where they are three. */
+    .launcher-card:has(.launcher-tools > :nth-child(3)) .launcher-row {
+        min-height: 114px;
     }
 
     .launcher-problem {
@@ -552,7 +564,7 @@
             height: var(--target);
         }
 
-        .launcher-remove {
+        .launcher-tools .icon-button {
             width: var(--target);
             height: var(--target);
         }

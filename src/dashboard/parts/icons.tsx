@@ -100,6 +100,7 @@ const iconPaths = {
     unverified: "M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6Z M12 8v5 M12 16v.3",
     offline: "M3 3l18 18 M8.5 16.5a5 5 0 0 1 7 0 M5 12.5a10 10 0 0 1 4.5-2.4 M14.5 10.2A10 10 0 0 1 19 12.5 M2 8.8a15 15 0 0 1 4.3-2.6 M10.5 5.1A15 15 0 0 1 22 8.8 M12 20h.01",
     terminal: "M3.5 4.5h17v15h-17Z M7 9l3 3-3 3 M12.5 15H17",
+    code: "M8.5 7 3.5 12l5 5 M15.5 7l5 5-5 5 M13.5 4.5l-3 15",
     // Whether the page hears the game: a plug and its socket as one, or apart, the plug's two pins bare.
     plugged: "M2 12h4 M12 6v12h-1a5 5 0 0 1-5-5v-2a5 5 0 0 1 5-5Z M12 6h1a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5h-1 M18 12h4",
     unplugged: "M2 12h2 M9 6v12H8a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4Z M9 9.5h3 M9 14.5h3 M15 6h1a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1Z M20 12h2",

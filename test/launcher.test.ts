@@ -33,12 +33,14 @@ import {
     noteIconMade,
     oneWindowAtATime,
     openedAddress,
+    openFolder,
     openInBrowser,
     openWindow,
     pageTitle,
     placeCommand,
     readPlaced,
     realSystem,
+    vsCodeProgram,
     windowPlace,
     windowTitles,
 } from "../src/desktop/index.ts";
@@ -51,6 +53,7 @@ import {
     forgetCampaign,
     type Launcher,
     type LauncherOptions,
+    launcherToFront,
     launcherWay,
     listCampaigns,
     makeCampaign,
@@ -550,6 +553,27 @@ describe("the launcher's server", () => {
         heard.close();
     });
 
+    it("opens a listed campaign's folder in the file manager or in VS Code, which the page offers where it is there; never a folder off the list", async () => {
+        const kept = await campaignIn(join(makeTempFolder(), "Rocca"), "Rocca");
+        const shown: string[] = [];
+        let starts = true;
+        const launcher = await startLauncher({ openFolder: (folder, app) => Promise.resolve(shown.push(`${app} ${folder}`) > 0 && starts), vsCode: () => true });
+        expect(await call(launcher.url, "POST", "/api/launcher", { add: { root: kept } })).toMatchObject({ status: 200 });
+        expect(await call(launcher.url, "GET", "/api/launcher")).toMatchObject({ body: { vsCode: true } });
+
+        expect(await call(launcher.url, "POST", "/api/launcher", { show: { root: kept, app: "files" } })).toMatchObject({ status: 200, body: {} });
+        expect(await call(launcher.url, "POST", "/api/launcher", { show: { root: kept, app: "code" } })).toMatchObject({ status: 200 });
+        starts = false;
+        expect(await call(launcher.url, "POST", "/api/launcher", { show: { root: kept, app: "code" } })).toMatchObject({ status: 409, body: { code: "code-not-started", values: { root: kept } } });
+        expect(shown).toEqual([`files ${kept}`, `code ${kept}`, `code ${kept}`]);
+
+        // A folder off the list, and a file of a listed campaign, open nothing: the file manager would run a program it was given.
+        const off = makeTempFolder();
+        expect(await call(launcher.url, "POST", "/api/launcher", { show: { root: off, app: "files" } })).toMatchObject({ status: 409, body: { code: "not-listed-folder" } });
+        expect(await call(launcher.url, "POST", "/api/launcher", { show: { root: kept, app: "browser" } })).toMatchObject({ status: 400 });
+        expect(shown).toHaveLength(3);
+    });
+
     it("opens a campaign's page in a window of its own once its table answers, one for two quick asks; where it opens none, the page goes there itself", async () => {
         const kept = await campaignIn(join(makeTempFolder(), "Rocca"), "Rocca");
         const windows: string[] = [];
@@ -897,22 +921,63 @@ describe("the AI apps from the launcher's page", () => {
 });
 
 /** A page that listens for the launcher's notices: how many came, whether it is listening, and its end. */
-function listenTo(url: string): { count: () => number; opened: () => boolean; close: () => void; }
+function listenTo(url: string): { count: () => number; closes: () => number; opened: () => boolean; close: () => void; }
 {
     let count = 0;
+    let closes = 0;
     let opened = false;
     const asked = request(new URL("/events", url), (response) => {
         opened = true;
         response.setEncoding("utf8");
-        response.on("data", (chunk: string) => (count += chunk.split("event: changed").length - 1));
+        response.on("data", (chunk: string) => {
+            count += chunk.split("event: changed").length - 1;
+            closes += chunk.split("event: close\n").length - 1;
+        });
         response.on("error", () => undefined);
     });
     asked.on("error", () => undefined);
     asked.end();
-    return { count: () => count, opened: () => opened, close: () => asked.destroy() };
+    return { count: () => count, closes: () => closes, opened: () => opened, close: () => asked.destroy() };
 }
 
 describe("reaching the launcher", () => {
+    it("brings its window open forward rather than another, or has its pages close as the next takes their place: one launcher window (T-477)", async () => {
+        const launcher = await startLauncher();
+        const brought: string[] = [];
+
+        const bring = (answer: boolean) => (title: string): Promise<boolean> => {
+            brought.push(title);
+            return Promise.resolve(answer);
+        };
+
+        // No page open: nothing to bring, and the window opens as before.
+        expect((await call(launcher.url, "GET", "/api/ping")).body).toMatchObject({ launcher: true, pages: 0 });
+        expect(await launcherToFront(home, version, "win32", bring(true))).toBe(false);
+        expect(brought).toEqual([]);
+
+        const page = listenTo(launcher.url);
+        await vi.waitFor(() => expect((call(launcher.url, "GET", "/api/ping")).then((ping) => ping.body)).resolves.toMatchObject({ pages: 1 }));
+
+        // On Windows the window comes to the front, by the launcher's title, and its page stays.
+        expect(await launcherToFront(home, version, "win32", bring(true))).toBe(true);
+        expect(brought).toEqual(["RPG Engine"]);
+        expect(page.closes()).toBe(0);
+
+        // Where it does not come, or on another system, the page is asked to close, as the window opened next takes its place.
+        expect(await launcherToFront(home, version, "win32", bring(false))).toBe(false);
+        expect(await launcherToFront(home, version, "linux", bring(true))).toBe(false);
+        await vi.waitFor(() => expect(page.closes()).toBe(2));
+        expect(brought).toHaveLength(2);
+
+        // A launcher of another engine is not this one's: reaching it asks it to quit, as before.
+        expect(await launcherToFront(home, "0.0.1", "win32", bring(true))).toBe(false);
+        expect(brought).toHaveLength(2);
+
+        // Only who reads the launcher's place closes its pages.
+        expect((await call(launcher.url, "POST", "/api/launcher", { close: { token: "wrong" } })).status).toBe(403);
+        page.close();
+    });
+
     it("asks one of another engine to quit, starts this engine's apart, and gives its link", async () => {
         const old = await startLauncher({ version: "0.9.0" });
         let started: Launcher | undefined;
@@ -1202,6 +1267,10 @@ describe("the launcher's window", () => {
             RPG_WINDOW_TITLES: "RPG Engine",
             RPG_WINDOW_ENDINGS: " · RPG Engine",
             RPG_WINDOW_ADDRESS: "127.0.0.1:5750",
+            // The engine's own identity on the taskbar: a window pinned keeps its icon and opens the engine again, as its shortcut does (T-476).
+            RPG_WINDOW_APP_ID: "RpgEngine.RpgEngine",
+            RPG_WINDOW_RELAUNCH: expect.stringMatching(/^"D:\\Win\\System32\\conhost\.exe" --headless .+ open$/),
+            RPG_WINDOW_ICON: expect.stringMatching(/icon\.ico$/),
         });
         // The values never in the script, which is plain ASCII, as PowerShell reads its input.
         const script = asked?.input ?? "";
@@ -1294,6 +1363,65 @@ describe("the launcher's window", () => {
 
     it("says a program that is not there ended, with nothing printed", async () => {
         expect(await realSystem.run(join(makeTempFolder(), "no-such-program"), [], {}, "")).toEqual({ printed: "", ended: true });
+    });
+});
+
+describe("a campaign's folder outside the game", () => {
+    // A system with these files, which records what it starts and whether its arguments went as written, and what PowerShell was asked; it prints `printed`.
+    const system = (files: string[], printed = ""): BrowserSystem & { started: { line: string[]; verbatim: boolean; }[]; asked: Record<string, string>[]; } => {
+        const started: { line: string[]; verbatim: boolean; }[] = [];
+        const asked: Record<string, string>[] = [];
+        return {
+            started,
+            asked,
+            exists: (path) => files.includes(path),
+            output: () => Promise.resolve(""),
+            start: (command, args, options) => Promise.resolve(started.push({ line: [command, ...args], verbatim: options?.verbatim === true }) > 0),
+            run: (command, args, env) => Promise.resolve(asked.push(env) > 0 ? { printed, ended: true } : { printed: "", ended: true }),
+        };
+    };
+
+    it("on Windows has PowerShell open the folder and bring its window forward, in Explorer or VS Code; where it opened none, starts the program itself", async () => {
+        const opened = system([], "opened True");
+        expect(await openFolder("C:\\Giochi\\Rocca", "files", "win32", {}, opened)).toBe(true);
+        expect(opened.asked).toEqual([{ RPG_FOLDER: "C:\\Giochi\\Rocca", RPG_PROGRAM: "" }]);
+        expect(opened.started).toEqual([]);
+
+        const code = "C:\\Programmi\\Microsoft VS Code\\Code.exe";
+        const withCode = system([code], "opened False");
+        expect(await openFolder("C:\\Giochi\\Rocca", "code", "win32", { PROGRAMFILES: "C:\\Programmi" }, withCode)).toBe(true);
+        expect(withCode.asked).toEqual([{ RPG_FOLDER: "C:\\Giochi\\Rocca", RPG_PROGRAM: code }]);
+        expect(withCode.started).toEqual([]);
+
+        const silent = system([code]);
+        await openFolder("C:\\Giochi\\Rocca", "code", "win32", { PROGRAMFILES: "C:\\Programmi" }, silent);
+        expect(silent.started).toEqual([{ line: [code, "C:\\Giochi\\Rocca"], verbatim: false }]);
+    });
+
+    it("opens in the file manager of each system: on Windows Explorer, the folder quoted as written, as a comma in it would split it", async () => {
+        const windows = system([]);
+        expect(await openFolder("C:\\Giochi\\Rocca, la torre", "files", "win32", {}, windows)).toBe(true);
+        expect(windows.started).toEqual([{ line: ["explorer.exe", '"C:\\Giochi\\Rocca, la torre"'], verbatim: true }]);
+        const others = system([]);
+        await openFolder("/home/ada/Rocca", "files", "darwin", {}, others);
+        await openFolder("/home/ada/Rocca", "files", "linux", {}, others);
+        expect(others.started.map((one) => one.line)).toEqual([["open", "/home/ada/Rocca"], ["xdg-open", "/home/ada/Rocca"]]);
+    });
+
+    it("finds VS Code where it installs itself or beside its code on the PATH, and opens a folder in it; where it is not, starts nothing", async () => {
+        const user = "C:\\Users\\ada\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe";
+        expect(vsCodeProgram("win32", { LOCALAPPDATA: "C:\\Users\\ada\\AppData\\Local" }, (path) => path === user)).toBe(user);
+        expect(vsCodeProgram("win32", { Path: "C:\\Windows;D:\\Tools\\VSCode\\bin" }, (path) => path === "D:\\Tools\\VSCode\\Code.exe")).toBe("D:\\Tools\\VSCode\\Code.exe");
+        expect(vsCodeProgram("darwin", { HOME: "/Users/ada" }, (path) => path === "/Users/ada/Applications/Visual Studio Code.app")).toBe("/Users/ada/Applications/Visual Studio Code.app");
+        expect(vsCodeProgram("linux", { PATH: "/opt/bin:/home/ada/bin" }, (path) => path === "/home/ada/bin/code")).toBe("/home/ada/bin/code");
+        expect(vsCodeProgram("linux", { PATH: "/usr/local/bin" }, () => false)).toBeUndefined();
+
+        const mac = system(["/Applications/Visual Studio Code.app"]);
+        expect(await openFolder("/Users/ada/Rocca", "code", "darwin", {}, mac)).toBe(true);
+        expect(mac.started.map((one) => one.line)).toEqual([["open", "-a", "/Applications/Visual Studio Code.app", "/Users/ada/Rocca"]]);
+        const none = system([]);
+        expect(await openFolder("/home/ada/Rocca", "code", "linux", { PATH: "/usr/local/bin" }, none)).toBe(false);
+        expect(none.started).toEqual([]);
     });
 });
 
@@ -1415,6 +1543,8 @@ describe("the icon", () => {
         expect(link.folder).toBe(root);
         expect(link.icon).toMatch(/icon\.ico$/);
         expect(link.name).toBe("RPG Engine");
+        // The taskbar's id of the engine's windows, in the shortcut's property store: a window pinned is this shortcut, its icon kept (T-476).
+        expect(readFileSync(made[1] ?? "").includes(Buffer.from("RpgEngine.RpgEngine", "utf16le"))).toBe(true);
     }, 60_000);
 });
 
@@ -1493,6 +1623,7 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         places: places(),
         version,
         reach: () => Promise.resolve({ url: "http://127.0.0.1:5750" }),
+        front: () => Promise.resolve(false),
         browser: () => Promise.resolve("window"),
         waiting: () => Promise.resolve({ url: "http://127.0.0.1:5799/", reached: () => undefined, ended: Promise.resolve() }),
         terminal: fakeTerminal({ tty: false }),
@@ -1504,6 +1635,21 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         expect(await runOpen([], where())).toEqual({ output: "RPG Engine's campaigns are open in a window: http://127.0.0.1:5750", exitCode: 0 });
         expect((await runOpen([], where({ browser: () => Promise.resolve("none") }))).output).toBe("RPG Engine's campaigns are at http://127.0.0.1:5750: open that link in your browser.");
         expect(await runOpen(["now"], where())).toEqual({ output: "rpg open takes no options: now.", exitCode: 1 });
+    });
+
+    it("brings the launcher's window open already to the front, and opens no other (T-477)", async () => {
+        const opened: string[] = [];
+
+        const browser = (url: string): Promise<"window"> => {
+            opened.push(url);
+            return Promise.resolve("window");
+        };
+
+        expect(await runOpen([], where({ front: () => Promise.resolve(true), browser }))).toEqual({ output: "RPG Engine's campaigns were open already: their window is in front.", exitCode: 0 });
+        expect(opened).toEqual([]);
+        // What does not answer opens the window as before.
+        expect((await runOpen([], where({ front: () => Promise.reject(new Error("no")), browser }))).exitCode).toBe(0);
+        expect(opened).not.toEqual([]);
     });
 
     it("ends the process once its line is out, with its exit code, whatever is left open, as under the icon's console nobody reads; the command line ends so", async () => {
@@ -1535,7 +1681,7 @@ describe("rpg open, rpg icon and rpg launcher", () => {
 
     it("opens one window at a time: a second rpg open while the first waits, as from clicks on the icon, ends at once and opens none", async () => {
         let opened = 0;
-        let arrive = (): void => undefined;
+        let arrive: (() => void) | undefined;
         const slow = where({
             reach: () => new Promise((done) => (arrive = () => done({ url: "http://127.0.0.1:5750" }))),
             browser: () => {
@@ -1547,7 +1693,8 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         await vi.waitFor(() => expect(existsSync(join(home, "opening"))).toBe(true));
 
         expect(await runOpen([], slow)).toEqual({ output: "RPG Engine is opening already: its window comes in a moment.", exitCode: 0 });
-        arrive();
+        await vi.waitFor(() => expect(arrive).toBeDefined());
+        arrive?.();
         expect((await first).exitCode).toBe(0);
         expect(opened).toBe(1);
         expect(existsSync(join(home, "opening"))).toBe(false);

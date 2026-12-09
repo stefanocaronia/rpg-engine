@@ -177,7 +177,7 @@ describe("a launcher that does not answer", () => {
         const launcher = await startLauncher();
 
         expect(await call(launcher.url, "GET", "/api/ping")).toMatchObject({ status: 200, body: { launcher: true, version } });
-        expect(await findLauncher(home)).toEqual({ ...launcher.place, answered: version });
+        expect(await findLauncher(home)).toEqual({ ...launcher.place, answered: version, pages: 0 });
     });
 
     it("keeps its place when it is slow or answers wrong: it is there", async () => {
@@ -248,7 +248,7 @@ describe("a launcher that is starting", () => {
         const opened = await opening;
         launchers.push(opened as Launcher);
         expect(await call(place?.url ?? "", "GET", "/api/ping")).toMatchObject({ status: 200, body: { launcher: true, version } });
-        expect(await findLauncher(home)).toEqual({ ...place, answered: version });
+        expect(await findLauncher(home)).toEqual({ ...place, answered: version, pages: 0 });
     }, 20_000);
 
     it("is asked again by who reaches it until it answers: never asked to quit, never taken away, and no other started", async () => {

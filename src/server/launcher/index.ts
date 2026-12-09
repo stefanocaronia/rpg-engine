@@ -8,7 +8,7 @@ export { openCampaign, type Reached, type TableStarter } from "./open.ts";
 export { type LauncherPlace, readLauncher, removeLauncher, writeLauncher } from "./place.ts";
 export { launcherRoutes } from "./routes.ts";
 export type { Launcher, LauncherOpened, LauncherOptions, LauncherRunOptions } from "./serve.ts";
-export { findLauncher, type LauncherProbed, type LauncherStarter, type LauncherThere, launcherWay, probeLauncher, reachLauncher } from "./start.ts";
+export { findLauncher, type LauncherProbed, type LauncherStarter, type LauncherThere, launcherToFront, launcherWay, probeLauncher, reachLauncher } from "./start.ts";
 export { serveWaitingPage, type WaitingPage, waitingWords } from "./waiting.ts";
 
 /** `rpg launcher`, as serve.ts says it. */

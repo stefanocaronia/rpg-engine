@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Τα λόγια σου στον συν-συγγραφέα",
   "Your words to the master": "Τα λόγια σου προς τον αφηγητή",
   "Zoom in": "Μεγέθυνση",
-  "Zoom out": "Σμίκρυνση"
+  "Zoom out": "Σμίκρυνση",
+  "Open {name} in VS Code": "Άνοιγμα του {name} στο VS Code",
+  "Open {name}'s folder": "Άνοιγμα φακέλου του {name}",
+  "{root} is not the folder of a campaign in the list.": "Το {root} δεν είναι ο φάκελος κάποιας εκστρατείας της λίστας.",
+  "The folder did not open: open {root} yourself.": "Ο φάκελος δεν άνοιξε: άνοιξε μόνος σου το {root}.",
+  "VS Code did not start: open {root} from VS Code yourself.": "Το VS Code δεν ξεκίνησε: άνοιξε μόνος σου το {root} από το VS Code."
 }

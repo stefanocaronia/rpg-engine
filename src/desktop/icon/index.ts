@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
 import { linuxIcons } from "./linux.ts";
 import { macIcons } from "./macos.ts";
-import { windowsIcons } from "./windows.ts";
+import { shortcutCommand, windowsAppId, windowsIcons } from "./windows.ts";
 
 /** What the icon starts: Node with the arguments of `rpg open`, in a folder. */
 export interface IconCommand
@@ -41,6 +41,21 @@ export function makeIcons(platform: string, command: IconCommand, places?: IconP
     }
 
     return Promise.resolve(linuxIcons(command, iconImage("png"), places));
+}
+
+/** How the taskbar knows RPG Engine's windows on Windows: its id, the command that opens the engine again as its icon does, and its picture. */
+export interface WindowsIdentity
+{
+    readonly id: string;
+    readonly relaunch: string;
+    readonly icon: string;
+}
+
+/** The identity of the engine's windows on Windows, which a window pinned to the taskbar keeps: the `rpg` running now, as its icon opens it. */
+export function windowsIdentity(systemRoot: string, command = iconCommand("")): WindowsIdentity
+{
+    const runs = shortcutCommand(command, systemRoot);
+    return { id: windowsAppId, relaunch: `"${runs.target}" ${runs.arguments}`, icon: iconImage("ico") };
 }
 
 /** What the icon starts: the `rpg` running now, the same Node and script, as `rpg open`, in `folder`, the player's home, with this process's PATH. */

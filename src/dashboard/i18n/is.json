@@ -2043,5 +2043,10 @@
   "Your words to the co-author": "Orð þín til meðhöfundarins",
   "Your words to the master": "Orð þín til sögumanns",
   "Zoom in": "Þysja inn",
-  "Zoom out": "Þysja út"
+  "Zoom out": "Þysja út",
+  "Open {name} in VS Code": "Opna {name} í VS Code",
+  "Open {name}'s folder": "Opna möppu {name}",
+  "{root} is not the folder of a campaign in the list.": "{root} er ekki mappa herferðar á listanum.",
+  "The folder did not open: open {root} yourself.": "Mappan opnaðist ekki: opnaðu {root} sjálf/ur.",
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code fór ekki í gang: opnaðu {root} sjálf/ur úr VS Code."
 }
