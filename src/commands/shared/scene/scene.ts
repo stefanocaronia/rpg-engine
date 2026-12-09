@@ -61,13 +61,14 @@ export function copyPlace(world: World, scene: Scene | undefined, copy: string):
 export function inSceneReach(world: World, scene: Scene | undefined, place: Page): boolean
 {
     const at = scenePlace(world, scene);
+    return at !== undefined && inReachOf(world, at, place);
+}
 
-    if (at === undefined) {
-        return false;
-    }
-
+/** Whether a page stands within the reach of a scene's place (CON-3, CON-6): in it, or on another level of the structure that holds it, or inside one. */
+export function inReachOf(world: World, at: Page, page: Page): boolean
+{
     const structure = levelOf(world, at)?.structure;
-    return place === at || locate(world, place).chain.includes(at) || (structure !== undefined && levelOf(world, place)?.structure === structure);
+    return page === at || locate(world, page).chain.includes(at) || (structure !== undefined && levelOf(world, page)?.structure === structure);
 }
 
 /** The place the scene's `within` names for a copy, as written; none when it names none, or no place. */
@@ -239,7 +240,8 @@ export function partyAwayText(world: World, scene: Scene): string
     const pageCalled = (link: string): Page | undefined => pagesWithName(world, parsePageReference(link).name)[0];
     const place = scene.place === undefined ? undefined : pageCalled(scene.place);
     const members = scene.with.map(pageCalled).filter((page): page is Page => page !== undefined && isInParty(page));
-    const away = place === undefined || scene.type === "travel" ? [] : members.filter((page) => !locate(world, page).chain.includes(place));
+    // One on another level of the structure that holds the scene's place is in the scene, as down in the hold (CON-6, D-649).
+    const away = place === undefined || scene.type === "travel" ? [] : members.filter((page) => !inReachOf(world, place, page));
 
     if (place === undefined || away.length === 0) {
         return "";

@@ -631,6 +631,19 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
             });
         });
 
+        it("CON-6, D-649: a fight opened on the deck leaves who of the party is on the other deck there, opened or added; one off the ship is brought", async () => {
+            await ok("scene", "close", "--summary", "Fine.");
+            await ok("move", "Bran", "--to", "Stiva", "--at", "C3");
+            await ok("write", "Lena", "--type", "character", "--set", "role=companion", "--in", "Guado");
+            await ok("scene", "open", "--title", "Ponte", "--type", "combat", "--place", "Coperta", "--with", "Kira");
+            await ok("scene", "add", "--with", "Bran");
+            expect(deckPage("Stiva")).toContain("[[Bran]] C3");
+            expect(deckPage("Coperta")).not.toContain("[[Bran]]");
+            expect(await ok("status")).not.toContain("in the files");
+            await ok("scene", "add", "--with", "Lena");
+            expect(deckPage("Coperta")).toContain("[[Lena]]");
+        });
+
         it("CON-6: the scene that goes up to the ship from a deck keeps each copy where it stood, square and all", async () => {
             await ok("scene", "close", "--summary", "Fine.");
             await ok("scene", "open", "--title", "Ponte", "--type", "combat", "--place", "Coperta", "--with", "Kira", "--with", "Bran", "--creatures", "Reed Cutter=1");

@@ -12,7 +12,7 @@ import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/ca
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { movePages } from "../shared/moves.ts";
 import { noMapNote, offMapNote, partyLead, playersApart, readJourney, surroundings, surroundingsText } from "../shared/places/index.ts";
-import { saveScene, updateScene } from "../shared/scene/scene.ts";
+import { inReachOf, saveScene, updateScene } from "../shared/scene/scene.ts";
 import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
 import { characterMember, copyMembers, logCopies, memberNames } from "./members.ts";
 import type { Brought, SceneInput, SceneResult } from "./result.ts";
@@ -148,12 +148,13 @@ function isCompanion(page: Page): boolean
 }
 
 /**
- * Brings into the scene's place whoever of the party in the scene is elsewhere, as move does, with what that sets off (CON-6); a travel scene moves no one.
- * Done before the scene is written, so that a move refused leaves no scene behind.
+ * Brings into the scene's place whoever of the party in the scene is elsewhere, as move does, with what that sets off (CON-6); a travel scene moves no one, and
+ * one on another level of the structure that holds the place stays there, as the fight is one over the whole ship (D-649). Done before the scene is written,
+ * so that a move refused leaves no scene behind.
  */
 function bringParty(root: string, context: Context, world: World, characters: Page[], place: Page | undefined, type: string): Brought & { world: World; }
 {
-    const away = place === undefined || type === "travel" ? [] : characters.filter((page) => isInParty(page) && !locate(world, page).chain.includes(place));
+    const away = place === undefined || type === "travel" ? [] : characters.filter((page) => isInParty(page) && !inReachOf(world, place, page));
 
     if (place === undefined || away.length === 0) {
         return { moved: [], notes: [], world };
