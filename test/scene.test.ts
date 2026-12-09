@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { scene } from "../src/commands/scene/scene.ts";
 import type { Context } from "../src/core/context.ts";
-import { fightGuidance, inPlay, makeTempFolder, noMapText, playerStop, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, travelGuidance } from "./support.ts";
+import { fightGuidance, inPlay, makeTempFolder, noMapText, playerStop, playerTold, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, travelGuidance } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -196,7 +196,7 @@ describe("rpg scene", () => {
 
         await ok("change", "Annegato 2", "grit", "--to", "0");
         expect(await ok("scene", "order", "--order", "Annegato 1", "--order", "Lena", "--order", "Ennio")).toBe("Order: Annegato 1 · Lena · Ennio. No turn: Annegato 2.\nRound 2 · now Lena (then Ennio).");
-        expect(await ok("scene", "next")).toBe(`Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`);
+        expect(await ok("scene", "next")).toBe(`Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${playerTold}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`);
         expect(await ok("scene", "next")).toBe(`Round 3 · now Annegato 1 (then Lena).\n${quietTurn}`);
     });
 

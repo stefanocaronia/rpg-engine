@@ -145,37 +145,43 @@ function knownPassages(sight: PlaceSight, levels: Level[]): Placed[]
 }
 
 /**
- * The «?» from the exits of the map of the place where the character stands on its level (LVL-4, D-649), as a trapdoor seen on the floor: one to a level of
- * the structure it does not know, by no road it knows, is a passage toward that side, by the legend's name and kind of its square; hidden ones are not seen.
+ * The «?» from the exits of the maps of the places where the party stands on the structure's levels (LVL-4, D-649), as a trapdoor seen on the floor: one to a
+ * level it does not know, by no road it knows, is a passage toward that side, by the legend's name and kind of its square; hidden ones are not seen.
  */
 function seenPassages(sight: PlaceSight, here: Level): Placed[]
 {
     const { world, knowledge } = sight;
-    const place = locate(world, knowledge.pc).chain.find((holder) => holder.type === "place" && knowsPage(knowledge, holder));
-    const grid = place === undefined || levelOf(world, place)?.page !== here.page ? undefined : placeGrid(place)?.grid;
+    // The strip is the party's, as the levels and the passages it knows: whose turn it is changes nothing (D-649).
+    const living = sight.party.filter((member) => member.fields.status !== "dead");
+    const places = new Set(living.flatMap((member) => locate(world, member).chain.find((holder) => holder.type === "place" && knowsPage(knowledge, holder)) ?? []));
     const found = new Map<string, Placed>();
 
-    if (place === undefined || grid === undefined) {
-        return [];
-    }
+    for (const place of places) {
+        const from = levelOf(world, place);
+        const grid = from === undefined || from.structure !== here.structure || !knowsPage(knowledge, from.page) ? undefined : placeGrid(place)?.grid;
 
-    for (const exit of visibleExits(grid)) {
-        const to = pagesWithName(world, exit.to)[0];
-        const level = to === undefined ? undefined : levelOf(world, to);
-
-        if (to === undefined || level === undefined || level.structure !== here.structure || level.number === here.number || knowsPage(knowledge, level.page)) {
+        if (from === undefined || grid === undefined) {
             continue;
         }
 
-        // A road it knows that way gives its passage already, with its name.
-        if (joiningRoads(world, place, to).some((road) => knowsPage(knowledge, road))) {
-            continue;
-        }
+        for (const exit of visibleExits(grid)) {
+            const to = pagesWithName(world, exit.to)[0];
+            const level = to === undefined ? undefined : levelOf(world, to);
 
-        const feature = featureAt(grid, exit.square);
-        const road = feature?.name ?? "";
-        const passage: ShownPassage = { road, kind: feature?.kind ?? "", ...(level.number > here.number ? { lower: here.page.name } : { upper: here.page.name }) };
-        found.set([road, passage.upper, passage.lower].join("\u0000"), { passage, top: level.number > here.number ? here.number + 0.5 : here.number });
+            if (to === undefined || level === undefined || level.structure !== here.structure || level.number === from.number || knowsPage(knowledge, level.page)) {
+                continue;
+            }
+
+            // A road it knows that way gives its passage already, with its name.
+            if (joiningRoads(world, place, to).some((road) => knowsPage(knowledge, road))) {
+                continue;
+            }
+
+            const feature = featureAt(grid, exit.square);
+            const road = feature?.name ?? "";
+            const passage: ShownPassage = { road, kind: feature?.kind ?? "", ...(level.number > from.number ? { lower: from.page.name } : { upper: from.page.name }) };
+            found.set([road, passage.upper, passage.lower].join("\u0000"), { passage, top: level.number > from.number ? from.number + 0.5 : from.number });
+        }
     }
 
     return [...found.values()];

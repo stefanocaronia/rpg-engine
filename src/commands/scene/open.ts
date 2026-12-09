@@ -106,7 +106,8 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
     const changes: [string[], unknown][] = [[["with"], [...current.with, ...characters.map((page) => `[[${page.name}]]`)]], ...Object.entries(copies).map(([name, copy]): [string[], unknown] => [["copies", name], copy])];
     const there = current.with.flatMap((link) => findPage(world, parsePageReference(link).name) ?? []);
     const inScene = [...there, ...characters];
-    const seen = seenOf(world, input.seen, inScene, { ...current.copies, ...copies });
+    const given = seenOf(world, input.seen, inScene, { ...current.copies, ...copies });
+    const seen = given === undefined ? undefined : enteringSeen(given, current, copies);
 
     if (seen !== undefined) {
         changes.push([["seen"], { ...current.seen, ...seen }]);
@@ -238,6 +239,22 @@ function seenOf(world: World, seen: SceneInput["seen"], characters: Page[], copi
 
         return [named, said.trim()];
     }));
+}
+
+/**
+ * What is seen of a creature that has had copies in the scene holds for the copies entering with it alone, by their names, so that those already in it keep what
+ * was seen of them (D-416); of a creature none of whose copies enter, or none had, it holds by the creature.
+ */
+function enteringSeen(seen: Record<string, string>, current: Scene, copies: Record<string, SceneCopy>): Record<string, string>
+{
+    const kindOf = (copy: SceneCopy): string => comparableText(parsePageReference(copy.creature).name);
+    const before = Object.values({ ...current.gone, ...current.copies }).map(kindOf);
+    return Object.fromEntries(
+        Object.entries(seen).flatMap(([name, said]) => {
+            const entering = Object.keys(copies).filter((copy) => kindOf(copies[copy]) === comparableText(name));
+            return entering.length === 0 || !before.includes(comparableText(name)) ? [[name, said]] : entering.map((copy) => [copy, said]);
+        }),
+    );
 }
 
 /** Creatures and how many of each, the same creature given twice counted once: Annegato=2 or Annegato on the command line, {"Annegato": 2} through MCP. */

@@ -514,6 +514,19 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect((await rpg("scene", "add", "--seen", "Oste=oste")).output).toContain("seen Oste: there is no character or creature of that name in the scene. In it: Kira, Brunilde.");
     });
 
+    it("gives what is seen of a creature to the copies entering with it, those already in the scene keeping theirs, until reveal names them all (D-416)", async () => {
+        await ok("scene", "open", "--title", "Sul ponte", "--type", "combat", "--place", "Guado", "--with", "Kira", "--creatures", "Lupo nero=2", "--seen", "Lupo nero=lupo grigio");
+        await ok("scene", "add", "--creatures", "Lupo nero=1", "--seen", "Lupo nero=lupo nero come la pece");
+        const scene = async (): Promise<{ fighters: { name: string; }[]; who: { name: string; count?: number; }[]; }> => JSON.parse(await ok("view", "--json")).openScene;
+        expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "lupo grigio 1", "lupo grigio 2", "lupo nero come la pece 3"]);
+        expect((await scene()).who.slice(1).map((one) => [one.name, one.count])).toEqual([["lupo grigio", 2], ["lupo nero come la pece", 1]]);
+        await ok("config", "master-rolls", "in view");
+        await ok("roll", "1d20", "--who", "Lupo nero 3", "--check", "Morso");
+        expect(JSON.parse(await ok("view", "--json")).rolls.at(-1).who).toBe("lupo nero come la pece 3");
+        await ok("reveal", "Lupo nero");
+        expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "Lupo nero 1", "Lupo nero 2", "Lupo nero 3"]);
+    });
+
     it("keeps one given only by what the character sees of them unknown in every scene after, until knows names them (D-416, VIEW-2)", async () => {
         await ok("scene", "open", "--title", "Uno", "--type", "social", "--place", "Guado", "--with", "Kira", "--with", "Varro", "--seen", "Varro=uomo incappucciato");
         expect(await ok("view")).toContain("Scene: Uno (social), at Guado, with Kira and uomo incappucciato");

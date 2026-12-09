@@ -412,6 +412,16 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
             expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano" }, { road: "Scala", kind: "stairs", lower: "Cantina" }]);
         });
 
+        it("LVL-4: the «?» from the map of a floor where one of the party stands is the party's, whoever's view it is", async () => {
+            await ok("write", "Fondo", "--type", "place", "--set", "level=-2", "--in", "Palazzo");
+            await ok("write", "Cantina", "--text", "```map\n###\n#O#\n###\n\nO pozzo: opening\nB2 → [[Fondo]]\n```");
+            await ok("move", "Ettore", "--to", "Primo piano");
+            await ok("move", "Bruna", "--to", "Cantina");
+            await ok("reveal", "Cantina");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "pozzo", kind: "opening", upper: "Cantina" }]);
+            await untold("Fondo", '"number":-2');
+        });
+
         it("LVL-3: move onto the stairs is refused, saying the floor and the square to put one on and advance; a road out in the open still takes one", async () => {
             await ok("write", "Piano terra", "--text", "```map\n####\n#.S#\n####\n\nS scala: stairs\nC2 → [[Primo piano]]\n```");
             await ok("move", "Ettore", "--to", "Primo piano");

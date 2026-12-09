@@ -153,7 +153,10 @@ function namedInScene(root: string, context: Context, scene: Scene | undefined, 
 {
     const pages = learned.flatMap((link) => links(link)).filter((link) => link.section === undefined).map((link) => comparableText(link.page));
     const seen = Object.entries(scene?.seen ?? {});
-    const named = seen.filter(([name]) => pages.includes(comparableText(name))).map(([name]) => name);
+    // A copy that entered with words of its own is named with its creature (D-416).
+    const copies = { ...scene?.gone, ...scene?.copies };
+    const creatureOf = (name: string): string => (copies[name] === undefined ? name : parsePageReference(copies[name].creature).name);
+    const named = seen.filter(([name]) => pages.includes(comparableText(creatureOf(name)))).map(([name]) => name);
 
     if (scene === undefined || named.length === 0) {
         return [];

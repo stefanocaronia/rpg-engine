@@ -123,6 +123,8 @@ export const travelGuidance = "On the road, each leg brings at most one event, f
 /** What a turn of the player's character says after its name (D-139). */
 export const playerTurn = ", the player's character";
 export const playerStop = ": stop here and hand them the turn.";
+/** What scene next adds when it hands the player's character the turn: the turns since the player wrote, all told (T-461). */
+export const playerTold = " Your message tells every turn since the player last wrote, in order, from how the player's own action ended: no hit or fall left out.";
 
 /** What another's turn reminds, at its end. */
 export const quietTurn = "Write nothing until the round is told: what you work out stays in your thinking.";

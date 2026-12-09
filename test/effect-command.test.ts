@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { inPlay, makeTempFolder, playerStop, playerTurn, quietTurn, readLogFile, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, playerStop, playerTold, playerTurn, quietTurn, readLogFile, removeFolder, testContext } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -124,7 +124,7 @@ describe("the end of effects (EFF-8, EFF-9)", () => {
         }
 
         expect(await ok("scene", "next")).toBe(
-            `Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.\nEnded: Spaventato on Annegato 2.`,
+            `Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${playerTold}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.\nEnded: Spaventato on Annegato 2.`,
         );
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "effect-ended", visibility: "hidden", data: { page: "Annegato 2", copy: true, effect: "Spaventato" } });
         expect(await ok("scene", "close", "--summary", "Vinto.")).toContain("\nEnded with the scene: Benedetta on Lena (grit 12/12 → 9/9).");

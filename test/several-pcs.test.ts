@@ -69,7 +69,9 @@ describe("the party of more than one player character (VIEW-12)", () => {
         await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--place", "Torre", "--with", "Bruna", "--with", "Ettore", "--with", "Varro");
         await ok("scene", "order", "--order", "Varro", "--order", "Ettore", "--order", "Bruna");
         // Varro first, then Ettore's turn, handed to him by name (D-480 (5)).
-        expect(await ok("scene", "next")).toContain("now Ettore, a player character (then Bruna): stop here and hand Ettore the turn, by name, unless the player already said what Ettore does.");
+        expect(await ok("scene", "next")).toContain(
+            "now Ettore, a player character (then Bruna): stop here and hand Ettore the turn, by name, unless the player already said what Ettore does. Your message tells every turn since the player last wrote",
+        );
         expect((await json("view")).foreground).toBe("Ettore");
         const wrong = await runCommandLine(["view", "--focus", "Varro"], context);
         expect(wrong.output).toContain("Varro is not one of the party: give one of Bruna, Ettore, Lena.");

@@ -168,7 +168,7 @@ export const scene = defineCommand({
             case "order-ended":
                 return turnsEndedText(result);
             case "next":
-                return `${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
+                return `${turnText(result, true)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
             // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or time makes a new one, a fight breaking out does not (T-319).
             case "now":
                 return `${result.title}, with ${result.members.length === 0 ? "no one" : result.members.join(", ")}: the player's dashboard now shows "${result.now}". `

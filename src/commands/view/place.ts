@@ -276,16 +276,20 @@ export function shownScene(sight: PlaceSight): ShownScene | undefined
             ? { name: seenName(scene, name), role: "other" as const, stranger: true as const, ...(image === undefined ? {} : { image }), ...hostile, ...state }
             : { ...person(sight, page), ...hostile, ...stateOf(sight, page) };
     });
-    const creatures = [...new Set(Object.values(scene.copies).map((copy) => copy.creature))].map((creature) => {
-        const count = Object.values(scene.copies).filter((copy) => copy.creature === creature).length;
-        const page = knownInScene(sight, scene, creature);
+    // The copies of a creature that entered with words of their own are a kind of their own (D-416).
+    const kindOf = (copy: string): string => `${scene.copies[copy].creature}\n${seenOf(scene, copy) ?? ""}`;
+    const creatures = [...new Set(Object.keys(scene.copies).map(kindOf))].map((kind) => {
+        const copies = Object.keys(scene.copies).filter((copy) => kindOf(copy) === kind);
+        const first = copies[0];
+        const creature = scene.copies[first].creature;
+        const count = copies.length;
+        const page = knownCopy(sight, scene, first);
         // A kind the character does not know by the letter its copies have in the scene, as creature B, with more kinds (D-331).
-        const first = Object.keys(scene.copies).find((copy) => scene.copies[copy].creature === creature);
-        const name = first === undefined ? "creature" : strangerName(scene, first).replace(/\s*\d+$/, "");
+        const name = strangerName(scene, first).replace(/\s*\d+$/, "");
         // A kind is hostile when one of its copies is.
-        const hostile = Object.keys(scene.copies).some((copy) => scene.copies[copy].creature === creature && hostileMark(scene, copy).hostile === true) ? { hostile: true as const } : {};
+        const hostile = copies.some((copy) => hostileMark(scene, copy).hostile === true) ? { hostile: true as const } : {};
         // A kind of one copy shows its state; of more, each shows its own on the map and in Combat.
-        const state = count === 1 && first !== undefined ? stateOf(sight, copyPage(first, scene.copies[first])) : {};
+        const state = count === 1 ? stateOf(sight, copyPage(first, scene.copies[first])) : {};
         const image = strangerPicture(sight, creature);
         return page === undefined
             ? { name, role: "other" as const, stranger: true as const, ...(image === undefined ? {} : { image }), count, ...hostile, ...state }
@@ -370,6 +374,12 @@ export function seenInScene(world: World, party: Page[], scene: Pick<Scene, "wit
 
     const copies = { ...scene.gone, ...scene.copies };
     const copy = Object.keys(copies).find((copyName) => comparableText(copyName) === comparableText(name));
+
+    // A copy that entered with words of its own is given by them, whatever is seen of its creature (D-416).
+    if (copy !== undefined && seenOf(scene, copy) !== undefined) {
+        return true;
+    }
+
     const key = parsePageReference(copy === undefined ? name : copies[copy].creature).name;
     const inScene = [...scene.with, ...Object.values(copies).map((one) => one.creature)].some((link) => comparableText(parsePageReference(link).name) === comparableText(key));
     const page = pagesWithName(world, key)[0];
@@ -406,7 +416,7 @@ function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false):
 
         if (one.copy !== undefined && here !== undefined) {
             const copy = here.copies[one.copy];
-            const creature = knownInScene(sight, here, copy?.creature);
+            const creature = knownCopy(sight, here, one.copy);
             const image = creature === undefined ? strangerPicture(sight, copy?.creature) : picture(sight, creature);
             const state = copy === undefined ? {} : stateOf(sight, copyPage(one.copy, copy));
             return [
@@ -500,7 +510,7 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
 
     const party = sight.party.includes(page);
     // A copy is named when the character knows its creature; a character when it knows them; neither while the scene gives them by what is seen (D-568).
-    const creature = copy === undefined ? undefined : knownInScene(sight, scene, copy[1].creature);
+    const creature = copy === undefined ? undefined : knownCopy(sight, scene, copy[0]);
     const stranger = copy === undefined ? !party && knownInScene(sight, scene, page.name) === undefined : creature === undefined;
     const shown = !stranger ? page.name : copy === undefined ? seenName(scene, page.name) : strangerName(scene, copy[0]);
     const image = stranger ? strangerPicture(sight, copy === undefined ? page.name : copy[1].creature) : picture(sight, creature ?? page);
@@ -713,7 +723,7 @@ function shownTurn(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
         return knownInScene(sight, scene, name)?.name ?? seenName(scene, name);
     }
 
-    return knownInScene(sight, scene, copy[1].creature) === undefined ? strangerName(scene, copy[0]) : copy[0];
+    return knownCopy(sight, scene, copy[0]) === undefined ? strangerName(scene, copy[0]) : copy[0];
 }
 
 /** The page the character knows by a name in the open scene: none while the scene gives them by what is seen (D-568), known or not. */
@@ -722,12 +732,19 @@ function knownInScene(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | 
     return name === undefined || seenInScene(sight.world, sight.party, scene, name) ? undefined : knownPage(sight, name);
 }
 
+/** The creature of a copy of the open scene, as the character knows it: none while the scene gives the copy, or its creature, by what is seen (D-568). */
+function knownCopy(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "gone" | "seen">, copy: string): Page | undefined
+{
+    const creature = Object.entries({ ...scene.gone, ...scene.copies }).find(([name]) => name === copy)?.[1].creature;
+    return creature === undefined || seenInScene(sight.world, sight.party, scene, copy) ? undefined : knownPage(sight, creature);
+}
+
 /** The copies of the open scene as the map shows them, each with the place it stands in (CON-3) and whether out of the fight, for the strip of the levels. */
 function sceneCopies(sight: PlaceSight, scene: Scene | undefined): SceneFigure[]
 {
     return scene === undefined ? [] : Object.entries(scene.copies).map(([name, copy]) => {
         const place = copyPlace(sight.world, scene, name);
-        const seen = knownInScene(sight, scene, copy.creature) === undefined ? strangerName(scene, name) : name;
+        const seen = knownCopy(sight, scene, name) === undefined ? strangerName(scene, name) : name;
         return { name: seen, ...hostileMark(scene, name), ...outMark(stateOf(sight, copyPage(name, copy))), ...(place === undefined ? {} : { where: place }) };
     });
 }
@@ -778,7 +795,8 @@ function strangerName(scene: Pick<Scene, "copies" | "gone" | "seen">, copy: stri
     const kinds = [...new Set(Object.keys(all).map(kindOf).filter((kind) => kind !== undefined))].sort();
     const kind = kindOf(copy);
     const number = /\d+$/.exec(copy)?.[0] ?? "";
-    const seen = kind === undefined ? undefined : seenOf(scene, kind);
+    // A copy's own words, when it entered with words other than its creature's (D-416).
+    const seen = seenOf(scene, copy) ?? (kind === undefined ? undefined : seenOf(scene, kind));
 
     if (seen !== undefined) {
         return `${seen} ${number}`.trim();

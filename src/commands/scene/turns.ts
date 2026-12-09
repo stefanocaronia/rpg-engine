@@ -351,14 +351,19 @@ function putText(one: OffMap): string
     return one.into === true ? `move ${one.name} --to ${one.place} --at` : `move ${one.name} --at`;
 }
 
-/** "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139). */
-export function turnText(result: Turns): string
+/**
+ * "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139); passed on from others' turns, to tell them all in the
+ * message that stops.
+ */
+export function turnText(result: Turns, passed = false): string
 {
     const then = result.order.length > 1 ? nextTurn(result.order, result.turn, 1).turn : undefined;
     const now = !result.player ? result.turn : result.several === true ? `${result.turn}, a player character` : `${result.turn}, the player's character`;
     // With more than one, a message that already said what this one does goes on (D-480 (5)).
     const stop = !result.player ? "." : result.several === true ? `: stop here and hand ${result.turn} the turn, by name, unless the player already said what ${result.turn} does.` : ": stop here and hand them the turn.";
-    return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}`;
+    // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461).
+    const told = result.player && passed ? " Your message tells every turn since the player last wrote, in order, from how the player's own action ended: no hit or fall left out." : "";
+    return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}${told}`;
 }
 
 /** Whether more than one player character is alive, each handed their turn by name (D-480 (5)). */
