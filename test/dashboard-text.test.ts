@@ -8,6 +8,7 @@ import { readSettings, readView } from "../src/dashboard/api.ts";
 import { effectEndLabel, effectName, factLabel, fromLabel, gameDateLabel, levelNeedLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
 import { itemLabel, rollText, settingLabel, shownText } from "../src/dashboard/parts/labels.ts";
 import { refusalText } from "../src/dashboard/parts/refusals.ts";
+import { environmentEntry } from "../src/dashboard/play/environment.ts";
 import { arrowStep, browserLanguage, pageDirection, pageLanguageOf, pageTranslation, setLanguage, setSystemWords, shippedLanguages, t, tParts } from "../src/dashboard/text.ts";
 import { lengthText } from "../src/dashboard/world/map.ts";
 import { pageFolder, pagePhrases, phraseNames } from "./i18n/phrases.ts";
@@ -140,6 +141,18 @@ describe("the page's words (D-394)", () => {
         expect([shownText("1.000 mo"), shownText("2.50 mo")]).toEqual(["1.000 mo", "2,50 mo"]);
         await setLanguage("en");
         expect([shownText("4.2 m"), duration("3m"), duration("1h 30m"), duration("30 m"), duration("2m 1h")]).toEqual(["4.2 m", "3 minutes", "1 hour 30 minutes", "30 m", "2m 1h"]);
+    });
+
+    it("writes a place's states by their picture in the language set, the master's names in English or in it, and the engine's own values (T-480)", async () => {
+        await setLanguage("it", (language) => Promise.resolve(phrasesOf(language)));
+        expect(environmentEntry("LIGHT", "dim")).toEqual({ icon: "sun", name: "luce", value: "fioca" });
+        expect(environmentEntry("luce", "buio")).toEqual({ icon: "moon", name: "luce", value: "buio" });
+        expect(environmentEntry("weather", "pioggerella intermittente")).toEqual({ icon: "weather", name: "tempo", value: "pioggerella intermittente" });
+        expect(environmentEntry("fabric", "dense")).toEqual({ icon: "town", name: "tipo di quartiere", value: "Case fitte" });
+        expect(environmentEntry("biome", "plains")).toEqual({ name: "bioma", value: "pianure" });
+        // A name no game shares stays as the master wrote it.
+        expect(environmentEntry("odore", "salmastro")).toEqual({ name: "odore", value: "salmastro" });
+        await setLanguage("en", () => Promise.resolve({}));
     });
 
     it("writes Arabic and Hebrew from right to left, each value of a phrase isolated in its own order, as +2 or 1d20+5 (D-394)", async () => {

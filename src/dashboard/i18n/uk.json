@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Відкрити теку {name}",
   "{root} is not the folder of a campaign in the list.": "{root} — не тека кампанії зі списку.",
   "The folder did not open: open {root} yourself.": "Теку не вдалося відкрити: відкрий {root} самостійно.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code не запустився: відкрий {root} у VS Code самостійно."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code не запустився: відкрий {root} у VS Code самостійно.",
+  "light": "світло",
+  "weather": "погода",
+  "temperature": "температура",
+  "sound": "звуки",
+  "crowd": "натовп",
+  "kind of quarter": "тип кварталу",
+  "bright": "яскраве",
+  "dim": "тьмяне",
+  "dark": "темрява"
 }

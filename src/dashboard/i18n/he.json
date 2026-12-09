@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "פתיחת התיקייה של {name}",
   "{root} is not the folder of a campaign in the list.": "{root} אינה תיקייה של קמפיין מהרשימה.",
   "The folder did not open: open {root} yourself.": "התיקייה לא נפתחה: יש לפתוח את {root} ידנית.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code לא הופעל: יש לפתוח את {root} ידנית מתוך VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code לא הופעל: יש לפתוח את {root} ידנית מתוך VS Code.",
+  "light": "אור",
+  "weather": "מזג אוויר",
+  "temperature": "טמפרטורה",
+  "sound": "קולות",
+  "crowd": "המון",
+  "kind of quarter": "סוג השכונה",
+  "bright": "בהיר",
+  "dim": "עמום",
+  "dark": "חשוך"
 }

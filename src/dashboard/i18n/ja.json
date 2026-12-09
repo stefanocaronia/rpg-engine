@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "{name}のフォルダを開く",
   "{root} is not the folder of a campaign in the list.": "{root} はリストにあるキャンペーンのフォルダではありません。",
   "The folder did not open: open {root} yourself.": "フォルダを開けませんでした。{root} をご自身で開いてください。",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code を起動できませんでした。VS Code からご自身で {root} を開いてください。"
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code を起動できませんでした。VS Code からご自身で {root} を開いてください。",
+  "light": "明るさ",
+  "weather": "天気",
+  "temperature": "気温",
+  "sound": "音",
+  "crowd": "人混み",
+  "kind of quarter": "街区の種類",
+  "bright": "明るい",
+  "dim": "薄暗い",
+  "dark": "暗い"
 }

@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Открыть папку {name}",
   "{root} is not the folder of a campaign in the list.": "{root} — не папка кампании из списка.",
   "The folder did not open: open {root} yourself.": "Папка не открылась: открой {root} сам(а).",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code не запустился: открой {root} в VS Code сам(а)."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code не запустился: открой {root} в VS Code сам(а).",
+  "light": "свет",
+  "weather": "погода",
+  "temperature": "температура",
+  "sound": "звуки",
+  "crowd": "толпа",
+  "kind of quarter": "тип квартала",
+  "bright": "яркий",
+  "dim": "тусклый",
+  "dark": "темно"
 }

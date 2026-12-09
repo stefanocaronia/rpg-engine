@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "{name}의 폴더 열기",
   "{root} is not the folder of a campaign in the list.": "{root}은(는) 목록에 있는 캠페인의 폴더가 아니에요.",
   "The folder did not open: open {root} yourself.": "폴더가 열리지 않았어요. {root}을(를) 직접 열어 주세요.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code가 시작되지 않았어요. VS Code에서 {root}을(를) 직접 열어 주세요."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code가 시작되지 않았어요. VS Code에서 {root}을(를) 직접 열어 주세요.",
+  "light": "빛",
+  "weather": "날씨",
+  "temperature": "기온",
+  "sound": "소리",
+  "crowd": "인파",
+  "kind of quarter": "구역의 종류",
+  "bright": "밝음",
+  "dim": "어스름",
+  "dark": "어둠"
 }

@@ -73,6 +73,11 @@ const iconPaths = {
     info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z M12 11v6 M12 7.6v.3",
     sun: "M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z M12 2.5v2 M12 19.5v2 M4.6 4.6 6 6 M18 18l1.4 1.4 M2.5 12h2 M19.5 12h2 M4.6 19.4 6 18 M18 6l1.4-1.4",
     moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z",
+    // What holds in a place (the Scene): its weather, temperature, town and terrain.
+    weather: "M7 15.5h10a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.6-1A4 4 0 0 0 7 15.5Z M9 18.5l-1 2 M13 18.5l-1 2 M17 18.5l-1 2",
+    temperature: "M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z M12 9v7",
+    town: "M3.5 20.5h17 M5 20.5V10l4-3 4 3v10.5 M13 20.5V6.5h6v14 M8 13h2 M8 16.5h2 M15.5 10h1 M15.5 13.5h1 M15.5 17h1",
+    terrain: "M2.5 19.5 9 8l4 7 2.5-4 6 8.5Z M7 12.5l2 1.5 2-1.5",
     // The sections and the menu (D-309); the scene's is the place's pin, as its chip.
     party: "M12 3.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z M4.5 20.5c.6-4 3.6-6.5 7.5-6.5s6.9 2.5 7.5 6.5",
     // Two blades crossed, for the fight (D-314).

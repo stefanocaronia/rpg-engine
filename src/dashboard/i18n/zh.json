@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "打开 {name} 的文件夹",
   "{root} is not the folder of a campaign in the list.": "{root} 不是列表中任何战役的文件夹。",
   "The folder did not open: open {root} yourself.": "文件夹没有打开：请自行打开 {root}。",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code 没有启动：请自行在 VS Code 中打开 {root}。"
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code 没有启动：请自行在 VS Code 中打开 {root}。",
+  "light": "光线",
+  "weather": "天气",
+  "temperature": "温度",
+  "sound": "声音",
+  "crowd": "人群",
+  "kind of quarter": "街区类型",
+  "bright": "明亮",
+  "dim": "昏暗",
+  "dark": "黑暗"
 }

@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Άνοιγμα φακέλου του {name}",
   "{root} is not the folder of a campaign in the list.": "Το {root} δεν είναι ο φάκελος κάποιας εκστρατείας της λίστας.",
   "The folder did not open: open {root} yourself.": "Ο φάκελος δεν άνοιξε: άνοιξε μόνος σου το {root}.",
-  "VS Code did not start: open {root} from VS Code yourself.": "Το VS Code δεν ξεκίνησε: άνοιξε μόνος σου το {root} από το VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "Το VS Code δεν ξεκίνησε: άνοιξε μόνος σου το {root} από το VS Code.",
+  "light": "φως",
+  "weather": "καιρός",
+  "temperature": "θερμοκρασία",
+  "sound": "ήχοι",
+  "crowd": "πλήθος",
+  "kind of quarter": "είδος συνοικίας",
+  "bright": "δυνατό",
+  "dim": "αμυδρό",
+  "dark": "σκοτάδι"
 }

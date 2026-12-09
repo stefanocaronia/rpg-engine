@@ -6,10 +6,10 @@ import { TalkName } from "../acts/names.tsx";
 import { sectionAddress } from "../address.ts";
 import type { Member, ShownPerson, ShownPlace, ShownScene } from "../data.ts";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
-import { effectLabel, sinceDateLabel, terrainLabel } from "../parts/game-words.ts";
+import { effectLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { cardIcons, Icon } from "../parts/icons.tsx";
-import { phraseLabel, sceneTypeLabel, strangerLabel } from "../parts/labels.ts";
-import { biomeLabel, biomes } from "../parts/map-symbols.ts";
+import { sceneTypeLabel, strangerLabel } from "../parts/labels.ts";
+import { biomes } from "../parts/map-symbols.ts";
 import { InlineText, knowersOf, type LinkTo, Markdown, type SecretKnowers } from "../parts/markdown.tsx";
 import { PictureButton, PictureSpot } from "../parts/picture.tsx";
 import { downTint, personState, StatusPip } from "../parts/status.tsx";
@@ -19,6 +19,7 @@ import { sideOf, Token } from "../sheet/party.tsx";
 import { Card } from "../sheet/sheet.tsx";
 import { foldedText, t } from "../text.ts";
 import { BiomeSwatch } from "../world/key.tsx";
+import { environmentEntry } from "./environment.ts";
 import { CharacterCard, hasTurns, type OwnSheet, TurnBand, TurnsCard, type TurnScene } from "./turns.tsx";
 
 // How long the band takes to come in or go out, the style sheet's --short, as the master's question folds.
@@ -278,37 +279,36 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
 }
 
 /**
- * One thing that holds there: an entry of the environment as its name and value, as light dim, the biome and the terrain the engine reads in the page's language;
+ * One thing that holds there: an entry of the environment in the page's language, a state every game knows by its picture (environment.ts);
  * an effect with its end; the place it comes from, when another.
  */
 function Surrounding({ item, name, link }: { item: ShownPlace["around"][number]; name: string; link: LinkTo; })
 {
     const from = item.place === undefined || item.place === name ? undefined : item.place;
-    const entry = "effect" in item ? undefined : environmentLabel(item.name, item.value);
+    const entry = "effect" in item ? undefined : environmentEntry(item.name, item.value);
     // A biome the page draws has its picture, as on the map, for the word before it.
     const look = "effect" in item || item.name.trim().toLowerCase() !== "biome" ? undefined : item.value.trim().toLowerCase();
     const biome = look !== undefined && biomes[look] !== undefined ? look : undefined;
     return (
-        <li class={biome === undefined ? undefined : "biome"}>
+        <li class={biome !== undefined ? "biome" : entry?.icon !== undefined ? "state" : undefined}>
             {"effect" in item ? effectLabel({ name: item.effect, end: item.end }) : (
                 <>
                     {biome !== undefined && <BiomeSwatch look={biome} />}
-                    {entry?.name !== "" && <span class={biome === undefined ? "k" : "visually-hidden"}>{entry?.name}</span>}
+                    {/* A state every game knows by its picture, its name in the tooltip and for a screen reader. */}
+                    {entry?.icon !== undefined && (
+                        <span class="env-icon" data-tip={entry.name} aria-hidden="true">
+                            <Icon name={entry.icon} />
+                        </span>
+                    )}
+                    {entry?.name !== "" && <span class={biome === undefined && entry?.icon === undefined ? "k" : "visually-hidden"}>{entry?.name}</span>}
                     {/* A real space, which right-to-left keeps between two words in Latin letters, where a margin goes to the wrong side. */}
-                    {entry?.name !== "" && biome === undefined && " "}
+                    {entry?.name !== "" && biome === undefined && entry?.icon === undefined && " "}
                     {entry !== undefined && <InlineText text={entry.value} link={link} />}
                 </>
             )}
             {from && <span class="from">{` · ${from}`}</span>}
         </li>
     );
-}
-
-/** An entry of a place's environment: the biome and the terrain, which the engine reads, in the page's language; any other as the master wrote it. */
-function environmentLabel(name: string, value: string): { name: string; value: string; }
-{
-    const known = name.trim().toLowerCase();
-    return known === "biome" ? { name: t("biome"), value: biomeLabel(value)?.toLowerCase() ?? value } : known === "terrain" ? { name: "", value: phraseLabel(terrainLabel(value)) } : { name, value };
 }
 
 /** Where a link of a place's words leads: the place and those that hold it, which the character knows, to their pages in World; any other stays words. */

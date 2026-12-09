@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "فتح مجلد {name}",
   "{root} is not the folder of a campaign in the list.": "{root} ليس مجلد أي حملة في القائمة.",
   "The folder did not open: open {root} yourself.": "لم يُفتح المجلد: افتح {root} بنفسك.",
-  "VS Code did not start: open {root} from VS Code yourself.": "لم يبدأ VS Code: افتح {root} من VS Code بنفسك."
+  "VS Code did not start: open {root} from VS Code yourself.": "لم يبدأ VS Code: افتح {root} من VS Code بنفسك.",
+  "light": "الضوء",
+  "weather": "الطقس",
+  "temperature": "الحرارة",
+  "sound": "الأصوات",
+  "crowd": "الحشد",
+  "kind of quarter": "نوع الحي",
+  "bright": "ساطع",
+  "dim": "خافت",
+  "dark": "مظلم"
 }

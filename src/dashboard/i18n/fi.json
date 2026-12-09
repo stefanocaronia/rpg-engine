@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Avaa kansio: {name}",
   "{root} is not the folder of a campaign in the list.": "{root} ei ole luettelossa olevan kampanjan kansio.",
   "The folder did not open: open {root} yourself.": "Kansio ei avautunut: avaa {root} itse.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code ei käynnistynyt: avaa {root} itse VS Codesta."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code ei käynnistynyt: avaa {root} itse VS Codesta.",
+  "light": "valo",
+  "weather": "sää",
+  "temperature": "lämpötila",
+  "sound": "äänet",
+  "crowd": "väkijoukko",
+  "kind of quarter": "kaupunginosan tyyppi",
+  "bright": "kirkas",
+  "dim": "hämärä",
+  "dark": "pimeä"
 }

@@ -302,6 +302,23 @@
         gap: 6px;
     }
 
+    /* A state every game knows, as light or weather, by its picture in place of its word, which its tooltip says. */
+    .place-env li.state {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .place-env .env-icon {
+        display: inline-flex;
+        color: var(--muted);
+    }
+
+    .place-env .env-icon svg.icon {
+        width: 16px;
+        height: 16px;
+    }
+
     .place-env .key-swatch {
         width: 22px;
         height: 16px;

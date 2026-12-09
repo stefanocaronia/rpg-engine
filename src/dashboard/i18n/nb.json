@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Åpne mappen til {name}",
   "{root} is not the folder of a campaign in the list.": "{root} er ikke mappen til en kampanje i listen.",
   "The folder did not open: open {root} yourself.": "Mappen åpnet seg ikke: åpne {root} selv.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code startet ikke: åpne {root} selv fra VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code startet ikke: åpne {root} selv fra VS Code.",
+  "light": "lys",
+  "weather": "vær",
+  "temperature": "temperatur",
+  "sound": "lyder",
+  "crowd": "folkemengde",
+  "kind of quarter": "slags strøk",
+  "bright": "klart",
+  "dim": "dempet",
+  "dark": "mørkt"
 }

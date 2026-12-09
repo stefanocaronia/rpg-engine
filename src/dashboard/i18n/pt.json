@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Abrir a pasta de {name}",
   "{root} is not the folder of a campaign in the list.": "{root} não é a pasta de uma campanha da lista.",
   "The folder did not open: open {root} yourself.": "A pasta não abriu: abra {root} você mesmo.",
-  "VS Code did not start: open {root} from VS Code yourself.": "O VS Code não iniciou: abra {root} você mesmo pelo VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "O VS Code não iniciou: abra {root} você mesmo pelo VS Code.",
+  "light": "luz",
+  "weather": "tempo",
+  "temperature": "temperatura",
+  "sound": "sons",
+  "crowd": "multidão",
+  "kind of quarter": "tipo de bairro",
+  "bright": "forte",
+  "dim": "fraca",
+  "dark": "escuridão"
 }

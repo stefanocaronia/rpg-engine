@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Otevřít složku {name}",
   "{root} is not the folder of a campaign in the list.": "{root} není složka žádné kampaně v seznamu.",
   "The folder did not open: open {root} yourself.": "Složka se neotevřela: otevři {root} sám/sama.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code se nespustil: otevři {root} ve VS Code sám/sama."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code se nespustil: otevři {root} ve VS Code sám/sama.",
+  "light": "světlo",
+  "weather": "počasí",
+  "temperature": "teplota",
+  "sound": "zvuky",
+  "crowd": "dav",
+  "kind of quarter": "druh čtvrti",
+  "bright": "jasné",
+  "dim": "tlumené",
+  "dark": "tma"
 }

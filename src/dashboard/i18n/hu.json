@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "{name} mappájának megnyitása",
   "{root} is not the folder of a campaign in the list.": "A(z) {root} nem szerepel a listán lévő kampányok mappái között.",
   "The folder did not open: open {root} yourself.": "A mappa nem nyílt meg: nyisd meg magad ezt: {root}.",
-  "VS Code did not start: open {root} from VS Code yourself.": "A VS Code nem indult el: nyisd meg magad a VS Code-ból ezt: {root}."
+  "VS Code did not start: open {root} from VS Code yourself.": "A VS Code nem indult el: nyisd meg magad a VS Code-ból ezt: {root}.",
+  "light": "fény",
+  "weather": "időjárás",
+  "temperature": "hőmérséklet",
+  "sound": "hangok",
+  "crowd": "tömeg",
+  "kind of quarter": "a negyed fajtája",
+  "bright": "erős",
+  "dim": "gyenge",
+  "dark": "sötét"
 }

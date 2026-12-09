@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "De map van {name} openen",
   "{root} is not the folder of a campaign in the list.": "{root} is niet de map van een campagne in de lijst.",
   "The folder did not open: open {root} yourself.": "De map is niet geopend: open {root} zelf.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code is niet gestart: open {root} zelf vanuit VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code is niet gestart: open {root} zelf vanuit VS Code.",
+  "light": "licht",
+  "weather": "weer",
+  "temperature": "temperatuur",
+  "sound": "geluiden",
+  "crowd": "menigte",
+  "kind of quarter": "soort wijk",
+  "bright": "fel",
+  "dim": "schemerig",
+  "dark": "donker"
 }

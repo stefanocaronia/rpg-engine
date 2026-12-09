@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Ouvrir le dossier de {name}",
   "{root} is not the folder of a campaign in the list.": "{root} n'est pas le dossier d'une campagne de la liste.",
   "The folder did not open: open {root} yourself.": "Le dossier ne s'est pas ouvert : ouvre {root} toi-même.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code n'a pas démarré : ouvre {root} toi-même depuis VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code n'a pas démarré : ouvre {root} toi-même depuis VS Code.",
+  "light": "lumière",
+  "weather": "temps",
+  "temperature": "température",
+  "sound": "sons",
+  "crowd": "foule",
+  "kind of quarter": "type de quartier",
+  "bright": "vive",
+  "dim": "faible",
+  "dark": "obscurité"
 }

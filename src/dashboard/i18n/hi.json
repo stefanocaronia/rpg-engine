@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "{name} का फ़ोल्डर खोलें",
   "{root} is not the folder of a campaign in the list.": "{root} सूची के किसी कैंपेन का फ़ोल्डर नहीं है।",
   "The folder did not open: open {root} yourself.": "फ़ोल्डर नहीं खुला: {root} खुद खोलें।",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code शुरू नहीं हुआ: {root} को VS Code से खुद खोलें।"
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code शुरू नहीं हुआ: {root} को VS Code से खुद खोलें।",
+  "light": "रोशनी",
+  "weather": "मौसम",
+  "temperature": "तापमान",
+  "sound": "आवाज़ें",
+  "crowd": "भीड़",
+  "kind of quarter": "मोहल्ले का प्रकार",
+  "bright": "तेज़",
+  "dim": "मंद",
+  "dark": "अँधेरा"
 }

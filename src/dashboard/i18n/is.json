@@ -2048,5 +2048,14 @@
   "Open {name}'s folder": "Opna möppu {name}",
   "{root} is not the folder of a campaign in the list.": "{root} er ekki mappa herferðar á listanum.",
   "The folder did not open: open {root} yourself.": "Mappan opnaðist ekki: opnaðu {root} sjálf/ur.",
-  "VS Code did not start: open {root} from VS Code yourself.": "VS Code fór ekki í gang: opnaðu {root} sjálf/ur úr VS Code."
+  "VS Code did not start: open {root} from VS Code yourself.": "VS Code fór ekki í gang: opnaðu {root} sjálf/ur úr VS Code.",
+  "light": "birta",
+  "weather": "veður",
+  "temperature": "hitastig",
+  "sound": "hljóð",
+  "crowd": "mannfjöldi",
+  "kind of quarter": "tegund hverfis",
+  "bright": "björt",
+  "dim": "dauf",
+  "dark": "myrkur"
 }
