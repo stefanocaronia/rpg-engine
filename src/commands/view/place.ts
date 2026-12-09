@@ -15,13 +15,13 @@ import { campaignSystem } from "../shared/campaign/world.ts";
 import { inKnownWords, type Knowledge, knownSecretsApart, knownText, knowsPage, readsLink } from "../shared/characters/knowledge.ts";
 import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
-import { copyPage, inFight, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
+import { copyPage, copyPlace, inFight, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
 import { tokenIcon } from "../shared/sheet/sheet.ts";
 import { turnMarks } from "../shared/sheet/turn-uses.ts";
-import { type ShownLevels, shownLevels } from "./levels.ts";
+import { type SeenCopy, type ShownLevels, shownLevels } from "./levels.ts";
 
 /** Someone at the place or in the scene as the player sees them: a name, or someone; their role and picture; for copies of a creature, how many. */
 export interface ShownPerson
@@ -235,7 +235,7 @@ export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undef
     const grid = placeGrid(place)?.grid;
     const text = knownText(world, knowledge, place);
     const apart = knownSecretsApart(world, knowledge, place);
-    const levels = shownLevels(sight);
+    const levels = shownLevels(sight, sceneCopies(sight, scene));
     return {
         name: place.name,
         ...(image === undefined ? {} : { image }),
@@ -388,7 +388,9 @@ function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false):
     const lines = grid.lines.map((line) => [...line].map((symbol) => hidden.get(symbol) ?? symbol).join(""));
     const used = new Set(lines.join(""));
     const scene = afar ? undefined : readOpenScene(sight.root).scene;
-    const here = scene?.place !== undefined && comparableText(parsePageReference(scene.place).name) === comparableText(place.name) ? scene : undefined;
+    // The scene's place, or one inside it, as a deck of a ship where the scene is (CON-3).
+    const sceneAt = scenePlace(sight.world, scene);
+    const here = sceneAt !== undefined && [place, ...locate(sight.world, place).chain].some((holder) => holder.path === sceneAt.path) ? scene : undefined;
     const inScene = new Set((here?.with ?? []).map((link) => comparableText(parsePageReference(link).name)));
     const system = campaignSystem(sight.root, sight.context);
     const measures = measuresOf(sight.root, system);
@@ -719,6 +721,16 @@ function shownTurn(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
 function knownInScene(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "gone" | "seen"> | undefined, name: string | undefined): Page | undefined
 {
     return name === undefined || seenInScene(sight.world, sight.party, scene, name) ? undefined : knownPage(sight, name);
+}
+
+/** The copies of the open scene as the map shows them, each with the place it stands in (CON-3), for the strip of the levels. */
+function sceneCopies(sight: PlaceSight, scene: Scene | undefined): (SeenCopy & { place?: Page; })[]
+{
+    return scene === undefined ? [] : Object.entries(scene.copies).map(([name, copy]) => {
+        const place = copyPlace(sight.world, scene, name);
+        const seen = knownInScene(sight, scene, copy.creature) === undefined ? strangerName(scene, name) : name;
+        return { name: seen, ...hostileMark(scene, name), ...(place === undefined ? {} : { place }) };
+    });
 }
 
 /**

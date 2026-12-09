@@ -148,7 +148,7 @@ Move characters, items or places into a place, a character's inventory or an ite
 Read-only: no. Positional parameters: `page`.
 
 - `page` (`string | string[]`, required): what moves: one or more characters, items or places, such as [Ettore, Lena]
-- `to` (`string`, optional): where: a place; for characters and items also an item, such as a cart; for items also a character who carries them
+- `to` (`string`, optional): where: a place; for characters and items also an item, such as a cart; for items also a character who carries them; for a copy of the open scene, its place or one inside it, such as a deck
 - `at` (`string`, optional): the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one character, creature or copy of the open scene, never an item
 - `from` (`string`, optional): for a kind counted in stacks, such as Torch: the character, item or place it is taken from
 - `count` (`integer`, optional): for a kind: how many pieces move; without it, the whole stack

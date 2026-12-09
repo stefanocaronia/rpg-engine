@@ -22,6 +22,7 @@ import {
     atEntry,
     builtRegionOf,
     clearCopies,
+    doorInto,
     lengthText,
     mainStreets,
     measuredStops,
@@ -55,7 +56,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
-import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
+import { copyName, copyPlace, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
@@ -89,7 +90,7 @@ export const move = defineCommand({
     positionals: ["page"],
     input: z.object({
         page: textList.describe("what moves: one or more characters, items or places, such as [Ettore, Lena]"),
-        to: z.string().optional().describe("where: a place; for characters and items also an item, such as a cart; for items also a character who carries them"),
+        to: z.string().optional().describe("where: a place; for characters and items also an item, such as a cart; for items also a character who carries them; for a copy of the open scene, its place or one inside it, such as a deck"),
         at: z.string().optional().describe("the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one character, creature or copy of the open scene, never an item"),
         from: z.string().optional().describe("for a kind counted in stacks, such as Torch: the character, item or place it is taken from"),
         count: wholeNumber.optional().describe("for a kind: how many pieces move; without it, the whole stack"),
@@ -116,6 +117,15 @@ export const move = defineCommand({
 
         if (input.to === undefined) {
             throw new Error("Give where they go, to, such as to Ossario; or the square of the map they stand on, at, such as E6. Nothing moved.");
+        }
+
+        // A copy goes only within the scene's place, as down to a deck (CON-3).
+        if (scene !== undefined && names.some((name) => copyName(world, scene, parsePageReference(name).name) !== undefined)) {
+            if (input.from !== undefined || input.count !== undefined) {
+                throw new Error("from and count move pieces of a stack: a copy of the open scene moves whole, with to alone. Nothing moved.");
+            }
+
+            return moveCopies(root, context, world, scene, names, input.to);
         }
 
         const moved = moveInto(root, context, world, scene, names, input.to, { from: input.from, count: input.count });
@@ -256,11 +266,6 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     }
 
     const copy = copyName(world, scene, parsePageReference(names[0]).name);
-
-    if (copy !== undefined && to !== undefined) {
-        throw new Error(`${copy} is a copy in the open scene: it stands where the scene is, so give it only at, such as page ${copy}, at ${squareName(square)}. Nothing moved.`);
-    }
-
     const page = copy === undefined ? pageOf(world, scene, names[0], "what") : undefined;
     const who = copy ?? page?.name ?? names[0];
 
@@ -271,8 +276,9 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
         );
     }
 
-    // The place whose map they stand on: the scene's for a copy, the one they go into with to, else the one they are right in.
-    const place = to !== undefined ? pageOf(world, scene, to, "where") : standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
+    // The place whose map they stand on: the one they go into with to, a copy only within the scene's place; else the one they stand in.
+    const into = to === undefined ? undefined : copy !== undefined && scene !== undefined ? copyDestination(world, scene, copy, to) : pageOf(world, scene, to, "where");
+    const place = into ?? standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
 
     if (place === undefined || place.type !== "place") {
         throw new Error(
@@ -294,7 +300,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
         throw new Error(`${closed}: ${who} cannot stand there. Give a square of the floor. Nothing moved.`);
     }
 
-    const moved = to === undefined ? undefined : moveInto(root, context, world, scene, names, to, {}, true);
+    const moved = to === undefined ? undefined : copy !== undefined && scene !== undefined ? moveCopies(root, context, world, scene, [copy], to, true) : moveInto(root, context, world, scene, names, to, {}, true);
     const now = moved === undefined ? world : campaignWorld(root, context);
     const fresh = page === undefined ? undefined : now.pages.find((other) => other.path === page.path);
     const here = now.pages.find((other) => other.path === place.path) ?? place;
@@ -335,6 +341,76 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
             ...(facts?.distance === undefined || from === undefined ? {} : { distance: facts.distance, from: cameIn ? `${squareName(from)}, where ${who} came in` : squareName(from) }),
         },
     };
+}
+
+/**
+ * Takes copies of the open scene into a place inside the scene's, as a pirate down to the hold, or back to the scene's own (CON-3, GRD-3): the scene keeps where
+ * each stands in `within`; they leave their squares, and come in on the square that leads from where they were. A line goes in the log, hidden.
+ */
+function moveCopies(root: string, context: Context, world: World, scene: Scene, names: string[], to: string, placing = false): MoveResult
+{
+    const copies = names.map((name) => {
+        const copy = copyName(world, scene, parsePageReference(name).name);
+
+        if (copy === undefined) {
+            throw new Error(`${parsePageReference(name).name} is no copy of the open scene: move the copies apart from the pages, one call for each. Nothing moved.`);
+        }
+
+        return copy;
+    }).filter((copy, index, all) => all.indexOf(copy) === index);
+    const destination = copyDestination(world, scene, copies[0], to);
+    const from = copies.map((copy) => ({ copy, place: copyPlace(world, scene, copy) })).filter((one) => one.place !== destination);
+    const going = from.map((one) => one.copy);
+    const chain = [destination, ...locate(world, destination).chain].map((page) => page.name);
+    const result: MoveResult = { moved: going, already: copies.filter((copy) => !going.includes(copy)), to: destination.name, chain, there: [], here: [], noLonger: [], notes: [], problems: world.problems };
+
+    if (going.length === 0) {
+        return result;
+    }
+
+    clearCopies(world, scene, going);
+    const kept = Object.entries(scene.within ?? {}).filter(([name]) => !going.some((copy) => comparableText(copy) === comparableText(name)));
+    const within = [...kept, ...(destination === scenePlace(world, scene) ? [] : going.map((copy) => [copy, `[[${destination.name}]]`]))];
+    updateScene(root, [[["within"], within.length === 0 ? undefined : Object.fromEntries(within)]]);
+    appendLogEntry(root, newDatedLogEntry(root, context, "moved", "hidden", { pages: going, from: Object.fromEntries(from.map((one) => [one.copy, one.place?.name ?? null])), to: destination.name }));
+    // In by the square that leads from where they were (GRD-3); the master puts the others on the map.
+    const now = campaignWorld(root, context);
+    const here = now.pages.find((page) => page.path === destination.path) ?? destination;
+    const doors = from.flatMap(({ copy, place }) => {
+        const door = place === undefined ? undefined : doorInto(here, [place, ...locate(now, place).chain]);
+        return door === undefined ? [] : [{ copy, door }];
+    });
+
+    if (doors.length > 0) {
+        writePage(now, here.name, undefined, { set: { at: [...atEntries(here), ...doors.map(({ copy, door }) => atEntry({ copy }, door))] } });
+    }
+
+    const map = placeGrid(here);
+    const off = going.filter((copy) => !doors.some((one) => one.copy === copy));
+    const entered = doors.length === 0 ? "" : `They stand where they came in: ${doors.map(({ copy, door }) => `${copy} on ${squareName(door)}`).join(", ")}.`;
+    const missing = map === undefined || placing || off.length === 0 ? "" : `${here.name} has a map: put ${off.join(", ")} on it, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
+    const note = [entered, missing].filter((part) => part !== "").join(" ");
+    return { ...result, notes: note === "" ? [] : [note] };
+}
+
+/** Where a copy of the open scene may go (CON-3): the scene's place, or a place inside it, as a deck or a floor; refused anywhere else, with what to do. */
+function copyDestination(world: World, scene: Scene, copy: string, to: string): Page
+{
+    const destination = pageOf(world, scene, to, "where");
+    const place = scenePlace(world, scene);
+
+    if (place === undefined) {
+        throw new Error(`${copy} is a copy in the open scene, which is in no place: it stands where the scene is, and goes nowhere else. Nothing moved.`);
+    }
+
+    if (destination === place || (destination.type === "place" && locate(world, destination).chain.includes(place))) {
+        return destination;
+    }
+
+    const why = destination.type === "place" ? "is not inside it" : "is not a place";
+    throw new Error(
+        `${copy} is a copy in the open scene, at ${place.name}: it goes only into ${place.name} or a place inside it, as a deck or a floor, and ${destination.name} ${why}. For it to go where the scene is not, it leaves the scene: scene leave, who ${copy}; one that comes back later needs a page of its own. Nothing moved.`,
+    );
 }
 
 /**
@@ -446,7 +522,7 @@ function pageOf(world: World, scene: Scene | undefined, name: string, role: "wha
     const copy = copyName(world, scene, reference.name);
 
     if (copy !== undefined) {
-        const why = role === "what" ? "has no place of its own: it is where the scene is, and one that goes leaves with scene leave" : "holds nothing: give a place, a character or an item";
+        const why = role === "what" ? "moves alone, with to: into the scene's place or one inside it" : "holds nothing: give a place, a character or an item";
         throw new Error(`${copy} is a copy in the open scene, which ${why}. Nothing moved.`);
     }
 
@@ -484,14 +560,19 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
     const spot = [destination, ...locate(world, destination).chain].find((holder) => holder.type === "place");
 
     if (spot !== undefined && party.every((page) => locate(world, page).chain.includes(destination) && outside(page))) {
-        // The copies leave the squares of the place they were in: on the new map the master puts them again (GRD-3).
-        clearCopies(world, scene, Object.keys(scene.copies));
-        updateScene(root, [[["place"], `[[${spot.name}]]`]]);
-        appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: scene.title, place: `[[${spot.name}]]` }));
+        // A copy standing inside the new place stays there, square and all (CON-3); the others go with the scene, off its squares, and the master puts them on the new map (GRD-3).
         const copies = Object.keys(scene.copies);
+        const standsIn = (copy: string): Page | undefined => copyPlace(world, scene, copy);
+        const inside = (place: Page | undefined): boolean => place !== undefined && (place === spot || locate(world, place).chain.includes(spot));
+        const staying = copies.filter((copy) => inside(standsIn(copy)));
+        const going = copies.filter((copy) => !staying.includes(copy));
+        const within = staying.flatMap((copy) => (standsIn(copy) === spot ? [] : [[copy, `[[${standsIn(copy)?.name ?? ""}]]`]]));
+        const moved = { ...scene, place: `[[${spot.name}]]`, within: within.length === 0 ? undefined : Object.fromEntries(within) };
+        clearCopies(world, scene, going);
+        updateScene(root, [[["place"], moved.place], [["within"], moved.within]]);
+        appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: scene.title, place: `[[${spot.name}]]` }));
         const copiesToo = copies.length === 0 ? "" : `, with ${copies.join(", ")}`;
-        // The copies stand on no square of the new map until the master puts them there.
-        const onTheMap = offMapNote(world, spot, scene, copies);
+        const onTheMap = offMapNote(world, spot, moved, going);
         const ended = `Close it if it ended${place === undefined ? "" : ` in ${place.name}`}; scene leave whoever stays behind.`;
         return `The open scene, ${scene.title}, goes with them: now at ${spot.name}${copiesToo}. ${ended}${onTheMap === undefined ? "" : ` ${onTheMap}`}`;
     }

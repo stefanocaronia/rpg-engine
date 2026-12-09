@@ -39,7 +39,7 @@ import { keepsDiary, thoughtsIn, thoughtsShown } from "./shared/characters/thoug
 import { skippedPagesNote } from "./shared/notes.ts";
 import { surroundings, surroundingsText } from "./shared/places/index.ts";
 import { holdsItems, isFallen, lootAdvice } from "./shared/scene/loot.ts";
-import { closedScenes, copyLink, copyPage, lastClosedCopies, openSceneLog, readOpenScene, scenePlace } from "./shared/scene/scene.ts";
+import { closedScenes, copyLink, copyPage, copyPlace, lastClosedCopies, openSceneLog, readOpenScene } from "./shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";
 import { featureSource, progressionOf } from "./shared/sheet/progression.ts";
 import { sheetFieldNames, sheetGroup, sheetGroupNames, sheetLines } from "./shared/sheet/sheet.ts";
@@ -144,7 +144,7 @@ export const show = defineCommand({
             alsoCopy: !isCopy && copy !== undefined,
             isIn: chain.map((holder) => holder.name),
             alsoIn: alsoIn.map((holder) => holder.name),
-            around: page.type === "place" || page.type === "character" || isCopy ? surroundingsText(surroundings(world, isCopy ? scenePlace(world, scene) : page)) : "",
+            around: page.type === "place" || page.type === "character" || isCopy ? surroundingsText(surroundings(world, isCopy ? copyPlace(world, scene, copy) : page)) : "",
             sheet,
             featureHint: sheet.length === 0 || group !== undefined ? undefined : featureHint(world, page),
             onSheet: sheetFieldNames(world, system, page),

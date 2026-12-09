@@ -21,6 +21,8 @@ export interface Scene
     /** Links to the characters in the scene. */
     with: string[];
     copies: Record<string, SceneCopy>;
+    /** The place each copy that move took down into a place inside the scene's stands in, such as a deck below: by the copy's name, a link (CON-3). */
+    within?: Record<string, string>;
     order?: string[];
     round?: number;
     turn?: string;
@@ -50,6 +52,7 @@ const sceneSchema = z.looseObject({
     now: z.string().optional(),
     with: z.array(z.string()).default([]),
     copies: z.record(z.string(), z.looseObject({ creature: z.string() })).default({}),
+    within: z.record(z.string(), z.string()).optional(),
     order: z.array(z.string()).min(1).optional(),
     round: z.number().int().positive().optional(),
     turn: z.string().optional(),

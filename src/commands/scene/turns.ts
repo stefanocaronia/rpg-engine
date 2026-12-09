@@ -63,6 +63,12 @@ export function leave(root: string, world: World, who: string[], context: Contex
     // A copy that leaves, fallen or fled, is kept as it left, without its effects, which go with it (D-145): closing the scene counts what overcoming it gives (DAT-11).
     changes.push(...Object.entries(copies).map(([name, copy]): [string[], unknown] => [["gone", name], Object.fromEntries(Object.entries(copy).filter(([field]) => field !== "effects"))]));
 
+    // It no longer stands in a place inside the scene's (CON-3).
+    if (current.within !== undefined) {
+        const within = Object.entries(current.within).filter(([name]) => !leaving.some((one) => comparableText(one) === comparableText(name)));
+        changes.push([["within"], within.length === 0 ? undefined : Object.fromEntries(within)]);
+    }
+
     updateScene(root, changes);
     clearCopies(world, current, Object.keys(copies));
     // The turn it moves to, as next logs it, so that the open scene's log reads the round (SCN-10).
@@ -115,7 +121,7 @@ export function setOrder(root: string, world: World, order: string[], context: C
     const part = current.order === undefined && current.type !== "combat" ? situationPart("combat", context, campaignSystem(root, context)) : "";
     const result = { action: "order" as const, order: named, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: members.filter((name) => !named.includes(name)), ended };
     // Turns that start: how the fight ends, before the master decides it (T-319); a map to draw, where the place has none (D-606).
-    const noMap = current.order === undefined ? noMapNote(scenePlace(world, current)) : undefined;
+    const noMap = current.order === undefined ? noMapNote(world, scenePlace(world, current)) : undefined;
     const started = current.order === undefined ? { started: true as const, ...(noMap === undefined ? {} : { noMap }) } : {};
     return part === "" ? { ...result, ...started } : { ...result, ...started, part };
 }

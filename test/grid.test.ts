@@ -468,6 +468,133 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(cabin).not.toContain("move Bran");
     });
 
+    describe("a copy on another deck of the ship where the scene is (CON-3, GRD-3)", () => {
+        const statePage = (): string => readFileSync(join(folder, "state.yaml"), "utf8");
+        const deckPage = (name: string): string => readFileSync(join(folder, "world", "places", `${name}.md`), "utf8");
+
+        beforeEach(async () => {
+            await ok("write", "Nave", "--type", "place", "--set", "map=own");
+            await ok("write", "Coperta", "--type", "place", "--set", "level=1", "--set", "map=under [[Nave]]", "--in", "Nave", "--text", "```map\n#####\n#...#\n#...#\n#####\n\nD2 → [[Stiva]]\n```");
+            await ok("write", "Stiva", "--type", "place", "--set", "level=0", "--set", "map=under [[Nave]]", "--in", "Nave", "--text", "```map\n#####\n#...#\n#...#\n#####\n\nB2 → [[Coperta]]\n```");
+            await ok("move", "Kira", "--to", "Coperta", "--at", "B2");
+            await ok("move", "Bran", "--to", "Coperta", "--at", "C2");
+            await ok("scene", "open", "--title", "Abbordaggio", "--type", "combat", "--place", "Nave", "--with", "Kira", "--with", "Bran", "--creatures", "Reed Cutter=2");
+            await ok("move", "Reed Cutter 1", "--to", "Coperta", "--at", "D2");
+            await ok("move", "Reed Cutter 2", "--to", "Coperta", "--at", "C3");
+        });
+
+        it("CON-3, GRD-3: the pirate goes down to the hold by the stairs it stands on, and takes its turn on its square there", async () => {
+            expect(await ok("move", "Reed Cutter 1", "--to", "Stiva")).toBe("Moved Reed Cutter 1: now in Stiva › Nave.\nThey stand where they came in: Reed Cutter 1 on B2.");
+            expect(deckPage("Coperta")).not.toContain("Reed Cutter 1");
+            expect(deckPage("Stiva")).toContain("Reed Cutter 1 B2");
+            expect(statePage()).toContain('Reed Cutter 1: "[[Stiva]]"');
+            expect(await ok("move", "Reed Cutter 1", "--at", "C3")).toContain("Reed Cutter 1: now on C3 in Stiva");
+            // ENV-2: what holds where it stands, the hold's.
+            await ok("write", "Stiva", "--add", "environment=light: dim");
+            expect(await ok("show", "Reed Cutter 1")).toContain("light: dim (Stiva)");
+            await ok("scene", "order", "--order", "Kira", "--order", "Reed Cutter 1", "--order", "Reed Cutter 2");
+            expect(await ok("scene", "next")).toContain("Where Reed Cutter 1 moves this turn, move them on the map first, with move Reed Cutter 1 --at.");
+            // Off its square in the hold, the turn is refused there, not on the deck above.
+            await ok("write", "Stiva", "--set", "at=[[Bran]] Z9");
+            expect(await refused("scene", "order", "--order", "Kira", "--order", "Reed Cutter 1")).toContain("Reed Cutter 1 is not on the map of Stiva");
+            // Back up with a square in one call; up to the ship itself, which has no map, it stands on none.
+            expect(await ok("move", "Reed Cutter 1", "--to", "Coperta", "--at", "B3")).toContain("Reed Cutter 1: now on B3 in Coperta");
+            expect(statePage()).toContain('Reed Cutter 1: "[[Coperta]]"');
+            await ok("move", "Reed Cutter 2", "--to", "Nave");
+            expect(deckPage("Coperta")).not.toContain("Reed Cutter 2");
+            expect(statePage()).not.toContain('Reed Cutter 2: "[[');
+        });
+
+        it("CON-3: refuses a copy anywhere but the ship and what is inside it, and copies with pages, moving nothing", async () => {
+            const before = [statePage(), deckPage("Coperta")];
+            expect(await refused("move", "Reed Cutter 1", "--to", "Guado")).toContain(
+                "Reed Cutter 1 is a copy in the open scene, at Nave: it goes only into Nave or a place inside it, as a deck or a floor, and Guado is not inside it. For it to go where the scene is not, it leaves the scene: scene leave, who Reed Cutter 1",
+            );
+            expect(await refused("move", "Reed Cutter 1", "--to", "Locanda", "--at", "H3")).toContain("Locanda is not inside it");
+            expect(await refused("move", "Reed Cutter 1", "Kira", "--to", "Stiva")).toContain("Kira is no copy of the open scene: move the copies apart from the pages");
+            expect([statePage(), deckPage("Coperta")]).toEqual(before);
+        });
+
+        it("CON-3, GRD-3: one leaving takes its square in the hold with it, and closing the scene clears every deck; validate finds nothing wrong", async () => {
+            await ok("move", "Reed Cutter 1", "--to", "Stiva", "--at", "C3");
+            expect((await runCommandLine(["validate"], context)).output).not.toMatch(/Reed Cutter|within/);
+            await ok("scene", "leave", "--who", "Reed Cutter 1");
+            expect(deckPage("Stiva")).not.toContain("Reed Cutter 1");
+            expect(statePage()).not.toContain('Reed Cutter 1: "[[');
+            await ok("move", "Reed Cutter 2", "--to", "Stiva", "--at", "C3");
+            await ok("scene", "close", "--summary", "I pirati fuggono.");
+            expect(deckPage("Stiva")).not.toContain("Reed Cutter");
+            expect(deckPage("Coperta")).not.toContain("Reed Cutter");
+        });
+
+        it("CON-3, GRD-3: validate says when the hold is not where the scene keeps the copy, or holds a copy that is elsewhere", async () => {
+            await ok("move", "Reed Cutter 1", "--to", "Stiva", "--at", "C3");
+            await ok("write", "Stiva", "--add", "at=Reed Cutter 2 B3");
+            await ok("move", "Stiva", "--to", "Guado");
+            const output = (await runCommandLine(["validate"], context)).output;
+            expect(output).toContain("The open scene keeps Reed Cutter 1 within [[Stiva]], which is not a place inside Nave, where the scene is.");
+            expect(output).toContain("Reed Cutter 2 stands on B3 in Stiva, but is not in it.");
+        });
+
+        it("GRD-6, LVL-4: the deck above sees who stands on it, the deck below its pirate; the strip says who of the scene is on each deck", async () => {
+            await ok("reveal", "Nave", "--map");
+            await ok("move", "Reed Cutter 1", "--to", "Stiva", "--at", "C3");
+            await ok("scene", "hostile", "--who", "Reed Cutter 1");
+            const above = JSON.parse(await ok("view", "--json")).place;
+            expect(above.map.at.map((one: { name: string; square: string; }) => `${one.name} ${one.square}`)).toEqual(["Kira B2", "Bran C2", "creature 2 C3"]);
+            expect(above.levels.levels).toEqual([
+                { name: "Coperta", number: 1, here: true, party: ["Kira", "Bran"], copies: [{ name: "creature 2" }] },
+                { name: "Stiva", number: 0, copies: [{ name: "creature 1", hostile: true }] },
+            ]);
+            await ok("move", "Kira", "--to", "Stiva", "--at", "C2");
+            const below = JSON.parse(await ok("view", "--json")).place.map.at;
+            expect(below).toHaveLength(2);
+            expect(below).toContainEqual({ name: "Kira", role: "pc", square: "C2" });
+            expect(below).toContainEqual({ name: "creature 1", role: "other", stranger: true, hostile: true, square: "C3", distance: "2 m" });
+        });
+
+        it("D-606: a fight in the ship asks no map of the ship, whose decks have theirs, at the opening, at the first turns or as it breaks out", async () => {
+            await ok("scene", "close", "--summary", "Fine.");
+            expect(await ok("scene", "open", "--title", "Arrembaggio", "--type", "combat", "--place", "Nave", "--with", "Kira")).not.toContain("Nave has no map");
+            expect(await ok("scene", "order", "--order", "Kira")).not.toContain("Nave has no map");
+            await ok("scene", "close", "--summary", "Fine.");
+            await ok("scene", "open", "--title", "Trattativa", "--type", "social", "--place", "Nave", "--with", "Kira", "--with", "Oste");
+            expect(await ok("scene", "hostile", "--who", "Oste")).not.toContain("Nave has no map");
+        });
+
+        it("GRD-3: the words on a map just drawn and on a fight breaking out ask a square only of who acts on that map", async () => {
+            await ok("write", "Cambusa", "--type", "place", "--in", "Stiva");
+            await ok("move", "Reed Cutter 1", "--to", "Cambusa");
+            expect(await ok("write", "Cambusa", "--text", "```map\n...\n```")).toContain("Cambusa has a map: put Reed Cutter 1 on it");
+            await ok("scene", "close", "--summary", "Fine.");
+            await ok("scene", "open", "--title", "Ponte", "--type", "social", "--place", "Coperta", "--with", "Kira", "--with", "Bran", "--creatures", "Reed Cutter=2");
+            await ok("move", "Reed Cutter 1", "--at", "C3");
+            await ok("write", "Dispensa", "--type", "place", "--in", "Coperta");
+            await ok("move", "Reed Cutter 2", "--to", "Dispensa");
+            expect(await ok("scene", "hostile", "--who", "Reed Cutter 1")).not.toContain("Reed Cutter 2");
+        });
+
+        it("CON-6: the scene that follows the party off the ship takes its copies along, off the decks' squares", async () => {
+            await ok("move", "Reed Cutter 1", "--to", "Stiva", "--at", "C3");
+            const output = await ok("move", "Kira", "Bran", "--to", "Guado");
+            expect(output).toContain("The open scene, Abbordaggio, goes with them: now at Guado, with Reed Cutter 1, Reed Cutter 2.");
+            expect(statePage()).not.toContain("within");
+            expect(deckPage("Stiva")).not.toContain("Reed Cutter");
+            expect(deckPage("Coperta")).not.toContain("Reed Cutter");
+        });
+
+        it("CON-6: the scene that goes up to the ship from a deck keeps each copy where it stood, square and all", async () => {
+            await ok("scene", "close", "--summary", "Fine.");
+            await ok("scene", "open", "--title", "Ponte", "--type", "combat", "--place", "Coperta", "--with", "Kira", "--with", "Bran", "--creatures", "Reed Cutter=1");
+            await ok("move", "Reed Cutter 1", "--at", "C3");
+            await ok("write", "Cambusa", "--type", "place", "--in", "Coperta");
+            await ok("move", "Kira", "Bran", "--to", "Nave");
+            expect(statePage()).toContain('place: "[[Nave]]"');
+            expect(statePage()).toContain('within:\n    Reed Cutter 1: "[[Coperta]]"');
+            expect(deckPage("Coperta")).toContain("Reed Cutter 1 C3");
+        });
+    });
+
     it("still refuses the turn to one in the scene's place on no square, to a copy off its map and to one in no place, saying how to put each there (GRD-3)", async () => {
         await ok("move", "Kira", "--to", "Locanda");
         await ok("move", "Oste", "--to", "Locanda");

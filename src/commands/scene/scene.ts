@@ -265,7 +265,7 @@ function fightMapNote(root: string, context: Context, current: Scene, members: s
 {
     const world = campaignWorld(root, context);
     const place = scenePlace(world, current);
-    return offMapNote(world, place, current, members) ?? noMapNote(place);
+    return offMapNote(world, place, current, members) ?? noMapNote(world, place);
 }
 
 // As turns start: how the fight ends, the scene open (D-593, T-319).

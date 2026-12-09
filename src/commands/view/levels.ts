@@ -1,5 +1,6 @@
-// The strip of the levels (LVL-4, D-641): of the structure where the player character stands, the levels it knows, with who of the party is on each, and the
-// passages it knows between them. A passage toward a level it does not know shows only its side, never that level's name, number or how many there are.
+// The strip of the levels (LVL-4, D-641): of the structure where the player character stands, the levels it knows, with who of the party and of the open
+// scene's copies is on each, and the passages it knows between them. A passage toward a level it does not know shows only its side, never that level's name,
+// number or how many there are.
 import { sameName } from "../../core/text.ts";
 import { type Level, levelOf, levelsOf, locate, type Page, pagesWithName, type World } from "../../pages/index.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
@@ -12,10 +13,17 @@ export interface ShownLevels
 {
     /** The structure that holds them, as a building, a ship or a network. */
     structure: string;
-    /** The levels it knows, the highest first; the one it stands on is here; who of the party, the living, is on each. */
-    levels: { name: string; number: number; here?: true; party?: string[]; }[];
+    /** The levels it knows, the highest first; the one it stands on is here; who of the party, the living, is on each, and the open scene's copies (CON-3). */
+    levels: { name: string; number: number; here?: true; party?: string[]; copies?: SeenCopy[]; }[];
     /** The passages it knows between them, the highest first. */
     passages: ShownPassage[];
+}
+
+/** A copy of the open scene as the map shows it (GRD-6): by the name the player knows it by, and whether it is hostile. */
+export interface SeenCopy
+{
+    name: string;
+    hostile?: true;
 }
 
 /**
@@ -30,8 +38,11 @@ export interface ShownPassage
     lower?: string;
 }
 
-/** The strip of the structure where the player character stands (LVL-4); none when it stands on no level it knows, of a structure it knows. */
-export function shownLevels(sight: PlaceSight): ShownLevels | undefined
+/**
+ * The strip of the structure where the player character stands (LVL-4), with the copies of the open scene, each with the place it stands in; none when it stands
+ * on no level it knows, of a structure it knows.
+ */
+export function shownLevels(sight: PlaceSight, copies: (SeenCopy & { place?: Page; })[] = []): ShownLevels | undefined
 {
     const { world, knowledge } = sight;
     const here = knownHere(sight);
@@ -47,7 +58,14 @@ export function shownLevels(sight: PlaceSight): ShownLevels | undefined
         structure: here.structure.name,
         levels: known.map((level) => {
             const party = living.filter((member) => standsOn(world, member, level.page)).map((member) => member.name);
-            return { name: level.page.name, number: level.number, ...(level.page === here.page ? { here: true as const } : {}), ...(party.length === 0 ? {} : { party }) };
+            const there = copies.filter((copy) => standsOn(world, copy.place, level.page)).map((copy) => ({ name: copy.name, ...(copy.hostile === true ? { hostile: true as const } : {}) }));
+            return {
+                name: level.page.name,
+                number: level.number,
+                ...(level.page === here.page ? { here: true as const } : {}),
+                ...(party.length === 0 ? {} : { party }),
+                ...(there.length === 0 ? {} : { copies: there }),
+            };
         }),
         passages: knownPassages(sight, all),
     };

@@ -68,7 +68,7 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
     // A place without a picture, where the campaign wants one for each new place (D-308).
     const picture = picturesNote(root, context, after, place === undefined ? undefined : pageWithPath(after, place.path));
     const scenePlacePage = place === undefined ? undefined : pageWithPath(after, place.path);
-    const offMap = offMapNote(after, scenePlacePage, created, [...characters.map((page) => page.name), ...Object.keys(copies)]) ?? (positionsMatter(created.type) ? noMapNote(scenePlacePage) : undefined);
+    const offMap = offMapNote(after, scenePlacePage, created, [...characters.map((page) => page.name), ...Object.keys(copies)]) ?? (positionsMatter(created.type) ? noMapNote(after, scenePlacePage) : undefined);
     // Who enters without a picture, where the campaign wants one for each one met (D-420).
     const met = metPictureNote(root, context, [...characters, ...copyCreatures(world, copies)]);
     return {

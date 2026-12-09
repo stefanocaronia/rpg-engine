@@ -5,9 +5,9 @@ import type { Problem } from "../../../../core/problem.ts";
 import { comparableText } from "../../../../core/text.ts";
 import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
 import { squareKinds } from "../../../../map/index.ts";
-import { environmentAt, findPage, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
+import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
-import { scenePlace } from "../../scene/scene.ts";
+import { copyPlace, scenePlace } from "../../scene/scene.ts";
 
 /** Someone or something on a place's map (GRD-3): the entry of `at` as written, the page or the copy of the open scene it names, and its square. */
 export interface Standing
@@ -46,7 +46,7 @@ export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; 
 /**
  * A word on a place just written (GRD-2): what of its map does not read, at every write while it does not, as a fix written outside the block changes nothing
  * of it; and, when the map changed, the kinds the dashboard does not draw, which it draws neutral, the characters drawn as squares, and, at the open scene's
- * place, who of it stands on no square.
+ * place or one inside it, who of the scene acts there on no square.
  */
 export function gridNotes(before: Page | undefined, after: Page, world: World, scene: Scene | undefined): string[]
 {
@@ -70,7 +70,9 @@ export function gridNotes(before: Page | undefined, after: Page, world: World, s
     const named = people.map((feature) => `${feature.symbol} ${feature.name}`);
     const peopleNote = people.length === 0 ? [] : [`The map draws ${named.join(", ")} as part of the place: take them out of its rows and legend, and put each on their square with move --at.`];
     const place = scenePlace(world, scene);
-    const off = scene === undefined || place?.path !== after.path ? undefined : offMapNote(world, place, scene, sceneMembers(scene));
+    const here = world.pages.find((page) => page.path === after.path);
+    const inScene = place !== undefined && here !== undefined && (here === place || locate(world, here).chain.includes(place));
+    const off = scene === undefined || !inScene ? undefined : offMapNote(world, here, scene, sceneMembers(scene));
     return [...problems, ...drawn, ...peopleNote, ...(off === undefined ? [] : [off])];
 }
 
@@ -111,14 +113,31 @@ export function withSquares(world: World, plan: MovePlan, destination: Page | un
         const remove = standing(world, place, undefined).filter((one) => one.page !== undefined && plan.moving.includes(one.page)).map((one) => one.entry);
         return remove.length === 0 ? [] : [{ holder: place, field: "at", remove, add: [] }];
     });
-    const map = destination === undefined ? undefined : placeGrid(destination);
     // A thing stands on no square, a cart drawn on the map among them (T-358): only who acts comes in on the door.
-    const entering = map === undefined || destination === undefined ? [] : plan.moving.filter((page) => page.type !== "item").flatMap((page) => {
-        const door = doorFrom(world, map.grid, page, destination);
+    const entering = destination === undefined ? [] : plan.moving.filter((page) => page.type !== "item").flatMap((page) => {
+        const door = doorInto(destination, locate(world, page).chain);
         return door === undefined ? [] : [atEntry({ page }, door)];
     });
     const intoDestination = entering.length === 0 || destination === undefined ? [] : [{ holder: destination, field: "at", remove: [], add: entering }];
     return { ...plan, edits: [...leaving, ...plan.edits, ...intoDestination] };
+}
+
+/**
+ * The square one enters a place's map by (GRD-3), coming from inside `holders`, its containers nearest first: the open one that leads to where it comes from;
+ * none when the place has no map, no such square leads there, or it comes from inside the place itself, as up from its cellar, or put down by one who is there.
+ */
+export function doorInto(place: Page, holders: Page[]): Square | undefined
+{
+    const grid = placeGrid(place)?.grid;
+
+    if (grid === undefined) {
+        return undefined;
+    }
+
+    const inside = holders.findIndex((holder) => holder.path === place.path);
+    const chain = (inside === -1 ? holders : holders.slice(0, inside)).map((holder) => comparableText(holder.name));
+    const exits = grid.exits.filter((exit) => chain.includes(comparableText(exit.to)) && closedSquare(grid, exit.square) === undefined);
+    return exits.sort((first, second) => chain.indexOf(comparableText(first.to)) - chain.indexOf(comparableText(second.to)))[0]?.square;
 }
 
 /** A word to the master when, in a scene at a place with a map, some stand on no square of it (GRD-3): who, and how to put them there. */
@@ -131,9 +150,8 @@ export function offMapNote(world: World, place: Page | undefined, scene: Scene, 
     }
 
     const placed = new Set(standing(world, place, scene).filter((one) => one.square !== undefined).map((one) => comparableText(one.name)));
-    // Only who acts on this map: a copy, which stands where the scene is; a page in a place of its own, as a floor of a network, takes turns there (GRD-3).
-    const copies = new Set(Object.keys(scene.copies ?? {}).map(comparableText));
-    const actsHere = (name: string): boolean => copies.has(comparableText(name)) || mapPlaceOf(world, scene, name)?.place.path === place.path;
+    // Only who acts on this map: one in a place of its own, as a floor of a network or a copy gone down to a deck, takes turns there (GRD-3).
+    const actsHere = (name: string): boolean => mapPlaceOf(world, scene, name)?.place.path === place.path;
     const off = names.filter((name) => !placed.has(comparableText(name)) && actsHere(name));
     return off.length === 0 ? undefined : `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
 }
@@ -147,12 +165,12 @@ export function moveOnMapNote(world: World, scene: Scene | undefined, name: stri
 }
 
 /**
- * What one stands in, whose map move --at puts it on (GRD-3): the open scene's place for a copy of it, else what holds its page right; a level's room or deck is
- * its own place, never its structure.
+ * What one stands in, whose map move --at puts it on (GRD-3): for a copy of the open scene, the place it stands in (CON-3), else what holds its page right; a
+ * level's room or deck is its own place, never its structure.
  */
 export function standingIn(world: World, scene: Scene | undefined, who: { page?: Page; copy?: string; }): Page | undefined
 {
-    return who.copy !== undefined ? scenePlace(world, scene) : who.page === undefined ? undefined : locate(world, who.page).chain[0];
+    return who.copy !== undefined ? copyPlace(world, scene, who.copy) : who.page === undefined ? undefined : locate(world, who.page).chain[0];
 }
 
 /**
@@ -173,36 +191,38 @@ export function mapPlaceOf(world: World, scene: Scene | undefined, name: string)
     return place === undefined ? undefined : { place, into: true };
 }
 
-/** For a fight or an exploration in a place with no map: to draw one, as where everyone stands matters there (D-606). */
-export function noMapNote(place: Page | undefined): string | undefined
+/** For a fight or an exploration in a place with no map: to draw one, as where everyone stands matters there (D-606); never for a structure, whose levels have theirs. */
+export function noMapNote(world: World, place: Page | undefined): string | undefined
 {
-    if (place === undefined || placeGrid(place) !== undefined) {
+    if (place === undefined || placeGrid(place) !== undefined || levelsOf(world, place).length > 0) {
         return undefined;
     }
 
     return `${place.name} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. Draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r <its name, in the campaign's language>: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
 }
 
-/** Takes copies of the open scene off the map of its place (GRD-3), as they leave, or the scene closes or goes elsewhere. */
+/** Takes copies of the open scene off the map of the place each stands in (GRD-3, CON-3), as they leave, go down, or the scene closes or goes elsewhere. */
 export function clearCopies(world: World, scene: Scene, names: string[]): void
 {
-    const place = scenePlace(world, scene);
     const gone = new Set(names.map(comparableText));
-    const leaving = place === undefined ? [] : standing(world, place, scene).filter((one) => one.copy !== undefined && gone.has(comparableText(one.copy))).map((one) => one.entry);
+    const places = names.flatMap((name) => copyPlace(world, scene, name) ?? []).filter((place, index, all) => all.indexOf(place) === index);
 
-    if (place !== undefined && leaving.length > 0) {
-        const kept = atEntries(place).filter((entry) => !leaving.includes(entry));
-        writePage(world, place.name, undefined, kept.length === 0 ? { unset: ["at"] } : { set: { at: kept } });
+    for (const place of places) {
+        const leaving = standing(world, place, scene).filter((one) => one.copy !== undefined && gone.has(comparableText(one.copy))).map((one) => one.entry);
+
+        if (leaving.length > 0) {
+            const kept = atEntries(place).filter((entry) => !leaving.includes(entry));
+            writePage(world, place.name, undefined, kept.length === 0 ? { unset: ["at"] } : { set: { at: kept } });
+        }
     }
 }
 
 /** What is wrong with the places' maps and with who stands where on them (GRD-2, GRD-3), for validate. */
 export function gridProblems(world: World, scene: Scene | undefined): Problem[]
 {
-    const placeOfScene = scenePlace(world, scene);
     return world.pages.filter((page) => page.type === "place" && page.system === undefined).flatMap((place): Problem[] => {
         const map = placeGrid(place);
-        const placed = standing(world, place, placeOfScene === place ? scene : undefined);
+        const placed = standing(world, place, scene);
 
         if (map === undefined) {
             return placed.length === 0 ? [] : [{ path: place.path, message: `${place.name} says who stands where, at, but has no map.`, fix: `write its map in a map block (GRD-1), or unset at` }];
@@ -216,23 +236,10 @@ export function gridProblems(world: World, scene: Scene | undefined): Problem[]
         return [
             ...map.problems.map((message): Problem => ({ path: place.path, message: `${place.name}'s map: ${message}` })),
             ...exits,
-            ...placed.flatMap((one) => standingProblem(world, place, map.grid, one)),
+            ...placed.flatMap((one) => standingProblem(world, scene, place, map.grid, one)),
             ...twiceOn(place, placed),
         ];
     });
-}
-
-/**
- * The square a page enters a place's map by (GRD-3): the open one that leads to where it comes from, the nearest of its containers first; none when no such
- * square leads there, or it comes from inside the place itself, as up from its cellar, or put down by one who is there.
- */
-function doorFrom(world: World, grid: Grid, page: Page, place: Page): Square | undefined
-{
-    const holders = locate(world, page).chain;
-    const inside = holders.findIndex((holder) => holder.path === place.path);
-    const chain = (inside === -1 ? holders : holders.slice(0, inside)).map((holder) => comparableText(holder.name));
-    const exits = grid.exits.filter((exit) => chain.includes(comparableText(exit.to)) && closedSquare(grid, exit.square) === undefined);
-    return exits.sort((first, second) => chain.indexOf(comparableText(first.to)) - chain.indexOf(comparableText(second.to)))[0]?.square;
 }
 
 /** Whether a symbol every map has keeps its own name and drawing, the legend saying nothing of it. */
@@ -263,7 +270,7 @@ const readMap = rememberedByText((text: string): { grid: Grid; problems: string[
 });
 
 /** What is wrong with one entry of a place's `at` (GRD-3): no square, no one by that name, someone the place does not hold, a closed square. */
-function standingProblem(world: World, place: Page, grid: Grid, one: Standing): Problem[]
+function standingProblem(world: World, scene: Scene | undefined, place: Page, grid: Grid, one: Standing): Problem[]
 {
     const fix = `move them there with move, at a square, or remove "${one.entry}" from ${place.name}'s at`;
 
@@ -275,7 +282,7 @@ function standingProblem(world: World, place: Page, grid: Grid, one: Standing): 
         return [{ path: place.path, message: `${one.name} stands on ${squareName(one.square)} in ${place.name}, but there is no page or copy of the open scene there by that name.`, fix }];
     }
 
-    if (one.page !== undefined && locate(world, one.page).chain[0] !== place) {
+    if ((one.page !== undefined && locate(world, one.page).chain[0] !== place) || (one.copy !== undefined && copyPlace(world, scene, one.copy) !== place)) {
         return [{ path: place.path, message: `${one.name} stands on ${squareName(one.square)} in ${place.name}, but is not in it.`, fix }];
     }
 

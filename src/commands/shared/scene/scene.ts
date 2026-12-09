@@ -43,6 +43,25 @@ export function scenePlace(world: World, scene: Scene | undefined): Page | undef
     return scene?.place === undefined ? undefined : pagesWithName(world, parsePageReference(scene.place).name)[0];
 }
 
+/**
+ * The place a copy of the open scene stands in (CON-3): the one inside the scene's place that move took it to, as a deck or a floor, which the scene keeps in
+ * `within`; else the scene's own. A place no longer inside the scene's is not kept: validate reports it.
+ */
+export function copyPlace(world: World, scene: Scene | undefined, copy: string): Page | undefined
+{
+    const place = scenePlace(world, scene);
+    const within = withinPlace(world, scene, copy);
+    return within !== undefined && place !== undefined && locate(world, within).chain.includes(place) ? within : place;
+}
+
+/** The place the scene's `within` names for a copy, as written; none when it names none, or no place. */
+export function withinPlace(world: World, scene: Scene | undefined, copy: string): Page | undefined
+{
+    const link = Object.entries(scene?.within ?? {}).find(([name]) => sameName([name], copy) !== undefined)?.[1];
+    const page = link === undefined ? undefined : pagesWithName(world, parsePageReference(link).name)[0];
+    return page?.type === "place" ? page : undefined;
+}
+
 /** The open scene, or the problem that keeps state.yaml from giving it; neither when no scene is open. */
 export function readOpenScene(root: string): { scene?: Scene; problem?: Problem; }
 {
@@ -339,7 +358,28 @@ export function sceneProblems(root: string, world: World): Problem[]
         message: `${name} is both a copy in the open scene and a page, so change cannot tell which one is meant.`,
         fix: "close the scene, which removes the copy, or rename the page",
     }));
-    return [...missing, ...clashes];
+    return [...missing, ...clashes, ...withinProblems(world, scene)];
+}
+
+/** What is wrong with where the scene keeps its copies (CON-3): a name that is no copy of it, a place that is not inside the scene's. */
+function withinProblems(world: World, scene: Scene): Problem[]
+{
+    const place = scenePlace(world, scene);
+    return Object.entries(scene.within ?? {}).flatMap(([name, link]): Problem[] => {
+        const copy = sameName(Object.keys(scene.copies), name);
+
+        if (copy === undefined) {
+            return [{ path: "state.yaml", message: `The open scene keeps ${name} within ${link}, but has no copy by that name.`, fix: `remove ${name} from the scene's within in state.yaml` }];
+        }
+
+        const within = withinPlace(world, scene, copy);
+        const inside = within !== undefined && place !== undefined && locate(world, within).chain.includes(place);
+        return inside || place === undefined ? [] : [{
+            path: "state.yaml",
+            message: `The open scene keeps ${copy} within ${link}, which is not a place inside ${place.name}, where the scene is.`,
+            fix: `move ${copy} --to ${place.name}, or to a place inside it`,
+        }];
+    });
 }
 
 /** The copies in the scene that read from a page, directly or through a variant, with their counters: "Annegato 1 (hp 22/22)". */
