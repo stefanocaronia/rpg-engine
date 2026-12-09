@@ -704,6 +704,11 @@
         font-style: italic;
     }
 
+    /* Scripts with no italic of their own, which the browser would only slant: upright, the dashes say it, as on the strip of the levels. */
+    .map-tab.unknown:is(:lang(ar), :lang(he), :lang(hi), :lang(ja), :lang(ko), :lang(zh)) {
+        font-style: normal;
+    }
+
     .map-tab.unknown .map-tab-mark {
         display: grid;
         place-items: center;

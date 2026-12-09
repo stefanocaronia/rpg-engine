@@ -102,10 +102,52 @@
         overflow-wrap: anywhere;
     }
 
+    /* The name and, under it, the copies of the scene on that level: the name keeps the row's width however many there are. */
+    .level-words {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    /* As tall as the level's mark, so that the name's first line stays beside it with the copies under it. */
+    .level-words > .level-name {
+        display: flex;
+        flex: none;
+        align-items: center;
+        min-height: 30px;
+    }
+
+    /* Pictures beside words at their top (the mark, the pin, the party's tokens), each centred on the mark's 30 px when it is smaller. */
+    .level-row > :is(.level-mark, .level-here, .level-party) {
+        align-self: flex-start;
+    }
+
+    .level-row > .level-here {
+        margin-block-start: 7px;
+    }
+
+    .level-row > .level-party {
+        margin-block-start: 3px;
+    }
+
     .level-party {
         display: flex;
         flex: none;
         gap: 2px;
+    }
+
+    /* Smaller than the party's, as the others in the scene are: their numbers as in Turns and on the map, a foe's red ring with room round it. */
+    .level-copies {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 2px;
+    }
+
+    .level-copies .token {
+        --size: 20px;
     }
 
     .level-party .token {
@@ -150,6 +192,11 @@
     .level-line.unknown .level-name {
         font-style: italic;
         font-weight: 400;
+    }
+
+    /* Scripts with no italic of their own, which the browser would only slant: upright, the dashes say it. */
+    .level-line.unknown .level-name:is(:lang(ar), :lang(he), :lang(hi), :lang(ja), :lang(ko), :lang(zh)) {
+        font-style: normal;
     }
 
     /* A passage, on the line that joins the marks over and under it: its kind's icon on the line, its name and kind beside. */

@@ -1,10 +1,11 @@
 // The strip of the levels (LVL-4, D-641), beside the place's map in the Scene: the levels the character knows of the structure it stands in, from the top down,
-// with who of the party is on each and the passages it knows between them, a «?» where one leads to a level unseen (place/strip.ts). A level is a button that
+// with who of the party and of the scene's copies is on each and the passages it knows between them, a «?» where one leads to a level unseen (place/strip.ts). A level is a button that
 // shows its map; the strip is one Tab stop, the arrows go from level to level. On a phone the level where the character is and its neighbours, the rest in a sheet.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useShades } from "../chat/shades.ts";
-import type { Member, ShownLevels, ShownPassage } from "../data.ts";
+import type { Member, ShownCopy, ShownLevels, ShownPassage } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
+import { strangerLabel } from "../parts/labels.ts";
 import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { Token } from "../sheet/party.tsx";
 import { arrowStep, capitalized, listText, t } from "../text.ts";
@@ -124,10 +125,21 @@ function LevelList({ lines, shown, party, onShow }: { lines: StripLine[]; shown:
     );
 }
 
-/** A level the character knows: its mark and name, the tokens of who of the party is there, said by name to a screen reader; where it stands, its location. */
+/**
+ * A level the character knows: its mark and name, the tokens of who of the party is there and, under the name, smaller, the copies of the scene there, all said
+ * by name to a screen reader; where it stands, its location.
+ */
 function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; shown: boolean; stop: boolean; party: Member[]; onShow(level: string): void; })
 {
     const members = (level.party ?? []).map((name) => party.find((member) => member.name === name) ?? { name, role: "companion" as const });
+    const copies = level.copies ?? [];
+    const others = copies.filter((copy) => copy.hostile !== true).map((copy) => strangerLabel(copy.name));
+    const foes = copies.filter((copy) => copy.hostile === true).map((copy) => strangerLabel(copy.name));
+    const said = [
+        `${levelMark(level.number)} ${level.name}`,
+        ...[members.map((member) => member.name), others].filter((names) => names.length > 0).map(listText),
+        ...(foes.length === 0 ? [] : [`${t("Foes")}: ${listText(foes)}`]),
+    ];
     return (
         <li class="level-line">
             <button
@@ -136,11 +148,18 @@ function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; s
                 aria-pressed={shown}
                 aria-current={level.here === true ? "location" : undefined}
                 tabIndex={stop ? 0 : -1}
-                aria-label={[`${levelMark(level.number)} ${level.name}`, ...(members.length === 0 ? [] : [listText(members.map((member) => member.name))])].join(", ")}
+                aria-label={said.join(", ")}
                 onClick={() => onShow(level.name)}
             >
                 <span class="level-mark num" dir="ltr">{levelMark(level.number)}</span>
-                <span class="level-name" dir="auto">{level.name}</span>
+                <span class="level-words">
+                    <span class="level-name" dir="auto">{level.name}</span>
+                    {copies.length > 0 && (
+                        <span class="level-copies" aria-hidden="true">
+                            {copies.map((copy, index) => <CopyToken key={`${copy.name} ${index}`} copy={copy} />)}
+                        </span>
+                    )}
+                </span>
                 {/* Where the character stands: a pin, as where the page says the party is, for the eye; aria-current for a screen reader. */}
                 {level.here === true && (
                     <span class="level-here">
@@ -154,6 +173,17 @@ function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; s
                 )}
             </button>
         </li>
+    );
+}
+
+/** A copy of the scene as a stranger's coin, as in Turns and on the map: its number, or the hood, on the dark disc; a foe the master marked ringed in red (D-415). */
+function CopyToken({ copy }: { copy: ShownCopy; })
+{
+    const number = /[A-Z]?\d+$/.exec(copy.name)?.[0];
+    return (
+        <span class={["token stranger", number === undefined ? "" : "numbered", copy.hostile === true ? "hostile" : ""].filter((name) => name !== "").join(" ")}>
+            {number ?? <Icon name="stranger" />}
+        </span>
     );
 }
 

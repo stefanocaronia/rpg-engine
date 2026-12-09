@@ -411,11 +411,18 @@ export interface ShownLevels
     structure: string;
     /**
      * The levels it knows, the highest first: name, number (higher above, 0 the ground, -1 a cellar; the strip's mark when the page has no other), whether the
-     * player character in the foreground stands on it, and who of the living party is on it, by name.
+     * player character in the foreground stands on it, who of the living party is on it, by name, and the copies of the open scene that stand on it (CON-3).
      */
-    levels: { name: string; number: number; here?: true; party?: string[]; }[];
+    levels: { name: string; number: number; here?: true; party?: string[]; copies?: ShownCopy[]; }[];
     /** The passages it knows, the highest first. */
     passages: ShownPassage[];
+}
+
+/** A copy of the open scene on a level of the strip: by the name the character knows it by, as on the map, a stranger's as creature 2; hostile as the master marked it. */
+export interface ShownCopy
+{
+    name: string;
+    hostile?: true;
 }
 
 /**

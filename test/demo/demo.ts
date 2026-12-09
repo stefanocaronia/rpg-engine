@@ -1115,6 +1115,15 @@ async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promis
     await rpg("move", "Ettore", "--at", "D3");
     await rpg("move", "Lupa", "--to", "Piano terra");
     await rpg("move", "Lupa", "--at", "F4");
+    // Four thugs of the scene in the palace (CON-3), as the character sees them: three on the Piano terra with Lupa, two of them hostile, one on the Primo piano.
+    await rpg("write", "Sgherro", "--type", "creature", "--text", "Uno sgherro del conte.");
+    await rpg("scene", "open", "--title", "Ospiti indesiderati", "--type", "social", "--place", "Palazzo Corvi", "--with", "Ettore", "--with", "Lupa", "--creatures", "Sgherro=4", "--seen", "Sgherro=sgherro");
+
+    for (const [copy, deck, square] of [["Sgherro 1", "Piano terra", "D3"], ["Sgherro 2", "Piano terra", "E5"], ["Sgherro 3", "Piano terra", "K2"], ["Sgherro 4", "Primo piano", "J6"]]) {
+        await rpg("move", copy, "--to", deck, "--at", square);
+    }
+
+    await rpg("scene", "hostile", "--who", "Sgherro 1", "--who", "Sgherro 2");
 }
 
 /** The Piano terra of Palazzo Corvi: the hall, the kitchen with its hearth, the grand stairs and the service stairs down, the door to the yard. */
