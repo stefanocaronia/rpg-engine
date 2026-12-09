@@ -411,24 +411,32 @@ export interface ShownLevels
     structure: string;
     /**
      * The levels it knows, the highest first: name, number (higher above, 0 the ground, -1 a cellar; the strip's mark when the page has no other), whether the
-     * player character in the foreground stands on it, who of the living party is on it, by name, and the copies of the open scene that stand on it (CON-3).
+     * player character in the foreground stands on it, who of the living party is on it, by name, the copies of the open scene that stand on it (CON-3), and
+     * the others of the scene with a page of their own, out of the party, as a foe's captain or a guard.
      */
-    levels: { name: string; number: number; here?: true; party?: string[]; copies?: ShownCopy[]; }[];
+    levels: { name: string; number: number; here?: true; party?: string[]; copies?: ShownCopy[]; others?: ShownCopy[]; }[];
     /** The passages it knows, the highest first. */
     passages: ShownPassage[];
 }
 
-/** A copy of the open scene on a level of the strip: by the name the character knows it by, as on the map, a stranger's as creature 2; hostile as the master marked it. */
+/**
+ * A copy of the open scene on a level of the strip, or another of the scene with a page: by the name the character knows them by, as on the map and in the
+ * scene's line, a stranger's as creature 2 or someone; hostile as the master marked them; out of the fight, dead, down or kept from acting by a condition, as
+ * their token and Combat mark them.
+ */
 export interface ShownCopy
 {
     name: string;
     hostile?: true;
+    out?: true;
 }
 
 /**
  * A passage between two levels (LVL-3): the road's name, its kind as the master wrote it (stairs, ladder, lift; road when none), the upper and the lower level
  * by name, as in ShownLevels.levels. At least one of the two is given: when one is left out, the passage leads to a level the character does not know, above
  * the lower or below the upper; the page draws its «?» there, with no name nor number. Two passages may leave from both sides toward the same unknown level.
+ * One seen only on the map of the level where the character stands, as a trapdoor on the floor, by a road it does not know, has the name and the kind of its
+ * square in the map's legend instead.
  */
 export interface ShownPassage
 {

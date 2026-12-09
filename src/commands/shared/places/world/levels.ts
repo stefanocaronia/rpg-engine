@@ -1,8 +1,9 @@
 // Levels on the map (LVL-3, LVL-6, D-641): the stairs between the levels of one structure are roads like any other, never a passage between maps, and a
 // change of level is a step, never a journey; the way to a place inside a structure goes to the structure's point on the map outside it.
 import type { Problem } from "../../../../core/problem.ts";
-import { type Level, levelOf, locate, mapKey, type Page, readMapField, type World } from "../../../../pages/index.ts";
+import { type Level, levelOf, locate, mapKey, type Page, pagesWithName, readMapField, type World } from "../../../../pages/index.ts";
 import { placedPosition } from "./placed.ts";
+import type { Roads } from "./roads.ts";
 
 /** The structure two pages are both in among their levels (LVL-3), the innermost, with the level each stands on in it; undefined when they share none. */
 export function sharedStructure(world: World, first: Page, second: Page): { structure: Page; levels: [Page, Page]; } | undefined
@@ -34,6 +35,41 @@ export function stepWithin(world: World, from: Page, to: Page): Page | undefined
 
     const [start, goal] = [outsidePlace(world, from), outsidePlace(world, to)];
     return goal !== to && (start === goal || locate(world, start).chain.includes(goal)) ? goal : undefined;
+}
+
+/**
+ * The one road between the levels two places stand on, of one structure (LVL-3, VIEW-2): the one whose stretch joins a stop on each, as the stairs one goes
+ * down; undefined when none does or more than one, or the two are not on two levels of one structure.
+ */
+export function passageBetween(world: World, roads: Roads, first: Page, second: Page): Page | undefined
+{
+    const shared = sharedStructure(world, first, second);
+
+    if (shared === undefined || shared.levels[0] === shared.levels[1]) {
+        return undefined;
+    }
+
+    const [one, other] = shared.levels;
+    const on = (name: string, level: Page): boolean => standsOn(world, pagesWithName(world, name)[0], level);
+    const joining = roads.stretches.filter((stretch) => (on(stretch.from, one) && on(stretch.to, other)) || (on(stretch.from, other) && on(stretch.to, one)));
+    const found = [...new Set(joining.map((stretch) => stretch.road))];
+    return found.length === 1 ? roads.pages.get(found[0]) : undefined;
+}
+
+/**
+ * The levels a passage joins (LVL-3): for a road whose every stretch joins two levels of one structure, as stairs or a trapdoor, that structure and the stops
+ * of each stretch; undefined for any other page, as a road in the open.
+ */
+export function passageOf(world: World, roads: Roads, page: Page): { structure: Page; stops: [Page, Page][]; } | undefined
+{
+    const stretches = roads.pages.get(page.name) === page ? roads.stretches.filter((stretch) => stretch.road === page.name) : [];
+    const joined = stretches.map((stretch) => {
+        const [from, to] = [pagesWithName(world, stretch.from)[0], pagesWithName(world, stretch.to)[0]];
+        const shared = from === undefined || to === undefined ? undefined : sharedStructure(world, from, to);
+        return shared === undefined || shared.levels[0] === shared.levels[1] ? undefined : { structure: shared.structure, stops: [from, to] as [Page, Page] };
+    });
+    const all = joined.flatMap((one) => one ?? []);
+    return all.length === 0 || all.length < joined.length ? undefined : { structure: all[0].structure, stops: all.map((one) => one.stops) };
 }
 
 /**
@@ -94,6 +130,12 @@ export function levelMapProblems(world: World): Problem[]
             fix: `write ${level.name}, set map="under [[${structure.name}]]"`,
         }];
     });
+}
+
+/** Whether a page stands on a level: the level itself, or anything its chain climbs to it. */
+function standsOn(world: World, page: Page | undefined, level: Page): boolean
+{
+    return page !== undefined && (page === level || locate(world, page).chain.includes(level));
 }
 
 /** The levels a page stands on, nearest first, each in its structure, up to the outermost. */

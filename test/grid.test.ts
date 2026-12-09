@@ -508,7 +508,7 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         it("CON-3: refuses a copy anywhere but the ship and what is inside it, and copies with pages, moving nothing", async () => {
             const before = [statePage(), deckPage("Coperta")];
             expect(await refused("move", "Reed Cutter 1", "--to", "Guado")).toContain(
-                "Reed Cutter 1 is a copy in the open scene, at Nave: it goes only into Nave or a place inside it, as a deck or a floor, and Guado is not inside it. For it to go where the scene is not, it leaves the scene: scene leave, who Reed Cutter 1",
+                "Reed Cutter 1 is a copy in the open scene, at Nave: it goes only into Nave or a place inside it, and Guado is not inside it. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. Nothing moved.",
             );
             expect(await refused("move", "Reed Cutter 1", "--to", "Locanda", "--at", "H3")).toContain("Locanda is not inside it");
             expect(await refused("move", "Reed Cutter 1", "Kira", "--to", "Stiva")).toContain("Kira is no copy of the open scene: move the copies apart from the pages");
@@ -581,6 +581,54 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
             expect(statePage()).not.toContain("within");
             expect(deckPage("Stiva")).not.toContain("Reed Cutter");
             expect(deckPage("Coperta")).not.toContain("Reed Cutter");
+        });
+
+        describe("a fight opened on the upper deck (D-649)", () => {
+            beforeEach(async () => {
+                await ok("scene", "close", "--summary", "Fine.");
+                await ok("scene", "open", "--title", "Ponte", "--type", "combat", "--place", "Coperta", "--with", "Kira", "--with", "Bran", "--creatures", "Reed Cutter=2");
+                await ok("move", "Reed Cutter 1", "--at", "C3");
+                await ok("move", "Reed Cutter 2", "--at", "D3");
+            });
+
+            it("CON-3: a copy goes down to the other deck of the ship and back; off the ship it is refused, told where it may go", async () => {
+                expect(await ok("move", "Reed Cutter 1", "--to", "Stiva", "--at", "C3")).toContain("Reed Cutter 1: now on C3 in Stiva");
+                expect(statePage()).toContain('Reed Cutter 1: "[[Stiva]]"');
+                expect(deckPage("Coperta")).not.toContain("Reed Cutter 1");
+                expect((await runCommandLine(["validate"], context)).output).not.toMatch(/Reed Cutter|within/);
+                await ok("scene", "order", "--order", "Kira", "--order", "Reed Cutter 1");
+                expect(await ok("scene", "next")).toContain("Reed Cutter 1");
+                expect(await refused("move", "Reed Cutter 1", "--to", "Guado")).toBe(
+                    "Reed Cutter 1 is a copy in the open scene, at Coperta: it goes only into Coperta, a place inside it, or another level of Nave, as a deck or a floor, and Guado is none of them. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. Nothing moved.",
+                );
+                expect(await ok("move", "Reed Cutter 1", "--to", "Coperta")).toBe("Moved Reed Cutter 1: now in Coperta › Nave.\nThey stand where they came in: Reed Cutter 1 on D2.");
+                expect(statePage()).not.toContain("within");
+            });
+
+            it("CON-6: the whole party going down to the hold leaves the scene on the deck, its copies on their squares, and says no one left it", async () => {
+                const output = await ok("move", "Kira", "Bran", "--to", "Stiva");
+                expect(output).not.toMatch(/open scene|scene leave/);
+                expect(statePage()).toContain('place: "[[Coperta]]"');
+                expect(deckPage("Coperta")).toContain("Reed Cutter 1 C3");
+                // Off the ship, the scene follows them as before.
+                expect(await ok("move", "Kira", "Bran", "--to", "Guado")).toContain("The open scene, Ponte, goes with them: now at Guado");
+            });
+
+            it("LVL-4, VIEW-4: the strip gives who of the scene with a page stands on each deck, by the scene's words, and who is out of the fight", async () => {
+                await ok("reveal", "Nave", "--map");
+                await ok("move", "Oste", "--to", "Stiva");
+                await ok("scene", "add", "--with", "Oste", "--seen", "Oste=uomo col cappuccio");
+                await ok("scene", "hostile", "--who", "Oste");
+                await ok("change", "Reed Cutter 2", "grit", "--to", "0");
+                const levels = async (): Promise<unknown> => JSON.parse(await ok("view", "--json")).place.levels.levels;
+                expect(await levels()).toEqual([
+                    { name: "Coperta", number: 1, here: true, party: ["Kira", "Bran"], copies: [{ name: "creature 1" }, { name: "creature 2", out: true }] },
+                    { name: "Stiva", number: 0, others: [{ name: "uomo col cappuccio", hostile: true }] },
+                ]);
+                await ok("reveal", "Oste");
+                await ok("effect", "add", "Oste", "Asleep");
+                expect(await levels()).toContainEqual({ name: "Stiva", number: 0, others: [{ name: "Oste", hostile: true, out: true }] });
+            });
         });
 
         it("CON-6: the scene that goes up to the ship from a deck keeps each copy where it stood, square and all", async () => {

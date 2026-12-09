@@ -4,7 +4,7 @@
 // The map of the world: where places are, roads, journeys, the story's measures.
 export { builtRegionOf, realOf, roadToTown, sharedTown } from "./world/built.ts";
 export { type Journey, journeyPoint, journeyStart, journeyText, moversMap, moversNamed, moversPosition, type OnRoad, readJourney, ridersOf, sameMovers, saveJourney, travelledSinceRest } from "./world/journey.ts";
-export { levelMapNotes, levelMapProblems, outsidePlace, stepWithin } from "./world/levels.ts";
+export { levelMapNotes, levelMapProblems, outsidePlace, passageBetween, passageOf, stepWithin } from "./world/levels.ts";
 export { hoursText, lengthText, type Measures, measuresOf } from "./world/measures.ts";
 export { paintedOf, paintedRegions } from "./world/painted.ts";
 export { chainOnMap, edgeOfTown, isBuilt, measuredStops, placedPosition, type Region, regionsOf } from "./world/placed.ts";

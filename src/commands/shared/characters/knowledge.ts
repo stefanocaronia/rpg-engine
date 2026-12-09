@@ -29,7 +29,7 @@ import {
     type World,
 } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
-import { type BeenAt, waysBesidePlaces } from "../places/index.ts";
+import { type BeenAt, passageBetween, roadsOf, waysBesidePlaces } from "../places/index.ts";
 import { readOpenScene } from "../scene/scene.ts";
 
 /** What a character knows: the pages, and the secrets by the page that writes them. */
@@ -123,7 +123,8 @@ export function secretKnownBy(knowledge: Knowledge, page: Page, secret: string):
 /**
  * What a character knows (D-250, VIEW-10), the player's or another: what its knows lists, pages and the pages of its secrets; itself, the party when it is of it, and the
  * creatures they derive from (D-275, D-277), the quests the party took when it is of it, what it carries, the places around it, the characters and places of
- * the scenes it was in, and the places it was moved from and to, with those that hold them (D-316); the pages of the game system but its creatures, which anyone
+ * the scenes it was in, and the places it was moved from and to, with those that hold them (D-316), and the passage between two levels it went across when it
+ * is the only one (LVL-3); the pages of the game system but its creatures, which anyone
  * may read (SYS-2). Never a creature of the campaign it was not told of. As it was at its death, for a dead player character beside the living (VIEW-12): the
  * place it died in, never where it was moved after, nor the scenes after.
  */
@@ -136,7 +137,8 @@ export function knowledgeOf(root: string, world: World, pc: Page, read?: LogRead
     const secrets = new Set(known.flatMap((link) => (link.secret === undefined ? [] : [secretKey(link.name, link.secret)])));
     const member = isPartyMember(pc);
     const where = atDeath ? placesAtDeath(lived, world, pc) : locate(world, pc).chain;
-    const been = livedOf(atDeath ? untilDeath(lived, pc) : lived, world, pc);
+    const until = atDeath ? untilDeath(lived, pc) : lived;
+    const been = livedOf(until, world, pc);
     const waysBeside = waysBesidePlaces(world, [...where, ...been].filter((page) => page.type === "place"));
     const pages = new Set<Page>([
         pc,
@@ -155,6 +157,8 @@ export function knowledgeOf(root: string, world: World, pc: Page, read?: LogRead
         ...where,
         // The places it was in, and those that hold them, as the regions it crossed (D-316).
         ...been.flatMap((page) => (page.type === "place" ? [page, ...locate(world, page).chain] : page.type === "character" ? [page] : [])),
+        // The passage between two levels it went across, the only one between them (LVL-3).
+        ...crossedOf(until, world, pc),
         // In a town, the ways beside where it has been, with no reveal (CIT-7).
         ...waysBeside.keys(),
     ]);
@@ -438,11 +442,29 @@ function livedOf({ log, scene }: LogRead, world: World, pc: Page): Page[]
         const people = [...textList(one.with), ...textList(one.left)];
         return people.some(isPc) ? [...people, ...textList(one.place)] : [];
     });
-    const moved = log.filter((entry) => entry.type === "moved" && textList(entry.data.pages).some(isPc)).flatMap((entry) => {
-        const from = entry.data.from !== null && typeof entry.data.from === "object" ? Object.entries(entry.data.from).filter(([name]) => isPc(name)).map(([, holder]) => holder) : [];
-        return [...textList(from), ...textList(entry.data.to)];
-    });
+    const moved = movesOf(log, world, pc).flatMap((one) => [...textList(one.from), ...textList(one.to)]);
     return [...met, ...moved].flatMap((name) => pageOf(name) ?? []).filter((page) => !unnamed.has(page));
+}
+
+/** The passages between two levels of a structure the character went across with a move, each the only one between those levels (LVL-3, VIEW-2). */
+function crossedOf({ log }: LogRead, world: World, pc: Page): Page[]
+{
+    const roads = roadsOf(world);
+    const pageOf = (name: unknown): Page | undefined => (typeof name === "string" ? pagesWithNameOrAlias(world, parsePageReference(name).name)[0] : undefined);
+    return movesOf(log, world, pc).flatMap((one) => {
+        const [from, to] = [pageOf(one.from), pageOf(one.to)];
+        return from === undefined || to === undefined ? [] : (passageBetween(world, roads, from, to) ?? []);
+    });
+}
+
+/** Where the character was moved from and to, by each line of the log that moved it, as written. */
+function movesOf(log: LogEntry[], world: World, pc: Page): { from?: unknown; to?: unknown; }[]
+{
+    const isPc = (name: string): boolean => pagesWithNameOrAlias(world, parsePageReference(name).name)[0] === pc;
+    return log.filter((entry) => entry.type === "moved" && textList(entry.data.pages).some(isPc)).map((entry) => {
+        const from = entry.data.from !== null && typeof entry.data.from === "object" ? Object.entries(entry.data.from).find(([name]) => isPc(name))?.[1] : undefined;
+        return { from, to: entry.data.to };
+    });
 }
 
 /** The log up to a character's death, the last line that wrote it dead, and no open scene; the whole log when no line did, as for one written dead by hand. */

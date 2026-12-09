@@ -13,15 +13,15 @@ import type { GameSystem, GridRules } from "../../systems/index.ts";
 import { imageFile, ownImage, shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { inKnownWords, type Knowledge, knownSecretsApart, knownText, knowsPage, readsLink } from "../shared/characters/knowledge.ts";
-import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, roadsOf, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
+import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
-import { copyPage, copyPlace, inFight, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
+import { copyPage, copyPlace, inFight, inSceneReach, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
 import { tokenIcon } from "../shared/sheet/sheet.ts";
 import { turnMarks } from "../shared/sheet/turn-uses.ts";
-import { type SeenCopy, type ShownLevels, shownLevels } from "./levels.ts";
+import { knowsWay, type SceneFigure, type ShownLevels, shownLevels } from "./levels.ts";
 
 /** Someone at the place or in the scene as the player sees them: a name, or someone; their role and picture; for copies of a creature, how many. */
 export interface ShownPerson
@@ -235,7 +235,7 @@ export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undef
     const grid = placeGrid(place)?.grid;
     const text = knownText(world, knowledge, place);
     const apart = knownSecretsApart(world, knowledge, place);
-    const levels = shownLevels(sight, sceneCopies(sight, scene));
+    const levels = shownLevels(sight, sceneCopies(sight, scene), sceneOthers(sight, scene));
     return {
         name: place.name,
         ...(image === undefined ? {} : { image }),
@@ -388,9 +388,8 @@ function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false):
     const lines = grid.lines.map((line) => [...line].map((symbol) => hidden.get(symbol) ?? symbol).join(""));
     const used = new Set(lines.join(""));
     const scene = afar ? undefined : readOpenScene(sight.root).scene;
-    // The scene's place, or one inside it, as a deck of a ship where the scene is (CON-3).
-    const sceneAt = scenePlace(sight.world, scene);
-    const here = sceneAt !== undefined && [place, ...locate(sight.world, place).chain].some((holder) => holder.path === sceneAt.path) ? scene : undefined;
+    // The scene's place, or one inside it, or another level of its structure, as a deck of a ship where the scene is (CON-3).
+    const here = inSceneReach(sight.world, scene, place) ? scene : undefined;
     const inScene = new Set((here?.with ?? []).map((link) => comparableText(parsePageReference(link).name)));
     const system = campaignSystem(sight.root, sight.context);
     const measures = measuresOf(sight.root, system);
@@ -454,29 +453,6 @@ function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false):
         at,
         ...(reach.length === 0 ? {} : { reach }),
     };
-}
-
-/**
- * Whether the player character knows a way from a place to another its map leads to (GRD-6): a road it knows between the two, or none at all, as a door. A
- * well that only an unknown road goes down would name the level below (playtest 23).
- */
-function knowsWay(sight: PlaceSight, place: Page, to: Page): boolean
-{
-    const roads = roadsOf(sight.world);
-
-    const inside = (name: string, holder: Page): boolean => {
-        const page = pagesWithName(sight.world, name)[0];
-        return page !== undefined && (page === holder || locate(sight.world, page).chain.includes(holder));
-    };
-
-    const joining = roads.stretches.filter((stretch) => (inside(stretch.from, place) && inside(stretch.to, to)) || (inside(stretch.from, to) && inside(stretch.to, place)));
-
-    const known = (name: string): boolean => {
-        const road = roads.pages.get(name);
-        return road !== undefined && knowsPage(sight.knowledge, road);
-    };
-
-    return joining.length === 0 || joining.some((stretch) => known(stretch.road));
 }
 
 /** How big one on the map is, when more than a square, and how far from the player character, in the player's units (GRD-4, D-328). */
@@ -746,14 +722,39 @@ function knownInScene(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | 
     return name === undefined || seenInScene(sight.world, sight.party, scene, name) ? undefined : knownPage(sight, name);
 }
 
-/** The copies of the open scene as the map shows them, each with the place it stands in (CON-3), for the strip of the levels. */
-function sceneCopies(sight: PlaceSight, scene: Scene | undefined): (SeenCopy & { place?: Page; })[]
+/** The copies of the open scene as the map shows them, each with the place it stands in (CON-3) and whether out of the fight, for the strip of the levels. */
+function sceneCopies(sight: PlaceSight, scene: Scene | undefined): SceneFigure[]
 {
     return scene === undefined ? [] : Object.entries(scene.copies).map(([name, copy]) => {
         const place = copyPlace(sight.world, scene, name);
         const seen = knownInScene(sight, scene, copy.creature) === undefined ? strangerName(scene, name) : name;
-        return { name: seen, ...hostileMark(scene, name), ...(place === undefined ? {} : { place }) };
+        return { name: seen, ...hostileMark(scene, name), ...outMark(stateOf(sight, copyPage(name, copy))), ...(place === undefined ? {} : { where: place }) };
     });
+}
+
+/**
+ * The characters of the open scene with a page, out of the party, for the strip of the levels: by the name the scene's line gives them (VIEW-4), hostile and
+ * out of the fight as their token on the map marks them, a stranger's state only when the master said what is seen of them (D-419).
+ */
+function sceneOthers(sight: PlaceSight, scene: Scene | undefined): SceneFigure[]
+{
+    return (scene?.with ?? []).flatMap((link) => {
+        const page = pagesWithName(sight.world, parsePageReference(link).name)[0];
+
+        if (scene === undefined || page === undefined || sight.party.includes(page)) {
+            return [];
+        }
+
+        const known = knownInScene(sight, scene, page.name) !== undefined;
+        const state = known ? stateOf(sight, page) : strangerState(sight, scene, page);
+        return [{ name: shownTurn(sight, scene, page.name), ...hostileMark(scene, page.name), ...outMark(state), where: page }];
+    });
+}
+
+/** Out of the fight, as a token and Combat mark one: dead, down, or kept from acting by a condition (D-314, D-419). */
+function outMark(state: Pick<ShownPerson, "inactive" | "down" | "dead">): { out?: true; }
+{
+    return state.dead === true || state.down === true || state.inactive === true ? { out: true } : {};
 }
 
 /**

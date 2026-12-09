@@ -7,7 +7,7 @@ import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlo
 import { squareKinds } from "../../../../map/index.ts";
 import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
-import { copyPlace, scenePlace } from "../../scene/scene.ts";
+import { copyPlace, inSceneReach, scenePlace } from "../../scene/scene.ts";
 
 /** Someone or something on a place's map (GRD-3): the entry of `at` as written, the page or the copy of the open scene it names, and its square. */
 export interface Standing
@@ -69,9 +69,8 @@ export function gridNotes(before: Page | undefined, after: Page, world: World, s
     const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds instead, in English: ${squareKinds.join(", ")}.`];
     const named = people.map((feature) => `${feature.symbol} ${feature.name}`);
     const peopleNote = people.length === 0 ? [] : [`The map draws ${named.join(", ")} as part of the place: take them out of its rows and legend, and put each on their square with move --at.`];
-    const place = scenePlace(world, scene);
     const here = world.pages.find((page) => page.path === after.path);
-    const inScene = place !== undefined && here !== undefined && (here === place || locate(world, here).chain.includes(place));
+    const inScene = here !== undefined && inSceneReach(world, scene, here);
     const off = scene === undefined || !inScene ? undefined : offMapNote(world, here, scene, sceneMembers(scene));
     return [...problems, ...drawn, ...peopleNote, ...(off === undefined ? [] : [off])];
 }

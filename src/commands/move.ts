@@ -6,7 +6,7 @@ import { defineCommand } from "../core/registry.ts";
 import { comparableText } from "../core/text.ts";
 import { closedSquare, featureAt, firstOpenSquare, type Grid, readSquare, type Square, squareName } from "../grid/index.ts";
 import { distanceBetween } from "../map/index.ts";
-import { bracketsHint, canHold, isInParty, kindNamed, locate, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
+import { bracketsHint, canHold, isInParty, kindNamed, levelOf, locate, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
 import type { Scene } from "../scene/index.ts";
 import type { GameSystem } from "../systems/index.ts";
 import { formatGameDate, type GameDate, minutesBetween, readGameDate } from "../time/index.ts";
@@ -32,6 +32,7 @@ import {
     moveFacts,
     networkSignal,
     offMapNote,
+    passageOf,
     placeArrivals,
     placeGrid,
     pointOf,
@@ -56,7 +57,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
-import { copyName, copyPlace, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
+import { copyName, copyPlace, inSceneReach, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
@@ -90,7 +91,9 @@ export const move = defineCommand({
     positionals: ["page"],
     input: z.object({
         page: textList.describe("what moves: one or more characters, items or places, such as [Ettore, Lena]"),
-        to: z.string().optional().describe("where: a place; for characters and items also an item, such as a cart; for items also a character who carries them; for a copy of the open scene, its place or one inside it, such as a deck"),
+        to: z.string().optional().describe(
+            "where: a place; for characters and items also an item, such as a cart; for items also a character who carries them; for a copy of the open scene, its place, one inside it, or another level of the structure that holds it, such as the deck below; never stairs between levels",
+        ),
         at: z.string().optional().describe("the square one stands on, such as E6: on the map of the place they are in, or with to of the place they go into; for one character, creature or copy of the open scene, never an item"),
         from: z.string().optional().describe("for a kind counted in stacks, such as Torch: the character, item or place it is taken from"),
         count: wholeNumber.optional().describe("for a kind: how many pieces move; without it, the whole stack"),
@@ -184,7 +187,7 @@ function moveInto(
     const kinds = names.flatMap((name) => kindNamed(world, source, parsePageReference(name).name) ?? []).filter((page, index, all) => all.indexOf(page) === index);
     const pages = names.filter((name) => kindNamed(world, source, parsePageReference(name).name) === undefined).map((name) => pageOf(world, scene, name, "what"))
         .filter((page, index, all) => all.indexOf(page) === index);
-    const destination = pageOf(world, scene, to, "where");
+    const destination = placeTo(world, scene, to, names[0]);
     const stacks = planStacks(world, kinds, pages, source, destination, pieces.count);
 
     if (pages.length === 0) {
@@ -277,7 +280,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     }
 
     // The place whose map they stand on: the one they go into with to, a copy only within the scene's place; else the one they stand in.
-    const into = to === undefined ? undefined : copy !== undefined && scene !== undefined ? copyDestination(world, scene, copy, to) : pageOf(world, scene, to, "where");
+    const into = to === undefined ? undefined : copy !== undefined && scene !== undefined ? copyDestination(world, scene, copy, to) : placeTo(world, scene, to, who);
     const place = into ?? standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
 
     if (place === undefined || place.type !== "place") {
@@ -393,23 +396,28 @@ function moveCopies(root: string, context: Context, world: World, scene: Scene, 
     return { ...result, notes: note === "" ? [] : [note] };
 }
 
-/** Where a copy of the open scene may go (CON-3): the scene's place, or a place inside it, as a deck or a floor; refused anywhere else, with what to do. */
+/**
+ * Where a copy of the open scene may go (CON-3): the scene's place or a place inside it, or another level of the structure that holds it, as the deck below the
+ * one where the fight opened (D-649); refused anywhere else, with what to do.
+ */
 function copyDestination(world: World, scene: Scene, copy: string, to: string): Page
 {
-    const destination = pageOf(world, scene, to, "where");
+    const destination = placeTo(world, scene, to, copy);
     const place = scenePlace(world, scene);
 
     if (place === undefined) {
         throw new Error(`${copy} is a copy in the open scene, which is in no place: it stands where the scene is, and goes nowhere else. Nothing moved.`);
     }
 
-    if (destination === place || (destination.type === "place" && locate(world, destination).chain.includes(place))) {
+    if (destination.type === "place" && inSceneReach(world, scene, destination)) {
         return destination;
     }
 
-    const why = destination.type === "place" ? "is not inside it" : "is not a place";
+    const structure = levelOf(world, place)?.structure;
+    const where = structure === undefined ? `${place.name} or a place inside it` : `${place.name}, a place inside it, or another level of ${structure.name}, as a deck or a floor`;
+    const why = destination.type !== "place" ? "is not a place" : structure === undefined ? "is not inside it" : "is none of them";
     throw new Error(
-        `${copy} is a copy in the open scene, at ${place.name}: it goes only into ${place.name} or a place inside it, as a deck or a floor, and ${destination.name} ${why}. For it to go where the scene is not, it leaves the scene: scene leave, who ${copy}; one that comes back later needs a page of its own. Nothing moved.`,
+        `${copy} is a copy in the open scene, at ${place.name}: it goes only into ${where}, and ${destination.name} ${why}. One that leaves the fight for good leaves the scene: scene leave, who ${copy}. Nothing moved.`,
     );
 }
 
@@ -510,6 +518,33 @@ function squaresNote(world: World, place: Page, moved: Page[]): string | undefin
     return [entered, missing].filter((part) => part !== "").join(" ");
 }
 
+/**
+ * Where one goes, as pageOf reads it, never a passage between levels (LVL-3, D-649): no one stands on the stairs; who goes is put on the level they leave or
+ * the one they reach, on the passage's square, and the way's time passes with advance.
+ */
+function placeTo(world: World, scene: Scene | undefined, to: string, who: string): Page
+{
+    const destination = pageOf(world, scene, to, "where");
+    const passage = passageOf(world, roadsOf(world), destination);
+
+    if (passage === undefined) {
+        return destination;
+    }
+
+    // The stretch from the level of the one who goes, the stop they leave and the one they reach, and the square of its map that leads from the other.
+    const copy = copyName(world, scene, who);
+    const mover = copy === undefined ? pagesWithName(world, parsePageReference(who).name)[0] : copyPlace(world, scene, copy);
+    const from = mover === undefined ? undefined : levelOf(world, mover)?.page;
+    const onFrom = (stop: Page): boolean => from !== undefined && (stop === from || locate(world, stop).chain.includes(from));
+    const [one, other] = passage.stops.find((stops) => stops.some(onFrom)) ?? passage.stops[0];
+    const [leaving, reached] = onFrom(other) ? [other, one] : [one, other];
+    const square = doorInto(reached, [leaving, ...locate(world, leaving).chain]);
+    const example = `such as move ${who}, to ${reached.name}, at ${square === undefined ? "<the passage's square>" : squareName(square)}`;
+    throw new Error(
+        `${destination.name} is a passage between levels of ${passage.structure.name}, ${leaving.name} and ${reached.name}: no one stands on it. Put ${who} on the level they leave or the one they reach, on the passage's square, ${example}; then let the way's time pass with advance. Nothing moved.`,
+    );
+}
+
 /** The page that moves, or where it goes: by name or alias, never a copy in the open scene, which has no place of its own (CON-3). */
 function pageOf(world: World, scene: Scene | undefined, name: string, role: "what" | "where"): Page
 {
@@ -541,7 +576,8 @@ function pageOf(world: World, scene: Scene | undefined, name: string, role: "wha
 
 /**
  * The open scene follows the party (CON-6): when all its living members in the scene went, by themselves or aboard a place that moved, into the destination and out
- * of the scene's place, the scene goes there, copies and all; when only some of them left the scene's place, they may have left the scene.
+ * of the scene's place, the scene goes there, copies and all; when only some of them left the scene's place, they may have left the scene. Onto another level of
+ * the structure that holds the scene's place, as down to the hold, it stays where it is, as its copies may go there too (D-649).
  */
 function followParty(root: string, context: Context, world: World, scene: Scene, went: Page[], destination: Page): string | undefined
 {
@@ -550,7 +586,11 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
     const party = scene.with.map(pageCalled).filter((page): page is Page => page !== undefined && isInParty(page));
     const gone = party.filter((page) => went.some((other) => other.path === page.path));
     const place = scene.place === undefined ? undefined : pageCalled(scene.place);
-    const outside = (page: Page): boolean => place === undefined || !locate(world, page).chain.includes(place);
+
+    const outside = (page: Page): boolean => {
+        const where = locate(world, page).chain.find((holder) => holder.type === "place");
+        return place === undefined || where === undefined || !inSceneReach(world, scene, where);
+    };
 
     if (gone.length === 0) {
         return undefined;

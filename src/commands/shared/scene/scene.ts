@@ -12,6 +12,7 @@ import {
     isEmptyField,
     isInParty,
     kindMessage,
+    levelOf,
     locate,
     type Page,
     pagesWithName,
@@ -49,9 +50,24 @@ export function scenePlace(world: World, scene: Scene | undefined): Page | undef
  */
 export function copyPlace(world: World, scene: Scene | undefined, copy: string): Page | undefined
 {
-    const place = scenePlace(world, scene);
     const within = withinPlace(world, scene, copy);
-    return within !== undefined && place !== undefined && locate(world, within).chain.includes(place) ? within : place;
+    return within !== undefined && inSceneReach(world, scene, within) ? within : scenePlace(world, scene);
+}
+
+/**
+ * Whether a place is where the open scene's copies may stand (CON-3): the scene's place or one inside it, or another level of the structure that holds the
+ * scene's place, or one inside that level, as the deck under the one where a fight opened (D-649).
+ */
+export function inSceneReach(world: World, scene: Scene | undefined, place: Page): boolean
+{
+    const at = scenePlace(world, scene);
+
+    if (at === undefined) {
+        return false;
+    }
+
+    const structure = levelOf(world, at)?.structure;
+    return place === at || locate(world, place).chain.includes(at) || (structure !== undefined && levelOf(world, place)?.structure === structure);
 }
 
 /** The place the scene's `within` names for a copy, as written; none when it names none, or no place. */
@@ -373,10 +389,12 @@ function withinProblems(world: World, scene: Scene): Problem[]
         }
 
         const within = withinPlace(world, scene, copy);
-        const inside = within !== undefined && place !== undefined && locate(world, within).chain.includes(place);
+        const inside = within !== undefined && inSceneReach(world, scene, within);
+        const structure = place === undefined ? undefined : levelOf(world, place)?.structure;
+        const levels = structure === undefined ? "" : `, nor on a level of ${structure.name}`;
         return inside || place === undefined ? [] : [{
             path: "state.yaml",
-            message: `The open scene keeps ${copy} within ${link}, which is not a place inside ${place.name}, where the scene is.`,
+            message: `The open scene keeps ${copy} within ${link}, which is not a place inside ${place.name}, where the scene is${levels}.`,
             fix: `move ${copy} --to ${place.name}, or to a place inside it`,
         }];
     });

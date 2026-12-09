@@ -382,6 +382,48 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
             expect((await seen()).place.map.exits).toEqual([{ square: "B2", to: "Cantina" }, { square: "D2", to: "Piano terra" }, { square: "C3", to: "Locanda" }]);
         });
 
+        it("VIEW-2, LVL-3: the stairs gone down with move are known, on the strip and on the map; between two floors joined twice, neither", async () => {
+            await ok("write", "Primo piano", "--text", "```map\n####\n#.S#\n####\n\nS scala: stairs\nC2 → [[Piano terra]]\n```");
+            await ok("move", "Ettore", "--to", "Primo piano");
+            expect((await seen()).place.map.exits).toEqual([{ square: "C2" }]);
+            await ok("move", "Ettore", "--to", "Piano terra");
+            await ok("move", "Ettore", "--to", "Primo piano");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano", lower: "Piano terra" }, { road: "Scala", kind: "stairs", upper: "Piano terra" }]);
+            expect((await seen()).place.map.exits).toEqual([{ square: "C2", to: "Piano terra" }]);
+            // Two ways down to the cellar: which one was taken, the master tells with reveal.
+            await ok("write", "Botola", "--type", "place", "--set", "kind=trapdoor", "--set", "stops=[[Piano terra]], 3 m, [[Cantina]]");
+            await ok("move", "Ettore", "--to", "Piano terra");
+            await ok("move", "Ettore", "--to", "Cantina");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano", lower: "Piano terra" }, { road: "Scala", kind: "stairs", upper: "Piano terra", lower: "Cantina" }]);
+            await untold("Botola");
+        });
+
+        it("LVL-4: an exit of the floor's map to a floor not known gives a «?» that side, by the legend's name, by a road unknown or none", async () => {
+            await ok("write", "Pozzo", "--type", "place", "--set", "kind=shaft", "--set", "stops=[[Primo piano]], 9 m, [[Cantina]]");
+            await ok("write", "Primo piano", "--text", "```map\n######\n#O.SH#\n######\n\nO pozzo: opening\nS scala: stairs\nH botola: trapdoor, hidden\nB2 → [[Cantina]]\nD2 → [[Piano terra]]\nE2 → [[Cantina]]\n```");
+            await ok("move", "Ettore", "--to", "Primo piano");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "pozzo", kind: "opening", upper: "Primo piano" }, { road: "scala", kind: "stairs", upper: "Primo piano" }]);
+            await untold("Cantina", "Piano terra", "Pozzo", "botola", '"number":0', '"number":-1');
+            // The stairs known: their own passage, by name, and none from the map.
+            await ok("reveal", "Scala");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano" }, { road: "pozzo", kind: "opening", upper: "Primo piano" }]);
+            // The floor below known: no «?» toward it.
+            await ok("reveal", "Cantina");
+            expect((await seen()).place.levels.passages).toEqual([{ road: "Scala", kind: "stairs", upper: "Primo piano" }, { road: "Scala", kind: "stairs", lower: "Cantina" }]);
+        });
+
+        it("LVL-3: move onto the stairs is refused, saying the floor and the square to put one on and advance; a road out in the open still takes one", async () => {
+            await ok("write", "Piano terra", "--text", "```map\n####\n#.S#\n####\n\nS scala: stairs\nC2 → [[Primo piano]]\n```");
+            await ok("move", "Ettore", "--to", "Primo piano");
+            expect(await refused("move", "Ettore", "--to", "Scala")).toBe(
+                "Scala is a passage between levels of Palazzo, Primo piano and Piano terra: no one stands on it. Put Ettore on the level they leave or the one they reach, on the passage's square, such as move Ettore, to Piano terra, at C2; then let the way's time pass with advance. Nothing moved.",
+            );
+            expect(await refused("move", "Ettore", "--to", "Scala", "--at", "B2")).toContain("Scala is a passage between levels of Palazzo");
+            expect((await seen()).place.name).toBe("Primo piano");
+            await ok("write", "Sentiero", "--type", "place", "--set", "kind=path", "--set", "stops=[[Locanda]], 1 km, [[Palazzo]]");
+            expect(await ok("move", "Ettore", "--to", "Sentiero")).toContain("now in Sentiero");
+        });
+
         it("LVL-4: the map of the structure revealed, every floor and the stairs between them, the highest first; the party on each it knows", async () => {
             await ok("move", "Ettore", "--to", "Piano terra");
             await ok("move", "Bruna", "--to", "Cantina");
