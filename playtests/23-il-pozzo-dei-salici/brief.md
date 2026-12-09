@@ -1,0 +1,11 @@
+(Organizer: tonight's game goes on with two characters you already know, as if you had played them for a few evenings with this master; you remember what follows, and nothing else of the world. The game has no numbers on the sheet: each character is a line and a few things they do well, and the dice only when something is at stake.
+
+Irene's character is Mira, a half-elf of twenty-six, once a notary's apprentice until he found out she could sign his name better than he could: quick-tongued, light-fingered, good with locks and with a rapier, and she reads everything she finds written. She carries her lock picks and a shuttered lantern with oil for the night.
+
+Dario's character is Bruna, a half-orc of thirty-two, ten years a carter for the salt companies of the plain: broad, strong enough to lift a cart, patient with animals and short with people, with a two-handed axe and thirty metres of good rope with a grapnel on her shoulder.
+
+Three years ago Bruna pulled Mira out of a tavern brawl, and since then they have travelled together, carrying what they are paid to carry.
+
+This afternoon you brought a cart of grain to Salici, a village of millers and eel fishers on the river Lenta. You found the village frightened. Above it, in a meadow ringed by willows, there is an old well as wide as a room, dug a hundred years ago by the friars of San Brenno: a stone stair winds down inside it into the dark, the friars' stair, and nobody goes down it. Three nights ago Tino, the fourteen-year-old son of Olimpia the miller, went down for a dare and never came back. Since that night, every hour on the hour, a bell rings from deep under the ground, and the springs of the valley swell: the mill race runs cold and muddy, a stone dropped into the well hits water sooner every night, and the old men say that when the well fills, the meadow and the low houses go under. Olimpia, a widow, offered thirty silver coins and a sack of flour a month for a year to whoever brings her son back and stops that bell. You said yes.
+
+It is twenty past nine at night. You stand at the rim of the well with Olimpia, your lanterns lit; below you the friars' stair disappears into the dark, and you can hear water moving far down.)
