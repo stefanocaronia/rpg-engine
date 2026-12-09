@@ -45,6 +45,7 @@ import {
     sharedTown,
     type Standing,
     standing,
+    standingIn,
     stepWithin,
     type Surrounding,
     surroundings,
@@ -54,7 +55,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
-import { copyName, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
+import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
@@ -271,7 +272,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     }
 
     // The place whose map they stand on: the scene's for a copy, the one they go into with to, else the one they are right in.
-    const place = copy !== undefined ? scenePlace(world, scene) : to !== undefined ? pageOf(world, scene, to, "where") : page === undefined ? undefined : locate(world, page).chain[0];
+    const place = to !== undefined ? pageOf(world, scene, to, "where") : standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
 
     if (place === undefined || place.type !== "place") {
         throw new Error(

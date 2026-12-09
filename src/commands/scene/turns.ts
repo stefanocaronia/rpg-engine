@@ -9,7 +9,7 @@ import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
-import { clearCopies, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/index.ts";
+import { clearCopies, mapPlaceOf, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/index.ts";
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
@@ -283,48 +283,66 @@ export function withActing(root: string, context: Context, before: Scene, result
 }
 
 /**
- * Where the scene's place has a map, who acts on it (GRD-3, playtest 07): put on its square when it stands on none, else moved as the story moves it (T-333),
- * as where it stands decides reach, cover and the way, and the player sees it.
+ * Where who acts stands on a map, on it (GRD-3, playtest 07): put on its square when it stands on none, else moved as the story moves it (T-333), as where it
+ * stands decides reach, cover and the way, and the player sees it.
  */
 function offTheMap(world: World, scene: Scene | undefined, name: string): string
 {
-    const place = scenePlace(world, scene);
-
-    if (place === undefined || placeGrid(place) === undefined) {
-        return "";
-    }
-
     const off = offMap(world, scene, [name]);
-    return off === undefined
-        ? moveOnMapNote(world, scene, name) ?? ""
-        : `${name} is not on the map of ${off.place}: put it on its square with move ${name} --at, such as E4, before telling its turn.`;
+    return off.length === 0 ? moveOnMapNote(world, scene, name) ?? "" : `${offText(off)}: put it on its square with ${putText(off[0])}, such as E4, before telling its turn.`;
 }
 
-/** Turns go only to who stands on a square, where the scene's place has a map (GRD-3): which one is the master's to choose, never the engine's. */
+/** Turns go only to who stands on a square of the map they act on (GRD-3): which one is the master's to choose, never the engine's. */
 function refuseOffMap(world: World, scene: Scene, names: string[]): void
 {
     const off = offMap(world, scene, names);
 
-    if (off !== undefined) {
-        const first = off.names[0];
-        throw new Error(
-            `${off.names.join(", ")} ${off.names.length === 1 ? "is" : "are"} not on the map of ${off.place}: choose where each stands and put them there with move ${first} --at, such as E4, one at a time; then give the turn again.`,
-        );
+    if (off.length > 0) {
+        throw new Error(`${offText(off)}: choose where each stands and put them there with ${putText(off[0])}, such as E4, one at a time; then give the turn again.`);
     }
 }
 
-/** Who of these stands on no square of the scene's map; undefined when all do, or its place has no map. */
-function offMap(world: World, scene: Scene | undefined, names: string[]): { place: string; names: string[]; } | undefined
+/** One who stands on no square of the map they act on. */
+interface OffMap
 {
-    const place = scenePlace(world, scene);
+    name: string;
+    place: string;
+    /** Held by no place: it comes onto the scene's map with move --to. */
+    into?: true;
+}
 
-    if (place === undefined || placeGrid(place) === undefined) {
-        return undefined;
-    }
+/**
+ * Who of these stands on no square of the map they act on, the one move --at puts them on (GRD-3): a copy on the scene's; who stands in a place without a map,
+ * as a deck with no plan or a floor of a network, takes turns without a square.
+ */
+function offMap(world: World, scene: Scene | undefined, names: string[]): OffMap[]
+{
+    return names.flatMap((name) => {
+        const on = mapPlaceOf(world, scene, name);
 
-    const placed = standing(world, place, scene).filter((one) => one.square !== undefined);
-    const off = names.filter((name) => !placed.some((one) => sameName([one.name], name) !== undefined));
-    return off.length === 0 ? undefined : { place: place.name, names: off };
+        if (on === undefined || placeGrid(on.place) === undefined) {
+            return [];
+        }
+
+        const placed = standing(world, on.place, scene).some((one) => one.square !== undefined && sameName([one.name], name) !== undefined);
+        return placed ? [] : [{ name, place: on.place.name, ...(on.into === undefined ? {} : { into: true as const }) }];
+    });
+}
+
+/** "Kira, Bran are not on the map of Locanda; Pece is not on the map of Piano 2", a place's names together. */
+function offText(off: OffMap[]): string
+{
+    const places = [...new Set(off.map((one) => one.place))];
+    return places.map((place) => {
+        const names = off.filter((one) => one.place === place).map((one) => one.name);
+        return `${names.join(", ")} ${names.length === 1 ? "is" : "are"} not on the map of ${place}`;
+    }).join("; ");
+}
+
+/** The move that puts one on its square: into the scene's place first, for one held by no place. */
+function putText(one: OffMap): string
+{
+    return one.into === true ? `move ${one.name} --to ${one.place} --at` : `move ${one.name} --at`;
 }
 
 /** "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139). */

@@ -74,7 +74,7 @@ export { mainStreets, realWalk, walkLegs, walkText } from "./town/walk.ts";
 
 // The map of a place in play: its grid, who stands where, what a move on it tells.
 export { isTurnOf, movedThisTurn, moveFacts, sideOf, walkingSpeed } from "./grid/grid-moves.ts";
-export { atEntries, atEntry, clearCopies, gridNotes, gridProblems, moveOnMapNote, noMapNote, offMapNote, placeGrid, placeLook, type Standing, standing, withSquares } from "./grid/grids.ts";
+export { atEntries, atEntry, clearCopies, gridNotes, gridProblems, mapPlaceOf, moveOnMapNote, noMapNote, offMapNote, placeGrid, placeLook, type Standing, standing, standingIn, withSquares } from "./grid/grids.ts";
 
 // What holds around a page: the environment of the places it is in.
 export { type Surrounding, surroundings, surroundingsChange, surroundingsText } from "./environment.ts";

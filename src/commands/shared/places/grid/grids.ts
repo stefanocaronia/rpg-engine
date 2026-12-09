@@ -5,7 +5,7 @@ import type { Problem } from "../../../../core/problem.ts";
 import { comparableText } from "../../../../core/text.ts";
 import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
 import { squareKinds } from "../../../../map/index.ts";
-import { environmentAt, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
+import { environmentAt, findPage, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
 import { scenePlace } from "../../scene/scene.ts";
 
@@ -130,16 +130,46 @@ export function offMapNote(world: World, place: Page | undefined, scene: Scene, 
     }
 
     const placed = new Set(standing(world, place, scene).filter((one) => one.square !== undefined).map((one) => comparableText(one.name)));
-    const off = names.filter((name) => !placed.has(comparableText(name)));
+    // Only who acts on this map: a copy, which stands where the scene is; a page in a place of its own, as a floor of a network, takes turns there (GRD-3).
+    const copies = new Set(Object.keys(scene.copies ?? {}).map(comparableText));
+    const actsHere = (name: string): boolean => copies.has(comparableText(name)) || mapPlaceOf(world, scene, name)?.place.path === place.path;
+    const off = names.filter((name) => !placed.has(comparableText(name)) && actsHere(name));
     return off.length === 0 ? undefined : `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
 }
 
-/** To who stands on a square of the scene's map as its turn goes on: to move there as the story moves them, which the player sees (T-333). */
+/** To who stands on a square of the map they act on as their turn goes on: to move there as the story moves them, which the player sees (T-333). */
 export function moveOnMapNote(world: World, scene: Scene | undefined, name: string): string | undefined
 {
-    const place = scenePlace(world, scene);
+    const place = mapPlaceOf(world, scene, name)?.place;
     const onSquare = place !== undefined && placeGrid(place) !== undefined && standing(world, place, scene).some((one) => one.square !== undefined && comparableText(one.name) === comparableText(name));
     return onSquare ? `Where ${name} moves this turn, move them on the map first, with move ${name} --at.` : undefined;
+}
+
+/**
+ * What one stands in, whose map move --at puts it on (GRD-3): the open scene's place for a copy of it, else what holds its page right; a level's room or deck is
+ * its own place, never its structure.
+ */
+export function standingIn(world: World, scene: Scene | undefined, who: { page?: Page; copy?: string; }): Page | undefined
+{
+    return who.copy !== undefined ? scenePlace(world, scene) : who.page === undefined ? undefined : locate(world, who.page).chain[0];
+}
+
+/**
+ * The place one of the open scene acts on, by name (GRD-3): the one it stands in; the scene's, with `into`, for a page held by no place, which comes onto its map
+ * with move --to. None when neither is a place.
+ */
+export function mapPlaceOf(world: World, scene: Scene | undefined, name: string): { place: Page; into?: true; } | undefined
+{
+    const copy = Object.keys(scene?.copies ?? {}).find((one) => comparableText(one) === comparableText(name));
+    const page = copy === undefined ? findPage(world, name) : undefined;
+    const holder = standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
+
+    if (holder?.type === "place") {
+        return { place: holder };
+    }
+
+    const place = scenePlace(world, scene);
+    return place === undefined ? undefined : { place, into: true };
 }
 
 /** For a fight or an exploration in a place with no map: to draw one, as where everyone stands matters there (D-606). */

@@ -426,6 +426,61 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await ok("roll", "1d20", "--who", "Kira", "--why", "dodges")).not.toContain("moves this turn");
     });
 
+    it("gives the turn to one on a floor of a network, a level with no map, while the scene is in a room with one (GRD-3, LVL-6)", async () => {
+        await ok("move", "Kira", "--to", "Locanda", "--at", "D3");
+        await ok("write", "Rete", "--type", "place");
+        await ok("write", "Piano 2", "--type", "place", "--set", "level=-2", "--in", "Rete");
+        await ok("write", "Pece", "--type", "character", "--set", "role=npc");
+        await ok("move", "Pece", "--to", "Piano 2");
+        // Opening the scene in the room asks no square of the room for who is on the floor.
+        expect(await ok("scene", "open", "--title", "Netrun", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Pece")).not.toContain("Pece on it");
+        await ok("scene", "order", "--order", "Kira", "--order", "Pece");
+        const next = await ok("scene", "next");
+        expect(next).toContain("now Pece");
+        expect(next).not.toContain("move Pece");
+    });
+
+    it("gives the turn to one gone down to another deck on their square of that deck's map, and asks for it there; in a cabin with no map, none (GRD-3, LVL-6)", async () => {
+        const deck = "```map\n#####\n#...#\n#...#\n#####\n```";
+        await ok("write", "Nave", "--type", "place", "--set", "map=own");
+        await ok("write", "Ponte 1", "--type", "place", "--set", "level=1", "--set", "map=under [[Nave]]", "--in", "Nave", "--text", `Il ponte di sopra.\n\n${deck}`);
+        await ok("write", "Ponte 2", "--type", "place", "--set", "level=0", "--set", "map=under [[Nave]]", "--in", "Nave", "--text", `Il ponte di sotto.\n\n${deck}`);
+        await ok("move", "Kira", "--to", "Ponte 1", "--at", "B2");
+        await ok("move", "Bran", "--to", "Ponte 1", "--at", "C2");
+        await ok("scene", "open", "--title", "Abbordaggio", "--type", "combat", "--place", "Ponte 1", "--with", "Kira", "--with", "Bran");
+        await ok("move", "Bran", "--to", "Ponte 2");
+        const order = ["scene", "order", "--order", "Kira", "--order", "Bran"];
+        expect(await refused(...order)).toContain("Bran is not on the map of Ponte 2: choose where each stands and put them there with move Bran --at, such as E4");
+        expect(await ok("move", "Bran", "--at", "D3")).toContain("Bran: now on D3 in Ponte 2.");
+        await ok(...order);
+        expect(await ok("scene", "next")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
+        // In a cabin of the lower deck with no map of its own, Bran stands on no square and still takes the turn.
+        await ok("write", "Cabina", "--type", "place", "--in", "Ponte 2");
+        await ok("move", "Bran", "--to", "Cabina");
+        await ok("scene", "next");
+        const cabin = await ok("scene", "next");
+        expect(cabin).toContain("now Bran");
+        expect(cabin).not.toContain("move Bran");
+    });
+
+    it("still refuses the turn to one in the scene's place on no square, to a copy off its map and to one in no place, saying how to put each there (GRD-3)", async () => {
+        await ok("move", "Kira", "--to", "Locanda");
+        await ok("move", "Oste", "--to", "Locanda");
+        await ok("write", "Vagabondo", "--type", "character", "--set", "role=npc");
+        await ok("scene", "open", "--title", "Rissa", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Vagabondo", "--creatures", "Reed Cutter=1");
+        expect(await refused("scene", "order", "--order", "Kira", "--order", "Oste", "--order", "Reed Cutter 1")).toContain(
+            "Oste, Reed Cutter 1 are not on the map of Locanda: choose where each stands and put them there with move Oste --at, such as E4",
+        );
+        // One held by no place comes into the scene's place and onto its map in one move.
+        expect(await refused("scene", "order", "--order", "Vagabondo")).toContain(
+            "Vagabondo is not on the map of Locanda: choose where each stands and put them there with move Vagabondo --to Locanda --at, such as E4",
+        );
+        await ok("move", "Vagabondo", "--to", "Locanda", "--at", "H3");
+        await ok("move", "Oste", "--at", "C3");
+        await ok("move", "Reed Cutter 1", "--at", "I2");
+        await ok("scene", "order", "--order", "Kira", "--order", "Oste", "--order", "Vagabondo", "--order", "Reed Cutter 1");
+    });
+
     it("asks for the map, or for everyone on it, as a fight breaks out without turns (D-606)", async () => {
         await ok("write", "Radura", "--type", "place");
         await ok("move", "Kira", "--to", "Radura");
