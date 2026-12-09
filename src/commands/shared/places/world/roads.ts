@@ -3,7 +3,7 @@
 import { formatSpeed, readSpeed, speedHelp } from "../../../../core/length.ts";
 import type { Problem } from "../../../../core/problem.ts";
 import { comparableText, sameName } from "../../../../core/text.ts";
-import { quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../../map/index.ts";
+import { levelPassageKinds, quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../../map/index.ts";
 import { environmentAt, isEmptyField, isInParty, locate, mapKey, type Page, pagesWithName, playerCharacters, type World } from "../../../../pages/index.ts";
 import type { GameSystem, TravelKind } from "../../../../systems/index.ts";
 import { effectiveFields } from "../../sheet/effect-layer.ts";
@@ -342,8 +342,8 @@ export function roadProblems(world: World, system: GameSystem | undefined): Prob
 
     return [...roadsOf(world).pages.values()].flatMap((road) => {
         const { name, kind } = kindOf(system, road);
-        // A road, a passage between maps and a town's ways are the engine's own kinds (ROA-2, ROA-8, CIT-4).
-        return kind !== undefined || ["road", "portal", ...streetKinds].includes(comparableText(name))
+        // A road, a passage between maps, a town's ways and the passages between levels are the engine's own kinds (ROA-2, ROA-8, CIT-4, LVL-3).
+        return kind !== undefined || ["road", "portal", ...streetKinds, ...levelPassageKinds].includes(comparableText(name))
             ? []
             : [{
                 path: road.path,

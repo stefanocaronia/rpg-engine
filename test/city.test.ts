@@ -186,8 +186,11 @@ describe("a town on the world map (CIT-2, CIT-4, CIT-5, CIT-6)", () => {
         await ok("write", "Scalinata", "--type", "place", "--set", "kind=stairs", "--set", "stops=[[Molo]], 90 m, [[Locanda]]");
         await ok("write", "Corso", "--type", "place", "--set", "kind=Avenue", "--set", "stops=[[Mercato]], [[Vellmar]]");
         await ok("write", "Viale", "--type", "place", "--set", "kind=boulevard", "--set", "stops=[[Mercato]], 700 m, [[Porta Est]]");
+        // The passages between levels the page draws are the engine's own too (LVL-3).
+        await ok("write", "Botola", "--type", "place", "--set", "kind=trapdoor", "--set", "stops=[[Mercato]], 3 m, [[Vellmar]]");
+        await ok("write", "Pioli", "--type", "place", "--set", "kind=ladder", "--set", "stops=[[Mercato]], 3 m, [[Vellmar]]");
         const problems = await ok("validate");
-        expect(problems).not.toMatch(/Via del Porto has kind|Scalinata has kind|Corso has kind/);
+        expect(problems).not.toMatch(/Via del Porto has kind|Scalinata has kind|Corso has kind|Botola has kind|Pioli has kind/);
         expect(problems).toContain("Viale has kind boulevard, which the game system does not know: it is travelled as a road.");
         expect(await ok("route", "Locanda", "--from", "Molo")).toContain("Molo → Locanda, 90 m by Scalinata.");
     });

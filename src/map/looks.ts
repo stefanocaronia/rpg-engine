@@ -94,3 +94,6 @@ export const fabrics = ["dense", "sparse", "market", "docks", "industrial", "par
 
 /** The kinds of a town's ways the map draws (CIT-4): roads like the others, travelled as the game system says, else as a road. */
 export const streetKinds = ["avenue", "street", "alley", "canal", "stairs"] as const;
+
+/** The kinds of a passage between levels the page names and draws (LVL-3): roads like the others, travelled as the game system says, else as a road. */
+export const levelPassageKinds = ["stairs", "staircase", "ladder", "lift", "elevator", "trapdoor", "hatch"] as const;

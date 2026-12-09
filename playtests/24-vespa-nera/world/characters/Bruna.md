@@ -20,7 +20,7 @@ hp-base: 22
 hp: 31/31
 hit-dice-d10: 3/3
 fighting-styles:
-  - Great Weapon Fighting
+  - "[[Fighter#Great Weapon Fighting]]"
 save-proficiencies:
   - str
   - con
