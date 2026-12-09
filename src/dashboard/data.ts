@@ -412,7 +412,7 @@ export interface ShownLevels
     /**
      * The levels it knows, the highest first: name, number (higher above, 0 the ground, -1 a cellar; the strip's mark when the page has no other), whether the
      * player character in the foreground stands on it, who of the living party is on it, by name, the copies of the open scene that stand on it (CON-3), and
-     * the others of the scene with a page of their own, out of the party, as a foe's captain or a guard.
+     * the others of the scene with a page of their own, out of the party, as a foe's captain or a guard; never the dead, whom the map leaves out too.
      */
     levels: { name: string; number: number; here?: true; party?: string[]; copies?: ShownCopy[]; others?: ShownCopy[]; }[];
     /** The passages it knows, the highest first. */
@@ -427,6 +427,9 @@ export interface ShownLevels
 export interface ShownCopy
 {
     name: string;
+    /** One with a page: their picture, as on the map, and whether the character does not know them. */
+    image?: { file: string; version: number; };
+    stranger?: true;
     hostile?: true;
     out?: true;
 }

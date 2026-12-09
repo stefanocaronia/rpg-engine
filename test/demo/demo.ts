@@ -697,7 +697,7 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, wh
 
     // The torch he lights on the road: the 5e's, which burns down (UPK-3); in free play an effect of the campaign's words.
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
-    await (where === "town" ? makeDemoTown(rpg, folder) : where === "levels" ? makeDemoLevels(rpg) : makeDemoFight(rpg, folder, system));
+    await (where === "town" ? makeDemoTown(rpg, folder) : where === "levels" ? makeDemoLevels(rpg, folder, system) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
 }
 
@@ -1057,9 +1057,9 @@ async function makeDemoTown(rpg: (...args: string[]) => Promise<void>, folder: s
  * the Cantina, which the character has never seen, down the service stairs it knows; the grand stairs, the attic's ladder and a lift between the floors. Ettore
  * on the Primo piano, Lupa on the Piano terra. Then the Rete, levels down a descent with no place on the map, the first two known, for `move` to take them there;
  * a ship, its two decks under its map, and a third it does not know, with a cabin and a galley it knows; a dungeon it does not know, with a cell it knows; and a lighthouse
- * of ten levels.
+ * of ten levels. In the palace a scene with thugs, the count's steward and a veiled stranger, one thug out of the fight in the 5e, a guard dead.
  */
-async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promise<void>
+async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>, folder: string, system: DemoSystem): Promise<void>
 {
     const place = (name: string, ...fields: string[]): Promise<void> =>
         rpg("write", name, "--type", "place", ...fields.flatMap((field) => field.startsWith("--") ? [field.slice(0, field.indexOf("=")), field.slice(field.indexOf("=") + 1)] : ["--set", field]));
@@ -1115,15 +1115,35 @@ async function makeDemoLevels(rpg: (...args: string[]) => Promise<void>): Promis
     await rpg("move", "Ettore", "--at", "D3");
     await rpg("move", "Lupa", "--to", "Piano terra");
     await rpg("move", "Lupa", "--at", "F4");
-    // Four thugs of the scene in the palace (CON-3), as the character sees them: three on the Piano terra with Lupa, two of them hostile, one on the Primo piano.
-    await rpg("write", "Sgherro", "--type", "creature", "--text", "Uno sgherro del conte.");
+    // Four thugs of the scene in the palace (CON-3), as the character sees them: three on the Piano terra with Lupa, two of them hostile, one on the Primo piano;
+    // in the 5e thugs of its own, with their hit points.
+    await rpg("write", "Sgherro", "--type", "creature", ...(system === "5e" ? ["--set", "creature=[[Thug]]"] : []), "--text", "Uno sgherro del conte.");
+    // Others of the scene with a page (VIEW-4): the count's steward, whom Ettore knows, with his picture, hostile on the Piano terra; a veiled woman he does not
+    // know on the Primo piano, hostile; a guard of the palace, dead, whom the strip leaves out as the map does.
+    copyFileSync(join(import.meta.dirname, "brigante.webp"), join(folder, "images", "Gaspare Corvi.webp"));
+    await rpg("write", "Gaspare Corvi", "--type", "character", "--set", "role=npc", "--set", "image=[[Gaspare Corvi.webp]]", "--text", "Il castaldo del conte.");
+    await rpg("write", "Donna velata", "--type", "character", "--set", "role=npc", "--text", "Nessuno sa chi sia.");
+    await rpg("write", "Guardia del palazzo", "--type", "character", "--set", "role=npc", "--text", "Una guardia dei Corvi.");
+    await rpg("write", "Ettore", "--add", "knows=[[Gaspare Corvi]]");
+    await rpg("move", "Gaspare Corvi", "Guardia del palazzo", "--to", "Piano terra");
+    await rpg("move", "Gaspare Corvi", "--at", "G3");
+    await rpg("move", "Guardia del palazzo", "--at", "C5");
+    await rpg("move", "Donna velata", "--to", "Primo piano");
+    await rpg("move", "Donna velata", "--at", "N3");
     await rpg("scene", "open", "--title", "Ospiti indesiderati", "--type", "social", "--place", "Palazzo Corvi", "--with", "Ettore", "--with", "Lupa", "--creatures", "Sgherro=4", "--seen", "Sgherro=sgherro");
+    await rpg("scene", "add", "--with", "Gaspare Corvi", "--with", "Donna velata", "--with", "Guardia del palazzo", "--seen", "Donna velata=donna velata");
 
     for (const [copy, deck, square] of [["Sgherro 1", "Piano terra", "D3"], ["Sgherro 2", "Piano terra", "E5"], ["Sgherro 3", "Piano terra", "K2"], ["Sgherro 4", "Primo piano", "J6"]]) {
         await rpg("move", copy, "--to", deck, "--at", square);
     }
 
-    await rpg("scene", "hostile", "--who", "Sgherro 1", "--who", "Sgherro 2");
+    await rpg("scene", "hostile", "--who", "Sgherro 1", "--who", "Sgherro 2", "--who", "Gaspare Corvi", "--who", "Donna velata");
+    await rpg("write", "Guardia del palazzo", "--set", "status=dead");
+
+    // In the 5e a thug at 0, out of the fight: grey on the strip, as on the map and in Turns.
+    if (system === "5e") {
+        await rpg("change", "Sgherro 2", "hp", "--to", "0");
+    }
 }
 
 /** The Piano terra of Palazzo Corvi: the hall, the kitchen with its hearth, the grand stairs and the service stairs down, the door to the yard. */

@@ -1,5 +1,5 @@
 // The strip of the levels (LVL-4, D-641), beside the place's map in the Scene: the levels the character knows of the structure it stands in, from the top down,
-// with who of the party and of the scene's copies is on each and the passages it knows between them, a «?» where one leads to a level unseen (place/strip.ts). A level is a button that
+// with who of the party and of the scene is on each and the passages it knows between them, a «?» where one leads to a level unseen (place/strip.ts). A level is a button that
 // shows its map; the strip is one Tab stop, the arrows go from level to level. On a phone the level where the character is and its neighbours, the rest in a sheet.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useShades } from "../chat/shades.ts";
@@ -126,18 +126,19 @@ function LevelList({ lines, shown, party, onShow }: { lines: StripLine[]; shown:
 }
 
 /**
- * A level the character knows: its mark and name, the tokens of who of the party is there and, under the name, smaller, the copies of the scene there, all said
- * by name to a screen reader; where it stands, its location.
+ * A level the character knows: its mark and name and, under the name, who is there, the party's tokens, then smaller the others of the scene, those with a page
+ * and the copies, those still in the fight first; all said by name to a screen reader; where it stands, its location.
  */
 function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; shown: boolean; stop: boolean; party: Member[]; onShow(level: string): void; })
 {
     const members = (level.party ?? []).map((name) => party.find((member) => member.name === name) ?? { name, role: "companion" as const });
-    const copies = level.copies ?? [];
-    const others = copies.filter((copy) => copy.hostile !== true).map((copy) => strangerLabel(copy.name));
-    const foes = copies.filter((copy) => copy.hostile === true).map((copy) => strangerLabel(copy.name));
+    const scene = [...(level.others ?? []).map((one) => ({ one, page: true })), ...(level.copies ?? []).map((one) => ({ one, page: false }))];
+    const figures = [...scene.filter(({ one }) => one.out !== true), ...scene.filter(({ one }) => one.out === true)];
+    const friends = figures.filter(({ one }) => one.hostile !== true).map(figureSaid);
+    const foes = figures.filter(({ one }) => one.hostile === true).map(figureSaid);
     const said = [
         `${levelMark(level.number)} ${level.name}`,
-        ...[members.map((member) => member.name), others].filter((names) => names.length > 0).map(listText),
+        ...[members.map((member) => member.name), friends].filter((names) => names.length > 0).map(listText),
         ...(foes.length === 0 ? [] : [`${t("Foes")}: ${listText(foes)}`]),
     ];
     return (
@@ -152,11 +153,13 @@ function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; s
                 onClick={() => onShow(level.name)}
             >
                 <span class="level-mark num" dir="ltr">{levelMark(level.number)}</span>
+                {/* Who is there under the name, so that the name keeps the row's width however many they are: beside it, four of the party left it a letter wide. */}
                 <span class="level-words">
                     <span class="level-name" dir="auto">{level.name}</span>
-                    {copies.length > 0 && (
-                        <span class="level-copies" aria-hidden="true">
-                            {copies.map((copy, index) => <CopyToken key={`${copy.name} ${index}`} copy={copy} />)}
+                    {members.length + figures.length > 0 && (
+                        <span class="level-who" aria-hidden="true">
+                            {members.map((member) => <Token key={member.name} member={member} />)}
+                            {figures.map(({ one, page }, index) => page ? <OtherToken key={`page ${one.name} ${index}`} one={one} /> : <CopyToken key={`copy ${one.name} ${index}`} copy={one} />)}
                         </span>
                     )}
                 </span>
@@ -166,25 +169,47 @@ function LevelLine({ level, shown, stop, party, onShow }: { level: StripLevel; s
                         <Icon name="place" />
                     </span>
                 )}
-                {members.length > 0 && (
-                    <span class="level-party" aria-hidden="true">
-                        {members.map((member) => <Token key={member.name} member={member} />)}
-                    </span>
-                )}
             </button>
         </li>
     );
 }
 
-/** A copy of the scene as a stranger's coin, as in Turns and on the map: its number, or the hood, on the dark disc; a foe the master marked ringed in red (D-415). */
+/**
+ * A copy of the scene as a stranger's coin, as in Turns and on the map: its number, or the hood, on the dark disc; a foe the master marked ringed in red (D-415);
+ * one out of the fight grey and faded.
+ */
 function CopyToken({ copy }: { copy: ShownCopy; })
 {
     const number = /[A-Z]?\d+$/.exec(copy.name)?.[0];
     return (
-        <span class={["token stranger", number === undefined ? "" : "numbered", copy.hostile === true ? "hostile" : ""].filter((name) => name !== "").join(" ")}>
+        <span class={["token stranger", number === undefined ? "" : "numbered", copy.hostile === true ? "hostile" : "", copy.out === true ? "out" : ""].filter((name) => name !== "").join(" ")}>
             {number ?? <Icon name="stranger" />}
         </span>
     );
+}
+
+/**
+ * One of the scene with a page, as on the map: their picture, or their initials when the character knows them, else the hood; a foe ringed in red, one out of
+ * the fight grey and faded.
+ */
+function OtherToken({ one }: { one: ShownCopy; })
+{
+    if (one.stranger === true && one.image === undefined) {
+        return <CopyToken copy={{ ...one, name: "" }} />;
+    }
+
+    return (
+        <span class={one.out === true ? "level-other out" : "level-other"}>
+            <Token member={{ name: one.name, role: "other", ...(one.image === undefined ? {} : { image: one.image }) }} hostile={one.hostile === true} />
+        </span>
+    );
+}
+
+/** One of the scene as a screen reader hears them on a level: by the name the page shows, a known page's as written, with whether they can still act. */
+function figureSaid({ one, page }: { one: ShownCopy; page: boolean; }): string
+{
+    const name = page && one.stranger !== true ? one.name : strangerLabel(one.name);
+    return one.out === true ? `${name} (${t("Can't act")})` : name;
 }
 
 /** A passage between two levels: the icon of its kind, its name, and its kind in words where the name does not say it; dashed toward a level unseen. */

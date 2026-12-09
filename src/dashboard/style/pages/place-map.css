@@ -496,6 +496,20 @@
         opacity: 0.55;
     }
 
+    /* A coin at 0 with no picture, a stranger's number or hood, grey as a picture is, a foe's red ring too: the fallen read apart from the standing, as on the
+       strip of the levels; a dark coin alone with its pip at the corner did not (playtest of the boarding). */
+    .lm-token:is(.fallen, .dead) .lm-disc {
+        fill: #8b9099;
+    }
+
+    .lm-token:is(.fallen, .dead) .lm-hostile {
+        stroke: #8b9099;
+    }
+
+    .lm-token:is(.fallen, .dead) .lm-hostile-glow {
+        display: none;
+    }
+
     @media (hover: hover) {
         .lm-status.on-hover {
             opacity: 0;

@@ -614,7 +614,7 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
                 expect(await ok("move", "Kira", "Bran", "--to", "Guado")).toContain("The open scene, Ponte, goes with them: now at Guado");
             });
 
-            it("LVL-4, VIEW-4: the strip gives who of the scene with a page stands on each deck, by the scene's words, and who is out of the fight", async () => {
+            it("LVL-4, VIEW-4: the strip gives who of the scene with a page stands on each deck, by the scene's words, and who is out of the fight; the dead not, as on the map", async () => {
                 await ok("reveal", "Nave", "--map");
                 await ok("move", "Oste", "--to", "Stiva");
                 await ok("scene", "add", "--with", "Oste", "--seen", "Oste=uomo col cappuccio");
@@ -623,11 +623,13 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
                 const levels = async (): Promise<unknown> => JSON.parse(await ok("view", "--json")).place.levels.levels;
                 expect(await levels()).toEqual([
                     { name: "Coperta", number: 1, here: true, party: ["Kira", "Bran"], copies: [{ name: "creature 1" }, { name: "creature 2", out: true }] },
-                    { name: "Stiva", number: 0, others: [{ name: "uomo col cappuccio", hostile: true }] },
+                    { name: "Stiva", number: 0, others: [{ name: "uomo col cappuccio", stranger: true, hostile: true }] },
                 ]);
                 await ok("reveal", "Oste");
                 await ok("effect", "add", "Oste", "Asleep");
                 expect(await levels()).toContainEqual({ name: "Stiva", number: 0, others: [{ name: "Oste", hostile: true, out: true }] });
+                await ok("write", "Oste", "--set", "status=dead");
+                expect(await levels()).toContainEqual({ name: "Stiva", number: 0 });
             });
         });
 

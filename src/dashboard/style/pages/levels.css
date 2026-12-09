@@ -59,7 +59,7 @@
         mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent);
     }
 
-    /* A level: its mark, its name, the tokens of who of the party is there; a finger tall. */
+    /* A level: its mark, its name and who is there under it; a finger tall. */
     .level-row {
         display: flex;
         align-items: center;
@@ -102,7 +102,7 @@
         overflow-wrap: anywhere;
     }
 
-    /* The name and, under it, the copies of the scene on that level: the name keeps the row's width however many there are. */
+    /* The name and, under it, who is on that level: the name keeps the row's width however many there are. */
     .level-words {
         display: flex;
         flex: 1;
@@ -119,8 +119,8 @@
         min-height: 30px;
     }
 
-    /* Pictures beside words at their top (the mark, the pin, the party's tokens), each centred on the mark's 30 px when it is smaller. */
-    .level-row > :is(.level-mark, .level-here, .level-party) {
+    /* Pictures beside words at their top (the mark, the pin), each centred on the mark's 30 px when it is smaller. */
+    .level-row > :is(.level-mark, .level-here) {
         align-self: flex-start;
     }
 
@@ -128,30 +128,32 @@
         margin-block-start: 7px;
     }
 
-    .level-row > .level-party {
-        margin-block-start: 3px;
-    }
-
-    .level-party {
-        display: flex;
-        flex: none;
-        gap: 2px;
-    }
-
-    /* Smaller than the party's, as the others in the scene are: their numbers as in Turns and on the map, a foe's red ring with room round it. */
-    .level-copies {
+    /* Who is there: the party's tokens, then smaller the others of the scene, as in Turns and on the map, a foe's red ring with room round it. */
+    .level-who {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         gap: 6px;
         padding: 2px;
     }
 
-    .level-copies .token {
+    .level-who .token {
         --size: 20px;
     }
 
-    .level-party .token {
+    .level-who .token:is(.pc, .companion) {
         --size: 24px;
+    }
+
+    /* Out of the fight, down or kept from acting: grey and faded, the red ring of a foe too, as a token at 0 on the map. */
+    .level-who .out {
+        filter: grayscale(1);
+        opacity: 0.5;
+    }
+
+    /* A coin, not a line of text: no room under it for the letters' descent. */
+    .level-other {
+        display: inline-flex;
     }
 
     /* The level the card shows, in the accent; where the character stands has its pin. */

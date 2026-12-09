@@ -733,21 +733,30 @@ function sceneCopies(sight: PlaceSight, scene: Scene | undefined): SceneFigure[]
 }
 
 /**
- * The characters of the open scene with a page, out of the party, for the strip of the levels: by the name the scene's line gives them (VIEW-4), hostile and
- * out of the fight as their token on the map marks them, a stranger's state only when the master said what is seen of them (D-419).
+ * The characters of the open scene with a page, out of the party, for the strip of the levels: by the name the scene's line gives them (VIEW-4), with their
+ * picture, hostile and out of the fight as their token on the map marks them, a stranger's state only when the master said what is seen of them (D-419); the
+ * dead left out, as the map leaves them out.
  */
 function sceneOthers(sight: PlaceSight, scene: Scene | undefined): SceneFigure[]
 {
     return (scene?.with ?? []).flatMap((link) => {
         const page = pagesWithName(sight.world, parsePageReference(link).name)[0];
 
-        if (scene === undefined || page === undefined || sight.party.includes(page)) {
+        if (scene === undefined || page === undefined || sight.party.includes(page) || page.fields.status === "dead") {
             return [];
         }
 
         const known = knownInScene(sight, scene, page.name) !== undefined;
         const state = known ? stateOf(sight, page) : strangerState(sight, scene, page);
-        return [{ name: shownTurn(sight, scene, page.name), ...hostileMark(scene, page.name), ...outMark(state), where: page }];
+        const image = known ? picture(sight, page) : strangerPicture(sight, page.name);
+        return [{
+            name: shownTurn(sight, scene, page.name),
+            ...(image === undefined ? {} : { image }),
+            ...(known ? {} : { stranger: true as const }),
+            ...hostileMark(scene, page.name),
+            ...outMark(state),
+            where: page,
+        }];
     });
 }
 

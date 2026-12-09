@@ -25,11 +25,13 @@ export interface ShownLevels
 
 /**
  * One of the open scene, out of the party, as the map shows them (GRD-6, VIEW-4): by the name the player knows them by, whether hostile, and whether out of the
- * fight, dead, down or kept from acting, as their token and Combat mark them.
+ * fight, dead, down or kept from acting, as their token and Combat mark them; one with a page, with its picture, and whether the character does not know them.
  */
 export interface SeenCopy
 {
     name: string;
+    image?: { file: string; version: number; };
+    stranger?: true;
     hostile?: true;
     out?: true;
 }
@@ -211,6 +213,8 @@ function figuresOn(world: World, figures: SceneFigure[], level: Page): SeenCopy[
 {
     return figures.filter((one) => standsOn(world, one.where, level)).map((one) => ({
         name: one.name,
+        ...(one.image === undefined ? {} : { image: one.image }),
+        ...(one.stranger === true ? { stranger: true as const } : {}),
         ...(one.hostile === true ? { hostile: true as const } : {}),
         ...(one.out === true ? { out: true as const } : {}),
     }));
