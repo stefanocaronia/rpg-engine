@@ -33,30 +33,39 @@
         padding: 2px 16px 6px;
     }
 
+    /* A row wraps: its name and its values side by side while both fit, the name never narrower than its words want, else the values under it; what goes
+       across the row takes a line of its own. */
     .setting {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 6px 16px;
         padding: 12px 0;
         border-top: 1px solid var(--rule);
     }
 
-    .setting.under > .segmented {
-        grid-column: 1 / -1;
-        justify-self: start;
+    .setting > *,
+    .setting-part > * {
+        flex: 0 1 auto;
+        max-width: 100%;
     }
 
+    .setting > .setting-what,
+    .setting-part > .setting-what {
+        flex: 1 1 12rem;
+    }
+
+    .setting.under > .setting-what,
     .setting.under > .segmented.tiles {
-        justify-self: stretch;
+        flex-basis: 100%;
     }
 
     /* On a phone, many values as a list in two columns, each picture under the one above. */
     @media (max-width: 600px) {
         .setting.under > .segmented {
             display: grid;
+            flex-basis: 100%;
             grid-template-columns: 1fr 1fr;
-            justify-self: stretch;
         }
 
         .setting.under .segmented button {
@@ -99,6 +108,7 @@
     /* Under the row: what the chosen value means, tied to it by the gold mark; what is not chosen yet; a note; what a change said. */
     .setting-after {
         display: grid;
+        flex-basis: 100%;
         grid-column: 1 / -1;
         min-width: 0;
         font-size: 0.85rem;
@@ -140,6 +150,7 @@
     /* A custom difficulty or rigor (T-132): its parts under its row, set in by a rule on the start side, each a smaller row with its levels. */
     .setting-parts {
         display: grid;
+        flex-basis: 100%;
         grid-column: 1 / -1;
         margin-inline-start: 4px;
         padding-inline-start: 14px;
@@ -147,8 +158,8 @@
     }
 
     .setting-part {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         column-gap: 16px;
         padding: 6px 0;
@@ -159,6 +170,7 @@
     }
 
     .setting-part > .setting-said {
+        flex-basis: 100%;
         grid-column: 1 / -1;
         margin: 4px 0 0;
         font-size: 0.85rem;
@@ -247,6 +259,7 @@
     .phone-pair {
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
+        flex-basis: 100%;
         grid-column: 1 / -1;
         align-items: start;
         gap: 12px 16px;
@@ -301,6 +314,7 @@
        paired in --muted; the address they open, and the quiet button that forgets them all. */
     .phone-devices {
         display: grid;
+        flex-basis: 100%;
         grid-column: 1 / -1;
         gap: 6px;
     }
@@ -356,6 +370,7 @@
     /* A list's items as chips to take off, and a field to add one. */
     .setting-list {
         display: grid;
+        flex-basis: 100%;
         grid-column: 1 / -1;
         gap: 8px;
     }
@@ -398,6 +413,7 @@
     .setting-text {
         display: flex;
         flex-wrap: wrap;
+        flex-basis: 100%;
         grid-column: 1 / -1;
         align-items: flex-start;
         gap: 6px;
@@ -593,9 +609,11 @@
     }
 
     @media (max-width: 600px) {
-        .setting,
-        .setting-part {
-            grid-template-columns: minmax(0, 1fr);
+        .setting > *,
+        .setting-part > *,
+        .setting > .setting-what,
+        .setting-part > .setting-what {
+            flex-basis: 100%;
         }
 
         .setting-part {

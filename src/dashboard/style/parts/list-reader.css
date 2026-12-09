@@ -358,20 +358,12 @@
         line-height: 1.55;
     }
 
+    /* A place's whole page, from its card on the map: a button under its first lines. */
     .pc-more {
-        display: inline-block;
-        margin-top: 8px;
-        font-size: 0.85rem;
-        font-weight: 650;
-    }
-
-    @media (pointer: coarse) {
-        .pc-more {
-            display: inline-flex;
-            align-items: center;
-            min-height: var(--target);
-            margin-top: 0;
-        }
+        display: flex;
+        width: fit-content;
+        margin-top: 10px;
+        text-decoration: none;
     }
 
     /* A page opened comes in, a little from below. */

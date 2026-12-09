@@ -1041,6 +1041,19 @@
         cursor: auto;
     }
 
+    /* The card is the page over the paper, not paper: it takes the theme the player picked, where the map under it stays light. */
+    .place-card {
+        color-scheme: light dark;
+    }
+
+    :root[data-theme="light"] .place-card {
+        color-scheme: light;
+    }
+
+    :root[data-theme="dark"] .place-card {
+        color-scheme: dark;
+    }
+
     .place-card.sheet {
         top: auto;
         inset-inline-end: 8px;

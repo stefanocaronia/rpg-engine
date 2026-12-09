@@ -719,6 +719,56 @@
         min-width: 0;
     }
 
+    /* A thing's card opens on the thing: its picture on a tile, lit by the accent, its name and what the sheet says of it beside it. */
+    .act-head:has(.act-picture) {
+        align-items: center;
+        gap: 14px;
+        padding: 16px 16px 14px;
+    }
+
+    /* The game's drawing in the ink of the words, as on the sheet (D-431), else a thing's. */
+    .act-picture {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 60px;
+        height: 60px;
+        border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--rule));
+        border-radius: var(--radius-l);
+        background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 16%, var(--float)), var(--float) 75%);
+        color: var(--ink);
+    }
+
+    .act-picture svg.icon {
+        width: 30px;
+        height: 30px;
+        stroke-width: 1.6;
+    }
+
+    .act-picture.drawn::before {
+        content: "";
+        width: 44px;
+        height: 44px;
+        background: currentColor;
+        mask: var(--picture-url) center / contain no-repeat;
+    }
+
+    /* Its whole page, at the start of the bar, apart from what is done with it. */
+    .act-open {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-inline-end: auto;
+        color: var(--ink);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .act-open svg.icon {
+        width: 18px;
+        height: 18px;
+    }
+
     .act-facts {
         margin: 2px 0 0;
         color: var(--muted);
@@ -779,7 +829,10 @@
     .act-verbs {
         display: grid;
         gap: 10px;
+        margin-top: 10px;
         padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--rule);
+        background: var(--panel);
     }
 
     .act-verbs .act-buttons {

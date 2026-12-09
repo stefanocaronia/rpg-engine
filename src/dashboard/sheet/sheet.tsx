@@ -750,7 +750,7 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                                         class="icon-button item-info"
                                                         aria-label={about}
                                                         data-tip={about}
-                                                        onClick={(event) => acts.start({ verbs: verbsFor(item), item: name, page: item.item, facts }, event.currentTarget)}
+                                                        onClick={(event) => acts.start({ verbs: verbsFor(item), item: name, page: item.item, facts, ...(item.image === undefined ? {} : { image: item.image }) }, event.currentTarget)}
                                                     >
                                                         <Icon name="info" />
                                                     </button>
@@ -765,6 +765,7 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                                 item={name}
                                                 page={item.item}
                                                 facts={facts}
+                                                image={item.image}
                                                 {...(item.document === true ? { document: true as const } : {})}
                                                 said={`${count(item) === "" ? "" : ` (${count(item)})`}${said}`}
                                             >

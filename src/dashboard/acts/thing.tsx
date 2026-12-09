@@ -3,7 +3,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
-import { readView } from "../api.ts";
+import { pictureAddress, readView } from "../api.ts";
 import type { ActVerb, SheetValue, ShownPlace, ShownScene } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { fieldLabel, phraseLabel, shownText } from "../parts/labels.ts";
@@ -46,6 +46,9 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     // The text of the thing's page: undefined while it is read, empty for a page of data alone, null when the character knows no page of it.
     const [about, setAbout] = useState<string | null>();
     const described = typeof about === "string" && about !== "";
+    // Whether the thing has a page of its own with words, which its card opens in the World's lore; a document is read among the documents.
+    const [own, setOwn] = useState(false);
+    const opens = own && start.document !== true;
     // What the page says of the thing as data, as damage and weight, or a spell's range (D-573, D-581).
     const [data, setData] = useState<SheetValue[]>([]);
     const map = place?.map;
@@ -62,7 +65,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     // A modal dialog lies over everything on the page and closes with Escape by itself; the thing's page is read once, when it opens.
     useEffect(() => {
         dialog.current?.showModal();
-        (verbsBar.current?.querySelector<HTMLElement>("a, button[data-verb]") ?? closer.current)?.focus();
+        (verbsBar.current?.querySelector<HTMLElement>("a.act-go, button[data-verb]") ?? closer.current)?.focus();
         let live = true;
         readView(start.page ?? start.item).then(
             (page) => {
@@ -70,6 +73,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                     // A section, as a class's feature, without its heading: the card's title names it (SYS-14).
                     setAbout(page.kind === "page" ? page.text.trim() : page.kind === "section" ? page.text.replace(/^#+ [^\n]*\n/, "").trim() : null);
                     setData(page.kind === "page" ? page.sheet.flatMap((group) => group.values) : []);
+                    setOwn(page.kind === "page" && page.text.trim() !== "");
                 }
             },
             () => live && setAbout(null),
@@ -198,7 +202,14 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
             onCancel={cancel}
             onClose={onClose}
         >
-            <ActHead title={verb === undefined ? start.item : actTitle(verb, start.item)} facts={facts} closer={closer} {...(verb === undefined ? {} : { onBack: back })} onClose={close} />
+            <ActHead
+                title={verb === undefined ? start.item : actTitle(verb, start.item)}
+                picture={<ThingPicture image={start.image} />}
+                facts={facts}
+                closer={closer}
+                {...(verb === undefined ? {} : { onBack: back })}
+                onClose={close}
+            />
             {verb === undefined && (
                 <>
                     {/* A page of data alone, as a weapon's, says no more than its data; neither, that the master said no more: the sheet's things are the character's. */}
@@ -217,7 +228,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                             {described ? <Markdown text={about} /> : <p class="browse-none">{t("The master has said nothing more about it yet.")}</p>}
                         </div>
                     )}
-                    {(start.verbs.length > 0 || start.document === true) && (
+                    {(start.verbs.length > 0 || start.document === true || opens) && (
                         <div class="act-verbs">
                             {waiting && start.verbs.length > 0 && (
                                 <p id="act-wait" class="act-note">
@@ -226,6 +237,13 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                                 </p>
                             )}
                             <div ref={verbsBar} class="act-buttons" role="group" aria-label={t("What you do")}>
+                                {/* Its whole page, apart from what is done with it: at the bar's start. */}
+                                {opens && (
+                                    <a class="act-cancel act-open" href={sectionAddress("world", "lore", start.page ?? start.item)} onClick={close}>
+                                        <Icon name="read" />
+                                        {t("Open the page")}
+                                    </a>
+                                )}
                                 {/* The card tells what the thing is: Close, quiet, before what can be done with it, never with the focus. */}
                                 <button type="button" class="act-cancel" onClick={close}>{t("Close")}</button>
                                 {/* A document is read again where the World keeps them, before anything is done with it. */}
@@ -319,6 +337,18 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
             )}
         </dialog>
     );
+}
+
+/** A thing's picture before its name: the game's drawing, in the ink of the words as on the sheet (D-431), else a thing's. */
+function ThingPicture({ image }: { image: { file: string; version: number; } | undefined; })
+{
+    return image === undefined
+        ? (
+            <span class="act-picture" aria-hidden="true">
+                <Icon name="thing" />
+            </span>
+        )
+        : <span class="act-picture drawn" aria-hidden="true" style={{ "--picture-url": `url("${pictureAddress(image)}")` }} />;
 }
 
 /** On whom the player chose: undefined while nothing is, or a square not yet written. */

@@ -28,12 +28,13 @@ export function usePlayerActs(): PlayerActs | undefined
  * A thing's name that opens its card (D-495): what it is, then its verbs; with none, only what it is. Its tooltip names its verbs; `page`, the thing's page
  * when the name shown is another; `facts`, what the sheet says of it; `said`, what a screen reader hears after it.
  */
-export function ActName({ verbs, item, page, facts, document, said = "", children }: {
+export function ActName({ verbs, item, page, facts, document, image, said = "", children }: {
     verbs: ActVerb[];
     item: string;
     page?: string;
     facts?: string[];
     document?: true;
+    image?: { file: string; version: number; } | undefined;
     said?: string;
     children: ComponentChildren;
 })
@@ -41,7 +42,14 @@ export function ActName({ verbs, item, page, facts, document, said = "", childre
     const acts = usePlayerActs();
     // The click opens the card: the tooltip names what can be done there, a screen reader the thing and what the sheet says of it.
     const title = verbs.length === 0 ? undefined : verbs.map(verbLabel).join(" · ");
-    const start = { verbs, item, ...(page === undefined ? {} : { page }), ...(facts === undefined ? {} : { facts }), ...(document === undefined ? {} : { document }) };
+    const start = {
+        verbs,
+        item,
+        ...(page === undefined ? {} : { page }),
+        ...(facts === undefined ? {} : { facts }),
+        ...(document === undefined ? {} : { document }),
+        ...(image === undefined ? {} : { image }),
+    };
     return (
         <button type="button" class={verbs.length === 0 ? "act reads" : "act"} data-tip={title} aria-label={`${item}${said}`} onClick={(event) => acts?.start(start, event.currentTarget)}>
             {children}
