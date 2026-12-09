@@ -145,6 +145,12 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
         Object.assign(opened, { state: "turn", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, byHost: true });
     } else if (event.type === "context") {
         opened.used = event.used;
+    } else if (event.type === "window") {
+        // The model's window, kept for the next chat of the same model: its memory never asks more than it (D-646).
+        if (opened.window !== event.tokens) {
+            opened.window = event.tokens;
+            remember(state, { window: event.tokens });
+        }
     } else if (event.type === "text") {
         // The last turn before a new chat writes into the campaign: the page reads none of it.
         if (opened.renewing !== true) {

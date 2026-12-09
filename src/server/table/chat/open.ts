@@ -1,6 +1,6 @@
 // Opening and closing the chat: the host's program started or refused, the campaign's last chat taken up, and the last choice kept for the next.
 import { join } from "node:path";
-import { inboxFolderName } from "../../../campaign/index.ts";
+import { chosenMemory, inboxFolderName } from "../../../campaign/index.ts";
 import { type HostId, hosts } from "../../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
 import { heldBack, hostHelper } from "../../../helpers/index.ts";
@@ -14,8 +14,6 @@ import type { ChatState } from "./state.ts";
 import { heard, replyDone } from "./turn.ts";
 import type { ChatChoice, OpenChat, Program } from "./types.ts";
 
-/** The tokens of the master's context at which the host summarizes the chat by itself, where it can be told, and the page's ring is full (D-618). */
-export const contextLimit = 200_000;
 // The kinds of tools the master may use at the table: the game's commands and the web, never a file read, written or run by the host's own tools (D-589).
 const allowed = ["rpg", "web", "fetch", "agent", "image"] as const;
 // What the page reads where the table was given no programs to ask, as a table a test started.
@@ -38,9 +36,12 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
     const session = again ? state.last?.session : undefined;
     // A session taken up shows its context as the host last said it, until it says it again.
     const used = session === undefined ? undefined : state.last?.used;
+    // The model's window, as its host said it before, where the model is the same: the master's memory never asks more than it holds (D-646).
+    const window = state.last?.host === host && state.last.model === choice.model ? state.last.window : undefined;
+    const compactAt = Math.min(chosenMemory(state.options.root), window ?? Infinity);
     const token = state.newToken();
     state.tokens.add(token);
-    const master = start(state, choice, ready.driver, ready.program, token, session);
+    const master = start(state, choice, ready.driver, ready.program, token, session, compactAt);
 
     if ("error" in master) {
         return master;
@@ -55,6 +56,7 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
         ...(session === undefined ? {} : { session }),
         ...(state.flow === undefined ? {} : { flow: state.flow }),
         ...(used === undefined ? {} : { used }),
+        ...(window === undefined ? {} : { window }),
     };
     writeLastChat(state.options.home, state.options.root, state.last);
     const opened: OpenChat = {
@@ -66,6 +68,8 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
         state: "idle",
         resumed: session !== undefined,
         ...(used === undefined ? {} : { used }),
+        compactAt,
+        ...(window === undefined ? {} : { window }),
         sessionTold: false,
         said: false,
     };
@@ -255,7 +259,7 @@ function keyHeldBack(state: ChatState, host: HostId, driver: MasterDriver): bool
 }
 
 // The host's chat opened, or why not, as where its program does not start.
-function start(state: ChatState, choice: ChatChoice, driver: MasterDriver, program: Program, token: string, session: string | undefined): MasterChat | RefusalBody
+function start(state: ChatState, choice: ChatChoice, driver: MasterDriver, program: Program, token: string, session: string | undefined, compactAt: number): MasterChat | RefusalBody
 {
     const name = hosts[choice.host].name;
     const options = state.options;
@@ -270,7 +274,7 @@ function start(state: ChatState, choice: ChatChoice, driver: MasterDriver, progr
             allowed: [...allowed],
             // The player's files, which they gave: a host that reads without asking may read them there by itself (D-589 (2)).
             readable: [join(options.root, inboxFolderName)],
-            compactAt: contextLimit,
+            compactAt,
             environment: { ...withoutTrace(driver.environment(options.environment)), RPG_TABLE_MASTER: token },
             failed: (error) => options.log?.(`The table's chat failed while hearing the master: ${error instanceof Error ? error.message : String(error)}`),
             ...(options.log === undefined ? {} : { log: options.log }),

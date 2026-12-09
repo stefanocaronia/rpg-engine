@@ -63,7 +63,7 @@ export interface ChatChoice
 export interface ChatShown extends PageChat
 {
     hosts: (HostOffered & Partial<HostAccess>)[];
-    last?: { host: HostId; model: string; effort?: string; resumable: boolean; };
+    last?: { host: HostId; model: string; effort?: string; window?: number; resumable: boolean; };
     chat?: {
         host: HostId;
         model: string;
@@ -184,6 +184,9 @@ export interface OpenChat
     pending?: { model: string; effort?: string; line: Line; runs?: string; efforts?: string[]; };
     /** The tokens in the master's context, as the host last said them. */
     used?: number;
+    /** The tokens at which the host sums up the chat, as the player's memory asked it (D-646), and the most the model holds, as the host said it. */
+    compactAt: number;
+    window?: number;
     /** Whether the turn that runs is the last before a new chat, which the page never shows. */
     renewing?: true;
     /** The line of a change taken in that turn, the new chat's: written in this chat's file only where the player stops the turn and the chat stays. */

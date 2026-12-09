@@ -1,6 +1,7 @@
 // Claude Code on this computer, as the table starts it: its own program where it was installed by itself, and the environment it runs in.
 import { join } from "node:path";
-import { fileOnPath } from "../program.ts";
+import { isObject } from "../lines.ts";
+import { fileOnPath, serverFileJson } from "../program.ts";
 
 /** The campaign's file that tells Claude Code how to start the game's server, and the server's name in it. */
 export const serverFile = ".mcp.json";
@@ -11,6 +12,23 @@ export const streamArguments = ["-p", "--input-format", "stream-json", "--output
 
 /** The arguments that keep the program to the campaign's own settings, with no MCP server but those given. */
 export const settingArguments = ["--setting-sources", "project,local", "--strict-mcp-config"];
+
+/**
+ * The campaign's MCP servers as `--mcp-config` takes them, in one line: the rpg server's tools always in the master's context, as `alwaysLoad` says, and
+ * those of any other server the player added loaded only when the master searches for them, by ToolSearch. The file's own path where it is no such JSON.
+ */
+export function serverConfig(folder: string): string
+{
+    const config = serverFileJson(folder, serverFile);
+    const servers = isObject(config) && isObject(config.mcpServers) ? config.mcpServers : undefined;
+    const rpg = servers?.[serverName];
+
+    if (!isObject(config) || servers === undefined || !isObject(rpg)) {
+        return join(folder, serverFile);
+    }
+
+    return JSON.stringify({ ...config, mcpServers: { ...servers, [serverName]: { ...rpg, alwaysLoad: true } } });
+}
 
 /** The arguments that make the program ask the table before any subagent starts, which it would start unasked: one that neither plays a character nor reads a page of the web is refused before it runs. */
 export const agentArguments = ["--settings", JSON.stringify({ permissions: { ask: ["Agent"] } })];

@@ -3,8 +3,9 @@ import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdUnfenced, unfencedChatOpen } from "../src/campaign/codex.ts";
 import { codexChatFenced, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
-import { releaseUnfenced } from "../src/campaign/index.ts";
+import { chosenMemory, releaseUnfenced } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { shownPlayerSettings } from "../src/commands/config/dashboard.ts";
 import type { Context } from "../src/core/context.ts";
 import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
 import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
@@ -793,55 +794,37 @@ describe("rpg config", () => {
         expect(result.output).toBe(
             "name: Guadoscuro\nlanguage: (missing)\nsystem: (missing; installed: free, fake)\nmentor: (missing)\npremise: (missing)\npreparation: (missing)\nlength: (missing)\n"
                 + "prose: plain (as your instructions write)\nstory: situations (as your instructions write)\nauthor: (none)\nstyle: (none)\ndifficulty: (missing)\nlethality: (missing)\n"
-                + "saves: (missing)\nrigor: (missing)\ndice: (missing)\nmaster-rolls: behind the screen (unset: roll hides your rolls for foes and NPCs)\nunits: (missing)\nvoices: auto (a subagent at key moments, as you choose, where the app has them)\ncharacter: (missing)\ncompanions: (missing)\ncalendar-start: (missing)\nbetween-sessions: stops (unset: no game time passes between sessions)\npictures: (missing)\npictures-by: (missing)\neffort: (the app's own: the player's to choose)\nlines: (missing)\nveils: (missing)\norders: (none)\ntable: (none)\nprecedents: (none)\nlearned: (none)\nlibrary: (none)\n"
+                + "saves: (missing)\nrigor: (missing)\ndice: (missing)\nmaster-rolls: behind the screen (unset: roll hides your rolls for foes and NPCs)\nunits: (missing)\nvoices: auto (a subagent at key moments, as you choose, where the app has them)\ncharacter: (missing)\ncompanions: (missing)\ncalendar-start: (missing)\nbetween-sessions: stops (unset: no game time passes between sessions)\npictures: (missing)\npictures-by: (missing)\nmemory: normal (200K tokens: the player's to choose)\nlines: (missing)\nveils: (missing)\norders: (none)\ntable: (none)\nprecedents: (none)\nlearned: (none)\nlibrary: (none)\n"
                 + "git: off (unset: the player's to choose where the campaign's folder is a git repository)\ngit-saves: out (unset)\ngit-sessions: out (unset)\n"
                 + "street-maps: https://build-metadata.protomaps.dev/builds.json, https://data.source.coop/protomaps/openstreetmap/v4.pmtiles (unset)\nplace-server: https://nominatim.openstreetmap.org/search (unset)\n"
                 + `coins: (none: neither the campaign nor its game system gives coins)\n\nStill to agree with the player: system (installed: free, fake), language (a code, such as it), ${askedBrief}; ${onward}`,
         );
     });
 
-    it("writes the master's effort the player chose where each app reads it, refused to the master (D-462)", async () => {
-        mkdirSync(join(folder, ".codex"), { recursive: true });
-        writeFileSync(join(folder, ".codex", "config.toml"), 'model = "gpt-5"\nmodel_reasoning_effort = "xhigh"\n\n[mcp_servers.rpg]\ncommand = "rpg"\n');
-        expect((await runCommandLine(["config", "effort", "low"], context)).output).toBe(
-            "effort is the player's to choose, never yours: tell them they can set it on the dashboard's Settings, or in their terminal with rpg config effort and low, medium, high or app. Nothing changed.",
-        );
-        const set = await runCommandLine(["config", "effort", "low"], { ...context, terminal: true });
-        expect(set.output).toContain("effort: low\nWritten for Claude Code and Codex: it applies from the next chat");
-        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8"))).toMatchObject({ effortLevel: "low", autoMemoryEnabled: false, hooks: { Stop: [{ hooks: [bell] }], SessionStart: [scenes] } });
-        // A key of Codex's top, before its first table, in place of the player's: under a table it would be ignored.
-        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toMatch(/^model_reasoning_effort = "low"\nhide_agent_reasoning = true\nmodel = "gpt-5"\n\n\[mcp_servers\.rpg\]\ncommand = "rpg"\n/);
-        expect(existsSync(join(folder, ".gemini"))).toBe(false);
-        // The player's own change on the dashboard, and the same written twice stays one key.
-        await runCommandLine(["config", "effort", "high"], { ...context, actor: "player" });
-        await runCommandLine(["config", "effort", "high"], { ...context, actor: "player" });
-        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8").match(/model_reasoning_effort/g)).toHaveLength(1);
-        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8")).effortLevel).toBe("high");
-        // app takes it away from every file: each app keeps its own again.
-        expect((await runCommandLine(["config", "effort", "app"], { ...context, terminal: true })).output).toContain("Taken away for Claude Code and Codex");
-        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).not.toContain("effort");
-        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8")).effortLevel).toBeUndefined();
-        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toMatch(/^hide_agent_reasoning = true\nmodel = "gpt-5"\n\n\[mcp_servers\.rpg\]/);
-    });
-
-    it("puts the effort first in a Codex file with a byte order mark, a quoted key, an array of brackets and a commented table (review of 17 October)", async () => {
-        mkdirSync(join(folder, ".codex"), { recursive: true });
-        writeFileSync(join(folder, ".codex", "config.toml"), '﻿"model_reasoning_effort" = "xhigh"\nnotify = [\n  ["a", "b"],\n]\n\n[mcp_servers.rpg] # mine\ncommand = "rpg"\n');
-        await runCommandLine(["config", "effort", "low"], { ...context, terminal: true });
-        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toBe(
-            `model_reasoning_effort = "low"\nhide_agent_reasoning = true\nnotify = [\n  ["a", "b"],\n]\n\n[mcp_servers.rpg] # mine\ncommand = "rpg"\nenv_vars = [${codexServerEnvironment}]\n\n[memories]\ngenerate_memories = false\nuse_memories = false\n`,
-        );
-    });
-
-    it("leaves the effort of a table with a quoted name to the player, and says how to fix a settings file that does not read without creating the campaign again", async () => {
+    it("leaves the master's effort to the table's chat: an effort a campaign still holds is ignored, and what the hosts' files hold stays the player's (D-647)", async () => {
         mkdirSync(join(folder, ".codex"), { recursive: true });
         mkdirSync(join(folder, ".claude"), { recursive: true });
-        writeFileSync(join(folder, ".codex", "config.toml"), '[profiles."deep think"]\nmodel_reasoning_effort = "low"\n');
-        writeFileSync(join(folder, ".claude", "settings.json"), "{ broken");
-        const set = await runCommandLine(["config", "effort", "high"], { ...context, terminal: true });
-        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toMatch(/^model_reasoning_effort = "high"\nhide_agent_reasoning = true\n\n\[profiles\."deep think"\]\nmodel_reasoning_effort = "low"\n/);
-        expect(set.output).toContain("settings.json is not valid JSON, so Claude Code cannot be set up for the game in it. Fix it or remove it by hand, then try again.");
-        expect(set.output).not.toContain("Written for Claude Code and Codex");
+        writeFileSync(join(folder, "campaign.yaml"), "name: Guadoscuro\neffort: high\n");
+        writeFileSync(join(folder, ".codex", "config.toml"), 'model_reasoning_effort = "high"\n\n[mcp_servers.rpg]\ncommand = "rpg"\n');
+        writeFileSync(join(folder, ".claude", "settings.json"), JSON.stringify({ effortLevel: "high" }));
+        expect((await runCommandLine(["config"], context)).output).not.toContain("effort");
+        expect((await runCommandLine(["config", "effort", "low"], { ...context, terminal: true })).output).toContain('There is no setting "effort"');
+        refreshHostFiles(folder, hostInstructions(), "linux");
+        expect(readFileSync(join(folder, ".codex", "config.toml"), "utf8")).toMatch(/^hide_agent_reasoning = true\nmodel_reasoning_effort = "high"\n/);
+        expect(JSON.parse(readFileSync(join(folder, ".claude", "settings.json"), "utf8")).effortLevel).toBe("high");
+    });
+
+    it("keeps the master's memory to the player, normal unset, with each size in tokens and what it costs on the dashboard (D-646)", async () => {
+        expect((await runCommandLine(["config", "memory", "long"], context)).output).toBe("memory is the player's to choose, never yours: tell them they can set it on the dashboard's Settings. Nothing changed.");
+        expect(chosenMemory(folder)).toBe(200_000);
+        expect((await runCommandLine(["config", "memory", "long"], { ...context, actor: "player" })).output).toContain("memory: long");
+        expect(chosenMemory(folder)).toBe(400_000);
+        const memory = shownPlayerSettings(folder, context).find((setting) => setting.name === "memory");
+        expect(memory?.value).toBe("long");
+        expect(memory?.choices?.map((choice) => [choice.value, choice.tokens])).toEqual([["normal", 200_000], ["long", 400_000], ["very long", 1_000_000]]);
+        expect(memory?.choices?.[1].means).toBe("400,000 tokens: the master remembers the recent story more faithfully, and each turn costs more of your plan");
+        await expect(runCommandLine(["config", "memory", "huge"], { ...context, terminal: true })).resolves.toMatchObject({ output: expect.stringContaining("huge") as unknown });
+        expect(chosenMemory(folder)).toBe(400_000);
     });
 
     it("changes a setting, keeps the rest of the file and logs the change", async () => {
@@ -915,7 +898,7 @@ describe("rpg config", () => {
 
     it("refuses unknown settings and invalid values", async () => {
         expect((await runCommandLine(["config", "colour", "red"], context)).output).toBe(
-            `There is no setting "colour". The settings are: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, effort, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, adventure, widgets.`,
+            `There is no setting "colour". The settings are: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, memory, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, adventure, widgets.`,
         );
         expect((await runCommandLine(["config", "language", "Italiano"], context)).exitCode).toBe(1);
     });

@@ -90,7 +90,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Scenes | The open scene in `state.yaml`: who, turns, hostility | [scene/](../src/scene/) |
 | Saves | A zip at each scene's end; load as the campaign allows | [saves/](../src/saves/) |
 | Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; never asks for credentials or keeps a token; a conflict pushes nothing | [git/](../src/git/) |
-| Pictures | A page's `image`, made by the chat, Codex, Antigravity's `agy` or the master's own image tool, as `pictures-by` says | [images/](../src/images/), [helpers/](../src/helpers/) |
+| Pictures | A page's `image`, by the chat, Codex, `agy`, ElevenLabs or the master's own tool (`pictures-by`), else one the player picks | [images/](../src/images/), [helpers/](../src/helpers/) |
 | Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
 | Themes | Dashboard themes, data packages a system may name, checked and turned into CSS | [themes/](../src/themes/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
@@ -147,10 +147,11 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 
 `rpg launcher` ([server/launcher/](../src/server/launcher/)) is the page of this computer's campaigns: it lists them, creates new ones and opens them.
 
-- **Where:** `127.0.0.1`, a free port of 5750–5759, else any, behind the dashboard's gate ([server/page/](../src/server/page/)); address and token in the data folder's `launcher.json`. It ends soon after its last page went.
+- **Where:** `127.0.0.1`, a free port of 5750–5759, else any, behind the dashboard's gate ([server/page/](../src/server/page/)); address and token in the data folder's `launcher.json`. It ends after its last page.
 - **Creating:** games in `~/RPG Engine`, adventures in its `Adventures`; a missing system of ours installs first.
-- **The list:** campaigns it remembers, those in both folders and those with a table's place; each with its system's colours and the player character's portrait. One it cannot read stays listed with why.
-- **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); a table of another engine is never ended from here.
+- **The list:** campaigns it remembers, in both folders or with a table's place; with the system's colours and the character's portrait. One it cannot read stays, with why.
+- **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); another engine's table is never ended.
+- **Its folder:** opens in the file manager or VS Code ([desktop/folder.ts](../src/desktop/folder.ts)).
 - **`rpg open`:** what the desktop icon runs: a waiting window, then the launcher found or started ([desktop/](../src/desktop/)).
 - **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time ([helpers/access.ts](../src/helpers/access.ts)); on Windows it finds the desktop apps' programs too ([helpers/desktop.ts](../src/helpers/desktop.ts)). An unread status is never signed out.
 - **Separate:** the table and the dashboard never import the launcher; the CLI gives `rpg table` the way to it.

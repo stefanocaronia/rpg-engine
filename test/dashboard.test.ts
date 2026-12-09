@@ -38,7 +38,6 @@ import {
 } from "../src/dashboard/parts/layout.ts";
 import { settingsTab, settingsTabs, shownSettingsTabs } from "../src/dashboard/settings/tabs.ts";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
-import { antigravitySays } from "../src/helpers/index.ts";
 import { unpackFiles } from "../src/saves/index.ts";
 import type { ShownChoices as ServerChoices } from "../src/server/dashboard/choices.ts";
 import { campaignPorts, type Dashboard, dashboardPorts, startDashboard } from "../src/server/dashboard/index.ts";
@@ -123,6 +122,16 @@ async function freePort(): Promise<number>
 }
 
 describe("view as data (VIEW-1, D-272)", () => {
+    it("shows the standing orders while a companion may give them a reason: one in the party, or companions that come at all", async () => {
+        const orders = async (): Promise<boolean> => (JSON.parse(await ok("view", "--settings", "--json")) as { settings: PlayerSetting[]; }).settings.some((one) => one.name === "orders");
+        await ok("config", "companions", "none");
+        expect(await orders()).toBe(true);
+        await ok("write", "Lupa", "--set", "status=dead");
+        expect(await orders()).toBe(false);
+        await ok("config", "companions", "met in play");
+        expect(await orders()).toBe(true);
+    });
+
     it("gives the party with their pictures, places, numbers with their limits and effects, and the chat the same lines", async () => {
         const data = JSON.parse(await ok("view", "--json"));
         expect(data.party[0]).toMatchObject({
@@ -297,7 +306,7 @@ describe("view as data (VIEW-1, D-272)", () => {
             "voices",
             "pictures",
             "pictures-by",
-            "effort",
+            "memory",
             "lines",
             "veils",
             "orders",
@@ -342,18 +351,6 @@ describe("view as data (VIEW-1, D-272)", () => {
         expect(await pictures({ ready: false, why: "Codex is not logged in", fix: "1. Paste `codex login` in a terminal." })).toEqual({ text: "1. Paste `codex login` in a terminal.", fix: true });
         expect(await pictures({ ready: false, why: "Nothing makes pictures here" })).toEqual({ text: "Nothing makes pictures here.", fix: true });
         expect(named("pictures")).not.toHaveProperty("note");
-        // Where the maker chosen made none, why, and who makes them in its place (D-572).
-        const instead = { maker: "Codex", by: "Claude", why: "your plan makes no pictures." };
-        expect(await pictures({ ready: true, maker: "Claude", instead: { ...instead, refused: true } })).toEqual({
-            text: "{maker} refused the last picture: {why}. {by} makes them instead.",
-            values: { maker: "Codex", why: "your plan makes no pictures", by: "Claude" },
-        });
-        expect(await pictures({ ready: true, maker: "Claude", instead: { ...instead, fix: "1. Paste `codex login` in a terminal." } })).toEqual({
-            text: "1. Paste `codex login` in a terminal.",
-            fix: true,
-            values: { by: "Claude" },
-            also: ["{by} makes them meanwhile."],
-        });
         expect(await pictures({ ready: true, maker: "ElevenLabs", tool: "ElevenLabs" })).toEqual({ text: "The master makes them with {tool}.", values: { tool: "ElevenLabs" } });
         // Antigravity's painter apart from its chat, and its own in its chat (T-251); its not-ready words, with no step, as the engine does not install it.
         expect(await pictures({ ready: true, maker: "Antigravity" })).toEqual({ text: "Antigravity paints them on this computer, from your Google plan." });
@@ -363,12 +360,6 @@ describe("view as data (VIEW-1, D-272)", () => {
             pictures: { ready: () => ({ ready: true, maker: "Antigravity" }), make: () => Promise.resolve({ refused: "no" }) },
         });
         expect((JSON.parse(inAntigravityChat.output) as { settings: PlayerSetting[]; }).settings.find((setting) => setting.name === "pictures")?.note?.text).toBe("Antigravity makes them in your chat, from your Google plan.");
-        expect(await pictures({ ready: true, maker: "Claude", instead: { maker: "Antigravity", by: "Claude", ...antigravitySays.notReady } })).toEqual({
-            text: "Antigravity's agy does not answer on this computer, or is not signed in.",
-            fix: true,
-            values: { by: "Claude" },
-            also: ["{by} makes them meanwhile."],
-        });
         // Unset, the chat in use; and in Codex, Codex is no choice of its own, nor Antigravity in Antigravity.
         expect(named("pictures-by")).toMatchObject({
             value: "chat",
@@ -2553,9 +2544,10 @@ describe("a picture asked of the master from the page (T-328)", () => {
         expect(prompt).toContain("set it with image");
         // The page says it was asked and shows it coming: the master stays silent, unless it cannot be made.
         expect(prompt).toContain("Write nothing in the chat when it is set or being made");
-        expect(prompt).toContain("If it cannot be made, say why in one line");
+        expect(prompt).toContain("If image fails with an error, say why in one line");
         expect(prompt).not.toContain("that it is there");
-        expect(prompt).toContain("Do not open or change a scene");
+        expect(prompt).toContain("It is no turn of the story");
+        expect(prompt).toContain("do not open or change a scene");
         expect(prompt).toMatch(/^The player asks you/);
         expect(redrawPrompt("Bruna", "author")).toMatch(/^The author asks you/);
     });

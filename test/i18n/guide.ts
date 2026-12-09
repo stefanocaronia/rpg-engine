@@ -143,8 +143,10 @@ export function settingNames(): string[]
     const labels = readFileSync(join(pageFolder, "parts", "labels.ts"), "utf8");
     const settings = readFileSync(join(pageFolder, "settings", "settings.tsx"), "utf8");
     const body = (code: string, start: string): string => code.slice(code.indexOf(start), code.indexOf("\n}\n", code.indexOf(start)));
-    const bodies = [body(labels, "export function settingLabel("), body(labels, "export function valueLabel("), body(settings, "function groupTitle(")];
-    return bodies.flatMap((code) => [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((match) => match[1] ?? ""));
+    const bodies = [body(labels, "export function settingLabel("), body(labels, "export function valueLabel(")];
+    // The cards' titles, each its group's.
+    const groups = settings.slice(settings.indexOf("const groups: SettingsGroup[]"), settings.indexOf("\n];\n", settings.indexOf("const groups: SettingsGroup[]")));
+    return [...bodies.flatMap((code) => [...code.matchAll(/\bt\("([^"]+)"\)/g)].map((match) => match[1] ?? "")), ...[...groups.matchAll(/title: \(\) => t\("([^"]+)"\)/g)].map((match) => match[1] ?? "")];
 }
 
 /** The words in bold in a text, without the colon or the stop after them. */

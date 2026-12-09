@@ -211,3 +211,12 @@ describe("DAT-18: the part of a value", () => {
         expect(tossed).not.toContain("Every roll is one");
     });
 });
+
+describe("a setting unset that plays as one of its values", () => {
+    it("shows the mentor unset as off, as the master plays it, and leaves it unanswered in the setup (D-347)", async () => {
+        expect(settingNamed("mentor")?.value).toBe("off");
+        expect(setupQuestions(folder, context, false).find((question) => question.name === "mentor")?.value).toBeUndefined();
+        await ok("config", "mentor", "off");
+        expect(setupQuestions(folder, context, false).find((question) => question.name === "mentor")?.value).toBe("off");
+    });
+});

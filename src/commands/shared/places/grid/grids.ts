@@ -112,7 +112,8 @@ export function withSquares(world: World, plan: MovePlan, destination: Page | un
         return remove.length === 0 ? [] : [{ holder: place, field: "at", remove, add: [] }];
     });
     const map = destination === undefined ? undefined : placeGrid(destination);
-    const entering = map === undefined || destination === undefined ? [] : plan.moving.flatMap((page) => {
+    // A thing stands on no square, a cart drawn on the map among them (T-358): only who acts comes in on the door.
+    const entering = map === undefined || destination === undefined ? [] : plan.moving.filter((page) => page.type !== "item").flatMap((page) => {
         const door = doorFrom(world, map.grid, page, destination);
         return door === undefined ? [] : [atEntry({ page }, door)];
     });

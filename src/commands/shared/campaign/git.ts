@@ -45,7 +45,7 @@ export function commitCampaign(root: string, message: string): Promise<void>
 
 /**
  * The player's Get the changes (T-355): in the same queue, a commit of the campaign, then the changes of its copy online brought in, then a push where its
- * settings push. It never throws: what fails is kept for the dashboard, as for a commit.
+ * settings push; where they only pull, the changes alone. It never throws: what fails is kept for the dashboard, as for a commit.
  */
 export function pullCampaign(root: string): Promise<void>
 {
@@ -62,7 +62,9 @@ export function gitUnderWay(): { root: string; pushes: boolean; done: Promise<vo
 export function commitSessionStart(root: string, context: Context): Promise<void>
 {
     try {
-        if (readSettings(root)["git-sessions"] === "in") {
+        const settings = readSettings(root);
+
+        if (settings["git-sessions"] === "in" && (settings.git === "commit" || settings.git === "push")) {
             copyChats(root, context);
         }
     } catch {
@@ -140,6 +142,15 @@ async function commitNow(root: string, message: string, asked: boolean): Promise
         return;
     }
 
+    // A copy kept to look at: never a commit, nor the engine's .gitignore; the changes of the copy online only when the player gets them.
+    if (settings.git === "pull") {
+        if (asked) {
+            await pullOnly(root);
+        }
+
+        return;
+    }
+
     const chosen = [...(settings["git-saves"] === "in" ? [] : [`${savesFolderName}/`]), ...(settings["git-sessions"] === "in" ? [] : [`${sessionsFolderName}/`])];
     const left = [...alwaysIgnored(), ...chosen];
     let act: GitProblem["act"] = "commit";
@@ -161,9 +172,26 @@ async function commitNow(root: string, message: string, asked: boolean): Promise
 
         problems.delete(root);
     } catch (error) {
-        const kind = error instanceof GitError ? error.kind : undefined;
-        problems.set(root, { act, why: error instanceof Error ? error.message : String(error), ...(kind === undefined ? {} : { kind }) });
+        keepProblem(root, act, error);
     }
+}
+
+/** The changes of the copy online brought in, with no commit before: what was not committed here comes back on top, or stays as it was where it clashes. */
+async function pullOnly(root: string): Promise<void>
+{
+    try {
+        await pull(root);
+        problems.delete(root);
+    } catch (error) {
+        keepProblem(root, "pull", error);
+    }
+}
+
+/** What failed, kept for the dashboard. */
+function keepProblem(root: string, act: GitProblem["act"], error: unknown): void
+{
+    const kind = error instanceof GitError ? error.kind : undefined;
+    problems.set(root, { act, why: error instanceof Error ? error.message : String(error), ...(kind === undefined ? {} : { kind }) });
 }
 
 /** Writes the engine's block of the campaign's .gitignore, when it changes. */

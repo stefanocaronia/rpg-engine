@@ -22,6 +22,12 @@ export function drawnBrief(subject: PictureSubject): string
     return `${svgBrief(subject).replace(svgOpening, chatDraw)}\n${handIn}`;
 }
 
+/** The painted brief as an image service takes it, as ElevenLabs (D-645): the subject alone, with no words to an agent. */
+export function serviceBrief(subject: PictureSubject): string
+{
+    return paintedBrief(subject).replace(`${imageAsk}\n\n`, "");
+}
+
 /** The painted brief of a place's or a quest's picture, a portrait or a creature's head, as Codex makes it. */
 export function paintedBrief(subject: PictureSubject): string
 {

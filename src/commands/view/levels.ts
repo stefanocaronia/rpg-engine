@@ -100,10 +100,10 @@ function knownPassages(sight: PlaceSight, levels: Level[]): ShownPassage[]
     return [...found.values()].sort((one, other) => other.top - one.top).map((one) => one.passage);
 }
 
-/** The level the player character stands on, when it knows it and its structure (LVL-2). */
+/** The level the player character stands on, or the one the view stands with (D-651), when it knows it and its structure (LVL-2). */
 function knownHere(sight: PlaceSight): Level | undefined
 {
-    const here = levelOf(sight.world, sight.knowledge.pc);
+    const here = levelOf(sight.world, sight.stand ?? sight.knowledge.pc);
     return here !== undefined && knowsPage(sight.knowledge, here.page) && knowsPage(sight.knowledge, here.structure) ? here : undefined;
 }
 

@@ -12,7 +12,7 @@ import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
 import { holdUnfenced, noteTrusted, trustedAt, unfencedChatOpen } from "./codex.ts";
 import { refuseCampaignLinks } from "./find-campaign.ts";
-import { efforts, readTextSetting } from "./settings.ts";
+import { readTextSetting } from "./settings.ts";
 
 /** The files of the AI hosts at the top of a campaign, which are not the game's: a save leaves them as they are (SAV-2), Gemini CLI's of an older campaign too. */
 export const hostFileNames = ["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", "opencode.json"];
@@ -101,28 +101,6 @@ function withdrawnRole(root: string, codex: CodexPlaces | undefined): void
     } catch {
         // The chat's own server took it away as it began.
     }
-}
-
-/**
- * Writes the master's effort the player chose where each host reads it, as config sets it (D-462); with `cleared`, takes it away, and each app keeps its own.
- * What could not be written, by file.
- */
-export function writeEffortFiles(root: string, platform: string, cleared = false): string[]
-{
-    const effort: Effort | undefined = cleared ? "app" : chosenEffort(root);
-    return [() => claudeSettingsFile(root, effort), () => codexConfigFile(root, platform, effort)].flatMap((change) => {
-        try {
-            const file = change();
-
-            if (file !== undefined) {
-                writeHostFile(file);
-            }
-
-            return [];
-        } catch (error) {
-            return [error instanceof Error ? error.message : String(error)];
-        }
-    });
 }
 
 /**
@@ -613,16 +591,6 @@ function antigravityAppFile(userHome: string, platform: string): HostFile | unde
     return text === wanted ? undefined : { path, text: wanted };
 }
 
-/** An effort for the hosts' files (D-462): one the player chose, or app, the player's choice to take it away. */
-type Effort = (typeof efforts)[number] | "app";
-
-/** The master's effort the player chose (D-462), for each host's file; undefined when unset, and what the files hold stays. */
-function chosenEffort(root: string): (typeof efforts)[number] | undefined
-{
-    const effort = readTextSetting(root, "effort");
-    return efforts.find((one) => one === effort);
-}
-
 /** AGENTS.md with the start lines between rpg's marks: rewritten when they changed, put first when the file has none, as in a folder that already had one. */
 function agentsFile(root: string, startLines: string): HostFile | undefined
 {
@@ -789,10 +757,10 @@ function claudeFile(root: string, compact: string): HostFile | undefined
 
 /**
  * Claude Code's settings for the campaign: its auto memory off, and the rpg server of .mcp.json approved with its tools allowed, so that the first chat neither
- * asks whether to use it, with "continue without" chosen, nor asks for each tool (D-412); a value already written there is the player's, and stays, but the
- * effort the player chose in the campaign (D-462).
+ * asks whether to use it, with "continue without" chosen, nor asks for each tool (D-412); a value already written there is the player's, and stays, an
+ * effortLevel too: the master's effort is chosen in the table's chat (D-647).
  */
-function claudeSettingsFile(root: string, effort = chosenEffort(root) as Effort | undefined): HostFile | undefined
+function claudeSettingsFile(root: string): HostFile | undefined
 {
     const path = join(root, ".claude", "settings.json");
     const text = files().fresh(path);
@@ -810,12 +778,7 @@ function claudeSettingsFile(root: string, effort = chosenEffort(root) as Effort 
         // The doorbell of the player's sentences on the dashboard (D-495), and the last scenes given back after a summary (D-618 (4)), each put back beside
         // the player's own hooks whenever it is missing.
         hooks: withHook(withHook(hooks, "Stop", { hooks: [bellHook] }), "SessionStart", { matcher: "compact", hooks: [scenesHook] }),
-        ...(effort === undefined || effort === "app" ? {} : { effortLevel: effort }),
     };
-
-    if (effort === "app") {
-        delete wanted.effortLevel;
-    }
 
     return text !== undefined && JSON.stringify(wanted) === JSON.stringify(settings) ? undefined : { path, text: settingsText(wanted) };
 }
@@ -844,17 +807,15 @@ function withHook(hooks: Record<string, unknown>, event: string, group: { matche
 /**
  * Codex's settings for the campaign, read when the player trusts the folder: the rpg server, its tools approved and its calls waiting for the player's click
  * as long as the server does (D-412), with Codex's own home, where its queue takes the player's sentences (D-495), its memories and the master's reasoning
- * off; a table already written is the player's, and stays. The effort the player chose (D-462) is a key of the top, before the first table, where Codex
- * reads it; under a table it would belong to that table, and be ignored.
+ * off; a table already written is the player's, and stays, a model_reasoning_effort too: the master's effort is chosen in the table's chat (D-647).
  */
-function codexConfigFile(root: string, platform: string, effort = chosenEffort(root) as Effort | undefined): HostFile | undefined
+function codexConfigFile(root: string, platform: string): HostFile | undefined
 {
     const path = join(root, ".codex", "config.toml");
     const before = files().fresh(path) ?? "";
     // The master's reasoning stays out of the player's sight (T-176); a value of the player's own stays.
     const hidden = /^\s*"?hide_agent_reasoning"?\s*=/m.test(before) ? before : withTopKey(before, "hide_agent_reasoning", "true");
-    const text = effort === undefined ? hidden : withTopKey(hidden, "model_reasoning_effort", effort === "app" ? undefined : JSON.stringify(effort));
-    const passed = withServerEnvironment(withServerCommand(text, root, platform));
+    const passed = withServerEnvironment(withServerCommand(hidden, root, platform));
     const server = rpgServer(platform);
     const tables: [string, string][] = [
         [

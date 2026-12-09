@@ -19,6 +19,24 @@
         text-align: center;
     }
 
+    /* The party split among places (D-651): the world map's tabs over the place's band, each with who is there after its name, muted;
+       two classes, as world.css comes after this sheet. */
+    .map-tabs.party-places {
+        padding: 0;
+        margin-bottom: var(--gap);
+    }
+
+    .party-place-who {
+        color: var(--muted);
+        font-family: var(--font);
+        font-size: 0.875rem;
+        font-weight: 400;
+    }
+
+    .party-places .map-tab[aria-current="true"] .party-place-who {
+        color: inherit;
+    }
+
     /* The Scene section (D-309, VIEW-6): the place's band, its picture with its name over it on a veil, or compact without one; the open scene
        in a card with the accent at its left; who is there as tokens with names under them; the place's text. */
     .place-band {

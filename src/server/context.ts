@@ -9,9 +9,10 @@ import { systemConfirm } from "../confirm/index.ts";
 import { type Context, defaultContext, packagesFolder } from "../core/context.ts";
 import { downloadBytes } from "../core/download.ts";
 import { SessionStore } from "../core/session-store.ts";
+import { openOutside } from "../desktop/index.ts";
 import { systemPageReader } from "../documents/index.ts";
 import { gitHub } from "../git/index.ts";
-import { computerHelpers, hostPictures, hostReader, hostWriter } from "../helpers/index.ts";
+import { computerHelpers, elevenLabsSignIn, hostPictures, hostReader, hostWriter, osKeychain } from "../helpers/index.ts";
 import { npmEngine, npmPackages } from "../packages/index.ts";
 import { loadSystemCode } from "../systems/index.ts";
 import { trialRunner } from "./trial/index.ts";
@@ -32,7 +33,8 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
     // The pictures, by the campaign's choice, else by the chat in use, which names itself as the session starts (D-308, D-572).
     const context: Context = {
         ...defaultContext(folder),
-        pictures: hostPictures(chat.host, () => chosenPictureMaker(context.folder)),
+        // A chat the table opened uses no image tool of the master's (D-645).
+        pictures: hostPictures(chat.host, () => chosenPictureMaker(context.folder), undefined, undefined, undefined, undefined, () => context.chat?.atTable === true),
         writer: hostWriter(chat.host),
         reader: hostReader(chat.host),
         // The command line that started this server runs the import apart, `rpg import` in the campaign's folder, with the chat's own helper.
@@ -47,6 +49,8 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
         readLibrary: libraryRunner(),
         download: downloadBytes,
         github: gitHub,
+        // The player's sign-in to ElevenLabs, from the page's Settings (D-645).
+        elevenLabs: elevenLabsSignIn(osKeychain(), async (address) => await openOutside(address, process.platform)),
         host: chat.host,
         chat: { calls: 0 },
         chatFolders: chatFolders(chat.environment(), homedir()),

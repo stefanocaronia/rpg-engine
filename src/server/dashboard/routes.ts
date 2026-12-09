@@ -13,6 +13,7 @@ import { withFiles } from "../../core/store.ts";
 import { notationParts } from "../../dice/index.ts";
 import { fromOwnPage, pageFile, pageHtml, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
 import { choicesRequest } from "./choices.ts";
+import { changeElevenLabs, elevenLabsNow } from "./elevenlabs.ts";
 import { catalogPreviewAddress, packagePageFile, pageModulesOf, pageWords, sendCatalogPreview, sendImage, sendInstalledThemeFile, sendPacked, themeNow, themesAddress } from "./files.ts";
 import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
 import { handPage } from "./hand.ts";
@@ -149,6 +150,8 @@ const routes: Record<string, Route> = {
     // GitHub connected from the page alone (D-598): the device flow, the private repository and its remote; the code drawn as a QR code.
     "/api/git": { get: ({ response, served }) => gitNow(response, served), post: ({ request, response, served }) => changeGit(request, response, served) },
     "/api/git/code": { get: ({ response, served }) => sendGitHubCode(response, served) },
+    // The player's sign-in to ElevenLabs from the page (D-645), which the engine calls itself for the pictures.
+    "/api/elevenlabs": { get: ({ response, served }) => elevenLabsNow(response, served), post: ({ request, response, served }) => changeElevenLabs(request, response, served) },
     // The adventure's trial on its author's page (D-638): how it stands, as trial status says it, and Stop.
     // A page's text and name as the author changes them by hand on the adventure's document (D-642).
     "/api/page-text": { get: ({ request, response, served, url }) => handPage(request, response, served, url), post: ({ request, response, served, url }) => handPage(request, response, served, url) },

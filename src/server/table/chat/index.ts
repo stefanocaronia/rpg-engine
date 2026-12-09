@@ -11,7 +11,6 @@ import { chatState, isOpen } from "./state.ts";
 import { rolled, say, stop } from "./turn.ts";
 import type { TableChat, TableChatOptions } from "./types.ts";
 
-export { contextLimit } from "./open.ts";
 export type { ChatChoice, ChatMessage, ChatShown, TableChat, TableChatOptions } from "./types.ts";
 
 /** The table's chat with the master, for the campaign at `options.root`. */

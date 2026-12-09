@@ -15,7 +15,7 @@ import type { AdventureDocument } from "./adventure.ts";
 import type { ShownChapter, ShownQuest, ShownThought } from "./journal.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
-import type { ShownPlace, ShownScene } from "./place.ts";
+import type { PartyPlace, ShownPlace, ShownScene } from "./place.ts";
 import type { StreetsShown } from "./streets.ts";
 import type { KnownEntry, ShownCalendar, ShownDocument } from "./world.ts";
 
@@ -47,8 +47,10 @@ export type ViewResult =
         party: PartyMember[];
         /** With more than one living player character, the one in the foreground, whose place the view gives (VIEW-12). */
         foreground?: string;
-        /** Where the player character is, and the open scene, as data for the dashboard (VIEW-6). */
+        /** Where the player character is, or the one the view stands with (D-651), and the open scene, as data for the dashboard (VIEW-6). */
         place?: ShownPlace;
+        /** With the living party split among places (D-651): each place with who of the party is there, which the Scene offers to look at. */
+        split?: PartyPlace[];
         openScene?: ShownScene;
         quests: string[];
         scene?: string;

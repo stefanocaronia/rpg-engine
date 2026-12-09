@@ -7,7 +7,7 @@ import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
 import type { Coin } from "../../money/index.ts";
-import { isPartyMember, isPlayerCharacter, locate, type Page, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
+import { isPartyMember, isPlayerCharacter, locate, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
 import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
@@ -38,7 +38,7 @@ import { knownLevel } from "./levels.ts";
 import { mapText, shownMap } from "./map.ts";
 import { characterNamed, memoryOf, memoryText } from "./memory.ts";
 import { fightMarks, knownNamedPage, knownPage, lineValues, placeLook, shownName, shownPage, valueCoins } from "./page.ts";
-import { isDown, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, strangerImage } from "./place.ts";
+import { isDown, partyPlaces, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, standOf, strangerImage } from "./place.ts";
 import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";
@@ -74,7 +74,9 @@ export const view = defineCommand({
         world: z.boolean().optional().describe("for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows"),
         adventure: z.boolean().optional().describe("while an adventure is written: its chapters in order, their pages and what each still lacks"),
         as: z.string().optional().describe("for a character agent: the character whose view this is, other than the player's; alone or with page"),
-        focus: z.string().optional().describe("for the dashboard, with more than one player character: the one in the foreground, whose place, map and squares it gives; if left out, whose turn it is, else one in the open scene"),
+        focus: z.string().optional().describe(
+            "for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene",
+        ),
     }),
 
     run(input, context): ViewResult
@@ -142,8 +144,12 @@ export const view = defineCommand({
         }
 
         const world = campaignWorld(root, context);
+        // The one of the party the view stands with (D-651): a player character comes to the foreground, a companion gives only its place.
+        const focused = focusedMember(world, input.focus);
         // Whose view it is: the player characters', with one in the foreground (VIEW-12), or another character's for the character agent voicing them (VIEW-10).
-        const knowledge = input.as === undefined ? playerKnowledge(root, world, input.focus) : knowledgeOf(root, world, characterNamed(world, input.as));
+        const knowledge = input.as === undefined
+            ? playerKnowledge(root, world, focused !== undefined && isPlayerCharacter(focused) ? focused.name : undefined)
+            : knowledgeOf(root, world, characterNamed(world, input.as));
 
         // An import under way, which the dashboard tells the player (D-491 (11)); never the character agent.
         const importing = input.as === undefined ? importShown(root) : undefined;
@@ -250,7 +256,7 @@ export const view = defineCommand({
         const open = readJourney(root)?.at !== undefined;
         const companions = companionsOf(world);
         const memberWords = systemWordsHere(root, context);
-        const sight = playerSight(root, context, world, knowledge, players, memberWords);
+        const sight = standing(playerSight(root, context, world, knowledge, players, memberWords), input.as === undefined ? focused : undefined, input.as === undefined);
 
         if (input.as !== undefined) {
             return memoryOf({ ...sight, party: isPartyMember(pc) ? world.pages.filter((page) => page.type === "character" && isPartyMember(page)) : [pc] });
@@ -307,6 +313,7 @@ export const view = defineCommand({
         const shownRolls = shownLines.filter((entry) => entry.type === "roll");
         const place = shownPlace(sight);
         const openScene = shownScene(sight);
+        const split = partyPlaces(sight);
         const settings = readSettings(root);
         const today = now === undefined ? undefined : calendarDayOf(root, context, now.day);
         const titled = shownWords(root, context, world, settings.language);
@@ -328,6 +335,7 @@ export const view = defineCommand({
             // The page speaks of them by name while more than one lives; with one living, as of one (VIEW-12).
             ...(players.filter((page) => page.fields.status !== "dead").length > 1 ? { foreground: pc.name } : {}),
             ...(place === undefined ? {} : { place }),
+            ...(split === undefined ? {} : { split }),
             ...(openScene === undefined ? {} : { openScene }),
             quests: world.pages.filter((page) => page.type === "quest" && page.fields.status === "open").map((page) => page.name),
             scene: sceneLine(sight, named),
@@ -437,7 +445,7 @@ export function playerSightNow(root: string, context: Context): SightNow | undef
 
     const players = playerCharacters(world).toSorted((one, other) => Number(one.fields.status === "dead") - Number(other.fields.status === "dead"));
     const words = systemWordsHere(root, context);
-    const sight = playerSight(root, context, world, knowledge, players, words);
+    const sight = standing(playerSight(root, context, world, knowledge, players, words), undefined, true);
     const member = partyMember(sight, campaignSystem(root, context), campaignCoins(root, context).coins, words, readJourney(root)?.at !== undefined);
     const moment = lastMoment(readLog(root).filter((entry) => entry.visibility === "public"));
     const place = shownPlace(sight);
@@ -453,6 +461,30 @@ export function playerSightNow(root: string, context: Context): SightNow | undef
 
 /** The parts of the player's view a turn of a fight changes. */
 export type SightNow = Pick<Extract<ViewResult, { kind: "overview"; }>, "master" | "party" | "foreground" | "place" | "openScene">;
+
+/** The sight standing with the one asked of the party, or, for the player's view, with the one acting while the scene goes by turns (D-651). */
+function standing(sight: PlaceSight, asked: Page | undefined, player: boolean): PlaceSight
+{
+    const stand = player ? standOf(sight, asked) : undefined;
+    return stand === undefined ? sight : { ...sight, stand };
+}
+
+/** The one of the party focus names, a player character or a companion (D-651); a name of no one of the party is refused with those it takes. */
+function focusedMember(world: World, focus: string | undefined): Page | undefined
+{
+    if (focus === undefined || focus.trim() === "") {
+        return undefined;
+    }
+
+    const member = pagesWithNameOrAlias(world, parsePageReference(focus).name).find(isPartyMember);
+
+    if (member === undefined) {
+        const party = [...playerCharacters(world), ...companionsOf(world)].map((page) => page.name);
+        throw new Error(`${focus.trim()} is not one of the party: give one of ${party.join(", ") || "them, once there is one"}.`);
+    }
+
+    return member;
+}
 
 /** What the player's view reads to show the place and the scene: the party of the player characters given and the companions, and the system's words. */
 function playerSight(root: string, context: Context, world: World, knowledge: Knowledge, players: Page[], words: SystemWords | undefined): PlaceSight

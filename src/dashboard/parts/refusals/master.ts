@@ -23,6 +23,16 @@ export const failures: Phrases = {
         const remedy = t("Remove the rpg server from {file}, or the whole file if it names no other server; then open a terminal in the campaign's folder, type rpg init, and open the chat again.", values);
         return withSaid(`${failed} ${remedy}`, values);
     },
+    "context-full": (values) =>
+        named(values.servers)
+            ? t(
+                "The tools of {servers} fill more than half of the master's memory before the first word, so {host} would sum up the chat at every turn and it could not go on. Remove those servers from the campaign's {file}, then open the chat again.",
+                values,
+            )
+            : t(
+                "What {host} loads before the first word fills more than half of the master's memory, so it would sum up the chat at every turn and the chat could not go on. Make the campaign's {file} and CLAUDE.md lighter, then open the chat again.",
+                values,
+            ),
     // The model and the level of thinking asked.
     "model-not-taken": (values) => withSaid(t("{host} did not take the model {model}.", values), values),
     "model-not-confirmed": (values) => t("{host} did not confirm the model {model} within {seconds} seconds.", values),

@@ -61,6 +61,8 @@ export interface Context
     pause?(milliseconds: number): Promise<void>;
     /** GitHub, where the player connects the campaign's repository from the page (D-598); missing where nothing reaches the web, and a server of their own in tests. */
     github?: GitHubServer;
+    /** The player's sign-in to ElevenLabs on this computer, from the page's Settings (D-645); missing where nothing signs in, as in tests. */
+    elevenLabs?: ServiceSignIn;
     /** The files as the MCP server keeps them for a whole session (D-137, D-193); without it, each call reads them afresh. */
     files?: FileStore;
     /** The parts of the instructions already given in this chat, which the MCP server keeps until instructions starts over (D-97); without it, every call gives them. */
@@ -352,25 +354,12 @@ export interface DocumentReader
 
 /**
  * Whether pictures can be made here, or why not, in words the master can tell the player, and in the player's own with the steps to have them, one a line,
- * numbered, with the commands between backticks (D-341). Ready, who makes them, as Codex, Claude or Antigravity, and the master's own image tool it names, as
- * ElevenLabs, or that the player is to name it, or that the chat draws them itself as SVG code (D-572).
+ * numbered, with the commands between backticks (D-341). Ready, who makes them, as Codex, Claude, Antigravity or ElevenLabs, and the master's own image tool
+ * it names, or that the player is to name it, or that the chat draws them itself as SVG code (D-572).
  */
 export type PicturesReady =
-    | { ready: true; maker?: string; tool?: string; askTool?: true; draws?: true; instead?: PictureFallback; }
+    | { ready: true; maker?: string; tool?: string; askTool?: true; draws?: true; }
     | { ready: false; why: string; fix?: string; };
-
-/**
- * Why the maker the player chose made no picture and the chat in use makes it (D-572): its name, who makes it in its place, its reason, how the player has
- * it, and whether it refused a picture.
- */
-export interface PictureFallback
-{
-    maker: string;
-    by: string;
-    why: string;
-    fix?: string;
-    refused?: true;
-}
 
 /**
  * What a picture shows (D-308, D-388, D-408): a place as the party sees it arriving, a quest as the character knows it, the portrait of one of the party as
@@ -391,8 +380,18 @@ export interface MadePicture
 {
     file: string;
     done(): void;
-    /** Made by the chat in use in place of the maker the player chose, and why (D-572). */
-    instead?: PictureFallback;
+}
+
+/**
+ * A service the engine calls itself with the player's sign-in (D-645): how the sign-in stands, made until `signal` stops it, with `open` told its link, or
+ * forgotten; `browse` opens a link in the player's default browser, whether one was started.
+ */
+export interface ServiceSignIn
+{
+    state(): "in" | "out" | "expired";
+    signIn(open: (address: string) => Promise<void>, signal: AbortSignal): Promise<void>;
+    signOut(): void;
+    browse(address: string): Promise<boolean>;
 }
 
 /** What makes a picture from a brief: whether it can, and the picture, or why none came. */
@@ -404,6 +403,10 @@ export interface PictureMaker
     make(subject: PictureSubject): Promise<MadePicture | { refused: string; onlyThis?: true; }>;
     /** Where the chat makes the picture itself with its own tool (D-390), as Antigravity: the brief it follows; the engine then starts nothing. */
     brief?(subject: PictureSubject): string | undefined;
+    /** The other makers the engine can start for a picture the chosen one did not make, by id and name, for the player to pick. */
+    alternatives?(): { id: string; name: string; }[];
+    /** A picture by one of the alternatives, or by the chosen one again with "again", for this picture alone. */
+    makeWith?(id: string, subject: PictureSubject): Promise<MadePicture | { refused: string; onlyThis?: true; }>;
 }
 
 /** The player's own words in place of a button, as the dashboard's page lets them write (ASK-10). */

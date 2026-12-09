@@ -214,7 +214,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
         await plain.close();
     });
 
-    it("tells the master at the head of their next call that Codex refused a picture and the chat in use made it (D-572)", async () => {
+    it("tells the master at the head of their next call that Codex refused a picture, where no page asks the player who makes it instead", async () => {
         await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], testContext(folder));
         inPlay(folder);
         await runCommandLine(["config", "pictures", "on request"], testContext(folder));
@@ -231,8 +231,8 @@ describe("what the player changed on the dashboard (D-341)", () => {
         const answer = async (name: string, args: Record<string, unknown>) => ((await plain.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
         expect(await answer("image", { page: "Guado", describe: "Un guado di pietre" })).toContain("Guado's picture is being made");
         await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(await answer("status", {})).toMatch(/^Codex refused Guado's picture: your plan makes no pictures\. Claude made it instead\.\n\n\S/);
-        expect(await answer("status", {})).not.toContain("Codex refused");
+        expect(await answer("status", {})).toMatch(/^No picture of Guado: your plan makes no pictures\. Give one with file.*\n\n\S/);
+        expect(await answer("status", {})).not.toContain("No picture of Guado");
         await plain.close();
     });
 

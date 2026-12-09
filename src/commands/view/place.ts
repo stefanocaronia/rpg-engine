@@ -13,9 +13,9 @@ import type { GameSystem, GridRules } from "../../systems/index.ts";
 import { imageFile, ownImage, shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { inKnownWords, type Knowledge, knownSecretsApart, knownText, knowsPage, readsLink } from "../shared/characters/knowledge.ts";
-import { isTurnOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
+import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
-import { copyPage, inFight, readOpenScene } from "../shared/scene/scene.ts";
+import { copyPage, inFight, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
@@ -154,21 +154,69 @@ export interface PlaceSight
     party: Page[];
     /** The game system's words in the campaign's language, by their English (D-403): effects named in it are its conditions too. */
     words?: Record<string, string>;
+    /** Whose place the view shows, when not the player character's in the foreground (D-651): one of the party, or where the one acting stands; standOf gives it. */
+    stand?: Page;
+}
+
+/** One place where some of the living party stands, as the player character knows it, with who is there, the player characters first (D-651). */
+export interface PartyPlace
+{
+    place: string;
+    who: string[];
 }
 
 /**
- * Where the player character is, as it knows it; none when it is in no place it knows, as in the open on a journey. With a level it looks at from the strip
- * (LVL-4), that level, with the party alone on it: the character is not there to see who else is.
+ * Whose place the player's view shows (D-651): the one of the party asked, as a tab of the Scene asks; else, while the open scene goes by turns, the one acting,
+ * whoever it is, a copy by the place it stands in; else none, for the player character in the foreground.
+ */
+export function standOf(sight: PlaceSight, asked?: Page): Page | undefined
+{
+    const scene = readOpenScene(sight.root).scene;
+    const turn = (scene?.order ?? []).length === 0 ? undefined : scene?.turn;
+
+    if (asked !== undefined || scene === undefined || turn === undefined) {
+        return asked;
+    }
+
+    const copy = Object.keys(scene.copies).some((one) => comparableText(one) === comparableText(turn));
+    return copy ? mapPlaceOf(sight.world, scene, turn)?.place : (pagesWithNameOrAlias(sight.world, parsePageReference(turn).name)[0] ?? mapPlaceOf(sight.world, scene, turn)?.place);
+}
+
+/** The places where the living party stands, when it is split among more than one (D-651): each with who is there; none when they are together. */
+export function partyPlaces(sight: PlaceSight): PartyPlace[] | undefined
+{
+    const groups = new Map<Page, string[]>();
+
+    // In the party's own order, never the foreground's, so that the tabs stay where they are as the player looks from one to another.
+    for (const member of sight.party.filter((page) => page.fields.status !== "dead")) {
+        const place = knownPlaceOf(sight, member);
+
+        if (place !== undefined) {
+            groups.set(place, [...(groups.get(place) ?? []), member.name]);
+        }
+    }
+
+    return groups.size < 2 ? undefined : [...groups].map(([place, who]) => ({ place: place.name, who }));
+}
+
+/**
+ * Where the player character is, as it knows it, or the one the view stands with (D-651); none when it is in no place it knows, as in the open on a journey.
+ * With a level it looks at from the strip (LVL-4), that level, with the party alone on it: the character is not there to see who else is; so too a place where
+ * no player character stands, but the open scene's, where the scene shows who is in it.
  */
 export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undefined
 {
     const { world, knowledge } = sight;
-    const places = (looked === undefined ? locate(world, knowledge.pc).chain : [looked, ...locate(world, looked).chain]).filter((holder) => holder.type === "place" && knowsPage(knowledge, holder));
-    const place = places[0];
+    const place = knownPlaceOf(sight, looked ?? sight.stand ?? knowledge.pc);
 
     if (place === undefined) {
         return undefined;
     }
+
+    const places = [place, ...locate(world, place).chain].filter((holder) => holder.type === "place" && knowsPage(knowledge, holder));
+    const sceneHere = scenePlace(world, readOpenScene(sight.root).scene) === place;
+    const playerHere = [knowledge.pc, ...sight.party.filter((page) => isPlayerCharacter(page) && page.fields.status !== "dead")].some((page) => knownPlaceOf(sight, page) === place);
+    const afar = looked !== undefined || (!playerHere && !sceneHere);
 
     const known = (holder: Page): string | undefined => (knowsPage(knowledge, holder) ? holder.name : undefined);
     const placed = (holder: Page): { place?: string; } => (known(holder) === undefined ? {} : { place: holder.name });
@@ -181,7 +229,7 @@ export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undef
     // One the open scene gives by what the character sees of them is there in the scene alone, as one it does not know (D-568).
     const present = world.pages.filter((page) =>
         page.type === "character" && page.fields.status !== "dead" && locate(world, page).chain[0] === place
-        && (sight.party.includes(page) || (looked === undefined && knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
+        && (sight.party.includes(page) || (!afar && knowsPage(knowledge, page) && !seenInScene(world, sight.party, scene, page.name)))
     );
     const image = picture(sight, place);
     const grid = placeGrid(place)?.grid;
@@ -202,7 +250,7 @@ export function shownPlace(sight: PlaceSight, looked?: Page): ShownPlace | undef
             ...hostileMark(scene, page.name),
             ...stateOf(sight, page),
         })),
-        ...(grid === undefined ? {} : { map: shownGrid(sight, place, grid, looked !== undefined) }),
+        ...(grid === undefined ? {} : { map: shownGrid(sight, place, grid, afar) }),
         ...(levels === undefined ? {} : { levels }),
     };
 }
@@ -601,6 +649,12 @@ function partyRole(sight: PlaceSight, page: Page): "pc" | "companion" | "other"
 function partyFirst(sight: PlaceSight): Page[]
 {
     return [...sight.party.filter((page) => page === sight.knowledge.pc), ...sight.party.filter((page) => page !== sight.knowledge.pc)];
+}
+
+/** The nearest place the character knows that holds a page, the page itself when it is one; none in the open. */
+function knownPlaceOf(sight: PlaceSight, page: Page): Page | undefined
+{
+    return [page, ...locate(sight.world, page).chain].find((holder) => holder.type === "place" && knowsPage(sight.knowledge, holder));
 }
 
 /** Whether an entry of the environment is only a link to a section or secret the character cannot read, as the master's encounter table: it tells the player nothing. */

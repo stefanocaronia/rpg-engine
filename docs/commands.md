@@ -25,7 +25,7 @@ Show or change the campaign settings.
 
 Read-only: no. Positional parameters: `setting`, `value`.
 
-- `setting` (`string`, optional): setting to show or change: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, effort, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, adventure, widgets, or one the game system adds
+- `setting` (`string`, optional): setting to show or change: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, memory, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, adventure, widgets, or one the game system adds
 - `value` (`string`, optional): new value of the setting
 - `add` (`string[]`, optional): items to add to a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable
 - `remove` (`string[]`, optional): items to remove from a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable
@@ -237,7 +237,7 @@ Read-only: yes. Positional parameters: `page`.
 - `world` (`boolean`, optional): for the dashboard: the pages the character knows, each with the opening of its text, the documents it has or read, and the calendar with the deadlines it knows
 - `adventure` (`boolean`, optional): while an adventure is written: its chapters in order, their pages and what each still lacks
 - `as` (`string`, optional): for a character agent: the character whose view this is, other than the player's; alone or with page
-- `focus` (`string`, optional): for the dashboard, with more than one player character: the one in the foreground, whose place, map and squares it gives; if left out, whose turn it is, else one in the open scene
+- `focus` (`string`, optional): for the dashboard: one of the party whose place, map and squares it gives; a player character also comes to the foreground; if left out, the place of whose turn it is, else of a player character in the open scene
 
 ### find
 

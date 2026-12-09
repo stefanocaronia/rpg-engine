@@ -1,8 +1,9 @@
 // The chat's state as Claude Code's driver keeps it, beside what every driver keeps: the model asked and confirmed, the requests' ids, the turn.
 import type { Failure, ToolKind } from "../chat.ts";
-import { modelNotConfirmed, serverFailed } from "../failures.ts";
+import { contextFull, modelNotConfirmed, serverFailed } from "../failures.ts";
 import { isObject, type Message } from "../lines.ts";
 import { chatReady, type ChatState, modelChanged, refused, tell, type Turn as SharedTurn, write } from "../state.ts";
+import { crowdedContext, modelWindow } from "./context.ts";
 import { serverFile, serverName } from "./program.ts";
 import { controlRequest, userMessage } from "./protocol.ts";
 
@@ -26,6 +27,10 @@ export interface State extends ChatState<Turn>
     effort?: string;
     /** The game's server as the chat opens: the request that asks how it stands, how many times it was asked, and the command the host starts it with. */
     server?: { request: string; asks: number; command?: string; };
+    /** The request that asks how full the context is before the first word, once the game's server is there. */
+    room?: string;
+    /** The tokens at which the table asked the host to sum up the chat, where it did. */
+    compactAt?: number;
 }
 
 /** The model the host ran before another was asked in the open chat: as the table named it, as the host did, and its effort. */
@@ -95,7 +100,7 @@ export function modelReady(state: State): void
 
 /**
  * The host answered how the game's server stands: one that failed to start keeps the chat from opening, saying the command and why; one still starting is
- * asked again; connected, or anything else, as an answer of a host that does not know the question, and the chat is ready.
+ * asked again; connected, or anything else, as an answer of a host that does not know the question, and how full the context is is asked next.
  */
 export function serverAnswered(state: State, response: Message): void
 {
@@ -115,7 +120,31 @@ export function serverAnswered(state: State, response: Message): void
         state.cancelReadyWait?.();
         state.cancelReadyWait = state.later(serverAsk, () => askServer(state));
     } else {
+        askRoom(state);
+    }
+}
+
+/**
+ * The host answered how full the context is before the first word: so full that summarizing the chat would never make room, and the chat cannot play,
+ * naming the servers that fill it; else, or as the answer of a host that does not know the question, the chat is ready.
+ */
+export function roomAnswered(state: State, response: Message): void
+{
+    if (state.ready) {
+        return;
+    }
+
+    const crowded = response.subtype === "success" ? crowdedContext(response.response) : undefined;
+    const window = response.subtype === "success" ? modelWindow(response.response, state.compactAt) : undefined;
+
+    if (window !== undefined) {
+        tell(state, { type: "window", tokens: window });
+    }
+
+    if (crowded === undefined) {
         chatReady(state);
+    } else {
+        refused(state, contextFull(serverFile, crowded.fixed, crowded.compactAt, crowded.servers));
     }
 }
 
@@ -188,6 +217,15 @@ function askServer(state: State): void
     const asks = (state.server?.asks ?? 0) + 1;
     state.server = { request: nextRequest(state), asks, ...(state.server?.command === undefined ? {} : { command: state.server.command }) };
     write(state, controlRequest(state.server.request, { subtype: "mcp_status" }));
+    state.cancelReadyWait?.();
+    state.cancelReadyWait = state.later(serverAnswerWait, () => chatReady(state));
+}
+
+/** Asks the host how full the context is before the first word, from what it knows, with no request to the model; one that does not answer is waited for a while. */
+function askRoom(state: State): void
+{
+    state.room = nextRequest(state);
+    write(state, controlRequest(state.room, { subtype: "get_context_usage", detail: "summary" }));
     state.cancelReadyWait?.();
     state.cancelReadyWait = state.later(serverAnswerWait, () => chatReady(state));
 }

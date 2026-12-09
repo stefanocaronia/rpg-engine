@@ -1,14 +1,15 @@
 import { join, relative, resolve } from "node:path";
 import { z } from "zod";
 import { campaignKind, readListSetting, readSettings, requireCampaign } from "../campaign/index.ts";
-import type { Context, PictureFallback, PictureSubject } from "../core/context.ts";
+import type { Context, MadePicture, PictureMaker, PictureSubject } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { files, isInside } from "../core/store.ts";
 import { comparableText, withArticle } from "../core/text.ts";
-import { cleanSvg, svgIn } from "../helpers/index.ts";
+import { chosenAgain, cleanSvg, svgIn } from "../helpers/index.ts";
 import { imageFileName, imageLink, imageOfBytes, imagesFolderName, largestImage, type ReadImage, readImage } from "../images/index.ts";
 import { baseChain, findPage, isPartyMember, ownField, type Page, pageNamed, parsePageReference, type World, writePage } from "../pages/index.ts";
+import { pagePhrase } from "./shared/books/words.ts";
 import { imageFile, ownImage } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
 import { authorKnowledge, knowsPage, playerKnowledge } from "./shared/characters/knowledge.ts";
@@ -30,14 +31,14 @@ interface ImageResult
     making?: boolean;
     /** The brief of the picture the chat makes itself with its own tool, as Antigravity (D-390). */
     paint?: string;
-    /** The master's own image tool that makes it from the brief, as ElevenLabs (D-572); none for the chat's own. */
+    /** The master's own image tool that makes it from the brief, as the player named it (D-572); none for the chat's own. */
     tool?: string;
     /** The player chose another image tool and has not named it yet: the master asks which (D-572). */
     askTool?: true;
     /** The brief is the SVG one: the chat draws the picture itself and gives it with svg (D-572). */
     draw?: true;
-    /** Why the chat in use made it, or makes it, in place of the maker the player chose (D-572). */
-    instead?: string;
+    /** Why the maker chosen could not make it, while the player picks on the page what to do. */
+    asked?: string;
 }
 
 export const image = defineCommand({
@@ -122,16 +123,20 @@ export const image = defineCommand({
     {
         if (result.paint !== undefined) {
             const how = result.draw === true ? drawText(result.page) : result.askTool === true ? askToolText(result.page) : paintText(result.page, result.tool);
-            return `${result.instead === undefined ? "" : `${result.instead} `}${how}\n\n${result.paint}`;
+            return `${how}\n\n${result.paint}`;
+        }
+
+        if (result.asked !== undefined) {
+            return `${result.page}'s picture could not be made (${result.asked.replace(/\.$/, "")}): the player picks on their dashboard what to do. Say nothing of it and go on with your turn.`;
         }
 
         if (result.making === true) {
-            return `${result.page}'s picture is being made, in a minute or so: the player's dashboard shows it when it comes. Go on with the story.`;
+            return `${result.page}'s picture is being made, in a minute or so, and the player's dashboard shows it when it comes: say nothing of it, not even out of game, and go on with your turn.`;
         }
 
         if (result.image !== undefined) {
             const now = `${result.page}'s picture is now ${result.image}${result.from === undefined ? "" : `, copied from ${result.from}`}.`;
-            return result.instead === undefined ? now : `${now} ${result.instead}`;
+            return now;
         }
 
         const shown = result.inheritedFrom === undefined ? "it has none now" : `it shows the picture of ${result.inheritedFrom}`;
@@ -265,35 +270,42 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
         );
     }
 
-    const ready = context.pictures?.ready(true) ?? { ready: false as const, why: "Nothing on this computer makes pictures" };
+    const pictures = context.pictures;
+    const ready = pictures?.ready(true) ?? { ready: false as const, why: "Nothing on this computer makes pictures" };
+    // In the MCP server, with the player's page, a maker that cannot is never replaced by another unasked: the player picks.
+    const asking = context.files !== undefined && context.player !== undefined && pictures?.makeWith !== undefined;
 
-    if (!ready.ready || context.pictures === undefined) {
+    if (pictures === undefined || (!ready.ready && !asking)) {
         throw new Error(`${ready.ready ? "Nothing on this computer makes pictures" : ready.why}. If your own tools make pictures, make one and give it with file; else ${playerGives}, or go on without. Nothing changed.`);
     }
 
     const unseen = [...readListSetting(root, "lines"), ...readListSetting(root, "veils")];
     const { name, who } = kind === "place" || kind === "quest" || kind === "item" ? { name: page.name } : isPartyMember(page) ? { name: page.name, who: portraitWho(root, context, world, page) } : metWho(root, world, page);
     const subject: PictureSubject = { kind, name, ...(who === undefined ? {} : { who }), seen, unseen };
-    const paint = context.pictures.brief?.(subject);
+    const paint = ready.ready ? pictures.brief?.(subject) : undefined;
 
     // The chat paints it itself, with its own tool or one it names.
-    if (paint !== undefined) {
-        const instead = ready.instead === undefined ? {} : { instead: insteadText(page.name, ready.instead, false) };
+    if (ready.ready && paint !== undefined) {
         const tool = ready.draws === true ? { draw: true as const } : ready.askTool === true ? { askTool: true as const } : ready.tool === undefined ? {} : { tool: ready.tool };
-        return { page: page.name, changed: false, paint, ...tool, ...instead };
+        return { page: page.name, changed: false, paint, ...tool };
     }
 
-    const making = context.pictures.make(subject).then((made) => {
+    const first = ready.ready ? pictures.make(subject) : Promise.resolve({ refused: ready.why });
+    const making = (asking ? madeOrPicked(root, context, pictures, page.name, subject, first) : first).then((made) => {
         if ("refused" in made) {
             appendLogEntry(root, newDatedLogEntry(root, context, "image-refused", "hidden", { page: page.name, why: made.refused }));
-            throw new Error(`No picture of ${page.name}: ${made.refused}. Give one with file, or ${playerGives}, or go on without.`);
+            throw new Error(
+                "left" in made
+                    ? `The player left ${page.name} without a picture: go on without it.`
+                    : `No picture of ${page.name}: ${made.refused}. Give one with file, or ${playerGives}, or go on without.`,
+            );
         }
 
         try {
             const world = campaignWorld(root, context);
             const now = world.pages.find((candidate) => candidate.path === page.path) ?? page;
             // The maker's own copy goes once copied, by its real format's extension: the picture is the campaign's.
-            return { ...setImage(root, context, world, now, made.file), from: undefined, ...(made.instead === undefined ? {} : { instead: insteadText(page.name, made.instead, true) }) };
+            return { ...setImage(root, context, world, now, made.file), from: undefined };
         } finally {
             made.done();
         }
@@ -304,37 +316,84 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
     }
 
     // The MCP server lives on: the picture comes by itself, the dashboard shows it, and the master's next call hears what went otherwise.
-    void making.then(
-        (made) => {
-            if (made.instead !== undefined) {
-                context.later?.add(made.instead);
-            }
-        },
-        (error: unknown) => context.later?.add(error instanceof Error ? error.message : String(error)),
-    );
-    return { page: page.name, changed: false, making: true };
+    void making.catch((error: unknown) => context.later?.add(error instanceof Error ? error.message : String(error)));
+    return ready.ready ? { page: page.name, changed: false, making: true } : { page: page.name, changed: false, asked: ready.why };
 }
 
-/** Why the chat in use made a picture, or makes it, in place of the maker the player chose, for the master (D-572). */
-function insteadText(name: string, instead: PictureFallback, made: boolean): string
+/** What the page asks the player when the maker chosen made no picture, in the campaign's language: its title, its question, and its buttons. */
+export const pictureAsk = {
+    title: "The picture of {page}",
+    question: "It was not made: {why}. Who makes it?",
+    again: "Try again",
+    with: "Make it with {name}",
+    leave: "Leave it: choose who makes them in Settings",
+};
+
+// How many times the player may pick another maker for one picture.
+const mostPicks = 3;
+
+/**
+ * The picture the maker chosen made, or, where it made none, the one the player picks on the page: the chosen one again, or another the engine can start,
+ * for this picture alone; refused and left where the player leaves it, or no page answers.
+ */
+async function madeOrPicked(
+    root: string,
+    context: Context,
+    pictures: PictureMaker,
+    page: string,
+    subject: PictureSubject,
+    first: Promise<MadePicture | { refused: string; }>,
+): Promise<MadePicture | { refused: string; left?: true; }>
 {
-    const why = `${instead.maker} ${instead.refused === true ? "refused" : "could not make"} ${name}'s picture: ${instead.why.replace(/\.$/, "")}.`;
-    return made ? `${why} ${instead.by} made it instead.` : why;
+    let made: MadePicture | { refused: string; left?: true; } = await first;
+
+    for (let picks = 0; "refused" in made && picks < mostPicks; picks++) {
+        const picked = await pickMaker(root, context, pictures, page, made.refused);
+
+        if (picked === undefined) {
+            return made;
+        }
+
+        if (picked === "left") {
+            return { ...made, left: true };
+        }
+
+        made = await (pictures.makeWith?.(picked, subject) ?? Promise.resolve(made));
+    }
+
+    return made;
 }
 
-/** How the master makes a picture from its brief: with their own image tool, with ElevenLabs's, or with the one the player named (D-390, D-572). */
+// The player's pick, once no other question waits on the page: a maker's id, "left", or undefined where no page answered.
+async function pickMaker(root: string, context: Context, pictures: PictureMaker, page: string, why: string): Promise<string | undefined>
+{
+    const player = context.player;
+
+    if (player === undefined) {
+        return undefined;
+    }
+
+    // The master's own question first: this one waits its turn, a few minutes at most.
+    for (let waited = 0; player.asking?.() === true && waited < 300; waited++) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+
+    const language = readSettings(root).language;
+    const say = (phrase: string, values: Record<string, string> = {}): string => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), pagePhrase(context, language, phrase));
+    const others = pictures.alternatives?.() ?? [];
+    const ids = [chosenAgain, ...others.map((other) => other.id), "left"];
+    const labels = [say(pictureAsk.again), ...others.map((other) => say(pictureAsk.with, { name: other.name })), say(pictureAsk.leave)];
+    const chosen = await player.choose(say(pictureAsk.question, { why: why.replace(/\.$/, "") }), say(pictureAsk.title, { page }), labels);
+    return typeof chosen === "number" ? ids[chosen] : undefined;
+}
+
+/** How the master makes a picture from its brief: with their own image tool, or with the one the player named (D-390, D-572). */
 function paintText(page: string, tool: string | undefined): string
 {
     const give = giveText(page);
 
     if (tool === undefined) {
         return `Make ${page}'s picture yourself with your own image tool, from this brief, then ${give}; if your tool makes none, draw it as the brief's last line says, or go on without.`;
-    }
-
-    if (tool === "ElevenLabs") {
-        return `Make ${page}'s picture with your ElevenLabs image tool, from this brief: one picture (generations_count 1). Its view shows the player the progress, but the game needs the finished file: `
-            + `ask for the generation again every 15 seconds or so until it is completed, then give its full-resolution address with image, page ${page}, url, or download it and give file. `
-            + `If your ElevenLabs tools make no pictures, tell the player to add the full ElevenLabs connector, a custom connector at https://api.elevenlabs.io/v1/mcp; if it fails, tell them why and go on without.`;
     }
 
     return `Make ${page}'s picture with ${tool}, from this brief, then ${give}; if it makes none, tell the player why and go on without.`;

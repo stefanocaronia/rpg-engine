@@ -36,6 +36,7 @@ const endCodes: Record<EndCode, string> = {
     "chat-not-resumed": "why?",
     "no-resume": "",
     "server-failed": "file command? why?",
+    "context-full": "file servers?",
     "model-not-taken": "model why?",
     "model-not-confirmed": "model seconds",
     "model-stayed": "asked model",
@@ -169,6 +170,9 @@ const refusalCodes: Record<string, string> = {
     "folder-window-failed": "why?",
     "folder-window-missing": "",
     "folder-window-none": "",
+    "not-listed-folder": "root",
+    "files-not-started": "root",
+    "code-not-started": "root",
     // From a campaign's page back to the campaigns.
     "no-launcher-way": "",
     "home-on-computer": "",

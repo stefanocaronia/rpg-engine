@@ -58,6 +58,19 @@ export function serverFailed(file: string, command: string | undefined, why: str
     return failure("server-failed", `the host could not start the game's server${command === undefined ? "" : ` with ${command}`}, as the campaign's ${file} tells it to${why === undefined ? "" : `: ${why}`}`, { file, command, why });
 }
 
+/**
+ * What the host loads before the first word fills more than half of the context it keeps before summarizing the chat: a summary would never make room. In
+ * tokens; the other servers whose tools are there, as `name (tokens)`, the heaviest first, where any.
+ */
+export function contextFull(file: string, used: number, limit: number, servers: { name: string; tokens: number; }[]): Failure
+{
+    const named = servers.length === 0 ? undefined : servers.map((server) => `${server.name} (${thousands(server.tokens)})`).join(", ");
+    const why = `the host fills ${thousands(used)} tokens of the master's context before the first word${named === undefined ? "" : `, with the tools of the MCP servers ${named}`}`
+        + `: more than half of the ${thousands(limit)} at which it summarizes the chat, so it would summarize at every turn and stop; `
+        + `${named === undefined ? `lighten what the campaign's ${file} and CLAUDE.md load` : `remove those servers from the campaign's ${file}`}, then open the chat again`;
+    return failure("context-full", why, { file, used: thousands(used), limit: thousands(limit), servers: named });
+}
+
 // The model and the effort asked.
 
 export function modelNotTaken(model: string, why: string | undefined): Failure
@@ -218,6 +231,12 @@ export function effortNotOfModel(model: string, effort: string, host: string, ef
 }
 
 /** A failure with the values that have one: none at all where every one is left out. */
+// Tokens in thousands, as "324K".
+function thousands(tokens: number): string
+{
+    return `${String(Math.round(tokens / 1000))}K`;
+}
+
 function failure(code: EndCode, why: string, values: Record<string, string | undefined> = {}): Failure
 {
     const given = Object.fromEntries(Object.entries(values).flatMap(([name, value]): [string, string][] => (value === undefined ? [] : [[name, value]])));

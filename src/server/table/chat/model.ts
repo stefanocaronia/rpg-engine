@@ -182,7 +182,13 @@ function chooseEffort(state: ChatState, opened: OpenChat, effort: string | undef
     }
 
     if (state.last !== undefined) {
+        // Another model's window is not known yet: its host says it again (D-646).
+        const window = state.last.model === opened.model ? state.last.window : undefined;
         state.last = { ...state.last, model: opened.model };
+
+        if (window === undefined) {
+            delete state.last.window;
+        }
 
         if (effort === undefined) {
             delete state.last.effort;

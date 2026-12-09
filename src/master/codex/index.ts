@@ -20,6 +20,7 @@ export const codex: MasterDriver = {
     models: codexModels,
     model: "",
     efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
+    memory: true,
 };
 
 /** What a campaign lacks for Codex: the file that names the game's server. */

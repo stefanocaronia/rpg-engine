@@ -96,6 +96,7 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@napi-rs/keyring": "^2.1.2",
     "fflate": "^0.8.2",
     "preact": "^11.2.0",
     "qrcode-generator": "^2.0.4",

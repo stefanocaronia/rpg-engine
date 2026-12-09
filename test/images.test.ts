@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import type { Context, PictureMaker } from "../src/core/context.ts";
+import type { Context, PictureMaker, Player } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import type { PlayerSetting } from "../src/dashboard/data.ts";
@@ -382,19 +382,27 @@ describe("pictures of places, quests, the party and those met made from words (D
         expect(settings.find((setting) => setting.name === "pictures")?.note).toMatchObject({ text: "{maker} draws them in your chat, as simple vector pictures, from your plan.", values: { maker: "OpenCode" } });
     });
 
-    it("has the master make it with ElevenLabs or a tool the player named, from the brief, as the campaign chose (D-572)", async () => {
+    it("has ElevenLabs make it for the engine, never the master, and says why where the player has not signed in; a tool the player named only outside the table (D-645)", async () => {
         await ok("config", "pictures", "on request");
         const chosen = (): string | undefined => readFileSync(join(folder, "campaign.yaml"), "utf8").match(/^pictures-by: (.*)$/m)?.[1];
-        context = { ...context, pictures: hostPictures(() => "claude-code", chosen, maker(true), maker(true, picture("made.png", png))) };
+        const eleven = maker(true, picture("eleven.png", png));
+        let atTable = false;
+        context = { ...context, pictures: hostPictures(() => "claude-code", chosen, maker(true), claudeMaker(picture("made.png", png)), maker(true), eleven, () => atTable) };
         await ok("config", "pictures-by", "elevenlabs");
-        const eleven = await ok("image", "Guado", "--describe", "Un guado di pietre");
-        expect(eleven).toMatch(/^Make Guado's picture with your ElevenLabs image tool, from this brief: one picture \(generations_count 1\)/);
-        expect(eleven).toContain("then give its full-resolution address with image, page Guado, url, or download it and give file");
-        expect(eleven).toContain("tell the player to add the full ElevenLabs connector, a custom connector at https://api.elevenlabs.io/v1/mcp");
-        expect(eleven).toContain("Primary request: Guado, as adventurers see it arriving: Un guado di pietre");
+        expect(await ok("image", "Guado", "--describe", "Un guado di pietre")).toBe("Guado's picture is now images/Guado.png.");
+        expect(eleven.briefs[0]).toContain("Primary request: Guado, as adventurers see it arriving: Un guado di pietre");
+        // Not signed in, on the command line: why, and nothing else makes it.
+        context = { ...context, pictures: hostPictures(() => "claude-code", chosen, maker(true), claudeMaker(picture("made.png", png)), maker(true), maker("the player has not signed in to ElevenLabs on this computer")) };
+        expect(await refused("image", "Mulino", "--describe", "Un mulino")).toMatch(/^the player has not signed in to ElevenLabs on this computer\. If your own tools make pictures/);
+        expect(page("places/Mulino.md")).not.toContain("image:");
+        await ok("write", "Ponte", "--type", "place");
+        // A tool of the master's own, outside the table; at the table, none.
+        context = { ...context, pictures: hostPictures(() => "claude-code", chosen, maker(true), claudeMaker(picture("made.png", png)), maker(true), eleven, () => atTable) };
         await ok("config", "pictures-by", "Pittore");
-        expect(await ok("image", "Guado", "--describe", "Un guado di pietre")).toMatch(/^Make Guado's picture with Pittore, from this brief, then give it with image, page Guado/);
-        expect(page("places/Guado.md")).not.toContain("image:");
+        expect(await ok("image", "Ponte", "--describe", "Un ponte")).toMatch(/^Make Ponte's picture with Pittore, from this brief, then give it with image, page Ponte/);
+        expect(page("places/Ponte.md")).not.toContain("image:");
+        atTable = true;
+        expect(await refused("image", "Ponte", "--describe", "Un ponte")).toMatch(/^a chat the dashboard opens uses no image tool of the master's own\./);
     });
 
     it("with another tool not named yet, has the master ask the player which, write it, then make it with that one (D-572)", async () => {
@@ -417,34 +425,45 @@ describe("pictures of places, quests, the party and those met made from words (D
         expect(page("places/Guado.md")).not.toContain("image:");
     });
 
-    it("says on the command line that the chat in use drew the picture Codex refused (D-572)", async () => {
+    it("says on the command line why Codex made no picture, and no other makes it unasked", async () => {
         await ok("config", "pictures", "on request");
         await ok("config", "pictures-by", "codex");
-        context = { ...context, pictures: hostPictures(() => "claude-code", () => "codex", maker(true), claudeMaker(picture("made.png", png))) };
-        expect(await ok("image", "Guado", "--describe", "Un guado")).toBe(
-            "Guado's picture is now images/Guado.png. Codex refused Guado's picture: the generator's safety check refused it. Claude made it instead.",
-        );
-        expect(readLogFile(folder).at(-1)).toMatchObject({ type: "image-set", data: { page: "Guado" } });
+        context = { ...context, pictures: hostPictures(() => "claude-code", () => "codex", maker(true), claudeMaker(picture("made.png", png)), maker("no agy"), maker("out")) };
+        expect(await refused("image", "Guado", "--describe", "Un guado")).toContain("No picture of Guado: the generator's safety check refused it.");
+        expect(page("places/Guado.md")).not.toContain("image:");
+        expect(readLogFile(folder).at(-1)).toMatchObject({ type: "image-refused", data: { page: "Guado" } });
     });
 
-    it("in the MCP server, tells the master at their next call that Codex refused and the chat in use drew it, or that none came (D-572)", async () => {
+    it("in the MCP server, asks the player on the page who makes a picture the maker chosen did not, and makes it with the one they pick, or leaves it", async () => {
         const later: string[] = [];
         await ok("config", "pictures", "on request");
         const lines = { add: (line: string) => void later.push(line), take: () => later.splice(0), giveBack: (lines: string[]) => void later.unshift(...lines) };
+        const asked: { question: string; title: string; labels: string[]; }[] = [];
+        let pick = 1;
+        // -1 picks the last button, Leave it.
+        const player: Player = { choose: (question, title, labels) => (asked.push({ question, title, labels }), Promise.resolve(pick === -1 ? labels.length - 1 : pick)) };
+        const claude = claudeMaker(picture("made.png", png));
         const files = new FileStore(context.systemFolders);
-        context = { ...context, later: lines, files, pictures: hostPictures(() => "claude-code", () => "codex", maker(true), claudeMaker(picture("made.png", png))) };
+        context = { ...context, later: lines, files, player, pictures: hostPictures(() => "claude-code", () => "codex", maker(true), claude, maker("no agy"), maker("out")) };
         expect(await ok("image", "Guado", "--describe", "Un guado")).toContain("Guado's picture is being made");
         await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(asked).toEqual([{
+            question: "It was not made: the generator's safety check refused it. Who makes it?",
+            title: "The picture of Guado",
+            labels: ["Try again", "Make it with Claude", "Leave it: choose who makes them in Settings"],
+        }]);
         expect(page("places/Guado.md")).toContain("[[Guado.png]]");
-        expect(later).toEqual(["Codex refused Guado's picture: the generator's safety check refused it. Claude made it instead."]);
-        later.length = 0;
-        // Nothing makes it: the master hears why, and goes on without.
-        context = { ...context, pictures: maker(true) };
-        await ok("image", "Mulino", "--describe", "Un mulino");
+        expect(later).toEqual([]);
+        // Not ready from the start: the master hears it is the player's to pick, and says nothing; the player leaves it.
+        pick = -1;
+        context = { ...context, pictures: hostPictures(() => "claude-code", () => "elevenlabs", maker(true), claude, maker("no agy"), maker("the player has not signed in to ElevenLabs on this computer")) };
+        expect(await ok("image", "Mulino", "--describe", "Un mulino")).toBe(
+            "Mulino's picture could not be made (the player has not signed in to ElevenLabs on this computer): the player picks on their dashboard what to do. Say nothing of it and go on with your turn.",
+        );
         await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(later).toEqual([
-            "No picture of Mulino: the generator's safety check refused it. Give one with file, or ask the player for one of their own, given on the page in their dashboard or attached in its chat, or go on without.",
-        ]);
+        expect(page("places/Mulino.md")).not.toContain("image:");
+        expect(later).toEqual(["The player left Mulino without a picture: go on without it."]);
+        expect(readLogFile(folder).at(-1)).toMatchObject({ type: "image-refused", data: { page: "Mulino" } });
     });
 
     it("in the MCP server, answers at once and the picture comes by itself", async () => {

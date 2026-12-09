@@ -41,6 +41,8 @@ export interface HostOffered
     model: string;
     efforts: string[];
     models: MasterModel[];
+    /** The player's memory counts in its chat (D-646). */
+    memory?: true;
 }
 
 // The hosts that have a driver, in the registry's order.
@@ -83,7 +85,16 @@ export function hostsOffered(
     return hostIds.map((id) => {
         const driver = driverOf(id);
         const there = driver !== undefined && found(id);
-        return { id, name: hosts[id].name, ready: driver !== undefined, found: there, model: driver?.model ?? "", efforts: driver?.efforts ?? [], models: there ? models(id) : [] };
+        return {
+            id,
+            name: hosts[id].name,
+            ready: driver !== undefined,
+            found: there,
+            model: driver?.model ?? "",
+            efforts: driver?.efforts ?? [],
+            models: there ? models(id) : [],
+            ...(driver?.memory === true ? { memory: true as const } : {}),
+        };
     });
 }
 

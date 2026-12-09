@@ -1,11 +1,12 @@
 // The Settings section (D-341): the player's settings of the campaign in cards under three tabs, the game, the master and the campaign, each setting with what
-// it is and its values, which the page changes as config does, the master hearing of it at their next call; in the last tab the page's own, kept in this
-// browser: the theme, the tokens' marks, the dice's sound, set and edges, the coins, rolling by hand.
-import type { ComponentChildren } from "preact";
+// it is and its values, which the page changes as config does, the master hearing of it at their next call; in the last tab the page's own, the same on every
+// device: the theme, the tokens' marks, the dice's sound, set and edges, the coins, and where the extensions stand on the page.
+import { type ComponentChildren, Fragment } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress, sectionLabel } from "../address.ts";
 import { changeSetting, readSettings, type SettingChange } from "../api.ts";
-import type { PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
+import { tokensShort } from "../chat/memory.tsx";
+import type { MasterShown, PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, texturePath } from "../dice/sets.ts";
 import { writing } from "../kind.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
@@ -24,6 +25,7 @@ import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
 import { t } from "../text.ts";
 import { Command } from "./command.tsx";
+import { ElevenLabsSetting } from "./elevenlabs.tsx";
 import { GitHubSetting } from "./git.tsx";
 import { LanguageChoice, languageLine } from "./language-choice.tsx";
 import { PhoneSetting, usePhone } from "./phone.tsx";
@@ -31,17 +33,18 @@ import { type SettingsTab, settingsTab, settingsTabLabel, shownSettingsTabs } fr
 
 export { Command };
 
-// The cards of the campaign's settings, in the order groupTitle names them: each in its tab, with its picture and its settings in order. A setting the game
-// system adds goes with the dice, as whether the master's rolls are shown (D-287). The master's style holds who voices the characters (D-490) and how much the
-// master thinks (D-462) too.
+// The cards of the campaign's settings, each in its tab, with its picture, its title and its settings in order. The game holds how it plays, the companions'
+// orders too; the master how they tell and work; the campaign the campaign itself, its language first. A setting the game system adds goes with the dice, as
+// whether the master's rolls are shown (D-287); how the player rolls leads them, one row for the dice and the page's buttons (D-648).
 const groups: SettingsGroup[] = [
-    { tab: "game", key: "rules", icon: () => iconPath("combat"), names: ["ruleset", "difficulty", "lethality", "saves", "rigor", "between-sessions"] },
-    { tab: "game", key: "dice", icon: () => iconPath("dice"), names: ["dice", "master-rolls", "units"], system: true },
-    { tab: "game", key: "learning", icon: () => iconPath("help"), names: ["mentor", "learned"] },
-    { tab: "master", key: "style", icon: () => cardIcons.backstory, names: ["prose", "story", "author", "style", "voices", "effort"] },
-    { tab: "master", key: "limits", icon: () => iconPath("hand"), names: ["lines", "veils"] },
-    { tab: "master", key: "companions", icon: () => cardIcons.here, names: ["orders"] },
-    { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by", "language"] },
+    { tab: "game", key: "rules", icon: () => iconPath("combat"), names: ["ruleset", "difficulty", "lethality", "saves", "rigor", "between-sessions"], title: () => t("Rules and difficulty") },
+    { tab: "game", key: "dice", icon: () => iconPath("dice"), names: ["master-rolls", "units"], system: true, title: () => t("Dice and measures") },
+    { tab: "game", key: "learning", icon: () => iconPath("help"), names: ["mentor", "learned"], title: () => t("Learning the game") },
+    { tab: "game", key: "companions", icon: () => cardIcons.here, names: ["orders"], title: () => t("Your companions") },
+    { tab: "master", key: "style", icon: () => cardIcons.backstory, names: ["prose", "story", "author", "style", "voices", "memory"], title: () => t("The master's style") },
+    { tab: "master", key: "limits", icon: () => iconPath("hand"), names: ["lines", "veils"], title: () => t("Limits") },
+    { tab: "campaign", key: "language", icon: () => iconPath("language"), names: ["language"], title: () => t("Language"), single: true },
+    { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by"], title: () => t("Pictures") },
     // Its settings only where the campaign's folder is a git repository (D-576); GitHub, to make one, always (D-598).
     // What a public repository would show of the player (D-576).
     {
@@ -49,17 +52,18 @@ const groups: SettingsGroup[] = [
         key: "git",
         icon: () => iconPath("branch"),
         names: ["git", "git-saves", "git-sessions"],
+        title: () => t("Git"),
         note: () => t("Keep the repository private. It holds the log of your sessions and your user's name on this computer; with the chats in, everything you wrote to the master too."),
     },
 ];
 
 /**
- * The cards of a campaign for writing (AUT-6): how much the co-author thinks, the pictures and the language, and git; nothing of the game, of the master's
- * style nor of the companions, as nothing is played there.
+ * The cards of a campaign for writing (AUT-6): the language, the pictures and git; nothing of the game, of the master's style nor of the companions, as
+ * nothing is played there.
  */
 const authorGroups: SettingsGroup[] = [
-    { tab: "campaign", key: "co-author", icon: () => cardIcons.backstory, names: ["effort"], title: () => t("The co-author") },
-    { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by", "language"], title: () => t("Pictures and language") },
+    { tab: "campaign", key: "language", icon: () => iconPath("language"), names: ["language"], title: () => t("Language"), single: true },
+    { tab: "campaign", key: "pictures", icon: () => iconPath("picture"), names: ["pictures", "pictures-by"], title: () => t("Pictures") },
     {
         tab: "campaign",
         key: "git",
@@ -70,15 +74,19 @@ const authorGroups: SettingsGroup[] = [
     },
 ];
 
-/** A card of the campaign's settings: its tab, its key, its picture, its settings in order, its title where it has one of its own, and a note at its top. */
+/**
+ * A card of the campaign's settings: its tab, its key, its picture, its settings in order, its title, and a note at its top; `single` for a card of one
+ * setting, whose title names it.
+ */
 interface SettingsGroup
 {
     tab: SettingsTab;
     key: string;
     icon(): string;
     names: string[];
+    title(): string;
     system?: true;
-    title?: () => string;
+    single?: true;
     note?: () => string;
 }
 
@@ -86,7 +94,7 @@ interface SettingsGroup
  * The Settings section, on the tab its address names; with `several` player characters, what a value means says so where it speaks of one character
  * (D-480 (2)).
  */
-export function SettingsView({ version, tab, several = false }: { version: number; tab?: string | undefined; several?: boolean; })
+export function SettingsView({ version, tab, several = false, master }: { version: number; tab?: string | undefined; several?: boolean; master?: ShownMaster; })
 {
     const shownTab = settingsTab(tab);
     const [settings, setSettings] = useState<PlayerSetting[]>();
@@ -124,8 +132,10 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
         return said;
     };
 
-    const known = new Set([...groups.flatMap((group) => group.names), ...Object.values(customParts)]);
+    // The dice are in the row of how the player rolls, never among the system's own.
+    const known = new Set([...groups.flatMap((group) => group.names), ...Object.values(customParts), diceSetting]);
     const author = writing();
+    const offered = settings === undefined ? [] : makersOffered(memoryOffered(settings, master), master);
     return (
         <section class="page-stack settings" aria-labelledby="settings-title">
             <PageHead section="settings" id="settings-title" />
@@ -137,18 +147,19 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
             {problem !== undefined && <p class="settings-problem" role="alert">{problem}</p>}
             <PageTabs section="settings" label={t("Settings")} chosen={shownTab} tabs={shownSettingsTabs().map((key) => ({ key, name: settingsTabLabel(key) }))} />
             <div class="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${shownTab}`}>
-                {settings !== undefined && (author ? authorGroups : groups).map((group, index) => {
-                    const shown = group.tab !== shownTab ? [] : [
-                        ...group.names.flatMap((name) => settings.filter((setting) => setting.name === name)),
+                {settings !== undefined && (author ? authorGroups : groups).map((group) => {
+                    const shown = [
+                        ...group.names.flatMap((name) => offered.filter((setting) => setting.name === name)),
                         ...(group.system ? settings.filter((setting) => !known.has(setting.name)) : []),
                     ];
 
-                    if (shown.length === 0 && (group.key !== "git" || shownTab !== "campaign")) {
+                    // Git's card has GitHub, to make a repository, and the dice's how the player rolls, whatever else they hold.
+                    if (group.tab !== shownTab || (shown.length === 0 && group.key !== "git" && group.key !== "dice")) {
                         return null;
                     }
 
                     return (
-                        <SettingsCard key={group.key} name={group.key} icon={group.icon()} title={group.title?.() ?? groupTitle(index)}>
+                        <SettingsCard key={group.key} name={group.key} icon={group.icon()} title={group.title()}>
                             {group.note !== undefined && (
                                 <div class="settings-card-note setting-note fix">
                                     <Icon name="lock" />
@@ -156,25 +167,73 @@ export function SettingsView({ version, tab, several = false }: { version: numbe
                                 </div>
                             )}
                             {group.key === "git" && <GitHubSetting version={version} onDone={read} />}
+                            {group.key === "dice" && <RollingRow dice={settings.find((setting) => setting.name === diceSetting)} onChange={change} />}
                             {shown.map((setting) => (
-                                <SettingRow
-                                    key={setting.name}
-                                    setting={setting}
-                                    off={offBy(setting, settings)}
-                                    several={several}
-                                    parts={settings.find((one) => one.name === customParts[setting.name])}
-                                    onChange={change}
-                                />
+                                <Fragment key={setting.name}>
+                                    <SettingRow
+                                        setting={setting}
+                                        named={group.single !== true}
+                                        off={offBy(setting, settings)}
+                                        line={lineBy(setting, settings)}
+                                        several={several}
+                                        parts={settings.find((one) => one.name === customParts[setting.name])}
+                                        onChange={change}
+                                    />
+                                    {/* ElevenLabs is called by the engine itself, with the player's sign-in on this computer (D-645). */}
+                                    {setting.name === "pictures-by" && setting.value === "elevenlabs" && <ElevenLabsSetting version={version} onChange={read} />}
+                                </Fragment>
                             ))}
                         </SettingsCard>
                     );
                 })}
-                {shownTab === "campaign" && <WidgetSettings onChange={change} />}
                 {shownTab === "page" && <PageSettings />}
+                {shownTab === "page" && <WidgetSettings onChange={change} />}
             </div>
         </section>
     );
 }
+
+/** What Settings read of the table's chat: its apps, the chat and the last choice, and whether a chat opened by hand sits at it; none where no table keeps one. */
+type ShownMaster = Pick<MasterShown, "hosts" | "chat" | "last" | "elsewhere">;
+
+/**
+ * The master's memory as the campaign's chat can take it (D-646): gone where its app sums up the chat by its own measure, and only the sizes its model
+ * holds, as its app said them, the chosen one and normal always kept.
+ */
+function memoryOffered(settings: PlayerSetting[], master: ShownMaster | undefined): PlayerSetting[]
+{
+    const id = master?.chat?.host ?? master?.last?.host;
+    const host = master?.hosts.find((one) => one.id === id);
+    const window = master?.last?.window;
+    return settings.flatMap((setting) => {
+        if (setting.name !== "memory") {
+            return [setting];
+        }
+
+        if (host !== undefined && host.memory !== true) {
+            return [];
+        }
+
+        const held = (choice: { value: string; tokens?: number; }): boolean => window === undefined || choice.tokens === undefined || choice.tokens <= window || choice.value === "normal" || choice.value === setting.value;
+        return [{ ...setting, ...(setting.choices === undefined ? {} : { choices: setting.choices.filter(held) }) }];
+    });
+}
+
+/**
+ * Who makes the pictures as the campaign's chat can: no image tool of the master's own where the table's chat plays, which never uses one (D-645); a chat
+ * opened by hand keeps it, and a campaign that chose one sees it chosen, with the note that says what to choose instead.
+ */
+function makersOffered(settings: PlayerSetting[], master: ShownMaster | undefined): PlayerSetting[]
+{
+    if (master === undefined || master.elsewhere) {
+        return settings;
+    }
+
+    return settings.map((setting) => setting.name !== "pictures-by" || setting.choices === undefined ? setting : { ...setting, choices: setting.choices.filter((choice) => choice.value !== otherMaker || choice.value === setting.value) });
+}
+
+// The value of who makes the pictures that leaves it to an image tool of the master's own, named in the chat (D-572).
+const otherMaker = "other";
 
 /** A card of settings, always open: its picture and its title, then its rows, a rule between them. */
 function SettingsCard({ name, icon, title, children }: { name: string; icon: string; title: string; children: ComponentChildren; })
@@ -209,8 +268,35 @@ function offBy(setting: PlayerSetting, settings: PlayerSetting[]): string | unde
         return t("The author you wrote takes its place: this counts again once you clear the author.");
     }
 
-    if ((setting.name === "git-saves" || setting.name === "git-sessions") && valueOf("git") === "off") {
+    if ((setting.name === "git-saves" || setting.name === "git-sessions") && (valueOf("git") === "off" || valueOf("git") === "pull")) {
         return t("Counts only with automatic commits: while they are off, the engine puts nothing into the repository.");
+    }
+
+    // The master keeps what they explained only while they explain each rule (D-347).
+    if (setting.name === "learned" && valueOf("mentor") !== "tutorial") {
+        return t("Counts only with {mentor} on {tutorial}: only then does the master explain each rule and keep this list.", { mentor: settingLabel("mentor"), tutorial: valueLabel("tutorial") });
+    }
+
+    if (setting.name === "pictures-by" && valueOf("pictures") === "none") {
+        return t("Counts only with pictures: while they are {none}, no one makes any.", { none: valueLabel("none") });
+    }
+
+    return undefined;
+}
+
+/** What a setting's value comes to with another's, where it still counts but plays as another value would: undefined where it plays as it says. */
+function lineBy(setting: PlayerSetting, settings: PlayerSetting[]): string | undefined
+{
+    const valueOf = (name: string): string | undefined => settings.find((one) => one.name === name)?.value;
+
+    // A character who never dies never loses all: the checkpoint is never used (D-55).
+    if (setting.name === "saves" && setting.value === "checkpoint" && valueOf("lethality") === "narrative") {
+        return t("{lethality} is {narrative}: your character never dies, so {checkpoint} plays as {permadeath}.", {
+            lethality: settingLabel("lethality"),
+            narrative: valueLabel("narrative"),
+            checkpoint: valueLabel("checkpoint"),
+            permadeath: valueLabel("permadeath"),
+        });
     }
 
     return undefined;
@@ -220,9 +306,11 @@ function offBy(setting: PlayerSetting, settings: PlayerSetting[]): string | unde
  * One setting: its name and what it is, its values to choose from, a list's items to add and take off, the player's own words, or the language; what the chosen
  * value means; why it counts for nothing now, its values still to choose.
  */
-function SettingRow({ setting, off, several = false, parts, onChange }: {
+function SettingRow({ setting, named = true, off, line, several = false, parts, onChange }: {
     setting: PlayerSetting;
-    off?: string;
+    named?: boolean;
+    off?: string | undefined;
+    line?: string | undefined;
     several?: boolean;
     parts?: PlayerSetting;
     onChange(change: SettingChange): Promise<string | undefined>;
@@ -281,11 +369,12 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
     const chosen = choices?.find((choice) => choice.value === value);
     const means = chosen === undefined ? undefined : chosen.value === written ? writtenMeans(setting.name, chosen.value) : chosen.means === undefined ? undefined : meansText(setting.name, chosen.value, chosen.means, several);
     const unset = setting.most === undefined && (choices === undefined ? setting.items === undefined && setting.value === undefined : chosen === undefined);
-    const described = [`${id}-about`, ...(means === undefined || rules ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`])].join(" ");
+    const described = [`${id}-about`, ...(means === undefined || rules ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`]), ...(line === undefined ? [] : [`${id}-line`])].join(" ");
     return (
         <div ref={row} class={off === undefined ? "setting" : "setting off"}>
             <div class="setting-what">
-                <span class="setting-name" id={id}>{writing() && setting.name === "effort" ? t("Co-author's thinking") : settingLabel(setting.name)}</span>
+                {/* In a card of its own, the card's title names it. */}
+                <span class={named ? "setting-name" : "setting-name visually-hidden"} id={id}>{settingLabel(setting.name)}</span>
                 <span class="setting-about" id={`${id}-about`}>{t(setting.about)}</span>
             </div>
             {choices !== undefined
@@ -310,6 +399,7 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
                         <strong>{label(chosen)}:</strong> {means}
                     </p>
                 )}
+                {line !== undefined && <p class="setting-off" id={`${id}-line`}>{line}</p>}
                 {/* Who plays in the language, which a campaign for writing has no one to: what it is says enough there. */}
                 {setting.name === "language" && value !== undefined && !writing() && <p class="setting-means">{languageLine(value)}</p>}
                 {unset && <p class="setting-unset">{unsetWords(choices === undefined)}</p>}
@@ -341,6 +431,64 @@ function SettingRow({ setting, off, several = false, parts, onChange }: {
     );
 }
 
+// The engine's setting of who rolls the player's dice, which the row of how they roll holds (D-648).
+const diceSetting = "dice";
+
+/**
+ * How the player rolls what the master asks (D-648), in one row of two choices kept apart: the ready buttons or the sheet, the page's own, the same on every
+ * device (D-605); or their own dice, the campaign's setting, where its game offers them. Choosing the page's buttons plays the dice digital again.
+ */
+function RollingRow({ dice, onChange }: { dice: PlayerSetting | undefined; onChange(change: SettingChange): Promise<string | undefined>; })
+{
+    const id = "setting-rolling";
+    const said = useSaid();
+    const [byHand, setByHand] = usePref(byHandPref);
+    const physical = dice?.choices?.find((choice) => choice.value === physicalDice);
+
+    const apply = (choice: string): Promise<string | undefined> => {
+        if (choice !== physicalDice) {
+            setByHand(choice === "sheet");
+        }
+
+        const wanted = choice === physicalDice ? physicalDice : "digital";
+        return physical === undefined || dice?.value === wanted ? Promise.resolve(undefined) : onChange({ setting: diceSetting, value: wanted });
+    };
+
+    const { picked, choose } = usePicked(dice, (choice) => void apply(choice).then(said.show), (choice) => void apply(choice));
+    // Not chosen yet where the game offers the player's own dice and the campaign has not said which: the master asks.
+    const unset = physical !== undefined && dice?.value === undefined;
+    const own = dice?.value === physicalDice ? physicalDice : unset ? undefined : byHand ? "sheet" : "ready";
+    const options: Option[] = [
+        { value: "ready", label: t("Ready buttons"), means: t("a button for each roll the master asks") },
+        { value: "sheet", label: t("From the sheet"), means: t("you find the row on your sheet, or roll from the tray, as at the table") },
+        ...(physical === undefined ? [] : [{ value: physicalDice, label: t("Real dice"), ...(physical.means === undefined ? {} : { means: t(physical.means) }) }]),
+    ];
+    const value = picked ?? own;
+    const chosen = options.find((option) => option.value === value);
+    const described = [`${id}-about`, ...(chosen?.means === undefined ? [] : [`${id}-means`])].join(" ");
+    return (
+        <div class="setting">
+            <div class="setting-what">
+                <span class="setting-name" id={id}>{t("How you roll")}</span>
+                <span class="setting-about" id={`${id}-about`}>{t("the rolls the master asks of you")}</span>
+            </div>
+            <Segmented label={id} described={described} options={options} value={value} onPick={choose} />
+            <div class="setting-after">
+                {chosen?.means !== undefined && (
+                    <p class="setting-means" id={`${id}-means`}>
+                        <strong>{chosen.label}:</strong> {chosen.means}
+                    </p>
+                )}
+                {chosen === undefined && unset && <p class="setting-unset">{unsetWords(false)}</p>}
+                <p class={said.now?.problem ? "setting-said problem" : "setting-said"} role="status">{said.now?.text}</p>
+            </div>
+        </div>
+    );
+}
+
+// The value of the dice setting by which the player rolls their own.
+const physicalDice = "physical";
+
 /** What a setting still unanswered says: who asks it, the master, or in a campaign for writing the co-author. */
 function unsetWords(list: boolean): string
 {
@@ -358,8 +506,13 @@ const rulesetSetting = "ruleset";
  * A value of a setting on its button: a version of the rules by what it is to the player ("The 2014 rules"), as its name says little; any other by its label.
  * `capital` false keeps it as written, for inside a sentence.
  */
-function choiceLabel(setting: string, choice: { value: string; means?: string; }, capital = true): string
+function choiceLabel(setting: string, choice: { value: string; means?: string; tokens?: number; }, capital = true): string
 {
+    // The master's memory says its size beside its name, as its meaning says what it costs (D-646).
+    if (choice.tokens !== undefined) {
+        return `${valueLabel(choice.value)} · ${tokensShort(choice.tokens)}`;
+    }
+
     if (choice.value === customValue && customParts[setting] !== undefined) {
         return customLabel(setting);
     }
@@ -762,7 +915,7 @@ interface PageRow
 
 /**
  * The page's own settings, the same on every device (D-605), in four cards: its look, light or dark and the theme it wears; the tokens' symbols and conditions; the dice's
- * sound, set and edges, the coins, rolling by hand; the chat with the master, how it shows the turns of the others in a fight (T-402).
+ * sound, set and edges, the coins; the chat with the master, how it shows the turns of the others in a fight (T-402). Rolling by hand is in the game's tab (D-648).
  */
 function PageSettings()
 {
@@ -772,7 +925,6 @@ function PageSettings()
     const [edges, setEdges] = useChoice(diceEdgesPref);
     const [coin, setCoin] = useChoice(coinPref);
     const [design, setDesign] = useChoice(coinDesignPref);
-    const [byHand, setByHand] = usePref(byHandPref);
     const [symbols, setSymbols] = usePref(tokenSymbolsPref);
     const [conditions, setConditions] = useChoice(conditionsPref);
     const [fightTurns, setFightTurns] = useChoice(fightTurnsPref);
@@ -846,17 +998,6 @@ function PageSettings()
             options: [{ value: "rounded", label: t("Rounded") }, { value: "sharp", label: t("Sharp") }],
             value: edges,
             pick: setEdges,
-        },
-        {
-            key: "checks",
-            name: t("Checks"),
-            about: t("what the master asks you to roll"),
-            options: [
-                { value: "ready", label: t("Ready buttons"), means: t("a button for each roll the master asks") },
-                { value: "hand", label: t("By hand"), means: t("you find the row on your sheet, or roll from the tray, as at the table") },
-            ],
-            value: byHand ? "hand" : "ready",
-            pick: (value) => setByHand(value === "hand"),
         },
     ];
     const chat: PageRow[] = [
@@ -949,7 +1090,7 @@ function PageSetting({ row }: { row: PageRow; })
 }
 
 /**
- * Where the page shows the extensions' widgets (D-502), for the campaign, in a card of the campaign's tab: each in the top, the table's column, a page, or
+ * Where the page shows the extensions' widgets (D-502), kept in the campaign, in a card of the page's tab, as it is where the page shows things: each in the top, the table's column, a page, or
  * nowhere, and which page; the place its extension gives it sends it back there. None without a widget; never one on each of the party.
  */
 function WidgetSettings({ onChange }: { onChange(change: SettingChange): Promise<string | undefined>; })
@@ -1047,12 +1188,6 @@ function SetSwatch({ value }: { value: string; })
 {
     const look = diceLook(value);
     return <DieSwatch body={look.swatch ?? look.body} ink={look.ink} picture={look.finish.texture === undefined ? undefined : texturePath(look.finish.texture)} />;
-}
-
-/** A card of the campaign's settings by its place, in the page's language. */
-function groupTitle(index: number): string
-{
-    return [t("Rules and difficulty"), t("Dice and measures"), t("Learning the game"), t("The master's style"), t("Limits"), t("Your companions"), t("Pictures and language"), t("Git")][index] ?? "";
 }
 
 /** What a list's field suggests, as an example. */

@@ -59,7 +59,7 @@ describe("the party of more than one player character (VIEW-12)", () => {
         expect((await json("view")).foreground).toBeUndefined();
     });
 
-    it("puts in the foreground the one asked, whose turn it is, else one in the open scene; focus takes only a player character", async () => {
+    it("puts in the foreground the one asked, whose turn it is, else one in the open scene; focus takes only one of the party", async () => {
         await ok("scene", "open", "--title", "Alla locanda", "--type", "social", "--place", "Locanda", "--with", "Ettore");
         expect((await json("view")).foreground).toBe("Ettore");
         expect(((await json("view")).place as { name: string; }).name).toBe("Locanda");
@@ -72,8 +72,52 @@ describe("the party of more than one player character (VIEW-12)", () => {
         expect(await ok("scene", "next")).toContain("now Ettore, a player character (then Bruna): stop here and hand Ettore the turn, by name, unless the player already said what Ettore does.");
         expect((await json("view")).foreground).toBe("Ettore");
         const wrong = await runCommandLine(["view", "--focus", "Varro"], context);
-        expect(wrong.output).toContain("Varro is not a player character: give one of Bruna, Ettore.");
+        expect(wrong.output).toContain("Varro is not one of the party: give one of Bruna, Ettore, Lena.");
         expect((await runCommandLine(["view", "--focus", "Ettore", "--as", "Lena"], context)).output).toContain("Give as or focus, not both");
+    });
+
+    it("with the party split, gives each place and who is there, and the place of the one focus names, with the party alone where no player character is (D-651)", async () => {
+        const place = async (...args: string[]): Promise<{ name: string; here: { name: string; }[]; }> => (await json("view", ...args)).place as { name: string; here: { name: string; }[]; };
+        // In the party's own order, whoever is in the foreground.
+        expect((await json("view")).split).toEqual([{ place: "Torre", who: ["Bruna", "Lena"] }, { place: "Locanda", who: ["Ettore"] }]);
+        expect((await json("view", "--focus", "Ettore")).split).toEqual([{ place: "Torre", who: ["Bruna", "Lena"] }, { place: "Locanda", who: ["Ettore"] }]);
+        // A companion alone in a place the characters know: its place, with no one but the party, as none of them is there to see who else is.
+        await ok("write", "Stalla", "--type", "place", "--text", "Una stalla.");
+        await ok("write", "Bruna", "--add", "knows=[[Stalla]]", "--add", "knows=[[Varro]]");
+        await ok("move", "Lena", "--to", "Stalla");
+        await ok("move", "Varro", "--to", "Stalla");
+        const stable = await json("view", "--focus", "Lena");
+        expect(stable.foreground).toBe("Bruna");
+        expect(stable.place).toMatchObject({ name: "Stalla", here: [{ name: "Lena" }] });
+        expect((await place()).name).toBe("Torre");
+        // A player character there sees who else is.
+        await ok("move", "Bruna", "--to", "Stalla");
+        expect((await place("--focus", "Lena")).here.map((one) => one.name)).toEqual(["Bruna", "Lena", "Varro"]);
+        // Together, no places to tell apart.
+        await ok("move", "Ettore", "--to", "Stalla");
+        expect(await json("view")).not.toHaveProperty("split");
+    });
+
+    it("while the scene goes by turns, gives the place of whoever acts: a companion elsewhere, a player character, a copy by the scene's (D-651)", async () => {
+        await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--place", "Torre", "--with", "Bruna", "--with", "Ettore", "--with", "Lena", "--creatures", "Reed Cutter=1");
+        // The scene brings them all to the Torre; two go back into the Locanda while it goes on.
+        await ok("move", "Ettore", "--to", "Locanda");
+        await ok("move", "Lena", "--to", "Locanda");
+        await ok("scene", "order", "--order", "Lena", "--order", "Reed Cutter 1", "--order", "Ettore", "--order", "Bruna");
+
+        const now = async (): Promise<{ foreground: unknown; place: string; }> => {
+            const view = await json("view");
+            return { foreground: view.foreground, place: (view.place as { name: string; }).name };
+        };
+
+        // Lena's turn, in the Locanda with Ettore: her place, the foreground the player character of the scene.
+        expect(await now()).toEqual({ foreground: "Bruna", place: "Locanda" });
+        await ok("scene", "next");
+        expect(await now()).toEqual({ foreground: "Bruna", place: "Torre" });
+        await ok("scene", "next");
+        expect(await now()).toEqual({ foreground: "Ettore", place: "Locanda" });
+        // Asked for one of the party, the view gives theirs, turns or not.
+        expect(((await json("view", "--focus", "Bruna")).place as { name: string; }).name).toBe("Torre");
     });
 
     it("in a fight, each player character is of the party, with their numbers, never a stranger", async () => {

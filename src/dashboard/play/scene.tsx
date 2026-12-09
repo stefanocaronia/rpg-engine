@@ -4,7 +4,7 @@ import type { ComponentChildren } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { TalkName } from "../acts/names.tsx";
 import { sectionAddress } from "../address.ts";
-import type { Member, ShownPerson, ShownPlace, ShownScene } from "../data.ts";
+import type { Member, PartyPlace, ShownPerson, ShownPlace, ShownScene } from "../data.ts";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
 import { effectLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { cardIcons, Icon } from "../parts/icons.tsx";
@@ -20,6 +20,7 @@ import { Card } from "../sheet/sheet.tsx";
 import { foldedText, t } from "../text.ts";
 import { BiomeSwatch } from "../world/key.tsx";
 import { environmentEntry } from "./environment.ts";
+import { PartyPlaces } from "./places.tsx";
 import { CharacterCard, hasTurns, type OwnSheet, TurnBand, TurnsCard, type TurnScene } from "./turns.tsx";
 
 // How long the band takes to come in or go out, the style sheet's --short, as the master's question folds.
@@ -31,9 +32,12 @@ const bandTime = 250;
  * order of the turns. The map is the same through both, never drawn anew; only the band moves, coming and going. `actor` is the player character whose card
  * is at hand, `foreground` the one the map measures from, with `several` player characters (VIEW-12); `onShowCard` shows the card of another (D-480 (7)).
  * On a phone the order of the turns is the Table section's (`turnsWay`, its address): the band leads there, and the Scene has no card of it.
+ * With the party split, outside turns, the tabs of the places where it stands (`split`), each looked at with `onLook` (D-651).
  */
-export function SceneView({ place, scene, actor, foreground, several = false, party, own, version, turnsBeside = false, turnsWay, onShowCard }: {
+export function SceneView({ place, split, onLook, scene, actor, foreground, several = false, party, own, version, turnsBeside = false, turnsWay, onShowCard }: {
     place?: ShownPlace;
+    split?: PartyPlace[] | undefined;
+    onLook?: (group: PartyPlace) => void;
     scene?: ShownScene;
     actor?: Member;
     foreground?: string;
@@ -63,6 +67,7 @@ export function SceneView({ place, scene, actor, foreground, several = false, pa
     return (
         <section class={kinds.filter((kind) => kind !== "").join(" ")} aria-labelledby={turns === undefined ? "place-name" : "turn-title"}>
             <div class="scene-body">
+                {turns === undefined && split !== undefined && onLook !== undefined && <PartyPlaces key="places" split={split} current={place?.name} onLook={onLook} />}
                 {band && <TurnBand key="band" scene={band.scene} several={several} {...(band.motion === undefined ? {} : { motion: band.motion })} {...(turnsWay === undefined ? {} : { turnsWay })} />}
                 {place && (turns === undefined ? <PlaceBand key="place" place={place} /> : <PlaceLine key={`line ${turns.title}`} place={place} />)}
                 {scene && turns === undefined && <SceneCard key="scene" scene={scene} />}

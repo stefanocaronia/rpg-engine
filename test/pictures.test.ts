@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentReader, PictureMaker, PicturesReady, PictureSubject } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
-import { cleanSvg, hostPictures, hostReader, paintedBrief, svgBrief, svgIn } from "../src/helpers/index.ts";
+import { chosenAgain, cleanSvg, hostPictures, hostReader, paintedBrief, svgBrief, svgIn } from "../src/helpers/index.ts";
 import { approval } from "../src/server/approver.ts";
 
 /** A maker that says whether it is ready and records what it was asked to make. */
@@ -30,36 +30,39 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect(hostPictures(() => "codex-mcp-client", () => "codex", away, claude).ready()).toEqual({ ready: false, why: "Codex is not installed on this computer" });
     });
 
-    it("takes Codex where chosen, and where it is not ready leaves the picture to the chat in use, saying why", async () => {
+    it("takes Codex where chosen, and where it is not ready says why, with no other making the picture unasked", async () => {
         const codex = maker({ ready: true, maker: "Codex" });
         const claude = maker({ ready: true, maker: "Claude" });
         expect(hostPictures(() => "claude-code", () => "codex", codex, claude).ready()).toEqual({ ready: true, maker: "Codex" });
         const away = maker({ ready: false, why: "Codex is not logged in on this computer", fix: "1. Paste `codex login`." });
-        const pictures = hostPictures(() => "claude-code", () => "codex", away, claude);
-        expect(pictures.ready()).toEqual({
-            ready: true,
-            maker: "Claude",
-            instead: { maker: "Codex", by: "Claude", why: "Codex is not logged in on this computer", fix: "1. Paste `codex login`." },
-        });
-        expect(await pictures.make(bridge)).toEqual({ refused: "Codex is not logged in on this computer; Claude made none either: a fake makes nothing" });
+        const pictures = hostPictures(() => "claude-code", () => "codex", away, claude, maker({ ready: false, why: "no agy" }), maker({ ready: false, why: "not signed in" }));
+        expect(pictures.ready()).toEqual({ ready: false, why: "Codex is not logged in on this computer", fix: "1. Paste `codex login`." });
+        expect(await pictures.make(bridge)).toEqual({ refused: "Codex is not logged in on this computer" });
+        expect(claude.made).toEqual([]);
+        // The others the player may pick for this picture: the chat's own, and each maker apart that is ready.
+        expect(pictures.alternatives?.()).toEqual([{ id: "chat", name: "Claude" }]);
+        await pictures.makeWith?.("chat", bridge);
         expect(claude.made).toEqual([bridge]);
-        // With neither, Codex's no and how to have it.
-        expect(hostPictures(() => undefined, () => "codex", away, maker({ ready: false, why: "Claude Code is not logged in on this computer" })).ready()).toMatchObject({
-            ready: false,
-            why: "Codex is not logged in on this computer",
-        });
     });
 
-    it("remembers a refusal of Codex until the choice changes, the chat in use making the pictures meanwhile", async () => {
+    it("remembers a refusal of Codex until the choice changes or the player asks it again, and makes the picture the player picks for this one alone", async () => {
         let choice = "codex";
         const codex: PictureMaker & { asked: number; } = { asked: 0, ready: () => ({ ready: true, maker: "Codex" }), make: () => (codex.asked++, Promise.resolve({ refused: "your plan makes no pictures" })) };
         const claude: PictureMaker = { ready: () => ({ ready: true, maker: "Claude" }), make: () => Promise.resolve({ file: "drawn.svg", done: () => undefined }) };
-        const pictures = hostPictures(() => "claude-code", () => choice, codex, claude);
-        const instead = { maker: "Codex", by: "Claude", why: "your plan makes no pictures", refused: true };
-        expect(await pictures.make(bridge)).toMatchObject({ file: "drawn.svg", instead });
-        expect(pictures.ready()).toEqual({ ready: true, maker: "Claude", instead });
-        expect(await pictures.make(bridge)).toMatchObject({ file: "drawn.svg", instead });
+        const elevenLabs = maker({ ready: true, maker: "ElevenLabs" });
+        const pictures = hostPictures(() => "claude-code", () => choice, codex, claude, maker({ ready: false, why: "no agy" }), elevenLabs);
+        expect(await pictures.make(bridge)).toEqual({ refused: "your plan makes no pictures" });
+        expect(pictures.ready()).toEqual({ ready: false, why: "your plan makes no pictures" });
+        expect(await pictures.make(bridge)).toEqual({ refused: "your plan makes no pictures" });
         expect(codex.asked).toBe(1);
+        expect(pictures.alternatives?.()).toEqual([{ id: "chat", name: "Claude" }, { id: "elevenlabs", name: "ElevenLabs" }]);
+        expect(await pictures.makeWith?.("chat", bridge)).toMatchObject({ file: "drawn.svg" });
+        await pictures.makeWith?.("elevenlabs", bridge);
+        expect(elevenLabs.made).toEqual([bridge]);
+        expect(await pictures.makeWith?.("antigravity", bridge)).toEqual({ refused: "antigravity cannot make pictures on this computer now" });
+        // Asked again by the player: its refusal is forgotten.
+        await pictures.makeWith?.(chosenAgain, bridge);
+        expect(codex.asked).toBe(2);
         // Chosen again: Codex is asked again.
         choice = "chat";
         pictures.ready();
@@ -73,9 +76,8 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
             ready: () => ({ ready: true, maker: "Codex" }),
             make: () => (codex.asked++, Promise.resolve({ refused: "the generator's safety check refused it", onlyThis: true as const })),
         };
-        const claude: PictureMaker = { ready: () => ({ ready: true, maker: "Claude" }), make: () => Promise.resolve({ file: "drawn.svg", done: () => undefined }) };
-        const pictures = hostPictures(() => "claude-code", () => "codex", codex, claude);
-        expect(await pictures.make(bridge)).toMatchObject({ file: "drawn.svg", instead: { maker: "Codex", by: "Claude", refused: true } });
+        const pictures = hostPictures(() => "claude-code", () => "codex", codex, maker({ ready: true, maker: "Claude" }));
+        expect(await pictures.make(bridge)).toEqual({ refused: "the generator's safety check refused it", onlyThis: true });
         expect(pictures.ready()).toEqual({ ready: true, maker: "Codex" });
         await pictures.make(bridge);
         expect(codex.asked).toBe(2);
@@ -99,33 +101,22 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect(codex.made).toEqual([]);
     });
 
-    it("leaves the picture to the chat in use where Antigravity's painter is not ready, saying why, as Codex's (T-251)", async () => {
+    it("says why where Antigravity's painter is not ready, as Codex's, and remembers its refusal apart from Codex's, until the choice changes (T-251)", async () => {
         const claude = maker({ ready: true, maker: "Claude" });
         const away = maker({ ready: false, why: "Antigravity's agy does not answer on this computer, or is not signed in" });
-        const pictures = hostPictures(() => "claude-code", () => "antigravity", maker({ ready: true, maker: "Codex" }), claude, away);
-        expect(pictures.ready()).toEqual({
-            ready: true,
-            maker: "Claude",
-            instead: { maker: "Antigravity", by: "Claude", why: "Antigravity's agy does not answer on this computer, or is not signed in" },
-        });
-        expect(await pictures.make(bridge)).toEqual({ refused: "Antigravity's agy does not answer on this computer, or is not signed in; Claude made none either: a fake makes nothing" });
-        expect(claude.made).toEqual([bridge]);
-        expect(away.made).toEqual([]);
-    });
-
-    it("remembers a refusal of Antigravity's painter apart from Codex's, until the choice changes (T-251)", async () => {
+        const notReady = hostPictures(() => "claude-code", () => "antigravity", maker({ ready: true, maker: "Codex" }), claude, away);
+        expect(notReady.ready()).toEqual({ ready: false, why: "Antigravity's agy does not answer on this computer, or is not signed in" });
+        expect(await notReady.make(bridge)).toEqual({ refused: "Antigravity's agy does not answer on this computer, or is not signed in" });
+        expect([...claude.made, ...away.made]).toEqual([]);
         let choice = "antigravity";
         const painter: PictureMaker & { asked: number; } = {
             asked: 0,
             ready: () => ({ ready: true, maker: "Antigravity" }),
             make: () => (painter.asked++, Promise.resolve({ refused: "Antigravity made no picture: the image tool failed" })),
         };
-        const claude: PictureMaker = { ready: () => ({ ready: true, maker: "Claude" }), make: () => Promise.resolve({ file: "drawn.svg", done: () => undefined }) };
-        const codex = maker({ ready: true, maker: "Codex" });
-        const pictures = hostPictures(() => "claude-code", () => choice, codex, claude, painter);
-        const instead = { maker: "Antigravity", by: "Claude", why: "Antigravity made no picture: the image tool failed", refused: true };
-        expect(await pictures.make(bridge)).toMatchObject({ file: "drawn.svg", instead });
-        expect(pictures.ready()).toEqual({ ready: true, maker: "Claude", instead });
+        const pictures = hostPictures(() => "claude-code", () => choice, maker({ ready: true, maker: "Codex" }), claude, painter);
+        await pictures.make(bridge);
+        expect(pictures.ready()).toEqual({ ready: false, why: "Antigravity made no picture: the image tool failed" });
         await pictures.make(bridge);
         expect(painter.asked).toBe(1);
         // Codex is not the one that refused.
@@ -135,13 +126,19 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect(pictures.ready()).toEqual({ ready: true, maker: "Antigravity" });
     });
 
-    it("has the master make it from the brief with ElevenLabs, or with a tool the player named, and starts nothing", () => {
+    it("has ElevenLabs make it for the engine, and says why where the player is not signed in; the master a tool the player named, never at the table (D-645)", () => {
         const codex = maker({ ready: true, maker: "Codex" });
         const claude = maker({ ready: true, maker: "Claude" });
-        const eleven = hostPictures(() => "claude-code", () => "elevenlabs", codex, claude);
-        expect(eleven.ready()).toEqual({ ready: true, maker: "ElevenLabs", tool: "ElevenLabs" });
-        expect(eleven.brief?.(bridge)).toContain("Ponte, as adventurers see it arriving");
+        const antigravity = maker({ ready: true, maker: "Antigravity" });
+        const signedIn = hostPictures(() => "claude-code", () => "elevenlabs", codex, claude, antigravity, maker({ ready: true, maker: "ElevenLabs" }));
+        expect(signedIn.ready()).toEqual({ ready: true, maker: "ElevenLabs" });
+        expect(signedIn.brief?.(bridge)).toBeUndefined();
+        const out = hostPictures(() => "claude-code", () => "elevenlabs", codex, claude, antigravity, maker({ ready: false, why: "not signed in", fix: "Sign in." }));
+        expect(out.ready()).toEqual({ ready: false, why: "not signed in", fix: "Sign in." });
         expect(hostPictures(() => "claude-code", () => "Pittore", codex, claude).ready()).toEqual({ ready: true, maker: "Pittore", tool: "Pittore" });
+        const atTable = hostPictures(() => "claude-code", () => "Pittore", codex, claude, antigravity, maker({ ready: true, maker: "ElevenLabs" }), () => true);
+        expect(atTable.ready()).toMatchObject({ ready: false, why: "a chat the dashboard opens uses no image tool of the master's own" });
+        expect(atTable.brief?.(bridge)).toBeUndefined();
         // Another tool, not named yet: the master asks the player which.
         const other = hostPictures(() => "claude-code", () => "other", codex, claude);
         expect(other.ready()).toEqual({ ready: true, maker: "another tool", askTool: true });
@@ -160,9 +157,9 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect(brief).toContain("Never show: ragni");
         // Elsewhere no brief: the engine makes the picture.
         expect(hostPictures(() => "claude-code", () => undefined, codex, maker({ ready: true, maker: "Claude" })).brief?.(bridge)).toBeUndefined();
-        // Codex chosen and not ready: the chat paints it in its place.
+        // Codex chosen and not ready: no brief, the chat paints nothing in its place unasked.
         const away = maker({ ready: false, why: "Codex is not installed on this computer" });
-        expect(hostPictures(() => hosts.antigravity.client, () => "codex", away).brief?.(bridge)).toContain("Ponte, as adventurers see it arriving");
+        expect(hostPictures(() => hosts.antigravity.client, () => "codex", away).brief?.(bridge)).toBeUndefined();
         expect(codex.made).toEqual([]);
         // Its tool fails or it has none: it draws the SVG instead, in one more line.
         expect(brief.split("\n").at(-1)).toMatch(/^If your image tool fails or you have none, draw it as SVG code instead: .* call image again for the same page with svg holding the code\.$/);
@@ -198,18 +195,12 @@ describe("who makes the pictures, as the campaign chose, else by the chat in use
         expect([...codex.made, ...claude.made]).toEqual([]);
     });
 
-    it("leaves the picture to a chat that draws where Codex is chosen and cannot, saying the next are its own to draw", async () => {
+    it("never leaves the picture to a chat that draws where Codex is chosen and cannot, nor offers it, as the engine cannot start it", async () => {
         const away = maker({ ready: false, why: "Codex is not installed on this computer" });
-        const pictures = hostPictures(() => "opencode", () => "codex", away, maker({ ready: true, maker: "Claude" }));
-        expect(pictures.ready()).toEqual({ ready: true, maker: "OpenCode", draws: true, instead: { maker: "Codex", by: "OpenCode", why: "Codex is not installed on this computer" } });
-        expect(pictures.brief?.(bridge)).toMatch(/^Draw exactly one new picture/);
-        // Codex ready, then refusing a picture: the call has answered, and the next pictures are the chat's to draw.
-        const refusing: PictureMaker = { ready: () => ({ ready: true, maker: "Codex" }), make: () => Promise.resolve({ refused: "your plan makes no pictures" }) };
-        const after = hostPictures(() => "opencode", () => "codex", refusing);
-        expect(after.brief?.(bridge)).toBeUndefined();
-        expect(await after.make(bridge)).toEqual({ refused: "your plan makes no pictures; the next pictures are yours to draw as SVG code and give with image, svg" });
-        expect(after.ready()).toMatchObject({ ready: true, maker: "OpenCode", draws: true, instead: { refused: true } });
-        expect(after.brief?.(bridge)).toMatch(/^Draw exactly one new picture/);
+        const pictures = hostPictures(() => "opencode", () => "codex", away, maker({ ready: true, maker: "Claude" }), maker({ ready: false, why: "no agy" }), maker({ ready: false, why: "out" }));
+        expect(pictures.ready()).toEqual({ ready: false, why: "Codex is not installed on this computer" });
+        expect(pictures.brief?.(bridge)).toBeUndefined();
+        expect(pictures.alternatives?.()).toEqual([]);
     });
 
     it("names the program that would read a document, which the player is told it goes to (D-493)", () => {

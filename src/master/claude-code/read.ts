@@ -6,7 +6,7 @@ import { askToStop, endTurn, nextBlock, playing, refused, tell, write } from "..
 import { pathOutside } from "./paths.ts";
 import { serverFile, serverName } from "./program.ts";
 import { controlAnswer, controlError, toolLoaders, toolOf } from "./protocol.ts";
-import { changeRefused, effortRefused, modelConfirmed, modelReady, modelRefused, serverAnswered, type State, type Turn, writeStop } from "./state.ts";
+import { changeRefused, effortRefused, modelConfirmed, modelReady, modelRefused, roomAnswered, serverAnswered, type State, type Turn, writeStop } from "./state.ts";
 
 // How Claude Code marks the message of its own it answers a turn with, instead of the model's, where the player is not signed in.
 const authenticationFailed = "authentication_failed";
@@ -62,13 +62,18 @@ function readControlRequest(state: State, message: Message): void
     tell(state, { type: "permission", name: tool.name, kind: tool.kind, allowed });
 }
 
-/** The host answers the table: only the model's, the effort's and the game server's answers matter; the interrupt's is told by the turn's result. */
+/** The host answers the table: only the model's, the effort's, the game server's and the context's answers matter; the interrupt's is told by the turn's result. */
 function readControlResponse(state: State, message: Message): void
 {
     const response = isObject(message.response) ? message.response : {};
 
     if (state.server !== undefined && response.request_id === state.server.request) {
         serverAnswered(state, response);
+        return;
+    }
+
+    if (state.room !== undefined && response.request_id === state.room) {
+        roomAnswered(state, response);
         return;
     }
 

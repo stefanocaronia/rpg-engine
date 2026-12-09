@@ -170,7 +170,7 @@ At any moment write *[stop]*: the master drops that content and adds it to your 
 
 ### 3.7 Pictures
 
-The master can have pictures made of places, quests and people, as the **Pictures** setting says, and a portrait of your character when you ask. Your AI app makes them, on your plan. If none appear, **Settings** says whether this computer can make them.
+The master can have pictures made of places, quests and people, as the **Pictures** setting says, and a portrait of your character when you ask. Your AI app makes them, on your plan; or, if you choose another under **Who makes them**, such as ElevenLabs, that one does, on your plan there. If none appear, **Settings** says whether this computer can make them.
 
 You can also give your character, or a page of the world, a picture of your own, from the page itself.
 

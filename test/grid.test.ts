@@ -265,6 +265,11 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         await ok("move", "Spada", "--to", "Kira");
         await ok("move", "Spada", "--to", "Locanda");
         expect(innPage()).not.toMatch(/\[\[Spada\]\] [A-Z]+\d/);
+        // A thing that comes in through the door, as a cart from the village, stands on no square either: the master draws it.
+        await ok("write", "Carro", "--type", "item");
+        await ok("move", "Carro", "--to", "Guado");
+        await ok("move", "Carro", "--to", "Locanda");
+        expect(innPage()).not.toMatch(/\[\[Carro\]\] [A-Z]+\d/);
         await ok("write", "Cantina", "--type", "place");
         await ok("write", "Locanda", "--add", "contains=[[Cantina]]");
         await ok("move", "Bran", "--to", "Cantina");

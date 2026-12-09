@@ -18,8 +18,11 @@ export const lethalities = ["narrative", "epic", "dice"] as const;
 /** When the game may go back (D-55): never, to the last end of a scene once the player character dies, or to any save, which the player may also ask for. */
 export const saveModes = ["permadeath", "checkpoint", "free"] as const;
 
-/** What the engine does with git in a campaign that is a repository (D-576): nothing, a commit at each session's start, save and end of a scene, or a push too. */
-export const gitWays = ["off", "commit", "push"] as const;
+/**
+ * What the engine does with git in a campaign that is a repository (D-576): nothing; only the changes of the copy online, at the player's asking, never a
+ * commit, as in a copy kept to look at; a commit at each session's start, save and end of a scene; or a push too.
+ */
+export const gitWays = ["off", "pull", "commit", "push"] as const;
 
 /** Whether the saves or the chats go into the campaign's repository (D-576): left out, as when unset, or in. */
 export const gitIncludeWays = ["out", "in"] as const;
@@ -407,8 +410,8 @@ export { unitSystems };
 export const pictureWays = ["none", "on request", "new elements"] as const;
 
 /**
- * Who makes the pictures (D-572): the chat in use by its own means, as when unset, Codex, Antigravity (T-251), the master with ElevenLabs's image tool, or
- * another tool the player names in the chat; any other value is that tool's name.
+ * Who makes the pictures (D-572): the chat in use by its own means, as when unset, Codex, Antigravity (T-251), ElevenLabs, which the engine calls itself
+ * (D-645), or another tool the player names in the chat; any other value is that tool's name.
  */
 export const pictureMakers = ["chat", "codex", "antigravity", "elevenlabs", "other"] as const;
 
@@ -417,8 +420,8 @@ const pictureMakerMeanings: Record<(typeof pictureMakers)[number], string> = {
     chat: "you make them by this chat's own means, as image gives them",
     codex: "Codex makes them on this computer; where it cannot, this chat does, and you hear why",
     antigravity: "Antigravity paints them on this computer, started apart from its own chats, from the player's Google plan; where it cannot, this chat makes them",
-    elevenlabs: "you make them with ElevenLabs's image tool, from the brief image gives you",
-    other: "another image tool of yours, not named yet: ask the player which, then set its name with config pictures-by",
+    elevenlabs: "the engine makes them with ElevenLabs, on the player's sign-in; where it cannot, this chat does, and you hear why",
+    other: "another image tool of yours, not named yet, never in a chat the dashboard opened: ask the player which, then set its name with config pictures-by",
 };
 
 /** Who makes the pictures of the campaign of a folder, as its pictures-by setting says; undefined when unset, or with no campaign that reads. */
@@ -432,8 +435,17 @@ export function chosenPictureMaker(folder: string): string | undefined
     }
 }
 
-/** How much the master thinks before each answer, written for each AI app in the campaign's folder (D-462). */
-export const efforts = ["low", "medium", "high"] as const;
+/** How much of the chat the master keeps in mind before the host sums it up, by the player's choice, in tokens (D-646); normal when unset. */
+export const memorySizes = { normal: 200_000, long: 400_000, "very long": 1_000_000 } as const;
+
+export const memories = Object.keys(memorySizes) as (keyof typeof memorySizes)[];
+
+/** The tokens the master keeps in mind before the host sums up the chat in the campaign of a folder, as its memory setting says (D-646). */
+export function chosenMemory(root: string): number
+{
+    const chosen = readTextSetting(root, "memory");
+    return chosen !== undefined && Object.hasOwn(memorySizes, chosen) ? memorySizes[chosen as keyof typeof memorySizes] : memorySizes.normal;
+}
 
 /** How the companions come (D-76, D-221): none, made in session zero with the player or by the master, or met in play. */
 export const companionWays = ["none", "made with the player", "made by the master", "met in play"] as const;
@@ -475,7 +487,7 @@ export const closedSettings: Partial<Record<SettingName, readonly string[]>> = {
     voices: voiceWays,
     units: unitSystems,
     pictures: pictureWays,
-    effort: efforts,
+    memory: memories,
     companions: companionWays,
     preparation: preparations,
     length: lengths,
@@ -578,16 +590,15 @@ export const settingsSchema = z.object({
     ),
     // new places and new places and quests, as campaigns wrote it before quests and then those met had pictures, are read as the value that took their place (D-388, D-420).
     pictures: z.preprocess((value) => (value === "new places" || value === "new places and quests" ? "new elements" : value), z.enum(pictureWays)).optional().describe(
-        "the pictures of places, quests and those met the engine has made on this computer, which spend the player's plan, Codex's or Claude's: none, on request (those the player asks for) "
+        "the pictures of places, quests and those met, made as pictures-by says, on the player's plan with whoever makes them: none, on request (those the player asks for) "
             + "or new elements (one for each new place and quest, and for each character and kind of creature the character meets)",
     ),
     "pictures-by": z.string().trim().min(1).optional().describe(
         "who makes the pictures, the player's to choose: chat (the default: this chat by its own means), codex (Codex, from the player's ChatGPT plan, Plus or higher; "
-            + "where it cannot, this chat makes them), antigravity (Antigravity, from the player's Google plan, a paid one; where it cannot, this chat makes them), elevenlabs (you, with ElevenLabs's image tool), other (another tool of yours the player names: ask which) or that tool's name",
+            + "where it cannot, this chat makes them), antigravity (Antigravity, from the player's Google plan, a paid one; where it cannot, this chat makes them), elevenlabs (the engine, with ElevenLabs, on the player's sign-in: rpg sign-in elevenlabs; where it cannot, this chat makes them), other (another tool of yours the player names: ask which; never in a chat the dashboard opened) or that tool's name",
     ),
-    effort: z.enum(efforts).optional().describe(
-        "how much the master thinks before each answer, the player's to choose: low, medium or high, written where Claude Code and Codex read it in the campaign's folder; "
-            + "unset, each app keeps its own",
+    memory: z.enum(memories).optional().describe(
+        "how much of the chat the master keeps in mind before the app sums it up, the player's to choose: normal (200K tokens, unset), long (400K) or very long (1M), at the table's chat in Claude Code and Codex, from the next chat",
     ),
     lines: listSetting.describe("what never appears in the game"),
     veils: listSetting.describe("what happens only off screen, without details"),
@@ -597,7 +608,8 @@ export const settingsSchema = z.object({
     learned: listSetting.describe("the game's mechanics the master has explained, by their names in the system's language: explained again only when the player gets one wrong"),
     library: listSetting.describe("the player's library (D-491): folders of their books, or books, by full path, which rules searches after the game system"),
     git: z.enum(gitWays).optional().describe(
-        "what rpg does with git where the campaign's folder is a repository: off (unset, nothing), commit (a commit at the start of each session, at each save and each end of a scene) "
+        "what rpg does with git where the campaign's folder is a repository: off (unset, nothing), pull (only the changes of the copy online when the player gets them, never a commit), "
+            + "commit (a commit at the start of each session, at each save and each end of a scene) "
             + "or push (a commit, then a push)",
     ),
     "git-saves": z.enum(gitIncludeWays).optional().describe("whether the saves' zips go into the campaign's repository: out (unset) or in"),
@@ -668,7 +680,7 @@ const optionalSettingNames: SettingName[] = [
     "kind",
     "coins",
     "pictures",
-    "effort",
+    "memory",
     "voices",
     "calendar",
     "calendar-start",

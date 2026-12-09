@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { gitQuestions, setupQuestions, shownPlayerSettings } from "../src/commands/config/dashboard.ts";
-import { commitCampaign, gitProblem, gitUnderWay } from "../src/commands/shared/campaign/git.ts";
+import { commitCampaign, gitProblem, gitUnderWay, pullCampaign } from "../src/commands/shared/campaign/git.ts";
 import type { Context } from "../src/core/context.ts";
 import { isRepository, withIgnoreBlock } from "../src/git/index.ts";
 import { makeTempFolder, removeMadeFolders, testContext } from "./support.ts";
@@ -187,6 +187,24 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(lines(join(root, "elsewhere.md"))).toBe("made elsewhere\n");
         expect(commits(root)).toEqual(["rpg: second", "other: elsewhere.md", "rpg: first"]);
         expect(git(remote, "log", "--format=%s").trim().split("\n")).toEqual(["rpg: second", "other: elsewhere.md", "rpg: first"]);
+    });
+
+    it("only gets the changes of the copy online in a copy kept to look at: no commit, no .gitignore, no push, what was not committed kept", async () => {
+        const { root, remote, other, context } = await twoComputers();
+        await runCommandLine(["config", "git", "pull"], context);
+        const ignore = readFileSync(join(root, ".gitignore"), "utf8");
+        sendFromOther(other, "elsewhere.md", "made elsewhere\n");
+        const online = git(remote, "rev-parse", "HEAD");
+        writeFileSync(join(root, "notes.md"), "first line\nplayed here\n");
+        await commitCampaign(root, "rpg: never");
+        expect(commits(root)).toEqual(["rpg: first"]);
+        await pullCampaign(root);
+        expect(gitProblem(root)).toBeUndefined();
+        expect(commits(root)).toEqual(["other: elsewhere.md", "rpg: first"]);
+        expect(lines(join(root, "elsewhere.md"))).toBe("made elsewhere\n");
+        expect(lines(join(root, "notes.md"))).toBe("first line\nplayed here\n");
+        expect(readFileSync(join(root, ".gitignore"), "utf8")).toBe(ignore);
+        expect(git(remote, "rev-parse", "HEAD")).toBe(online);
     });
 
     it("gives back the campaign as it was where both computers changed the same lines, and pushes nothing (T-355)", async () => {

@@ -43,6 +43,17 @@ export async function openInBrowser(url: string, kind: WindowKind, platform: str
     return { opened: await system.start(manager, [url]) ? "tab" : "none", placed: false };
 }
 
+/** Opens a page of the web in the player's default browser, as a service's sign-in (D-645): whether a browser was started. */
+export async function openOutside(url: string, platform: string, system: BrowserSystem = realSystem): Promise<boolean>
+{
+    if (!url.startsWith("https://")) {
+        return false;
+    }
+
+    // Explorer opens a folder window for a long address full of %-escapes, as a sign-in's; the URL handler hands any address to the browser.
+    return platform === "win32" ? await system.start("rundll32.exe", ["url.dll,FileProtocolHandler", url]) : await system.start(platform === "darwin" ? "open" : "xdg-open", [url]);
+}
+
 /**
  * Opens an address in an application window of a kind, and nothing else: on Windows placed by PowerShell, which starts the browser and waits for its window;
  * elsewhere, or where PowerShell did not start the browser, the browser started with the address marked, so that the page sizes its window. An address that

@@ -11,11 +11,11 @@ import { readLibraryHere } from "../../src/commands/shared/books/library-reader.
 import { makeSave } from "../../src/commands/shared/campaign/saves.ts";
 import { view } from "../../src/commands/view/view.ts";
 import { systemConfirm } from "../../src/confirm/index.ts";
-import { type Context, defaultContext } from "../../src/core/context.ts";
+import { type Context, defaultContext, type ServiceSignIn } from "../../src/core/context.ts";
 import { downloadBytes } from "../../src/core/download.ts";
 import { SessionStore } from "../../src/core/session-store.ts";
 import { withFiles } from "../../src/core/store.ts";
-import { hostPictures, hostWriter } from "../../src/helpers/index.ts";
+import { elevenLabsPictures, hostPictures, hostWriter, memoryStore } from "../../src/helpers/index.ts";
 import { npmPackages } from "../../src/packages/index.ts";
 import { type Dashboard, startDashboard, type TurnSight } from "../../src/server/dashboard/index.ts";
 import { removeLauncher, writeLauncher } from "../../src/server/launcher/place.ts";
@@ -200,7 +200,9 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
         unpacked: join(packages, "unpacked"),
         download: downloadBytes,
         confirm: systemConfirm(process.platform, process.env),
-        pictures: hostPictures(() => undefined, () => chosenPictureMaker(folder)),
+        pictures: hostPictures(() => undefined, () => chosenPictureMaker(folder), undefined, undefined, undefined, elevenLabsPictures(demoSecrets)),
+        // ElevenLabs' sign-in of the demo's own, never the player's keychain nor ElevenLabs (D-645).
+        elevenLabs: demoSignIn,
         writer: hostWriter(() => undefined),
         home: `${folder}-home`,
         // The library's books indexed in the demo's own folder, read here in the demo's process (D-491 (13)).
@@ -463,6 +465,23 @@ const demoLock = "Forziere di Bertoldo";
 const demoClock = "I briganti chiamano rinforzi";
 
 /** An event whose clock the player sees, named for them, as the demo master's words mark it: the page's title stays the master's. */
+// The demo's keychain, and a sign-in to ElevenLabs that gives a link at once and is done three seconds later, unless cancelled.
+const demoSecrets = memoryStore();
+const demoSignIn: ServiceSignIn = {
+    state: () => (demoSecrets.get("elevenlabs") === undefined ? "out" : "in"),
+    signIn: async (open, signal) => {
+        await open("https://elevenlabs.io/app/oauth/authorize?client_id=demo");
+        await new Promise<void>((done, fail) => {
+            const timer = setTimeout(done, 6000);
+            signal.addEventListener("abort", () => (clearTimeout(timer), fail(new Error("the sign-in was cancelled."))), { once: true });
+        });
+        demoSecrets.set("elevenlabs", JSON.stringify({ refresh: "demo", issuer: "https://elevenlabs.io/" }));
+    },
+    signOut: () => demoSecrets.remove("elevenlabs"),
+    // The demo opens no browser: it signs in by itself a few seconds later.
+    browse: () => Promise.resolve(true),
+};
+
 async function makeDemoClock(context: Context): Promise<void>
 {
     const result = await runCommandLine(["write", demoClock, "--type", "event", "--set", "clock=1/4", "--set", "clock-name=Rinforzi in arrivo"], context);

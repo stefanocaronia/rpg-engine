@@ -91,6 +91,12 @@ function readTokenUsage(state: State, params: Message): void
     if (typeof used === "number" && used > 0) {
         tell(state, { type: "context", used });
     }
+
+    const window = usage.modelContextWindow;
+
+    if (typeof window === "number" && Number.isFinite(window) && window > 0) {
+        tell(state, { type: "window", tokens: window });
+    }
 }
 
 /** A piece of the master's prose: a new block for a new message, or after a tool. */

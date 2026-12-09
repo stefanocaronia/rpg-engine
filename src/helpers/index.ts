@@ -5,9 +5,11 @@
 export { type AccessKeeper, accessKeeper, type HostAccess } from "./access.ts";
 export { type AgySettings, antigravityPainter, antigravityReader, antigravitySays, antigravityWriter, painterSettings, playerModel, readerSettings, sealedSettings } from "./antigravity.ts";
 export { antigravityBrief, chatBrief, drawnBrief, paintedBrief, svgBrief } from "./briefs.ts";
-export { chatDrawing, hostPictures, hostReader, hostWriter, playerHosts, playerWriter } from "./chosen.ts";
+export { chatDrawing, chosenAgain, hostPictures, hostReader, hostWriter, playerHosts, playerWriter, toolAtTableSays } from "./chosen.ts";
 export { claudeSays } from "./claude.ts";
 export { codexPictures, codexSays } from "./codex.ts";
+export { clientDocument, clientDocumentAddress, elevenLabsPictures, elevenLabsSays, elevenLabsSignIn, signedIn, signIn, signOut } from "./elevenlabs/index.ts";
+export { memoryStore, osKeychain, type SecretStore } from "./keychain.ts";
 export { openCodeReader, openCodeWriter, readerRules } from "./opencode.ts";
 export { computerHelpers, heldBack, helperChanges, helperCommand, hostCommand, hostHelper, type InstallCode, isProgramWord, lookAtHelper, queueInCodex, type SignInCode } from "./programs.ts";
 export { cleanSvg, svgIn } from "./svg.ts";

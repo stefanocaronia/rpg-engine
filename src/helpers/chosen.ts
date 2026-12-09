@@ -1,22 +1,24 @@
 // Who makes the pictures (D-572), as the campaign chose: the chat in use, by its own means, as by default: in Codex, Codex; in Antigravity, the chat itself
 // with its own tool, which the engine never starts (its terms); in Claude Code and on the command line, Claude's SVG, always on the player's own plan, never an
 // API key (D-493); in any other chat, as OpenCode, the chat draws the SVG itself and hands it back with image, svg. Or Codex, or Antigravity's agy (T-251),
-// which, where it cannot or refuses, leaves the picture to the chat in use, saying why; or an image tool of the master's own, as ElevenLabs, from the same
-// brief as Antigravity's. Without any, the page shows its own picture all the same (D-389). The text and the import outside the chat are Codex's and Claude's;
+// or ElevenLabs, which the engine calls itself with the player's sign-in (D-645); where the one chosen cannot or refuses, no other makes the picture by
+// itself: the player picks among the others on the page; or an image tool of the master's own, from the same brief as Antigravity's,
+// never in a chat the table opened, which uses no tool of the master's. Without any, the page shows its own picture all the same (D-389). The text and the import outside the chat are Codex's and Claude's;
 // in OpenCode, OpenCode's first, in Antigravity, its agy's first (D-579 (1)).
-import type { DocumentReader, MadePicture, PictureFallback, PictureMaker, PicturesReady, PictureSubject, TextWriter } from "../core/context.ts";
+import type { DocumentReader, PictureMaker, PicturesReady, TextWriter } from "../core/context.ts";
 import { type HostId, hostOfClient, hosts } from "../core/hosts.ts";
 import { antigravityPainter, antigravityReader, antigravityWriter } from "./antigravity.ts";
 import { antigravityBrief, chatBrief, drawnBrief } from "./briefs.ts";
 import { claudePictures, claudeReader, claudeWriter } from "./claude.ts";
 import { codexPictures, codexReader, codexWriter } from "./codex.ts";
+import { elevenLabsPictures } from "./elevenlabs/index.ts";
 import { openCodeReader, openCodeWriter } from "./opencode.ts";
 
 /**
  * The pictures of this computer, by the campaign's choice, which `choice` reads when a picture is asked: unset or chat, the chat `host` names, by its own
- * means; codex or antigravity, a maker apart from the chat in use, or the chat's own in its own chat; elevenlabs, or the name of another image tool of the
- * master's, from the brief. A maker apart, where it cannot or refuses, leaves the picture to the chat in use; once it refused, it is not asked again while the
- * server lives, until the choice changes.
+ * means; codex or antigravity, a maker apart from the chat in use, or the chat's own in its own chat; elevenlabs, a maker apart the engine calls itself (D-645);
+ * or the name of another image tool of the master's, from the brief, where `atTable` is not. A maker apart that refused is not asked again while the server
+ * lives, until the choice changes or the player asks it again; the others the engine can start are offered for one picture.
  */
 export function hostPictures(
     host: () => string | undefined,
@@ -24,12 +26,15 @@ export function hostPictures(
     codex: PictureMaker = codexPictures(),
     claude: PictureMaker = claudePictures(),
     antigravity: PictureMaker = antigravityPainter(),
+    elevenlabs: PictureMaker = elevenLabsPictures(),
+    atTable: () => boolean = () => false,
 ): PictureMaker
 {
     // The makers the campaign may choose apart from the chat in use, by their values: each with its name, its own chat, and its refusal remembered.
     const makersApart: Record<string, Apart> = {
         [codexChoice]: { maker: codex, name: "Codex", chat: hosts.codex.client },
         [antigravityChoice]: { maker: antigravity, name: "Antigravity", chat: hosts.antigravity.client },
+        [elevenlabsChoice]: { maker: elevenlabs, name: "ElevenLabs" },
     };
     let lastChoice: string | undefined;
 
@@ -63,10 +68,16 @@ export function hostPictures(
         const apart = makersApart[key];
 
         if (apart !== undefined) {
-            return host() === apart.chat ? { maker: chat() } : { maker: apart.maker, apart };
+            return apart.chat !== undefined && host() === apart.chat ? { maker: chat() } : { maker: apart.maker, apart };
         }
 
-        return { maker: key === otherChoice ? unnamedTool : masterTool(key === elevenlabsChoice ? "ElevenLabs" : said ?? "") };
+        // A chat the table opened uses no tool of the master's (D-645): the chat in use makes the pictures, saying why.
+        if (atTable()) {
+            const name = key === otherChoice ? "another image tool" : said ?? "";
+            return { maker: noToolAtTable, apart: { maker: noToolAtTable, name } };
+        }
+
+        return { maker: key === otherChoice ? unnamedTool : masterTool(said ?? "") };
     };
 
     // A maker apart's record, as Codex is the chat's own in Codex too.
@@ -78,75 +89,57 @@ export function hostPictures(
         return refused === undefined ? maker.ready(again) : { ready: false, why: refused };
     };
 
-    const madeInstead = async (subject: PictureSubject, instead: PictureFallback): Promise<MadePicture | { refused: string; }> => {
-        const other = chat();
-
-        if (!other.ready().ready) {
-            return { refused: instead.why };
-        }
-
-        // A chat that paints or draws itself gets no picture to make after its call answered: the next ones are its own.
-        if (other.brief !== undefined) {
-            return { refused: `${instead.why}; the next pictures are yours to ${drawsItself(other) ? "draw as SVG code and give with image, svg" : "make with your own image tool"}` };
-        }
-
-        const made = await other.make(subject);
-        return "refused" in made ? { refused: `${instead.why}; ${instead.by} made none either: ${made.refused}` } : { ...made, instead };
-    };
-
-    const fallbackOf = (said: { why: string; fix?: string; }, apart: Apart, refusedPicture = apart.refused !== undefined): PictureFallback | undefined => {
-        const other = chat().ready();
-        const by = other.ready ? other.maker : undefined;
-        return by === undefined
-            ? undefined
-            : { maker: apart.name, by, why: said.why, ...(said.fix === undefined ? {} : { fix: said.fix }), ...(refusedPicture ? { refused: true as const } : {}) };
+    // The makers the engine can start itself in place of the chosen one, for this picture alone, as the player picks: the chat's own, then those apart.
+    const others = (): { id: string; name: string; maker: PictureMaker; }[] => {
+        const { maker } = chosen();
+        const own = chat();
+        const ownReady = own.ready();
+        const candidates = [
+            ...(own.brief === undefined && ownReady.ready ? [{ id: chatChoice, name: ownReady.maker ?? "", maker: own }] : []),
+            ...Object.entries(makersApart).map(([id, apart]) => ({ id, name: apart.name, maker: apart.maker })),
+        ];
+        return candidates.filter((one, index) => one.maker !== maker && one.maker.brief === undefined && candidates.findIndex((other) => other.maker === one.maker) === index && readyOf(one.maker).ready);
     };
 
     return {
-        ready: (again) => {
-            const { maker, apart } = chosen();
-            const said = readyOf(maker, again);
-
-            if (apart === undefined) {
-                return said;
-            }
-
-            const instead = said.ready ? undefined : fallbackOf(said, apart);
-            return said.ready || instead === undefined ? said : { ready: true, maker: instead.by, ...(drawsItself(chat()) ? { draws: true as const } : {}), instead };
-        },
+        ready: (again) => readyOf(chosen().maker, again),
         make: async (subject) => {
-            const { maker, apart } = chosen();
+            const { maker } = chosen();
             const said = readyOf(maker);
 
             if (!said.ready) {
-                const instead = apart === undefined ? undefined : fallbackOf(said, apart);
-                return instead === undefined ? { refused: said.why } : madeInstead(subject, instead);
+                return { refused: said.why };
             }
 
             const made = await maker.make(subject);
             const remembered = apartOf(maker);
 
-            if (!("refused" in made) || remembered === undefined) {
-                return made;
-            }
-
             // A refusal of this one picture, as the safety check's, leaves the maker asked for the next.
-            if (made.onlyThis !== true) {
+            if ("refused" in made && made.onlyThis !== true && remembered !== undefined) {
                 remembered.refused = made.refused;
             }
 
-            const instead = apart === undefined ? undefined : fallbackOf({ why: made.refused }, apart, true);
-            return instead === undefined ? made : madeInstead(subject, instead);
+            return made;
         },
         brief: (subject) => {
-            const { maker, apart } = chosen();
+            const { maker } = chosen();
+            return readyOf(maker).ready ? maker.brief?.(subject) : undefined;
+        },
+        alternatives: () => others().map(({ id, name }) => ({ id, name })),
+        makeWith: async (id, subject) => {
+            // The chosen one again: its refusal forgotten, as the player asked for it.
+            if (id === chosenAgain) {
+                const apart = apartOf(chosen().maker);
 
-            if (apart === undefined) {
-                return maker.ready().ready ? maker.brief?.(subject) : undefined;
+                if (apart !== undefined) {
+                    apart.refused = undefined;
+                }
+
+                return await chosen().maker.make(subject);
             }
 
-            // The maker apart not ready: a chat that paints itself makes it in its place.
-            return readyOf(maker).ready ? undefined : chat().brief?.(subject);
+            const other = others().find((one) => one.id === id);
+            return other === undefined ? { refused: `${id} cannot make pictures on this computer now` } : await other.maker.make(subject);
         },
     };
 }
@@ -156,7 +149,7 @@ interface Apart
 {
     maker: PictureMaker;
     name: string;
-    chat: string;
+    chat?: string;
     refused?: string;
 }
 
@@ -167,6 +160,9 @@ const codexChoice = "codex";
 const antigravityChoice = "antigravity";
 const elevenlabsChoice = "elevenlabs";
 const otherChoice = "other";
+
+/** The id of the maker chosen, asked again, among a picture's alternatives. */
+export const chosenAgain = "again";
 
 // Another image tool of the master's, which the player has not named yet: the master asks them which, from the same brief.
 const unnamedTool: PictureMaker = {
@@ -192,14 +188,19 @@ export function chatDrawing(name: string): PictureMaker
     };
 }
 
-// Whether a maker is a chat that draws itself; one with no brief never is, and is not asked.
-function drawsItself(maker: PictureMaker): boolean
-{
-    const said = maker.brief === undefined ? undefined : maker.ready();
-    return said?.ready === true && said.draws === true;
-}
+/** Why a chat the table opened makes no picture with an image tool of the master's (D-645), and what the player can choose instead. */
+export const toolAtTableSays = {
+    why: "a chat the dashboard opens uses no image tool of the master's own",
+    fix: "The chats the dashboard opens use no image tool of your AI app. Choose who makes the pictures among the others here: RPG Engine calls ElevenLabs itself.",
+};
 
-// An image tool of the master's own, by its name, as ElevenLabs's: the same brief, and the engine starts nothing.
+// An image tool of the master's in a chat the table opened: never used.
+const noToolAtTable: PictureMaker = {
+    ready: () => ({ ready: false, ...toolAtTableSays }),
+    make: () => Promise.resolve({ refused: toolAtTableSays.why }),
+};
+
+// An image tool of the master's own, by its name: the same brief, and the engine starts nothing.
 function masterTool(name: string): PictureMaker
 {
     return {

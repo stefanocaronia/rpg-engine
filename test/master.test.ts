@@ -36,7 +36,7 @@ describe("the master in Claude Code", () => {
             const { host } = open([], { allowed: [] });
             expect(host.started).toEqual({
                 command: "claude-program",
-                args: ["--first", ...protocol, "--model", "haiku", ...campaign, "--disable-slash-commands", "--tools", ""],
+                args: ["--first", ...protocol, "--model", "haiku", ...campaign, "--disable-slash-commands", "--tools", "ToolSearch"],
                 options: { cwd: folder, env: { HOME: "/home/player" }, errors: expect.any(Function) as unknown },
             });
         });
@@ -46,9 +46,25 @@ describe("the master in Claude Code", () => {
             expect(host.started?.options.env).toEqual({ HOME: "/home/player", CLAUDE_CODE_AUTO_COMPACT_WINDOW: "200000" });
         });
 
+        it("keeps the rpg server's tools always in the context and lets the master load another server's only when it searches for them", () => {
+            const campaignFolder = makeTempFolder();
+            const other = { command: "node", args: ["C:\\voice\\server.js"], env: { KEY: "${VOICE_KEY}" } };
+            writeFileSync(join(campaignFolder, ".mcp.json"), JSON.stringify({ mcpServers: { rpg: { command: "rpg", args: ["mcp"] }, voice: other } }));
+            const args = open([], { folder: campaignFolder }).host.started?.args ?? [];
+            expect(JSON.parse(args[args.indexOf("--mcp-config") + 1] ?? "")).toEqual({ mcpServers: { rpg: { command: "rpg", args: ["mcp"], alwaysLoad: true }, voice: other } });
+            expect(args[args.indexOf("--tools") + 1]).toBe("ToolSearch");
+
+            // A file that is no such JSON is given by its path, for the host to say what is wrong with it.
+            for (const broken of ["{ not json", JSON.stringify({ mcpServers: { voice: other } }), "[]"]) {
+                writeFileSync(join(campaignFolder, ".mcp.json"), broken);
+                const given = open([], { folder: campaignFolder }).host.started?.args ?? [];
+                expect(given[given.indexOf("--mcp-config") + 1], broken).toBe(join(campaignFolder, ".mcp.json"));
+            }
+        });
+
         it("gives the rpg server's tools alone no built-in tool", () => {
             const { host } = open([], { allowed: ["rpg"] });
-            expect(host.started?.args.slice(-2)).toEqual(["--tools", ""]);
+            expect(host.started?.args.slice(-2)).toEqual(["--tools", "ToolSearch"]);
         });
 
         it("names the effort, the built-in tools of the kinds allowed and the chat taken up", () => {
@@ -63,7 +79,7 @@ describe("the master in Claude Code", () => {
                 ...campaign,
                 "--disable-slash-commands",
                 "--tools",
-                "Read,Glob,Grep,WebSearch,WebFetch,Task,Bash,PowerShell,Write,Edit,NotebookEdit",
+                "Read,Glob,Grep,WebSearch,WebFetch,Task,Bash,PowerShell,Write,Edit,NotebookEdit,ToolSearch",
                 "--settings",
                 JSON.stringify({ permissions: { ask: ["Agent"] } }),
                 "--resume",
@@ -83,17 +99,17 @@ describe("the master in Claude Code", () => {
 
         it("gives the subagent tool, asked before each start, where the master may read a page of the web: a newer Claude Code reads one with a subagent", () => {
             const args = open([], { allowed: ["rpg", "fetch"] }).host.started?.args ?? [];
-            expect(args.slice(args.indexOf("--tools"))).toEqual(["--tools", "WebFetch,Task", "--settings", '{"permissions":{"ask":["Agent"]}}']);
+            expect(args.slice(args.indexOf("--tools"))).toEqual(["--tools", "WebFetch,Task,ToolSearch", "--settings", '{"permissions":{"ask":["Agent"]}}']);
         });
 
         it("gives the table's master no tool that reads, writes or runs on the computer: the web and the subagent alone, beside the rpg server", () => {
             const args = open([], { allowed: ["rpg", "web", "fetch", "agent", "image"] }).host.started?.args ?? [];
-            expect(args[args.indexOf("--tools") + 1]).toBe("WebSearch,WebFetch,Task");
+            expect(args[args.indexOf("--tools") + 1]).toBe("WebSearch,WebFetch,Task,ToolSearch");
         });
 
         it("lists only the kinds allowed: searching the web is not fetching from it", () => {
             const { host } = open([], { allowed: ["read", "web"] });
-            expect(host.started?.args.at(-1)).toBe("Read,Glob,Grep,WebSearch");
+            expect(host.started?.args.at(-1)).toBe("Read,Glob,Grep,WebSearch,ToolSearch");
         });
 
         it("never starts with a model or a chat whose name could be read as an option", () => {
@@ -116,7 +132,7 @@ describe("the master in Claude Code", () => {
             expect(chat.send("Hello")).toBe(true);
             expect(host.written.map(kindOf)).toEqual(["set_model"]);
             await until((all) => turnEnds(all).length === 1);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user"]);
             expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
             expect(host.problems).toEqual([]);
         });
@@ -186,7 +202,7 @@ describe("the master in Claude Code", () => {
             expect(events).toEqual([
                 { type: "turnEnd", reason: "failed", why: "the host runs the model claude-sonnet-5 instead of claude-haiku-5-5", code: "model-switched", values: { model: "claude-sonnet-5", asked: "claude-haiku-5-5" } },
             ]);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user", "interrupt"]);
             chat.send("Again");
             await until((all) => turnEnds(all).length === 2);
             expect(events.slice(1)).toEqual([session("session-1"), { type: "text", block: 0, text: "Fine" }, { type: "turnEnd", reason: "done" }]);
@@ -260,7 +276,7 @@ describe("the master in Claude Code", () => {
             chat.send(playerWords(flow)[0]);
             await until((all) => all.some((event) => event.type === "ended"));
             expect(events).toEqual([{ type: "turnEnd", reason: "failed", ...failure }, { type: "ended", ...failure }]);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user", "interrupt"]);
             expect(host.inputClosed).toBe(true);
             expect(host.problems).toEqual([]);
         });
@@ -276,7 +292,7 @@ describe("the master in Claude Code", () => {
             }
 
             await until((all) => turnEnds(all).length === 1);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "mcp_status", "mcp_status", "user"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "mcp_status", "mcp_status", "get_context_usage", "user"]);
             expect(host.problems).toEqual([]);
         });
 
@@ -285,7 +301,7 @@ describe("the master in Claude Code", () => {
             const errored = play([{ dir: "in", msg: { type: "control_request", request_id: "s1", request: { subtype: "mcp_status" } } }, refused, ...turn("Hello")]);
             errored.chat.send("Hello");
             await errored.until((all) => turnEnds(all).length === 1);
-            expect(errored.host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user"]);
+            expect(errored.host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user"]);
 
             const silent = play(turn("Hello"), {}, { ignore: ["mcp_status"] });
             silent.chat.send("Hello");
@@ -319,6 +335,97 @@ describe("the master in Claude Code", () => {
             chat.send("Two");
             await until((all) => turnEnds(all).length === 2);
             expect(host.written.filter(isServerRequest)).toHaveLength(1);
+        });
+    });
+
+    describe("the context before the first word", () => {
+        // As Claude Code 2.1.332 answered get_context_usage with a server of 240 large tools beside rpg, ToolSearch off (2026-12-09/elena-mcp, a-today).
+        const crowded = {
+            totalTokens: 324183,
+            autoCompactThreshold: 167000,
+            isAutoCompactEnabled: true,
+            categories: [{ name: "System prompt", tokens: 2762 }, { name: "MCP tools", tokens: 317904 }, { name: "Free space", tokens: 642817 }],
+            mcpTools: [
+                { name: "mcp__fat__voice_tool_0", serverName: "fat", tokens: 297160, isLoaded: false },
+                { name: "mcp__rpg__status", serverName: "rpg", tokens: 20769, isLoaded: true },
+                { name: "mcp__small__one", serverName: "small", tokens: 3000, isLoaded: false },
+            ],
+        };
+        const full = {
+            why: "the host fills 324K tokens of the master's context before the first word, with the tools of the MCP servers fat (297K), small (3K): more than half of the 167K at which it summarizes the chat, so it would summarize at every turn and stop; remove those servers from the campaign's .mcp.json, then open the chat again",
+            code: "context-full",
+            values: { file: ".mcp.json", used: "324K", limit: "167K", servers: "fat (297K), small (3K)" },
+        };
+
+        it("ends the chat as it opens when what the host loads would fill more than half of it before summarizing, naming the servers, the player's words never written", async () => {
+            const { chat, host, events, until } = play(turn("Hello"), {}, { context: crowded });
+            expect(chat.send("Hello")).toBe(true);
+            await until((all) => all.some((event) => event.type === "ended"));
+            expect(events).toEqual([{ type: "turnEnd", reason: "failed", ...full }, { type: "ended", ...full }]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage"]);
+            expect(host.inputClosed).toBe(true);
+        });
+
+        it("counts only the tools in the context where the host defers the others, and never the chat's messages, which a summary takes away", async () => {
+            const deferring = { ...crowded, totalTokens: 29731, categories: [{ name: "MCP tools", tokens: 20769 }, { name: "MCP tools (deferred)", tokens: 297160, isDeferred: true }, { name: "Messages", tokens: 3116 }] };
+            const roomy = play(turn("Hello"), {}, { context: deferring });
+            roomy.chat.send("Hello");
+            await roomy.until((all) => turnEnds(all).length === 1);
+            expect(roomy.events.filter((event) => event.type === "ended")).toEqual([]);
+
+            const talked = play(turn("Hello"), {}, { context: { ...deferring, totalTokens: 150_000, categories: [...deferring.categories, { name: "Messages", tokens: 120_000 }] } });
+            talked.chat.send("Hello");
+            await talked.until((all) => turnEnds(all).length === 1);
+            expect(talked.events.filter((event) => event.type === "ended")).toEqual([]);
+
+            // A server the master loaded by ToolSearch, or one always loaded, is in the context.
+            const loaded = { ...deferring, totalTokens: 120_000, mcpTools: [{ name: "mcp__fat__a", serverName: "fat", tokens: 90_000, isLoaded: true }, ...deferring.mcpTools] };
+            const heavy = play(turn("Hello"), {}, { context: loaded });
+            heavy.chat.send("Hello");
+            await heavy.until((all) => all.some((event) => event.type === "ended"));
+            expect(heavy.events.at(-1)).toMatchObject({ type: "ended", code: "context-full", values: { used: "117K", servers: "fat (90K)" } });
+        });
+
+        it("tells the most tokens the model holds before the player's words, only where its window is under the point asked, as Claude Code 2.1.332 caps it (D-646)", async () => {
+            const usage = (maxTokens: number): Message => ({ totalTokens: 26615, autoCompactThreshold: maxTokens - 33000, isAutoCompactEnabled: true, maxTokens, rawMaxTokens: maxTokens });
+            const capped = play(turn("Hello"), { compactAt: 1_000_000 }, { context: usage(200_000) });
+            capped.chat.send("Hello");
+            await capped.until((all) => turnEnds(all).length === 1);
+            expect(capped.events.filter((event) => event.type === "window")).toEqual([{ type: "window", tokens: 200_000 }]);
+            expect(capped.events.findIndex((event) => event.type === "window")).toBeLessThan(capped.events.findIndex((event) => event.type === "turnEnd"));
+
+            // The window the table asked for says nothing of how much more the model holds.
+            const asked = play(turn("Hello"), { compactAt: 400_000 }, { context: usage(400_000) });
+            asked.chat.send("Hello");
+            await asked.until((all) => turnEnds(all).length === 1);
+            expect(asked.events.filter((event) => event.type === "window")).toEqual([]);
+        });
+
+        it("names no server where only what is not a server fills it", async () => {
+            const { chat, events, until } = play(turn("Hello"), {}, { context: { ...crowded, mcpTools: [] } });
+            chat.send("Hello");
+            await until((all) => all.some((event) => event.type === "ended"));
+            expect(events.at(-1)).toMatchObject({ type: "ended", code: "context-full", values: { file: ".mcp.json", used: "324K", limit: "167K" } });
+            expect((events.at(-1) as { values: Record<string, string>; }).values.servers).toBeUndefined();
+        });
+
+        it("writes the words where the host answers with an error, does not answer within 5 seconds, or does not summarize by itself", async () => {
+            const refusedAnswer = play(turn("Hello"), {}, { contextError: "Unsupported control request subtype: get_context_usage" });
+            refusedAnswer.chat.send("Hello");
+            await refusedAnswer.until((all) => turnEnds(all).length === 1);
+
+            const silent = play(turn("Hello"), {}, { ignore: ["get_context_usage"] });
+            silent.chat.send("Hello");
+            await ticksUntil(() => silent.host.written.some((line) => kindOf(line) === "get_context_usage"));
+            silent.clock.advance(4_999);
+            expect(silent.host.written.filter(isPlayerWords)).toEqual([]);
+            silent.clock.advance(1);
+            await silent.until((all) => turnEnds(all).length === 1);
+
+            const off = play(turn("Hello"), {}, { context: { ...crowded, isAutoCompactEnabled: false } });
+            off.chat.send("Hello");
+            await off.until((all) => turnEnds(all).length === 1);
+            expect(off.events.filter((event) => event.type === "ended")).toEqual([]);
         });
     });
 
@@ -580,7 +687,7 @@ describe("the master in Claude Code", () => {
             await until((all) => all.some((event) => event.type === "text"));
             chat.interrupt();
             chat.interrupt();
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "interrupt"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user", "interrupt"]);
             clock.advance(9_999);
             expect(host.stopped).toBe(false);
             clock.advance(1);
@@ -615,7 +722,7 @@ describe("the master in Claude Code", () => {
             }
 
             expect(turnEnds(events).map((event) => event.type === "turnEnd" && event.reason)).toEqual(["interrupted", "interrupted"]);
-            expect(host.written.filter((line) => line.type === "control_request").map((line) => line.request_id)).toEqual(["table-1", "table-2", "table-3", "table-4"]);
+            expect(host.written.filter((line) => line.type === "control_request").map((line) => line.request_id)).toEqual(["table-1", "table-2", "table-3", "table-4", "table-5"]);
         });
     });
 

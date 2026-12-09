@@ -1,5 +1,5 @@
 // What the page shows as last read, held back while a card's dice fly, and whose sheet it reads when the address names no one.
-import type { Asked, CalendarDay, ChoicesNow, HeadlinePart, Member, Moment, Mood, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
+import type { Asked, CalendarDay, ChoicesNow, HeadlinePart, Member, Moment, Mood, PartyPlace, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
 import type { PackCard } from "../packages/card.ts";
 import { hasTurns } from "../play/turns.tsx";
 
@@ -36,6 +36,8 @@ export interface Shown
     masterMoment?: Moment;
     /** Where the party is, and the open scene (VIEW-6). */
     place?: ShownPlace;
+    /** With the party split among places, each with who is there: the Scene's tabs (D-651). */
+    split?: PartyPlace[] | undefined;
     openScene?: ShownScene;
     asked?: Asked;
     /** The card of a package's question, which stays through the questions of its attempt and after them, until closed (D-507). */

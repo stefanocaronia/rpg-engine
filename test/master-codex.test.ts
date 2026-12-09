@@ -281,6 +281,8 @@ describe("the master in Codex", () => {
             chat.send("Hello");
             await until(() => turnEnds(events).length === 1);
             expect(events.filter((event) => event.type === "context")).toEqual([{ type: "context", used: 48_000 }, { type: "context", used: 21_000 }]);
+            // The model's window, as Codex says it with each request (D-646).
+            expect(events.filter((event) => event.type === "window").map((event) => event.type === "window" && event.tokens)).toEqual([258_400, 258_400, 258_400]);
         });
 
         it("tells the rpg commands by their own names, started and done, and nothing of Codex's warnings", async () => {

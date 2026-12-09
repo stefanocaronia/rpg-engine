@@ -35,6 +35,12 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         return;
     }
 
+    // How full the context is as the chat opens: roomy, as a campaign with the rpg server alone.
+    if (message.type === "control_request" && request.subtype === "get_context_usage") {
+        say({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: { totalTokens: 26615, autoCompactThreshold: 167000, isAutoCompactEnabled: true } } });
+        return;
+    }
+
     if (process.env.COMPLAIN !== undefined && message.type === "user") {
         process.stderr.write(`${process.env.COMPLAIN.split("|").join(end)}${end}`, () => process.exit(1));
         return;

@@ -42,13 +42,13 @@ export function shownValue(root: string, context: Context, settings: CampaignSet
     }
 
     // How the master writes, unset: the core's own ways, never missing (D-395).
-    // And the master's effort, unset: each app's own, the player's to choose (D-462); who voices the characters, unset: auto (D-490); the master's rolls, behind the screen (D-287); the game time between sessions, stopped (D-133).
+    // And the master's memory, unset: normal, the player's to choose (D-646); who voices the characters, unset: auto (D-490); the master's rolls, behind the screen (D-287); the game time between sessions, stopped (D-133).
     const own: Record<string, string> = {
         prose: "plain (as your instructions write)",
         story: "situations (as your instructions write)",
         author: "(none)",
         style: "(none)",
-        effort: "(the app's own: the player's to choose)",
+        memory: "normal (200K tokens: the player's to choose)",
         voices: "auto (a subagent at key moments, as you choose, where the app has them)",
         "master-rolls": "behind the screen (unset: roll hides your rolls for foes and NPCs)",
         "between-sessions": "stops (unset: no game time passes between sessions)",

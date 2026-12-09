@@ -107,6 +107,8 @@ describe("architecture", () => {
             "helpers/programs.ts",
             // The programs inside the desktop apps of Claude and OpenCode, looked for in the player's AppData (T-303).
             "helpers/desktop.ts",
+            // ElevenLabs' picture, downloaded into a folder of its own in the temporary folder (D-645).
+            "helpers/elevenlabs/pictures.ts",
             // The page's words translated on the fly, in the player's data folder (D-406).
             "commands/shared/books/words.ts",
             // What npm said of the campaign's packages today, in the player's data folder, apart from any campaign (D-569).

@@ -1,13 +1,14 @@
 // The player's settings and the setup's questions as the dashboard shows them (D-341, D-370)
-import { campaignKind, type CampaignSettings, customLevel, customLevels, customSettings, lastChoices, type LeveledSetting, listSettingNames, readOneSetting, readSettings, setupSettingNames } from "../../campaign/index.ts";
+import { campaignKind, type CampaignSettings, customLevel, customLevels, customSettings, lastChoices, type LeveledSetting, listSettingNames, memorySizes, readOneSetting, readSettings, setupSettingNames } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostOfClient, hosts } from "../../core/hosts.ts";
 import { comparableText } from "../../core/text.ts";
-import { antigravitySays, claudeSays, codexSays } from "../../helpers/index.ts";
+import { antigravitySays, claudeSays, codexSays, elevenLabsSays, toolAtTableSays } from "../../helpers/index.ts";
+import { isInParty } from "../../pages/index.ts";
 import { readBetweenSessions } from "../../time/index.ts";
 import { gitProblem, isCampaignRepository, isInLargerRepository } from "../shared/campaign/git.ts";
 import { heldSystemSettings, isLeading, offeredValues, playedEngineSetting } from "../shared/campaign/offers.ts";
-import { playedSettingValue } from "../shared/campaign/world.ts";
+import { campaignWorld, playedSettingValue } from "../shared/campaign/world.ts";
 import { customOf } from "./custom-levels.ts";
 import { betweenSessionsWays, gitSettingNames, playerSettingNames, type PlayerWords, playerWords, setupWords, wordsOf } from "./words.ts";
 
@@ -18,8 +19,11 @@ export interface PlayerSetting
     about: string;
     value?: string;
     items?: string[];
-    /** Its values, each with what it means to the player, and in the setup the words that answer its question, as a little for hints (D-370). */
-    choices?: { value: string; means?: string; label?: string; }[];
+    /**
+     * Its values, each with what it means to the player, and in the setup the words that answer its question, as a little for hints (D-370); for the
+     * master's memory, its size in tokens (D-646).
+     */
+    choices?: { value: string; means?: string; label?: string; tokens?: number; }[];
     /** In the setup, the value the game suggests, never chosen for the player (D-370). */
     suggested?: string;
     /** In the setup, the player's choice in their last campaign on this computer, which is the one suggested (T-134). */
@@ -75,7 +79,8 @@ export function setupQuestions(root: string, context: Context, writtenWorld: boo
         const asked = { ...question, ...(question.choices === undefined ? {} : { choices: question.choices.filter((choice) => choice.value !== customLevel) }) };
         const lastOne = offered && last[question.name] === suggestion ? { last: suggestion } : {};
         const worded = Object.hasOwn(questionTexts, question.name) ? { question: questionText(question.name, root) } : {};
-        return { ...(question.name === "mentor" ? mentorQuestion(asked, game ?? "") : unsetUnanswered(asked, settings)), ...worded, ...(offered ? { suggested: suggestion } : {}), ...lastOne };
+        const unanswered = unsetUnanswered(asked, settings);
+        return { ...(question.name === "mentor" ? mentorQuestion(unanswered, game ?? "") : unanswered), ...worded, ...(offered ? { suggested: suggestion } : {}), ...lastOne };
     });
 }
 
@@ -111,7 +116,7 @@ export function setupSettingNamed(root: string, name: string): PlayerSetting | u
 export function shownPlayerSettings(root: string, context: Context): PlayerSetting[]
 {
     const writing = campaignKind(root) === "writing";
-    const shown = playerSettings(root, context).filter((setting) => !writing || authorSettingNames.includes(setting.name)).map((setting) => {
+    const shown = playerSettings(root, context).filter((setting) => (!writing || authorSettingNames.includes(setting.name)) && (setting.name !== "orders" || hasCompanions(root, context))).map((setting) => {
         if (setting.name === "pictures") {
             return { ...setting, ...withOwnPicture(picturesReadyNote(context)) };
         }
@@ -121,9 +126,15 @@ export function shownPlayerSettings(root: string, context: Context): PlayerSetti
     return writing ? shown.map(forAuthor) : shown;
 }
 
-// The settings an author has in a campaign for writing (AUT-6): the language, how much the co-author thinks, the pictures and who makes them, git, saves
+/** Whether the player may have companions to give orders to: one in the party, or a campaign whose companions come at all (D-76). */
+function hasCompanions(root: string, context: Context): boolean
+{
+    return readSettings(root).companions !== "none" || campaignWorld(root, context).pages.some((page) => isInParty(page) && page.fields.role === "companion");
+}
+
+// The settings an author has in a campaign for writing (AUT-6): the language, the pictures and who makes them, git, saves
 // aside, as writing has none.
-const authorSettingNames: string[] = ["language", "effort", "pictures", "pictures-by", ...gitSettingNames.filter((name) => name !== "git-saves")];
+const authorSettingNames: string[] = ["language", "pictures", "pictures-by", ...gitSettingNames.filter((name) => name !== "git-saves")];
 
 /**
  * A phrase of a setting as a campaign for writing says it: the co-author where a game has the master, the adventure where it has the campaign, and a commit
@@ -208,7 +219,7 @@ export function playerSettings(root: string, context: Context): PlayerSetting[]
                 ...(choices === undefined ? {} : { choices }),
                 ...(words.most === undefined ? {} : { most: words.most }),
             }];
-        }).flatMap((setting) => offeredSetting(root, context, setting)).map((setting) => (setting.name === "pictures-by" ? makersInChat(context, setting) : setting))
+        }).flatMap((setting) => offeredSetting(root, context, setting)).map((setting) => (setting.name === "pictures-by" ? makersInChat(context, setting) : setting.name === "memory" ? withSizes(setting) : setting))
             .filter((setting) => !gitSettingNames.includes(setting.name) || isCampaignRepository(root)),
         ...own,
     ];
@@ -294,6 +305,12 @@ function makersInChat(context: Context, setting: PlayerSetting): PlayerSetting
     return { ...setting, ...(setting.value === own ? { value: "chat" } : {}), choices: setting.choices?.filter((choice) => choice.value !== own) };
 }
 
+/** The master's memory with each value's size in tokens, which the page shows beside its name (D-646). */
+function withSizes(setting: PlayerSetting): PlayerSetting
+{
+    return { ...setting, choices: setting.choices?.map((choice) => (Object.hasOwn(memorySizes, choice.value) ? { ...choice, tokens: memorySizes[choice.value as keyof typeof memorySizes] } : choice)) };
+}
+
 /** A player's setting as the game offers it (DAT-16): none where it plays one value alone; only the values it offers, and no value written that it does not. */
 function offeredSetting(root: string, context: Context, setting: PlayerSetting): PlayerSetting[]
 {
@@ -319,18 +336,16 @@ const madeBy = {
     Antigravity: "Antigravity makes them in your chat, from your Google plan.",
     // Antigravity's agy, started apart from the chat in use (T-251).
     AntigravityApart: "Antigravity paints them on this computer, from your Google plan.",
+    // Called by the engine itself, with the player's sign-in (D-645).
+    ElevenLabs: "ElevenLabs makes them for RPG Engine, from your ElevenLabs plan.",
 };
 
 // The chat in use draws them itself, as OpenCode (D-572).
 const drawnInChat = "{maker} draws them in your chat, as simple vector pictures, from your plan.";
 
-// The master makes them with an image tool of its own, as ElevenLabs's (D-572).
+// The master makes them with an image tool of its own (D-572).
 const madeWithTool = "The master makes them with {tool}.";
 const toolAsked = "The master asks you in the chat which tool to use.";
-
-// Where the maker the player chose made no picture, and the chat in use makes them (D-572): it refused one, with its own words, or it cannot.
-const refusedNote = "{maker} refused the last picture: {why}. {by} makes them instead.";
-const madeMeanwhile = "{by} makes them meanwhile.";
 
 // Whoever makes them, the player may give a page a picture of their own (D-572 (3)).
 const ownPicture = "You can also give a page you see a picture of your own: with its picture button, or dropped in the campaign's inbox folder for the master.";
@@ -341,15 +356,13 @@ export const picturesNotes = [
     drawnInChat,
     madeWithTool,
     toolAsked,
-    refusedNote,
-    madeMeanwhile,
     ownPicture,
-    ...[...Object.values(codexSays), ...Object.values(claudeSays), ...Object.values(antigravitySays)].map(notReadyText),
+    ...[...Object.values(codexSays), ...Object.values(claudeSays), ...Object.values(antigravitySays), ...Object.values(elevenLabsSays), toolAtTableSays].map(notReadyText),
 ];
 
 /**
- * Whether this computer makes pictures, and with whose plan, in the player's words (D-308, D-390); why not and how to have them; where the maker the player
- * chose made none and the chat in use makes them, why (D-572); nothing where no maker is asked.
+ * Whether this computer makes pictures, and with whose plan, in the player's words (D-308, D-390); why not and how to have them; nothing where no maker is
+ * asked.
  */
 function picturesReadyNote(context: Context): Pick<PlayerSetting, "note">
 {
@@ -361,14 +374,6 @@ function picturesReadyNote(context: Context): Pick<PlayerSetting, "note">
 
     if (!ready.ready) {
         return { note: { text: notReadyText(ready), fix: true } };
-    }
-
-    const instead = ready.instead;
-
-    if (instead !== undefined) {
-        return instead.refused === true
-            ? { note: { text: refusedNote, values: { maker: instead.maker, why: instead.why.replace(/\.$/, ""), by: instead.by } } }
-            : { note: { text: notReadyText(instead), fix: true, values: { by: instead.by }, also: [madeMeanwhile] } };
     }
 
     if (ready.tool !== undefined) {
@@ -385,7 +390,8 @@ function picturesReadyNote(context: Context): Pick<PlayerSetting, "note">
 
     // Antigravity makes them in its own chat, and paints them apart from any other.
     const antigravity = context.host?.() === hosts.antigravity.client ? "Antigravity" : "AntigravityApart";
-    return { note: { text: madeBy[ready.maker === "Claude" ? "Claude" : ready.maker === "Antigravity" ? antigravity : "Codex"] } };
+    const maker = ready.maker === "Claude" || ready.maker === "ElevenLabs" ? ready.maker : ready.maker === "Antigravity" ? antigravity : "Codex";
+    return { note: { text: madeBy[maker] } };
 }
 
 /** The pictures' note with the line that the player may give a picture of their own after it. */

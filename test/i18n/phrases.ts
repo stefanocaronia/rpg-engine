@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runCommandLine } from "../../src/cli/command-line.ts";
 import { coAuthorPhrase, gitNotes, gitQuestions, picturesNotes } from "../../src/commands/config/dashboard.ts";
 import { playerSettingNames } from "../../src/commands/config/words.ts";
+import { pictureAsk } from "../../src/commands/image.ts";
 import type { PlayerSetting } from "../../src/dashboard/data.ts";
 import { doorPhrases } from "../../src/server/dashboard/phone/index.ts";
 import { masterScreenLine } from "../../src/server/mcp.ts";
@@ -17,11 +18,11 @@ export const pageFolder = fileURLToPath(new URL("../../src/dashboard/", import.m
 
 /**
  * Every phrase the page needs translated: its code's, its settings', the line the server closes each tool's answer with (T-176), and what the door to the
- * phone says to who it does not let in, where there is no page (T-267).
+ * phone says to who it does not let in, where there is no page (T-267), and what the page asks where the maker chosen made no picture.
  */
 export async function pagePhrases(): Promise<Set<string>>
 {
-    return new Set([...codePhrases(), ...await settingPhrases(), ...await authorPhrases(), masterScreenLine, ...Object.values(doorPhrases)]);
+    return new Set([...codePhrases(), ...await settingPhrases(), ...await authorPhrases(), masterScreenLine, ...Object.values(doorPhrases), ...Object.values(pictureAsk)]);
 }
 
 /** Every phrase the page's code gives t() or tParts() as a string of its own. */

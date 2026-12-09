@@ -510,12 +510,11 @@ describe("the author's view (AUT-6)", () => {
         // In a git repository, for git's settings, which show only there.
         mkdirSync(join(folder, ".git"));
         const own = await settings();
-        expect(own.map((setting) => setting.name)).toEqual(["pictures", "pictures-by", "effort", "language", "git", "git-sessions"]);
-        expect(own.find((setting) => setting.name === "effort")?.about).toBe("how much the co-author thinks before each answer, from the next chat");
+        expect(own.map((setting) => setting.name)).toEqual(["pictures", "pictures-by", "language", "git", "git-sessions"]);
         expect(own.find((setting) => setting.name === "git")?.about).toBe("what the engine does with git, as this adventure's folder is a git repository");
         expect(own.find((setting) => setting.name === "git")?.choices?.map((choice) => choice.means)).toContain("a commit at the start of each session");
         expect(own.find((setting) => setting.name === "language")?.about).toBe("the language the co-author writes in, and the page's too when it is translated");
-        expect(own.find((setting) => setting.name === "pictures-by")?.choices?.map((choice) => choice.means)).toContain("the co-author makes them with ElevenLabs, connected to your AI app, from your ElevenLabs plan");
+        expect(own.find((setting) => setting.name === "pictures-by")?.choices?.map((choice) => choice.means)).toContain("RPG Engine makes them with ElevenLabs, from your ElevenLabs plan, once you connect it below");
         expect(JSON.stringify(own)).not.toMatch(/master|campaign|scene/i);
 
         removeFolder(folder);
@@ -524,8 +523,7 @@ describe("the author's view (AUT-6)", () => {
         mkdirSync(join(folder, ".git"));
         await ok("init", "--name", "Ferro", "--system", "fake", "--language", "en");
         const game = await settings();
-        expect(game.map((setting) => setting.name)).toEqual(expect.arrayContaining(["difficulty", "saves", "mentor", "dice", "units", "voices", "pictures", "effort", "language", "git"]));
-        expect(game.find((setting) => setting.name === "effort")?.about).toBe("how much the master thinks before each answer, from the next chat");
+        expect(game.map((setting) => setting.name)).toEqual(expect.arrayContaining(["difficulty", "saves", "mentor", "dice", "units", "voices", "pictures", "language", "git"]));
     });
 
     beforeEach(async () => {

@@ -26,7 +26,6 @@ import {
     type SettingName,
     settingNames,
     startingLevels,
-    writeEffortFiles,
 } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
@@ -63,7 +62,7 @@ export const config = defineCommand({
         + "Use it in the setup, for each setting status says is missing, and whenever the player changes one. "
         + "system is fixed once there is a player character, or, while an adventure is written, a page. lines and veils change with add and remove, or value none when the player wants none. "
         + "orders: the player's standing orders to the companions, kept until they withdraw one. "
-        + "effort and ruleset are the player's: change them only when they ask. "
+        + "ruleset is the player's: change it only when they ask. "
         + "library: the player's own books, folders or files by their full path, added once to this computer with the player's yes in a window of their computer, "
         + "then turned on in each campaign with add and off with remove; remove with computer takes one off this computer. "
         + "precedents: each ruling you made without the text, the rule's name in the system's language first, such as 'Poisoned: …'. learned: the mechanics you explained, by name. "
@@ -201,21 +200,9 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         throw new Error('Give add or remove with a list setting and no value, such as setting lines, add "spiders".');
     }
 
-    // The master's effort is the player's to choose, in their terminal or on the dashboard, never the master's own (D-462).
-    if (input.setting?.trim() === "effort" && input.value !== undefined && context.terminal !== true && context.actor !== "player") {
-        throw new Error(
-            "effort is the player's to choose, never yours: tell them they can set it on the dashboard's Settings, or in their terminal with rpg config effort and low, medium, high or app. Nothing changed.",
-        );
-    }
-
-    // app, or none, takes the effort away: each app keeps its own again (D-462).
-    if (input.setting?.trim() === "effort" && ["app", "none"].includes(input.value?.trim().toLowerCase() ?? "")) {
-        if (clearSetting(root, "effort")) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: "effort", value: "app" }));
-        }
-
-        const unwritten = writeEffortFiles(root, context.platform, true);
-        return { settings: { effort: shownValue(root, context, readSettings(root), "effort") }, note: "", replaced: ["Taken away for Claude Code and Codex: from the next chat each keeps its own.", ...unwritten], part: "" };
+    // How much the master keeps in mind is the player's too: it is their plan that pays for it (D-646).
+    if (input.setting?.trim() === "memory" && input.value !== undefined && context.terminal !== true && context.actor !== "player") {
+        throw new Error("memory is the player's to choose, never yours: tell them they can set it on the dashboard's Settings. Nothing changed.");
     }
 
     if (input.setting?.trim() === "system" && input.value !== undefined) {
@@ -303,13 +290,6 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         if (unwritten.length > 0) {
             changeMapSetting(root, customSettings[leveledName], { set: Object.fromEntries(unwritten) });
         }
-    }
-
-    // The effort written where each app reads it in the campaign's folder (D-462).
-    if (input.setting?.trim() === "effort" && input.value !== undefined) {
-        const unwritten = writeEffortFiles(root, context.platform);
-        const written = "Written for Claude Code and Codex: it applies from the next chat; in Codex only in a folder it trusts; an effort picked in the app for one chat wins there.";
-        replaced = [...replaced, ...(unwritten.length === 0 ? [written] : unwritten)];
     }
 
     // The character agent written or taken away at once, not when the server starts again (D-490).

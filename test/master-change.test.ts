@@ -72,8 +72,8 @@ describe("another model in an open chat", () => {
             await until((all) => turnEnds(all).length === 2);
 
             expect(host.problems).toEqual([]);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "set_model", "user"]);
-            expect((host.written[3].request as Message).model).toBe("sonnet");
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user", "set_model", "user"]);
+            expect((host.written[4].request as Message).model).toBe("sonnet");
             // The next turn's start, which names the same model, tells nothing more.
             expect(sessions(events)).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5"]);
             expect(taken(events)).toEqual(["sonnet"]);
@@ -137,7 +137,7 @@ describe("another model in an open chat", () => {
                 chat.send(second);
                 await until((all) => turnEnds(all).length === 2);
                 expect(turnEnds(events)[1]).toEqual({ type: "turnEnd", reason: "done" });
-                expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user", "set_model", "set_model", "user"]);
+                expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user", "set_model", "set_model", "user"]);
                 expect(taken(events)).toEqual(["sonnet"]);
             }
         });
@@ -163,7 +163,7 @@ describe("another model in an open chat", () => {
             expect(chat.setModel?.("sonnet", "--x")).toBe(false);
             chat.close();
             expect(chat.setModel?.("sonnet")).toBe(false);
-            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "user"]);
+            expect(host.written.map(kindOf)).toEqual(["set_model", "mcp_status", "get_context_usage", "user"]);
         });
     });
 

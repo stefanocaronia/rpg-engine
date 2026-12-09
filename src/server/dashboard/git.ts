@@ -124,7 +124,7 @@ async function gitShown(root: string, served: Served): Promise<GitShown>
     };
 }
 
-/** Whether the engine commits the campaign, as its setting of git says on the disk, where the commits read it. */
+/** Whether the engine uses git for the campaign, if only to get the changes, as its setting of git says on the disk, where the commits read it. */
 function commitsOn(root: string): boolean
 {
     try {

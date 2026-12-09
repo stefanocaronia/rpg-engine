@@ -19,6 +19,7 @@ export type EndCode =
     | "chat-not-resumed"
     | "no-resume"
     | "server-failed"
+    | "context-full"
     // The model and the effort asked.
     | "model-not-taken"
     | "model-not-confirmed"
@@ -84,6 +85,8 @@ export type MasterEvent =
     | { type: "permission"; name: string; kind: ToolKind; allowed: boolean; }
     /** How many tokens the master's context holds now, as the host last reported them. */
     | { type: "context"; used: number; }
+    /** The most tokens the model's context holds, as the host says it: Claude Code as the chat opens, Codex after a request (D-646). */
+    | { type: "window"; tokens: number; }
     /** The turn ended: done, stopped by interrupt(), or failed, with why in words a player can read, and beside them their code and its values. */
     | { type: "turnEnd"; reason: "done" | "interrupted" | "failed"; why?: string; code?: EndCode; values?: Record<string, string>; }
     /** The host's process is gone: nothing comes after. Why, in words, with their code and its values. */
@@ -167,6 +170,8 @@ export interface MasterDriver
     efforts: string[];
     /** The host lists the efforts of the model in play alone: another's are known once it is chosen, and an effort it does not take is left out. */
     effortsOnceChosen?: true;
+    /** The host sums up the chat at the point the table gives (`compactAt`), so that the player's memory counts there (D-646). */
+    memory?: true;
 }
 
 /**

@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { clientDocumentAddress } from "../src/helpers/elevenlabs/client.ts";
 import { buildSite, headingSlug, siteAddress, sitePages } from "./site/build.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 
@@ -12,6 +13,13 @@ const lineWords = 120;
 afterAll(() => removeFolder(folder));
 
 describe("the site", () => {
+    it("publishes RPG Engine's OAuth client document at its own address, which is its id (D-645)", () => {
+        buildSite(folder);
+        const document = JSON.parse(readFileSync(join(folder, "oauth", "client.json"), "utf8")) as Record<string, unknown>;
+        expect(clientDocumentAddress).toBe(`${siteAddress}oauth/client.json`);
+        expect(document).toMatchObject({ client_id: clientDocumentAddress, token_endpoint_auth_method: "none", redirect_uris: ["http://127.0.0.1:47395/elevenlabs/callback"] });
+    });
+
     it("has every page, and no link that leads nowhere", () => {
         expect(buildSite(folder)).toEqual([]);
 

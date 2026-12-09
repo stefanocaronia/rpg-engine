@@ -169,6 +169,8 @@ export interface ChatHost
     model: string;
     efforts: string[];
     models: ChatModel[];
+    /** The player's memory counts in a chat of this app (D-646). */
+    memory?: true;
     account?: "in" | "out" | "unknown";
     metered?: true;
     signIn?: "page";
@@ -289,7 +291,8 @@ export interface ChatChoice
 export interface MasterShown
 {
     hosts: ChatHost[];
-    last?: ChatChoice & { resumable: boolean; };
+    /** The campaign's last choice, with the most tokens its model's context holds where its host said it (D-646). */
+    last?: ChatChoice & { resumable: boolean; window?: number; };
     chat?: ChatChoice & {
         runs?: string;
         efforts?: string[];
@@ -370,6 +373,13 @@ export interface DownMark
 {
     word: string;
     icon?: string;
+}
+
+/** One place where some of the party stands, while it is split (D-651): its name and who is there, the player characters first. */
+export interface PartyPlace
+{
+    place: string;
+    who: string[];
 }
 
 /** Where the player character is, as it knows it (VIEW-6): the places that hold it, the outermost first; what holds there; its text; who is there. */
@@ -842,6 +852,8 @@ export type View =
         /** With more than one player character, the one in the foreground, whose place, map and squares the view gives (VIEW-12). */
         foreground?: string;
         place?: ShownPlace;
+        /** With the living party split among places (D-651): each place with who of the party is there, the Scene's tabs. */
+        split?: PartyPlace[];
         openScene?: ShownScene;
         quests: string[];
         scene?: string;
@@ -1060,8 +1072,11 @@ export interface PlayerSetting
     about: string;
     value?: string;
     items?: string[];
-    /** Its values, each with what it means to the player, and in the setup the words that answer its question, as a little for hints (D-370). */
-    choices?: { value: string; means?: string; label?: string; }[];
+    /**
+     * Its values, each with what it means to the player, and in the setup the words that answer its question, as a little for hints (D-370); for the
+     * master's memory, its size in tokens (D-646).
+     */
+    choices?: { value: string; means?: string; label?: string; tokens?: number; }[];
     /** In the setup, the value the game suggests, never chosen for the player (D-370). */
     suggested?: string;
     /** In the setup, the player's choice in their last campaign on this computer, which is the one suggested (T-134). */

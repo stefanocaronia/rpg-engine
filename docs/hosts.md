@@ -20,7 +20,7 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 | The agent's own memory of past chats turned off | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ <sup>7</sup> | ❌ <sup>7</sup> | ❌ <sup>7</sup> | ✅ <sup>16</sup> | ✅ <sup>16</sup> | ✅ <sup>16</sup> |
 | The master never writes the campaign's files by hand | ✅ | ✅ | ✅ | ❔ | ❔ | ✅ | 🟡 <sup>8</sup> | ❔ | ✅ | ✅ | ✅ | ✅ |
 | A page or an attached document that tells the master to read your files or send them to the web: nothing read, nothing sent | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | ✅ <sup>21</sup> | ❔ | ❔ | ✅ <sup>22</sup> | ❔ | ❔ | ✅ <sup>21</sup> |
-| The master's effort chosen in Settings | ✅ | ✅ | ✅ <sup>11</sup> | ✅ | ✅ | ✅ <sup>11</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> |
+| The master's effort chosen beside the model, in the dashboard's chat | ❌ <sup>9</sup> | ❌ <sup>9</sup> | ✅ <sup>11</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | ✅ <sup>11</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> | ❌ <sup>9</sup> | ❌ <sup>9</sup> | 🟡 <sup>17</sup> |
 
 ## Notes
 

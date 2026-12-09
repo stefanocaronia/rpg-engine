@@ -8,6 +8,7 @@ const args = process.argv.slice(2);
 // "rpg --trial <folder>" plays an adventure's trial apart, as trial start starts it (D-638); "rpg --listen" is the doorbell for the player's sentences on the dashboard (D-495), Claude Code's, or with its host's name another's (D-578);
 // "rpg --scenes" is Claude Code's hook that gives the master the last scenes back after a summary (D-618 (4));
 // "rpg --approve" is Antigravity's hook that lets the rpg tools run, "rpg --approve codex" Codex's that fences the character agent (T-256), "rpg --fence" the hook that fences Antigravity's importer; everything else is a command.
+// "rpg sign-in elevenlabs" signs the player in to a service the engine calls itself, and "rpg sign-out elevenlabs" out (D-645).
 if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     // A run of the engine's helper gets no rpg server, not even one with no tools, which would empty its host's tool cache (D-579 (1)).
     console.error("rpg mcp: not started, this is a run of RPG Engine's own helper (RPG_HELPER=1)");
@@ -82,6 +83,12 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
 } else if (args[0] === "--approve" && (args.length === 1 || (args.length === 2 && args[1] === hosts.codex.hook))) {
     const { approveHere } = await import("../server/approver.ts");
     await approveHere(args.length === 2);
+} else if (args[0] === "sign-in" || args[0] === "sign-out") {
+    // The player's sign-in to a service the engine calls itself, as ElevenLabs for the pictures (D-645): the browser, and the keychain.
+    const { runSignIn } = await import("./sign-in.ts");
+    const { output, exitCode } = await runSignIn(args[0], args[1]);
+    (exitCode === 0 ? console.log : console.error)(output);
+    process.exitCode = exitCode;
 } else if (args.length === 2 && args[0] === "--fence") {
     const { fenceHere } = await import("../server/fence.ts");
     await fenceHere(args[1]);

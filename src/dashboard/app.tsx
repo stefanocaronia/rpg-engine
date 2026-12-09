@@ -45,6 +45,7 @@ import { AskedDice } from "./play/asked-dice.tsx";
 import { AskedBanner } from "./play/asked.tsx";
 import { choicesOf, ChoicesPage, choicesWho, waits } from "./play/choices.tsx";
 import { type PageRoll, readFree, withFree, writeFree } from "./play/free-rolls.ts";
+import { placeFocus } from "./play/places.tsx";
 import { rollReaction } from "./play/reactions.ts";
 import { requestedOf, RequestedRoll } from "./play/requested.ts";
 import { RollLog } from "./play/rolls.tsx";
@@ -101,6 +102,11 @@ function App()
     const opened = useRef<string | undefined>(undefined);
     // Whose card the player chose at hand in a fight, with more than one player character (D-480 (7)): kept through that turn alone.
     const handed = useRef<{ who: string; turn: string; } | undefined>(undefined);
+    // With the party split, outside turns (D-651): the one of the party whose place the player looks at from the Scene's tabs; the player character they last
+    // chose, with more than one, whose place the Scene starts from; and the one whose place the Scene shows by itself, whose tab leads back.
+    const looking = useRef<string | undefined>(undefined);
+    const own = useRef<string | undefined>(undefined);
+    const homeOne = useRef<string | undefined>(undefined);
     // The rolls already read, from the first reading on: a check rolled after it is thrown on the page; the rolls new since come into the list as new.
     const seen = useRef<Set<string> | undefined>(undefined);
     const [thrown, setThrown] = useState<ShownRoll>();
@@ -216,7 +222,20 @@ function App()
             const asked = askedNow === undefined ? undefined : askedNow.asked ?? undefined;
             // With more than one player character, a question for one elsewhere puts them in the foreground: the place, the map and the squares are theirs (VIEW-12).
             const here = first.kind === "overview" && (first.place?.here ?? []).some((one) => one.name === asked?.who);
-            const focus = first.kind === "overview" && first.foreground !== undefined && asked?.who !== first.foreground && !here ? playerNamed(first.party, asked?.who)?.name : undefined;
+            const askedFocus = first.kind === "overview" && first.foreground !== undefined && asked?.who !== first.foreground && !here ? playerNamed(first.party, asked?.who)?.name : undefined;
+            // Outside turns, the place the player looks at, else their own character's; while the scene goes by turns, the engine's: whose turn it is (D-651).
+            const chosenHere = readAddress(window.location.hash);
+
+            if (first.kind === "overview" && first.foreground !== undefined && chosenHere.section === "party" && playerNamed(first.party, chosenHere.name) !== undefined) {
+                own.current = chosenHere.name;
+            }
+
+            if (first.kind !== "overview" || first.split === undefined || hasTurns(first.openScene)) {
+                looking.current = undefined;
+            }
+
+            homeOne.current = own.current ?? (first.kind === "overview" ? first.foreground ?? first.party.find((one) => one.role === "pc")?.name : undefined);
+            const focus = askedFocus ?? placeFocus(first, looking.current, own.current);
             const overview = focus === undefined ? first : await readView(undefined, rollsAsked.current, focus).catch(() => first);
             const party = overview.kind === "overview" ? overview.party : [];
             const rolls = overview.kind === "overview" ? overview.rolls : [];
@@ -342,6 +361,7 @@ function App()
                         masterMood: overview.kind === "overview" ? overview.master?.mood : undefined,
                         masterMoment: overview.kind === "overview" ? overview.master?.moment : undefined,
                         place: overview.kind === "overview" ? overview.place : undefined,
+                        split: overview.kind === "overview" ? overview.split : undefined,
                         openScene: overview.kind === "overview" ? overview.openScene : undefined,
                         asked,
                         pack,
@@ -1120,6 +1140,11 @@ function App()
                                                         {!blocked && address.section === "scene" && (
                                                             <SceneView
                                                                 place={shown.place}
+                                                                split={shown.split}
+                                                                onLook={(group) => {
+                                                                    looking.current = group.who.includes(homeOne.current ?? "") ? undefined : group.who[0];
+                                                                    void read();
+                                                                }}
                                                                 scene={shown.openScene}
                                                                 actor={actor}
                                                                 foreground={shown.foreground}
@@ -1130,6 +1155,7 @@ function App()
                                                                 {...(phone ? { turnsWay: sectionAddress("table") } : {})}
                                                                 onShowCard={(name) => {
                                                                     handed.current = { who: name, turn: turnKey(shown.openScene) };
+                                                                    own.current = playerNamed(shown.party, name)?.name ?? own.current;
                                                                     void read();
                                                                 }}
                                                                 own={{
@@ -1142,7 +1168,7 @@ function App()
                                                         )}
                                                         {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
                                                         {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
-                                                        {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} />}
+                                                        {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} master={master.shown} />}
                                                         {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
                                                         {address.section === "packages" && (
                                                             <PackagesPage

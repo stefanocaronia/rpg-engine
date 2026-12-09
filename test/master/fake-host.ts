@@ -40,7 +40,11 @@ export interface FakeOptions
     /** The model the host names for each asked; by default haiku's. */
     models?: Record<string, string>;
     /** Requests the host never answers. */
-    ignore?: ("set_model" | "interrupt" | "apply_flag_settings" | "mcp_status")[];
+    ignore?: ("set_model" | "interrupt" | "apply_flag_settings" | "mcp_status" | "get_context_usage")[];
+    /** How full the context is as the chat opens, as get_context_usage answers it; by default roomy, a campaign with the rpg server alone. */
+    context?: Message;
+    /** The error the host answers get_context_usage with, as one that does not know it. */
+    contextError?: string;
     /** The error the host answers an effort set with, where it refuses it. */
     effortError?: string;
     /** The error the host answers a model with, by the model asked, where it refuses it; or the model it says it runs instead. */
@@ -53,6 +57,16 @@ const linesPerTick = 3;
 
 // How the game's server stands where a flow did not record it: started, as Claude Code 2.1.332 answers it (2026-11-28/t311, status-ok).
 const serverConnected: Message = { type: "control_response", response: { subtype: "success", request_id: "", response: { mcpServers: [{ name: "rpg", status: "connected" }] } } };
+
+// How full the context is before the first word with the rpg server alone, as Claude Code 2.1.332 answers get_context_usage (2026-12-09/elena-mcp, c-inline).
+const roomyContext: Message = {
+    totalTokens: 26615,
+    maxTokens: 1000000,
+    autoCompactThreshold: 167000,
+    isAutoCompactEnabled: true,
+    categories: [{ name: "System prompt", tokens: 2762 }, { name: "MCP tools", tokens: 20769 }, { name: "Free space", tokens: 940385 }],
+    mcpTools: [{ name: "mcp__rpg__status", serverName: "rpg", tokens: 226, isLoaded: true }],
+};
 
 /** Plays a flow as the host's process. */
 export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
@@ -140,6 +154,11 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
             answerModel({ type: "control_response", response: answer });
         } else if (message.type === "control_request" && request?.subtype === "mcp_status") {
             answerModel(withRequest(serverAnswers.shift() ?? serverConnected, message.request_id), false);
+        } else if (message.type === "control_request" && request?.subtype === "get_context_usage") {
+            const answer = options.contextError === undefined
+                ? { subtype: "success", request_id: message.request_id, response: options.context ?? roomyContext }
+                : { subtype: "error", request_id: message.request_id, error: options.contextError };
+            answerModel({ type: "control_response", response: answer }, false);
         } else if (message.type === "control_request" && request?.subtype === "interrupt") {
             interrupted(message.request_id);
         } else {

@@ -33,9 +33,9 @@ export function playerChangeNews(root: string, context: Context, before: PlayerS
         return [];
     }
 
-    // The master's effort is no rule of play: it changes how the next chat thinks, never this one (D-462).
-    if (after.name === "effort") {
-        return [`The player set how much you think to ${after.value ?? "their app's own"} on the dashboard: it applies from their next chat; nothing to do now.`];
+    // How much the master keeps in mind is no rule of play: the table gives it to the next chat (D-646).
+    if (after.name === "memory") {
+        return [`The player set how much of the chat you keep in mind to ${after.value ?? "normal"} on the dashboard: it applies from their next chat; nothing to do now.`];
     }
 
     // How the master writes comes with its parts as they are now, on a line of their own: the same for each of them the player changed (D-395).

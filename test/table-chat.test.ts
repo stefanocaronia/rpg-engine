@@ -2275,6 +2275,39 @@ describe("the master's context and a new chat (D-618)", () => {
         expect(chat.shown().chat?.memory).toEqual({ used: 150_000, limit: 200_000 });
     });
 
+    it("sums up the chat where the player's memory says, never past the most the model holds as its host said it, for the next chat of that model (D-646)", () => {
+        writeFileSync(join(root, "campaign.yaml"), "memory: long\n");
+        const { chat, master } = opened();
+        expect(master.options.compactAt).toBe(400_000);
+        master.emit({ type: "context", used: 30_000 });
+        master.emit({ type: "window", tokens: 1_000_000 });
+        expect(chat.shown().chat?.memory).toEqual({ used: 30_000, limit: 400_000 });
+        expect(readLastChat(home, root)?.window).toBe(1_000_000);
+        expect(chat.shown().last?.window).toBe(1_000_000);
+
+        // A model that holds less than the memory chosen: the ring fills toward what it holds, and its next chat asks no more.
+        writeFileSync(join(root, "campaign.yaml"), "memory: very long\n");
+        master.emit({ type: "window", tokens: 475_000 });
+        expect(chat.shown().chat?.memory).toEqual({ used: 30_000, limit: 400_000 });
+        chat.close();
+        const next = chatWith();
+        next.open(choice);
+        expect(masters[1].options.compactAt).toBe(475_000);
+        next.close();
+
+        // Another model's window is not known: the memory chosen, whole.
+        const other = chatWith();
+        other.open({ ...choice, model: "opus" });
+        expect(masters[2].options.compactAt).toBe(1_000_000);
+        expect(readLastChat(home, root)?.window).toBeUndefined();
+
+        // Unset, or a value no size has: normal.
+        writeFileSync(join(root, "campaign.yaml"), "memory: huge\n");
+        other.close();
+        chatWith().open({ ...choice, model: "opus" });
+        expect(masters[3].options.compactAt).toBe(200_000);
+    });
+
     it("shows a session taken up as full as the host last said, even at the next table, until the host says it again; another session forgets it", () => {
         const { chat, master } = opened();
         master.emit({ type: "session", session: "session-1", model: "sonnet" });

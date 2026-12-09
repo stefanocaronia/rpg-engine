@@ -56,6 +56,16 @@ export function lackingServerFile(folder: string, file: string, host: string): F
     return isFile(join(folder, ...file.split("/"))) ? undefined : noServerFile(file, host);
 }
 
+/** The campaign's file that names the game's server, as JSON; undefined where it cannot be read or is no JSON. */
+export function serverFileJson(folder: string, file: string): unknown
+{
+    try {
+        return JSON.parse(readFileSync(join(folder, ...file.split("/")), "utf8"));
+    } catch {
+        return undefined;
+    }
+}
+
 /** The folders of the PATH, whatever the case of its name, as Windows writes Path. */
 function pathFolders(environment: NodeJS.ProcessEnv, platform: string): string[]
 {

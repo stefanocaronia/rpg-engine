@@ -18,6 +18,8 @@ export interface LastChat
     flow?: string;
     /** The tokens in the session's context as the host last said them, shown as the session is taken up, before the host says them again. */
     used?: number;
+    /** The most tokens the context of the model holds, as its host last said it (D-646). */
+    window?: number;
     closed?: true;
 }
 
@@ -28,7 +30,7 @@ export interface LastChat
 export function readLastChat(home: string, root: string): LastChat | undefined
 {
     const read = (readDataFile(chatFile(home, root)) ?? {}) as Partial<Record<keyof LastChat, unknown>>;
-    const { host, model, effort, session, flow, used, closed } = read;
+    const { host, model, effort, session, flow, used, window, closed } = read;
     const known = typeof read.root === "string" && samePath(read.root, root) && hostIds.includes(host as HostId);
 
     if (!known || typeof model !== "string" || !isHostName(model) || !optionalText(effort) || !(session === undefined || (typeof session === "string" && isHostName(session)))) {
@@ -44,6 +46,7 @@ export function readLastChat(home: string, root: string): LastChat | undefined
         // A flow's name that is not one of ours, or a closed that is not true, is as none: the chat is otherwise the same.
         ...(isFlowName(flow) ? { flow } : {}),
         ...(session !== undefined && typeof used === "number" && used > 0 && Number.isFinite(used) ? { used } : {}),
+        ...(typeof window === "number" && window > 0 && Number.isFinite(window) ? { window } : {}),
         ...(closed === true ? { closed } : {}),
     };
 }
