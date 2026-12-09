@@ -9,6 +9,7 @@ on:
       - package.json
       - docs/**
       - src/dashboard/guide/en.md
+      - src/helpers/elevenlabs/client.ts
       - test/site/**
       - .github/workflows/site.yml
   workflow_dispatch:

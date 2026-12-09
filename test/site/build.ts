@@ -4,6 +4,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { clientDocument, clientDocumentAddress } from "../../src/helpers/elevenlabs/client.ts";
 
 /** A page of the site: the file it comes from, where it goes, and its place in the menu. */
 interface SitePage
@@ -75,6 +76,8 @@ export function buildSite(target: string): string[]
         cpSync(join(root, asset), join(target, asset.replace(/^docs\//, "")), { recursive: true });
     }
 
+    // RPG Engine's document as an OAuth client (D-645): its address is its id, where ElevenLabs reads it at the player's sign-in.
+    writeOut(join(target, clientDocumentAddress.replace(siteAddress, "")), `${JSON.stringify(clientDocument, null, 2)}\n`);
     writeOut(join(target, "_config.yml"), siteConfig);
     writeOut(join(target, "_includes", "head_custom.html"), headCustom);
     writeOut(join(target, "_includes", "components", "aux_nav.html"), auxNav);
