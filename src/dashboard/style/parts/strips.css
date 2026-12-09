@@ -138,7 +138,7 @@
     .quest-endings {
         position: sticky;
         overflow-anchor: none;
-        top: calc(var(--gap) + var(--top-space) + var(--asked-space, 0px));
+        top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px));
         z-index: 14;
         display: grid;
         gap: 8px;

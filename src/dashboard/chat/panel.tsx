@@ -120,7 +120,7 @@ export function ChatPanel({ chat, side, width, windowWidth, asking, game, trial,
         const next = box === undefined ? undefined : dockWidth(widthAtPointer(side, event.clientX, box), window.innerWidth);
 
         if (next !== undefined) {
-            panel.current?.closest<HTMLElement>(".page")?.style.setProperty("--dock-width", `${next}px`);
+            panel.current?.closest<HTMLElement>(".page")?.style.setProperty("--live-dock-width", `${next}px`);
         }
 
         return next;
@@ -177,7 +177,7 @@ export function ChatPanel({ chat, side, width, windowWidth, asking, game, trial,
                 }}
                 onPointerCancel={() => {
                     setDragging(false);
-                    panel.current?.closest<HTMLElement>(".page")?.style.setProperty("--dock-width", `${width}px`);
+                    panel.current?.closest<HTMLElement>(".page")?.style.setProperty("--live-dock-width", `${width}px`);
                 }}
             />
         </div>
@@ -201,7 +201,7 @@ function useTopEdge(panel: { current: HTMLElement | null; }, tall: boolean): voi
         const measure = (): void => {
             const place = top.querySelector<HTMLElement>(".top-place");
             const edge = place === null ? top.getBoundingClientRect().bottom : place.getBoundingClientRect().top + place.clientTop;
-            page.style.setProperty("--dock-top", `${Math.round(edge)}px`);
+            page.style.setProperty("--live-dock-top", `${Math.round(edge)}px`);
         };
 
         const sizes = new ResizeObserver(measure);
@@ -210,7 +210,7 @@ function useTopEdge(panel: { current: HTMLElement | null; }, tall: boolean): voi
 
         return () => {
             sizes.disconnect();
-            page.style.removeProperty("--dock-top");
+            page.style.removeProperty("--live-dock-top");
         };
     }, [tall]);
 }

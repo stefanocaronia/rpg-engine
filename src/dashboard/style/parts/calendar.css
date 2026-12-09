@@ -177,7 +177,7 @@
     }
 
     .calendar-day.lived {
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
     }
 
     .calendar-day.before {
@@ -270,7 +270,7 @@
     }
 
     .calendar-key > .calendar-key-lived::before {
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
     }
 
     .calendar-key > .calendar-key-scene::before {

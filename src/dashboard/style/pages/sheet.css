@@ -42,13 +42,6 @@
     .story-box textarea {
         width: 100%;
         min-height: 10lh;
-        padding: 8px 10px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-s);
-        background: var(--float);
-        color: var(--ink);
-        font: inherit;
-        line-height: 1.45;
         resize: vertical;
         field-sizing: content;
     }
@@ -86,7 +79,7 @@
         margin-bottom: var(--gap);
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), linear-gradient(180deg, var(--panel-2), var(--panel));
+        background: var(--card-ornament-layer), var(--card-texture-layer), linear-gradient(180deg, var(--panel-2), var(--panel));
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -142,7 +135,7 @@
         border-radius: 50%;
         background: var(--disc);
         box-shadow: inset 0 0 0 1.5px var(--gold);
-        color: #fff4d5;
+        color: var(--on-coin);
         stroke-width: 1.6;
     }
 
@@ -568,7 +561,7 @@
 
     .coin-glint {
         fill: none;
-        stroke: #fff;
+        stroke: var(--on-disc);
         stroke-linecap: round;
         stroke-opacity: 0.75;
         stroke-width: 1.1;

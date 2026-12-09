@@ -63,17 +63,6 @@
         font-size: 1rem;
     }
 
-    .setup-name input {
-        min-width: 0;
-        height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
-    }
-
     .setup-steps {
         display: flex;
         flex-wrap: wrap;
@@ -199,7 +188,7 @@
 
     .setup-suggested {
         padding: 0 7px;
-        border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-xs);
         color: var(--accent);
         font-size: 0.72rem;
@@ -263,13 +252,6 @@
     .setup-list input {
         flex: 1;
         min-width: 140px;
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     /* Back on the left, the way on at the right, on one line. */
@@ -391,7 +373,7 @@
     @media (pointer: coarse) {
         /* Touch targets as large as one row of questions allows, never under 24px; the list spans the column, so the share is of a known width. */
         .setup-dots > li {
-            width: clamp(24px, calc(100% / var(--count, 12)), 30px);
+            width: clamp(24px, calc(100% / var(--dot-count, 12)), 30px);
         }
 
         .setup-dots button {

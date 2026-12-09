@@ -63,8 +63,8 @@ interface TopOf
 /** The switch of the column beside the page: whether it is shown, and what turns it. */
 export interface ColumnSwitch
 {
-    shown: boolean;
-    turn(): void;
+    beside: boolean;
+    place(beside: boolean): void;
 }
 
 /** The way back to the campaigns: what goes there, and whether it is on its way. */
@@ -188,8 +188,8 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
                         >
                             <span class="section-mark">
                                 {tab.icon}
-                                {tab.key === "party" && choices === true && <span class="choices-dot" aria-hidden="true" />}
-                                {tab.key === chatPage && chat === "new" && <span class="chat-dot" aria-hidden="true" />}
+                                {tab.key === "party" && choices === true && <span class="news-dot" aria-hidden="true" />}
+                                {tab.key === chatPage && chat === "new" && <span class="news-dot" aria-hidden="true" />}
                             </span>
                             <span class="section-name" dir="auto">{tab.label}</span>
                         </a>
@@ -585,15 +585,47 @@ function PlaceRow({ path, now, calendar, column }: { path: string[]; now?: strin
     );
 }
 
-/** The switch of the column beside the page, an icon pressed in gold while it is shown, as the chat's places are drawn; its name in its tip and for a screen reader. */
+/**
+ * Where the column stands, beside the page or under it, as the chat's places are drawn: the chosen one in gold, one stop of Tab, the arrows moving between
+ * them; their names in their tips and for a screen reader.
+ */
 function ColumnButton({ column }: { column: ColumnSwitch; })
 {
-    const name = t("Side column");
+    const places = [
+        { beside: true, icon: "sideColumn" as const, name: t("Column beside the page") },
+        { beside: false, icon: "columnUnder" as const, name: t("Column under the page") },
+    ];
+
+    const move = (event: KeyboardEvent): void => {
+        const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+        const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("button")];
+        const from = buttons.indexOf(event.target as HTMLElement);
+
+        if (!keys.includes(event.key) || from < 0) {
+            return;
+        }
+
+        event.preventDefault();
+        buttons[1 - from]?.focus();
+    };
+
     return (
-        <span class="segmented column-switch">
-            <button type="button" class="tip-below tip-left" aria-pressed={column.shown} aria-controls={column.shown ? "play-table" : undefined} aria-label={name} data-tip={name} onClick={column.turn}>
-                <Icon name="sideColumn" />
-            </button>
+        <span class="segmented column-switch" role="radiogroup" aria-label={t("Where the column stands")} onKeyDown={move}>
+            {places.map((place) => (
+                <button
+                    key={place.icon}
+                    type="button"
+                    role="radio"
+                    class="tip-below tip-left"
+                    aria-checked={place.beside === column.beside}
+                    aria-label={place.name}
+                    data-tip={place.name}
+                    tabIndex={place.beside === column.beside ? 0 : -1}
+                    onClick={() => place.beside !== column.beside && column.place(place.beside)}
+                >
+                    <Icon name={place.icon} />
+                </button>
+            ))}
         </span>
     );
 }

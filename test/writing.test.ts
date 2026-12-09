@@ -410,8 +410,13 @@ describe("status and the data for whoever runs it (AUT-4)", () => {
         const status = await ok("status");
         expect(status).toContain("levels 1-3 (left out of the export: free has no levels)");
         expect(status).not.toMatch(/Not yet said[^\n]*levels/);
+        // The chats with the co-author, copied as text and kept by the table, stay in the campaign (T-482).
+        mkdirSync(join(folder, "sessions", "table-chats"), { recursive: true });
+        writeFileSync(join(folder, "sessions", "2026-12-06 claude-code 7dfe1e5a.md"), "# 2026-12-06 · claude-code\n");
+        writeFileSync(join(folder, "sessions", "table-chats", "2026-12-06 20-47-24.jsonl"), "{}\n");
         await ok("package", "export");
         const read = readAdventureZip(readFileSync(join(folder, "exports", "Il pozzo.adventure.zip")), "Il pozzo.adventure.zip");
+        expect([...Object.keys(read.files), ...read.ignored].filter((path) => path.startsWith("sessions"))).toEqual([]);
         expect(read.manifest.levels).toBeUndefined();
         expect(read.manifest).toMatchObject({ party: "4" });
     });

@@ -110,7 +110,7 @@
         padding: 14px 16px;
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -143,7 +143,7 @@
         aspect-ratio: 16 / 6;
         border-bottom: 1px solid var(--rule);
         border-radius: calc(var(--radius-l) - 1px) calc(var(--radius-l) - 1px) 0 0;
-        corner-shape: var(--card-corner, round);
+        corner-shape: var(--card-corner);
         color: var(--on-veil);
     }
 
@@ -555,7 +555,7 @@
         padding: 12px 14px 8px;
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -637,7 +637,7 @@
         gap: 5px;
         padding: 2px 8px;
         border-radius: var(--radius-s);
-        background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+        background: var(--tinted);
         color: var(--accent);
         font-weight: 650;
         white-space: nowrap;
@@ -915,7 +915,7 @@
         grid-template-columns: 168px minmax(0, 1fr);
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift);
     }
 
@@ -942,7 +942,7 @@
         border-start-end-radius: 0;
         border-end-end-radius: 0;
         border-end-start-radius: var(--radius-l);
-        corner-shape: var(--card-corner, round);
+        corner-shape: var(--card-corner);
     }
 
     .chapter-picture img {
@@ -1128,8 +1128,8 @@
     /* Under the top and the master's question while the page scrolls, a long list scrolling by itself; its room around keeps the rows' focus ring. */
     .book-index {
         position: sticky;
-        top: calc(var(--gap) + var(--top-space) + var(--asked-space, 0px));
-        max-height: calc(100vh - var(--top-space) - var(--asked-space, 0px) - 2 * var(--gap));
+        top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px));
+        max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - 2 * var(--gap));
         margin: -4px;
         padding: 4px;
         overflow-y: auto;
@@ -1153,21 +1153,6 @@
         border-radius: var(--radius-m);
         color: var(--ink);
         text-decoration: none;
-    }
-
-    /* The one open: its row lit, a bar of the accent at its start, as a list's reader. */
-    .book-index li a[aria-current="page"] {
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
-    }
-
-    .book-index li a[aria-current="page"]::before {
-        content: "";
-        position: absolute;
-        inset-block: 8px;
-        inset-inline-start: 0;
-        width: 3px;
-        border-radius: var(--radius-xs);
-        background: var(--accent);
     }
 
     .book-index-title {
@@ -1214,7 +1199,7 @@
         background: var(--doc-paper);
         box-shadow: 0 1px 2px color-mix(in srgb, var(--doc-ink) 20%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--doc-ink) 60%, transparent);
         color: var(--doc-ink);
-        scroll-margin-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+        scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
     }
 
     .book-page.marked::before {
@@ -1259,7 +1244,7 @@
         max-width: 36rem;
         margin-inline: auto;
         font-family: var(--serif);
-        font-size: calc(1.125rem * var(--story-scale, 1));
+        font-size: calc(1.125rem * var(--story-scale));
         line-height: 1.65;
     }
 
@@ -1355,6 +1340,116 @@
         color: var(--muted);
         font-family: var(--serif);
         font-size: 1.0625rem;
+    }
+
+    /* The past chats (D-652): the reader on the chat's own ground (chat.css), so that the bubbles mix with it as in the game; under each row of the list
+       the first words of its story, as the book's chapters have theirs. */
+    .past-chat {
+        --panel: var(--chat-ground);
+    }
+
+    /* Here the reader scrolls, not the chat: the chat's own scroll, contained to keep the wheel in the game's chat, would swallow the wheel over it. */
+    .past-chat .chat-log {
+        overflow: visible;
+        overscroll-behavior: auto;
+    }
+
+    /* The card's head says where and when in full, wrapping rather than cut; on a wide screen it stays atop the reader as the chat scrolls under it. */
+    .past-chat > .card-head {
+        align-items: start;
+        padding-block: 14px;
+    }
+
+    /* The icon beside the title's first line, as a picture beside words stays at the top. */
+    .past-chat > .card-head > .card-icon {
+        margin-block-start: calc((1.125rem * 1.3 - 20px) / 2);
+    }
+
+    .past-chat > .card-head h3 {
+        white-space: normal;
+    }
+
+    @media (min-width: 900px) {
+        .past-chat > .card-head {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+            background: var(--panel);
+        }
+    }
+
+    /* A month of the sessions: its heading, with the calendar and how many, is what folds it, the chevron at its end turned up while it is open, as a
+       card's; native, so the keyboard and a screen reader have it as a disclosure. */
+    .past-chats-month > summary {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding-inline: 10px 4px;
+        border-radius: var(--radius-m);
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .past-chats-month > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .past-chats-month > summary > .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+    }
+
+    .past-chats-month > summary svg.icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    .past-chats-month[open] > summary {
+        margin-bottom: 4px;
+    }
+
+    /* Each session's speech bubble, at the top of its words, in the quiet colour: a mark of what it is, never a colour that means more. */
+    .past-chats-month .browse-row > svg.icon {
+        flex: none;
+        align-self: start;
+        width: 20px;
+        height: 20px;
+        margin-top: 1px;
+        color: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .past-chats-month > summary .chevron {
+            transition: rotate var(--short) var(--ease);
+        }
+    }
+
+    @media (pointer: coarse) {
+        .past-chats-month > summary {
+            min-height: var(--target);
+        }
+    }
+
+    .past-chat-opening {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--muted);
+        font-family: var(--serif);
+        font-size: 0.8rem;
+        font-style: italic;
+        line-height: 1.35;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .past-chat-none {
+        padding: 6px 16px 18px;
     }
 
     @media (max-width: 760px) {

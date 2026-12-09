@@ -280,9 +280,9 @@
 
     /* On the plate a die that does not count is grey, as it turns on the floor before it burns (D-366). */
     .plate-dice .die-chip.dropped {
-        background: light-dark(#b4b8c0, #59606f);
+        background: var(--die-dropped);
         box-shadow: none;
-        color: light-dark(#2e3442, #e8ebf1);
+        color: var(--on-die-dropped);
     }
 
     .plate-dice .die-chip.dropped svg.die {
@@ -730,7 +730,7 @@
 
     .tray-dice .chosen .tray-die {
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 16%, var(--float));
+        background: var(--chosen-ground);
         box-shadow: var(--overlay), inset 0 0 0 1px var(--accent);
     }
 

@@ -121,7 +121,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
 
         return () => {
             observer.disconnect();
-            root.style.removeProperty("--asked-space");
+            root.style.removeProperty("--live-asked-space");
             freePage();
         };
     }, []);
@@ -490,7 +490,7 @@ function foldedRoom(element: HTMLElement): number
 /** Tells what stays on top beside the page, the rolls, how much room the question takes. */
 function publishSpace(element: HTMLElement): void
 {
-    document.documentElement.style.setProperty("--asked-space", `${element.offsetHeight + bannerTop}px`);
+    document.documentElement.style.setProperty("--live-asked-space", `${element.offsetHeight + bannerTop}px`);
 }
 
 /**

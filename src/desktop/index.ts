@@ -3,14 +3,17 @@
 export { appBrowser, type BrowserOpened, type BrowserOpening, type BrowserSystem, openedAddress, openInBrowser, openOutside, openWindow, realSystem } from "./browser.ts";
 export { type FolderApp, openFolder, vsCodeProgram } from "./folder.ts";
 export { bringToFront } from "./front.ts";
-export { type IconCommand, iconCommand, type IconPlaces, iconSettled, iconToRemake, makeIcons, noteIconMade, noteIconSettled, removeIcons, type WindowsIdentity, windowsIdentity } from "./icon/index.ts";
+export { type IconCommand, iconCommand, type IconPlaces, iconSettled, iconToRemake, keptIconImage, makeIcons, noteIconMade, noteIconSettled, removeIcons, type WindowsIdentity, windowsIdentity } from "./icon/index.ts";
 export {
     oneWindowAtATime,
     pageTitle,
     type PlaceCommand,
     placeCommand,
     readPlaced,
+    readStuck,
     type ScreenRoom,
+    stuckCommand,
+    type StuckProfile,
     type WindowKind,
     type WindowOpener,
     type WindowPlace,

@@ -184,13 +184,13 @@
     /* The game's picture at the head (D-528), only when it gives one: in the room the chips leave beside the campaign's name, to the window's top and end
        edges, fading into the top toward the name; under no words but the chips', which have their own ground. Not on a phone, whose top has no such room. */
     .top::before {
-        content: var(--head-picture-shown, none);
+        content: var(--head-picture-shown);
         grid-area: chips;
         align-self: stretch;
         z-index: -1;
         margin-block-start: calc(-1 * var(--gap));
         margin-inline-end: calc(-1 * var(--gap));
-        background: var(--head-picture, none) right center / var(--head-picture-size, cover) var(--head-picture-repeat, no-repeat);
+        background: var(--head-picture) right center / var(--head-picture-size) var(--head-picture-repeat);
         mask-image: linear-gradient(to right, transparent, #000 45%);
         pointer-events: none;
     }
@@ -464,7 +464,7 @@
         height: 40px;
         padding: 0 14px;
         border-radius: var(--tab-radius, var(--radius-m) var(--radius-m) 0 0);
-        corner-shape: var(--tab-corner, round);
+        corner-shape: var(--tab-corner);
         color: var(--muted);
         font-size: inherit;
         font-weight: 600;
@@ -488,8 +488,21 @@
     }
 
     .section-mark {
+        position: relative;
         display: inline-grid;
         place-items: center;
+    }
+
+    /* Something new in a section while the player is in another, as the master's words or choices that wait: a dot on its tab. */
+    .news-dot {
+        position: absolute;
+        top: -2px;
+        inset-inline-end: -4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 2px var(--paper);
     }
 
     /* The menu (D-309): the saves, the settings, About; the theme only on a phone, which has no switch of its own. */
@@ -684,9 +697,9 @@
         display: inline-block;
         margin-inline-start: 0.6em;
         padding: 1px 6px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-xs);
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        background: var(--tinted);
         color: var(--accent);
         font-size: 0.72rem;
         font-weight: 700;
@@ -1023,7 +1036,7 @@
             width: 52px;
             height: 30px;
             border-radius: var(--tab-radius, var(--radius-m));
-            corner-shape: var(--tab-corner, round);
+            corner-shape: var(--tab-corner);
         }
 
         /* The section shown is lit on its whole share and its picture in the accent: no mark of its own around the picture. */
@@ -1069,7 +1082,7 @@
     }
 
     .master.asleep .robot-antenna circle {
-        fill: #8a8f9c;
+        fill: var(--greyed);
     }
 
     .master.asleep .robot-can-blink {

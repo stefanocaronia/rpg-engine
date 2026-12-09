@@ -1,6 +1,7 @@
 // The CSS of a theme, written by the engine alone: its faces, then one layer, theme, of custom properties and nothing else, which the page's rules read; and
 // in the layer guarantees, the colours its focus ring and tooltip draw with.
 import { mix } from "./contrast.ts";
+import { pageMixes } from "./theme.ts";
 import type { Theme, ThemeMode, ThemeModeName, ThemeTexture } from "./theme.ts";
 
 // What follows a theme's face, always: a Latin face has no Arabic or Japanese letters, and the page's own faces have.
@@ -94,7 +95,7 @@ function modeValues(theme: Theme, given: ThemeMode, mode: ThemeModeName, at: (fi
     const ornament = (mirrored: boolean): string => `url("${at(theme.ornament ?? "")}?ink=${encodeURIComponent(given.cardEdge)}${mirrored ? "&mirrored" : ""}")`;
     return [
         ...Object.entries(given.colours).map(([name, value]) => `--${name}: ${value};`),
-        `--cell: color-mix(in srgb, var(--ink) 6%, var(--panel));`,
+        `--cell: color-mix(in srgb, var(--ink) ${percent(pageMixes.cell)}%, var(--panel));`,
         `--glow: color-mix(in srgb, ${given.colours.accent} ${mode === "light" ? 10 : 22}%, transparent);`,
         // The dice and the coins of the set Theme: the theme's dice, the strong colour unless it gives them apart, with their words for the numbers.
         `--dice-body: ${given.colours.dice};`,
@@ -115,6 +116,11 @@ function modeValues(theme: Theme, given: ThemeMode, mode: ThemeModeName, at: (fi
         // The maps' own colours where the mode gives them: the place's map and the world's read each by its name.
         ...Object.entries(given.maps ?? {}).map(([name, value]) => `--${name}: ${value};`),
     ];
+}
+
+function percent(mixed: [string, string, number]): number
+{
+    return Math.round(mixed[2] * 100);
 }
 
 function face(token: string, family: string | undefined, after: string): string[]
@@ -148,7 +154,7 @@ function tabs(given: Theme["tabShape"]): string[]
     }
 
     const corner = shapeCorners[given] ?? ["var(--radius-m)", "round"];
-    return [`--tab-radius: ${corner[0]};`, `--tab-corner: ${corner[1]};`, `--tab-chosen: color-mix(in srgb, var(--accent) 16%, var(--paper));`, `--tab-bar: transparent;`];
+    return [`--tab-radius: ${corner[0]};`, `--tab-corner: ${corner[1]};`, `--tab-chosen: color-mix(in srgb, var(--accent) ${percent(pageMixes.tab)}%, var(--paper));`, `--tab-bar: transparent;`];
 }
 
 // How far a slanted bar and a row of slanted marks lean, in degrees, toward the end at their top, the other way on a page that reads right to left: a bar,

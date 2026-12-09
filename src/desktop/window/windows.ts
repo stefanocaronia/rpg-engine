@@ -54,8 +54,11 @@ export function placeCommand(browser: string, args: string[], kind: WindowKind, 
     };
 }
 
-/** What the script's line says: where it placed the window, as the screen shows its frame; that the browser opened one it could not place; nothing else. */
-export function readPlaced(printed: string): WindowPlace | "opened" | undefined
+/**
+ * What the script's line says: where it placed the window, as the screen shows its frame; "found" where it saw the window and could not place it; "opened"
+ * where it started the browser and saw no window of ours in time; nothing else.
+ */
+export function readPlaced(printed: string): WindowPlace | "found" | "opened" | undefined
 {
     const line = printed.trim().split(/\r?\n/).at(-1)?.trim() ?? "";
     const placed = /^placed (\d+)x(\d+) at (-?\d+),(-?\d+)$/.exec(line);
@@ -64,7 +67,7 @@ export function readPlaced(printed: string): WindowPlace | "opened" | undefined
         return { width: Number(placed[1]), height: Number(placed[2]), left: Number(placed[3]), top: Number(placed[4]) };
     }
 
-    return line === "opened" ? "opened" : undefined;
+    return line === "opened" || line === "found" ? line : undefined;
 }
 
 // The window looked for: of the browser's own program, top-level, visible, of the class every Chromium gives its windows, not there before the browser was
@@ -177,9 +180,11 @@ namespace RpgEngine
                 HashSet<IntPtr> before = new HashSet<IntPtr>(BrowserWindows(browser));
                 Start(browser, started);
 
+                IntPtr window = IntPtr.Zero;
+
                 try
                 {
-                    IntPtr window = NewWindow(browser, before, wait, Lines(titles), Lines(endings), address);
+                    window = NewWindow(browser, before, wait, Lines(titles), Lines(endings), address);
                     if (window == IntPtr.Zero) return "opened";
                     Mark(window, appId, relaunch, icon);
                     string placed = Place(window, width, height, share);
@@ -188,7 +193,8 @@ namespace RpgEngine
                 }
                 catch (Exception)
                 {
-                    return "opened";
+                    // A window seen is there, placed or not: the launcher closes for it only then.
+                    return window == IntPtr.Zero ? "opened" : "found";
                 }
             }
             finally

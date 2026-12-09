@@ -41,7 +41,7 @@
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+        background: var(--tinted);
         color: var(--accent);
     }
 

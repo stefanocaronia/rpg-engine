@@ -8,8 +8,8 @@ import type { HostId } from "../src/core/hosts.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import type { Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions } from "../src/master/index.ts";
 import type { TurnSight } from "../src/server/dashboard/index.ts";
+import { markedUnseen, readFlow, unseenWords } from "../src/server/flow/index.ts";
 import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
-import { readFlow } from "../src/server/table/flow.ts";
 import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";
 import { tableFile } from "../src/server/table/place.ts";
@@ -337,7 +337,9 @@ describe("the table's chat with the master", () => {
     it("tells the master quiet words, as Begin sends, keeping them neither for the page nor in the chat's flow", () => {
         const { chat, master } = opened();
         expect(chat.say("[OOC: let's begin]", undefined, undefined, true)).toBe("sent");
-        expect(master.sent).toEqual(["[OOC: let's begin]"]);
+        // Marked as unseen, for a copy of the chat made by the host's app to leave them out.
+        expect(master.sent).toEqual([markedUnseen("[OOC: let's begin]")]);
+        expect(unseenWords(master.sent[0] ?? "")).toBeNull();
         expect(chat.inTurn()).toBe(true);
         master.emit({ type: "text", block: 0, text: "The tavern is loud tonight." });
         master.emit({ type: "turnEnd", reason: "done" });
@@ -368,6 +370,7 @@ describe("the table's chat with the master", () => {
         master.refuses = false;
         expect(chat.say("Make a picture of Bruna.", undefined, undefined, true, note)).toBe("sent");
         const line = { id: 2, from: "table", text: note.text, code: "picture-asked", values: { page: "Bruna" } };
+        expect(unseenWords(master.sent.at(-1) ?? "")).toEqual(note.mark);
         expect(chat.shown().messages).toEqual([line]);
         // Made without a word, as told: no line that the master said nothing.
         master.emit({ type: "turnEnd", reason: "done" });

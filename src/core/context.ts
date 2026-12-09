@@ -173,11 +173,15 @@ export interface GitHubServer
     app: string;
 }
 
-/** The folders where Claude Code and Codex keep their chats, each in its own way (T-225). */
+/** Where the AI hosts keep their chats on this computer, each in its own way (T-225, T-482). */
 export interface ChatFolders
 {
     claudeCode: string;
     codex: string;
+    /** Antigravity's folders of data, agy's and the app's, each with its list of chats and their steps. */
+    antigravity: string[];
+    /** OpenCode's database, which holds all its chats. */
+    openCode: string;
 }
 
 /** Lines for the master at the head of their next call: added as they come, taken by the call, given back by one whose answer never goes. */

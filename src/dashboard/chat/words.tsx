@@ -131,7 +131,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         <form class="chat-words" onSubmit={send}>
             <label for="chat-words" class="visually-hidden">{writing() ? t("Your words to the co-author") : t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
-            <div class={`chat-field-box ${shades}${offGame ? " off-game" : ""}`}>
+            <div class={`chat-field-box retone ${shades}${offGame ? " off-game" : ""}`}>
                 {phone && (
                     <button
                         type="button"

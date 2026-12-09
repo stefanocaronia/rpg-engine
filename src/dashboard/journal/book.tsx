@@ -68,6 +68,7 @@ export function Book({ chapters, asked, campaign }: { chapters: BookChapter[]; a
                         {chapters.map((chapter) => (
                             <li key={chapter.number}>
                                 <a
+                                    class="list-row"
                                     href={chapterAddress(chapter)}
                                     aria-current={chapter === current ? "page" : undefined}
                                     aria-describedby={chapter === last ? `book-line-${chapter.number} book-last` : `book-line-${chapter.number}`}

@@ -13,7 +13,7 @@
         padding: 0 16px 6px;
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -35,13 +35,13 @@
 
         .play-table-stick {
             position: sticky;
-            top: var(--table-top, calc(var(--gap) + var(--top-space) + var(--asked-space, 0px)));
+            top: var(--live-table-top, calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px)));
             display: grid;
             gap: 12px;
         }
 
         .roll-scroll {
-            max-height: var(--list-room, 72rem);
+            max-height: var(--live-list-room, 72rem);
             overflow-y: auto;
             scrollbar-width: none;
         }
@@ -128,9 +128,21 @@
         cursor: pointer;
     }
 
-    /* The table folded away (D-293), by its switch in the page's top: the page takes the whole width, nothing at the window's edge. */
+    /* The table under the page, by its switch in the page's top or on a narrower screen: the page takes the whole width, and the table's cards stand under
+       it side by side as they fit, each its own height. */
     .body:not(:has(> .play-table)) {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .table-under {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+        gap: 12px;
+        align-items: start;
+    }
+
+    .table-under:empty {
+        display: none;
     }
 
     .rolls-none {

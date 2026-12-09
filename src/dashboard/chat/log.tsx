@@ -3,7 +3,7 @@
 // while it waits, and the rolls the player may see, a line each until the master's words tell them. Words out of the game, the master's and the player's, stand apart from the story's, in a quieter look, without
 // their brackets. The list scrolls with no bar in sight, a shade at its top or its foot where there is more; it follows what comes while its end is in
 // sight; farther up the player is reading, and it stays, with a pill that leads back to now. What the chat offers the player, as to take up the story,
-// stands at the list's end.
+// stands at the list's end. In a past chat, what a load undid stands apart, greyed, under a word that says so.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ChatMessage, ChatSaid, Member, ShownRoll } from "../data.ts";
@@ -34,8 +34,10 @@ export interface ChatGame
 // How near its top or its end, in pixels, the list still counts as there: no shade for a pixel or two left.
 const edge = 4;
 
-export function ChatLog({ messages, asking, game, app, foot }: {
+export function ChatLog({ messages, asking, game, app, foot, undone }: {
     messages: ChatMessage[];
+    /** In a past chat, the messages a load undid, by id: drawn apart, greyed, under a word that says so (D-652). */
+    undone?: ReadonlySet<number> | undefined;
     /** The name of the chat's app, which the table's lines about the master's model name. */
     app?: string | undefined;
     /** The question that waits, as the page is asked it now. */
@@ -58,6 +60,13 @@ export function ChatLog({ messages, asking, game, app, foot }: {
     // The chat's rolls by their id, for the marks the master's words hold of them; and those the words tell already, whose own line goes.
     const rolls = useMemo(() => new Map(messages.flatMap((message): [string, ShownRoll][] => (message.from === "roll" ? [[message.roll.id.toLowerCase(), message.roll]] : []))), [messages]);
     const told = useMemo(() => rollsTold(messages), [messages]);
+    // A message as the list draws it.
+    const item = (message: ChatMessage, index: number): ComponentChildren =>
+        message.from === "asked"
+            ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
+            : message.from === "roll"
+            ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
+            : <Said key={message.id} message={message} rolls={rolls} app={app} links={game.links} />;
     // How the questions stand, each drawn anew as it is answered or left.
     const questions = messages.map((message) => (message.from === "asked" ? message.state[0] : "")).join("");
 
@@ -144,12 +153,18 @@ export function ChatLog({ messages, asking, game, app, foot }: {
             {/* No live region: a screen reader hears once that the master answered, then reads the words here. */}
             <div ref={list} class="chat-log" role="log" aria-live="off" aria-label={writing() ? t("Chat with the co-author") : t("Chat with the master")} tabIndex={0} onScroll={scrolled}>
                 <ol class={writing() ? "chat-messages writing" : "chat-messages"}>
-                    {messages.map((message, index) =>
-                        message.from === "asked"
-                            ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
-                            : message.from === "roll"
-                            ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
-                            : <Said key={message.id} message={message} rolls={rolls} app={app} links={game.links} />
+                    {undoneRuns(messages, undone).map((run) =>
+                        run.undone
+                            ? (
+                                <li key={`undone-${run.items[0]?.message.id}`} class="chat-undone">
+                                    <p class="chat-undone-note">
+                                        <Icon name="undo" />
+                                        {t("Undone by a load")}
+                                    </p>
+                                    <ol class="chat-messages">{run.items.map(({ message, index }) => item(message, index))}</ol>
+                                </li>
+                            )
+                            : run.items.map(({ message, index }) => item(message, index))
                     )}
                     {foot}
                 </ol>
@@ -163,6 +178,23 @@ export function ChatLog({ messages, asking, game, app, foot }: {
             )}
         </div>
     );
+}
+
+/** The messages in runs, those a load undid apart from the rest, each with its place in the list. */
+function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undefined): { undone: boolean; items: { message: ChatMessage; index: number; }[]; }[]
+{
+    return messages.reduce<{ undone: boolean; items: { message: ChatMessage; index: number; }[]; }[]>((runs, message, index) => {
+        const gone = undone?.has(message.id) === true;
+        const last = runs.at(-1);
+
+        if (last?.undone === gone) {
+            last.items.push({ message, index });
+        } else {
+            runs.push({ undone: gone, items: [{ message, index }] });
+        }
+
+        return runs;
+    }, []);
 }
 
 /**

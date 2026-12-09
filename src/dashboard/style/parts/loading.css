@@ -50,12 +50,12 @@
 
     /* As the chat's die, edged in the screen's blue, its ground here; four times as large, so a thinner edge, which leaves the faces seen aslant whole. */
     .loading-frames .shade {
-        fill: light-dark(#7a4a00, #6e4c0c);
+        fill: var(--die-shade);
     }
 
     .loading-frames .face {
         fill: var(--gold);
-        stroke: #4268b2;
+        stroke: var(--die-edge);
         stroke-width: 0.45;
         stroke-linejoin: round;
     }

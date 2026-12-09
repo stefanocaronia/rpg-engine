@@ -1,14 +1,14 @@
 // Codex's chats (T-225): a .jsonl for each, in folders by the day it started, its first line saying the folder it started in.
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { type Chat, type ChatMessage, type ChatSource, joinedMessages } from "./chat.ts";
-import { chatFiles, firstJsonLine, jsonLines } from "./read.ts";
+import { chatFiles, firstJsonLine, jsonLines, modifiedAt, samePlace } from "./read.ts";
 
 /** The chats Codex keeps of the campaign in `root`, in its folder of sessions: those started in the campaign's folder, its subagents' left out. */
 export function codexChats(sessions: string, root: string, platform: string): ChatSource[]
 {
     return chatFiles(sessions, true).flatMap((path) => {
         const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i.exec(path)?.[1];
-        return id === undefined ? [] : [{ host: "codex", id, path, read: () => codexChat(path, id, root, platform) }];
+        return id === undefined ? [] : [{ host: "codex", id, modified: () => modifiedAt(path), read: () => codexChat(path, id, root, platform) }];
     });
 }
 
@@ -72,10 +72,4 @@ function message(line: unknown): ChatMessage[]
 function isInstructions(text: string): boolean
 {
     return text.startsWith("<") || text.startsWith("# AGENTS.md instructions");
-}
-
-function samePlace(one: string, other: string, platform: string): boolean
-{
-    const key = (path: string): string => (platform === "win32" ? resolve(path).toLowerCase() : resolve(path));
-    return key(one) === key(other);
 }

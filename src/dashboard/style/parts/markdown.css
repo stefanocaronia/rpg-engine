@@ -46,7 +46,7 @@
         padding: 8px 12px;
         border-inline-start: 3px solid var(--accent);
         border-radius: var(--radius-s);
-        background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+        background: var(--tinted);
     }
 
     .md-pre {

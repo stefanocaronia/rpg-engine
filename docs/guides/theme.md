@@ -117,7 +117,7 @@ Every key a theme may give; the engine checks them and turns them into CSS custo
 | `shadows` | soft, sharp, none or glow |
 | `papers` | `{documents, maps}` colours |
 | `portraits` | `{shape, frame}` |
-| `style` | a CSS file, added in layer `theme-style` over the page's rules |
+| `style` | a CSS file, added in layer `theme-style` over the page's rules; it sets the hooks of [tokens.css](../../src/dashboard/style/tokens.css), each with its use, and styles the parts [dashboard-style.md](../dashboard-style.md#2-parts) names |
 | `preview` | optional: a picture of the dashboard in the theme for both modes, or `light` and `dark`, PNG, JPEG or WebP, at most 1 MB each, 1280×800 |
 | `icons` | SVGs for party, scene, combat, journal, world, saves, help, settings, about, packages, menu |
 | `light`, `dark` | each mode's colours, both required |

@@ -24,11 +24,13 @@ import { windowPlace as pageWindowPlace } from "../src/dashboard/shell/window.ts
 import { setLanguage } from "../src/dashboard/text.ts";
 import {
     appBrowser,
+    type BrowserOpening,
     type BrowserSystem,
     type IconCommand,
     iconCommand,
     iconSettled,
     iconToRemake,
+    keptIconImage,
     makeIcons,
     noteIconMade,
     oneWindowAtATime,
@@ -39,9 +41,11 @@ import {
     pageTitle,
     placeCommand,
     readPlaced,
+    readStuck,
     realSystem,
     vsCodeProgram,
     windowPlace,
+    windowsIdentity,
     windowTitles,
 } from "../src/desktop/index.ts";
 import type { HostOffered, MasterDriver, MasterModel } from "../src/master/index.ts";
@@ -68,6 +72,7 @@ import {
     type WaitingPage,
     waitingWords,
 } from "../src/server/launcher/index.ts";
+import { campaignWindow } from "../src/server/launcher/serve.ts";
 import { waitingRefusals } from "../src/server/launcher/waiting.ts";
 import { launcherHtml, pageHtml } from "../src/server/page/index.ts";
 import { type Probed, readLastChat, type TablePlace } from "../src/server/table/index.ts";
@@ -1182,12 +1187,13 @@ describe("the launcher's window", () => {
     const brave = "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe";
     const choices = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http";
 
-    // A system with these files, whose commands print what is given for them, which starts the programs it is told start, and whose PowerShell prints `ran`.
+    // A system with these files, whose commands print what is given for them, which starts the programs it is told start, and whose PowerShell prints `ran`,
+    // or each of a list in turn, the last again.
     const system = (
         files: string[],
         printed: Record<string, string> = {},
         starts: (command: string) => boolean = () => true,
-        ran: { printed: string; ended: boolean; } = { printed: "", ended: true },
+        ran: { printed: string; ended: boolean; } | { printed: string; ended: boolean; }[] = { printed: "", ended: true },
     ): BrowserSystem & { started: string[][]; run: BrowserSystem["run"] & { asked: { command: string; args: string[]; env: Record<string, string>; input: string; }[]; }; } => {
         const started: string[][] = [];
         const asked: { command: string; args: string[]; env: Record<string, string>; input: string; }[] = [];
@@ -1201,7 +1207,7 @@ describe("the launcher's window", () => {
             },
             run: Object.assign((command: string, args: string[], env: Record<string, string>, input: string) => {
                 asked.push({ command, args, env, input });
-                return Promise.resolve(ran);
+                return Promise.resolve(Array.isArray(ran) ? ran[Math.min(asked.length, ran.length) - 1] ?? { printed: "", ended: true } : ran);
             }, { asked }),
         };
     };
@@ -1282,7 +1288,7 @@ describe("the launcher's window", () => {
         expect(script.endsWith("}\n\n")).toBe(true);
 
         const launcher = system([chrome], {}, () => true, { printed: "opened\n", ended: true });
-        expect(await openInBrowser("http://127.0.0.1:5750/", "launcher", "win32", env, launcher)).toEqual({ opened: "window", placed: false });
+        expect(await openInBrowser("http://127.0.0.1:5750/", "launcher", "win32", env, launcher)).toEqual({ opened: "window", placed: false, unseen: true });
         expect(launcher.run.asked[0]?.env).toMatchObject({ RPG_WINDOW_WIDTH: "960", RPG_WINDOW_HEIGHT: "680", RPG_WINDOW_SHARE: "1", RPG_WINDOW_TITLES: "RPG Engine", RPG_WINDOW_ENDINGS: "" });
         expect(launcher.started).toEqual([]);
     });
@@ -1313,8 +1319,47 @@ describe("the launcher's window", () => {
         expect(failed.started).toEqual([[chrome, "--app=http://127.0.0.1:5750/?opened=1"]]);
 
         const late = system([chrome], {}, () => true, { printed: "", ended: false });
-        expect(await openInBrowser("http://127.0.0.1:5750/", "campaign", "win32", env, late)).toEqual({ opened: "window", placed: false });
+        expect(await openInBrowser("http://127.0.0.1:5750/", "campaign", "win32", env, late)).toEqual({ opened: "window", placed: false, unseen: true });
         expect(late.started).toEqual([]);
+
+        const found = system([chrome], {}, () => true, { printed: "found\r\n", ended: true });
+        expect(await openInBrowser("http://127.0.0.1:5750/", "campaign", "win32", env, found)).toEqual({ opened: "window", placed: false });
+    });
+
+    it("ends the browser of the engine's own profile that took the window and showed none, as one stuck after a crash, and asks the window again (T-481)", async () => {
+        const opened = { printed: "opened\r\n", ended: true };
+        const placed = { printed: "placed 1728x936 at 96,52\r\n", ended: true };
+        const stuck = system([chrome], {}, () => true, [opened, { printed: "ended\r\n", ended: true }, placed]);
+        expect(await openWindow("http://127.0.0.1:4747/", "campaign", "win32", env, stuck)).toEqual({ opened: "window", placed: true });
+        expect(stuck.run.asked).toHaveLength(3);
+        // Only the processes of that browser with that profile's folder, never the player's own browser.
+        expect(stuck.run.asked[1]?.env).toEqual({ RPG_STUCK_BROWSER: chrome, RPG_STUCK_PROFILE: "C:\\Users\\ann\\AppData\\Local\\rpg-engine\\windows\\chrome-campaign", RPG_STUCK_SINCE: expect.stringMatching(/^\d+$/) });
+        expect(stuck.run.asked[1]?.input).toContain("--user-data-dir=");
+        expect(stuck.run.asked[1]?.input).not.toContain("ann");
+        expect(stuck.started).toEqual([]);
+
+        // A browser that answers with a window, or none there before the window was asked: left as it is, and the window not taken for there.
+        for (const found of ["alive", "fresh", ""]) {
+            const left = system([chrome], {}, () => true, [opened, { printed: `${found}\r\n`, ended: true }, placed]);
+            expect(await openWindow("http://127.0.0.1:4747/", "campaign", "win32", env, left), found).toEqual({ opened: "window", placed: false, unseen: true });
+            expect(left.run.asked, found).toHaveLength(2);
+        }
+
+        // Without a profile of the engine's own, nothing is ended.
+        const shared = system([edge], {}, () => true, [opened, { printed: "ended\r\n", ended: true }]);
+        expect(await openWindow("http://127.0.0.1:4747/", "campaign", "win32", { ...env, LOCALAPPDATA: "" }, shared)).toEqual({ opened: "window", placed: false, unseen: true });
+        expect(shared.run.asked).toHaveLength(1);
+        expect(readStuck("ended")).toBe("ended");
+        expect(readStuck("Get-CimInstance: access denied")).toBeUndefined();
+    });
+
+    it("closes the launcher for a campaign's window only where that window was seen: else the launcher's own window goes to the campaign's page", async () => {
+        const opening = (result: BrowserOpening) => campaignWindow("win32", () => Promise.resolve(result));
+        expect(await opening({ opened: "window", placed: true })("http://127.0.0.1:4747/", "campaign")).toBe(true);
+        expect(await opening({ opened: "window", placed: false })("http://127.0.0.1:4747/", "campaign")).toBe(true);
+        // The browser asked and no window of ours seen, as where its script was cut short before it started the browser: the player is never left with none.
+        expect(await opening({ opened: "window", placed: false, unseen: true })("http://127.0.0.1:4747/", "campaign")).toBe(false);
+        expect(await opening({ opened: "none", placed: false })("http://127.0.0.1:4747/", "campaign")).toBe(false);
     });
 
     it("elsewhere opens a window marked so that the page sizes it, else a tab of the default browser, else none; a window alone where only one will do", async () => {
@@ -1338,6 +1383,7 @@ describe("the launcher's window", () => {
         expect(readPlaced("placed 1728x936 at 96,52\r\n")).toEqual({ width: 1728, height: 936, left: 96, top: 52 });
         expect(readPlaced("placed 960x680 at -1440,-900")).toEqual({ width: 960, height: 680, left: -1440, top: -900 });
         expect(readPlaced("opened\r\n")).toBe("opened");
+        expect(readPlaced("found\r\n")).toBe("found");
         expect(readPlaced("")).toBeUndefined();
         expect(readPlaced("Exception calling Start")).toBeUndefined();
         expect(placeCommand("C:\\B\\b.exe", ["--a", "--b=c d"], "launcher", "C:\\Windows", windowTitles("launcher", "http://127.0.0.1:5750")).env.RPG_WINDOW_ARGUMENTS).toBe("--a\n--b=c d");
@@ -1498,6 +1544,20 @@ describe("the icon", () => {
         expect(entry).toContain(`Exec="env" "/opt/node 100%%/bin/node" "/opt/rpg-engine/cli.js" "open"\n`);
     });
 
+    it("keeps its picture in the engine's data folder, where it stays when the package moves, as when a linked copy is deleted (9 December)", () => {
+        const data = makeTempFolder();
+        const kept = keptIconImage(data, "win32");
+
+        expect(kept).toBe(join(data, "icon.ico"));
+        expect(readFileSync(kept).equals(readFileSync(join(import.meta.dirname, "..", "src", "dashboard", "assets", "icon.ico")))).toBe(true);
+        writeFileSync(kept, "an older picture");
+        expect(readFileSync(keptIconImage(data, "win32")).equals(readFileSync(join(import.meta.dirname, "..", "src", "dashboard", "assets", "icon.ico")))).toBe(true);
+        expect(keptIconImage(data, "linux")).toBe(join(data, "icon.png"));
+        // The taskbar's picture of the engine's windows is the one kept, once there.
+        expect(windowsIdentity("C:\\Windows", iconCommand(""), data).icon).toBe(kept);
+        expect(windowsIdentity("C:\\Windows", iconCommand(""), makeTempFolder()).icon).toMatch(/assets[\\/]icon\.ico$/);
+    });
+
     it("goes only in the menu on a Linux with no desktop folder", async () => {
         const where = { desktop: join(makeTempFolder(), "Desktop"), menu: join(makeTempFolder(), "applications") };
 
@@ -1506,7 +1566,8 @@ describe("the icon", () => {
 
     it("is made again when its Node or script is gone, unless the player removed it; another copy of the engine, or another PATH, is no reason", async () => {
         const where = places();
-        noteIconMade(home, command, await makeIcons("linux", command, where), "desk");
+        const image = keptIconImage(home, "linux");
+        noteIconMade(home, command, await makeIcons("linux", command, where, image), "desk", image);
 
         expect(iconToRemake(home, command, "desk")).toBe(false);
         expect(iconToRemake(home, { ...command, path: "/usr/local/bin" }, "desk")).toBe(false);
@@ -1516,6 +1577,11 @@ describe("the icon", () => {
         // A copy of the engine run elsewhere, while the noted one still runs.
         expect(iconToRemake(home, iconCommand("/home/ann"), "desk", () => true)).toBe(false);
         expect(iconSettled(home, "desk")).toBe(true);
+
+        // Its picture gone, or never kept in the data folder, as an icon made before: made again by the same engine, which keeps it there (9 December).
+        expect(iconToRemake(home, command, "desk", (path) => path !== image)).toBe(true);
+        noteIconMade(home, command, await makeIcons("linux", command, where), "desk");
+        expect(iconToRemake(home, command, "desk")).toBe(true);
         expect(iconCommand("/home/ann", "/bin")).toMatchObject({ node: process.execPath, folder: "/home/ann", path: "/bin", args: expect.arrayContaining(["open"]) });
     });
 

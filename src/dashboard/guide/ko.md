@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,48eb825c,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,516c17c0. Change the English, then run it again. -->
 # RPG Engine: 전체 가이드
 
 **RPG Engine**으로 **AI를 GM**으로 두고 테이블탑 롤플레잉 게임을 즐길 수 있어요. 플레이는 **대시보드**에서 해요. 컴퓨터의 창 하나에 캐릭터 시트, 주사위, 지도, 일지, 그리고 GM과 나누는 **채팅**이 모여 있어요.
@@ -181,10 +181,10 @@ GM은 **이미지** 설정에 따라 장소, 퀘스트, 인물의 이미지를 �
 
 내 게임을 보는 창이에요. 캐릭터가 아는 것만 보여 줘요.
 
-- **롤플레이**: 페이지 옆에 있지 않을 때의 GM과 나누는 채팅이에요.
+- **롤플레이**: 페이지 옆에 있지 않을 때 GM과 나누는 채팅이에요.
 - **파티**: 내 캐릭터 시트, 동료들의 시트, 굴림이 있어요.
 - **장면**: 현재 위치, 그곳에 있는 인물, 지도를 보여 줘요. 전투 중에는 차례를 보여 줘요.
-- **일지**: 퀘스트, 책으로 읽는 이야기, 동료들의 일기, 내 메모가 있어요.
+- **일지**: 퀘스트, 책으로 읽는 이야기, 지난 세션(플레이하며 본 GM과의 채팅), 동료들의 일기, 내 메모가 있어요.
 - **세계**: 세계 지도, 내 캐릭터가 아는 것, 찾은 문서, 달력이 있어요.
 - **세이브**: 되돌아가기와 처음부터 다시 시작하기예요.
 - **설정**: 플레이 방식과 페이지 모습을 정해요.

@@ -1,12 +1,12 @@
 # The dashboard's style
 
-How the player's dashboard looks, moves and speaks: the tokens and parts of its style sheet, [src/dashboard/style/](../src/dashboard/style/index.css). Use what is here before adding anything; a new part gets its line here. The components and their tests hold each screen's details.
+How the player's dashboard looks, moves and speaks: the tokens and parts of its style sheet, [src/dashboard/style/](../src/dashboard/style/index.css). Use what is here before adding anything; a new part gets its line.
 
 The dashboard is the table beside the chat where the game is played. It reads like a video game's interface, not an office app: clear first, then good to look at, then a little delight. It never names a game's concepts: a game system brings them as data.
 
 ## 1. Tokens
 
-Every colour, corner, shadow and duration is a custom property of `:root`. A raw value elsewhere is a bug, except in the palettes of drawn things (maps, dice, coins, the robot). A paler or darker tone is `color-mix()` of a token.
+Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use; a drawing's palette too. One written by hand in `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
 
 ### Colour
 
@@ -33,7 +33,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 | `--season-*` | The seasons, in the calendar only, always beside their word |
 | `--state-*` | The state layer's strengths |
 
-- A tinted ground is the tone at 10% over `--panel`, its border at 45% toward `--rule`; a chosen chip is the accent at 14%.
+- The accent's soft marks: `--tinted`, `--tinted-edge`; for the one chosen, `--chosen-ground`, `--chosen-edge`, `--chosen-bar`. A zone that sets its own `--accent` or `--rule` has `.retone`, so its marks follow.
 - Colour never speaks alone: a shape, an icon or a word goes with it.
 - Text 4.5:1 and controls 3:1 against their ground, in both themes. Gold on cream is the usual failure.
 - In the dark theme the accent is the gold of "equipped" and "chosen": a mark that is neither is `--muted`.
@@ -77,7 +77,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Chips**: a listed thing (`.chips`), an effect (`.effect`), filters (`.filter-chips`, `aria-pressed`); a search field (`.search`); two to five values as `.segmented`; pictures as its `.tiles`. A setting that counts for nothing now is `.setting.off` with a line saying why, never opacity.
 - **Rows**: a list to open is a column of full-width buttons: name bold, meta muted, number at the end in `.num`. Sentences are lines, not chips.
 - **Changed mark**: a page the campaign changed has a small six-armed asterisk after its name (`ChangedMark`), muted, never inside a control.
-- **List and reader**: a list with a reader beside it from 900 px, in its place below; the open row is `aria-current`; focus goes to the reader's title, Back returns it.
+- **List and reader**: a list with a reader beside it from 900 px, in its place below; the open row is a `.list-row` with `aria-current`, the bar at its start; focus goes to the reader's title, Back returns it.
 - **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks are circles in `--ally`, bad ones squares in `--low`.
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. The master's words never go in a notice.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
@@ -146,11 +146,12 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 - A new rule goes in its part's or page's file, inside its `@layer` block; motion inside the reduced-motion query, not in a layer of its own.
 - An `outline` or anything of a tooltip goes in `guarantees.css`, `!important`, with the `--guard-*` colours, never a token.
 - Look for an existing class before adding one. Selectors stay flat.
+- What the page's code measures and sets is `--live-*`; a part's input from its caller, as `--fill`, keeps its name.
 
 ### Themes
 
-A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: each part reads a hook with today's look as default (`var(--hook, today)`). The page's own look is Lantern; Settings picks a theme per system, the system's default first ([game-systems.md](game-systems.md#theme)).
+A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: every hook is declared in `tokens.css` with today's look; one left `initial` keeps each part's own. The page's own look is Lantern; Settings picks a theme per system, the system's default first ([game-systems.md](game-systems.md#theme)).
 
-- **Hooks:** the fonts (`--font`, `--title-font`, `--serif`, `--number-font`, `--story-scale`); titles (`--title-*`); textures (`--page-texture`, `--bar-*`, `--head-picture`); cards (`--card-*`); buttons and tabs (`--button-*`, `--tab-*`); marks (`--pip-*`, where bad marks stay apart by shape); shadows; paper and maps (`--doc-*`, `--map-*`, `--m-*`, `--bio-*`); portraits (`--portrait-*`); the Theme dice (`--dice-*`); the main action apart from the gold (`--action`, `--on-action`). The full list is in [the theme guide](guides/theme.md#themeyaml).
+- **Hooks:** all in `tokens.css`, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action. Their keys: [the theme guide](guides/theme.md#themeyaml).
 - What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.
 - A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`.

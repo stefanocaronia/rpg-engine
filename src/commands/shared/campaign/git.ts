@@ -151,14 +151,16 @@ async function commitNow(root: string, message: string, asked: boolean): Promise
         return;
     }
 
-    const chosen = [...(settings["git-saves"] === "in" ? [] : [`${savesFolderName}/`]), ...(settings["git-sessions"] === "in" ? [] : [`${sessionsFolderName}/`])];
-    const left = [...alwaysIgnored(), ...chosen];
+    const saves = settings["git-saves"] === "in" ? [] : [`${savesFolderName}/`];
+    const chats = settings["git-sessions"] === "in" ? [] : [`${sessionsFolderName}/`];
+    const left = [...alwaysIgnored(), ...saves];
     let act: GitProblem["act"] = "commit";
 
     try {
-        writeIgnore(root, left.map((path) => `/${path}`));
-        // What the .gitignore leaves out goes out of the repository too, had the player committed it before.
-        await commitFolder(root, message, left.map((path) => path.replace(/\/$/, "")));
+        writeIgnore(root, [...left, ...chats].map((path) => `/${path}`));
+        // What the .gitignore leaves out goes out of the repository too, had the player committed it before; but the chats already there stay as they are,
+        // nothing new of them going in (T-482): the repository's copy of a chat may be the only one left.
+        await commitFolder(root, message, left.map((path) => path.replace(/\/$/, "")), chats.map((path) => path.replace(/\/$/, "")));
 
         if (asked || settings.git === "push") {
             act = "pull";

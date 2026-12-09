@@ -11,9 +11,9 @@
         min-width: 0;
         min-height: 48px;
         padding: 8px 12px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-l);
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
         color: var(--ink);
         font-weight: 600;
         text-decoration: none;
@@ -84,21 +84,6 @@
         stroke-width: 3;
     }
 
-    .section-mark:has(.choices-dot) {
-        position: relative;
-    }
-
-    .choices-dot {
-        position: absolute;
-        top: -2px;
-        inset-inline-end: -4px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 0 2px var(--paper);
-    }
-
     /* The page: the way back to the sheet, then each set with its head, its steps, its choices and its end. */
     .choices-page,
     .choices {
@@ -110,24 +95,6 @@
     .choices-page + .choices-page,
     .choices + .choices {
         margin-top: 24px;
-    }
-
-    .choices-back {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        justify-self: start;
-        padding-inline: 6px 12px;
-    }
-
-    .choices-back svg.icon {
-        width: 18px;
-        height: 18px;
-        scale: -1 1;
-    }
-
-    [dir="rtl"] .choices-back svg.icon {
-        scale: 1;
     }
 
     .choices-none {
@@ -245,13 +212,6 @@
         .choices-body.reading {
             grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
         }
-
-        .choices-body.reading .choices-reader {
-            position: sticky;
-            top: calc(var(--gap) + var(--top-space) + var(--asked-space, 0px));
-            max-height: calc(100vh - var(--top-space) - var(--asked-space, 0px) - 2 * var(--gap));
-            overflow: auto;
-        }
     }
 
     .choices-items {
@@ -265,11 +225,11 @@
         gap: 12px;
         min-width: 0;
         padding: 16px;
-        border: 1px solid var(--card-edge, var(--rule));
+        border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
         background: var(--panel);
         box-shadow: var(--lift), var(--raise);
-        scroll-margin-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+        scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
     }
 
     .choice-item-head {
@@ -298,7 +258,7 @@
         min-height: 22px;
         padding: 0 8px;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        background: var(--tinted);
         color: var(--accent);
         font-size: 0.8rem;
         font-weight: 700;
@@ -388,15 +348,6 @@
         overflow-wrap: anywhere;
     }
 
-    .choice-about {
-        display: -webkit-box;
-        overflow: hidden;
-        color: var(--muted);
-        font-size: 0.85rem;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-    }
-
     /* The mark: a ring for one among them, a square for several, filled in gold once chosen, as the setup's chosen card. */
     .choice-mark {
         display: grid;
@@ -452,15 +403,17 @@
         cursor: default;
     }
 
-    /* The one read beside: a bar of the accent at its start, as the open row of a list; chosen is the gold edge and the filled mark. */
+    /* The one read beside: the bar of a list's open row at its start, by the same tokens (list-row); chosen is the gold edge and the filled mark. */
+    .choice-card:has(.choice-read[aria-current="true"]) {
+        overflow: clip;
+    }
+
     .choice-card:has(.choice-read[aria-current="true"])::before {
         position: absolute;
-        inset-block: 10px;
-        inset-inline-start: -1px;
-        width: 4px;
-        border-start-end-radius: var(--radius-xs);
-        border-end-end-radius: var(--radius-xs);
-        background: var(--accent);
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: var(--chosen-bar-width);
+        background: var(--chosen-bar);
         content: "";
     }
 
@@ -520,13 +473,6 @@
 
     .choice-hand input {
         width: 64px;
-        height: 38px;
-        padding: 0 10px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
         font-weight: 700;
         text-align: center;
     }

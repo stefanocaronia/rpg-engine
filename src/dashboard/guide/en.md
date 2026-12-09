@@ -183,7 +183,7 @@ The window where you see your game. It shows only what your character knows.
 - **Roleplay**: the chat with the master, when it is not beside the page.
 - **Party**: your sheet, your companions' and the rolls.
 - **Scene**: where you are, who is there and the map; in a fight, the turns.
-- **Journal**: quests, the story as a book, your companions' diaries and your notes.
+- **Journal**: quests, the story as a book, past sessions (your chats with the master as you saw them in play), your companions' diaries and your notes.
 - **World**: the world map, what your character knows, the documents found and the calendar.
 - **Saves**: going back and starting over.
 - **Settings**: how you play, and how the page looks.

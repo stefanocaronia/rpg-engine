@@ -1,24 +1,9 @@
 /* The Chat section: the table's chat with the master, its messages, the player's words, and where a chat is opened. */
 @layer pages {
-    /* The master said something while the player was in another section: a dot on the chat's tab, as the one of the choices that wait. */
-    .section-mark:has(.chat-dot) {
-        position: relative;
-    }
-
-    .chat-dot {
-        position: absolute;
-        top: -2px;
-        inset-inline-end: -4px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 0 2px var(--paper);
-    }
-
-    /* The chat's own ground, quiet and restful: in the light theme the paper with a little gold, in the dark one a near-black night. */
+    /* The chat's own ground, quiet and restful: in the light theme the paper with a little gold, in the dark one a near-black night; a past chat's too. */
     .chat-panel,
-    .chat-page {
+    .chat-page,
+    .past-chat {
         --chat-ground: light-dark(color-mix(in srgb, var(--paper) 88%, var(--gold)), color-mix(in srgb, var(--paper) 45%, black));
     }
 
@@ -29,7 +14,7 @@
     }
 
     /* The messages, what the master is doing, then the player's words or where a chat is opened, on the chat's ground with no shadow: a place apart,
-       never one more card among the page's. Open, it is as tall as the window leaves it (--chat-room, measured by the page), its messages scrolling
+       never one more card among the page's. Open, it is as tall as the window leaves it (--live-chat-room, measured by the page), its messages scrolling
        inside; closed, as tall as what it holds. --panel is the ground, so the scroll shades and the bubbles' mixes follow it. */
     .chat-box {
         --panel: var(--chat-ground);
@@ -41,7 +26,7 @@
     }
 
     .chat-page.view-open .chat-box {
-        height: var(--chat-room, 60vh);
+        height: var(--live-chat-room, 60vh);
     }
 
     .chat-log-frame {
@@ -143,12 +128,41 @@
         overflow-wrap: anywhere;
     }
 
+    /* In a past chat, what a load undid (D-652): its messages greyed behind a dashed line at the start side, under a quiet word that says it did not
+       happen; the word in full colour, the messages faded, never hidden. */
+    .chat-undone {
+        display: grid;
+        gap: 8px;
+        padding-inline-start: 12px;
+        border-inline-start: 2px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+    }
+
+    .chat-undone > .chat-messages {
+        min-height: 0;
+        opacity: 0.6;
+        filter: grayscale(1);
+    }
+
+    .chat-undone-note {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+
+    .chat-undone-note svg.icon {
+        width: 16px;
+        height: 16px;
+    }
+
     /* The master's words, the story, in the story's serif and across the whole chat; what is said out of the game and the marks of rolls stay in the
        text's face. */
     .chat-message.from-master {
         font-family: var(--serif);
         /* The size of the story's letters is the theme's where it gives one, the chat, the scene's line and the book keeping their own scale. */
-        font-size: calc(1.0625rem * var(--story-scale, 1));
+        font-size: calc(1.0625rem * var(--story-scale));
         line-height: 1.5;
     }
 
@@ -856,7 +870,7 @@
     }
 
     .chat-turn .master-die .shade {
-        fill: light-dark(#7a4a00, #6e4c0c);
+        fill: var(--die-shade);
     }
 
     .chat-turn .master-die .face {
@@ -1456,13 +1470,6 @@
 
     .chat-model {
         width: min(100%, 22rem);
-        height: 38px;
-        padding: 0 10px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     .chat-start .chat-note {
@@ -1547,14 +1554,14 @@
     }
 
     /* The chat beside the page (D-582): a panel at the window's left or right, the window's own sides as the player names them, under the page's top or as
-       tall as the window, the chat in it as in its section. The page keeps clear of it: its width is --dock-width, on the page, which the page's own rules
+       tall as the window, the chat in it as in its section. The page keeps clear of it: its width is --live-dock-width, on the page, which the page's own rules
        read as --dock-start or --dock-end, by the way the page is written. */
     .page.dock-start {
-        --dock-start: var(--dock-width, 0px);
+        --dock-start: var(--live-dock-width, 0px);
     }
 
     .page.dock-end {
-        --dock-end: var(--dock-width, 0px);
+        --dock-end: var(--live-dock-width, 0px);
     }
 
     /* Beside the panel the page has no room for its own table too: its cards are in the page, in one column, as on a narrow screen. */
@@ -1563,7 +1570,7 @@
     }
 
     /* Under the page's top, the panel starts at the line under the sections, in the row of where the party is, which keeps to the page's side of it: the
-       top's ground leaves the panel's room under that line (--dock-top, measured), and what is in that room of the top lets the pointer through to it. */
+       top's ground leaves the panel's room under that line (--live-dock-top, measured), and what is in that room of the top lets the pointer through to it. */
     .page:has(.chat-panel:not(.tall)) .top {
         background: none;
         box-shadow: none;
@@ -1590,11 +1597,11 @@
     }
 
     .page:is(.dock-end:not(:dir(rtl)), .dock-start:dir(rtl)):has(.chat-panel:not(.tall)) .top::after {
-        clip-path: polygon(0 0, 100% 0, 100% var(--dock-top), calc(100% - var(--dock-width)) var(--dock-top), calc(100% - var(--dock-width)) calc(100% + 48px), 0 calc(100% + 48px));
+        clip-path: polygon(0 0, 100% 0, 100% var(--live-dock-top), calc(100% - var(--live-dock-width)) var(--live-dock-top), calc(100% - var(--live-dock-width)) calc(100% + 48px), 0 calc(100% + 48px));
     }
 
     .page:is(.dock-start:not(:dir(rtl)), .dock-end:dir(rtl)):has(.chat-panel:not(.tall)) .top::after {
-        clip-path: polygon(0 0, 100% 0, 100% calc(100% + 48px), var(--dock-width) calc(100% + 48px), var(--dock-width) var(--dock-top), 0 var(--dock-top));
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% + 48px), var(--live-dock-width) calc(100% + 48px), var(--live-dock-width) var(--live-dock-top), 0 var(--live-dock-top));
     }
 
     .page.dock-start:not(:has(.chat-panel.tall)) .top-place {
@@ -1616,10 +1623,10 @@
 
     .chat-panel {
         position: fixed;
-        top: var(--dock-top, calc(var(--top-space) + var(--gap)));
+        top: var(--live-dock-top, calc(var(--top-space) + var(--gap)));
         bottom: 0;
         z-index: 16;
-        width: var(--dock-width);
+        width: var(--live-dock-width);
         padding: 12px 6px 10px;
         background: var(--chat-ground);
     }
@@ -1786,12 +1793,6 @@
     /* While the edge is dragged nothing of the page is selected. */
     .page:has(.chat-panel.dragging) {
         user-select: none;
-    }
-
-    @media (pointer: coarse) {
-        .chat-model {
-            height: var(--target);
-        }
     }
 
     /* On a phone each choice under its label, and the buttons the row's width. */
@@ -2106,9 +2107,9 @@
         grid-column: 1 / -1;
         width: 100%;
         padding: 12px 14px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-l);
-        background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+        background: var(--tinted);
     }
 
     .chat-need p {
@@ -2369,10 +2370,10 @@
     .model-pop {
         position: fixed;
         inset: auto;
-        top: var(--pop-top, 0);
-        left: var(--pop-left, 0);
-        width: var(--pop-width, 20rem);
-        max-height: var(--pop-room, 70vh);
+        top: var(--live-pop-top, 0);
+        left: var(--live-pop-left, 0);
+        width: var(--live-pop-width, 20rem);
+        max-height: var(--live-pop-room, 70vh);
         margin: 0;
         padding: 6px;
         overflow: hidden;
@@ -2424,11 +2425,6 @@
         height: 100%;
         padding-block: 0;
         padding-inline: 34px 72px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     .model-find input::placeholder {
@@ -2554,7 +2550,7 @@
     }
 
     .model-option.active {
-        background: color-mix(in srgb, var(--accent) 10%, transparent);
+        background: var(--chosen-ground);
     }
 
     .model-more {

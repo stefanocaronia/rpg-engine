@@ -1349,7 +1349,9 @@
   "Show the other {count}": "Mostra gli altri {count}",
   "shown among the rolls, beside yours": "mostrati tra i tiri, accanto ai tuoi",
   "Shrine": "Santuario",
-  "Side column": "Colonna laterale",
+  "Column beside the page": "Colonna accanto alla pagina",
+  "Column under the page": "Colonna sotto la pagina",
+  "Where the column stands": "Dove sta la colonna",
   "Side quest": "Secondaria",
   "Sign in": "Accedi",
   "Sign in to {name}": "Accedi a {name}",
@@ -2080,5 +2082,11 @@
   "kind of quarter": "tipo di quartiere",
   "bright": "piena",
   "dim": "fioca",
-  "dark": "buio"
+  "dark": "buio",
+  "Sessions": "Sessioni",
+  "All the sessions": "Tutte le sessioni",
+  "In the dashboard": "Nella dashboard",
+  "{app}, in the dashboard": "{app}, nella dashboard",
+  "This session could not be read now: try again in a moment.": "Questa sessione non si legge ora: riprova fra un momento.",
+  "Undone by a load": "Annullato da un caricamento"
 }

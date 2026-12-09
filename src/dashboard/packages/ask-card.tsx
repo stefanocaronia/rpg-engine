@@ -80,9 +80,9 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
 
         const publish = (): void => {
             if (getComputedStyle(box).position === "sticky") {
-                root.style.setProperty("--asked-space", `${box.offsetHeight + 16}px`);
+                root.style.setProperty("--live-asked-space", `${box.offsetHeight + 16}px`);
             } else {
-                root.style.removeProperty("--asked-space");
+                root.style.removeProperty("--live-asked-space");
             }
         };
 
@@ -92,7 +92,7 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
 
         return () => {
             observer.disconnect();
-            root.style.removeProperty("--asked-space");
+            root.style.removeProperty("--live-asked-space");
         };
     }, [card.ended]);
 

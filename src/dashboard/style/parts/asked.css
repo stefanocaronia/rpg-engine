@@ -21,9 +21,9 @@
         box-shadow: inset 0 0 0 1px var(--accent), var(--overlay);
     }
 
-    /* What takes the focus scrolls clear of the top and of the question that stays over the page (--asked-space, as tall as it is while it sticks). */
+    /* What takes the focus scrolls clear of the top and of the question that stays over the page (--live-asked-space, as tall as it is while it sticks). */
     html {
-        scroll-padding-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+        scroll-padding-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -259,7 +259,7 @@
         padding: 8px 18px;
         border: 1px solid var(--rule);
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: var(--panel-2);
         cursor: pointer;
     }
@@ -537,7 +537,7 @@
         padding: 8px 20px;
         border: 0;
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: var(--action);
         color: var(--on-action);
         font: inherit;
@@ -987,14 +987,6 @@
 
     .asked-own input {
         flex: 1;
-        min-width: 0;
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     .asked-own input::placeholder {

@@ -65,7 +65,7 @@ import { takeSharedPrefs } from "./shell/prefs.ts";
 import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
 import { applyGameStyle, gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
-import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableAway } from "./shell/table.tsx";
+import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableUnder } from "./shell/table.tsx";
 import { restoreTheme, showPickedTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
 import { SetupCorner, Top } from "./shell/top.tsx";
@@ -130,14 +130,13 @@ function App()
     // The roll that answers a card, or a die of a rest, while its dice fly: what it changes of the sheet waits for them (D-461).
     const holding = useRef<{ roll: ShownRoll; timer: number; } | undefined>(undefined);
     const [free, setFree] = useState<PageRoll[]>([]);
-    // On a wide screen the table stands beside the page, unless the player folded it; folded, or under that width, the turns and the followed quest go back to
-    // the page.
+    // On a wide screen the table stands beside the page, unless the player put it under the page; there, or under that width, all of it stands under the
+    // page, the turns in the Scene.
     const wideWindow = useMedia(tableBeside);
     // On a phone the table is a section of its own, the dice's button in it: nothing over the chat, nothing at every page's foot.
     const phone = useMedia(tableSection);
-    const [tableAway, setTableAway] = useTableAway();
-    // Whether the player has just opened or folded the table, which slides it in and gives the focus to what folds it, or to its tab; at the first reading it
-    // is simply there.
+    const [tableUnder, setTableUnder] = useTableUnder();
+    // Whether the player has just put the table beside the page, which slides it in; at the first reading it is simply there.
     const [tableMoved, setTableMoved] = useState(false);
     // The widgets of the campaign's extensions (D-502), read beside the rest and shown as they come, so that a slow hook never holds the page back; kept as they
     // were when a reading of them fails, and an answer older than one shown left out.
@@ -780,7 +779,7 @@ function App()
     const wide = wideWindow && tableFits(dock.windowWidth, dockRoom);
     // A campaign for writing has nothing for the table: no turns, quests followed nor rolls (D-625).
     const author = shown.writing === true;
-    const table = wide && !tableAway && !author;
+    const table = wide && !tableUnder && !author;
     // What the master said while the player was in another section, the chat in its own: a dot on its tab, until they go there; and while turns of a fight
     // wait there for the player's Next (T-408).
     const seenWords = useRef<number | undefined>(undefined);
@@ -980,7 +979,7 @@ function App()
                         <PlayerActsContext.Provider value={playerActs}>
                             <div
                                 class={[live ? "page" : "page stale", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`, wideWindow && !wide ? "dock-tight" : ""].filter((name) => name !== "").join(" ")}
-                                style={dockSide === undefined ? undefined : { "--dock-width": `${dockRoom}px` }}
+                                style={dockSide === undefined ? undefined : { "--live-dock-width": `${dockRoom}px` }}
                             >
                                 {(!inSetup || stopped) && (
                                     <Top
@@ -1002,14 +1001,14 @@ function App()
                                         folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}
                                         column={wide && !stopped && !author
                                             ? {
-                                                shown: table,
-                                                turn: () => {
-                                                    setTableMoved(true);
+                                                beside: table,
+                                                place: (beside) => {
+                                                    setTableMoved(beside);
 
-                                                    if (table) {
-                                                        foldTable(() => setTableAway(true));
+                                                    if (!beside) {
+                                                        foldTable(() => setTableUnder(true));
                                                     } else {
-                                                        setTableAway(false);
+                                                        setTableUnder(false);
                                                     }
                                                 },
                                             }
@@ -1135,8 +1134,8 @@ function App()
                                                                 tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />}
                                                             />
                                                         )}
-                                                        {/* The quest the player follows, small, where the story goes on (D-367), when the table does not hold it. */}
-                                                        {!blocked && !table && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
+                                                        {/* The quest the player follows, small, where the story goes on (D-367), on a phone, where the table is a section apart. */}
+                                                        {!blocked && phone && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
                                                         {!blocked && address.section === "scene" && (
                                                             <SceneView
                                                                 place={shown.place}
@@ -1192,7 +1191,7 @@ function App()
                                                                 onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
                                                             />
                                                         )}
-                                                        {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} />}
+                                                        {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} game={chatGame} />}
                                                         {!blocked && address.section === "party" && member && (
                                                             // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
                                                             <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
@@ -1226,13 +1225,16 @@ function App()
                                                     )
                                                     : author
                                                     ? <WidgetCards place="side" />
-                                                    : wide || phone || tableShown
+                                                    : phone || tableShown
                                                     ? null
                                                     : (
-                                                        <>
+                                                        // Under the page, all of it, the turns in the Scene, which draws them there.
+                                                        <div class="table-under">
+                                                            {fight && address.section !== "scene" && <TurnsCard scene={shown.openScene} party={shown.party} several={several} beside />}
+                                                            <FollowedQuests version={shown.version} campaign={shown.campaign} beside />
                                                             <WidgetCards place="side" />
                                                             {rolls}
-                                                        </>
+                                                        </div>
                                                     )}
                                             </div>
                                             <PageFoot product={productName} system={shown.system} />

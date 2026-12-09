@@ -1,14 +1,14 @@
 // Claude Code's chats (T-225): a folder for each folder a chat started in, named after its path, and a .jsonl for each chat, a JSON line for each event.
 import { basename, join, resolve } from "node:path";
 import { type Chat, type ChatMessage, type ChatSource, joinedMessages } from "./chat.ts";
-import { chatFiles, jsonLines } from "./read.ts";
+import { chatFiles, jsonLines, modifiedAt } from "./read.ts";
 
 /** The chats Claude Code keeps of the campaign in `root`, in its folder of projects: those started in the campaign's folder, its subagents' left out. */
 export function claudeCodeChats(projects: string, root: string): ChatSource[]
 {
     return chatFiles(join(projects, projectName(root)), false).map((path) => {
         const id = basename(path, ".jsonl");
-        return { host: "claude-code", id, path, read: () => claudeCodeChat(path, id) };
+        return { host: "claude-code", id, modified: () => modifiedAt(path), read: () => claudeCodeChat(path, id) };
     });
 }
 

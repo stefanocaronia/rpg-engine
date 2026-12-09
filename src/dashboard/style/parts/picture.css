@@ -69,11 +69,32 @@
         cursor: default;
     }
 
-    /* On a coin, smaller, on its rim at the upper end, across from the pip of its side, as the lower end has the pip of its state; ringed by the panel to stand
-       apart from the picture. */
-    .picture-spot > .picture-give {
-        inset-block: -3px auto;
-        inset-inline-end: -3px;
+    /* On a coin, smaller, around it, each plate astride the rim, a third over the picture: at the upper end, across from the pip of its side, as
+       the lower end has the pip of its state; the player's lower on the ring, the master's above it. The angle counts from the top towards the end; a
+       coin with its name beside it, as the sheet's, keeps them over its top and its start, clear of the name. */
+    .picture-spot > .picture-give.icon {
+        --angle-top: 10deg;
+        --angle-side: 64deg;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .picture-spot > .picture-give.icon > .icon-button {
+        --orbit: calc(50% + var(--plate) / 6);
+        --angle: var(--angle-side);
+        position: absolute;
+        inset-block-start: calc(50% - var(--orbit) * cos(var(--angle)) - var(--plate) / 2);
+        inset-inline-start: calc(50% + var(--orbit) * sin(var(--angle)) - var(--plate) / 2);
+        pointer-events: auto;
+    }
+
+    .picture-spot > .picture-give.icon > .icon-button:not(:last-of-type) {
+        --angle: var(--angle-top);
+    }
+
+    :is(.identity, .reader-head, .place-shot) > .picture-spot > .picture-give.icon {
+        --angle-top: -44deg;
+        --angle-side: 4deg;
     }
 
     :is(.picture-spot, li.picture-host) > .picture-give .icon-button {
@@ -135,12 +156,19 @@
             gap: 12px;
         }
 
-        :is(.picture-spot, li.picture-host) > .picture-give.icon {
+        li.picture-host > .picture-give.icon {
             gap: 20px;
         }
 
-        .picture-spot:has(.token.large) > .picture-give.icon {
-            gap: 14px;
+        /* Around a coin with its name under it, the two targets far enough apart on the ring not to overlap. */
+        .picture-spot > .picture-give.icon {
+            --angle-top: 0deg;
+            --angle-side: 90deg;
+        }
+
+        :is(.identity, .reader-head, .place-shot) > .picture-spot > .picture-give.icon {
+            --angle-top: -60deg;
+            --angle-side: 10deg;
         }
     }
 
@@ -199,7 +227,7 @@
     }
 
     .picture-drawing .master-die .shade {
-        fill: #6e4c0c;
+        fill: var(--die-shade-dark);
     }
 
     .picture-drawing .master-die .face {
@@ -227,7 +255,7 @@
     }
 
     .picture-spot > .picture-drawing {
-        border-radius: var(--portrait-radius, 50%);
+        border-radius: var(--portrait-radius);
     }
 
     .picture-spot:has(.token.large) > .picture-drawing .master-die {
@@ -245,7 +273,7 @@
     }
 
     li.picture-host:has(> .browse-row > .token) > .picture-drawing {
-        border-radius: var(--portrait-radius, 50%);
+        border-radius: var(--portrait-radius);
     }
 
     /* The place of a picture still to come, as big as the picture would be: a quiet ground under the veil of its drawing. */

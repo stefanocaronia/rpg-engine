@@ -1,4 +1,4 @@
-// The chats the AI hosts keep in their own folders, outside every campaign (T-225): the only files of this module read straight from the disk.
+// The chats the AI hosts keep in their own folders, outside every campaign (T-225, T-482): the only files of this module read straight from the disk.
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { filesIn } from "../core/files.ts";
@@ -49,8 +49,52 @@ export function firstJsonLine(path: string): unknown
     }
 }
 
+/** Whether there is a chat file at `path`. */
+export function isFile(path: string): boolean
+{
+    return existsSync(path);
+}
+
 /** When a chat file last changed, in milliseconds. */
 export function modifiedAt(path: string): number
 {
     return statSync(path).mtimeMs;
+}
+
+/** A host's database of its chats, as Antigravity's list of them and OpenCode's whole store: the rows a query reads there. */
+export interface ChatDatabase
+{
+    rows(query: string, ...values: (string | number)[]): Record<string, unknown>[];
+}
+
+/**
+ * Runs `read` on the SQLite database at `path`, opened only for reading and closed at once, while its host may write it; undefined where there is no such
+ * file, or it does not read as `read` expects, as an older host's tables.
+ */
+export function readDatabase<T>(path: string, read: (database: ChatDatabase) => T): T | undefined
+{
+    if (!existsSync(path)) {
+        return undefined;
+    }
+
+    try {
+        // Loaded only where a host keeps such a file.
+        const { DatabaseSync } = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
+        const database = new DatabaseSync(path, { readOnly: true, timeout: 1000 });
+
+        try {
+            return read({ rows: (query, ...values) => database.prepare(query).all(...values) as Record<string, unknown>[] });
+        } finally {
+            database.close();
+        }
+    } catch {
+        return undefined;
+    }
+}
+
+/** Whether two paths name the same folder: in any case on Windows. */
+export function samePlace(one: string, other: string, platform: string): boolean
+{
+    const key = (path: string): string => (platform === "win32" ? resolve(path).toLowerCase() : resolve(path));
+    return key(one) === key(other);
 }

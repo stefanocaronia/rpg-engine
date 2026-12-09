@@ -3,8 +3,9 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
+import { chatFolders } from "../../chats/index.ts";
 import { chooseFolder, type ChosenFolder, type FolderAsked } from "../../confirm/index.ts";
-import { type Context, defaultContext, type Helpers, packagesFolder, userDataFolder } from "../../core/context.ts";
+import { type ChatFolders, type Context, defaultContext, type Helpers, packagesFolder, userDataFolder } from "../../core/context.ts";
 import type { HostId } from "../../core/hosts.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
 import { refusalWords } from "../../core/refusal.ts";
@@ -17,6 +18,7 @@ import { npmPackages } from "../../packages/index.ts";
 import { answers, builtPage, sendJson } from "../page/index.ts";
 import { probeTable, programsWait, type TablePlace } from "../table/index.ts";
 import { type CampaignShown, listCampaigns } from "./campaigns.ts";
+import { copyListedChats } from "./chats.ts";
 import type { TableStarter } from "./open.ts";
 import { type LauncherPlace, readLauncher, removeLauncher, writeLauncher } from "./place.ts";
 import { answerLauncher, type LauncherServed } from "./routes.ts";
@@ -76,6 +78,8 @@ export interface LauncherOptions
     openFolder?: (folder: string, app: FolderApp) => Promise<boolean>;
     /** Whether VS Code is on this computer. */
     vsCode?: () => boolean;
+    /** Where the AI apps keep their chats, which the launcher copies into each campaign it lists as it starts (T-482); none, as in tests, copies none. */
+    chatFolders?: ChatFolders;
 }
 
 /** A launcher opened, the link of one of this engine there already, one of another engine there, or why it could not start. */
@@ -115,7 +119,7 @@ export async function runLauncher(given: LauncherRunOptions = {}): Promise<numbe
     // The programs whose accounts the page reads, signs in and installs are the caller's to give: `rpg launcher` gives this computer's.
     // npm, which installs one of our game systems chosen for a new campaign where this computer lacks it.
     const context: Context = { ...defaultContext(userHome), packages: npmPackages(packagesFolder()) };
-    const options: LauncherOptions = { home: userDataFolder(), userHome, platform: process.platform, version: getVersion(), context, log, ...given };
+    const options: LauncherOptions = { home: userDataFolder(), userHome, platform: process.platform, version: getVersion(), context, log, chatFolders: chatFolders(process.env, userHome), ...given };
     const opened = await openLauncher(options);
 
     if ("refused" in opened) {
@@ -192,10 +196,33 @@ export async function openLauncher(options: LauncherOptions): Promise<LauncherOp
         }
 
         settle();
+        copyChatsOnStart(options);
         return launcher;
     }
 
     return { refused: "rpg launcher: no port is free on this computer for the launcher's page. Close the programs you do not need, or restart the computer, then try again." };
+}
+
+/**
+ * The chats of the campaigns in the list copied into each, in the background once the launcher keeps its place: never what its start or its pages wait for.
+ * Whether each table answers is not asked: a campaign open meanwhile copies its own too, the same.
+ */
+function copyChatsOnStart(options: LauncherOptions): void
+{
+    const folders = options.chatFolders;
+
+    if (folders === undefined) {
+        return;
+    }
+
+    const where = { home: options.home, userHome: options.userHome, answers: async () => false, ...(options.reach === undefined ? {} : { reach: options.reach }) };
+    setTimeout(() => {
+        copyListedChats(where, folders, options.platform).then((written) => {
+            if (written > 0) {
+                options.log?.(`The launcher copied ${written} chats of the AI apps into their campaigns.`);
+            }
+        }, () => undefined);
+    }, 0);
 }
 
 /**
@@ -318,7 +345,7 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         picking: false,
         settled: false,
         making: { userHome: options.userHome, context: options.context, now: () => new Date(now()), models: (host) => models.known(host), tables },
-        openWindow: oneWindowAtATime(options.openWindow ?? (async (address, kind) => (await openWindow(address, kind, options.platform)).opened === "window")),
+        openWindow: oneWindowAtATime(options.openWindow ?? campaignWindow(options.platform)),
         openFolder: options.openFolder ?? ((folder, app) => openFolder(folder, app, options.platform, environment)),
         vsCode: options.vsCode ?? (() => vsCodeProgram(options.platform, environment, realSystem.exists) !== undefined),
         notify,
@@ -364,4 +391,16 @@ function listen(server: Server, port: number): Promise<number | undefined>
             done(typeof address === "object" && address !== null ? address.port : port);
         });
     });
+}
+
+/**
+ * A campaign's window as the launcher takes it: opened only where it was seen, as the launcher's own window then closes for it; where it was not, that window
+ * goes to the campaign's page itself, so that the player is never left with none.
+ */
+export function campaignWindow(platform: string, open: typeof openWindow = openWindow): WindowOpener
+{
+    return async (address, kind) => {
+        const opening = await open(address, kind, platform);
+        return opening.opened === "window" && opening.unseen !== true;
+    };
 }

@@ -14,12 +14,15 @@ export interface ChatMessage
     text: string;
 }
 
-/** A chat a host keeps on this computer: its host and id, its file, and the chat read from it; none when it is not the campaign's, or holds no message. */
+/**
+ * A chat a host keeps on this computer: its host and id, when it last changed, in milliseconds, and the chat read from it; none when it is not the
+ * campaign's, or holds no message.
+ */
 export interface ChatSource
 {
     host: string;
     id: string;
-    path: string;
+    modified(): number;
     read(): Chat | undefined;
 }
 

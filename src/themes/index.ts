@@ -5,4 +5,20 @@ export { themeCss } from "./css.ts";
 export { type InstalledTheme, installedTheme, installedThemes, isThemeId, themeId } from "./installed.ts";
 export { folderPrint, linkedThemeFolders, linkFileName } from "./linked.ts";
 export { themeTemplate } from "./template.ts";
-export { drawnOrnament, drawnTexture, isPreviewPicture, previewMapped, readTheme, type Theme, themeFile, themeFileName, themeFilesNamed, themeIconNames, themeKeys, type ThemePreview, type ThemeReading, type ThemeVariant } from "./theme.ts";
+export {
+    drawnOrnament,
+    drawnTexture,
+    isPreviewPicture,
+    pageMixes,
+    previewMapped,
+    readTheme,
+    type Theme,
+    themeFile,
+    themeFileName,
+    themeFilesNamed,
+    themeIconNames,
+    themeKeys,
+    type ThemePreview,
+    type ThemeReading,
+    type ThemeVariant,
+} from "./theme.ts";

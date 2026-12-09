@@ -10,6 +10,7 @@ import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { type MasterChat, type MasterDriver, masterDriver, type MasterEvent, openMaster } from "../src/master/index.ts";
 import { type Dashboard, pageRoutes, type Served, startDashboard } from "../src/server/dashboard/index.ts";
+import { markedUnseen } from "../src/server/flow/index.ts";
 import { launcherRoutes, openLauncher } from "../src/server/launcher/index.ts";
 import { tableChat } from "../src/server/table/chat/index.ts";
 import { type DrivenHelpers, drivenHelpers } from "./fake-helpers.ts";
@@ -286,7 +287,7 @@ describe("the chat with the master in the page", () => {
     it("sends quiet words, as Begin sends them, to the master alone, never in the chat", async () => {
         await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
         expect(await json("POST", masterPort, { say: "[OOC: let's begin]", quiet: true })).toMatchObject({ status: 202, body: { chat: { state: "turn" }, messages: [] } });
-        expect(masters[0].sent).toEqual(["[OOC: let's begin]"]);
+        expect(masters[0].sent).toEqual([markedUnseen("[OOC: let's begin]")]);
         expect((await json("POST", masterPort, { say: "Hello", quiet: false })).status).toBe(400);
     });
 
@@ -300,7 +301,7 @@ describe("the chat with the master in the page", () => {
             status: 202,
             body: { chat: { state: "turn" }, messages: [{ from: "table", code: "picture-asked", values: { page: "Bruna" } }] },
         });
-        expect(masters[0].sent).toEqual(["Draw Bruna."]);
+        expect(masters[0].sent).toEqual([markedUnseen("Draw Bruna.", { code: "picture-asked", values: { page: "Bruna" } })]);
         masters[0].emit({ type: "turnEnd", reason: "done" });
         // A picture needs its page; what the adventure lacks may be of a page or of the whole.
         expect((await json("POST", masterPort, { say: "Draw.", quiet: true, note: { code: "picture-asked" } })).status).toBe(400);

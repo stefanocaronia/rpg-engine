@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { posix, win32 } from "node:path";
 import { isPageAddress } from "../core/page-address.ts";
 import { whenEnded } from "../core/process.ts";
-import { placeCommand, readPlaced, type WindowKind, windowTitles } from "./window/index.ts";
+import { type PlaceCommand, placeCommand, readPlaced, readStuck, stuckCommand, type WindowKind, windowTitles } from "./window/index.ts";
 
 /** What the search for a browser asks of the system: whether a file is there, what a command prints (nothing when it fails), and a program started apart. */
 export interface BrowserSystem
@@ -22,11 +22,15 @@ export interface BrowserSystem
 /** How the page opened: in a window of its own, in a tab of the default browser, or not at all. */
 export type BrowserOpened = "window" | "tab" | "none";
 
-/** How the page opened, and whether its window was placed from outside: one that was not is marked, so that the page sizes it. */
+/**
+ * How the page opened, and whether its window was placed from outside: one that was not is marked, so that the page sizes it; `unseen` where, on Windows, the
+ * browser was asked for the window and none of ours was seen, which may not be there.
+ */
 export interface BrowserOpening
 {
     opened: BrowserOpened;
     placed: boolean;
+    unseen?: true;
 }
 
 /** Opens an address in an application window of a kind, as `openWindow` does; else in a tab of the default browser, which is not marked. */
@@ -72,17 +76,40 @@ export async function openWindow(url: string, kind: WindowKind, platform: string
     }
 
     if (platform === "win32") {
-        const command = placeCommand(browser, [...windowProfile(browser, kind, env), `--app=${url}`], kind, env.SystemRoot ?? "C:\\Windows", windowTitles(kind, url));
-        const ran = await system.run(command.file, command.args, command.env, command.input);
-        const read = readPlaced(ran.printed);
+        const systemRoot = env.SystemRoot ?? "C:\\Windows";
+        const profile = profileFolder(browser, kind, env);
+        const since = Date.now();
+        const place = (): Promise<BrowserOpening | undefined> => placedWindow(system, placeCommand(browser, [...windowProfile(browser, kind, env), `--app=${url}`], kind, systemRoot, windowTitles(kind, url)));
+        const first = await place();
 
-        // A script cut short at its time had started the browser already: never a second window.
-        if (read !== undefined || !ran.ended) {
-            return { opened: "window", placed: read !== undefined && read !== "opened" };
+        // The profile's browser, there before and showing no window that answers, took the window and showed none: ended, and asked again of a new one.
+        if (first?.unseen === true && profile !== undefined) {
+            const check = stuckCommand(browser, profile, since, systemRoot);
+            const stuck = readStuck((await system.run(check.file, check.args, check.env, check.input)).printed);
+            return stuck === "ended" ? (await place()) ?? first : first;
+        }
+
+        if (first !== undefined) {
+            return first;
         }
     }
 
     return { opened: await system.start(browser, [`--app=${openedAddress(url)}`]) ? "window" : "none", placed: false };
+}
+
+/** The window placed by PowerShell, as its script says; undefined where PowerShell did not start the browser, which is then started without it. */
+async function placedWindow(system: BrowserSystem, command: PlaceCommand): Promise<BrowserOpening | undefined>
+{
+    const ran = await system.run(command.file, command.args, command.env, command.input);
+    const read = readPlaced(ran.printed);
+
+    // A script cut short at its time may have started the browser already: never a second window, but the window is not taken for there.
+    if (read === undefined && ran.ended) {
+        return undefined;
+    }
+
+    const placed = typeof read === "object";
+    return read === "opened" || read === undefined ? { opened: "window", placed, unseen: true } : { opened: "window", placed };
 }
 
 /**
@@ -92,14 +119,20 @@ export async function openWindow(url: string, kind: WindowKind, platform: string
  */
 export function windowProfile(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv): string[]
 {
+    const profile = profileFolder(browser, kind, env);
+    // The page speaks the player's language already: the browser never offers to translate it.
+    return profile === undefined ? [] : [`--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"];
+}
+
+/** The folder of the browser's profile of the engine's own for a kind of window; none where Windows gives no local data folder. */
+function profileFolder(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv): string | undefined
+{
     if (env.LOCALAPPDATA === undefined || env.LOCALAPPDATA === "") {
-        return [];
+        return undefined;
     }
 
     const name = win32.basename(browser).replace(/\.exe$/i, "").toLowerCase();
-    // The page speaks the player's language already: the browser never offers to translate it.
-    const profile = win32.join(env.LOCALAPPDATA, "rpg-engine", "windows", `${name}-${kind}`);
-    return [`--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"];
+    return win32.join(env.LOCALAPPDATA, "rpg-engine", "windows", `${name}-${kind}`);
 }
 
 /** The address of the window, marked so that the page sizes it as it opens. */

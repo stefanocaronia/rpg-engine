@@ -11,7 +11,7 @@
         padding: 0 14px;
         border: 1px solid var(--rule);
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: var(--float);
         color: var(--ink);
         font: inherit;

@@ -1,11 +1,11 @@
 // The script that places a window on Windows, run for real as the engine runs it, with a browser of the test's own (test/desktop/fake-browser.cs, compiled
 // here): small windows that take no focus and close by themselves within seconds. Never a real browser, never a window of the player's.
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lookUntil } from "../src/core/wait.ts";
-import { bringToFront, placeCommand, readPlaced, realSystem, type WindowKind, type WindowPlace, type WindowsIdentity, windowTitles } from "../src/desktop/index.ts";
+import { bringToFront, placeCommand, readPlaced, readStuck, realSystem, stuckCommand, type StuckProfile, type WindowKind, type WindowPlace, type WindowsIdentity, windowTitles } from "../src/desktop/index.ts";
 import { makeTempFolder } from "./support.ts";
 
 // Its windows show on the screen in use: run in CI, and on a desk only when asked (RPG_REAL_WINDOW=1).
@@ -98,12 +98,46 @@ describe.runIf(windowsShown)("the window script on Windows, with a browser of th
     }, 60_000);
 });
 
+describe.runIf(windowsShown)("the check of a browser of the engine's own profile left stuck, with the test's own browser (T-481)", () => {
+    it("ends the processes of that profile alone where none shows a window that answers; leaves one that does, and says when none ran before", async () => {
+        const profiles = makeTempFolder();
+        const stuck = join(profiles, "fake-campaign");
+        const alive = join(profiles, "fake-launcher");
+        const started = [
+            spawn(browser, [`--user-data-dir=${stuck}`, "--life=20000"]),
+            spawn(browser, [`--user-data-dir=${stuck}-old`, "--life=20000"]),
+            spawn(browser, [`--user-data-dir=${alive}`, "--title=RPG Engine", "--life=20000"]),
+        ];
+
+        try {
+            await new Promise((done) => setTimeout(done, 1500));
+            const since = Date.now();
+            expect(await check(stuck, since)).toBe("ended");
+            expect(started[0]?.exitCode).not.toBeNull();
+            // Another folder whose name only begins with the profile's is never taken for it.
+            expect(started[1]?.exitCode).toBeNull();
+            expect(await check(alive, since)).toBe("alive");
+            expect(started[2]?.exitCode).toBeNull();
+            expect(await check(join(profiles, "fake-none"), since)).toBe("fresh");
+        } finally {
+            started.forEach((process) => process.kill());
+        }
+    }, 60_000);
+});
+
+/** The engine's check of a profile's browser, run as the engine runs it, the fake browser in place of the browser. */
+async function check(profile: string, since: number): Promise<StuckProfile | undefined>
+{
+    const command = stuckCommand(browser, profile, since, systemRoot);
+    return readStuck((await realSystem.run(command.file, command.args, command.env, command.input)).printed);
+}
+
 /**
  * The engine's script run as the engine runs it, the fake browser in place of the browser, for a window of a kind at the address of a launcher. Its turn is
  * the whole computer's: a launcher opening a window holds it while it waits for its browser, eight seconds at most, and another run of these tests a few;
  * a wait of eight seconds, the engine's, would fail the test then.
  */
-async function place(kind: WindowKind, args: string[], wait = 20_000, identity?: WindowsIdentity): Promise<WindowPlace | "opened" | undefined>
+async function place(kind: WindowKind, args: string[], wait = 20_000, identity?: WindowsIdentity): Promise<WindowPlace | "found" | "opened" | undefined>
 {
     const command = placeCommand(browser, args, kind, systemRoot, windowTitles(kind, address), identity);
     const ran = await realSystem.run(command.file, command.args, { ...command.env, RPG_WINDOW_WAIT: String(wait) }, command.input);

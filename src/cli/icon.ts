@@ -1,6 +1,6 @@
 // The icon from the command line: the first `rpg` run in a terminal of a machine puts it on the desktop and in the menu, and says so; `rpg icon` puts it
 // there whenever the player wants it, and `rpg icon --remove` takes it away for good.
-import { iconCommand, type IconPlaces, iconSettled, iconToRemake, makeIcons, noteIconMade, noteIconSettled, removeIcons } from "../desktop/index.ts";
+import { iconCommand, type IconPlaces, iconSettled, iconToRemake, keptIconImage, makeIcons, noteIconMade, noteIconSettled, removeIcons } from "../desktop/index.ts";
 
 /** Where the command line runs: its output, which puts the icon there only when it is a terminal, and the environment. The tests give their own. */
 export interface Terminal
@@ -50,8 +50,9 @@ export async function iconsMade(where: IconWhere): Promise<{ said: string; faile
 
     try {
         const command = iconCommand(where.userHome);
-        const made = await makeIcons(where.platform, command, where.places);
-        noteIconMade(where.home, command, made);
+        const image = keptIconImage(where.home, where.platform);
+        const made = await makeIcons(where.platform, command, where.places, image);
+        noteIconMade(where.home, command, made, undefined, image);
         return { said: [words.made, ...made.map((file) => `  ${file}`)].join("\n"), failed: false };
     } catch (error) {
         return { said: words.failed(error instanceof Error ? error.message : String(error)), failed: true };

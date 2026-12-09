@@ -5,8 +5,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { type ChatMessage, lastScenes, mostScenesLength } from "../src/chats/index.ts";
+import { turnEnded, writeFlow } from "../src/server/flow/index.ts";
 import { scenesAfterSummary } from "../src/server/scenes.ts";
-import { turnEnded, writeFlow } from "../src/server/table/flow.ts";
 import { writeLastChat } from "../src/server/table/last-chat.ts";
 import { makeTempFolder, removeMadeFolders } from "./support.ts";
 

@@ -1,9 +1,13 @@
 // The doorbell for the player's sentences on the dashboard (D-495, D-578): `rpg --listen`, the Stop hook init writes for Claude Code and Antigravity, which
 // OpenCode's plugin runs too, waits at the dashboard of its own chat and, when the player says a sentence, tells the chat to call status, the sentence
 // reaching the master in that call; in OpenCode, whose plugin speaks as the player, it brings the sentence itself, as Codex's queue does.
+import { homedir } from "node:os";
 import { findCampaign } from "../../campaign/index.ts";
+import { chatFolders } from "../../chats/index.ts";
+import { copyChatsFrom } from "../../commands/shared/campaign/chats.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
 import { samePath } from "../../library/index.ts";
+import { copyAfterTurn } from "../chats.ts";
 import { askDashboard, campaignPorts, type DashboardAt, dashboardAt } from "../dashboard/ports.ts";
 import { isSubagentConversation, watchNewTurn } from "./antigravity.ts";
 
@@ -35,6 +39,15 @@ export async function listen(host: ListeningHost = hosts.claudeCode.hook): Promi
         process.stdout.write(`${hookAnswer(host, false)}\n`, () => process.exit(0));
         return;
     }
+
+    // The master's turn ended: its chat is copied into the campaign, as the host has written it (T-482). A wait cut short sooner leaves it to the next turn.
+    copyAfterTurn(() => {
+        const root = findCampaign(hook.cwd ?? process.cwd());
+
+        if (root !== undefined) {
+            copyChatsFrom(root, chatFolders(process.env, homedir()), process.platform);
+        }
+    });
 
     const turn = host === "antigravity" && hook.session !== undefined ? watchNewTurn(hook.session) : undefined;
     const opener = hook.hostPid === undefined ? undefined : watchProcessEnd(hook.hostPid);

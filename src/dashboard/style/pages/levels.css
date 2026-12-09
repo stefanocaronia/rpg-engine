@@ -158,8 +158,8 @@
 
     /* The level the card shows, in the accent; where the character stands has its pin. */
     .level-row[aria-pressed="true"] {
-        border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
-        background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+        border-color: var(--chosen-edge);
+        background: var(--chosen-ground);
     }
 
     .level-row[aria-pressed="true"] .level-mark {

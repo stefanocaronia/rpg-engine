@@ -5,6 +5,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { homedir } from "node:os";
 import { campaignKind, codexPlaces, findCampaign, refreshHostFiles, refreshUserHostFiles } from "../../campaign/index.ts";
 import { chatFolders as hostChatFolders } from "../../chats/index.ts";
+import { copyChatsFrom } from "../../commands/shared/campaign/chats.ts";
 import { commitCampaign } from "../../commands/shared/campaign/git.ts";
 import { type ChatFolders, type Context, forgetChat, userDataFolder } from "../../core/context.ts";
 import { childrenEnded, guardProcess } from "../../core/process.ts";
@@ -14,6 +15,7 @@ import { getVersion } from "../../core/version.ts";
 import { lookUntil } from "../../core/wait.ts";
 import { hostCommand } from "../../helpers/index.ts";
 import { hostInstructions } from "../../instructions/index.ts";
+import { copyAfterTurn } from "../chats.ts";
 import { type ChatSide, servedContext } from "../context.ts";
 import { campaignPageElsewhere, campaignPorts, type Dashboard, type DashboardOptions, type LauncherWay, showPage, startDashboard } from "../dashboard/index.ts";
 import { type TableChat, tableChat, type TableChatOptions } from "./chat/index.ts";
@@ -253,6 +255,8 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         }
     });
     const environment = options.master?.environment ?? process.env;
+    // Where a chat's host keeps its chats, by the chat's environment.
+    const tableChatFolders = options.chatFolders ?? ((given: Record<string, string>) => hostChatFolders(given, homedir()));
     const chat: TableChat = tableChat({
         root,
         home: options.home,
@@ -266,8 +270,17 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         // The pictures asked from the page, as they come or fail (T-328).
         picture: (page) => withFiles(session, () => pagePicture(root, context, page)),
         pictureRefused: (page, since) => withFiles(session, () => pictureRefusal(root, page, since)),
-        // An adventure being written has no saves nor scenes: its git commit comes after each answer of the co-author's (T-456).
+        // An adventure being written has no saves nor scenes: its git commit comes after each answer of the co-author's (T-456). The chats of either are
+        // copied into the campaign once the turn settled, where the host of the chat that sits keeps them (T-482).
         answered: () => {
+            copyAfterTurn(() => {
+                const folders = context.chatFolders ?? tableChatFolders(seat?.environment() ?? {});
+
+                if (folders !== undefined) {
+                    withFiles(session, () => copyChatsFrom(root, folders, context.platform));
+                }
+            });
+
             if (withFiles(session, () => campaignKind(root)) === "writing") {
                 void commitCampaign(root, `rpg: the co-author's answer, ${context.now().toISOString().slice(0, 16).replace("T", " ")} UTC`);
             }
@@ -304,7 +317,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     }
 
     showPage(context, dashboard);
-    seat = tableSeat(context, dashboard, options.chatFolders ?? ((environment) => hostChatFolders(environment, homedir())));
+    seat = tableSeat(context, dashboard, tableChatFolders);
     return { root, context, session, dashboard, seat, chat };
 }
 

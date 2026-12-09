@@ -52,7 +52,7 @@ export function TurnBand({ scene, several = false, motion, turnsWay }: { scene: 
     const acting = actingIndex(fighters, scene.turn);
     const next = acting < 0 || fighters.length < 2 ? undefined : fighters[(acting + 1) % fighters.length];
     const mine = acting >= 0 && fighters[acting].role === "pc";
-    const kinds = ["turn-band", mine ? "mine" : acting < 0 ? "" : fighters[acting].role, motion === undefined ? "" : `band-${motion}`];
+    const kinds = ["turn-band retone", mine ? "mine" : acting < 0 ? "" : fighters[acting].role, motion === undefined ? "" : `band-${motion}`];
     return (
         <header class={kinds.filter((kind) => kind !== "").join(" ")}>
             {scene.round !== undefined && (

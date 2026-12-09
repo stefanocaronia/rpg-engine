@@ -20,7 +20,7 @@
     /* What the page brings into view stops under the top that stays. */
     .map-card,
     .browse {
-        scroll-margin-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+        scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
     }
 
     .world-panel,
@@ -38,11 +38,10 @@
     /* The fog where the map is not known and the halo of its words: of the game's paper of the maps, when it gives one (D-528). The rivers', the trail's and
        the regions' inks are copied in themes/theme.ts (paperInks), which measures them on a theme's paper: change them there too. */
     .map-card {
-        --m-fog: var(--map-fog, #dccaa2);
-        --m-halo: var(--map-halo, var(--map-paper, #f1e6cc));
-        --m-river: var(--map-river, #3a6d96);
-        --m-trail: var(--map-trail, #b2361f);
-        --m-region-ink: var(--map-region, #5a3f4f);
+        --m-fog: var(--map-fog);
+        --m-halo: var(--map-halo) --m-river: var(--map-river);
+        --m-trail: var(--map-trail);
+        --m-region-ink: var(--map-region);
     }
 
     .map-head {
@@ -190,7 +189,7 @@
     }
 
     .tuft.hills {
-        stroke: var(--map-edge-hills, #7a6230);
+        stroke: var(--map-edge-hills);
     }
 
     /* The ways in the map's own ink, their widths set by the drawing: a road as two lines, a path dashed, a river in water outlined in ink. */
@@ -207,7 +206,7 @@
     .road-ink,
     .path-ink,
     .other-ink {
-        stroke: var(--map-way, var(--m-ink));
+        stroke: var(--map-way);
     }
 
     .road-paper {
@@ -224,7 +223,7 @@
 
     .river-water {
         fill: var(--m-river);
-        stroke: var(--map-river-edge, #234a6b);
+        stroke: var(--map-river-edge);
         stroke-width: 0.8;
         stroke-linejoin: round;
     }
@@ -237,7 +236,7 @@
     .tail.road,
     .tail.path,
     .tail.other {
-        stroke: var(--map-way, var(--m-ink));
+        stroke: var(--map-way);
     }
 
     .tail.path {
@@ -254,23 +253,23 @@
     }
 
     .region-edge.forest {
-        stroke: var(--map-edge-forest, #3f5a35);
+        stroke: var(--map-edge-forest);
     }
 
     .region-edge.swamp {
-        stroke: var(--map-edge-swamp, #3d5a4f);
+        stroke: var(--map-edge-swamp);
     }
 
     .region-edge.hills {
-        stroke: var(--map-edge-hills, #7a6230);
+        stroke: var(--map-edge-hills);
     }
 
     .region-edge.mountains {
-        stroke: var(--map-edge-mountains, #5b5148);
+        stroke: var(--map-edge-mountains);
     }
 
     .region-edge.water {
-        stroke: var(--map-edge-water, #2f5b80);
+        stroke: var(--map-edge-water);
     }
 
     /* A region chosen, as from the Lore's Show on the map: its ink in gold. */
@@ -292,7 +291,7 @@
 
     .shore-line {
         fill: none;
-        stroke: var(--map-edge-water, #2f5b80);
+        stroke: var(--map-edge-water);
         stroke-width: 2.8;
         stroke-linejoin: round;
     }
@@ -331,7 +330,7 @@
     /* The painting stops at a town's circle (CIT-3): where water meets it, its edge is inked as a shore. */
     .town-shore {
         fill: none;
-        stroke: var(--map-edge-water, #2f5b80);
+        stroke: var(--map-edge-water);
         stroke-width: 1.4;
     }
 
@@ -344,7 +343,7 @@
     /* Near, a lake or a sea by its circle, its shore in ink, under the water as the painted one's. */
     .water-edge {
         fill: none;
-        stroke: var(--map-edge-water, #2f5b80);
+        stroke: var(--map-edge-water);
         stroke-width: 2.8;
     }
 
@@ -365,39 +364,39 @@
     }
 
     .fabric-neutral {
-        --fabric: var(--map-fabric-neutral, #dad2c2);
+        --fabric: var(--map-fabric-neutral);
     }
 
     .fabric-dense {
-        --fabric: var(--map-fabric-dense, #d7c6a2);
+        --fabric: var(--map-fabric-dense);
     }
 
     .fabric-sparse {
-        --fabric: var(--map-fabric-sparse, #dfe3bb);
+        --fabric: var(--map-fabric-sparse);
     }
 
     .fabric-market {
-        --fabric: var(--map-fabric-market, #e9cf98);
+        --fabric: var(--map-fabric-market);
     }
 
     .fabric-docks {
-        --fabric: var(--map-fabric-docks, #cdc5b6);
+        --fabric: var(--map-fabric-docks);
     }
 
     .fabric-industrial {
-        --fabric: var(--map-fabric-industrial, #c8bcae);
+        --fabric: var(--map-fabric-industrial);
     }
 
     .fabric-park {
-        --fabric: var(--map-fabric-park, #bcd3a8);
+        --fabric: var(--map-fabric-park);
     }
 
     .fabric-ruins {
-        --fabric: var(--map-fabric-ruins, #d9ceb8);
+        --fabric: var(--map-fabric-ruins);
     }
 
     .fabric-slum {
-        --fabric: var(--map-fabric-slum, #d6b996);
+        --fabric: var(--map-fabric-slum);
     }
 
     .quarter {
@@ -424,7 +423,7 @@
     }
 
     .town.level-blocks .town-ground {
-        fill: var(--map-town-ground, #e6d9bb);
+        fill: var(--map-town-ground);
     }
 
     .hatch-ink {
@@ -439,13 +438,13 @@
     }
 
     .hatch-tree {
-        fill: var(--map-tree, #7d9a68);
+        fill: var(--map-tree);
         fill-opacity: 0.7;
     }
 
     /* A block takes its fabric's hatching on its tone from the drawing; a fabric the page does not draw, its plain tone. */
     .block {
-        stroke: var(--map-block-edge, #5b4630);
+        stroke: var(--map-block-edge);
         stroke-opacity: 0.7;
         stroke-linejoin: round;
     }
@@ -504,7 +503,7 @@
     .tail.street,
     .tail.alley,
     .tail.stairs {
-        stroke: var(--map-way, var(--m-ink));
+        stroke: var(--map-way);
     }
 
     .alley-ink {
@@ -517,21 +516,21 @@
     }
 
     .street-edge {
-        stroke: var(--map-street-edge, #6e5a40);
+        stroke: var(--map-street-edge);
     }
 
     .street-paving {
-        stroke: var(--map-street, #fbf5e6);
+        stroke: var(--map-street);
     }
 
     .street-steps {
-        stroke: var(--map-street-edge, #6e5a40);
+        stroke: var(--map-street-edge);
         stroke-dasharray: 1 3;
         stroke-linecap: butt;
     }
 
     .canal-edge {
-        stroke: var(--map-river-edge, #234a6b);
+        stroke: var(--map-river-edge);
     }
 
     .canal-water,
@@ -544,7 +543,7 @@
        one, under the water: half of each shows. */
     .real-water-edge {
         fill: none;
-        stroke: var(--map-edge-water, #2f5b80);
+        stroke: var(--map-edge-water);
         stroke-width: 2.8;
         stroke-linecap: round;
         stroke-linejoin: round;
@@ -571,21 +570,19 @@
 
     /* Far, a railway is a pale band with a soft edge: a yard's tracks join into one band, lighter than the streets' ink. */
     .rail-edge {
-        stroke: var(--map-rail-edge, color-mix(in srgb, var(--map-street-edge, #6e5a40) 55%, var(--map-street, #fbf5e6)));
-        stroke-linecap: round;
+        stroke: var(--map-rail-edge)inecap: round;
     }
 
     .rail-band {
-        stroke: var(--map-rail, color-mix(in srgb, var(--map-street, #fbf5e6) 85%, var(--map-street-edge, #6e5a40)));
-        stroke-linecap: round;
+        stroke: var(--map-rail)inecap: round;
     }
 
     .rail-bed {
-        stroke: var(--map-street-edge, #6e5a40);
+        stroke: var(--map-street-edge);
     }
 
     .rail-ties {
-        stroke: var(--map-street, #fbf5e6);
+        stroke: var(--map-street);
         stroke-dasharray: 4 4;
     }
 
@@ -640,7 +637,7 @@
     }
 
     .map-age-stop {
-        stop-color: var(--map-age, #6e5028);
+        stop-color: var(--map-age);
     }
 
     /* The maps the character knows, as tabs (D-320); a gold dot where the party is. */
@@ -668,7 +665,7 @@
 
     .map-tab[aria-current="true"] {
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        background: var(--chosen-ground);
         color: var(--accent);
         font-weight: 700;
     }
@@ -681,7 +678,7 @@
         gap: 4px;
         padding: 2px;
         border: 1px dashed var(--rule);
-        border-radius: 20px;
+        border-radius: var(--radius-xl);
     }
 
     .map-tab-structure {
@@ -743,7 +740,7 @@
     /* A passage to another map: a ring of violet ink round its place (ROA-8). */
     .passage-ring {
         fill: none;
-        stroke: var(--map-passage, #6b3fa0);
+        stroke: var(--map-passage);
         stroke-width: 2;
         stroke-dasharray: 3 3;
     }
@@ -1100,7 +1097,7 @@
         width: 34px;
         height: 34px;
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
     }
 
     .place-card:has(.picture-host) .pc-close {
@@ -1308,7 +1305,7 @@
     }
 
     .key-block {
-        stroke: var(--map-block-edge, #5b4630);
+        stroke: var(--map-block-edge);
         stroke-opacity: 0.7;
         stroke-width: 0.8;
     }

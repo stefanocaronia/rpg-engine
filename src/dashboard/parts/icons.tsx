@@ -161,6 +161,7 @@ const iconPaths = {
     dockTall: "M5 3h14 M5 21h14 M12 6v12 M9 9l3-3 3 3 M9 15l3 3 3-3",
     // The column beside the page, its cards in it at the end the page is written to: which it turns.
     sideColumn: "M3.5 5h17v14h-17Z M14.5 5v14 M16.5 8h2v3h-2Z M16.5 13h2v3h-2Z",
+    columnUnder: "M3.5 5h17v14h-17Z M3.5 13.5h17 M6.5 15.5h3v1.5h-3Z M11 15.5h3v1.5h-3Z",
 };
 
 /**

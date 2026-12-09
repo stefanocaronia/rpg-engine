@@ -100,14 +100,6 @@
 
     .package-add-line input,
     .package-credits input {
-        min-width: 0;
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
         font-weight: 400;
     }
 
@@ -197,7 +189,7 @@
     }
 
     .package-tile.cover {
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel-2));
+        background: var(--tinted);
         color: var(--muted);
     }
 
@@ -667,9 +659,9 @@
     /* The engine installed (D-515 (3)): what to do for the master to use it, framed in the accent as what to know, its steps numbered. */
     .package-restart {
         padding: 10px 12px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-m);
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
     }
 
     .package-restart p + p {
@@ -691,9 +683,9 @@
         gap: 10px;
         margin: 0 0 10px;
         padding: 10px 12px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-m);
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
         font-size: inherit;
     }
 

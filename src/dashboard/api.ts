@@ -4,6 +4,7 @@ import type {
     AdventureDocument,
     AskedNow,
     ChatChoice,
+    ChatMessage,
     ChoicesNow,
     MasterNow,
     PlayerSetting,
@@ -144,6 +145,34 @@ export async function readNotes(): Promise<{ notes: Note[]; pending: string[]; }
 {
     const body = await readJson<{ notes: Note[]; pending?: string[]; }>("/api/notes");
     return { notes: body.notes, pending: body.pending ?? [] };
+}
+
+/**
+ * A past chat of the campaign as the Journal lists it (D-652): its key, when it began, the app it was played in where known, whether the table opened it,
+ * and the first words of the story told in it.
+ */
+export interface PastChat
+{
+    key: string;
+    at: string;
+    app?: string;
+    table?: true;
+    opening?: string;
+}
+
+/** The campaign's past chats, the newest first. */
+export async function readPastChats(): Promise<PastChat[]>
+{
+    return (await readJson<{ chats: PastChat[]; }>("/api/past-chats")).chats;
+}
+
+/** A message of a past chat as the chat showed it, marked where a load undid it (D-652). */
+export type PastMessage = ChatMessage & { undone?: true; };
+
+/** The messages of a past chat, as the chat showed them. */
+export async function readPastChat(key: string): Promise<PastMessage[]>
+{
+    return (await readJson<{ messages: PastMessage[]; }>(`/api/past-chats?${new URLSearchParams({ chat: key })}`)).messages;
 }
 
 // The notes reach the game one after another, in the order they were written.

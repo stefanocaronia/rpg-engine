@@ -1,7 +1,7 @@
 // A turn of the master's: the player's words that begin it, what the host tells while it runs, and how it ends.
 import { hosts } from "../../../core/hosts.ts";
 import type { EndCode, MasterEvent } from "../../../master/index.ts";
-import { turnEnded } from "../flow.ts";
+import { markedUnseen, turnEnded } from "../../flow/index.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
 import { forgetLostSession, remember } from "./open.ts";
 import { pictureAsked } from "./pictures.ts";
@@ -65,7 +65,8 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
     Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined, noted: quiet && note?.mark.code === "picture-asked" ? true : undefined });
     const sent = { ended: false };
     state.sending = sent;
-    const accepted = current.master.send(text);
+    // Quiet words reach the master marked, so that a copy of the chat made by its app shows them as the chat did: the table's line, never their text.
+    const accepted = current.master.send(quiet ? markedUnseen(text, note?.mark) : text);
     state.sending = undefined;
 
     if (!accepted) {

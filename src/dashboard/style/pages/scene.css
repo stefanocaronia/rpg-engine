@@ -379,7 +379,7 @@
         width: 84px;
         height: 84px;
         border-radius: var(--radius-l);
-        background: color-mix(in srgb, var(--accent) 14%, var(--panel-2));
+        background: var(--tinted);
         color: var(--accent);
     }
 
@@ -394,7 +394,7 @@
         border: 1px solid var(--card-edge);
         border-inline-start: 4px solid var(--accent);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -430,7 +430,7 @@
     .scene-line {
         margin: 10px 0 0;
         font-family: var(--serif);
-        font-size: calc(1.1rem * var(--story-scale, 1));
+        font-size: calc(1.1rem * var(--story-scale));
         font-style: italic;
         line-height: 1.4;
     }
@@ -495,13 +495,13 @@
     /* Someone the character does not know: a coin as on the map, the hood or their number light on its dark disc (D-414). */
     .token.stranger {
         background: var(--disc);
-        color: #cfd6e4;
+        color: var(--on-disc-soft);
     }
 
     .token.stranger.numbered {
         display: grid;
         place-items: center;
-        color: #fff;
+        color: var(--on-disc);
         font-size: calc(var(--size) * 0.45);
         font-weight: 700;
     }
@@ -824,7 +824,7 @@
         min-width: 0;
         border: 1px solid var(--card-edge);
         border-radius: var(--radius-l);
-        background: var(--card-ornament-layer), var(--card-texture-layer, none), var(--panel);
+        background: var(--card-ornament-layer), var(--card-texture-layer), var(--panel);
         box-shadow: var(--lift), var(--raise);
     }
 
@@ -1297,7 +1297,7 @@
         margin-inline-start: auto;
         padding: 4px 12px;
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: color-mix(in srgb, var(--on-gold) 12%, transparent);
     }
 
@@ -1337,7 +1337,7 @@
             min-height: var(--target);
             padding-inline: 12px 4px;
             border-radius: var(--button-radius, var(--radius-m));
-            corner-shape: var(--button-corner, round);
+            corner-shape: var(--button-corner);
             background: color-mix(in srgb, currentColor 12%, transparent);
             font-size: 0.85rem;
             font-weight: 700;

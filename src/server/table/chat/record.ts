@@ -1,5 +1,5 @@
 // The chat's messages: kept for the page in this process's memory, and at the end of the chat's file in the campaign.
-import { type turnEnded, writeFlow } from "../flow.ts";
+import { type turnEnded, writeFlow } from "../../flow/index.ts";
 import type { ChatState } from "./state.ts";
 import type { ChatMessage, Line, Words } from "./types.ts";
 

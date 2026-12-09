@@ -4,7 +4,7 @@ import { readDataFile } from "../../core/data-file.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { samePath } from "../../core/paths.ts";
 import { isHostName } from "../../master/index.ts";
-import { isFlowName } from "./flow.ts";
+import { isFlowName } from "../flow/index.ts";
 import { tableFile, writeTableFile } from "./place.ts";
 
 /** The last chat's choice, the host's own id of that chat once it said it, the file of its flow in the campaign, and whether the player closed it. */

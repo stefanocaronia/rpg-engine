@@ -6,7 +6,7 @@ import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
 import { heldBack, hostHelper } from "../../../helpers/index.ts";
 import { effortFailure, hostProgram, type MasterChat, type MasterDriver, masterHosts, withoutTrace } from "../../../master/index.ts";
 import type { HostWish } from "../../dashboard/index.ts";
-import { newFlowName, readFlow } from "../flow.ts";
+import { newFlowName, readFlow } from "../../flow/index.ts";
 import { type LastChat, writeLastChat } from "../last-chat.ts";
 import { modelUnnamed, refusalOf } from "./model.ts";
 import { mostMessages } from "./record.ts";

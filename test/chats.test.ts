@@ -1,13 +1,17 @@
-// The chats of the game copied into the campaign as text (T-225): the player's words and the master's, from Claude Code and Codex, never their tools or
-// reasoning; a chat copied again only once it changed.
-import { mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// The chats of the game copied into the campaign as text (T-225, T-482): the player's words and the master's, from Claude Code, Codex, Antigravity and
+// OpenCode, never their tools or reasoning; a chat copied again only once it changed; when they are copied.
+import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { chatFolders, codexThreadBirth, codexThreadFolder, keepChats } from "../src/chats/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { copyChats } from "../src/commands/shared/campaign/chats.ts";
+import { copyChats, copyChatsFrom } from "../src/commands/shared/campaign/chats.ts";
 import type { ChatFolders, Context } from "../src/core/context.ts";
-import { chatKeeper } from "../src/server/chats.ts";
+import { chatKeeper, copyAfterTurn } from "../src/server/chats.ts";
+import { rememberCampaign } from "../src/server/launcher/campaigns.ts";
+import { copyListedChats } from "../src/server/launcher/chats.ts";
 import { makeTempFolder, removeMadeFolders, testContext } from "./support.ts";
 
 afterEach(removeMadeFolders);
@@ -18,7 +22,13 @@ function world(): { root: string; folders: ChatFolders; target: string; }
     const folder = makeTempFolder();
     const root = join(folder, "Le Ombre del Sentiero");
     mkdirSync(root);
-    return { root, folders: { claudeCode: join(folder, "claude", "projects"), codex: join(folder, "codex", "sessions") }, target: join(root, "sessions") };
+    const folders = {
+        claudeCode: join(folder, "claude", "projects"),
+        codex: join(folder, "codex", "sessions"),
+        antigravity: [join(folder, "agy"), join(folder, "antigravity")],
+        openCode: join(folder, "opencode", "opencode.db"),
+    };
+    return { root, folders, target: join(root, "sessions") };
 }
 
 /** Writes a chat file of JSON lines, with the folders it needs. */
@@ -127,36 +137,51 @@ describe("the chats copied into the campaign (T-225)", () => {
         expect(readFileSync(join(target, "2026-11-19 claude-code 7dfe1e5a.md"), "utf8")).toContain("Il giorno dopo.");
     });
 
-    it("copies them as the server starts, then at most every five minutes, after a call and apart from it; never without the hosts' folders", async () => {
+    it("copies them as the server starts, then once the calls pause, or at a call long after the last copy; apart from the call, never without the hosts' folders", async () => {
         const { root, folders, target } = world();
         writeFileSync(join(root, "campaign.yaml"), "name: Sentiero\n");
         mkdirSync(target);
         const path = join(folders.claudeCode, root.replace(/[^a-zA-Z0-9]/g, "-"), "6c8687ce-e1e1-43fe-98ba-42527dfe1e5a.jsonl");
+        const copied = join(target, "2026-11-19 claude-code 7dfe1e5a.md");
         chatFile(path, claudeChat);
         let now = Date.parse("2026-11-19T20:00:00Z");
         const context = { ...testContext(root), now: () => new Date(now) };
-        const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 20));
+        const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
-        chatKeeper(context)();
-        await settle();
+        const said = (text: string, minutes: number): void => {
+            chatFile(path, [...claudeChat, claudeLine("assistant", "2026-11-19T20:01:00.000Z", [{ type: "text", text }])]);
+            utimesSync(path, new Date(Date.now() + minutes * 60_000), new Date(Date.now() + minutes * 60_000));
+        };
+
+        chatKeeper(context, 400, 5 * 60_000)();
+        await wait(20);
         expect(readdirSync(target)).toEqual([]);
 
-        const keep = chatKeeper({ ...context, chatFolders: folders });
+        const keep = chatKeeper({ ...context, chatFolders: folders }, 400, 5 * 60_000);
         keep();
         expect(readdirSync(target)).toEqual([]);
-        await settle();
+        await wait(20);
         expect(readdirSync(target)).toEqual(["2026-11-19 claude-code 7dfe1e5a.md"]);
 
-        chatFile(path, [...claudeChat, claudeLine("assistant", "2026-11-19T20:01:00.000Z", [{ type: "text", text: "Più tardi." }])]);
-        utimesSync(path, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000));
-        now += 4 * 60_000;
+        // Calls close together: copied only once they pause.
+        said("Più tardi.", 1);
+
+        for (const minute of [1, 2, 3]) {
+            now += 60_000;
+            keep();
+            await wait(50);
+            expect(readFileSync(copied, "utf8"), `minute ${minute}`).not.toContain("Più tardi.");
+        }
+
+        await wait(450);
+        expect(readFileSync(copied, "utf8")).toContain("Più tardi.");
+
+        // Five minutes after the last copy, a call copies at once.
+        said("Molto più tardi.", 2);
+        now += 5 * 60_000;
         keep();
-        await settle();
-        expect(readFileSync(join(target, "2026-11-19 claude-code 7dfe1e5a.md"), "utf8")).not.toContain("Più tardi.");
-        now += 60_000;
-        keep();
-        await settle();
-        expect(readFileSync(join(target, "2026-11-19 claude-code 7dfe1e5a.md"), "utf8")).toContain("Più tardi.");
+        await wait(20);
+        expect(readFileSync(copied, "utf8")).toContain("Molto più tardi.");
     });
 
     it("finds the folder a Codex thread started in as Codex was given it, in the folder of the day it was born or a day beside it (T-256)", () => {
@@ -177,8 +202,201 @@ describe("the chats copied into the campaign (T-225)", () => {
     });
 
     it("finds the hosts' folders in the player's home, or where the environment moves them", () => {
-        expect(chatFolders({}, join("/home", "lia"))).toEqual({ claudeCode: join("/home", "lia", ".claude", "projects"), codex: join("/home", "lia", ".codex", "sessions") });
-        expect(chatFolders({ CLAUDE_CONFIG_DIR: join("/c"), CODEX_HOME: join("/x") }, join("/home", "lia"))).toEqual({ claudeCode: join("/c", "projects"), codex: join("/x", "sessions") });
+        const home = join("/home", "lia");
+        const antigravity = [join(home, ".gemini", "antigravity-cli"), join(home, ".gemini", "antigravity")];
+        expect(chatFolders({}, home)).toEqual({
+            claudeCode: join(home, ".claude", "projects"),
+            codex: join(home, ".codex", "sessions"),
+            antigravity,
+            openCode: join(home, ".local", "share", "opencode", "opencode.db"),
+        });
+        expect(chatFolders({ CLAUDE_CONFIG_DIR: join("/c"), CODEX_HOME: join("/x"), XDG_DATA_HOME: join("/d") }, home)).toEqual({
+            claudeCode: join("/c", "projects"),
+            codex: join("/x", "sessions"),
+            antigravity,
+            openCode: join("/d", "opencode", "opencode.db"),
+        });
+    });
+});
+
+describe("the chats of Antigravity and OpenCode copied into the campaign (T-482)", () => {
+    /** Antigravity's list of chats in its folder `app`, as its conversation_summaries.db keeps it, and each chat's steps. */
+    function antigravityChat(app: string, id: string, workspaces: string[], steps: unknown[], more: { parent?: string; stepCount?: number; } = {}): void
+    {
+        mkdirSync(app, { recursive: true });
+        const database = new DatabaseSync(join(app, "conversation_summaries.db"));
+        database.exec("create table if not exists conversation_summaries (conversation_id text primary key, step_count integer, workspace_uris text, parent_conversation_id text)");
+        database.prepare("insert into conversation_summaries values (?, ?, ?, ?)").run(id, more.stepCount ?? steps.length, JSON.stringify(workspaces.map((folder) => pathToFileURL(folder).href)), more.parent ?? "");
+        database.close();
+
+        if (steps.length > 0) {
+            chatFile(join(app, "brain", id, ".system_generated", "logs", "transcript_full.jsonl"), steps);
+        }
+    }
+
+    const agyStep = (type: string, at: string, content?: string, more: Record<string, unknown> = {}): unknown => ({ type, created_at: at, status: "DONE", ...(content === undefined ? {} : { content }), ...more });
+
+    it("copies an Antigravity chat as the player's request and the master's words, without tools, reasoning, what Antigravity adds, nor a subagent's", () => {
+        const { root, folders, target } = world();
+        const [agy, app] = folders.antigravity as [string, string];
+        antigravityChat(agy, "a8456319-0bf6-4431-929a-b642071f0553", [root.toUpperCase()], [
+            agyStep("USER_INPUT", "2026-12-06T20:47:24Z", "<USER_REQUEST>\nEntro nella locanda.\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is 21:47.\n</ADDITIONAL_METADATA>"),
+            agyStep("PLANNER_RESPONSE", "2026-12-06T20:47:25Z", undefined, { thinking: "the innkeeper hides a key", tool_calls: [{ name: "call_mcp_tool", args: {} }] }),
+            agyStep("GENERIC", "2026-12-06T20:47:26Z", "secret: the key is under the bar"),
+            agyStep("SYSTEM_MESSAGE", "2026-12-06T20:47:27Z", "The hook said continue."),
+            agyStep("PLANNER_RESPONSE", "2026-12-06T20:47:28Z", "Il fuoco crepita."),
+            agyStep("PLANNER_RESPONSE", "2026-12-06T20:47:29Z", "L'oste ti guarda storto."),
+            agyStep("USER_INPUT", "2026-12-06T20:48:00Z", "<USER_REQUEST>\nChiedo una stanza.\n</USER_REQUEST>"),
+            "a step being written {",
+        ]);
+        // The character agent's chat, started by the master's; one with no step yet; another folder's; and agy's chat as the app lists it too.
+        antigravityChat(agy, "0dbca5c0-0000-4000-8000-000000000001", [root], [agyStep("USER_INPUT", "2026-12-06T20:47:30Z", "<USER_REQUEST>A brief.</USER_REQUEST>")], { parent: "a8456319" });
+        antigravityChat(agy, "0dbca5c0-0000-4000-8000-000000000002", [root], [], { stepCount: 0 });
+        antigravityChat(agy, "0dbca5c0-0000-4000-8000-000000000003", [join(root, "..")], [agyStep("USER_INPUT", "2026-12-06T20:47:30Z", "<USER_REQUEST>Elsewhere.</USER_REQUEST>")]);
+        antigravityChat(app, "a8456319-0bf6-4431-929a-b642071f0553", [root], [], { stepCount: 8 });
+        // The app's own chat, in its own folder.
+        antigravityChat(app, "7b1e8b79-0000-4000-8000-000000000004", [root], [agyStep("USER_INPUT", "2026-12-07T10:00:00Z", "<USER_REQUEST>Dall'app.</USER_REQUEST>")]);
+
+        // A folder's name in another case is the same folder only on Windows.
+        expect(keepChats(root, target, folders, "win32", [])).toBe(2);
+        expect(readdirSync(target).sort()).toEqual(["2026-12-06 antigravity 071f0553.md", "2026-12-07 antigravity 00000004.md"]);
+        expect(readFileSync(join(target, "2026-12-06 antigravity 071f0553.md"), "utf8")).toBe(
+            [
+                "# 2026-12-06 · antigravity",
+                "",
+                "Written by rpg from the chat antigravity keeps (a8456319-0bf6-4431-929a-b642071f0553), again as it goes on: a change made here does not last.",
+                "",
+                "**Player** · 2026-12-06 20:47:24 UTC",
+                "",
+                "Entro nella locanda.",
+                "",
+                "**Master** · 2026-12-06 20:47:28 UTC",
+                "",
+                "Il fuoco crepita.",
+                "",
+                "L'oste ti guarda storto.",
+                "",
+                "**Player** · 2026-12-06 20:48:00 UTC",
+                "",
+                "Chiedo una stanza.",
+                "",
+            ].join("\n"),
+        );
+        expect(keepChats(root, target, folders, "win32", [])).toBe(0);
+    });
+
+    /** OpenCode's database at `path`, with the tables and columns its chats are read from. */
+    function openCodeDatabase(path: string): DatabaseSync
+    {
+        mkdirSync(join(path, ".."), { recursive: true });
+        const database = new DatabaseSync(path);
+        database.exec([
+            "create table if not exists session_v2 (id text primary key, parent_id text, directory text not null, time_created integer not null, time_updated integer not null)",
+            "create table if not exists session_message (id text primary key, session_id text not null, type text not null, seq integer not null, time_created integer not null, time_updated integer not null, data text not null)",
+            "create table if not exists session_part (message_id text not null, session_id text not null, ordinal integer not null, type text not null, data text not null)",
+        ].join(";"));
+        return database;
+    }
+
+    it("copies an OpenCode chat started in the campaign's folder, its words in the message or in its parts, without tools, reasoning nor a subagent's", () => {
+        const { root, folders, target } = world();
+        const database = openCodeDatabase(folders.openCode);
+        const at = Date.parse("2026-11-28T20:28:00Z");
+
+        const session = (id: string, directory: string, parent: string | null = null): void => {
+            database.prepare("insert into session_v2 values (?, ?, ?, ?, ?)").run(id, parent, directory.replaceAll("\\", "/"), at, at);
+        };
+
+        let seq = 0;
+
+        const message = (sessionId: string, type: string, seconds: number, data: unknown): string => {
+            const id = `msg_${++seq}`;
+            database.prepare("insert into session_message values (?, ?, ?, ?, ?, ?, ?)").run(id, sessionId, type, seq, at + seconds * 1000, at + seconds * 1000, JSON.stringify(data));
+            return id;
+        };
+
+        const part = (messageId: string, ordinal: number, type: string, data: unknown): void => {
+            database.prepare("insert into session_part values (?, ?, ?, ?, ?)").run(messageId, "ses_master", ordinal, type, JSON.stringify(data));
+        };
+
+        session("ses_master", root);
+        message("ses_master", "model-switched", 0, { model: { id: "big-pickle" } });
+        message("ses_master", "user", 1, { text: "Entro nella locanda.", files: [] });
+        message("ses_master", "assistant", 2, {
+            content: [{ type: "reasoning", text: "the innkeeper hides a key" }, { type: "tool", name: "rpg_roll", state: { content: [{ type: "text", text: "secret" }] } }, { type: "text", text: "Il fuoco crepita." }],
+        });
+        message("ses_master", "synthetic", 3, { text: "A summary OpenCode adds." });
+        const later = message("ses_master", "assistant", 4, { content: [] });
+        part(later, 0, "reasoning", { type: "reasoning", text: "a trap" });
+        part(later, 1, "text", { type: "text", text: "L'oste ti guarda storto." });
+        message("ses_master", "user", 5, { text: "Chiedo una stanza." });
+        session("ses_character", root, "ses_master");
+        message("ses_character", "user", 2, { text: "A brief for the character." });
+        session("ses_elsewhere", join(root, ".."));
+        message("ses_elsewhere", "user", 2, { text: "Elsewhere." });
+        database.close();
+
+        expect(keepChats(root, target, folders, process.platform, [])).toBe(1);
+        expect(readdirSync(target)).toEqual(["2026-11-28 opencode s_master.md"]);
+        const text = readFileSync(join(target, "2026-11-28 opencode s_master.md"), "utf8");
+        expect(text).toContain("**Player** · 2026-11-28 20:28:01 UTC\n\nEntro nella locanda.\n\n**Master** · 2026-11-28 20:28:02 UTC\n\nIl fuoco crepita.\n\nL'oste ti guarda storto.\n\n");
+        expect(text).toContain("**Player** · 2026-11-28 20:28:05 UTC\n\nChiedo una stanza.\n");
+        expect(text).not.toMatch(/innkeeper|secret|summary|trap|brief|Elsewhere|big-pickle/);
+
+        // Copied again only once the session changed.
+        expect(keepChats(root, target, folders, process.platform, [])).toBe(0);
+        const future = Date.now() + 60_000;
+        const again = openCodeDatabase(folders.openCode);
+        again.prepare("insert into session_message values (?, ?, ?, ?, ?, ?, ?)").run("msg_late", "ses_master", "assistant", 99, future, future, JSON.stringify({ content: [{ type: "text", text: "Più tardi." }] }));
+        again.close();
+        expect(keepChats(root, target, folders, process.platform, [])).toBe(1);
+        expect(readFileSync(join(target, "2026-11-28 opencode s_master.md"), "utf8")).toContain("Più tardi.");
+    });
+
+    it("copies nothing of a host whose database does not read as expected, and the others' all the same", () => {
+        const { root, folders, target } = world();
+        mkdirSync(join(folders.openCode, ".."), { recursive: true });
+        writeFileSync(folders.openCode, "not a database");
+        const [agy] = folders.antigravity as [string];
+        mkdirSync(agy, { recursive: true });
+        new DatabaseSync(join(agy, "conversation_summaries.db")).close();
+        chatFile(join(folders.claudeCode, root.replace(/[^a-zA-Z0-9]/g, "-"), "6c8687ce-e1e1-43fe-98ba-42527dfe1e5a.jsonl"), claudeChat);
+        expect(keepChats(root, target, folders, process.platform, [])).toBe(1);
+    });
+
+    it("copies a campaign's chats once a turn settled, apart from what runs now, and lets go of what fails", async () => {
+        const { root, folders, target } = world();
+        chatFile(join(folders.claudeCode, root.replace(/[^a-zA-Z0-9]/g, "-"), "6c8687ce-e1e1-43fe-98ba-42527dfe1e5a.jsonl"), claudeChat);
+        copyAfterTurn(() => {
+            throw new Error("a host's file being written");
+        }, 0);
+        copyAfterTurn(() => copyChatsFrom(root, folders, process.platform), 30);
+        expect(existsSync(target)).toBe(false);
+        await new Promise((done) => setTimeout(done, 80));
+        expect(readdirSync(target)).toEqual(["2026-11-19 claude-code 7dfe1e5a.md"]);
+    });
+
+    it("copies, as the launcher starts, the chats of every campaign it lists that reads, an adventure being written too, and none of one gone", async () => {
+        const { folders } = world();
+        const home = makeTempFolder();
+        const userHome = makeTempFolder();
+        const game = join(userHome, "RPG Engine", "Sentiero");
+        const adventure = join(userHome, "RPG Engine", "Adventures", "Il pozzo");
+        const gone = join(userHome, "Gone");
+
+        for (const [root, kind] of [[game, ""], [adventure, "kind: writing\n"]] as const) {
+            mkdirSync(root, { recursive: true });
+            writeFileSync(join(root, "campaign.yaml"), `name: ${root.slice(-6)}\n${kind}`);
+            chatFile(join(folders.claudeCode, resolve(root).replace(/[^a-zA-Z0-9]/g, "-"), "6c8687ce-e1e1-43fe-98ba-42527dfe1e5a.jsonl"), claudeChat);
+        }
+
+        rememberCampaign(home, gone);
+        const where = { home, userHome, answers: () => Promise.resolve(false) };
+        expect(await copyListedChats(where, folders, process.platform)).toBe(2);
+        expect(readdirSync(join(game, "sessions"))).toEqual(["2026-11-19 claude-code 7dfe1e5a.md"]);
+        expect(readdirSync(join(adventure, "sessions"))).toEqual(["2026-11-19 claude-code 7dfe1e5a.md"]);
+        expect(existsSync(gone)).toBe(false);
+        expect(await copyListedChats(where, folders, process.platform)).toBe(0);
     });
 });
 

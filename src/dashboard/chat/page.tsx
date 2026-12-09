@@ -250,7 +250,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
             </div>
             <p class="visually-hidden" role="status">{told}</p>
             <div
-                class={dropping ? "card chat-box dropping" : "card chat-box"}
+                class={dropping ? "card chat-box retone dropping" : "card chat-box retone"}
                 {...(view === "open" ? dropTarget : {})}
             >
                 {/* The messages are the open chat's alone: a chat closed, ended or played elsewhere shows none. */}
@@ -444,7 +444,7 @@ function useRoom(root: { current: HTMLElement | null; }, open: boolean, place: C
             const clear = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
             // Writing, the chat starts right under the page's top, which stays over the page.
             const under = document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0;
-            box.style.setProperty("--chat-room", `${chatRoom(place, { foot, top: typing ? under : top, title, clear, typing, flush: flush() })}px`);
+            box.style.setProperty("--live-chat-room", `${chatRoom(place, { foot, top: typing ? under : top, title, clear, typing, flush: flush() })}px`);
 
             if (typing) {
                 typed = true;
@@ -514,7 +514,7 @@ function useRoom(root: { current: HTMLElement | null; }, open: boolean, place: C
             window.visualViewport?.removeEventListener("resize", update);
             document.removeEventListener("focusin", focused);
             document.removeEventListener("focusout", update);
-            box.style.removeProperty("--chat-room");
+            box.style.removeProperty("--live-chat-room");
         };
     }, [open, place]);
 }

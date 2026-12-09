@@ -9,6 +9,7 @@
         align-items: start;
     }
 
+    /* The way back to a list, or to the page a list belongs to: hidden beside a list where the list stays in sight. */
     .browse-back {
         display: inline-flex;
         align-items: center;
@@ -32,14 +33,14 @@
             grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
         }
 
-        .browse-back {
+        .browse .browse-back {
             display: none;
         }
 
         .browse-reader {
             position: sticky;
-            top: calc(var(--gap) + var(--top-space) + var(--asked-space, 0px));
-            max-height: calc(100vh - var(--top-space) - var(--asked-space, 0px) - 2 * var(--gap));
+            top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px));
+            max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - 2 * var(--gap));
             overflow: auto;
         }
     }
@@ -117,19 +118,24 @@
         align-self: start;
     }
 
-    /* The one open: its row lit, a straight bar of the accent at its start, the row's whole height, wide enough to fill most of the bend of its rounded corners, which cut it. */
-    .browse-row[aria-current="true"] {
-        overflow: clip;
-        background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    /* A row of any list that can be the one open, as a lore's entry, a chapter or an entry of the adventure: that one lit, a straight bar at its start, the
+       row's whole height, which its rounded corners cut; the same in every list, by the tokens --chosen-ground, --chosen-bar and --chosen-bar-width. */
+    .list-row {
+        position: relative;
     }
 
-    .browse-row[aria-current="true"]::before {
+    .list-row:is([aria-current="true"], [aria-current="page"], [aria-current="location"]) {
+        overflow: clip;
+        background: var(--chosen-ground);
+    }
+
+    .list-row:is([aria-current="true"], [aria-current="page"], [aria-current="location"])::before {
         content: "";
         position: absolute;
         inset-block: 0;
         inset-inline-start: 0;
-        width: 6px;
-        background: var(--accent);
+        width: var(--chosen-bar-width);
+        background: var(--chosen-bar);
     }
 
     .browse-words {

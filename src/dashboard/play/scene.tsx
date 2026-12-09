@@ -231,7 +231,7 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
     const knowers = knowersOf(place.knownBy);
     const link = placeLinks(place);
     const caption = (
-        <div class="place-caption">
+        <div class="place-caption retone">
             {place.within.length > 0 && (
                 <ol class="place-path" aria-label={t("Within")}>
                     {place.within.map((name) => <li key={name}>{name}</li>)}

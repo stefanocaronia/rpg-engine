@@ -649,7 +649,7 @@ const themeSchema = z.object({
 }).strict();
 
 // The pairs of colours the page sets one on the other, the contrast each needs, text 4.5:1 and the focus ring 3:1 on the page, and the colour of the theme to
-// change when one does not reach it. The grounds and words the page mixes are measured as it mixes them: an effect's chip, the accent at 16% on the card's
+// change when one does not reach it. The grounds and words the page mixes are measured as it mixes them: an effect's chip, the accent at 14% on the card's
 // second tone, its end the muted at 70% with the ink; the player's turn, its softer words on-gold at 75%; an ornament may lie under a word in a card's corner;
 // on-low, given or derived, on the danger's button.
 const pairs: Pair[] = [
@@ -788,11 +788,12 @@ function paperProblems(papers: { maps?: string; documents?: string; }): string[]
     });
 }
 
-// The colours the page mixes of the theme's: the two each mixes, and how much of the first. The chosen tab's tint over the page; a card's texture where it
-// is thickest, its grain at 30% over the card.
-const mixes: Record<string, [string, string, number]> = {
+// The colours the page mixes of the theme's: the two each mixes, and how much of the first. A chip, the accent's strongest soft ground (tokens.css's
+// --chosen-ground); the chosen tab's tint over the page; a card's texture where it is thickest, its grain at 30% over the card. The page's style sheet and
+// the theme's custom properties mix them by these numbers, which a test holds together.
+export const pageMixes: Record<string, [string, string, number]> = {
     cell: ["ink", "panel", 0.06],
-    chip: ["accent", "panel-2", 0.16],
+    chip: ["accent", "panel-2", 0.14],
     "chip-muted": ["muted", "ink", 0.7],
     "on-gold-soft": ["on-gold", "gold", 0.75],
     tab: ["accent", "paper", 0.16],
@@ -808,14 +809,14 @@ const modeMixes: Record<ThemeModeName, Record<string, [string, string, number]>>
 /** The colours as the page shows them in a mode, those it mixes included. */
 function measured(written: Record<string, string>, mode: ThemeModeName): Record<string, string>
 {
-    const all = { ...mixes, ...modeMixes[mode], ...("maps.ink" in written ? mapMixes : {}) };
+    const all = { ...pageMixes, ...modeMixes[mode], ...("maps.ink" in written ? mapMixes : {}) };
     return { ...written, ...Object.fromEntries(Object.entries(all).map(([name, [first, second, share]]) => [name, mix(written[first], written[second], share)])) };
 }
 
 /** The theme's colours a colour the page shows is made of: itself, or the two it mixes, which a message can name. */
 function madeOf(name: string, mode: ThemeModeName): string[]
 {
-    const mixed = mixes[name] ?? modeMixes[mode][name] ?? mapMixes[name];
+    const mixed = pageMixes[name] ?? modeMixes[mode][name] ?? mapMixes[name];
     return mixed === undefined ? [name] : [mixed[0], mixed[1]].filter((colour) => colour !== "black");
 }
 

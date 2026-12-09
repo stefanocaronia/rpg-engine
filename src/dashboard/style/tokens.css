@@ -1,4 +1,5 @@
-/* The tokens: every colour, corner, shadow and length of time, as custom properties of :root, and the theme the player picked. */
+/* The tokens: every colour, corner, shadow and length of time, and every hook a theme may set, declared here once with its use and its value of today.
+   The parts read no other custom property but their own and what the page's code measures (--live-*): test/dashboard-style.test.ts holds them to it. */
 @layer tokens {
     /* The theme the player picked, else the system's (D-300). */
     :root[data-theme="light"] {
@@ -90,6 +91,10 @@
         --state-focus: 0.1;
         --state-press: 0.14;
         --target: 44px;
+        /* A field the player writes in (parts/fields.css): its height on a computer; a theme may also set --field-ground and --field-edge, by default
+           --panel-2 and --rule where the field stands. */
+        --field-height: 40px;
+        --chosen-bar-width: 5px;
         /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
         --safe-top: env(safe-area-inset-top, 0px);
         --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -115,6 +120,25 @@
         --radius-xl: 16px;
         --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
         --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+        /* The drawn colours, the same in both modes unless light-dark: what is drawn on a coin's dark disc, a state's pip on the page and the map, the
+           master's die and the dice that do not count, a thing greyed, the lines of the launcher's drawings, the white ground a code to scan needs. */
+        --on-disc: #fff;
+        --on-disc-soft: #cfd6e4;
+        --on-coin: #fff4d5;
+        --ally-pip: #2f7d52;
+        --status-paper: #f1e8d3;
+        --status-ink: #1b2233;
+        --status-back: #cfc4ab;
+        --status-dying: #a73929;
+        --status-stable: #1b6b45;
+        --die-shade-dark: #6e4c0c;
+        --die-shade: light-dark(#7a4a00, var(--die-shade-dark));
+        --die-edge: #4268b2;
+        --die-dropped: light-dark(#b4b8c0, #59606f);
+        --on-die-dropped: light-dark(#2e3442, #e8ebf1);
+        --greyed: #8b9099;
+        --drawn-line: #1a1a1a;
+        --scan-ground: #fff;
         /* The hooks of the game's style (D-528), the page of today until a theme gives them; the titles' and the big numbers' faces only when it gives them. */
         --title-case: none;
         --title-variant: normal;
@@ -130,10 +154,137 @@
         --card-inner-line: none;
         --card-ornament: none;
         --card-ornament-mirrored: none;
+        /* Shapes and faces a theme gives: a hook set to initial keeps each part's own look until a theme sets it (a button's corner is not a chip's). */
+        --title-font: initial;
+        --title-spacing: initial;
+        --bar-fill: initial;
+        --bar-radius: initial;
+        --bar-skew: none;
+        --bar-skew-rtl: none;
+        --button-corner: round;
+        --button-radius: initial;
+        --card-corner: round;
+        --card-texture-layer: none;
+        --number-font: initial;
+        --pip-bad-radius: 18%;
+        --pip-gap: 3px;
+        --pip-height: 11px;
+        --pip-radius: initial;
+        --pip-skew: none;
+        --pip-skew-rtl: none;
+        --pip-width: 11px;
+        --portrait-corner: round;
+        --portrait-frame: 0 0 0 transparent;
+        --portrait-radius: 50%;
+        --portrait-rim: radial-gradient(circle closest-side, transparent 78%, rgb(0 0 0 / 0.1) 84%, rgb(0 0 0 / 0.4) 90%, rgb(0 0 0 / 0.75) 95%, #000);
+        --tab-bar: var(--accent);
+        --tab-chosen: initial;
+        --tab-corner: round;
+        --tab-radius: initial;
+        /* The head's picture, the story's size and the fields. */
+        --field-edge: var(--rule);
+        --field-ground: var(--panel-2);
+        --head-picture: none;
+        --head-picture-repeat: no-repeat;
+        --head-picture-shown: none;
+        --head-picture-size: cover;
+        --story-scale: 1;
+        /* The maps' own colours, the place's and the world's, by what they draw (a theme's maps colours, papers.maps); the place's map reads them as --l-*. */
+        --map-accent: #254b83;
+        --map-age: #6e5028;
+        --map-awning: #e7c46a;
+        --map-block-edge: #5b4630;
+        --map-canopy: #bcd3a8;
+        --map-cloth: #e2d6e6;
+        --map-cobble: #ece4d3;
+        --map-cobble-edge: #b9a888;
+        --map-deep: #84b0db;
+        --map-edge-forest: #3f5a35;
+        --map-edge-hills: #7a6230;
+        --map-edge-mountains: #5b5148;
+        --map-edge-swamp: #3d5a4f;
+        --map-edge-water: #2f5b80;
+        --map-fabric-dense: #d7c6a2;
+        --map-fabric-docks: #cdc5b6;
+        --map-fabric-industrial: #c8bcae;
+        --map-fabric-market: #e9cf98;
+        --map-fabric-neutral: #dad2c2;
+        --map-fabric-park: #bcd3a8;
+        --map-fabric-ruins: #d9ceb8;
+        --map-fabric-slum: #d6b996;
+        --map-fabric-sparse: #dfe3bb;
+        --map-flame: #d9682a;
+        --map-floor: #f6ecd6;
+        --map-foe: #a73929;
+        --map-foe-ring: initial;
+        --map-fog: #dccaa2;
+        --map-glass: #e6f1fa;
+        --map-gold: #f5c63e;
+        --map-gold-edge: #8a5a00;
+        --map-grid: #cdb98f;
+        --map-halo: var(--map-paper);
+        --map-hatch: var(--map-ink);
+        --map-hazard: #f0b43c;
+        --map-ink: #3f2f1f;
+        --map-look-desert: #f0dfb0;
+        --map-look-moor: #e8dde4;
+        --map-look-snow: #f4f7fa;
+        --map-look-swamp: #d6d9bd;
+        --map-look-water: #dbe8f3;
+        --map-meadow: #e6ecd0;
+        --map-metal: #c3c8cc;
+        --map-mud: #cdb48f;
+        --map-on-foe: #fff;
+        --map-paper: #f1e6cc;
+        --map-passage: #6b3fa0;
+        --map-paving: #e2d8c4;
+        --map-pit: #6d5a45;
+        --map-pit-deep: #2a2018;
+        --map-rail: color-mix(in srgb, var(--map-street) 85%, var(--map-street-edge));
+        --map-rail-edge: color-mix(in srgb, var(--map-street-edge) 55%, var(--map-street));
+        --map-reach-edge: none;
+        --map-region: #5a3f4f;
+        --map-river: #3a6d96;
+        --map-river-edge: #234a6b;
+        --map-road: #dcc6a0;
+        --map-rock: #ece4d2;
+        --map-roof: #c88a68;
+        --map-roof-1: #b9a08a;
+        --map-roof-2: #a8786a;
+        --map-rut: #a98d61;
+        --map-shade: #a8895a;
+        --map-stone: #d2c7b4;
+        --map-street: #fbf5e6;
+        --map-street-edge: #6e5a40;
+        --map-town-ground: #e6d9bb;
+        --map-trail: #b2361f;
+        --map-tree: #7d9a68;
+        --map-tuft: #4d6b3a;
+        --map-veil: var(--map-ink);
+        --map-wall-under: #dccfb6;
+        --map-water: #b5d1ea;
+        --map-wave: #3a6d96;
+        --map-way: var(--m-ink);
+        --map-wood: #dcb47c;
+        --map-wood-dark: #bb8a52;
         /* How much of a texture shows through the page's own colour, at most: the page's to say, so that its words keep their contrast. */
         --texture-veil: color-mix(in srgb, var(--paper) 62%, transparent);
         /* The ornament in a card's lower corner at the end, where no control sits, as a layer of the card's ground; turned right to left. */
         --card-ornament-layer: var(--card-ornament) right 4px bottom 4px / 26px 26px no-repeat;
+    }
+
+    /* The accent's soft marks, one look on every page: --tinted is the ground of what the accent marks (a chip, a badge, a notice), --tinted-edge its edge;
+       --chosen-ground the ground of the one chosen or open among others, --chosen-edge its edge, --chosen-bar the bar at the start of a list's open row
+       (--chosen-bar-width). Made of the accent and the rule where they are: a zone that gives itself its own (the name over a picture, the player's turn,
+       the chat) has the class retone, so that its marks are made of its colours. Only what is made of other tokens goes here, and a theme's style sheet
+       that gives these its own sets them on :root, .retone too. */
+    :root,
+    .retone {
+        --tinted: color-mix(in srgb, var(--accent) 10%, transparent);
+        --tinted-edge: color-mix(in srgb, var(--accent) 45%, var(--rule));
+        --chosen-ground: color-mix(in srgb, var(--accent) 14%, transparent);
+        --chosen-edge: color-mix(in srgb, var(--accent) 55%, var(--rule));
+        --chosen-bar: var(--accent);
     }
 
     :root[dir="rtl"] {

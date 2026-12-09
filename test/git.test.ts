@@ -108,7 +108,7 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(commits(root)).toEqual(["rpg: test"]);
     });
 
-    it("puts the saves and the chats in when the player asks, and takes them out again when they change their mind", async () => {
+    it("puts the chats in when the player asks, and once out again adds nothing of them, leaving those already in the repository as they are (T-482)", async () => {
         const { root, context } = await repository();
         await runCommandLine(["config", "git", "commit"], context);
         await runCommandLine(["config", "git-sessions", "in"], context);
@@ -117,9 +117,16 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         await commitCampaign(root, "rpg: in");
         expect(git(root, "ls-files", "sessions")).toContain("sessions/chat.md");
         await runCommandLine(["config", "git-sessions", "out"], context);
+        writeFileSync(join(root, "sessions", "chat.md"), "what the player wrote next");
+        writeFileSync(join(root, "sessions", "later.md"), "a later chat");
+        writeFileSync(join(root, "notes.md"), "the campaign goes on");
         await commitCampaign(root, "rpg: out");
-        expect(git(root, "ls-files", "sessions")).toBe("");
-        expect(existsSync(join(root, "sessions", "chat.md"))).toBe(true);
+        expect(git(root, "show", "--name-only", "--format=", "HEAD").split("\n")).toContain("notes.md");
+        expect(git(root, "show", "--name-only", "--format=", "HEAD")).not.toContain("sessions/");
+        expect(git(root, "ls-files", "sessions").trim()).toBe("sessions/chat.md");
+        expect(git(root, "show", "HEAD:sessions/chat.md")).toBe("what the player wrote");
+        expect(readFileSync(join(root, "sessions", "chat.md"), "utf8")).toBe("what the player wrote next");
+        expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/sessions/\n");
     });
 
     it("pushes after the commit, and keeps for the dashboard a push that failed until one goes right", async () => {
@@ -278,7 +285,7 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(git(folder, "show", "--name-only", "--format=", "HEAD")).not.toContain("elsewhere.txt");
         expect(git(folder, "diff", "--cached", "--name-only").trim()).toBe("elsewhere.txt");
         expect(readFileSync(join(root, ".gitignore"), "utf8")).toContain("/.saves/\n");
-        // The chats taken out again with something staged elsewhere: out of the commit all the same.
+        // The chats out again with something staged elsewhere: the one in the repository stays as it was, out of the commit all the same.
         await runCommandLine(["config", "git-sessions", "in"], context);
         mkdirSync(join(root, "sessions"), { recursive: true });
         writeFileSync(join(root, "sessions", "chat.md"), "what the player wrote");
@@ -286,9 +293,11 @@ describe.runIf(hasGit)("the campaign's commits and pushes", () => {
         expect(git(folder, "ls-files", "campaigns/first/sessions")).toContain("chat.md");
         await runCommandLine(["config", "git-sessions", "out"], context);
         writeFileSync(join(root, "sessions", "chat.md"), "what the player wrote next");
+        writeFileSync(join(root, "notes.md"), "the campaign goes on");
         await commitCampaign(root, "rpg: out");
-        expect(git(folder, "ls-tree", "-r", "--name-only", "HEAD")).not.toContain("sessions/chat.md");
-        expect(git(folder, "ls-files", "campaigns/first/sessions")).toBe("");
+        expect(git(folder, "show", "--name-only", "--format=", "HEAD").split("\n")).toContain("campaigns/first/notes.md");
+        expect(git(folder, "show", "--name-only", "--format=", "HEAD")).not.toContain("sessions/");
+        expect(git(folder, "show", "HEAD:campaigns/first/sessions/chat.md")).toBe("what the player wrote");
         expect(git(folder, "diff", "--cached", "--name-only").trim()).toBe("elsewhere.txt");
     });
 

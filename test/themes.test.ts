@@ -162,7 +162,7 @@ describe("a theme as the engine reads it", () => {
             [
                 "muted text that does not read on the cards",
                 (yaml) => yaml.replace('muted: "#a9b3a0"', 'muted: "#4a5245"'),
-                "dark: muted #4a5245 does not read: on panel #18201a is 2.05:1, on cell #252c26 is 1.76:1, chip-muted on chip #354337 is 2.60:1, on chat #070907 is 2.45:1, the page needs 4.5:1; ",
+                "dark: muted #4a5245 does not read: on panel #18201a is 2.05:1, on cell #252c26 is 1.76:1, chip-muted on chip #334035 is 2.72:1, on chat #070907 is 2.45:1, the page needs 4.5:1; ",
             ],
             ["muted text that reads on the cards but not on the chat's ground", (yaml) => yaml.replace('muted: "#55604f"', 'muted: "#666666"'), "light: muted #666666 does not read: on chat #d8dcd1 is 4.12:1"],
             ["a focus ring that does not show on the page", (yaml) => yaml.replace('accent: "#2d5a3a"', 'accent: "#c9d3c0"'), "light: accent #c9d3c0 does not read: on panel"],
@@ -496,9 +496,10 @@ describe("the size of the story's letters", () => {
         expect(themeCss(readTheme(fakeTheme).theme!, "/theme")).not.toContain("--story-scale");
         expect(sized("2").problems).toEqual(["story-size: the story's letters as a share of the page's own, from 0.85 to 1.4"]);
         const style = (file: string): string => readFileSync(fileURLToPath(new URL(`../src/dashboard/style/${file}`, import.meta.url)), "utf8");
-        expect(style("pages/chat.css")).toContain("font-size: calc(1.0625rem * var(--story-scale, 1));");
-        expect(style("pages/scene.css")).toContain("font-size: calc(1.1rem * var(--story-scale, 1));");
-        expect(style("pages/journal.css")).toContain("font-size: calc(1.125rem * var(--story-scale, 1));");
+        expect(style("tokens.css")).toContain("--story-scale: 1;");
+        expect(style("pages/chat.css")).toContain("font-size: calc(1.0625rem * var(--story-scale));");
+        expect(style("pages/scene.css")).toContain("font-size: calc(1.1rem * var(--story-scale));");
+        expect(style("pages/journal.css")).toContain("font-size: calc(1.125rem * var(--story-scale));");
     });
 });
 
@@ -655,17 +656,23 @@ describe("the shape of the counters (D-602)", () => {
     it("has in the page's style sheet every bar and every row of marks read them, with the page's own shape as their default", () => {
         const style = (file: string): string => readFileSync(fileURLToPath(new URL(`../src/dashboard/style/${file}`, import.meta.url)), "utf8").replace(/\r\n/g, "\n");
         const values = style("parts/values.css");
-        expect(values).toMatch(/\n {4}\.bar,\n {4}\.track \{\n[^}]*border-radius: var\(--bar-radius, var\(--radius-xs\)\);\n[^}]*transform: var\(--bar-skew, none\);\n {4}\}/);
-        expect(values).toContain(":is(.bar, .track):dir(rtl) {\n        transform: var(--bar-skew-rtl, none);");
-        expect(values).toMatch(/\n {4}\.pips \{\n[^}]*transform: var\(--pip-skew, none\);\n {4}\}/);
-        expect(values).toContain(".pips:dir(rtl) {\n        transform: var(--pip-skew-rtl, none);");
+        expect(values).toMatch(/\n {4}\.bar,\n {4}\.track \{\n[^}]*border-radius: var\(--bar-radius, var\(--radius-xs\)\);\n[^}]*transform: var\(--bar-skew\);\n {4}\}/);
+        expect(values).toContain(":is(.bar, .track):dir(rtl) {\n        transform: var(--bar-skew-rtl);");
+        expect(values).toMatch(/\n {4}\.pips \{\n[^}]*transform: var\(--pip-skew\);\n {4}\}/);
+        expect(values).toContain(".pips:dir(rtl) {\n        transform: var(--pip-skew-rtl);");
         expect(values).toContain("border-radius: var(--pip-radius, 50%);");
         // A slanted mark is taller than wide, with more room between two; a bar's fill and a mark take the theme's colour for its counters where it gives one.
-        expect(values).toContain("width: var(--pip-width, 11px);\n        height: var(--pip-height, 11px);");
-        expect(values).toContain("gap: var(--pip-gap, 3px);");
+        expect(values).toContain("width: var(--pip-width);\n        height: var(--pip-height);");
+        expect(values).toContain("gap: var(--pip-gap);");
         expect(values).toContain("background: var(--bar-fill, var(--ally));");
         expect(values).toContain("--count: var(--bar-fill, var(--accent));");
-        expect(values).toContain("border-radius: var(--pip-bad-radius, 18%);");
+        expect(values).toContain("border-radius: var(--pip-bad-radius);");
+
+        // The page's own shape, where a theme gives none: in tokens.css, once.
+        for (const hook of ["--bar-skew: none;", "--bar-skew-rtl: none;", "--pip-skew: none;", "--pip-skew-rtl: none;", "--pip-width: 11px;", "--pip-height: 11px;", "--pip-gap: 3px;", "--pip-bad-radius: 18%;"]) {
+            expect(style("tokens.css")).toContain(hook);
+        }
+
         // The bad marks never lean, after the rule that leans the others, so that it wins right to left too.
         expect(values.indexOf(".pips.bad {\n        --mark: var(--low);\n        transform: none;")).toBeGreaterThan(values.indexOf(".pips:dir(rtl) {"));
         // No bar or mark of the page keeps a corner of its own, which a theme's shape would not reach; what is drawn on a mark, its cross and its ring, is not it.

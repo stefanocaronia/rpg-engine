@@ -8,7 +8,7 @@
         padding: 3px;
         border: 1px solid var(--rule);
         border-radius: var(--button-radius, var(--radius-m));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: var(--float);
     }
 
@@ -17,7 +17,7 @@
         padding: 0 12px;
         border: 0;
         border-radius: var(--button-radius, var(--radius-s));
-        corner-shape: var(--button-corner, round);
+        corner-shape: var(--button-corner);
         background: transparent;
         color: var(--muted);
         font: inherit;
@@ -211,7 +211,7 @@
     .chips li {
         padding: 3px 9px;
         border-radius: var(--radius-s);
-        background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+        background: var(--tinted);
         font-size: 0.85rem;
         font-weight: 600;
     }
@@ -306,7 +306,7 @@
     .effect {
         padding: 2px 8px;
         border-radius: var(--radius-s);
-        background: color-mix(in srgb, var(--accent) 16%, transparent);
+        background: var(--tinted);
         color: var(--accent);
         font-size: 0.85rem;
         font-weight: 600;
@@ -376,15 +376,7 @@
 
     .search input {
         width: 100%;
-        height: 36px;
-        padding: 0 10px;
         padding-inline-start: 32px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
-        font-size: 0.85rem;
     }
 
     /* The kinds, with how many each has: one line on a screen, two on a phone, never a row to scroll. */
@@ -419,7 +411,7 @@
 
     .filter-chips :is(button[aria-pressed="true"], a[aria-current="page"]) {
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        background: var(--chosen-ground);
     }
 
     /* A finger needs the room of a target, after the chip's own height. */

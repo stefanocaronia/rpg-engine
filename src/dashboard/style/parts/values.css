@@ -441,19 +441,19 @@
         /* The colour of a count: the theme's own for its counters where it gives one, else the accent. */
         --count: var(--bar-fill, var(--accent));
         display: inline-flex;
-        gap: var(--pip-gap, 3px);
+        gap: var(--pip-gap);
         vertical-align: middle;
-        transform: var(--pip-skew, none);
+        transform: var(--pip-skew);
     }
 
     /* By the direction it has, which reaches a package's drawing too. */
     .pips:dir(rtl) {
-        transform: var(--pip-skew-rtl, none);
+        transform: var(--pip-skew-rtl);
     }
 
     .pip {
-        width: var(--pip-width, 11px);
-        height: var(--pip-height, 11px);
+        width: var(--pip-width);
+        height: var(--pip-height);
         border-radius: var(--pip-radius, 50%);
         border: 1.5px solid var(--count, var(--accent));
     }
@@ -489,7 +489,7 @@
     }
 
     .pips.bad .pip {
-        border-radius: var(--pip-bad-radius, 18%);
+        border-radius: var(--pip-bad-radius);
     }
 
     .pips.steps {
@@ -522,7 +522,7 @@
         width: 80%;
         max-width: 14px;
         height: 2px;
-        border-radius: 2px;
+        border-radius: 999px;
         background: var(--low);
         transform: translate(-50%, -50%) rotate(45deg);
     }
@@ -562,11 +562,11 @@
         background: color-mix(in srgb, var(--ink) 14%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
         overflow: hidden;
-        transform: var(--bar-skew, none);
+        transform: var(--bar-skew);
     }
 
     :is(.bar, .track):dir(rtl) {
-        transform: var(--bar-skew-rtl, none);
+        transform: var(--bar-skew-rtl);
     }
 
     .bar .fill {

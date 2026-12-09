@@ -23,7 +23,7 @@
     }
 
     .browse-row[aria-current="true"] .adventure-number {
-        background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+        background: var(--chosen-ground);
         color: var(--accent);
     }
 
@@ -140,20 +140,9 @@
         line-height: 1.3;
     }
 
-    /* The entry read, marked as the chapter's row is: the accent's ground and a bar of it at its start, narrower as the row is smaller. */
+    /* The entry read: a list's row open (list-row), its name a little bolder. */
     .adventure-outline-link[aria-current="location"] {
-        overflow: clip;
-        background: color-mix(in srgb, var(--accent) 12%, var(--panel));
         font-weight: 650;
-    }
-
-    .adventure-outline-link[aria-current="location"]::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: 4px;
-        background: var(--accent);
     }
 
     .adventure-outline-name {
@@ -348,9 +337,9 @@
     /* Where the adventure starts and which quest is the main one: a small label in the accent; Planned in the muted ink. */
     .adventure-badge {
         padding: 0 6px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-s);
-        background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+        background: var(--tinted);
         color: var(--accent);
         font-size: 0.8rem;
         font-weight: 650;
@@ -541,7 +530,7 @@
     }
 
     .adventure-entry.editing {
-        border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border-color: var(--tinted-edge);
     }
 
     /* A page's name and text written by hand: the fields of a page in the making, the text in the story's serif. */
@@ -558,12 +547,6 @@
     .adventure-edit-name,
     .adventure-edit-text {
         width: 100%;
-        padding: 6px 8px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-s);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     .adventure-edit-name {
@@ -686,7 +669,7 @@
     @media (max-width: 899px) {
         .adventure-entry,
         .adventure-secrets > li {
-            scroll-margin-top: calc(var(--top-space) + var(--asked-space, 0px) + var(--gap));
+            scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
         }
     }
 

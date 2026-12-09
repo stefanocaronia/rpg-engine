@@ -1,9 +1,10 @@
 // RPG Engine's icon on the desktop and in the system's menu: it opens the launcher as `rpg open` does, with no console, on Windows, macOS and Linux. The
 // command line puts it there the first time it runs in a terminal of a machine.
-import { existsSync, lstatSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { userDataFolder } from "../../core/context.ts";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
 import { linuxIcons } from "./linux.ts";
 import { macIcons } from "./macos.ts";
@@ -27,20 +28,44 @@ export interface IconPlaces
 }
 
 /**
- * Puts RPG Engine's icon on the desktop and in the menu, the system's own folders unless `places` gives others: the files made. It throws when the system
- * refuses, with what went wrong.
+ * Puts RPG Engine's icon on the desktop and in the menu, the system's own folders unless `places` gives others, with the picture at `image`, the package's
+ * own unless given: the files made. It throws when the system refuses, with what went wrong.
  */
-export function makeIcons(platform: string, command: IconCommand, places?: IconPlaces): Promise<string[]>
+export function makeIcons(platform: string, command: IconCommand, places?: IconPlaces, image = iconImage(imageKind(platform))): Promise<string[]>
 {
     if (platform === "win32") {
-        return windowsIcons(command, iconImage("ico"), places);
+        return windowsIcons(command, image, places);
     }
 
     if (platform === "darwin") {
-        return Promise.resolve(macIcons(command, iconImage("icns"), places));
+        return Promise.resolve(macIcons(command, image, places));
     }
 
-    return Promise.resolve(linuxIcons(command, iconImage("png"), places));
+    return Promise.resolve(linuxIcons(command, image, places));
+}
+
+/**
+ * The icon's picture kept in the engine's data folder, copied there from the package when missing or another: a path that stays when the package moves, as
+ * with an update, a link to a copy that goes or a Node manager, where the package's own would leave the icon blank. The package's own where it cannot be kept.
+ */
+export function keptIconImage(home: string, platform: string): string
+{
+    const kind = imageKind(platform);
+    const source = iconImage(kind);
+    const kept = join(home, `icon.${kind}`);
+
+    try {
+        const picture = readFileSync(source);
+
+        if (!existsSync(kept) || !readFileSync(kept).equals(picture)) {
+            mkdirSync(home, { recursive: true });
+            writeFileSync(kept, picture);
+        }
+
+        return kept;
+    } catch {
+        return source;
+    }
 }
 
 /** How the taskbar knows RPG Engine's windows on Windows: its id, the command that opens the engine again as its icon does, and its picture. */
@@ -52,10 +77,12 @@ export interface WindowsIdentity
 }
 
 /** The identity of the engine's windows on Windows, which a window pinned to the taskbar keeps: the `rpg` running now, as its icon opens it. */
-export function windowsIdentity(systemRoot: string, command = iconCommand("")): WindowsIdentity
+export function windowsIdentity(systemRoot: string, command = iconCommand(""), home = userDataFolder()): WindowsIdentity
 {
     const runs = shortcutCommand(command, systemRoot);
-    return { id: windowsAppId, relaunch: `"${runs.target}" ${runs.arguments}`, icon: iconImage("ico") };
+    // The picture the icon keeps in the data folder, where it was made; never written from here.
+    const kept = join(home, "icon.ico");
+    return { id: windowsAppId, relaunch: `"${runs.target}" ${runs.arguments}`, icon: existsSync(kept) ? kept : iconImage("ico") };
 }
 
 /** What the icon starts: the `rpg` running now, the same Node and script, as `rpg open`, in `folder`, the player's home, with this process's PATH. */
@@ -83,12 +110,13 @@ export function noteIconSettled(home: string, machine = hostname()): void
     }
 }
 
-/** Notes the icon made on this machine, its command and files, which settles it there. */
-export function noteIconMade(home: string, command: IconCommand, files: readonly string[], machine = hostname()): void
+/** Notes the icon made on this machine, its command, files and picture, which settles it there. */
+export function noteIconMade(home: string, command: IconCommand, files: readonly string[], machine = hostname(), image?: string): void
 {
     const notes = iconNotes(home);
     const asked = notes.asked.includes(machine) ? notes.asked : [...notes.asked, machine];
-    writeIconNotes(home, { asked, made: { ...notes.made, [machine]: { command: commandLine(command), files: [...files] } } });
+    const made = { command: commandLine(command), files: [...files], ...(image === undefined ? {} : { image }) };
+    writeIconNotes(home, { asked, made: { ...notes.made, [machine]: made } });
 }
 
 /** Takes RPG Engine's icon off the desktop and the menu of this machine, the files noted when it was made: those it removed. */
@@ -108,26 +136,28 @@ export function removeIcons(home: string, machine = hostname()): string[]
 }
 
 /**
- * Whether the icon made on this machine runs a Node or script that is gone, taken away by a Node manager or an update, and is still there: then `command`
- * makes it again. One whose Node and script are still there stays as it is, so another copy of the engine never takes it over; one the player removed stays removed.
+ * Whether the icon made on this machine is still there and runs a Node or script that is gone, taken away by a Node manager or an update, or runs `command`
+ * itself with a picture that is gone or was never kept in the data folder: then `command` makes it again. One whose Node and script are another copy's, still
+ * there, stays as it is, so that copy is never taken over; one the player removed stays removed.
  */
 export function iconToRemake(home: string, command: IconCommand, machine = hostname(), exists: (path: string) => boolean = existsSync): boolean
 {
     const made = iconNotes(home).made[machine];
 
-    if (made === undefined) {
+    if (made === undefined || !made.files.some(exists)) {
         return false;
     }
 
+    const same = JSON.stringify(made.command) === JSON.stringify(commandLine(command));
     const gone = !made.command.filter((part) => isAbsolute(part)).every(exists);
-    return gone && JSON.stringify(made.command) !== JSON.stringify(commandLine(command)) && made.files.some(exists);
+    return same ? made.image === undefined || !exists(made.image) : gone;
 }
 
 /** What icon.json keeps: the machines where the icon is settled, by their name, under the key they had when they were asked, and the icon made on each. */
 interface IconNotes
 {
     readonly asked: readonly string[];
-    readonly made: Readonly<Record<string, { readonly command: readonly string[]; readonly files: readonly string[]; }>>;
+    readonly made: Readonly<Record<string, { readonly command: readonly string[]; readonly files: readonly string[]; readonly image?: string; }>>;
 }
 
 // The names of the files an icon is made of, on Windows, macOS and Linux: removing touches no other, whatever the notes say.
@@ -137,6 +167,11 @@ const iconNames = ["RPG Engine.lnk", "RPG Engine.app", "rpg-engine.desktop"];
 function iconImage(kind: "ico" | "png" | "icns"): string
 {
     return fileURLToPath(new URL(`../../dashboard/assets/icon.${kind}`, import.meta.url));
+}
+
+function imageKind(platform: string): "ico" | "png" | "icns"
+{
+    return platform === "win32" ? "ico" : platform === "darwin" ? "icns" : "png";
 }
 
 function commandLine(command: IconCommand): string[]
@@ -160,6 +195,11 @@ function iconNotes(home: string): IconNotes
     const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((text): text is string => typeof text === "string") : []);
     const read = readDataFile(notesFile(home));
     const notes = typeof read === "object" && read !== null ? read as { asked?: unknown; made?: unknown; } : {};
-    const made = typeof notes.made === "object" && notes.made !== null ? notes.made as Record<string, { command?: unknown; files?: unknown; } | null> : {};
-    return { asked: texts(notes.asked), made: Object.fromEntries(Object.entries(made).map(([machine, icon]) => [machine, { command: texts(icon?.command), files: texts(icon?.files) }])) };
+    const made = typeof notes.made === "object" && notes.made !== null ? notes.made as Record<string, { command?: unknown; files?: unknown; image?: unknown; } | null> : {};
+    const icon = (read: { command?: unknown; files?: unknown; image?: unknown; } | null) => ({
+        command: texts(read?.command),
+        files: texts(read?.files),
+        ...(typeof read?.image === "string" ? { image: read.image } : {}),
+    });
+    return { asked: texts(notes.asked), made: Object.fromEntries(Object.entries(made).map(([machine, read]) => [machine, icon(read)])) };
 }

@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import type { ChatFolders } from "../core/context.ts";
 import { files } from "../core/store.ts";
+import { antigravityChats } from "./antigravity.ts";
 import { type Chat, chatText, readChatText, type UndoneStretch } from "./chat.ts";
 import { claudeCodeChats } from "./claude-code.ts";
 import { codexChats } from "./codex.ts";
-import { modifiedAt } from "./read.ts";
+import { openCodeChats } from "./opencode.ts";
 
 /**
  * Copies into `target` each chat of the campaign in `root` that the hosts keep in `folders`, as text, when it is new, changed since it was copied, or copied
@@ -17,12 +18,19 @@ export function keepChats(root: string, target: string, folders: ChatFolders, pl
     const lastLoad = Math.max(0, ...undone.map((stretch) => Date.parse(stretch.to)));
     let count = 0;
 
-    for (const source of [...claudeCodeChats(folders.claudeCode, root), ...codexChats(folders.codex, root, platform)]) {
+    const sources = [
+        ...claudeCodeChats(folders.claudeCode, root),
+        ...codexChats(folders.codex, root, platform),
+        ...antigravityChats(folders.antigravity, root, platform),
+        ...openCodeChats(folders.openCode, root, platform),
+    ];
+
+    for (const source of sources) {
         try {
             const suffix = ` ${source.host} ${shortId(source.id)}.md`;
             const before = written.find((name) => name.endsWith(suffix));
 
-            if (before !== undefined && (files().modified(join(target, before)) ?? 0) >= Math.max(modifiedAt(source.path), lastLoad)) {
+            if (before !== undefined && (files().modified(join(target, before)) ?? 0) >= Math.max(source.modified(), lastLoad)) {
                 continue;
             }
 

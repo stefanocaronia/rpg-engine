@@ -83,7 +83,7 @@ export function ChoicesPage({ who, open, choices, member, version, flying, onCha
     // On a phone an option's page takes the place of the choices, with the way back to them alone.
     const readingSet = open === undefined || besides ? undefined : sets.find((set) => openOption(set, open) !== undefined);
     const back = (
-        <a class="button quiet choices-back" href={member === undefined ? "#/party" : sheetAddress(member.name)}>
+        <a class="button quiet browse-back" href={member === undefined ? "#/party" : sheetAddress(member.name)}>
             <Icon name="fold" />
             {capitalized(t("{name}'s sheet", { name }))}
         </a>
@@ -258,7 +258,7 @@ function ChoiceSet({ set, first, member, physical, open, besides, version, flyin
     if (reading !== undefined && !besides) {
         return (
             <section class="choices" ref={box} aria-label={t("{name}'s choices", { name: set.who })}>
-                <a class="button quiet choices-back" href={choicesAddress(set.who)}>
+                <a class="button quiet browse-back" href={choicesAddress(set.who)}>
                     <Icon name="fold" />
                     {t("Back to the choices")}
                 </a>
@@ -597,7 +597,7 @@ function OptionCard({ id, option, role, checked, closed, tabIndex, read, href, t
                         {/* A page it names is one of the game system the campaign changed (D-564). */}
                         {option.pages?.some((page) => page.layered === true) === true && <ChangedMark />}
                     </strong>
-                    {opening !== undefined && opening !== "" && <span class="choice-about" id={`${id}-about`} dir="auto">{opening}</span>}
+                    {opening !== undefined && opening !== "" && <span class="browse-meta choice-about" id={`${id}-about`} dir="auto">{opening}</span>}
                 </span>
                 {total !== undefined && <span class="choice-total num" id={`${id}-total`}>{total}</span>}
             </button>

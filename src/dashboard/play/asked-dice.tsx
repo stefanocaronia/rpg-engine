@@ -43,12 +43,12 @@ export function AskedDice({ asked, spend, flying, onSpend, onDone }: {
         }
 
         const root = document.documentElement;
-        const observer = new ResizeObserver(() => root.style.setProperty("--asked-space", `${box.offsetHeight + 16}px`));
+        const observer = new ResizeObserver(() => root.style.setProperty("--live-asked-space", `${box.offsetHeight + 16}px`));
         observer.observe(box);
 
         return () => {
             observer.disconnect();
-            root.style.removeProperty("--asked-space");
+            root.style.removeProperty("--live-asked-space");
         };
     }, []);
 

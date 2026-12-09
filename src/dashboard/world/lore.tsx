@@ -108,7 +108,7 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
                             {part.entries.map((one, index) => (
                                 <li key={one.name} class="picture-host">
                                     <a
-                                        class="browse-row"
+                                        class="browse-row list-row"
                                         href={sectionAddress("world", "lore", one.name)}
                                         aria-current={one.name === entry?.name ? "true" : undefined}
                                         aria-labelledby={`lore-name-${part.group}-${index}`}
@@ -189,7 +189,7 @@ export function DocumentsTab({ world, open, players = [] }: { world: WorldView; 
                             {part.documents.map((one, index) => (
                                 <li key={one.name}>
                                     <a
-                                        class="browse-row"
+                                        class="browse-row list-row"
                                         href={sectionAddress("world", "documents", one.name)}
                                         aria-current={one.name === document?.name ? "true" : undefined}
                                         aria-labelledby={`documents-name-${part.key}-${index}`}

@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import { sessionsFolderName } from "../../../campaign/index.ts";
 import { type Chat, keepChats, keptChats, type UndoneStretch } from "../../../chats/index.ts";
-import type { Context } from "../../../core/context.ts";
+import type { ChatFolders, Context } from "../../../core/context.ts";
 import { readLog } from "../../../core/log.ts";
 
 /**
@@ -26,11 +26,17 @@ export function undoneStretches(root: string): UndoneStretch[]
 export function copyChats(root: string, context: Context): void
 {
     if (context.chatFolders !== undefined) {
-        keepChats(root, join(root, sessionsFolderName), context.chatFolders, context.platform, undoneStretches(root));
+        copyChatsFrom(root, context.chatFolders, context.platform);
     }
 }
 
-/** The campaign's chats as it keeps them, a few minutes behind the chat going on, which is the master's own. */
+/** Copies the campaign's chats from the hosts' `folders` into its sessions folder, a game's or an adventure's being written alike; how many it wrote. */
+export function copyChatsFrom(root: string, folders: ChatFolders, platform: string): number
+{
+    return keepChats(root, join(root, sessionsFolderName), folders, platform, undoneStretches(root));
+}
+
+/** The campaign's chats as it keeps them, as of the last turn that ended, the chat going on being the master's own. */
 export function campaignChats(root: string): Chat[]
 {
     return keptChats(join(root, sessionsFolderName));

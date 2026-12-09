@@ -1,0 +1,23 @@
+/* The fields the player writes in, one look on every page: a page gives a field only its width and what is its own. */
+@layer parts {
+    /* Every field, by the tokens --field-height, --field-ground and --field-edge; :where keeps it under any page's rule. A finger's height on a phone is
+       base.css's. */
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="submit"], [type="button"], [type="hidden"]), textarea, select) {
+        box-sizing: border-box;
+        min-width: 0;
+        height: var(--field-height);
+        padding: 0 12px;
+        border: 1px solid var(--field-edge);
+        border-radius: var(--radius-m);
+        background: var(--field-ground);
+        color: var(--ink);
+        font: inherit;
+    }
+
+    /* A field of several lines grows from its rows, with room above and below its words. */
+    :where(textarea) {
+        height: auto;
+        padding-block: 8px;
+        line-height: 1.45;
+    }
+}

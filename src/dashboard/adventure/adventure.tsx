@@ -145,7 +145,7 @@ function ChapterRow({ document, chapter, number, current, unfolded, reading }: {
     return (
         <li>
             <a
-                class="browse-row"
+                class="browse-row list-row"
                 href={sectionAddress(adventurePage, chapter.id)}
                 aria-current={current ? "true" : undefined}
                 aria-labelledby={`adventure-row-${chapter.id}`}
@@ -214,7 +214,7 @@ function OutlineRow({ item, chapter, reading, lane }: { item: OutlineItem; chapt
                 )}
                 {!holds && lane && <span class="adventure-outline-fold" aria-hidden="true" />}
                 <a
-                    class="adventure-outline-link"
+                    class="adventure-outline-link list-row"
                     href={sectionAddress(adventurePage, chapter, item.name)}
                     aria-current={item.name === reading ? "location" : undefined}
                     onClick={(event) => again(event, chapter, item.name)}

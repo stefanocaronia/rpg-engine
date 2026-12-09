@@ -264,7 +264,7 @@
         align-items: start;
         gap: 12px 16px;
         padding: 12px;
-        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+        border: 1px solid var(--tinted-edge);
         border-radius: var(--radius-l);
     }
 
@@ -275,7 +275,7 @@
         height: 176px;
         padding: 10px;
         border-radius: var(--radius-m);
-        background: #fff;
+        background: var(--scan-ground);
     }
 
     .phone-steps {
@@ -447,14 +447,6 @@
     .setting-text textarea,
     .language-choice input {
         flex: 1;
-        min-width: 0;
-        height: 38px;
-        padding: 0 10px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-m);
-        background: var(--panel-2);
-        color: var(--ink);
-        font: inherit;
     }
 
     /* After the fields' shared look, which it changes: the player's words take the row, the long ones on two lines. */
@@ -537,8 +529,7 @@
     }
 
     .language-list li.active {
-        background: var(--panel-2);
-        box-shadow: inset 3px 0 0 var(--accent);
+        background: var(--chosen-ground);
     }
 
     .language-list li[aria-selected="true"] .language-own {

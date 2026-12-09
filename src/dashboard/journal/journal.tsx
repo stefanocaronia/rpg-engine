@@ -1,10 +1,11 @@
 // The Journal section (D-367, D-369, D-371, D-384, D-388, T-227): the quests the character knows as a video game's quest log, each with the time left before its deadline at its top, its
 // goals, its counters as bars and its clock with its name, the main ones first and in gold; the ones the player follows, the main one until they choose, shown
 // small beside the page, or in Scene and Combat on a narrow screen; the story told as a book; its timeline by scenes, numbered, the last first, each with what the diary tells of it; the companions'
-// diaries (D-497); and the player's own notes.
+// diaries (D-497); the past chats with the master, as the chat showed them (D-652); and the player's own notes.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { type JournalView as Journal, pictureAddress, readJournal } from "../api.ts";
+import type { ChatGame } from "../chat/log.tsx";
 import type { JournalFact, ShownChapter, ShownQuest, ShownThought } from "../data.ts";
 import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
@@ -22,13 +23,21 @@ import { useChoice, useKeptText } from "../shell/prefs.ts";
 import { PageTabs } from "../shell/tabs.tsx";
 import { arrowStep, t } from "../text.ts";
 import { Book } from "./book.tsx";
+import { PastChats, usePastChats } from "./chats.tsx";
 import { Notes } from "./notes.tsx";
 
 // The tab the player last chose, kept in this browser.
-const tabChoice = { key: "rpg-engine.journal-tab", initial: "quests", values: ["quests", "story", "timeline", "companions", "notes"] } as const;
+const tabChoice = { key: "rpg-engine.journal-tab", initial: "quests", values: ["quests", "story", "timeline", "sessions", "companions", "notes"] } as const;
 
 /** The Journal: the tab the player last chose, or the one the address says, as #/journal/story, and a chapter, of the book or of the timeline, as #/journal/story/3. */
-export function JournalView({ version, campaign, tab: asked, item }: { version: number; campaign?: string | undefined; tab?: string | undefined; item?: string | undefined; })
+export function JournalView({ version, campaign, tab: asked, item, game }: {
+    version: number;
+    campaign?: string | undefined;
+    tab?: string | undefined;
+    item?: string | undefined;
+    /** What the past chats draw of the game for their rolls, as the chat does. */
+    game: ChatGame;
+})
 {
     const journal = useJournal(version);
     const [chosen, setTab] = useChoice(tabChoice);
@@ -36,7 +45,11 @@ export function JournalView({ version, campaign, tab: asked, item }: { version: 
     // The companions' tab only once one of them has written: a diary no one keeps shows nothing. A campaign for writing has its quests alone, as nothing is
     // played there (AUT-6): no story, timeline nor notes of a player.
     const author = writing();
-    const shown = author ? ["quests"] : tabChoice.values.filter((value) => value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0);
+    // The past chats (D-652) only once the campaign keeps one.
+    const chats = usePastChats(version, !author);
+    const shown = author
+        ? ["quests"]
+        : tabChoice.values.filter((value) => (value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0) && (value !== "sessions" || (chats?.length ?? 0) > 0));
     const tab = (shown as string[]).includes(chosen) ? chosen : tabChoice.initial;
 
     // A tab the address says becomes the one chosen.
@@ -66,8 +79,9 @@ export function JournalView({ version, campaign, tab: asked, item }: { version: 
                 {journal.read !== undefined && tab === "story" && <Book chapters={journal.read.book ?? []} asked={item} campaign={campaign} />}
                 {journal.read !== undefined && tab === "timeline" && <Timeline chapters={journal.read.chapters} now={journal.read.now} />}
                 {journal.read !== undefined && tab === "companions" && <Diaries thoughts={journal.read.thoughts ?? []} />}
+                {tab === "sessions" && chats !== undefined && <PastChats chats={chats} open={item} version={version} game={game} />}
                 {tab === "notes" && <Notes version={version} />}
-                {journal.read === undefined && journal.problem === undefined && journal.done && tab !== "notes" && !author && <p class="journal-none">{t("The journal starts with the player character.")}</p>}
+                {journal.read === undefined && journal.problem === undefined && journal.done && tab !== "notes" && tab !== "sessions" && !author && <p class="journal-none">{t("The journal starts with the player character.")}</p>}
             </div>
             <WidgetCards place="page" page="journal" />
         </section>
@@ -762,7 +776,7 @@ function plainText(text: string): string
 /** A tab's name in the page's language. */
 function tabName(tab: string): string
 {
-    return tab === "quests" ? t("Quests") : tab === "story" ? t("Story") : tab === "timeline" ? t("Timeline") : tab === "companions" ? t("Companions") : t("Notes");
+    return tab === "quests" ? t("Quests") : tab === "story" ? t("Story") : tab === "timeline" ? t("Timeline") : tab === "sessions" ? t("Sessions") : tab === "companions" ? t("Companions") : t("Notes");
 }
 
 /** A chapter's key as the story grows, newest first: its number; a stretch between scenes by the chapter after it, so that what is open stays with it. */

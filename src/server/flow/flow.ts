@@ -97,6 +97,26 @@ export function readFlow(root: string, name: string, most: number): FlowRead
     return { messages, left, cutShort: left.length > 0 || lastSaid > lastTurnEnd, torn: text !== "" && !text.endsWith("\n") };
 }
 
+/** When each message of a chat's file was first written, by its id, ISO 8601: what the Journal tells a load undid by (D-652). */
+export function flowTimes(root: string, name: string): Map<number, string>
+{
+    const times = new Map<number, string>();
+
+    for (const line of (new FileStore().text(flowPath(root, name)) ?? "").split("\n")) {
+        try {
+            const parsed: unknown = JSON.parse(line);
+
+            if (isRecord(parsed) && Number.isSafeInteger(parsed.id) && typeof parsed.at === "string" && !times.has(parsed.id as number)) {
+                times.set(parsed.id as number, parsed.at);
+            }
+        } catch {
+            // A line that does not read, as a torn last one, says no time.
+        }
+    }
+
+    return times;
+}
+
 function flowPath(root: string, name: string): string
 {
     return join(root, sessionsFolderName, flowFolderName, name);

@@ -22,6 +22,7 @@ import { attachFile } from "./inbox.ts";
 import type { Served } from "./index.ts";
 import { changeMaster, masterNow } from "./master.ts";
 import { act, keepProblems, listenForBell, notes, setupWord, story } from "./news.ts";
+import { pastChatsNow } from "./past-chats.ts";
 import { type Admit, changePhone, fromPhone, phoneNow, sendPhoneCode } from "./phone/index.ts";
 import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
@@ -126,6 +127,7 @@ const routes: Record<string, Route> = {
     },
     "/api/config": { post: ({ request, response, served }) => changeSetting(request, response, served) },
     "/api/notes": { get: ({ request, response, served }) => notes(request, response, served), post: ({ request, response, served }) => notes(request, response, served) },
+    "/api/past-chats": { get: ({ response, served, url }) => pastChatsNow(response, served, url.searchParams.get("chat")) },
     "/api/story": { get: ({ request, response, served }) => story(request, response, served), post: ({ request, response, served }) => story(request, response, served) },
     "/api/setup": { post: ({ request, response, served }) => setupWord(request, response, served) },
     "/api/saves": { post: ({ request, response, served }) => changeSaves(request, response, served) },

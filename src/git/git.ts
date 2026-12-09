@@ -30,11 +30,11 @@ export function repositoryRoot(folder: string): string | undefined
 }
 
 /**
- * Commits every change under `folder`, and only there, with `message`, `left` (paths in it) taken out of the repository but left on the disk: true when there
- * was a change, false when there was none. The commit is made on an index of its own, so that what the player staged elsewhere stays staged and out of it;
+ * Commits every change under `folder`, and only there, with `message`, `left` (paths in it) taken out of the repository but left on the disk, and `frozen`
+ * (paths in it) left in the repository as they are, nothing of them added, changed or taken out: true when there was a change, false when there was none. The commit is made on an index of its own, so that what the player staged elsewhere stays staged and out of it;
  * then the repository's index follows it under `folder`. It throws with git's words.
  */
-export async function commitFolder(folder: string, message: string, left: string[] = []): Promise<boolean>
+export async function commitFolder(folder: string, message: string, left: string[] = [], frozen: string[] = []): Promise<boolean>
 {
     const own = { GIT_INDEX_FILE: join(tmpdir(), `rpg-git-index-${randomUUID()}`) };
 
@@ -45,7 +45,7 @@ export async function commitFolder(folder: string, message: string, left: string
             await git(folder, ["read-tree", "HEAD"], own);
         }
 
-        await stageFolder(folder, left, own);
+        await stageFolder(folder, left, frozen, own);
         // The changes to HEAD, or in a repository with no commit yet whatever is staged.
         const changes = await git(folder, before ? ["diff", "--cached", "--name-only"] : ["ls-files"], own);
 
@@ -58,7 +58,7 @@ export async function commitFolder(folder: string, message: string, left: string
         rmSync(own.GIT_INDEX_FILE, { force: true });
     }
 
-    await stageFolder(folder, left);
+    await stageFolder(folder, left, frozen);
     return true;
 }
 
@@ -222,13 +222,18 @@ async function configValue(folder: string, key: string, url?: string): Promise<s
     }
 }
 
-/** Stages every change under `folder`, `left` taken out, on the index `variables` name, or the repository's. */
-async function stageFolder(folder: string, left: string[], variables: NodeJS.ProcessEnv = {}): Promise<void>
+/** Stages every change under `folder`, `left` taken out and `frozen` left as it is, on the index `variables` name, or the repository's. */
+async function stageFolder(folder: string, left: string[], frozen: string[], variables: NodeJS.ProcessEnv = {}): Promise<void>
 {
     await git(folder, ["add", "--all", "--", "."], variables);
 
     if (left.length > 0) {
         await git(folder, ["rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", ...left], variables);
+    }
+
+    // Back as the last commit has them: an excluding pathspec would name them, which git refuses where the .gitignore leaves them out.
+    if (frozen.length > 0 && await hasCommits(folder)) {
+        await git(folder, ["reset", "--quiet", "HEAD", "--", ...frozen], variables);
     }
 }
 

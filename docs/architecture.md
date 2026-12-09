@@ -13,7 +13,7 @@ A command is defined once with `defineCommand` ([core/registry.ts](../src/core/r
 - **Context** ([core/context.ts](../src/core/context.ts)): everything from outside, injected: folder, randomness, time, ids, system folders. Tests use `testContext()` from [test/support.ts](../test/support.ts).
 - **Store** ([core/store.ts](../src/core/store.ts)): a call reads each file once, keeps it deep-frozen, writes through it. The MCP server keeps a `SessionStore` ([core/session-store.ts](../src/core/session-store.ts)) across calls and tells the master what changed outside ([commands/shared/campaign/outside.ts](../src/commands/shared/campaign/outside.ts)).
 - **Log:** a command that changes the game appends `public` or `hidden` lines to `log.jsonl` ([core/log.ts](../src/core/log.ts)).
-- **Chats and book:** the MCP server copies the hosts' chats into `sessions/` as text ([chats/](../src/chats/)); `book` writes chapters of prose over closed scenes ([commands/shared/campaign/book.ts](../src/commands/shared/campaign/book.ts)). Both leave out what a load undid.
+- **Chats and book:** hosts' chats go into `sessions/` as text ([chats/](../src/chats/)) at each turn's end; `book` writes chapters of prose over closed scenes ([commands/shared/campaign/book.ts](../src/commands/shared/campaign/book.ts)). Both leave out what a load undid.
 - **Output:** an AI reads it. Errors say what went wrong and what to call next; a refused write says "Nothing changed". Everything is checked before the first write.
 
 ## 2. Data on disk

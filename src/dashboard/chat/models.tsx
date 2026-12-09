@@ -296,8 +296,8 @@ function usePlace(open: boolean, button: { current: HTMLElement | null; }, pop: 
 
             // Its width first, then its height as that width makes it, whole: where it goes, under or over, and the room it has there.
             const width = Math.min(Math.max(box.width, leastWidth), window.innerWidth - 2 * margin);
-            list.style.setProperty("--pop-width", `${Math.round(width)}px`);
-            list.style.removeProperty("--pop-room");
+            list.style.setProperty("--live-pop-width", `${Math.round(width)}px`);
+            list.style.removeProperty("--live-pop-room");
             const rtl = getComputedStyle(list).direction === "rtl";
             const left = Math.min(Math.max(margin, rtl ? box.right - width : box.left), window.innerWidth - width - margin);
             const height = list.offsetHeight;
@@ -305,9 +305,9 @@ function usePlace(open: boolean, button: { current: HTMLElement | null; }, pop: 
             const roomOver = box.top - gap - margin;
             const below = roomUnder >= height || roomUnder >= roomOver;
             const room = below ? roomUnder : roomOver;
-            list.style.setProperty("--pop-room", `${Math.round(room)}px`);
-            list.style.setProperty("--pop-left", `${Math.round(left)}px`);
-            list.style.setProperty("--pop-top", `${Math.round(below ? box.bottom + gap : box.top - gap - Math.min(height, room))}px`);
+            list.style.setProperty("--live-pop-room", `${Math.round(room)}px`);
+            list.style.setProperty("--live-pop-left", `${Math.round(left)}px`);
+            list.style.setProperty("--live-pop-top", `${Math.round(below ? box.bottom + gap : box.top - gap - Math.min(height, room))}px`);
         };
 
         list.showPopover();
