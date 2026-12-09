@@ -367,6 +367,21 @@ describe("the strip of the levels (LVL-4, D-641)", () => {
             expect((await seen()).place).not.toHaveProperty("levels");
         });
 
+        it("GRD-6, LVL-4: an exit of a floor's map down a way the character does not know leads elsewhere, though it knows the floor; known, by name", async () => {
+            // From the first floor a shaft no one has found down to the Cantina, known; the stairs, known, to the ground floor; a door to the Locanda, no road.
+            await ok("write", "Pozzo", "--type", "place", "--set", "kind=shaft", "--set", "stops=[[Primo piano]], 9 m, [[Cantina]]");
+            await ok("write", "Primo piano", "--text", "```map\n#####\n#O.S#\n##+##\n\nO pozzo: opening\nS scala: stairs\nB2 → [[Cantina]]\nD2 → [[Piano terra]]\nC3 → [[Locanda]]\n```");
+            await ok("move", "Ettore", "--to", "Primo piano");
+
+            for (const name of ["Scala", "Piano terra", "Cantina", "Locanda"]) {
+                await ok("reveal", name);
+            }
+
+            expect((await seen()).place.map.exits).toEqual([{ square: "B2" }, { square: "D2", to: "Piano terra" }, { square: "C3", to: "Locanda" }]);
+            await ok("reveal", "Pozzo");
+            expect((await seen()).place.map.exits).toEqual([{ square: "B2", to: "Cantina" }, { square: "D2", to: "Piano terra" }, { square: "C3", to: "Locanda" }]);
+        });
+
         it("LVL-4: the map of the structure revealed, every floor and the stairs between them, the highest first; the party on each it knows", async () => {
             await ok("move", "Ettore", "--to", "Piano terra");
             await ok("move", "Bruna", "--to", "Cantina");

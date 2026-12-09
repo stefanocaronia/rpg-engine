@@ -13,7 +13,7 @@ import type { GameSystem, GridRules } from "../../systems/index.ts";
 import { imageFile, ownImage, shownImage } from "../shared/campaign/images.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { inKnownWords, type Knowledge, knownSecretsApart, knownText, knowsPage, readsLink } from "../shared/characters/knowledge.ts";
-import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
+import { isTurnOf, mapPlaceOf, type Measures, measuresOf, movedThisTurn, placeGrid, placeLook, roadsOf, sideOf, type Standing, standing, walkingSpeed } from "../shared/places/index.ts";
 import { conditionMark, effectParts, keptEffects, type SeenEffect, systemNamed } from "../shared/scene/effects.ts";
 import { copyPage, copyPlace, inFight, readOpenScene, scenePlace } from "../shared/scene/scene.ts";
 import { pageCounters } from "../shared/sheet/counters.ts";
@@ -448,12 +448,35 @@ function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = false):
         exits: grid.exits.filter((exit) => !hidden.has(grid.lines[exit.square.row]?.[exit.square.column] ?? "")).map(
             (exit) => {
                 const to = knownPage(sight, exit.to);
-                return { square: squareName(exit.square), ...(to === undefined ? {} : { to: to.name }) };
+                return { square: squareName(exit.square), ...(to === undefined || !knowsWay(sight, place, to) ? {} : { to: to.name }) };
             },
         ),
         at,
         ...(reach.length === 0 ? {} : { reach }),
     };
+}
+
+/**
+ * Whether the player character knows a way from a place to another its map leads to (GRD-6): a road it knows between the two, or none at all, as a door. A
+ * well that only an unknown road goes down would name the level below (playtest 23).
+ */
+function knowsWay(sight: PlaceSight, place: Page, to: Page): boolean
+{
+    const roads = roadsOf(sight.world);
+
+    const inside = (name: string, holder: Page): boolean => {
+        const page = pagesWithName(sight.world, name)[0];
+        return page !== undefined && (page === holder || locate(sight.world, page).chain.includes(holder));
+    };
+
+    const joining = roads.stretches.filter((stretch) => (inside(stretch.from, place) && inside(stretch.to, to)) || (inside(stretch.from, to) && inside(stretch.to, place)));
+
+    const known = (name: string): boolean => {
+        const road = roads.pages.get(name);
+        return road !== undefined && knowsPage(sight.knowledge, road);
+    };
+
+    return joining.length === 0 || joining.some((stretch) => known(stretch.road));
 }
 
 /** How big one on the map is, when more than a square, and how far from the player character, in the player's units (GRD-4, D-328). */
