@@ -416,8 +416,10 @@ function copyDestination(world: World, scene: Scene, copy: string, to: string): 
     const structure = levelOf(world, place)?.structure;
     const where = structure === undefined ? `${place.name} or a place inside it` : `${place.name}, a place inside it, or another level of ${structure.name}, as a deck or a floor`;
     const why = destination.type !== "place" ? "is not a place" : structure === undefined ? "is not inside it" : "is none of them";
+    // A fight opened before the party boards a ship or enters a building stands where the foes are not (playtest 24): it opens there, after the jump.
+    const elsewhere = destination.type === "place" ? ` When the fight is there, as aboard the ship the party boards, open the scene there instead: close this one, then scene open --place ${destination.name}.` : "";
     throw new Error(
-        `${copy} is a copy in the open scene, at ${place.name}: it goes only into ${where}, and ${destination.name} ${why}. One that leaves the fight for good leaves the scene: scene leave, who ${copy}. Nothing moved.`,
+        `${copy} is a copy in the open scene, at ${place.name}: it goes only into ${where}, and ${destination.name} ${why}. One that leaves the fight for good leaves the scene: scene leave, who ${copy}.${elsewhere} Nothing moved.`,
     );
 }
 

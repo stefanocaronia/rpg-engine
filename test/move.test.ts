@@ -131,7 +131,7 @@ describe("rpg move (CON-4)", () => {
         await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--creatures", "Annegato=1");
         // A copy goes only within the scene's place (CON-3).
         expect(await refused("move", "Annegato 1", "--to", "Mulino")).toBe(
-            "Annegato 1 is a copy in the open scene, at Ossario: it goes only into Ossario or a place inside it, and Mulino is not inside it. One that leaves the fight for good leaves the scene: scene leave, who Annegato 1. Nothing moved.",
+            "Annegato 1 is a copy in the open scene, at Ossario: it goes only into Ossario or a place inside it, and Mulino is not inside it. One that leaves the fight for good leaves the scene: scene leave, who Annegato 1. When the fight is there, as aboard the ship the party boards, open the scene there instead: close this one, then scene open --place Mulino. Nothing moved.",
         );
         expect(await refused("move", "Lanterna", "--to", "annegato 1")).toBe("Annegato 1 is a copy in the open scene, which holds nothing: give a place, a character or an item. Nothing moved.");
         expect(await refused("move", "Nessuno", "--to", "Mulino")).toBe(

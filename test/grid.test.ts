@@ -508,7 +508,7 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         it("CON-3: refuses a copy anywhere but the ship and what is inside it, and copies with pages, moving nothing", async () => {
             const before = [statePage(), deckPage("Coperta")];
             expect(await refused("move", "Reed Cutter 1", "--to", "Guado")).toContain(
-                "Reed Cutter 1 is a copy in the open scene, at Nave: it goes only into Nave or a place inside it, and Guado is not inside it. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. Nothing moved.",
+                "Reed Cutter 1 is a copy in the open scene, at Nave: it goes only into Nave or a place inside it, and Guado is not inside it. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. When the fight is there, as aboard the ship the party boards, open the scene there instead: close this one, then scene open --place Guado. Nothing moved.",
             );
             expect(await refused("move", "Reed Cutter 1", "--to", "Locanda", "--at", "H3")).toContain("Locanda is not inside it");
             expect(await refused("move", "Reed Cutter 1", "Kira", "--to", "Stiva")).toContain("Kira is no copy of the open scene: move the copies apart from the pages");
@@ -599,7 +599,7 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
                 await ok("scene", "order", "--order", "Kira", "--order", "Reed Cutter 1");
                 expect(await ok("scene", "next")).toContain("Reed Cutter 1");
                 expect(await refused("move", "Reed Cutter 1", "--to", "Guado")).toBe(
-                    "Reed Cutter 1 is a copy in the open scene, at Coperta: it goes only into Coperta, a place inside it, or another level of Nave, as a deck or a floor, and Guado is none of them. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. Nothing moved.",
+                    "Reed Cutter 1 is a copy in the open scene, at Coperta: it goes only into Coperta, a place inside it, or another level of Nave, as a deck or a floor, and Guado is none of them. One that leaves the fight for good leaves the scene: scene leave, who Reed Cutter 1. When the fight is there, as aboard the ship the party boards, open the scene there instead: close this one, then scene open --place Guado. Nothing moved.",
                 );
                 expect(await ok("move", "Reed Cutter 1", "--to", "Coperta")).toBe("Moved Reed Cutter 1: now in Coperta › Nave.\nThey stand where they came in: Reed Cutter 1 on D2.");
                 expect(statePage()).not.toContain("within");
