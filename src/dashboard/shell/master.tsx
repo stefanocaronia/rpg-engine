@@ -24,9 +24,12 @@ export function Master({ mood = "neutral", moment, poke, asleep = false }: { moo
     const poked = useMoment(poke, false);
     const shown = poked ?? (asleep ? "neutral" : flash ?? mood);
 
+    // The co-author holds a book and its quill where the master holds its screen (D-627).
+    const picture = writing() ? "/assets/master-writing.svg" : "/assets/master.svg";
+
     useEffect(() => {
-        fetch("/assets/master.svg").then((response) => (response.ok ? response.text() : undefined)).then(setMarkup, () => undefined);
-    }, []);
+        fetch(picture).then((response) => (response.ok ? response.text() : undefined)).then(setMarkup, () => undefined);
+    }, [picture]);
 
     // One mood shows, the one asked for, or the neutral one when the picture has no such mood.
     useEffect(() => {

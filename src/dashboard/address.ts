@@ -121,7 +121,7 @@ export function sectionLabel(section: Section): string
         about: t("About"),
         pkg: t("Packages"),
         choices: t("Party"),
-        chat: writing() ? t("Co-author") : t("Roleplay"),
+        chat: writing() ? t("Writing") : t("Roleplay"),
         table: t("Table"),
         adventure: t("Adventure"),
     };

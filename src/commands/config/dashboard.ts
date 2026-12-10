@@ -41,6 +41,8 @@ export interface PlayerSetting
     most?: number;
     /** The items of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
+    /** A setting the game system adds (D-341), its values few and each said to the player in its own line. */
+    system?: true;
 }
 
 /**
@@ -196,7 +198,7 @@ export function playerSettings(root: string, context: Context): PlayerSetting[]
     const own = heldSystemSettings(root, context).map((setting): PlayerSetting => {
         const value = playedSettingValue(root, context, setting);
         const choices = setting.values.map((one) => ({ value: one.value, ...(one.player === undefined ? {} : { means: one.player }) }));
-        return { name: setting.name, about: setting.about ?? "a setting of the game system", ...(value === undefined ? {} : { value }), choices };
+        return { name: setting.name, about: setting.about ?? "a setting of the game system", ...(value === undefined ? {} : { value }), choices, system: true };
     });
     return [
         ...playerSettingNames.flatMap((name): PlayerSetting[] => {

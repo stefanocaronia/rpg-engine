@@ -51,7 +51,7 @@ export function StopScreen({ stops, version, onChanged }: { stops: ShownStop[]; 
     useEffect(() => () => {
         window.setTimeout(() => {
             if (inside.current && document.activeElement === document.body) {
-                document.querySelector<HTMLElement>('.main-nav [aria-current="page"]')?.focus({ preventScroll: true });
+                document.querySelector<HTMLElement>('.side-nav [aria-current="page"]')?.focus({ preventScroll: true });
             }
         });
     }, []);

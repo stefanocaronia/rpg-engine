@@ -6,9 +6,9 @@ export type ChatSide = "tab" | "left" | "right";
 
 /**
  * The panel's widths, in pixels: its least and most, the one it has until the player drags it, and a key's step; the least the page keeps beside it, however
- * far the edge is dragged; the narrowest window with a panel; and the least the page needs to keep its own table beside it too.
+ * far the edge is dragged; and the narrowest window with a panel.
  */
-export const dockWidths = { least: 360, first: 480, most: 1200, step: 24, page: 600, window: 1120, table: 900 } as const;
+export const dockWidths = { least: 360, first: 480, most: 1200, step: 24, page: 600, window: 1120 } as const;
 
 /** The narrowest window with a panel: under it the chat stays in its section, whatever the player chose. */
 export const dockFrom = dockWidths.window;
@@ -42,12 +42,6 @@ export function keptWidth(kept: string | undefined): number
 export function dockWidth(wanted: number, windowWidth: number): number | undefined
 {
     return windowWidth < dockFrom ? undefined : Math.round(Math.min(Math.max(wanted, dockWidths.least), dockWidths.most, windowWidth - dockWidths.page));
-}
-
-/** Whether the page beside a panel this wide still has room for its own table beside it; else the table's cards go back into the page, as on a narrow screen. */
-export function tableFits(windowWidth: number, panel: number): boolean
-{
-    return windowWidth - panel >= dockWidths.table;
 }
 
 /**

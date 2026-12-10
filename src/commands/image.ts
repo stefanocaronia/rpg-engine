@@ -248,6 +248,12 @@ function copyRefusal(root: string, world: World, name: string): string | undefin
     return creature?.system === undefined ? `${own} Give it to ${kind}: image ${kind}, with file or describe.` : `${own} ${systemRefusal(creature)}`;
 }
 
+/** A picture refused before any maker was asked, logged as one a maker refused: the table tells the player why, when the page asked for it (T-328). */
+function refusedNow(root: string, context: Context, page: string, why: string): void
+{
+    appendLogEntry(root, newDatedLogEntry(root, context, "image-refused", "hidden", { page, why }));
+}
+
 /**
  * A place's picture made from what the party sees, a quest's from what the character knows of it, the portrait of one of the party as the player described
  * them, or the token of a character or a kind of creature met, from what the character sees (D-308, D-388, D-408, D-420, PIC-1–PIC-3), where the campaign's
@@ -259,12 +265,14 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
     const kind = page.type === "place" || page.type === "quest" || page.type === "creature" || page.type === "item" ? page.type : page.type === "character" ? "portrait" : undefined;
 
     if (kind === undefined) {
+        refusedNow(root, context, page.name, `only places, quests, characters, creatures and items have pictures made, and ${page.name} is ${withArticle(page.type ?? "free page")}`);
         throw new Error(`describe makes pictures of places, quests, characters, creatures and items, and ${page.name} is ${withArticle(page.type ?? "free page")}: give a picture of it with file. Nothing changed.`);
     }
 
     const setting = readSettings(root).pictures;
 
     if (setting === undefined || setting === "none") {
+        refusedNow(root, context, page.name, "the campaign makes no pictures: choose them in the settings");
         throw new Error(
             `The campaign makes no pictures (pictures: ${setting ?? "not chosen"}): ask the player whether they want them, then config pictures: new elements, on request or none. Nothing changed.`,
         );
@@ -276,6 +284,7 @@ function madePicture(root: string, context: Context, world: World, page: Page, s
     const asking = context.files !== undefined && context.player !== undefined && pictures?.makeWith !== undefined;
 
     if (pictures === undefined || (!ready.ready && !asking)) {
+        refusedNow(root, context, page.name, ready.ready ? "Nothing on this computer makes pictures" : ready.why);
         throw new Error(`${ready.ready ? "Nothing on this computer makes pictures" : ready.why}. If your own tools make pictures, make one and give it with file; else ${playerGives}, or go on without. Nothing changed.`);
     }
 

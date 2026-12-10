@@ -8,6 +8,7 @@ import { readMap, readWorld, type WorldView as World } from "../api.ts";
 import type { MapPlace, Member, WorldMap } from "../data.ts";
 import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
+import type { IconName } from "../parts/icons.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
@@ -57,6 +58,7 @@ export function WorldView({ version, lead, players, tab, item }: { version: numb
     const shown: readonly string[] = world === null ? ["map"] : worldTabs;
     const chosen = shown.find((one) => one === tab) ?? "map";
     const names: Record<string, string> = { map: t("Map"), lore: t("Lore"), documents: t("Documents"), calendar: t("Calendar") };
+    const icons: Record<string, IconName> = { map: "terrain", lore: "library", documents: "file", calendar: "calendar" };
 
     // A page of the lore that is on the map, a place, a region or a way, leads there; a place on the map to all the character knows of it.
     const onMap = (places: string[]): string | undefined => {
@@ -75,7 +77,7 @@ export function WorldView({ version, lead, players, tab, item }: { version: numb
     return (
         <section class="world" aria-labelledby="world-title">
             <PageHead section="world" id="world-title" />
-            {shown.length > 1 && <PageTabs section="world" label={t("World")} chosen={chosen} tabs={shown.map((key) => ({ key, name: names[key] }))} />}
+            {shown.length > 1 && <PageTabs section="world" label={t("World")} chosen={chosen} tabs={shown.map((key) => ({ key, name: names[key], icon: icons[key] }))} />}
             <div class="world-panel" id="world-panel" {...(shown.length > 1 ? { role: "tabpanel", "aria-labelledby": `world-tab-${chosen}` } : {})}>
                 {chosen === "map" && <MapTab map={map} problem={problem} lead={lead} place={item} readMore={readMore} />}
                 {chosen !== "map" && world === undefined && <p class="browse-none">{worldProblem ?? t("Reading…")}</p>}

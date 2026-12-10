@@ -54,7 +54,6 @@ export function AdventureView({ version, chapter, entry, ask, trial }: {
     return (
         <section class="adventure" aria-labelledby="adventure-title">
             <PageHead section={adventurePage} id="adventure-title" />
-            <p class="adventure-lead">{t("The document for whoever will run the adventure: made from the pages, it grows as you and the co-author write them.")}</p>
             {trial !== undefined && <TrialLine trial={trial} ask={ask} />}
             {read === undefined && <p class="browse-none">{problem ?? t("Reading…")}</p>}
             {read === null && <p class="browse-none">{t("This page could not be read now: try again in a moment.")}</p>}

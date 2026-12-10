@@ -12,7 +12,7 @@ import { WidgetCards } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
 import { ClockFace, clockLabel } from "../parts/clock.tsx";
 import { byDateLabel, factLabel, gameDateLabel } from "../parts/game-words.ts";
-import { Icon, iconPath } from "../parts/icons.tsx";
+import { Icon, type IconName, iconPath } from "../parts/icons.tsx";
 import { fieldLabel, phraseLabel, sceneTypeLabel } from "../parts/labels.ts";
 import { endedQuests, followedQuests, keptFollowed } from "../parts/layout.ts";
 import { placeKinds } from "../parts/map-symbols.ts";
@@ -75,7 +75,9 @@ export function JournalView({ version, campaign, tab: asked, item, game }: {
         <section class="journal" aria-labelledby="journal-title">
             <PageHead section="journal" id="journal-title" />
             {/* The tab chosen is kept in this browser too, and the address says it; a tab alone is the section itself. */}
-            {shown.length > 1 && <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => (key === "companions" && unseen > 0 ? companionsTab(unseen) : { key, name: tabName(key) }))} onChoose={setTab} />}
+            {shown.length > 1 && (
+                <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => (key === "companions" && unseen > 0 ? companionsTab(unseen) : { key, name: tabName(key), icon: tabIcon(key) }))} onChoose={setTab} />
+            )}
             <div id="journal-panel" {...(shown.length > 1 ? { role: "tabpanel", "aria-labelledby": `journal-tab-${tab}` } : {})}>
                 {journal.problem !== undefined && <p class="journal-problem" role="alert">{journal.problem}</p>}
                 {journal.read !== undefined && tab === "quests" && <QuestLog quests={journal.read.quests} followed={followed} onFollow={setFollowed} />}
@@ -723,10 +725,25 @@ function plainText(text: string): string
     return text.replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, page: string, label?: string) => label ?? page).replace(/[*_`]/g, "");
 }
 
+/** How many pages of the companions' diaries the player has not opened yet (T-491), for the dot on the Journal's link; the journal is read once a version. */
+export function useDiaryNews(version: number, campaign: string | undefined): number
+{
+    // No reading of its own: the journal is read once a version (journalOf), and QuestEndings, on every page in play, reads it already.
+    const journal = useJournal(version);
+    return useUnseenPages(campaign, journal.read?.thoughts ?? []);
+}
+
 /** The Companions tab with pages not opened yet: a dot after its name, the count of them for a screen reader. */
 function companionsTab(unseen: number): PageTab
 {
-    return { key: "companions", name: t("Companions"), label: `${t("Companions")}, ${newPagesText(unseen)}`, marks: <span class="tab-dot" aria-hidden="true" /> };
+    return { key: "companions", name: t("Companions"), icon: tabIcon("companions"), label: `${t("Companions")}, ${newPagesText(unseen)}`, marks: <span class="tab-dot" aria-hidden="true" /> };
+}
+
+/** A tab's icon. */
+function tabIcon(tab: string): IconName
+{
+    const icons: Record<string, IconName> = { quests: "target", story: "help", timeline: "clock", sessions: "chat", companions: "party" };
+    return icons[tab] ?? "pencil";
 }
 
 /** A tab's name in the page's language. */

@@ -7,6 +7,7 @@ import { writing } from "../kind.ts";
 import { CardHead, CardHeader } from "../parts/card.tsx";
 import { Icon, type IconName, iconPath, isIconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
+import { scrolledTo, sectionScroller } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { pageLanguageOf, t } from "../text.ts";
 import { anchorOf, type Block, markdownBlocks, previewOf } from "./blocks.ts";
@@ -73,10 +74,9 @@ export function Help()
             return;
         }
 
-        // Under the top, drawn together down the page, as tall as the style sheet says; the focus where the eye goes.
+        // Under the top, drawn together down the page on a phone, as tall as the style sheet says; the focus where the eye goes.
         const above = topSpace() + 16;
-        const to = target.getBoundingClientRect().top + window.scrollY - above;
-        window.scrollTo({ top: to, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        sectionScroller().scrollTo({ top: scrolledTo(target) - above, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         const focused = target instanceof HTMLDetailsElement ? target.querySelector("summary") : target;
 
         if (focused !== null && focused.tagName !== "SUMMARY") {

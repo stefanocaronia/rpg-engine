@@ -159,9 +159,9 @@ const iconPaths = {
     dockLeft: "M3.5 5h17v14h-17Z M10 5v14 M5.8 8.5h2 M5.8 11.5h2",
     dockRight: "M3.5 5h17v14h-17Z M14 5v14 M16.2 8.5h2 M16.2 11.5h2",
     dockTall: "M5 3h14 M5 21h14 M12 6v12 M9 9l3-3 3 3 M9 15l3 3 3-3",
-    // The column beside the page, its cards in it at the end the page is written to: which it turns.
-    sideColumn: "M3.5 5h17v14h-17Z M14.5 5v14 M16.5 8h2v3h-2Z M16.5 13h2v3h-2Z",
-    columnUnder: "M3.5 5h17v14h-17Z M3.5 13.5h17 M6.5 15.5h3v1.5h-3Z M11 15.5h3v1.5h-3Z",
+    // The side bar's button (D-654): the window with its strip at the start, a chevron that says whether it narrows or opens; turned from right to left.
+    sideShut: "M3.5 5h17v14h-17Z M9 5v14 M15.5 9.5 13 12l2.5 2.5",
+    sideOpen: "M3.5 5h17v14h-17Z M9 5v14 M13 9.5l2.5 2.5-2.5 2.5",
 };
 
 /**
@@ -190,7 +190,7 @@ export const cardIcons = {
 export type IconName = keyof typeof iconPaths;
 
 // The icons that point a way, which turn in a language written from right to left.
-const turning = new Set<IconName>(["send", "undo", "aside", "fold", "sideColumn", "external"]);
+const turning = new Set<IconName>(["send", "undo", "aside", "fold", "sideShut", "sideOpen", "external"]);
 
 /** A die's picture, by its sides; nothing for a die the page does not draw. */
 export function DieIcon({ sides, faded }: { sides: number | "F"; faded?: boolean; })

@@ -48,7 +48,7 @@ describe("the page's words (D-394)", () => {
         const setup = JSON.parse((await runCommandLine(["view", "--json"], context)).output) as { kind: string; words?: Parameters<typeof setSystemWords>[0]; };
         expect(setup.kind).toBe("none");
         setSystemWords(setup.words);
-        expect([settingLabel("outcomes"), settingLabel("die")]).toEqual(["Modo di gioco", "Dado"]);
+        expect([settingLabel("outcomes"), settingLabel("die")]).toEqual(["Come si decide cosa succede", "Dado"]);
         setSystemWords(undefined);
     });
 

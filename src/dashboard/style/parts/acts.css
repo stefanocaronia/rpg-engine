@@ -12,6 +12,11 @@
         max-width: 560px;
     }
 
+    /* In the frame the dice are in the side bar: from the bar's edge to the window's corner. */
+    .page.framed .act-strip {
+        inset-inline: calc(anchor(--side-bar end, var(--dock-start, 0px)) + 20px) calc(20px + var(--dock-end, 0px));
+    }
+
     .act-line {
         display: flex;
         align-items: center;

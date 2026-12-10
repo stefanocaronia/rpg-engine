@@ -1,7 +1,7 @@
 // The chat beside the page (D-582), as the page reads it: the side, as the player chose or the page's own, how wide the panel may be in a window and under
-// which width there is none, whether the page's own table still fits beside it, and where the panel's edge goes under a pointer or a key.
+// which width there is none, and where the panel's edge goes under a pointer or a key.
 import { describe, expect, it } from "vitest";
-import { chatSide, dockFrom, dockWidth, dockWidths, keptWidth, logicalSide, tableFits, widthAfterKey, widthAtPointer } from "../src/dashboard/chat/dock.ts";
+import { chatSide, dockFrom, dockWidth, keptWidth, logicalSide, widthAfterKey, widthAtPointer } from "../src/dashboard/chat/dock.ts";
 
 describe("the chat beside the page (D-582)", () => {
     it("stands where the player chose, in its tab, on the left or on the right; until they choose, at the page's end side, the right, or the left from right to left", () => {
@@ -18,11 +18,6 @@ describe("the chat beside the page (D-582)", () => {
         expect([dockWidth(100, 1600), dockWidth(2000, 1920), dockWidth(2000, 1600), dockWidth(700, 1280), dockWidth(480.4, 1600)]).toEqual([360, 1200, 1000, 680, 480]);
         // The narrowest window with a panel leaves the page its least; a pixel under, none, whatever was chosen.
         expect([dockWidth(480, 1120), dockWidth(2000, 1120), dockWidth(480, 1119), dockWidth(360, 800)]).toEqual([480, 520, undefined, undefined]);
-    });
-
-    it("keeps the page's own table beside the page only while the page has 900 pixels left", () => {
-        expect([tableFits(1280, 480), tableFits(1380, 480), tableFits(1600, 480), tableFits(1920, 800), tableFits(1920, 1200)]).toEqual([false, true, true, true, false]);
-        expect([tableFits(1260, dockWidths.least), tableFits(1259, dockWidths.least), tableFits(1280, 0), tableFits(899, 0)]).toEqual([true, false, true, false]);
     });
 
     it("follows a pointer on its inner edge from the side it stands at, and the arrows the way they point, Home and End to its least and most", () => {

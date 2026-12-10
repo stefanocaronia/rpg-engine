@@ -1,0 +1,521 @@
+/* The frame out of a phone (D-654): the bar on top, the sections at the side, where the party is, the section's tabs and pane, the column's pane with its
+   handle; each pane scrolling by itself, the window never. */
+@layer parts {
+    /* The window never scrolls: the page is as tall as it, its panes scroll each by itself, with no bar drawn. */
+    html:has(.page.framed) {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    html:has(.page.framed) body {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* The bar over it all, in two lines; under it the side bar, the section's tabs and pane and, while it stands there, the column; beside the
+       chat's panel, where it stands at a side of the window (D-582), as the page keeps clear of it: --dock-start or --dock-end is its width. How tall the
+       panes are at most, for what in them stays in sight as they scroll (--view-height). */
+    .page.framed {
+        /* As wide as the side bar draws itself (below). */
+        --side-width: auto;
+        --pane-head-height: 44px;
+        --view-height: calc(100dvh - var(--head-height) - var(--pane-head-height));
+        display: grid;
+        grid-template-columns: var(--side-width) minmax(0, 1fr);
+        grid-template-rows: var(--head-height) auto minmax(0, 1fr);
+        grid-template-areas: "top top" "side head" "side pane";
+        height: 100dvh;
+        padding-block: 0;
+        padding-inline: calc(var(--safe-side) + var(--dock-start, 0px)) calc(var(--safe-side) + var(--dock-end, 0px));
+        /* Nothing reaches past the window, a hidden word's box neither: the window would scroll under a script's scrollIntoView, the bar with it. */
+        position: relative;
+        overflow: clip;
+    }
+
+    /* Opened over the section for a moment, where the room keeps it narrow, the side bar keeps its narrow room. */
+    .page.framed:has(> .side-nav.over) {
+        --side-width: var(--live-rail-width, 64px);
+    }
+
+    .page.framed:has(> .column-frame) {
+        grid-template-columns: var(--side-width) minmax(0, 1fr) auto;
+        grid-template-areas: "top top top" "side head column" "side pane column";
+    }
+
+    .page.framed > .top {
+        grid-area: top;
+    }
+
+    /* Over the chat's panel too, which starts under it, unless the panel is as tall as the window. */
+    .page.framed:has(.chat-panel:not(.tall)) > .top {
+        margin-inline: calc(-1 * var(--dock-start, 0px)) calc(-1 * var(--dock-end, 0px));
+    }
+
+    /* The section shown: what stays in sight in it sticks to its top, what the focus brings into sight stops under the master's question. Each pane holds
+       what is placed inside it, so it scrolls with it. */
+    /* What the section holds lays itself out by its pane's width, not the window's, on a phone too: a list beside its reader only where the pane has room
+       for both. */
+    .main-pane {
+        container: pane / inline-size;
+    }
+
+    .page.framed > .main-pane {
+        position: relative;
+        grid-area: pane;
+        min-width: 0;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        /* The dice are in the side bar: no room kept at the bottom. */
+        padding: var(--gap);
+        scroll-padding-top: calc(var(--live-asked-space, 0px) + var(--gap));
+    }
+
+    /* The chat in its tab: the pane whole, on the chat's ground, as its panel beside the page (chat.css). */
+    .page.framed > .main-pane.chat-pane {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+        padding: 12px 6px 4px;
+        background: var(--chat-ground);
+    }
+
+    /* Its head stands over the pane: the chat's box from the pane's top to its foot. */
+    .main-pane.chat-pane > .chat-main {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .chat-main > .chat-page {
+        flex: 1 1 0;
+        min-height: 0;
+        height: auto;
+    }
+
+    .main-pane.chat-pane > .notices {
+        padding-inline: 10px;
+    }
+
+    /* The head of the pane: one line as tall everywhere, the section's icon and name small and bold, then its tabs (tabs.tsx draws them here), then what
+       the place has at its end; it never scrolls. */
+    .pane-head {
+        grid-area: head;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        height: var(--pane-head-height);
+        padding-inline: var(--gap) 10px;
+        border-bottom: 1px solid var(--rule);
+    }
+
+    /* The name's line after it as tall as the head. */
+    .pane-name {
+        display: inline-flex;
+        flex: none;
+        align-self: stretch;
+        align-items: center;
+        gap: 8px;
+        padding-inline-end: 14px;
+        border-inline-end: 1px solid var(--rule);
+        color: var(--accent);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.6;
+        white-space: nowrap;
+    }
+
+    /* A section with no tabs: its name alone, with no line after it. */
+    .pane-name:has(+ .pane-tabs:empty) {
+        padding-inline-end: 0;
+        border-inline-end: 0;
+    }
+
+    .pane-name svg.icon {
+        width: 18px;
+        height: 18px;
+        color: var(--accent);
+    }
+
+    .pane-tabs {
+        flex: 1 1 0;
+        align-self: stretch;
+        min-width: 0;
+    }
+
+    .pane-head .page-tabs-bar {
+        position: static;
+        height: 100%;
+        background: none;
+    }
+
+    .pane-head .page-tabs {
+        height: 100%;
+        border-bottom: 0;
+    }
+
+    /* The tabs no larger nor bolder than the section's name, each with its icon. */
+    .pane-head .page-tabs button {
+        gap: 6px;
+        min-height: 0;
+        padding: 0 12px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    /* The chat in its tab: its head as the panel's, on the chat's own ground with its title, the messages fading under it with no line. */
+    .page.framed:has(> .main-pane.chat-pane) > .pane-head {
+        height: 54px;
+        padding-inline: 16px 10px;
+        border-bottom: 0;
+        background: var(--chat-ground);
+    }
+
+    .page.framed:has(> .main-pane.chat-pane) .pane-name {
+        font-size: 1.125rem;
+    }
+
+    .page.framed:has(> .main-pane.chat-pane) .pane-name svg.icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    /* The chat's own title stands in the pane's head; its places at the head's end. */
+    .main-pane.chat-pane .chat-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .pane-head .chat-places {
+        margin-inline-start: auto;
+    }
+
+    /* The column of the table (D-276, D-291) in its frame, with its handle: the turns, the followed quests, the rolls, the rolls' list growing with them up
+       to twelve, then scrolling without a bar. As wide as the column, nothing while it is hidden. */
+    .column-frame {
+        position: relative;
+        grid-area: column;
+        display: grid;
+        min-height: 0;
+    }
+
+    /* It opens from its edge and closes to it, its cards whole as they come and go, the handle on its edge all the way (table.tsx). */
+    .table-pane {
+        width: var(--live-column-width, 320px);
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        padding: var(--gap) var(--gap) 96px;
+        border-inline-start: 1px solid var(--rule);
+    }
+
+    .table-pane[data-closing] {
+        width: 0;
+        padding-inline: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .table-pane {
+            transition: width var(--medium) var(--ease), padding-inline var(--medium) var(--ease);
+        }
+
+        @starting-style {
+            .table-pane.opening {
+                width: 0;
+                padding-inline: 0;
+            }
+        }
+    }
+
+    .table-cards {
+        display: grid;
+        gap: 12px;
+        width: calc(var(--live-column-width, 320px) - 2 * var(--gap));
+    }
+
+    .table-pane .roll-scroll {
+        max-height: var(--live-list-room, 72rem);
+        overflow-y: auto;
+    }
+
+    /* The column's handle: a tab growing out of the column's edge, following it as it opens and closes, or out of the window's edge while the column is
+       hidden; over the room the section keeps at its side, so that it takes none of its own; on the column's ground, its edge going on round it, the
+       column's line under it left open. It points the way the column goes. Over the window's middle, as the pane is. */
+    .column-handle {
+        position: absolute;
+        top: calc(50% - var(--head-height) / 2);
+        inset-inline-end: calc(100% - 1px);
+        z-index: 14;
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 56px;
+        padding: 0;
+        translate: 0 -50%;
+        border: 1px solid var(--rule);
+        border-inline-end: 0;
+        border-start-start-radius: var(--radius-m);
+        border-end-start-radius: var(--radius-m);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+        background: var(--paper);
+        color: var(--muted);
+        cursor: pointer;
+    }
+
+    .column-frame:not(:has(> .table-pane)) .column-handle {
+        inset-inline-end: 0;
+    }
+
+    .column-handle svg.icon {
+        width: 14px;
+        height: 14px;
+    }
+
+    .column-handle[aria-pressed="false"] svg.icon {
+        scale: -1 1;
+    }
+
+    [dir="rtl"] .column-handle[aria-pressed="false"] svg.icon.turns {
+        scale: 1 1;
+    }
+
+    @media (hover: hover) {
+        .column-handle:hover {
+            border-color: var(--tinted-edge);
+            color: var(--accent);
+        }
+    }
+
+    /* The side bar (D-654): the button that narrows it at its top, the game's sections under it, the other pages at its foot; on the bar's ground. Narrowed,
+       the icons alone, their names in their tips; the button stays where it was. */
+    .page.framed > .side-nav {
+        grid-area: side;
+        anchor-name: --side-bar;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+        overflow: hidden auto;
+        /* As wide as its longest name in the page's language, up to a long one's room; narrowed, its icons' width. It opens and narrows as the column
+           does, the same length and curve. */
+        width: max-content;
+        max-width: var(--live-side-width, 220px);
+        interpolate-size: allow-keywords;
+        padding: 10px 8px 12px;
+        border-inline-end: 1px solid var(--rule);
+        background:
+            linear-gradient(var(--texture-veil), var(--texture-veil)),
+            var(--bar-texture) 0 0 / var(--bar-texture-size) var(--bar-texture-repeat),
+            var(--paper);
+    }
+
+    .page.framed > .side-nav.rail {
+        width: var(--live-rail-width, 64px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .page.framed > .side-nav {
+            transition: width var(--medium) var(--ease);
+        }
+    }
+
+    .side-fold {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        align-self: flex-start;
+        width: 48px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-m);
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+    }
+
+    .side-fold svg.icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .side-nav .sections {
+        display: grid;
+        gap: 2px;
+    }
+
+    .side-pages {
+        margin-block-start: auto;
+    }
+
+    /* The dice's button, the side bar's last, a little apart from the pages over it; its row and its tray float over the section as they did over the
+       page's corner, mirrored: from the button toward the section, the tray over it opening up, each die first in its row (dice/tray.tsx). */
+    .side-dice {
+        position: relative;
+        z-index: 23;
+        flex: none;
+        anchor-name: --side-dice;
+    }
+
+    .side-dice:has(> .dice-controls:not([hidden])) {
+        height: 42px;
+        margin-block-start: 6px;
+    }
+
+    /* The button as wide as a link of the narrowed bar and as tall, open or narrowed, its die where their icons are; what it adds when dice are chosen past
+       it, toward the section. */
+    .side-dice .dice-fab {
+        position: fixed;
+        position-anchor: --side-dice;
+        inset-inline: anchor(start) auto;
+        bottom: anchor(bottom);
+    }
+
+    .side-dice .dice-fab > button {
+        flex: none;
+        height: 42px;
+    }
+
+    .side-dice .dice-fab > .dice-button {
+        border-radius: var(--tab-radius, var(--radius-m));
+        corner-shape: var(--tab-corner);
+    }
+
+    .side-dice .dice-fab > [aria-expanded] {
+        order: -1;
+        justify-content: start;
+        min-width: calc(var(--live-rail-width, 64px) - 16px);
+        padding-inline: 12px;
+    }
+
+    .side-dice .dice-fab > .icon-button {
+        order: 1;
+        width: 42px;
+    }
+
+    .side-dice .tray-note {
+        flex-direction: row-reverse;
+    }
+
+    .side-dice .dice-button :is(svg.die, svg.icon) {
+        width: 24px;
+        height: 24px;
+    }
+
+    .side-dice .dice-tray {
+        position: fixed;
+        position-anchor: --side-dice;
+        inset-inline: anchor(start) auto;
+        bottom: calc(anchor(top) + 12px);
+        justify-items: start;
+    }
+
+    .side-dice .tray-dice {
+        justify-items: start;
+    }
+
+    .side-dice .tray-dice li,
+    .side-dice .tray-last {
+        flex-direction: row-reverse;
+    }
+
+    @supports not (anchor-name: --side-dice) {
+        .side-dice .dice-fab {
+            inset-inline-start: calc(var(--safe-side) + 4px);
+            bottom: 12px;
+        }
+
+        .side-dice .dice-tray {
+            inset-inline-start: calc(var(--safe-side) + 4px);
+            bottom: 80px;
+        }
+    }
+
+    .page.framed .side-nav .sections a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: var(--tab-radius, var(--radius-m));
+        corner-shape: var(--tab-corner);
+        color: var(--muted);
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .side-nav .section-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .page.framed .side-nav .sections svg.icon {
+        flex: none;
+        width: 24px;
+        height: 24px;
+    }
+
+    /* The section shown: in the accent on a tint of it, or in the game's shape of the tabs (D-528). */
+    .page.framed .side-nav .sections a[aria-current="page"] {
+        background: var(--tab-chosen, var(--tinted));
+        color: var(--accent);
+    }
+
+    /* Narrowed, the names stay where they are, past its edge, so that it narrows and opens between two widths it knows, the icons never moving. */
+    .page.framed .side-nav.rail .section-name {
+        flex: none;
+        opacity: 0;
+    }
+
+    /* Each link as wide as the bar, its name past its edge: the tip beside the icon. */
+    .page.framed .side-nav.rail .sections {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .page.framed .side-nav .section-name {
+            transition: opacity var(--medium) var(--ease);
+        }
+    }
+
+    /* Opened over the section where the room keeps it narrow: as wide as when open, over the pane, until a link is chosen or the player looks away. */
+    .page.framed > .side-nav.over {
+        position: relative;
+        z-index: 19;
+        justify-self: start;
+        width: max-content;
+        background: var(--float);
+        box-shadow: var(--overlay);
+    }
+
+    /* Past the bar and the sections to the section shown: unseen until the keyboard reaches it, at the window's top start corner. */
+    .skip-link {
+        position: fixed;
+        top: 8px;
+        inset-inline-start: 8px;
+        z-index: 40;
+        padding: 10px 14px;
+        border-radius: var(--radius-m);
+        background: var(--float);
+        box-shadow: var(--overlay);
+        color: var(--accent);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .skip-link:not(:focus) {
+        translate: 0 -200px;
+        box-shadow: none;
+    }
+}

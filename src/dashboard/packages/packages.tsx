@@ -355,16 +355,15 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     return (
         <section class="page-stack packages" aria-labelledby="packages-title">
             <PageHead section="packages" id="packages-title" />
-            <p class="packages-lead">{writing() ? t("What is added to the adventure. The co-author hears of each change at their next answer.") : t("What is added to the game. The master hears of each change at their next move.")}</p>
             {problem !== undefined && <p class="saves-said problem" role="alert">{problem}</p>}
             <PageTabs
                 section="packages"
                 label={t("Packages")}
                 chosen={shownTab}
                 tabs={[
-                    { key: "installed", name: t("Installed"), label: [t("Installed"), ...marksText(updates, missing)].join(", "), marks: <TabMarks updates={updates} missing={missing} /> },
-                    { key: "add", name: t("Add") },
-                    { key: "library", name: t("Library"), label: [t("Library"), ...marksText(0, away)].join(", "), marks: <TabMarks updates={0} missing={away} /> },
+                    { key: "installed", name: t("Installed"), icon: "packages", label: [t("Installed"), ...marksText(updates, missing)].join(", "), marks: <TabMarks updates={updates} missing={missing} /> },
+                    { key: "add", name: t("Add"), icon: "download" },
+                    { key: "library", name: t("Library"), icon: "library", label: [t("Library"), ...marksText(0, away)].join(", "), marks: <TabMarks updates={0} missing={away} /> },
                 ]}
             />
             {view !== undefined && (
@@ -505,7 +504,7 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
                                             </ul>
                                             <p class="package-note">
                                                 {/* To the top of the page's own tab, where the game's style is: this card is far down its own. */}
-                                                <a class="md-link" href={sectionAddress("settings", "page")} onClick={() => window.scrollTo({ top: 0 })}>{t("You choose one in Settings, under Theme.")}</a>
+                                                <a class="md-link" href={sectionAddress("settings", "page")}>{t("You choose one in Settings, under Theme.")}</a>
                                             </p>
                                         </>
                                     )}

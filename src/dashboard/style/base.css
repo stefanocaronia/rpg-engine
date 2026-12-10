@@ -212,7 +212,7 @@
         /* A control held down is no text to select, and on an iPhone opens no card of its link; the story's words, a page's and a field's stay text. */
         :is(button, summary, [role="tab"], [role="radio"], [role="button"], [role="switch"], [role="option"], [role="menuitem"]),
         a:is(.button, .icon-button, .turn-all, .map-sheet-go),
-        :is(.top, .menu-pop, .page-tabs, .filter-chips, .foot-own) a,
+        :is(.top, .side-nav, .menu-pop, .page-tabs, .filter-chips) a,
         :is(.token, .lm-svg, .map) {
             -webkit-touch-callout: none;
             -webkit-user-select: none;

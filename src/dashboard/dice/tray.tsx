@@ -4,7 +4,8 @@
 // browser's rolls alone. With two dice or more of a kind, which count: all, the highest one or the lowest one (D-337, D-397). The dice show as pictures, never as their
 // notation. The dice and their physics load at the first throw. Coins too, one to three, never with dice: a toss shown lands on its faces, and the player tosses
 // them as free dice (D-524 (1)).
-import { useEffect, useRef, useState } from "preact/hooks";
+import { render } from "preact";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Member, NotationPart, RollTarget, SheetRoll, ShownRoll, ThrownDie, Tone } from "../data.ts";
 import { CoinFace, CoinFaces, type CoinSide, DiceFaces, tossWords } from "../parts/faces.tsx";
 import { DieIcon, Icon } from "../parts/icons.tsx";
@@ -91,6 +92,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
 })
 {
     const asked = useRequested();
+    const side = useSideSlot();
     const canvas = useRef<HTMLCanvasElement>(null);
     const shownPlate = useRef<HTMLDivElement>(null);
     const measuredPlate = useRef<HTMLDivElement>(null);
@@ -273,7 +275,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
                     return;
                 }
 
-                const row = [line === undefined ? null : document.querySelector(`[data-roll="${CSS.escape(line)}"]`), document.querySelector(".rolls-card > summary"), document.querySelector(".column-switch button")]
+                const row = [line === undefined ? null : document.querySelector(`[data-roll="${CSS.escape(line)}"]`), document.querySelector(".rolls-card > summary"), document.querySelector(".column-handle")]
                     .find((target) => target !== null && target.getBoundingClientRect().height > 0);
                 setFading(true);
 
@@ -449,20 +451,13 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
         button.current?.focus();
     };
 
-    // The button opens the tray; open, it closes it while no die is chosen, and throws the dice chosen.
-    const press = (): void => {
-        if (!open) {
-            setOpen(true);
-        } else if (pool.length === 0) {
-            setOpen(false);
-        } else if (!rolling) {
-            throwPool();
-        }
+    // One rule, open or closed: the die's button opens and closes the tray; with dice chosen, or kept from the last throw (D-410), their throw beside it, the
+    // only button in the action's colour, and the clearing after it; the tray's close at its top.
+    const close = (): void => {
+        setOpen(false);
+        button.current?.focus();
     };
 
-    const chosen = open && pool.length > 0;
-    // The dice kept from the last throw, the tray closed: their throw and their clearing beside its button, a click away (D-410).
-    const kept = !open && pool.length > 0;
     // What a throw of the dice chosen says: their pictures, or the check of the master's they answer.
     const rollWords = answering === undefined
         ? (
@@ -475,6 +470,155 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
             </span>
         )
         : t("Answer: {check}", { check: answering.check });
+    // The button and its tray: out of a phone the side bar's last button (sidebar.tsx), its tray opening beside it; else over the page's corner.
+    const buttons = (
+        <div ref={controls} class="dice-controls" hidden={away}>
+            {open && (
+                <div ref={tray} class="dice-tray" role="group" aria-label={asked === undefined ? t("Free roll: it counts for nothing") : t("Dice: a check the master asks, or a free roll")}>
+                    <p class="tray-note">
+                        <button type="button" class="icon-button" aria-label={t("Dice sound")} aria-pressed={sound} data-tip={sound ? t("Sound: on") : t("Sound: off")} onClick={toggleSound}>
+                            <Icon name={sound ? "soundOn" : "soundOff"} />
+                        </button>
+                        <button type="button" class="icon-button tray-close" aria-label={t("Close the free roll")} data-tip={t("Close")} onClick={close}>
+                            <Icon name="close" />
+                        </button>
+                    </p>
+                    <ul class="tray-dice">
+                        <li class={coins > 0 ? "chosen" : undefined}>
+                            {coins > 0 && (
+                                <button key="less" type="button" class="tray-less" aria-label={t("One coin less")} data-tip={t("One less")} onClick={() => less(trayCoin)}>
+                                    <Icon name="minus" />
+                                </button>
+                            )}
+                            {/* The coin as it is, its word in its tip: no word of every language fits where a die's name does. */}
+                            <button
+                                key="die"
+                                type="button"
+                                class="tray-die tray-coin tip-left"
+                                data-sides={trayCoin}
+                                data-tip={t("Coin")}
+                                aria-disabled={coins >= mostCoins}
+                                aria-label={coins > 0 ? t("Add a coin: {count} chosen", { count: coins }) : t("Add a coin")}
+                                onClick={() => coins < mostCoins && more(trayCoin)}
+                            >
+                                <span class="tray-die-name">{coins > 0 && <span class="tray-count">{coins}</span>}</span>
+                                <CoinFace side="heads" />
+                            </button>
+                        </li>
+                        {trayDice.map((sides) => {
+                            const count = pool.filter((one) => one === sides).length;
+                            return (
+                                <li key={sides} class={count > 0 ? "chosen" : undefined}>
+                                    {/* With two dice or more of a kind, which count (D-337), left of its minus. */}
+                                    {count >= 2 && sides !== 100 && (
+                                        <span class="tray-keep" role="radiogroup" aria-label={t("Of the {die}, which count", { die: dieName(sides) })} onKeyDown={(event) => moveKeep(event, sides)}>
+                                            {keepModes.map((mode) => (
+                                                <button
+                                                    key={mode}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={(shownKeeps[sides] ?? "sum") === mode}
+                                                    aria-label={keepWords(mode, dieName(sides))}
+                                                    data-tip={keepWords(mode, dieName(sides))}
+                                                    tabIndex={(shownKeeps[sides] ?? "sum") === mode ? 0 : -1}
+                                                    onClick={() => setKeeps({ ...keeps, [sides]: mode === "sum" ? undefined : mode })}
+                                                >
+                                                    {mode === "sum" ? t("All") : mode === "highest" ? t("High") : t("Low")}
+                                                </button>
+                                            ))}
+                                        </span>
+                                    )}
+                                    {count > 0 && (
+                                        <button key="less" type="button" class="tray-less" aria-label={t("One {die} less", { die: dieName(sides) })} data-tip={t("One less")} onClick={() => less(sides)}>
+                                            <Icon name="minus" />
+                                        </button>
+                                    )}
+                                    <button
+                                        key="die"
+                                        type="button"
+                                        class="tray-die"
+                                        data-sides={sides}
+                                        disabled={pool.length >= mostDice}
+                                        aria-label={count > 0 ? t("Add a {die}: {count} chosen", { die: dieName(sides), count }) : t("Add a {die}", { die: dieName(sides) })}
+                                        onClick={() => more(sides)}
+                                    >
+                                        <span class="tray-die-name">
+                                            {count > 0 && <span class="tray-count">{count}</span>}
+                                            {dieName(sides)}
+                                        </span>
+                                        <DieIcon sides={sides} />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div class="tray-last">
+                        <button
+                            type="button"
+                            class="tray-double"
+                            aria-pressed={double}
+                            aria-disabled={coins > 0}
+                            aria-label={t("Double the dice")}
+                            data-tip={t("Twice the dice, the same number added")}
+                            onClick={() => coins === 0 && setDouble(!double)}
+                        >
+                            <span dir="ltr">×2</span>
+                        </button>
+                        <div class="tray-modifier">
+                            <button type="button" aria-label={t("Modifier: one less")} aria-disabled={coins > 0} data-tip="−1" onClick={() => coins === 0 && setModifier(modifier - 1)}>
+                                <Icon name="minus" />
+                            </button>
+                            <span class="tray-modifier-value">
+                                <span class="tray-modifier-label">{t("Mod")}</span>
+                                <output aria-live="polite">{signed(modifier)}</output>
+                            </span>
+                            <button type="button" aria-label={t("Modifier: one more")} aria-disabled={coins > 0} data-tip="+1" onClick={() => coins === 0 && setModifier(modifier + 1)}>
+                                <Icon name="plus" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            <div class="dice-fab">
+                {(pool.length > 0 || (open && modifier !== 0)) && (
+                    <button type="button" class="icon-button tonal" aria-label={t("Clear the dice")} data-tip={t("Clear")} onClick={clear}>
+                        <Icon name="clear" />
+                    </button>
+                )}
+                {pool.length > 0 && (
+                    <button type="button" class="dice-button extended" aria-disabled={rolling} onClick={() => !rolling && throwPool()}>
+                        <DieIcon sides={20} />
+                        <span>{rollWords}</span>
+                    </button>
+                )}
+                <button
+                    type="button"
+                    ref={button}
+                    class="dice-button tip-left"
+                    aria-expanded={open}
+                    aria-label={t("Free roll")}
+                    data-tip={t("Free roll")}
+                    onClick={() => setOpen(!open)}
+                >
+                    <DieIcon sides={20} />
+                </button>
+            </div>
+        </div>
+    );
+
+    // In the side bar a tree of its own, drawn again at each render: no context of the page reaches it, and what it draws reads none.
+    useLayoutEffect(() => {
+        if (side !== null) {
+            render(buttons, side);
+        }
+    });
+
+    useLayoutEffect(() => () => {
+        if (side !== null) {
+            render(null, side);
+        }
+    }, [side]);
+
     return (
         <>
             <canvas ref={canvas} class={fading ? "dice-stage fading" : "dice-stage"} aria-hidden="true" />
@@ -490,136 +634,7 @@ export function DiceTray({ away = false, requested, sheetThrow, party, campaign,
                 {plate !== undefined && !plate.shown && <PlateContent plate={plate} />}
             </div>
             {open && !away && <div class="tray-scrim" aria-hidden="true" />}
-            <div ref={controls} class="dice-controls" hidden={away}>
-                {open && (
-                    <div ref={tray} class="dice-tray" role="group" aria-label={asked === undefined ? t("Free roll: it counts for nothing") : t("Dice: a check the master asks, or a free roll")}>
-                        <p class="tray-note">
-                            <button type="button" class="icon-button" aria-label={t("Dice sound")} aria-pressed={sound} data-tip={sound ? t("Sound: on") : t("Sound: off")} onClick={toggleSound}>
-                                <Icon name={sound ? "soundOn" : "soundOff"} />
-                            </button>
-                        </p>
-                        <ul class="tray-dice">
-                            <li class={coins > 0 ? "chosen" : undefined}>
-                                {coins > 0 && (
-                                    <button key="less" type="button" class="tray-less" aria-label={t("One coin less")} data-tip={t("One less")} onClick={() => less(trayCoin)}>
-                                        <Icon name="minus" />
-                                    </button>
-                                )}
-                                {/* The coin as it is, its word in its tip: no word of every language fits where a die's name does. */}
-                                <button
-                                    key="die"
-                                    type="button"
-                                    class="tray-die tray-coin tip-left"
-                                    data-sides={trayCoin}
-                                    data-tip={t("Coin")}
-                                    aria-disabled={coins >= mostCoins}
-                                    aria-label={coins > 0 ? t("Add a coin: {count} chosen", { count: coins }) : t("Add a coin")}
-                                    onClick={() => coins < mostCoins && more(trayCoin)}
-                                >
-                                    <span class="tray-die-name">{coins > 0 && <span class="tray-count">{coins}</span>}</span>
-                                    <CoinFace side="heads" />
-                                </button>
-                            </li>
-                            {trayDice.map((sides) => {
-                                const count = pool.filter((one) => one === sides).length;
-                                return (
-                                    <li key={sides} class={count > 0 ? "chosen" : undefined}>
-                                        {/* With two dice or more of a kind, which count (D-337), left of its minus. */}
-                                        {count >= 2 && sides !== 100 && (
-                                            <span class="tray-keep" role="radiogroup" aria-label={t("Of the {die}, which count", { die: dieName(sides) })} onKeyDown={(event) => moveKeep(event, sides)}>
-                                                {keepModes.map((mode) => (
-                                                    <button
-                                                        key={mode}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={(shownKeeps[sides] ?? "sum") === mode}
-                                                        aria-label={keepWords(mode, dieName(sides))}
-                                                        data-tip={keepWords(mode, dieName(sides))}
-                                                        tabIndex={(shownKeeps[sides] ?? "sum") === mode ? 0 : -1}
-                                                        onClick={() => setKeeps({ ...keeps, [sides]: mode === "sum" ? undefined : mode })}
-                                                    >
-                                                        {mode === "sum" ? t("All") : mode === "highest" ? t("High") : t("Low")}
-                                                    </button>
-                                                ))}
-                                            </span>
-                                        )}
-                                        {count > 0 && (
-                                            <button key="less" type="button" class="tray-less" aria-label={t("One {die} less", { die: dieName(sides) })} data-tip={t("One less")} onClick={() => less(sides)}>
-                                                <Icon name="minus" />
-                                            </button>
-                                        )}
-                                        <button
-                                            key="die"
-                                            type="button"
-                                            class="tray-die"
-                                            data-sides={sides}
-                                            disabled={pool.length >= mostDice}
-                                            aria-label={count > 0 ? t("Add a {die}: {count} chosen", { die: dieName(sides), count }) : t("Add a {die}", { die: dieName(sides) })}
-                                            onClick={() => more(sides)}
-                                        >
-                                            <span class="tray-die-name">
-                                                {count > 0 && <span class="tray-count">{count}</span>}
-                                                {dieName(sides)}
-                                            </span>
-                                            <DieIcon sides={sides} />
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                        <div class="tray-last">
-                            <button
-                                type="button"
-                                class="tray-double"
-                                aria-pressed={double}
-                                aria-disabled={coins > 0}
-                                aria-label={t("Double the dice")}
-                                data-tip={t("Twice the dice, the same number added")}
-                                onClick={() => coins === 0 && setDouble(!double)}
-                            >
-                                <span dir="ltr">×2</span>
-                            </button>
-                            <div class="tray-modifier">
-                                <button type="button" aria-label={t("Modifier: one less")} aria-disabled={coins > 0} data-tip="−1" onClick={() => coins === 0 && setModifier(modifier - 1)}>
-                                    <Icon name="minus" />
-                                </button>
-                                <span class="tray-modifier-value">
-                                    <span class="tray-modifier-label">{t("Mod")}</span>
-                                    <output aria-live="polite">{signed(modifier)}</output>
-                                </span>
-                                <button type="button" aria-label={t("Modifier: one more")} aria-disabled={coins > 0} data-tip="+1" onClick={() => coins === 0 && setModifier(modifier + 1)}>
-                                    <Icon name="plus" />
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-                <div class="dice-fab">
-                    {(open || kept) && (pool.length > 0 || modifier !== 0) && (
-                        <button type="button" class="icon-button tonal" aria-label={t("Clear the dice")} data-tip={t("Clear")} onClick={clear}>
-                            <Icon name="clear" />
-                        </button>
-                    )}
-                    {kept && (
-                        <button type="button" class="dice-button extended" aria-disabled={rolling} onClick={() => !rolling && throwPool()}>
-                            <DieIcon sides={20} />
-                            <span>{rollWords}</span>
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        ref={button}
-                        class={chosen ? "dice-button extended" : "dice-button tip-left"}
-                        aria-expanded={open}
-                        aria-disabled={chosen && rolling}
-                        {...(chosen ? {} : { "aria-label": open ? t("Close the free roll") : t("Free roll"), "data-tip": open ? t("Close") : t("Free roll") })}
-                        onClick={press}
-                    >
-                        {open && !chosen ? <Icon name="close" /> : <DieIcon sides={20} />}
-                        {chosen && <span>{rollWords}</span>}
-                    </button>
-                </div>
-            </div>
+            {side === null && buttons}
         </>
     );
 }
@@ -759,4 +774,20 @@ function fairDie(sides: number): number
 function keepWords(mode: Keep | "sum", die: string): string
 {
     return mode === "sum" ? t("Every {die} counts", { die }) : mode === "highest" ? t("Only the highest {die} counts", { die }) : t("Only the lowest {die} counts", { die });
+}
+
+/** The side bar's place for the dice (sidebar.tsx), looked for again at each drawing, as the window goes to a phone's width and back. */
+function useSideSlot(): HTMLElement | null
+{
+    const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+    useLayoutEffect(() => {
+        const found = document.getElementById("side-dice");
+
+        if (found !== slot) {
+            setSlot(found);
+        }
+    });
+
+    return slot;
 }

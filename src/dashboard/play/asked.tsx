@@ -9,6 +9,7 @@ import { Icon } from "../parts/icons.tsx";
 import { AskedTargetLine } from "../parts/target.tsx";
 import { MapSheet } from "../place/sheet.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
+import { sectionScroller } from "../shell/frame.ts";
 import { t } from "../text.ts";
 import { asksRoll, shownAnswers } from "./answering.ts";
 import { AnswerButtons, HandNote, HandSwitch, useAnswering, useByHand } from "./answers.tsx";
@@ -59,7 +60,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
     // Opened by the player, it stays open until they fold it or a new question comes.
     const opened = useRef(false);
     // The highest point of the page the player has scrolled to since the question was whole, and where the page was at the last look.
-    const travel = useRef({ from: window.scrollY, last: window.scrollY });
+    const travel = useRef({ from: sectionScroller().scrollTop, last: sectionScroller().scrollTop });
     // Its height before it folded or opened, which it grows or shrinks from; folded down the page, the room it kept open, its height and margin, so that the
     // page under it neither moves nor changes its length.
     const before = useRef<number | undefined>(undefined);
@@ -129,7 +130,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
     // A question asked again takes the place of the one before: its buttons start unclicked, and it folds again as the page scrolls.
     useEffect(() => {
         opened.current = false;
-        travel.current = { from: window.scrollY, last: window.scrollY };
+        travel.current = { from: sectionScroller().scrollTop, last: sectionScroller().scrollTop };
         setWords("");
         setPicking(false);
         setFolded(false);
@@ -258,7 +259,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
             }
         };
 
-        // Read once a frame, however often the page scrolls.
+        // Read once a frame, however often the section scrolls; a list's or the chat's scroll in it never counts.
         let queued = false;
 
         const queue = (): void => {
@@ -273,7 +274,8 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
 
         const onScroll = (): void => {
             const element = banner.current;
-            const now = window.scrollY;
+            const scroller = sectionScroller();
+            const now = scroller.scrollTop;
             const count = travel.current;
 
             if (held || performance.now() < theirsUntil) {
@@ -298,14 +300,23 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
                 return;
             }
 
-            // The top has drawn itself together first, and is still; the question stuck under it.
+            // On a phone the top has drawn itself together first, and is still; the question stuck under it. In the frame the top stays as it is (D-654).
             const header = document.querySelector<HTMLElement>(".top.compact");
-            const still = header !== null && !header.getAnimations({ subtree: true }).some((running) => running instanceof CSSTransition);
+            const framed = scroller !== document.scrollingElement;
+            const still = framed || (header !== null && !header.getAnimations({ subtree: true }).some((running) => running instanceof CSSTransition));
             const stuck = element.getBoundingClientRect().top <= Number.parseFloat(getComputedStyle(element).top) + 1;
             const further = element.offsetHeight + window.innerHeight * furtherShare;
 
             if (foldedNow.current === false && !opened.current && still && stuck && now - count.from >= further) {
                 change(element, "scroll");
+            }
+        };
+
+        const scrolled = (event: Event): void => {
+            const scroller = sectionScroller();
+
+            if (event.target === scroller || (event.target === document && scroller === document.scrollingElement)) {
+                queue();
             }
         };
 
@@ -316,7 +327,8 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
             }
         };
 
-        window.addEventListener("scroll", queue, { passive: true });
+        // The section's pane scrolls in the frame, the window on a phone: heard from both, as a pane's scroll never reaches the window.
+        document.addEventListener("scroll", scrolled, { capture: true, passive: true });
         window.addEventListener("wheel", wheel, { passive: true });
         window.addEventListener("keydown", key);
         window.addEventListener("pointerdown", press);
@@ -327,7 +339,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
         document.addEventListener("transitionend", settled);
 
         return () => {
-            window.removeEventListener("scroll", queue);
+            document.removeEventListener("scroll", scrolled, { capture: true });
             window.removeEventListener("wheel", wheel);
             window.removeEventListener("keydown", key);
             window.removeEventListener("pointerdown", press);

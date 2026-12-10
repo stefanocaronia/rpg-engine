@@ -372,7 +372,8 @@ describe("the table's chat with the master", () => {
         const line = { id: 2, from: "table", text: note.text, code: "picture-asked", values: { page: "Bruna" } };
         expect(unseenWords(master.sent.at(-1) ?? "")).toEqual(note.mark);
         expect(chat.shown().messages).toEqual([line]);
-        // Made without a word, as told: no line that the master said nothing.
+        // Made without a word, as told: no line that the master said nothing; what it writes all the same, as the story going on, never shows.
+        master.emit({ type: "text", block: 0, text: "The smith is still waiting for your signal." });
         master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages).toEqual([line]);
         const flow = readLastChat(home, root)?.flow ?? "";

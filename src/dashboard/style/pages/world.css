@@ -13,8 +13,13 @@
     .world {
         display: grid;
         gap: var(--gap);
-        /* Room at the end for the dice button, which stays over the page. */
-        padding-bottom: 72px;
+    }
+
+    /* On a phone, room at the end for the dice's button, which stays over the page; out of a phone the dice are in the side bar. */
+    @media (max-width: 600px) {
+        .world {
+            padding-bottom: 72px;
+        }
     }
 
     /* What the page brings into view stops under the top that stays. */

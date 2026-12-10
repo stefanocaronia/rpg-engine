@@ -9,7 +9,7 @@ const margin = 8;
 // Moving from one tip to the next within this time shows the next at once.
 const followTime = 300;
 
-type Side = "above" | "below" | "start";
+type Side = "above" | "below" | "start" | "end";
 // What a touch works by itself.
 const controls = "a[href], button, summary, label, input, select, textarea, [role=button], [role=tab], [role=radio], [role=option], [role=switch], [role=menuitem]";
 
@@ -208,7 +208,7 @@ function follow(): void
     place();
 }
 
-/** Over its control, or under it (`.tip-below`), or on its start side (`.tip-left`), as asked; where there is no room, the other way; inside the window. */
+/** Over its control, or under it (`.tip-below`), on its start side (`.tip-left`) or its end side (`.tip-end`), as asked; where there is no room, the other way; inside the window. */
 function place(): void
 {
     if (target === undefined || tip === undefined || !tip.classList.contains("shown")) {
@@ -231,12 +231,14 @@ function place(): void
     const rtl = tip.dir === "rtl";
     const asked = askedSide(target);
     const startLeft = rtl ? box.right + gap : box.left - gap - width;
+    const endLeft = rtl ? box.left - gap - width : box.right + gap;
     const roomAbove = box.top - gap - height >= margin;
     const roomBelow = box.bottom + gap + height <= windowHeight - margin;
     const roomStart = startLeft >= margin && startLeft + width <= windowWidth - margin;
-    const side: Side = asked === "start" && roomStart ? "start" : asked === "below" ? (roomBelow || !roomAbove ? "below" : "above") : roomAbove || !roomBelow ? "above" : "below";
-    const left = side === "start" ? startLeft : box.left + box.width / 2 - width / 2;
-    const top = side === "start" ? box.top + box.height / 2 - height / 2 : side === "above" ? box.top - gap - height : box.bottom + gap;
+    const roomEnd = endLeft >= margin && endLeft + width <= windowWidth - margin;
+    const side: Side = asked === "start" && roomStart ? "start" : asked === "end" && roomEnd ? "end" : asked === "below" ? (roomBelow || !roomAbove ? "below" : "above") : roomAbove || !roomBelow ? "above" : "below";
+    const left = side === "start" ? startLeft : side === "end" ? endLeft : box.left + box.width / 2 - width / 2;
+    const top = side === "start" || side === "end" ? box.top + box.height / 2 - height / 2 : side === "above" ? box.top - gap - height : box.bottom + gap;
     tip.dataset.side = side;
     // Inline and !important, as no style sheet's rule outweighs them, a theme's own either (D-575).
     tip.style.setProperty("left", `${Math.round(within(left, margin, windowWidth - margin - width))}px`, "important");
@@ -245,7 +247,7 @@ function place(): void
 
 function askedSide(element: Element): Side
 {
-    return element.classList.contains("tip-left") ? "start" : element.classList.contains("tip-below") ? "below" : "above";
+    return element.classList.contains("tip-left") ? "start" : element.classList.contains("tip-end") ? "end" : element.classList.contains("tip-below") ? "below" : "above";
 }
 
 function within(value: number, low: number, high: number): number

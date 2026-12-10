@@ -38,6 +38,11 @@
         outline-offset: -2px !important;
     }
 
+    /* The section's pane, reached past the bar and the sections, is ringed inside it: around it the ring would stand under the bar. */
+    .main-pane:focus-visible {
+        outline-offset: -2px !important;
+    }
+
     /* The chat panel's edge says its focus by its line, lit in the ring's colour, all of it inside the panel: a ring round it would stand half out, under the
        page's top. */
     .chat-edge:focus-visible {
@@ -79,14 +84,13 @@
         outline: none !important;
     }
 
-    /* The chat's words stand in a box with what sends them: the ring is the box's. */
+    /* The chat's words stand in a box with what sends them: as the other fields that write, the box's own line lights in the ring's colour. */
     .chat-field:focus-visible {
         outline: none !important;
     }
 
     .chat-field-box:has(.chat-field:focus-visible) {
-        outline: 2px solid var(--guard-accent) !important;
-        outline-offset: 2px !important;
+        border-color: var(--guard-accent) !important;
     }
 
     /* On a phone the words are a bar as wide as the window, whose edges would cut a ring around it: the ring is a line over the bar. */
@@ -248,6 +252,14 @@
 
             .page-tip.shown[data-side="start"][dir="rtl"] {
                 translate: -4px 0 !important;
+            }
+
+            .page-tip.shown[data-side="end"] {
+                translate: -4px 0 !important;
+            }
+
+            .page-tip.shown[data-side="end"][dir="rtl"] {
+                translate: 4px 0 !important;
             }
         }
     }

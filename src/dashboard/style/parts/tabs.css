@@ -1,7 +1,8 @@
 /* Tabs: a section's tabs and their marks; the chosen one with a bar under it, or in the game's shape of the tabs on a tint of the accent (D-528). */
 @layer parts {
-    /* Down the page the tabs stay under the top as tall as it is drawn (tabs.tsx measures it), or under the master's question while it stays over the page,
-       on the page's own ground, its texture fixed as the body's, so that what scrolls passes under them unseen; the row's fade at its ends stays inside. */
+    /* In the frame the tabs are the head of the section's pane (D-654, frame.css); on a phone they stay under the top down the page, as tall as it is drawn
+       (tabs.tsx measures it). On the page's own ground, its texture fixed as the body's, so
+       that what scrolls passes under them unseen; the row's fade at its ends stays inside. */
     .page-tabs-bar {
         /* With no question its term falls a window above the top's, and the top wins. */
         --stuck-top: max(var(--live-top-height, var(--top-space)), calc(var(--top-space) + var(--live-asked-space, -100vh)));
@@ -43,6 +44,13 @@
         scroll-margin-block: calc(var(--stuck-top) - var(--clear-top)) calc(var(--clear-top) - var(--stuck-top));
     }
 
+    /* Each tab's icon before its name. */
+    .page-tabs button svg.icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+    }
+
     .page-tabs button[aria-selected="true"] {
         border-bottom-color: var(--tab-bar);
         background: var(--tab-chosen, transparent);
@@ -59,13 +67,61 @@
         white-space: nowrap;
     }
 
+    /* On a phone the row as the pane's head out of it: from edge to edge of the window, its ground and its line with it, the tabs as small, a row lower
+       than a finger's; where they do not all fit, it scrolls sideways. */
     @media (max-width: 600px) {
-        .page-tabs {
-            gap: 2px;
+        .page-tabs-bar {
+            min-width: 0;
+            margin-inline: calc(-1 * (var(--gap) + var(--safe-side)));
+            padding-inline: calc(var(--gap) + var(--safe-side) - 10px);
+            border-bottom: 1px solid var(--rule);
         }
 
+        .page-tabs {
+            gap: 0;
+            border-bottom: 0;
+            scrollbar-width: none;
+        }
+
+        /* Drawn first, over the notices, right under the top, where they stay as the page scrolls; their room under them as a section's. */
+        .phone-tabs {
+            position: sticky;
+            top: max(var(--live-top-height, var(--top-space)), calc(var(--top-space) + var(--live-asked-space, -100vh)));
+            z-index: 13;
+        }
+
+        .phone-tabs:has(> .page-tabs-bar) {
+            margin-block-end: var(--gap);
+        }
+
+        .phone-tabs > .page-tabs-bar {
+            position: static;
+        }
+
+        .page:has(> .main-pane > .phone-tabs > .page-tabs-bar) > .top-room {
+            margin-block-end: 0;
+        }
+
+        /* The tabs but the chosen one by their icons alone, their names in their tips and heard (tabs.tsx). */
+        .page-tabs button:not([aria-selected="true"]) .tab-name.iconed {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        /* They share the row, as a phone's bar of sections. */
         .page-tabs button {
+            position: relative;
+            flex: 1 0 auto;
+            gap: 6px;
+            min-height: 40px;
+            min-width: 0;
             padding: 0 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
         }
     }
 
@@ -104,19 +160,7 @@
         height: 13px;
     }
 
-    /* On the narrowest phones a section's tabs share the row, closer, before they have to scroll. */
-    @media (max-width: 400px) {
-        .page-tabs {
-            gap: 0;
-        }
-
-        .page-tabs button {
-            flex: 1 0 auto;
-            padding: 0 4px;
-        }
-    }
-
-    @media (pointer: coarse) {
+    @media (pointer: coarse) and (min-width: 601px) {
         .page-tabs button {
             min-height: var(--target);
             min-width: var(--target);

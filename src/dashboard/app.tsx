@@ -7,7 +7,7 @@ import { PlayerActsContext } from "./acts/names.tsx";
 import { useActs } from "./acts/sending.ts";
 import { ActSheet } from "./acts/sheet.tsx";
 import { ActStrip } from "./acts/strip.tsx";
-import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionShown } from "./address.ts";
+import { type Address, homeSection, readAddress, redirectCombat, sectionAddress, sectionLabel, sectionShown } from "./address.ts";
 import { AdventureView } from "./adventure/adventure.tsx";
 import type { AskCoauthor } from "./adventure/gaps.ts";
 import { useEntryLinks } from "./adventure/links.ts";
@@ -15,7 +15,7 @@ import { useTrial } from "./adventure/trial-line.tsx";
 import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { type AskMaster, AskMasterContext, useDrawings } from "./chat/ask-master.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
-import { type ChatSide, logicalSide, tableFits } from "./chat/dock.ts";
+import { type ChatSide, logicalSide } from "./chat/dock.ts";
 import { rollsDue, rollsIn, type WaitingRoll, worldInSight } from "./chat/fight-turns.ts";
 import type { ChatGame } from "./chat/log.tsx";
 import { ChatPage } from "./chat/page.tsx";
@@ -26,7 +26,8 @@ import type { Asked, AskedNow, Member, Moment, ShownModule, ShownRoll, ShownWidg
 import { flies } from "./dice/pool.ts";
 import { DiceTray, type SheetThrow } from "./dice/tray.tsx";
 import { Help } from "./help/help.tsx";
-import { FollowedQuests, JournalView, QuestEndings } from "./journal/journal.tsx";
+import { newPagesText } from "./journal/diaries.tsx";
+import { FollowedQuests, JournalView, QuestEndings, useDiaryNews } from "./journal/journal.tsx";
 import { setWriting } from "./kind.ts";
 import { AskCard } from "./packages/ask-card.tsx";
 import { inCard, nextPackCard, type PackCard } from "./packages/card.ts";
@@ -36,7 +37,7 @@ import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, 
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
 import { StopScreen } from "./packages/stops.tsx";
-import { WidgetCards, WidgetsContext } from "./packages/widgets.tsx";
+import { Drawn, WidgetCards, WidgetsContext } from "./packages/widgets.tsx";
 import { useMedia } from "./parts/card.tsx";
 import { setChangedPages } from "./parts/changed.tsx";
 import { Icon } from "./parts/icons.tsx";
@@ -56,16 +57,17 @@ import { SettingsView } from "./settings/settings.tsx";
 import { SetupView, useSetup } from "./settings/setup.tsx";
 import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
-import { PageFoot } from "./shell/footer.tsx";
+import { frameFit, frameStyle, sectionScroller, useSideOpen } from "./shell/frame.ts";
 import { useReopen } from "./shell/home.ts";
 import { useLoadingGone } from "./shell/loading.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
-import { About } from "./shell/pages.tsx";
+import { About, PaneHead } from "./shell/pages.tsx";
 import { takeSharedPrefs } from "./shell/prefs.ts";
 import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
+import { Sidebar } from "./shell/sidebar.tsx";
 import { applyGameStyle, gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
-import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableUnder } from "./shell/table.tsx";
+import { ColumnHandle, foldTable, PlayTable, TableSection, tableSection, unfoldTable, useColumnHidden } from "./shell/table.tsx";
 import { scrollToTabs } from "./shell/tabs.tsx";
 import { restoreTheme, showPickedTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
@@ -131,12 +133,14 @@ function App()
     // The roll that answers a card, or a die of a rest, while its dice fly: what it changes of the sheet waits for them (D-461).
     const holding = useRef<{ roll: ShownRoll; timer: number; } | undefined>(undefined);
     const [free, setFree] = useState<PageRoll[]>([]);
-    // On a wide screen the table stands beside the page, unless the player put it under the page; there, or under that width, all of it stands under the
-    // page, the turns in the Scene.
-    const wideWindow = useMedia(tableBeside);
+    // Out of a phone the table stands beside the page, unless the player put it under the page or it has no room there; there all of it stands under the
+    // page, the turns in the Scene (D-654).
     // On a phone the table is a section of its own, the dice's button in it: nothing over the chat, nothing at every page's foot.
     const phone = useMedia(tableSection);
-    const [tableUnder, setTableUnder] = useTableUnder();
+    const [columnHidden, setColumnHidden] = useColumnHidden();
+    // The column closing: its handle says it hidden at once, and pressed again opens it back.
+    const [closing, setClosing] = useState(false);
+    const [sideOpen, setSideOpen] = useSideOpen();
     // Whether the player has just put the table beside the page, which slides it in; at the first reading it is simply there.
     const [tableMoved, setTableMoved] = useState(false);
     // The widgets of the campaign's extensions (D-502), read beside the rest and shown as they come, so that a slow hook never holds the page back; kept as they
@@ -595,7 +599,7 @@ function App()
             // down where they were.
             setAddress((before) => {
                 if (before.section !== next.section) {
-                    window.scrollTo({ top: 0, behavior: "instant" });
+                    sectionScroller().scrollTo({ top: 0, behavior: "instant" });
                 } else if (before.tab !== next.tab) {
                     scrollToTabs();
                 }
@@ -743,6 +747,9 @@ function App()
 
     // The packages' own pages, as tabs or in their menu (D-512).
     const ownPages = useNavPages(modules);
+    // The package's page shown, as package/name, lit among the sections.
+    const ownShown = address.section === "pkg" && address.tab !== undefined && address.name !== undefined ? ownKey({ package: address.tab, name: address.name }) : undefined;
+    const shownPage = ownShown === undefined ? undefined : ownPages.find((page) => ownKey(page) === ownShown);
     // Whose portraits an extension's drawing may show (D-510): the party, then those at the place.
     const people: Tokened[] = [...shown.party, ...(shown.place?.here ?? []).filter((one) => !shown.party.some((member) => member.name === one.name))];
     // The master's question that waits among the turns of a fight the chat holds back, as a reaction in another's turn, is asked nowhere until its turn
@@ -779,14 +786,26 @@ function App()
     const dockSide = dock.docked && dock.side !== "tab" ? dock.side : undefined;
     const dockOpen = dockSide !== undefined;
     const dockRoom = dockSide === undefined ? 0 : dock.width ?? 0;
-    // Beside the chat the page keeps its own table beside it only while both fit: else its cards go back into the page, as on a narrow screen.
-    const wide = wideWindow && tableFits(dock.windowWidth, dockRoom);
     // A campaign for writing has nothing for the table: no turns, quests followed nor rolls (D-625).
     const author = shown.writing === true;
-    const table = wide && !tableUnder && !author;
+    // Packages that stop the game (D-613): in place of the game, and of the setup, a screen that says them and fixes them; the sections that mend it stay.
+    const stops = shown.stops ?? [];
+    const stopped = stops.length > 0;
+    // Out of a phone the frame (D-654), but in the setup, which has no sections: beside the chat's panel the column stays while it fits, the side bar
+    // narrowing to its icons first, until the player hides it by its handle; where it does not fit its cards go back into the page.
+    const framed = !phone && (!inSetup || stopped);
+    const wide = framed && frameFit(dock.windowWidth, dockRoom).column;
+    const table = wide && !columnHidden && !author;
+    const sideRoom = frameFit(dock.windowWidth, dockRoom, table).sideOpen;
+    // The chat in its tab, in the frame: the section's pane whole, as its panel beside the page.
+    const chatPane = framed && address.section === "chat" && master.table === true && dockSide === undefined && !stopped;
+    // What the pane's head names: the section, a sheet's choices as the Party, or a package's own page by its title and icon.
+    const paneSection = address.section === "choices" ? "party" : address.section;
     // What the master said while the player was in another section, the chat in its own: a dot on its tab, until they go there; and while turns of a fight
     // wait there for the player's Next (T-408).
     const seenWords = useRef<number | undefined>(undefined);
+    // Pages of the companions' diaries not opened yet: a dot on the Journal's link.
+    const diaryNews = useDiaryNews(shown.version, shown.campaign);
     const inChatNow = address.section === "chat" || dockOpen;
     const words = unseenWords(master.shown === undefined ? undefined : seenWords.current, lastHeard(master.shown), inChatNow);
     seenWords.current = master.shown === undefined ? undefined : words.seen;
@@ -906,15 +925,12 @@ function App()
 
     // The table's section is a phone's: a window that grows past it has the table beside the page, or under it, and the address leads to the party.
     useEffect(() => {
-        if (address.section === "table" && wide) {
+        if (address.section === "table" && !phone) {
             window.location.replace(sectionAddress(homeSection()));
         }
-    }, [address.section, wide]);
+    }, [address.section, phone]);
 
-    const tableShown = address.section === "table" && !wide;
-    // Packages that stop the game (D-613): in place of the game, and of the setup, a screen that says them and fixes them; the sections that mend it stay.
-    const stops = shown.stops ?? [];
-    const stopped = stops.length > 0;
+    const tableShown = address.section === "table" && phone;
     const blocked = stopped && !openWhileStopped.has(address.section);
 
     // At a campaign's table alone, its table gone, the way to have the campaign opened again (D-582).
@@ -980,9 +996,25 @@ function App()
                     <WidgetsContext.Provider value={pageWidgets}>
                         <PlayerActsContext.Provider value={playerActs}>
                             <div
-                                class={[live ? "page" : "page stale", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`, wideWindow && !wide ? "dock-tight" : ""].filter((name) => name !== "").join(" ")}
-                                style={dockSide === undefined ? undefined : { "--live-dock-width": `${dockRoom}px` }}
+                                class={[live ? "page" : "page stale", framed ? "framed" : "", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`].filter((name) => name !== "").join(" ")}
+                                style={{
+                                    ...(dockSide === undefined ? {} : { "--live-dock-width": `${dockRoom}px` }),
+                                    ...(framed ? frameStyle(dock.windowWidth, wide) : {}),
+                                }}
                             >
+                                {/* Past the bar and the sections, to the section shown: its pane takes the focus, and the keys that scroll it. */}
+                                {framed && (
+                                    <a
+                                        class="skip-link"
+                                        href="#main-pane"
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            document.getElementById("main-pane")?.focus();
+                                        }}
+                                    >
+                                        {t("Skip to the page")}
+                                    </a>
+                                )}
                                 {(!inSetup || stopped) && (
                                     <Top
                                         campaign={shown.campaign}
@@ -990,257 +1022,296 @@ function App()
                                         system={shown.system === undefined ? undefined : systemNameLabel(shown.system.name)}
                                         now={shown.now}
                                         calendar={shown.calendar}
-                                        path={shown.place === undefined ? undefined : [...shown.place.within, shown.place.name]}
-                                        live={live}
                                         mood={shown.masterMood}
                                         moment={moment}
                                         asleep={!live && shown.readAt !== undefined}
                                         section={address.section === "choices" ? "party" : address.section}
-                                        choices={(shown.choices?.sets ?? []).some(waits)}
-                                        chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
-                                        table={phone && !author}
-                                        folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}
-                                        column={wide && !stopped && !author
-                                            ? {
-                                                beside: table,
-                                                place: (beside) => {
-                                                    setTableMoved(beside);
-
-                                                    if (!beside) {
-                                                        foldTable(() => setTableUnder(true));
-                                                    } else {
-                                                        setTableUnder(false);
-                                                    }
-                                                },
-                                            }
-                                            : undefined}
+                                        ownPages={ownPages}
+                                        ownShown={ownShown}
+                                        path={shown.place === undefined ? undefined : [...shown.place.within, shown.place.name]}
+                                    />
+                                )}
+                                {(!inSetup || stopped) && (
+                                    <Sidebar
+                                        current={address.section === "choices" ? "party" : address.section}
                                         fight={fight && !stopped}
                                         yourTurn={yourTurn && !stopped}
                                         turnName={turnName}
                                         ownPages={ownPages}
-                                        ownShown={address.section === "pkg" && address.tab !== undefined && address.name !== undefined ? ownKey({ package: address.tab, name: address.name }) : undefined}
+                                        ownShown={ownShown}
+                                        choices={(shown.choices?.sets ?? []).some(waits)}
+                                        journal={diaryNews > 0 && !author ? newPagesText(diaryNews) : undefined}
+                                        chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
+                                        table={phone && !author}
+                                        rail={!sideOpen || !sideRoom}
+                                        forced={!sideRoom}
+                                        onOpen={setSideOpen}
                                     />
                                 )}
                                 {inSetup && !stopped && <SetupCorner />}
-                                <Notices notices={notices} />
-                                {live && !stopped && shown.pack !== undefined && !askHeld && (
-                                    <AskCard
-                                        key={shown.pack.key}
-                                        card={shown.pack}
-                                        name={several ? playerNamed(shown.party, shown.pack.asked?.who)?.name ?? turnName : undefined}
-                                        widget={widgets.find((widget) => widget.id === shown.pack?.widget)}
-                                        ownWords={!wordsInChat}
-                                        onAnswer={(index) => void answerPack(index)}
-                                        onWords={sayPack}
-                                        onClose={closePack}
-                                    />
+                                {/* The section's tabs over its pane, which they head (tabs.tsx). */}
+                                {framed && (
+                                    <PaneHead
+                                        name={shownPage?.title ?? sectionLabel(paneSection)}
+                                        icon={shownPage === undefined ? <Icon name={paneSection} /> : shownPage.icon === undefined ? <Icon name="packages" /> : <Drawn path={shownPage.icon} kind="icon" />}
+                                    >
+                                        {chatPane && dock.width !== undefined && <ChatPlaces side="tab" onSide={placeChat} />}
+                                    </PaneHead>
                                 )}
-                                {/* A package's question waits for its card, which comes a moment after it; the question alone when its widget gives none (D-507). */}
-                                {/* The dice of a rest asked with no card of a package: a button for each counter of dice, and the one that ends it (ASK-14). */}
-                                {live && !stopped && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && !askHeld && (
-                                    <AskedDice
-                                        key={shown.asked.id}
-                                        asked={shown.asked}
-                                        spend={shown.asked.spend}
-                                        flying={holding.current?.roll.id}
-                                        onSpend={(field) => answerSpend(shown.asked?.id, { spend: field })}
-                                        onDone={async (focused) => {
-                                            const taken = await answerSpend(shown.asked?.id, 0);
-
-                                            if (taken && focused) {
-                                                focusAfterCard();
-                                            }
-
-                                            return taken;
-                                        }}
-                                    />
-                                )}
-                                {live && !stopped && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && !askHeld && (
-                                    <AskedBanner
-                                        asked={shown.asked}
-                                        yourTurn={yourTurn && (asker === undefined || asker.name === turnOf?.name)}
-                                        who={asker}
-                                        turnName={turnName}
-                                        map={shown.place?.map}
-                                        place={shown.place?.name}
-                                        answered={answering === shown.asked.id}
-                                        ownWords={!wordsInChat}
-                                        onAnswered={() => void read()}
-                                    />
-                                )}
-                                {inSetup && !stopped
-                                    ? setupChat
-                                        ? (
-                                            <div class="setup-with-chat">
-                                                <SetupView setup={setup} />
-                                                <ChatPage chat={master} place={chatBeside ? "beside" : "under"} asking={asking} game={chatGame} trial={trial} drawing={drawingNow} />
-                                            </div>
-                                        )
-                                        : <SetupView setup={setup} />
-                                    : (
-                                        <>
-                                            {
-                                                /* The player's turn, seen from another section (D-315, D-444): a notice that leads to the Scene, once no question nor a package's card
-                                                is there; the page never goes there by itself. */
-                                            }
-                                            {live && !stopped && yourTurn && address.section !== "scene" && shown.asked === undefined && shown.pack === undefined && (
-                                                <a class="turn-notice" href={sectionAddress("scene")}>
-                                                    <Icon name="combat" />
-                                                    <span>
-                                                        {turnWords(turnName)}
-                                                        {/* The round whole, never broken from its number. */}
-                                                        {shown.openScene?.round !== undefined && <span class="turn-notice-round">{` · ${t("Round {round}", { round: shown.openScene.round })}`}</span>}
-                                                    </span>
-                                                    <span class="turn-notice-go">{t("Go to the scene")}</span>
-                                                </a>
-                                            )}
-                                            {/* The master's question, the chat in its tab and another section in sight: a notice that leads to the chat, never the bar (D-582). */}
-                                            {live && !stopped && askedAt === "notice" && shown.asked !== undefined && !askHeld && (
-                                                <a class="turn-notice asked-notice" href={sectionAddress("chat")}>
-                                                    <Icon name="chat" />
-                                                    <span>
-                                                        {author ? t("The co-author asks you") : t("The master asks you")}
-                                                        <span class="asked-notice-question" dir="auto">{` · ${shown.asked.question}`}</span>
-                                                    </span>
-                                                    <span class="turn-notice-go">{t("Go to the chat")}</span>
-                                                </a>
-                                            )}
-                                            <Notices notices={importing} />
-                                            {/* A followed quest that ends is told here for a moment, beside the page over the quests' card when the table holds them. */}
-                                            {!stopped && !table && !tableShown && <QuestEndings version={shown.version} campaign={shown.campaign} />}
-                                            {/* The party's strip is the Party section's own (D-310): it leads to each one's sheet. */}
-                                            {!blocked && !author && address.section === "party" && (
-                                                <PartyStrip
-                                                    party={shown.party}
-                                                    chosen={shown.chosen}
-                                                    scene={shown.openScene}
-                                                    waiting={new Map((shown.choices?.sets ?? []).filter(waits).map((set) => [set.who, set.title]))}
-                                                />
-                                            )}
-                                            <div class="body">
-                                                <AskMasterContext.Provider value={askMaster}>
-                                                    <main>
-                                                        {blocked && <StopScreen stops={stops} version={shown.version} onChanged={() => void read()} />}
-                                                        {address.section === "about" && <About product={productName} system={shown.system} />}
-                                                        {address.section === "help" && <Help />}
-                                                        {!blocked && tableShown && <TableSection>{tableCards}</TableSection>}
-                                                        {address.section === "chat" && master.table === true && dockSide === undefined && (
-                                                            <ChatPage
-                                                                chat={master}
-                                                                entering={ledToChat.current}
-                                                                asking={asking}
-                                                                game={chatGame}
-                                                                trial={trial}
-                                                                drawing={drawingNow}
-                                                                tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />}
-                                                            />
-                                                        )}
-                                                        {/* The quest the player follows, small, where the story goes on (D-367), on a phone, where the table is a section apart. */}
-                                                        {!blocked && phone && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
-                                                        {!blocked && address.section === "scene" && (
-                                                            <SceneView
-                                                                place={shown.place}
-                                                                split={shown.split}
-                                                                onLook={(group) => {
-                                                                    looking.current = group.who.includes(homeOne.current ?? "") ? undefined : group.who[0];
-                                                                    void read();
-                                                                }}
-                                                                scene={shown.openScene}
-                                                                actor={actor}
-                                                                foreground={shown.foreground}
-                                                                several={several}
-                                                                party={shown.party}
-                                                                version={shown.version}
-                                                                turnsBeside={table}
-                                                                {...(phone ? { turnsWay: sectionAddress("table") } : {})}
-                                                                onShowCard={(name) => {
-                                                                    handed.current = { who: name, turn: turnKey(shown.openScene) };
-                                                                    own.current = playerNamed(shown.party, name)?.name ?? own.current;
-                                                                    void read();
-                                                                }}
-                                                                own={{
-                                                                    sheet: shown.chosen === actor?.name ? shown.sheet : [],
-                                                                    cards: shown.cards,
-                                                                    version: shown.version,
-                                                                    onRoll: throwFromSheet,
-                                                                }}
-                                                            />
-                                                        )}
-                                                        {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
-                                                        {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
-                                                        {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} master={master.shown} />}
-                                                        {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
-                                                        {address.section === "packages" && (
-                                                            <PackagesPage
-                                                                version={shown.version}
-                                                                tab={address.tab}
-                                                                item={address.name}
-                                                                layers={shown.layers}
-                                                                sceneOpen={shown.openScene !== undefined}
-                                                                onChanged={() => void read()}
-                                                            />
-                                                        )}
-                                                        {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
-                                                        {!blocked && address.section === "choices" && (
-                                                            <ChoicesPage
-                                                                who={choicesWho(address.tab, shown.choices, shown.party)}
-                                                                open={address.name}
-                                                                choices={shown.choices}
-                                                                member={shown.party.find((one) => one.name === choicesWho(address.tab, shown.choices, shown.party))}
-                                                                version={shown.version}
-                                                                flying={thrown !== undefined && thrown.id !== landed ? thrown : undefined}
-                                                                onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
-                                                            />
-                                                        )}
-                                                        {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} game={chatGame} />}
-                                                        {!blocked && address.section === "party" && member && (
-                                                            // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
-                                                            <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
-                                                                <MemberSheet
-                                                                    key={member.name}
-                                                                    member={member}
-                                                                    headline={shown.headline}
-                                                                    headlineParts={shown.headlineParts}
-                                                                    layered={shown.layered === true}
-                                                                    sheet={shown.sheet}
-                                                                    cards={shown.cards}
-                                                                    text={shown.text}
-                                                                    knownBy={shown.knownBy}
-                                                                    story={shown.story}
-                                                                    version={shown.version}
-                                                                    onRoll={throwFromSheet}
-                                                                    scene={shown.openScene}
-                                                                    choices={choicesOf(shown.choices, member.name)}
-                                                                />
-                                                            </PlayerActsContext.Provider>
-                                                        )}
-                                                    </main>
-                                                </AskMasterContext.Provider>
-                                                {stopped
-                                                    ? null
-                                                    : table
-                                                    ? (
-                                                        <PlayTable entering={tableMoved}>
-                                                            {tableCards}
-                                                        </PlayTable>
-                                                    )
-                                                    : author
-                                                    ? <WidgetCards place="side" />
-                                                    : phone || tableShown
-                                                    ? null
-                                                    : (
-                                                        // Under the page, all of it, the turns in the Scene, which draws them there.
-                                                        <div class="table-under">
-                                                            {fight && address.section !== "scene" && <TurnsCard scene={shown.openScene} party={shown.party} several={several} beside />}
-                                                            <FollowedQuests version={shown.version} campaign={shown.campaign} beside />
-                                                            <WidgetCards place="side" />
-                                                            {rolls}
-                                                        </div>
-                                                    )}
-                                            </div>
-                                            <PageFoot product={productName} system={shown.system} />
-                                        </>
+                                {/* The section shown, in its pane, which scrolls by itself; on a phone and in the setup the window scrolls it. */}
+                                <div class={chatPane ? "main-pane chat-pane" : "main-pane"} id="main-pane" tabIndex={-1}>
+                                    {/* On a phone the section's tabs come first too, under the top, over the notices (tabs.tsx). */}
+                                    {!framed && <div class="phone-tabs" id="pane-tabs" />}
+                                    <Notices notices={notices} />
+                                    {live && !stopped && shown.pack !== undefined && !askHeld && (
+                                        <AskCard
+                                            key={shown.pack.key}
+                                            card={shown.pack}
+                                            name={several ? playerNamed(shown.party, shown.pack.asked?.who)?.name ?? turnName : undefined}
+                                            widget={widgets.find((widget) => widget.id === shown.pack?.widget)}
+                                            ownWords={!wordsInChat}
+                                            onAnswer={(index) => void answerPack(index)}
+                                            onWords={sayPack}
+                                            onClose={closePack}
+                                        />
                                     )}
+                                    {/* A package's question waits for its card, which comes a moment after it; the question alone when its widget gives none (D-507). */}
+                                    {/* The dice of a rest asked with no card of a package: a button for each counter of dice, and the one that ends it (ASK-14). */}
+                                    {live && !stopped && shown.pack === undefined && shown.asked?.spend !== undefined && !inCard(shown.asked) && !askHeld && (
+                                        <AskedDice
+                                            key={shown.asked.id}
+                                            asked={shown.asked}
+                                            spend={shown.asked.spend}
+                                            flying={holding.current?.roll.id}
+                                            onSpend={(field) => answerSpend(shown.asked?.id, { spend: field })}
+                                            onDone={async (focused) => {
+                                                const taken = await answerSpend(shown.asked?.id, 0);
+
+                                                if (taken && focused) {
+                                                    focusAfterCard();
+                                                }
+
+                                                return taken;
+                                            }}
+                                        />
+                                    )}
+                                    {live && !stopped && shown.pack === undefined && shown.asked && shown.asked.spend === undefined && !inCard(shown.asked) && askedAt === "page" && !askHeld && (
+                                        <AskedBanner
+                                            asked={shown.asked}
+                                            yourTurn={yourTurn && (asker === undefined || asker.name === turnOf?.name)}
+                                            who={asker}
+                                            turnName={turnName}
+                                            map={shown.place?.map}
+                                            place={shown.place?.name}
+                                            answered={answering === shown.asked.id}
+                                            ownWords={!wordsInChat}
+                                            onAnswered={() => void read()}
+                                        />
+                                    )}
+                                    {chatPane
+                                        ? (
+                                            <main class="chat-main">
+                                                <ChatPage
+                                                    chat={master}
+                                                    place="dock"
+                                                    entering={ledToChat.current}
+                                                    asking={asking}
+                                                    game={chatGame}
+                                                    trial={trial}
+                                                    drawing={drawingNow}
+                                                />
+                                            </main>
+                                        )
+                                        : inSetup && !stopped
+                                        ? setupChat
+                                            ? (
+                                                <div class="setup-with-chat">
+                                                    <SetupView setup={setup} />
+                                                    <ChatPage chat={master} place={chatBeside ? "beside" : "under"} asking={asking} game={chatGame} trial={trial} drawing={drawingNow} />
+                                                </div>
+                                            )
+                                            : <SetupView setup={setup} />
+                                        : (
+                                            <>
+                                                {
+                                                    /* The player's turn, seen from another section (D-315, D-444): a notice that leads to the Scene, once no question nor a package's card
+                                                is there; the page never goes there by itself. */
+                                                }
+                                                {live && !stopped && yourTurn && address.section !== "scene" && shown.asked === undefined && shown.pack === undefined && (
+                                                    <a class="turn-notice" href={sectionAddress("scene")}>
+                                                        <Icon name="combat" />
+                                                        <span>
+                                                            {turnWords(turnName)}
+                                                            {/* The round whole, never broken from its number. */}
+                                                            {shown.openScene?.round !== undefined && <span class="turn-notice-round">{` · ${t("Round {round}", { round: shown.openScene.round })}`}</span>}
+                                                        </span>
+                                                        <span class="turn-notice-go">{t("Go to the scene")}</span>
+                                                    </a>
+                                                )}
+                                                {/* The master's question, the chat in its tab and another section in sight: a notice that leads to the chat, never the bar (D-582). */}
+                                                {live && !stopped && askedAt === "notice" && shown.asked !== undefined && !askHeld && (
+                                                    <a class="turn-notice asked-notice" href={sectionAddress("chat")}>
+                                                        <Icon name="chat" />
+                                                        <span>
+                                                            {author ? t("The co-author asks you") : t("The master asks you")}
+                                                            <span class="asked-notice-question" dir="auto">{` · ${shown.asked.question}`}</span>
+                                                        </span>
+                                                        <span class="turn-notice-go">{t("Go to the chat")}</span>
+                                                    </a>
+                                                )}
+                                                <Notices notices={importing} />
+                                                {/* A followed quest that ends is told here for a moment, beside the page over the quests' card when the table holds them. */}
+                                                {!stopped && !table && !tableShown && <QuestEndings version={shown.version} campaign={shown.campaign} />}
+                                                {/* The party's strip is the Party section's own (D-310): it leads to each one's sheet. */}
+                                                {!blocked && !author && address.section === "party" && (
+                                                    <PartyStrip
+                                                        party={shown.party}
+                                                        chosen={shown.chosen}
+                                                        scene={shown.openScene}
+                                                        waiting={new Map((shown.choices?.sets ?? []).filter(waits).map((set) => [set.who, set.title]))}
+                                                    />
+                                                )}
+                                                <div class="body">
+                                                    <AskMasterContext.Provider value={askMaster}>
+                                                        <main>
+                                                            {blocked && <StopScreen stops={stops} version={shown.version} onChanged={() => void read()} />}
+                                                            {address.section === "about" && <About product={productName} system={shown.system} />}
+                                                            {address.section === "help" && <Help />}
+                                                            {!blocked && tableShown && <TableSection>{tableCards}</TableSection>}
+                                                            {address.section === "chat" && master.table === true && dockSide === undefined && !framed && (
+                                                                <ChatPage
+                                                                    chat={master}
+                                                                    entering={ledToChat.current}
+                                                                    asking={asking}
+                                                                    game={chatGame}
+                                                                    trial={trial}
+                                                                    drawing={drawingNow}
+                                                                    tools={dock.width === undefined ? undefined : <ChatPlaces side="tab" onSide={placeChat} />}
+                                                                />
+                                                            )}
+                                                            {/* The quest the player follows, small, where the story goes on (D-367), on a phone, where the table is a section apart. */}
+                                                            {!blocked && phone && address.section === "scene" && <FollowedQuests version={shown.version} campaign={shown.campaign} />}
+                                                            {!blocked && address.section === "scene" && (
+                                                                <SceneView
+                                                                    place={shown.place}
+                                                                    split={shown.split}
+                                                                    onLook={(group) => {
+                                                                        looking.current = group.who.includes(homeOne.current ?? "") ? undefined : group.who[0];
+                                                                        void read();
+                                                                    }}
+                                                                    scene={shown.openScene}
+                                                                    actor={actor}
+                                                                    foreground={shown.foreground}
+                                                                    several={several}
+                                                                    party={shown.party}
+                                                                    version={shown.version}
+                                                                    turnsBeside={table}
+                                                                    {...(phone ? { turnsWay: sectionAddress("table") } : {})}
+                                                                    onShowCard={(name) => {
+                                                                        handed.current = { who: name, turn: turnKey(shown.openScene) };
+                                                                        own.current = playerNamed(shown.party, name)?.name ?? own.current;
+                                                                        void read();
+                                                                    }}
+                                                                    own={{
+                                                                        sheet: shown.chosen === actor?.name ? shown.sheet : [],
+                                                                        cards: shown.cards,
+                                                                        version: shown.version,
+                                                                        onRoll: throwFromSheet,
+                                                                    }}
+                                                                />
+                                                            )}
+                                                            {!blocked && author && address.section === "adventure" && <AdventureView version={shown.version} chapter={address.tab} entry={address.name} ask={askCoauthor} trial={trial} />}
+                                                            {!blocked && address.section === "world" && <WorldView version={shown.version} lead={lead} players={many ? players : undefined} tab={address.tab} item={address.name} />}
+                                                            {address.section === "settings" && <SettingsView version={shown.version} tab={address.tab} several={many} master={master.shown} />}
+                                                            {!blocked && address.section === "saves" && <SavesView version={shown.version} campaign={shown.campaign} several={many} />}
+                                                            {address.section === "packages" && (
+                                                                <PackagesPage
+                                                                    version={shown.version}
+                                                                    tab={address.tab}
+                                                                    item={address.name}
+                                                                    layers={shown.layers}
+                                                                    sceneOpen={shown.openScene !== undefined}
+                                                                    onChanged={() => void read()}
+                                                                />
+                                                            )}
+                                                            {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
+                                                            {!blocked && address.section === "choices" && (
+                                                                <ChoicesPage
+                                                                    who={choicesWho(address.tab, shown.choices, shown.party)}
+                                                                    open={address.name}
+                                                                    choices={shown.choices}
+                                                                    member={shown.party.find((one) => one.name === choicesWho(address.tab, shown.choices, shown.party))}
+                                                                    version={shown.version}
+                                                                    flying={thrown !== undefined && thrown.id !== landed ? thrown : undefined}
+                                                                    onChanged={(choices) => setShown((before) => ({ ...before, choices }))}
+                                                                />
+                                                            )}
+                                                            {!blocked && address.section === "journal" && <JournalView version={shown.version} campaign={shown.campaign} tab={address.tab} item={address.name} game={chatGame} />}
+                                                            {!blocked && address.section === "party" && member && (
+                                                                // A companion's things are not the player's to act with: only the player character's sheet has its verbs (D-495).
+                                                                <PlayerActsContext.Provider value={member.role === "pc" || playerActs === undefined ? playerActs : { ...playerActs, actions: {} }}>
+                                                                    <MemberSheet
+                                                                        key={member.name}
+                                                                        member={member}
+                                                                        headline={shown.headline}
+                                                                        headlineParts={shown.headlineParts}
+                                                                        layered={shown.layered === true}
+                                                                        sheet={shown.sheet}
+                                                                        cards={shown.cards}
+                                                                        text={shown.text}
+                                                                        knownBy={shown.knownBy}
+                                                                        story={shown.story}
+                                                                        version={shown.version}
+                                                                        onRoll={throwFromSheet}
+                                                                        scene={shown.openScene}
+                                                                        choices={choicesOf(shown.choices, member.name)}
+                                                                    />
+                                                                </PlayerActsContext.Provider>
+                                                            )}
+                                                        </main>
+                                                    </AskMasterContext.Provider>
+                                                    {stopped || table
+                                                        ? null
+                                                        : author
+                                                        ? <WidgetCards place="side" />
+                                                        : phone || tableShown || wide
+                                                        ? null
+                                                        : (
+                                                            // Under the page, all of it, where the column has no room: the turns in the Scene, which draws them there.
+                                                            <div class="table-under">
+                                                                {fight && address.section !== "scene" && <TurnsCard scene={shown.openScene} party={shown.party} several={several} beside />}
+                                                                <FollowedQuests version={shown.version} campaign={shown.campaign} beside />
+                                                                <WidgetCards place="side" />
+                                                                {rolls}
+                                                            </div>
+                                                        )}
+                                                </div>
+                                            </>
+                                        )}
+                                </div>
+                                {/* The column and its handle, which hides it or shows it again; the handle stays at the window's edge while it is hidden. */}
+                                {wide && !stopped && !author && (
+                                    <div class="column-frame">
+                                        <ColumnHandle
+                                            shown={table && !closing}
+                                            onShow={(show) => {
+                                                setTableMoved(show);
+                                                setClosing(!show);
+
+                                                if (show) {
+                                                    unfoldTable();
+                                                    setColumnHidden(false);
+                                                } else {
+                                                    foldTable(() => {
+                                                        setClosing(false);
+                                                        setColumnHidden(true);
+                                                    });
+                                                }
+                                            }}
+                                        />
+                                        {table && <PlayTable entering={tableMoved}>{tableCards}</PlayTable>}
+                                    </div>
+                                )}
                                 <DiceTray
                                     away={stopped || author || (phone && !inSetup && !tableShown)}
                                     requested={thrown}

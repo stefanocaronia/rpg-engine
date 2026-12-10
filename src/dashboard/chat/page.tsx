@@ -13,6 +13,7 @@ import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { LogFile } from "../parts/log-file.tsx";
+import { sectionScroller } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { tableSection } from "../shell/table.tsx";
 import { t } from "../text.ts";
@@ -123,7 +124,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
         viewBefore.current = view;
 
         if (view === "open" && place === "section") {
-            window.scrollTo({ top: 0 });
+            sectionScroller().scrollTo({ top: 0 });
         } else if (opened && place === "under") {
             root.current?.scrollIntoView({ block: "start" });
         }
@@ -444,7 +445,7 @@ function useRoom(root: { current: HTMLElement | null; }, open: boolean, place: C
             const typing = place === "section" && bar !== null && !barShown && box.contains(document.activeElement);
             const foot = Math.min(barShown ? bar.getBoundingClientRect().top : window.innerHeight, keyboardTop());
             // Where the box starts in the page, how far under its own title, and what the page keeps clear at its foot for a field that takes the focus.
-            const top = box.getBoundingClientRect().top + window.scrollY;
+            const top = box.getBoundingClientRect().top + sectionScroller().scrollTop;
             const title = box.getBoundingClientRect().top - (root.current?.getBoundingClientRect().top ?? 0);
             const clear = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
             // Writing, the chat starts right under the page's top, which stays over the page.
@@ -453,10 +454,10 @@ function useRoom(root: { current: HTMLElement | null; }, open: boolean, place: C
 
             if (typing) {
                 typed = true;
-                window.scrollTo({ top: top - under, behavior: "instant" });
+                sectionScroller().scrollTo({ top: top - under, behavior: "instant" });
             } else {
                 if (typed && before !== undefined) {
-                    window.scrollTo({ top: before, behavior: "instant" });
+                    sectionScroller().scrollTo({ top: before, behavior: "instant" });
                 }
 
                 typed = false;
@@ -500,7 +501,7 @@ function useRoom(root: { current: HTMLElement | null; }, open: boolean, place: C
         // A field that takes or leaves the focus moves the bar aside or back; where the page stood is taken as the focus comes, before anything scrolls.
         const focused = (event: FocusEvent): void => {
             if (before === undefined && event.target instanceof Node && box.contains(event.target)) {
-                before = window.scrollY;
+                before = sectionScroller().scrollTop;
             }
 
             update();

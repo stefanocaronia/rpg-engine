@@ -323,6 +323,12 @@ describe("pictures of places, quests, the party and those met made from words (D
         expect(await refused("image", "Leggenda", "--describe", "Una leggenda")).toContain("describe makes pictures of places, quests, characters, creatures and items, and Leggenda is a topic");
         context = { ...context, pictures: maker("Codex is not logged in on this computer") };
         expect(await refused("image", "Guado", "--describe", "Un guado di pietre")).toContain("Codex is not logged in on this computer. If your own tools make pictures");
+        // Refused before any maker is asked, logged as a maker's refusal: a picture asked from the page says why (T-328).
+        expect(readLogFile(folder).filter((entry) => entry.type === "image-refused").map((entry) => entry.data)).toEqual([
+            { page: "Guado", why: "the campaign makes no pictures: choose them in the settings" },
+            { page: "Leggenda", why: "only places, quests, characters, creatures and items have pictures made, and Leggenda is a topic" },
+            { page: "Guado", why: "Codex is not logged in on this computer" },
+        ]);
         context = { ...context, pictures: made };
         await ok("config", "lines", "--add", "ragni");
         expect(await ok("image", "Guado", "--describe", "Un guado di pietre sotto la pioggia")).toContain("Guado's picture is now images/Guado.png");

@@ -324,7 +324,7 @@ describe("view as data (VIEW-1, D-272)", () => {
         expect(named("prose")).toMatchObject({ value: "plain" });
         expect(named("story")).toMatchObject({ value: "situations" });
         expect(named("author")).toEqual({ name: "author", about: expect.stringMatching(/^an author the master writes like/), most: 80 });
-        // A setting the game system adds, with its values but not what they mean to the master.
+        // A setting the game system adds, marked so, with its values but not what they mean to the master.
         expect(named("harshness")).toEqual({
             name: "harshness",
             about: "how hard the road is",
@@ -332,6 +332,7 @@ describe("view as data (VIEW-1, D-272)", () => {
                 { value: "gentle", means: "the road forgives" },
                 { value: "bitter", means: "the road keeps count" },
             ],
+            system: true,
         });
         expect(await ok("view", "--settings")).toContain("lines: ragni");
         await ok("config", "veils", "none");
@@ -2536,15 +2537,15 @@ describe("a picture asked of the master from the page (T-328)", () => {
         return { button, sent, notes, drawn, asked: () => asked, press };
     }
 
-    it("tells the master, never in the chat, to make it as the campaign makes its pictures and set it without a word, why in a line if not, with no scene", async () => {
+    it("tells the master, never in the chat, to make it as the campaign makes its pictures and set it without a word, with no scene", async () => {
         const { redrawPrompt } = await load();
         const prompt = redrawPrompt("Bruna");
         expect(prompt).toContain("a new picture of Bruna");
         expect(prompt).toContain("pictures-by");
         expect(prompt).toContain("set it with image");
-        // The page says it was asked and shows it coming: the master stays silent, unless it cannot be made.
-        expect(prompt).toContain("Write nothing in the chat when it is set or being made");
-        expect(prompt).toContain("If image fails with an error, say why in one line");
+        // The page says it was asked and shows it coming, and the table says it is ready or why not: the master stays silent, its words never shown.
+        expect(prompt).toContain("Write nothing in the chat, the player sees none of it");
+        expect(prompt).not.toContain("say why in one line");
         expect(prompt).not.toContain("that it is there");
         expect(prompt).toContain("It is no turn of the story");
         expect(prompt).toContain("do not open or change a scene");

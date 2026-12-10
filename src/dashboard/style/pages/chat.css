@@ -3,7 +3,8 @@
     /* The chat's own ground, quiet and restful: in the light theme the paper with a little gold, in the dark one a near-black night; a past chat's too. */
     .chat-panel,
     .chat-page,
-    .past-chat {
+    .past-chat,
+    .page.framed:has(> .main-pane.chat-pane) {
         --chat-ground: light-dark(color-mix(in srgb, var(--paper) 88%, var(--gold)), color-mix(in srgb, var(--paper) 45%, black));
     }
 
@@ -1503,8 +1504,9 @@
         scroll-margin-block-end: 96px;
     }
 
-    /* With no table beside the page the dice's button stands over the chat's lower corner at the end: the player's words leave it its room. */
-    .body:not(:has(> .play-table)) .chat-page.view-open .chat-words {
+    /* With no table beside the page the dice's button stands over the chat's lower corner at the end: the player's words leave it its room. In the frame
+       the chat in its tab keeps them whole, the button over the messages' corner (frame.css). */
+    .page:not(:has(> .column-frame > .table-pane)) .chat-page.view-open:not(.chat-dock) .chat-words {
         padding-inline-end: 80px;
     }
 
@@ -1553,8 +1555,8 @@
         }
     }
 
-    /* The chat beside the page (D-582): a panel at the window's left or right, the window's own sides as the player names them, under the page's top or as
-       tall as the window, the chat in it as in its section. The page keeps clear of it: its width is --live-dock-width, on the page, which the page's own rules
+    /* The chat beside the page (D-582): a panel at the window's left or right, the window's own sides as the player names them, under the page's bar or as
+       tall as the window, the bar beside it (D-654), the chat in it as in its section. The page keeps clear of it: its width is --live-dock-width, on the page, which the page's own rules
        read as --dock-start or --dock-end, by the way the page is written. */
     .page.dock-start {
         --dock-start: var(--live-dock-width, 0px);
@@ -1564,70 +1566,13 @@
         --dock-end: var(--live-dock-width, 0px);
     }
 
-    /* Beside the panel the page has no room for its own table too: its cards are in the page, in one column, as on a narrow screen. */
-    .page.dock-tight .body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* Under the page's top, the panel starts at the line under the sections, in the row of where the party is, which keeps to the page's side of it: the
-       top's ground leaves the panel's room under that line (--live-dock-top, measured), and what is in that room of the top lets the pointer through to it. */
-    .page:has(.chat-panel:not(.tall)) .top {
-        background: none;
-        box-shadow: none;
-        pointer-events: none;
-    }
-
-    .page:has(.chat-panel:not(.tall)) :is(.top > *, .top-place > *) {
-        pointer-events: auto;
-    }
-
-    .page:has(.chat-panel:not(.tall)) .top > .top-place {
-        pointer-events: none;
-    }
-
-    .page:has(.chat-panel:not(.tall)) .top::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -2;
-        background: var(--top-ground);
-        box-shadow: var(--top-edge);
-        pointer-events: none;
-        transition: box-shadow var(--short) var(--ease);
-    }
-
-    .page:is(.dock-end:not(:dir(rtl)), .dock-start:dir(rtl)):has(.chat-panel:not(.tall)) .top::after {
-        clip-path: polygon(0 0, 100% 0, 100% var(--live-dock-top), calc(100% - var(--live-dock-width)) var(--live-dock-top), calc(100% - var(--live-dock-width)) calc(100% + 48px), 0 calc(100% + 48px));
-    }
-
-    .page:is(.dock-start:not(:dir(rtl)), .dock-end:dir(rtl)):has(.chat-panel:not(.tall)) .top::after {
-        clip-path: polygon(0 0, 100% 0, 100% calc(100% + 48px), var(--live-dock-width) calc(100% + 48px), var(--live-dock-width) var(--live-dock-top), 0 var(--live-dock-top));
-    }
-
-    .page.dock-start:not(:has(.chat-panel.tall)) .top-place {
-        padding-inline-start: calc(16px + var(--dock-start));
-    }
-
-    .page.dock-end:not(:has(.chat-panel.tall)) .top-place {
-        padding-inline-end: calc(16px + var(--dock-end));
-    }
-
-    /* As tall as the window, as the player switches it: the page's top keeps to the page's side of it, as the page does. */
-    .page.dock-start:has(.chat-panel.tall) .top {
-        inset-inline-start: var(--dock-start);
-    }
-
-    .page.dock-end:has(.chat-panel.tall) .top {
-        inset-inline-end: var(--dock-end);
-    }
-
     .chat-panel {
         position: fixed;
-        top: var(--live-dock-top, calc(var(--top-space) + var(--gap)));
+        top: var(--head-height);
         bottom: 0;
         z-index: 16;
         width: var(--live-dock-width);
-        padding: 12px 6px 10px;
+        padding: 12px 6px 4px;
         background: var(--chat-ground);
     }
 
@@ -1646,8 +1591,10 @@
         padding-inline: 12px;
     }
 
+    /* The line under the player's words close to the panel's foot, as an app's own chat keeps it. */
     .chat-page.chat-dock .chat-words {
         padding-inline: 6px;
+        padding-block-end: 0;
     }
 
     .chat-panel.tall {
@@ -1670,6 +1617,12 @@
         grid-template-rows: auto minmax(0, 1fr);
         gap: 10px;
         height: 100%;
+    }
+
+    /* In its tab its head stands over the pane (frame.css): the box alone, down to the pane's foot. */
+    .chat-main > .chat-page.chat-dock {
+        grid-template-rows: minmax(0, 1fr);
+        gap: 0;
     }
 
     .chat-page.chat-dock.view-open .chat-box {
@@ -1839,7 +1792,7 @@
             padding-block-end: 0;
         }
 
-        .page:has(.chat-page.chat-section) :is(.top-room, .page-foot, .chat-head) {
+        .page:has(.chat-page.chat-section) :is(.top-room, .chat-head) {
             display: none;
         }
 
@@ -1887,7 +1840,7 @@
            what opens the chat's own sheet, at its end what sends, each a finger wide. The words at 16 px, as a phone's browser zooms into a smaller
            field that takes the focus; six lines at most, then they scroll. */
         .chat-words,
-        .body:not(:has(> .play-table)) .chat-page.view-open .chat-words,
+        .page:not(:has(> .column-frame > .table-pane)) .chat-page.view-open:not(.chat-dock) .chat-words,
         .setup-with-chat .chat-page.view-open .chat-words {
             gap: 0;
             padding: 0;
@@ -1979,7 +1932,7 @@
             }
         }
 
-        .page:has(.chat-page.chat-section.view-open) .top .main-nav {
+        .page:has(.chat-page.chat-section.view-open) .main-nav {
             box-shadow: none;
         }
 

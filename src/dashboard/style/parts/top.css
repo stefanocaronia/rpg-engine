@@ -1,12 +1,26 @@
-/* The top: the master, the campaign's name, the sections and the menu, the chips, the theme's corner, the foot, the robot and its moods. */
+/* The top: the bar over the frame, the phone's top and its menu, the extensions' chips, the theme's corner, the robot and its moods. */
 @layer parts {
-    /* The top (D-276, D-293, D-333): the master large, the campaign's name with the product's and the system's below, and the extensions' chips;
-       under the name the sections and the pages, the menu at the row's end (D-309); under them all, the row of the world: where the party is, the time. */
-    /* The title first, never wrapped; the chips in what is left of its line (D-355). */
-    /* The top's room in the page, as tall as the top whole (top.tsx), with the two marks that tell the top to draw itself together and to open again. */
-    /* How tall the top is drawn together, which what stays on top under it, the master's question and the rolls, keeps clear of. */
+    /* Out of a phone the bar over the frame (D-654), two lines with a line between: the robot and the campaign's name, its system at the end; then, on
+       the panes' ground as a path over them, where the party is, and the game's time and day and the chips at its end. As tall as --head-height, which the
+       chat's panel starts under. On a phone the top over the page
+       (D-276, D-309): the robot and the name, the menu beside them, small (D-295), the sections in a bar at the window's foot. */
+    /* How tall the top is where it stands over the page that scrolls under it, which what sticks under it keeps clear of: on a phone alone. */
     :root {
-        --top-space: 87px;
+        --top-space: 0px;
+        --bar-height: 60px;
+        --path-height: 34px;
+        --head-height: calc(var(--bar-height) + var(--path-height));
+    }
+
+    /* With no place, no time and no chips the bar keeps its first line, as in a campaign for writing; what stands under it reads it on the page. */
+    .page:has(> .top.bare) {
+        --path-height: 0px;
+        --head-height: var(--bar-height);
+    }
+
+    .page:has(> .top.bare .status-chip) {
+        --path-height: 34px;
+        --head-height: calc(var(--bar-height) + var(--path-height));
     }
 
     /* On a phone, under what the screen itself keeps at its top where the page reaches it: a notch, the camera. */
@@ -16,54 +30,13 @@
         }
     }
 
-    /* Out of a phone the row of the world stays in the top drawn together, under it: what sticks under the top sticks under that row. */
-    @media (min-width: 601px) {
-        :root:has(.top > .top-place) {
-            --top-space: calc(87px + 42px);
-        }
-    }
-
     /* A page with no top, as the setup's, keeps nothing clear. */
     .page:not(:has(.top)) {
         --top-space: 0px;
     }
 
-    .top-room {
-        position: relative;
-        margin-block: calc(-1 * var(--gap)) 18px;
-        margin-inline: calc(-1 * var(--gap));
-    }
-
-    .top-mark {
-        position: absolute;
-        inset-inline-start: 0;
-        width: 1px;
-        height: 1px;
-    }
-
-    .top-mark.near {
-        top: 8px;
-    }
-
-    .top-mark.far {
-        top: 40px;
-    }
-
+    /* The game's texture of the bar under the page's veil, and its line under it (D-528). */
     .top {
-        position: fixed;
-        inset: 0 0 auto;
-        z-index: 21;
-        display: grid;
-        /* A long name gives way to the chips' widest (their min-width), the rest of them wrapping out of sight, never running under them. */
-        grid-template-columns: auto minmax(0, max-content) minmax(auto, 1fr);
-        grid-template-areas: "robot titles chips" "robot nav nav" "place place place";
-        align-items: center;
-        column-gap: 20px;
-        row-gap: 4px;
-        /* To the window's edges, over the page that scrolls under it, out of its flow; its parts clear of the screen's own edges, its ground under them. */
-        padding-block: calc(var(--gap) + var(--safe-top)) 0;
-        padding-inline: calc(var(--gap) + var(--safe-side));
-        /* The game's texture of the bar under the page's veil, and its line under it (D-528). */
         --top-ground:
             linear-gradient(var(--texture-veil), var(--texture-veil)),
             var(--bar-texture) 0 0 / var(--bar-texture-size) var(--bar-texture-repeat),
@@ -73,78 +46,68 @@
         box-shadow: var(--top-edge);
     }
 
-    /* Down the page, the same top drawn together (D-295): the master and the name smaller, the product folded away, the sections, the chips and the row
-       of the world still there, a line under it. */
-    .top.compact {
-        padding-block: calc(8px + var(--safe-top)) 0;
-        --top-edge: 0 1px 0 var(--rule), 0 2px 0 var(--bar-edge), var(--raise);
+    .top.top-bar {
+        container: top-bar / inline-size;
+        position: relative;
+        z-index: 21;
+        display: grid;
+        grid-template-rows: var(--bar-height) minmax(0, 1fr);
+        /* As tall as its row of the frame, its line under the path inside it, over the side bar, the pane and the column. */
+        height: var(--head-height);
+        border-bottom: 1px solid var(--rule);
     }
 
-    .top .master {
-        transition-property: width, height;
+    .top-line {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-width: 0;
+        padding-inline: 12px 16px;
+        border-bottom: 1px solid var(--rule);
     }
 
-    .top .titles h1 {
-        transition-property: font-size;
+    .top.top-bar .master {
+        width: 50px;
+        height: 50px;
     }
 
-    .top .product {
-        max-height: 2em;
-        transition-property: max-height, margin, opacity;
+    /* The campaign's name in the book's face, its system beside it; a long name cut short, more where the bar is short. */
+    .top.top-bar .titles {
+        display: flex;
+        flex: 0 1 auto;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
     }
 
-    .top :is(.status-chip, .sections a) {
-        transition-property: height;
+    .top.top-bar .titles h1 {
+        min-width: 0;
+        font-size: 1.5rem;
     }
 
-    .top.compact .master {
-        width: 64px;
-        height: 64px;
+    /* The game system at the first line's end, as the game's time under it: its icon in the accent and its name. */
+    .top-system {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        margin-inline-start: auto;
+        color: var(--ink);
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
     }
 
-    .top.compact .titles h1 {
-        font-size: 1.6rem;
-    }
-
-    .top.compact .product {
-        max-height: 0;
-        margin-block: 0;
-        padding-block: 0;
-        overflow: hidden;
-        border-color: transparent;
-        opacity: 0;
-        visibility: hidden;
-    }
-
-    .top.compact .status-chip {
-        height: 30px;
-    }
-
-    @media (min-width: 601px) {
-        .top.compact .sections a {
-            height: 36px;
-        }
-    }
-
-    /* The top draws itself together as one: each part with the properties above, in the same time. */
-    @media (prefers-reduced-motion: no-preference) {
-        .top {
-            transition: padding var(--short) var(--ease), box-shadow var(--short) var(--ease);
-        }
-
-        .top :is(.master, .titles h1, .product, .status-chip, .sections a) {
-            transition-duration: var(--short);
-            transition-timing-function: var(--ease);
-        }
-    }
-
-    .top > .master-home {
-        grid-area: robot;
+    .top-system svg.icon {
+        width: 16px;
+        height: 16px;
+        color: var(--accent);
     }
 
     /* The robot leads back to the party: no layer over it, it answers with a face. */
     .master-home {
         display: block;
+        flex: none;
         border-radius: 50%;
     }
 
@@ -164,181 +127,122 @@
         text-overflow: ellipsis;
     }
 
-    .top > .titles {
-        grid-area: titles;
-        min-width: 0;
-    }
-
-    /* The chips to the right edge, in line with what the master asks and the cards under them. */
-    .top > .status-chips {
-        grid-area: chips;
-        min-width: min-content;
-        margin: 0;
-    }
-
-    .top > .nav-row {
-        grid-area: nav;
-        margin-inline-start: -14px;
-    }
-
-    /* The game's picture at the head (D-528), only when it gives one: in the room the chips leave beside the campaign's name, to the window's top and end
-       edges, fading into the top toward the name; under no words but the chips', which have their own ground. Not on a phone, whose top has no such room. */
-    .top::before {
+    /* The game's picture at the head (D-528), only when it gives one: at the bar's end, under the time and the chips, fading into the bar toward the name. */
+    .top.top-bar::before {
         content: var(--head-picture-shown);
-        grid-area: chips;
-        align-self: stretch;
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
         z-index: -1;
-        margin-block-start: calc(-1 * var(--gap));
-        margin-inline-end: calc(-1 * var(--gap));
+        width: 45%;
         background: var(--head-picture) right center / var(--head-picture-size) var(--head-picture-repeat);
         mask-image: linear-gradient(to right, transparent, #000 45%);
         pointer-events: none;
     }
 
-    .top.compact::before {
-        margin-block-start: -8px;
-    }
-
-    [dir="rtl"] .top::before {
+    [dir="rtl"] .top.top-bar::before {
         background-position: left center;
         mask-image: linear-gradient(to left, transparent, #000 45%);
     }
 
-    @media (max-width: 600px) {
-        .top::before {
-            content: none;
-        }
-    }
-
-    /* The row of the sections (D-333): the sections, then the pages at its end, then the menu with what does not fit; what does not fit stays in the row unseen,
-       for the page to measure it. */
-    .nav-row {
-        position: relative;
+    /* The bar's second line: where the party is, its icon under the robot; the game's time and day and the chips at its end, the chips giving way first,
+       then the places between. */
+    .place-strip {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 18px;
         min-width: 0;
-    }
-
-    .nav-row > .sections {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .sections .pages-start {
-        margin-inline-start: auto;
-    }
-
-    /* The pages at the row's end, icons alone (D-409): a square as tall as the tabs. */
-    .sections a.page-link {
-        gap: 0;
-        padding: 0 10px;
-    }
-
-    /* The last of them draws its icon at the row's end, in line with the cards under it: its own room beyond the edge. */
-    .sections > .page-link:last-child:not(.away) {
-        margin-inline-end: -10px;
-    }
-
-    .sections :is(a, .packages-menu).away {
-        position: absolute;
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    /* A package's page as a tab (D-512): its title as long as a section's at most, cut short beyond. */
-    .sections a.own-tab .section-name {
-        max-width: 12em;
+        padding-inline: 18px 16px;
         overflow: hidden;
-        text-overflow: ellipsis;
+        background:
+            linear-gradient(var(--texture-veil), var(--texture-veil)) fixed,
+            var(--page-texture) center top / var(--page-texture-size) var(--page-texture-repeat) fixed,
+            var(--paper);
     }
 
-    /* The packages' icon as the menu of their other pages (D-512): a page's icon that opens, lit while one of them or Packages is shown. */
-    .sections .packages-menu {
-        position: relative;
-        display: inline-flex;
-    }
-
-    .packages-menu-button {
-        display: inline-flex;
-        align-items: center;
-        height: 40px;
-        padding: 0 10px;
-        border: 0;
-        border-radius: var(--radius-m) var(--radius-m) 0 0;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        cursor: pointer;
-    }
-
-    .packages-menu-button.shown {
-        background: linear-gradient(var(--accent), var(--accent)) no-repeat center bottom / 100% 3px;
-        color: var(--accent);
-    }
-
-    .packages-menu-button svg.icon {
-        width: 20px;
-        height: 20px;
-    }
-
-    .packages-menu .menu-pop {
-        min-width: 220px;
-    }
-
-    /* Packages, where they are added and taken away, under their pages; in the menu of a phone their pages under Packages, set in. */
-    .menu-pop .menu-manage {
-        margin-top: 4px;
-        border-top: 1px solid var(--rule);
-        border-radius: 0 0 var(--radius-m) var(--radius-m);
-    }
-
-    .menu-sub {
-        display: grid;
-        padding-inline-start: 20px;
-    }
-
-    .menu-pop :is(.menu-sub, .packages-menu .menu-pop) a {
-        height: auto;
-        min-height: 40px;
-        padding-block: 6px;
-    }
-
-    /* The row of the game's world: where the party is (D-333), from the largest place to its own, which stays whole while the others give way and leads to
-       Scene; at its end the game's time and day, then the switch of the column beside the page. */
-    .top-place {
-        grid-area: place;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        min-width: 0;
-        min-height: 32px;
-        margin-block: -4px 0;
-        margin-inline: -16px;
-        padding-block: 5px 4px;
-        padding-inline: 16px;
-        border-top: 1px solid var(--rule);
-        color: var(--muted);
-        font-size: 0.85rem;
-        text-decoration: none;
+    .top.bare:not(:has(.status-chip)) .place-strip {
+        display: none;
     }
 
     .top-path {
         display: flex;
+        flex: 0 1 auto;
         align-items: center;
         gap: 8px;
         min-width: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
     }
 
+    .top-path svg.icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--accent);
+    }
+
+    /* Where even the first and the last do not fit, the line is cut; its room keeps the ring of the focus whole. The places between give way first, each
+       down to its first letters, then the first and the last. */
+    .top-path ol {
+        display: flex;
+        min-width: 0;
+        margin: 0;
+        padding: 3px;
+        overflow: hidden;
+        list-style: none;
+    }
+
+    .top-path li {
+        flex: 0 1000 auto;
+        min-width: 2.2em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .top-path li:is(:first-child, :last-child) {
+        flex-shrink: 1;
+        min-width: 3em;
+    }
+
+    .top-path li + li::before {
+        content: "›" / "";
+        padding-block: 0;
+        padding-inline: 4px 6px;
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    .top-path li:last-child {
+        color: var(--ink);
+        font-weight: 650;
+    }
+
+    .top-path a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .top-path a::after {
+        display: none;
+    }
+
+    @media (hover: hover) {
+        .top-path a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    /* The game's time and day and the chips, at the line's end, the chips giving way first. */
     .top-world {
         display: flex;
         flex: 0 1 auto;
-        align-items: center;
-        min-width: 0;
-        gap: 14px;
-        /* As tall as the switch, so that the row keeps its height on a page without the column. */
-        min-height: 32px;
         margin-inline-start: auto;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
     }
 
     .top-time {
@@ -351,62 +255,17 @@
         white-space: nowrap;
     }
 
-    .top-place svg.icon {
+    .top-world svg.icon {
         flex: none;
         width: 16px;
         height: 16px;
         color: var(--accent);
     }
 
-    .top-place ol {
-        display: flex;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .top-place li {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .top-place li + li::before {
-        content: "›" / "";
-        padding-block: 0;
-        padding-inline: 4px 6px;
-        color: var(--muted);
-        font-weight: 400;
-    }
-
-    .top-place li:last-child {
-        flex: none;
-        color: var(--ink);
-        font-weight: 650;
-    }
-
-    .top-place a {
-        color: inherit;
-        text-decoration: none;
-    }
-
-    @media (hover: hover) {
-        .top-place a:hover {
-            text-decoration: underline;
-        }
-    }
-
-    .top-place a::after {
-        display: none;
-    }
-
-    /* The extensions' chips of the row of the world, after the time and as its words are: an icon in the accent and words, no box. Where the row is short they
-       give way first, as in the top, those that do not fit marked wrapped and unseen; the place's own name stays whole. */
+    /* The extensions' chips in the bar, after the time and as its words are: an icon in the accent and words, no box. Where the bar is short they give way
+       first, those that do not fit marked wrapped and unseen. */
     .top-world > .status-chips {
         flex: 0 100 auto;
-        /* In the order their packages declare them, at the row's end: the last ones go to the unseen line first. */
         flex-direction: row;
         justify-content: flex-end;
         gap: 14px;
@@ -426,60 +285,11 @@
         text-decoration: none;
     }
 
-    /* The switch of the column beside the page: one of the chat's places, pressed in gold while the column is shown; small, in the row's height. */
-    .column-switch {
-        flex: none;
-        padding: 2px;
-    }
-
-    .top-place .column-switch button {
-        display: inline-grid;
-        place-items: center;
-        min-height: 24px;
-        padding: 0 6px;
-    }
-
-    .top-place .column-switch svg.icon {
-        width: 18px;
-        height: 18px;
-        color: inherit;
-    }
-
-    /* The sections (D-309): links with their pictures, the one shown in the accent with a bar under it, drawn as a background since ::after is the state layer;
-       or, in the game's shape of the tabs (D-528), on a tint of the accent, --tab-chosen, with the corners --tab-radius and --tab-corner. */
-    .sections {
-        display: flex;
-        gap: 2px;
-    }
-
-    .sections a {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        height: 40px;
-        padding: 0 14px;
-        border-radius: var(--tab-radius, var(--radius-m) var(--radius-m) 0 0);
-        corner-shape: var(--tab-corner);
-        color: var(--muted);
-        font-size: inherit;
-        font-weight: 600;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    /* The section shown: in the accent, its tab lit as under a pointer, with a bar as wide as the tab. */
-    .sections a[aria-current="page"] {
-        background: var(--tab-chosen, linear-gradient(var(--accent), var(--accent)) no-repeat center bottom / 100% 3px);
-        color: var(--accent);
-    }
-
-    .sections a[aria-current="page"]::after {
-        opacity: var(--state-hover);
-    }
-
-    .sections svg.icon {
-        width: 20px;
-        height: 20px;
+    /* A short bar, as beside the chat as tall as the window: the game's day goes first. */
+    @container top-bar (width < 760px) {
+        .top-day {
+            display: none;
+        }
     }
 
     .section-mark {
@@ -488,7 +298,7 @@
         place-items: center;
     }
 
-    /* Something new in a section while the player is in another, as the master's words or choices that wait: a dot on its tab. */
+    /* Something new in a section while the player is in another, as the master's words or choices that wait: a dot on its icon. */
     .news-dot {
         position: absolute;
         top: -2px;
@@ -500,68 +310,6 @@
         box-shadow: 0 0 0 2px var(--paper);
     }
 
-    /* The menu (D-309): the saves, the settings, About; the theme only on a phone, which has no switch of its own. */
-    /* The menu always at the row's end, whatever the sections leave (D-355). */
-    .menu {
-        position: relative;
-        margin-inline-start: auto;
-    }
-
-    .icon-button.tonal.menu-button {
-        width: 34px;
-        height: 34px;
-        border-radius: var(--radius-m);
-        box-shadow: var(--lift);
-    }
-
-    .menu-button svg.icon,
-    .menu-pop svg.icon {
-        width: 20px;
-        height: 20px;
-    }
-
-    .menu-pop {
-        position: absolute;
-        top: calc(100% + 6px);
-        inset-inline-end: 0;
-        z-index: 30;
-        display: grid;
-        min-width: 200px;
-        padding: 6px;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-l);
-        background: var(--float);
-        box-shadow: var(--overlay);
-    }
-
-    .menu-pop :is(a, button) {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        height: 40px;
-        padding: 0 12px;
-        border: 0;
-        border-radius: var(--radius-m);
-        background: transparent;
-        color: var(--ink);
-        font: inherit;
-        text-align: start;
-        text-decoration: none;
-        cursor: pointer;
-    }
-
-    .menu-pop a[aria-current="page"] {
-        color: var(--accent);
-    }
-
-    .menu-pop svg.icon {
-        color: var(--muted);
-    }
-
-    .menu-pop .menu-theme {
-        display: none;
-    }
-
     .titles h1 {
         font-size: 2.4rem;
         line-height: 1.05;
@@ -570,27 +318,8 @@
         white-space: nowrap;
     }
 
-    .product-time {
-        display: none;
-        margin: 4px 0 0;
-        color: var(--muted);
-        font-size: 0.8rem;
-        white-space: nowrap;
-    }
-
-    .product {
-        margin: 4px 0 0;
-        unicode-bidi: isolate;
-        white-space: nowrap;
-        color: var(--muted);
-        font-size: 0.8rem;
-        font-variant: small-caps;
-        letter-spacing: 0.12em;
-        text-transform: lowercase;
-    }
-
-    /* The chips on one line, from the right: one that does not fit goes to a second line, which is never seen, the time before live (D-355); the page marks those
-       wrapped, so that the row need not clip the tooltips under its chips (D-502). */
+    /* The chips on one line, from the right: one that does not fit goes to a second line, which is never seen (D-355); the page marks those wrapped, so that
+       the row need not clip the tooltips under its chips (D-502). */
     .status-chips {
         display: flex;
         flex-direction: row-reverse;
@@ -687,7 +416,7 @@
         color: var(--ink);
     }
 
-    /* The game system the campaign plays, beside the product's name; what it is and its source's credit at the foot of the page (D-284). */
+    /* The game system the campaign plays, beside the campaign's name; what it is and its source's credit in About (D-284). */
     .system-chip {
         display: inline-block;
         margin-inline-start: 0.6em;
@@ -705,105 +434,11 @@
         vertical-align: 1px;
     }
 
-    /* The page's foot, under a line across the whole page as the head's: who made it and where it lives, support, and the system's credits. */
-    .page-foot {
-        display: grid;
-        gap: 6px;
-        margin-block: 32px 0;
-        margin-inline: -16px;
-        padding-block: 14px 0;
-        padding-inline: 16px;
-        border-top: 1px solid var(--rule);
-        color: var(--muted);
-        font-size: 0.8rem;
-        line-height: 1.45;
-        text-align: center;
-    }
-
-    .page-foot p {
-        margin: 0;
-    }
-
-    .foot-own {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 6px 14px;
-    }
-
-    .foot-own a {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .foot-own a:focus-visible {
-        color: var(--ink);
-    }
-
-    @media (hover: hover) {
-        .foot-own a:hover {
-            color: var(--ink);
-        }
-    }
-
-    .foot-own svg.icon {
-        width: 16px;
-        height: 16px;
-    }
-
-    .foot-support svg.icon {
-        color: var(--low);
-    }
-
-    .foot-system details {
-        display: inline;
-        margin-inline-start: 12px;
-    }
-
-    .foot-system summary {
-        display: inline;
-        cursor: pointer;
-        list-style: none;
-        text-decoration: underline dotted;
-        text-underline-offset: 3px;
-    }
-
-    .foot-system summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .foot-system details p {
-        max-width: 90ch;
-        margin: 8px auto 0;
-    }
-
-    /* Under a finger the campaign's name is a finger tall around its line, its place in the top as it was; the foot's links a finger tall, its two
-       icons a finger wide, and its credits' word with a finger's room around it. */
+    /* Under a finger the campaign's name is a finger tall around its line, its place in the top as it was. */
     @media (pointer: coarse) {
         .title-home {
             margin-block: min(0px, (1lh - var(--target)) / 2);
             padding-block: max(0px, (var(--target) - 1lh) / 2);
-        }
-
-        .foot-own {
-            gap: 0 4px;
-        }
-
-        .foot-own a {
-            min-height: var(--target);
-        }
-
-        .foot-own a[data-tip] {
-            justify-content: center;
-            min-width: var(--target);
-        }
-
-        .foot-system summary {
-            padding: 13px 6px;
         }
     }
 
@@ -891,8 +526,41 @@
         }
     }
 
-    /* A narrow screen, as the browser beside the chat or a phone: one column, the band stacked, the strip small. */
+    /* The phone's top: over the page that scrolls under it, out of its flow, in a room as tall as it is (top.tsx); its parts clear of the screen's own
+       edges, its ground under them. */
     @media (max-width: 600px) {
+        .top-room {
+            position: relative;
+            margin-block: calc(-1 * var(--gap)) 18px;
+            margin-inline: calc(-1 * var(--gap));
+        }
+
+        .top:not(.top-bar) {
+            position: fixed;
+            inset: 0 0 auto;
+            z-index: 21;
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas: "robot titles menu";
+            align-items: center;
+            gap: 12px;
+            padding-block: calc(var(--gap) + var(--safe-top)) 0;
+            padding-inline: calc(var(--gap) + var(--safe-side));
+        }
+
+        .top > .master-home {
+            grid-area: robot;
+        }
+
+        .top > .titles {
+            grid-area: titles;
+            min-width: 0;
+        }
+
+        .top .menu {
+            grid-area: menu;
+        }
+
         .master {
             width: 64px;
             height: 64px;
@@ -903,16 +571,10 @@
             letter-spacing: var(--title-spacing, 0.01em);
         }
 
-        .top:not(.compact) .product {
-            display: none;
-        }
-
-        .top:not(.compact) .product-time {
-            display: block;
-        }
-
-        .top {
-            gap: 12px;
+        /* Small all down the page (D-295): the robot and the name, as much room under them as over, a line under it. */
+        .top.compact {
+            padding-block: calc(8px + var(--safe-top)) 8px;
+            --top-edge: 0 1px 0 var(--rule), 0 2px 0 var(--bar-edge), var(--raise);
         }
 
         .top.compact .master {
@@ -920,70 +582,77 @@
             height: 44px;
         }
 
-        /* Drawn together on a phone the top has no row under the master and the menu: as much room under them as over, clear of its line. */
-        .top.compact {
-            padding-block-end: 8px;
-        }
-
         .top.compact .titles h1 {
             font-size: 1.2rem;
         }
 
-        /* A phone keeps none of the extensions' chips; the game's time is under the campaign's name. */
-        .status-chip {
-            display: none;
+        /* The menu's button a finger wide, and the menu a sheet from the window's foot (parts/phone-sheet.tsx): the pages, the packages' pages under
+           Packages, set in, and the theme; its links the sheet's rows, a finger tall. */
+        .menu {
+            position: relative;
+            margin-inline-start: auto;
         }
 
-        .top {
-            grid-template-columns: auto minmax(0, 1fr) auto auto;
-            grid-template-areas: "robot titles chips menu";
+        .icon-button.tonal.menu-button {
+            width: var(--target);
+            height: var(--target);
+            border-radius: var(--radius-m);
+            box-shadow: var(--lift);
         }
 
-        /* On a phone the sections go to the bottom, the pages into the menu, which stands beside whether the game is live; where the party is, Scene says. */
-        .top > .nav-row {
-            display: contents;
+        .menu-button svg.icon,
+        .menu-pop svg.icon {
+            width: 20px;
+            height: 20px;
         }
 
-        .top .menu {
-            grid-area: menu;
+        .menu-sheet .menu-pop {
+            display: grid;
+            padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
         }
 
-        .top > .status-chips {
-            margin-inline-end: 0;
+        .menu-pop :is(a, button) {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 48px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: var(--radius-m);
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            text-align: start;
+            text-decoration: none;
+            cursor: pointer;
         }
 
-        .top-place,
-        .top .sections .page-link,
+        .menu-pop a[aria-current="page"] {
+            color: var(--accent);
+        }
+
+        .menu-pop svg.icon {
+            color: var(--muted);
+        }
+
+        .menu-sub {
+            display: grid;
+            padding-inline-start: 20px;
+        }
+
+        .menu-sub a {
+            height: auto;
+            min-height: 40px;
+            padding-block: 6px;
+        }
+
         .theme-corner {
             display: none;
         }
 
-        .menu-pop .menu-theme {
-            display: flex;
-        }
-
-        /* The menu's button a finger wide, and the menu a sheet from the window's foot (parts/phone-sheet.tsx): its links the sheet's rows, a finger tall. */
-        .icon-button.tonal.menu-button {
-            width: var(--target);
-            height: var(--target);
-        }
-
-        .menu-sheet .menu-pop {
-            position: static;
-            min-width: 0;
-            padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-            border: 0;
-            border-radius: 0;
-            background: none;
-            box-shadow: none;
-        }
-
-        .menu-sheet .menu-pop > :is(a, button) {
-            height: 48px;
-        }
-
-        /* The sections in a bar at the bottom (D-309), each its picture over its name; the dice's button and its tray above it. */
-        .top .main-nav {
+        /* The sections in a bar at the bottom (D-309), each its picture over its name; the dice's button and its tray above it. No room around the
+           sections: the light of the one shown or under a finger is its whole share of the bar. */
+        .main-nav {
             position: fixed;
             inset: auto 0 0;
             z-index: 21;
@@ -992,7 +661,6 @@
             grid-auto-flow: column;
             height: calc(68px + env(safe-area-inset-bottom));
             margin: 0;
-            /* No room around the sections: the light of the one shown or under a finger is its whole share of the bar. */
             padding: 0 0 env(safe-area-inset-bottom);
             gap: 0;
             border-top: 1px solid var(--rule);
@@ -1000,49 +668,57 @@
             box-shadow: var(--raise-up);
         }
 
-        .top .main-nav a {
+        .main-nav a {
+            display: flex;
             flex-direction: column;
+            align-items: center;
             justify-content: center;
             gap: 3px;
-            height: auto;
-            padding: 0;
-            border-radius: 0;
-            font-size: 0.72rem;
-        }
-
-        .top .main-nav a[aria-current="page"] {
-            background: none;
-            color: var(--ink);
-        }
-
-        /* A package's tab in the bar as a section, its title cut short to its share of the bar. */
-        .top .main-nav a {
             min-width: 0;
+            color: var(--muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-decoration: none;
         }
 
-        .top .main-nav .section-name {
+        /* A package's page in the bar as a section, its title cut short to its share of the bar. */
+        .main-nav .section-name {
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
+            white-space: nowrap;
             padding-inline: 2px;
         }
 
-        .top .main-nav .section-mark {
+        .main-nav .section-mark {
             width: 52px;
             height: 30px;
             border-radius: var(--tab-radius, var(--radius-m));
             corner-shape: var(--tab-corner);
         }
 
+        .main-nav svg.icon {
+            width: 20px;
+            height: 20px;
+        }
+
         /* The section shown is lit on its whole share and its picture in the accent: no mark of its own around the picture. */
-        .top .main-nav a[aria-current="page"] .section-mark {
+        .main-nav a[aria-current="page"] {
+            color: var(--ink);
+        }
+
+        .main-nav a[aria-current="page"]::after {
+            opacity: var(--state-hover);
+        }
+
+        .main-nav a[aria-current="page"] .section-mark {
             color: var(--accent);
         }
 
         /* Writing on a touch screen, the keyboard takes the window's foot: the bar steps aside while a field has the focus, and what is written stays in sight
            right over the keyboard, with the chat's last words over it. */
         @media (pointer: coarse) {
-            :root:has(:focus:is(textarea, input:is([type="text"], [type="search"], :not([type])))) .top .main-nav {
+            :root:has(:focus:is(textarea, input:is([type="text"], [type="search"], :not([type])))) .main-nav {
                 display: none;
             }
 
@@ -1050,6 +726,18 @@
             :root:has(:focus:is(textarea, input:is([type="text"], [type="search"], :not([type])))) {
                 scroll-padding-bottom: 16px;
             }
+        }
+    }
+
+    /* The phone's top draws itself together as one: each part with the properties above, in the same time. */
+    @media (prefers-reduced-motion: no-preference) and (max-width: 600px) {
+        .top:not(.top-bar) {
+            transition: padding var(--short) var(--ease), box-shadow var(--short) var(--ease);
+        }
+
+        .top :is(.master, .titles h1) {
+            transition-duration: var(--short);
+            transition-timing-function: var(--ease);
         }
     }
 

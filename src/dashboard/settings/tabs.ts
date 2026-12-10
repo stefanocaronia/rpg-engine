@@ -24,6 +24,9 @@ export function settingsTab(written: string | undefined): SettingsTab
     return shown.find((tab) => tab === written) ?? shown[0];
 }
 
+/** Each tab's icon: the game's dice, the master's robot, the campaign's folder or the adventure's page, the dashboard's window. */
+export const settingsTabIcons = { game: "dice", master: "engine", campaign: "folder", page: "window" } as const;
+
 /** A tab's name, in the page's language. */
 export function settingsTabLabel(tab: SettingsTab): string
 {

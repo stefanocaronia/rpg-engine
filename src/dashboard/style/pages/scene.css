@@ -1251,18 +1251,19 @@
             font-size: 0.9rem;
         }
 
-        .top-room:has(+ .top + .turn-notice:not(.asked-notice), + .top + .notices + .turn-notice:not(.asked-notice)) {
+        .page:has(> .main-pane > .turn-notice:not(.asked-notice):is(:first-child, .notices + *)) > .top-room {
             margin-block-end: 0;
         }
 
         /* The page's own notices come before the strip, and are drawn under it, so that it stays right under the top; their place among the stops of Tab
            does not change. */
-        .page:has(> .notices + .turn-notice:not(.asked-notice)) {
+        .page:has(> .main-pane > .notices + .turn-notice:not(.asked-notice)) {
             display: flex;
             flex-direction: column;
         }
 
-        .page:has(> .notices + .turn-notice:not(.asked-notice)) > :is(.top-room, .turn-notice) {
+        .page:has(> .main-pane > .notices + .turn-notice:not(.asked-notice)) > .top-room,
+        .page:has(> .main-pane > .notices + .turn-notice:not(.asked-notice)) > .main-pane > .turn-notice {
             order: -1;
         }
 

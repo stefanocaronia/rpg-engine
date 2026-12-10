@@ -326,6 +326,12 @@ function goOn(state: ChatState, opened: OpenChat, end: Extract<MasterEvent, { ty
 // A piece of the master's prose joins their message of this turn; a new block of text, a new paragraph.
 function prose(state: ChatState, opened: OpenChat, block: number, text: string): void
 {
+    // A picture asked from the page is no turn of the story: the table says when it is ready or why not, and what the master writes all the same, as a
+    // story going on, is neither shown nor kept.
+    if (opened.noted === true) {
+        return;
+    }
+
     // Only words count as the master's: punctuation alone is no answer.
     opened.spoke = opened.spoke === true || worded(text);
 

@@ -795,12 +795,6 @@
         }
     }
 
-    @media (prefers-reduced-motion: no-preference) and (min-width: 900px) {
-        .play-table-stick {
-            transition: top var(--short) var(--ease);
-        }
-    }
-
     /* What leaves runs its leaving at once: it reaches its end, and the page goes on from there. */
     @media (prefers-reduced-motion: reduce) {
         .asked.leaving {

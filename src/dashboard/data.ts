@@ -1121,6 +1121,8 @@ export interface PlayerSetting
     note?: { text: string; fix?: true; values?: Record<string, string>; also?: string[]; };
     /** A setting of the player's own words, as the author the master writes like, the longest its text may be (D-395); for a list, each item's (D-563). */
     most?: number;
+    /** A setting the game system adds (D-341), its values few and each said to the player in its own line. */
+    system?: true;
     /** The parts of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
 }

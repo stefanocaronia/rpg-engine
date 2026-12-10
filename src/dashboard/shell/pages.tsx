@@ -1,12 +1,39 @@
-// The pages' head, their section's icon and name in the accent (D-409), unseen where a lit tab names the page (T-490); and About:
-// the product with its links, the game system, then small the licences, the credits and how it was made.
+// The pages' head, their section's icon and name in the accent (D-409), unseen where a lit tab names the page (T-490) or the pane's head does (D-654); the
+// pane's head, the section's name and its tabs; and About: the product with its links, the game system, then small the licences, the credits and how it was
+// made, and the copyright, which the page has no foot for (D-654).
+import type { ComponentChildren } from "preact";
 import { type Section, sectionLabel } from "../address.ts";
 import { CardHeader } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { systemNameLabel, systemTitleLabel } from "../parts/labels.ts";
 import { OutLink } from "../parts/out-link.tsx";
 import { t } from "../text.ts";
-import { footLinks } from "./footer.tsx";
+
+/**
+ * The head of the section's pane, out of a phone (D-654): one line, the section's icon and name, small and bold, then its tabs, which the section draws in
+ * #pane-tabs (tabs.tsx), and what the place has at its end. Seen alone: the section's own head, unseen, names it for a screen reader.
+ */
+export function PaneHead({ name, icon, children }: { name: string; icon: ComponentChildren; children?: ComponentChildren; })
+{
+    return (
+        <div class="pane-head">
+            <span class="pane-name" aria-hidden="true">
+                {icon}
+                <span dir="auto">{name}</span>
+            </span>
+            <div class="pane-tabs" id="pane-tabs" />
+            {children}
+        </div>
+    );
+}
+
+/** Who made the product and where it lives, and how to support it. */
+const footLinks = {
+    author: "https://stefanocaronia.it",
+    github: "https://github.com/stefanocaronia/rpg-engine",
+    npm: "https://www.npmjs.com/package/rpg-engine",
+    support: "https://www.paypal.com/paypalme/stefanocaronia",
+};
 
 /**
  * A page's head, out of Party and Scene: its section's icon and its title, both in the accent (D-409). In a section it is a screen reader's alone while the
@@ -110,6 +137,11 @@ export function About({ product, system }: { product: string; system?: { name: s
                     </div>
                 </div>
             </details>
+            <p class="about-copyright">
+                {"© 2026 "}
+                <OutLink href={footLinks.author}>Stefano Caronia</OutLink>
+                {` · ${product}`}
+            </p>
         </section>
     );
 }

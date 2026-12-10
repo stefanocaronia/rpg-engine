@@ -265,8 +265,8 @@ export function RedrawButton({ page, has, icon, tip, row, ask, onAsked }: { page
 export function redrawPrompt(page: string, asker: "player" | "author" = "player"): string
 {
     return `The ${asker} asks you, from their dashboard, for a new picture of ${page}. Make it as this campaign makes its pictures (pictures-by in config) and set it `
-        + "with image. Write nothing in the chat when it is set or being made: the dashboard says it. If image fails with an error, say why in one line, in the campaign's "
-        + "language. It is no turn of the story: tell nothing of it, let no time pass, and do not open or change a scene for it.";
+        + "with image. Write nothing in the chat, the player sees none of it: the dashboard says when it is ready, or why not. It is no turn of the story: tell "
+        + "nothing of it, let no time pass, and do not open or change a scene for it.";
 }
 
 /** The addresses of the pictures of `page` the dashboard shows now, wherever it has its control. */

@@ -3,14 +3,13 @@
     .adventure {
         display: grid;
         gap: var(--gap);
-        /* Room at the end for what stays over the page, as the World has. */
-        padding-bottom: 72px;
     }
 
-    .adventure-lead {
-        max-width: 68ch;
-        margin: -6px 0 0;
-        color: var(--muted);
+    /* On a phone, room at the end for the dice's button, which stays over the page; out of a phone the dice are in the side bar. */
+    @media (max-width: 600px) {
+        .adventure {
+            padding-bottom: 72px;
+        }
     }
 
     /* A chapter's number in its row, in the place of a page's picture. */
@@ -186,7 +185,7 @@
         box-shadow: none;
     }
 
-    @media (min-width: 900px) {
+    @container pane (width >= 540px) {
         .browse-reader.adventure-reader {
             padding-inline-start: var(--gap);
             border-inline-start: 1px solid var(--rule);
@@ -666,7 +665,7 @@
     }
 
     /* An entry its index leads to, on a phone the page scrolling: its title under the bar that stays on top. */
-    @media (max-width: 899px) {
+    @container pane (width < 540px) {
         .adventure-entry,
         .adventure-secrets > li {
             scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));

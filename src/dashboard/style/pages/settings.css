@@ -1,8 +1,7 @@
 /* Settings. */
 @layer pages {
-    /* The Settings section (D-341), a stack as Packages': its head, what a change does, its tabs, then the chosen tab's cards of settings, each setting with
-       what it is and its values, the chosen one in gold and what it means under it; the page's own in the last tab. */
-    .settings-lead,
+    /* The Settings section (D-341), a stack as Packages': its head, its tabs, then the chosen tab's cards of settings, each setting with what it is and its
+       values, the chosen one in gold and what it means under it; the page's own in the last tab. */
     .settings-problem {
         margin: -6px 0 0;
         color: var(--muted);

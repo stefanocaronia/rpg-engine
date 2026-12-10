@@ -112,6 +112,14 @@
         font-size: 0.85rem;
     }
 
+    /* The copyright under the cards, small, as the page has no foot (D-654). */
+    .about-copyright {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+        text-align: center;
+    }
+
     /* On a phone the robot over the words, the links under them the whole width. */
     @media (max-width: 600px) {
         .about-hero {

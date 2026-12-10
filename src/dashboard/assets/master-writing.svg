@@ -1,0 +1,81 @@
+<svg class="robot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
+  <g class="robot-head">
+    <g class="robot-antenna" fill="#DCAA32"><rect x="409" y="47" width="14" height="117" rx="7"/><circle cx="416" cy="45" r="19"/></g>
+    <g class="robot-ears" fill="#DCAA32"><rect x="74" y="154" width="64" height="91" rx="20"/><rect x="374" y="154" width="64" height="91" rx="20"/></g>
+    <path class="robot-housing" fill="#F4C84C" d="M158 66H354Q396 66 396 108V254Q396 292 354 292H158Q116 292 116 254V108Q116 66 158 66Z"/>
+    <rect class="robot-display" x="143" y="126" width="226" height="135" rx="29" fill="#192D4D"/>
+    <g class="robot-mood robot-mood-neutral">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="224" cy="208" r="16"/><circle cx="288" cy="208" r="16"/></g>
+      <g class="robot-mouth" fill="#FFF4D5"><rect x="242" y="232" width="28" height="12" rx="6"/></g>
+    </g>
+    <g class="robot-mood robot-mood-happy" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><ellipse cx="224" cy="204" rx="16" ry="13"/><ellipse cx="288" cy="204" rx="16" ry="13"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M230 233Q256 249 282 233"/></g>
+    </g>
+    <g class="robot-mood robot-mood-surprised" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="222" cy="200" r="18"/><circle cx="290" cy="200" r="18"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M210 164Q224 156 238 164M274 164Q288 156 302 164"/></g>
+      <g class="robot-mouth" fill="#FFF4D5"><ellipse cx="256" cy="242" rx="12" ry="15"/></g>
+    </g>
+    <g class="robot-mood robot-mood-curious" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><ellipse cx="222" cy="210" rx="14" ry="17"/><ellipse cx="290" cy="210" rx="14" ry="17"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M204 174Q222 164 242 176M272 160Q292 140 310 156"/></g>
+      <g class="robot-mouth" fill="#FFF4D5"><rect x="222" y="236" width="68" height="13" rx="6.5"/></g>
+    </g>
+    <g class="robot-mood robot-mood-focused" display="none">
+      <g class="robot-eyes" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M204 193H240M272 193H308"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M230 238H282"/></g>
+    </g>
+    <g class="robot-mood robot-mood-worried" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="222" cy="204" r="16"/><circle cx="290" cy="204" r="16"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M206 181L238 168M274 168L306 181"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M226 242Q241 228 256 242Q271 256 286 242"/></g>
+    </g>
+    <g class="robot-mood robot-mood-sad" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="222" cy="208" r="15"/><circle cx="290" cy="208" r="15"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M206 186L236 170M276 170L306 186"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M224 251Q256 222 288 251"/></g>
+    </g>
+    <g class="robot-mood robot-mood-mischievous" display="none">
+      <g class="robot-eyes" fill="#FFF4D5" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><circle cx="224" cy="208" r="16" stroke="none"/><path d="M276 208H300" fill="none"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M234 240Q260 256 284 232"/></g>
+    </g>
+    <g class="robot-mood robot-mood-delighted" display="none">
+      <g class="robot-eyes" fill="#FFF4D5"><path d="M208 210A16 16 0 0 1 240 210Q224 202 208 210Z"/><path d="M272 210A16 16 0 0 1 304 210Q288 202 272 210Z"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M230 233Q256 249 282 233"/></g>
+    </g>
+    <g class="robot-mood robot-mood-determined" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="222" cy="204" r="16"/><circle cx="290" cy="204" r="16"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M204 172L238 183M274 183L308 172"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M228 238H274Q284 238 289 231"/></g>
+    </g>
+    <g class="robot-mood robot-mood-afraid" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="224" cy="210" r="18"/><circle cx="288" cy="210" r="18"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M236 246L246 239L256 246L266 239L276 246"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M208 177L234 165M278 165L304 177"/></g>
+    </g>
+    <g class="robot-mood robot-mood-angry" display="none">
+      <g class="robot-eyes robot-can-blink" fill="#FFF4D5"><circle cx="222" cy="208" r="15"/><circle cx="290" cy="208" r="15"/></g>
+      <g class="robot-brows" fill="none" stroke="#FFF4D5" stroke-width="12" stroke-linecap="round"><path d="M204 168L240 187M272 187L308 168"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M226 249Q256 234 286 249"/></g>
+    </g>
+    <g class="robot-mood robot-mood-disgusted" display="none">
+      <g class="robot-eyes" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M206 198L238 206M274 206L306 198"/></g>
+      <g class="robot-mouth" fill="none" stroke="#FFF4D5" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M222 240Q239 228 256 240Q273 252 290 240"/></g>
+    </g>
+  </g>
+  <g class="robot-book">
+    <path class="robot-book-cover" fill="#29477F" d="M38 286Q150 250 256 296Q362 250 474 286V468Q362 440 256 484Q150 440 38 468Z"/>
+    <path class="robot-book-page" fill="#FFF4D5" d="M60 284Q158 256 248 298V458Q158 424 60 448Z"/>
+    <path class="robot-book-page" fill="#FFF4D5" d="M264 298Q354 256 452 284V448Q354 424 264 458Z"/>
+    <path class="robot-book-spine" fill="#4268B2" d="M248 298Q256 302 264 298V458Q256 464 248 458Z"/>
+    <g class="robot-book-lines" fill="none" stroke="#4268B2" stroke-width="13" stroke-linecap="round"><path d="M96 330Q160 314 216 334M96 370Q160 354 216 374M96 410Q140 398 180 408"/><path d="M296 334Q352 314 416 330M296 374Q352 354 416 370"/></g>
+  </g>
+  <g class="robot-quill">
+    <path class="robot-quill-ink" fill="none" stroke="#4268B2" stroke-width="13" stroke-linecap="round" d="M296 414Q318 406 336 410"/>
+    <path class="robot-quill-vane" fill="#9B6BE0" d="M346 404Q356 318 460 232Q478 226 470 246Q430 346 362 404Z"/>
+    <path class="robot-quill-shaft" fill="none" stroke="#5E3A9E" stroke-width="9" stroke-linecap="round" d="M340 416Q392 332 462 244"/>
+    <path class="robot-quill-nib" fill="#2A1C4A" d="M330 430L338 404L352 412Z"/>
+  </g>
+
+</svg>

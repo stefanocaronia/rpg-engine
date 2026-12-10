@@ -29,7 +29,8 @@ import { ElevenLabsSetting } from "./elevenlabs.tsx";
 import { GitHubSetting } from "./git.tsx";
 import { LanguageChoice, languageLine } from "./language-choice.tsx";
 import { PhoneSetting, usePhone } from "./phone.tsx";
-import { type SettingsTab, settingsTab, settingsTabLabel, shownSettingsTabs } from "./tabs.ts";
+import { Choices } from "./setup.tsx";
+import { type SettingsTab, settingsTab, settingsTabIcons, settingsTabLabel, shownSettingsTabs } from "./tabs.ts";
 
 export { Command };
 
@@ -139,13 +140,8 @@ export function SettingsView({ version, tab, several = false, master }: { versio
     return (
         <section class="page-stack settings" aria-labelledby="settings-title">
             <PageHead section="settings" id="settings-title" />
-            <p class="settings-lead">
-                {author
-                    ? t("A change counts at once: the co-author hears of it at their next answer.")
-                    : t("A change counts at once, from now on: what is already in play stays as it is. The master hears of it at their next move, and of nothing you put back as it was.")}
-            </p>
             {problem !== undefined && <p class="settings-problem" role="alert">{problem}</p>}
-            <PageTabs section="settings" label={t("Settings")} chosen={shownTab} tabs={shownSettingsTabs().map((key) => ({ key, name: settingsTabLabel(key) }))} />
+            <PageTabs section="settings" label={t("Settings")} chosen={shownTab} tabs={shownSettingsTabs().map((key) => ({ key, name: settingsTabLabel(key), icon: settingsTabIcons[key] }))} />
             <div class="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${shownTab}`}>
                 {settings !== undefined && (author ? authorGroups : groups).map((group) => {
                     const shown = [
@@ -369,15 +365,22 @@ function SettingRow({ setting, named = true, off, line, several = false, parts, 
     const chosen = choices?.find((choice) => choice.value === value);
     const means = chosen === undefined ? undefined : chosen.value === written ? writtenMeans(setting.name, chosen.value) : chosen.means === undefined ? undefined : meansText(setting.name, chosen.value, chosen.means, several);
     const unset = setting.most === undefined && (choices === undefined ? setting.items === undefined && setting.value === undefined : chosen === undefined);
-    const described = [`${id}-about`, ...(means === undefined || rules ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`]), ...(line === undefined ? [] : [`${id}-line`])].join(" ");
+    // A game system's own setting shows each value with its line, as the setup does; what it is goes where it only says its name again.
+    const lined = setting.system === true && choices !== undefined && written === undefined && choices.every((choice) => choice.means !== undefined);
+    const about = phraseLabel(t(setting.about)).toLowerCase() === settingLabel(setting.name).toLowerCase() ? undefined : t(setting.about);
+    const described = [...(about === undefined ? [] : [`${id}-about`]), ...(means === undefined || rules || lined ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`]), ...(line === undefined ? [] : [`${id}-line`])].join(
+        " ",
+    );
     return (
         <div ref={row} class={off === undefined ? "setting" : "setting off"}>
             <div class="setting-what">
                 {/* In a card of its own, the card's title names it. */}
                 <span class={named ? "setting-name" : "setting-name visually-hidden"} id={id}>{settingLabel(setting.name)}</span>
-                <span class="setting-about" id={`${id}-about`}>{t(setting.about)}</span>
+                {about !== undefined && <span class="setting-about" id={`${id}-about`}>{about}</span>}
             </div>
-            {choices !== undefined
+            {lined
+                ? <Choices question={setting} value={value} labelledBy={id} onPick={choose} />
+                : choices !== undefined
                 ? (
                     <Segmented
                         label={id}
@@ -394,7 +397,7 @@ function SettingRow({ setting, named = true, off, line, several = false, parts, 
                 : <ListSetting setting={setting} label={id} onChange={send} />}
             <div class="setting-after">
                 {off !== undefined && <p class="setting-off" id={`${id}-off`}>{off}</p>}
-                {chosen !== undefined && means !== undefined && !rules && (
+                {chosen !== undefined && means !== undefined && !rules && !lined && (
                     <p class="setting-means" id={`${id}-means`}>
                         <strong>{label(chosen)}:</strong> {means}
                     </p>
@@ -871,7 +874,7 @@ function gameStyleRows(): PageRow[]
             // The gallery goes under the row's name, the width of the card.
             under: true,
             tiles: true,
-            note: <a class="md-link" href={sectionAddress("packages", "add")} onClick={() => window.scrollTo({ top: 0 })}>{t("More themes in Packages")}</a>,
+            note: <a class="md-link" href={sectionAddress("packages", "add")}>{t("More themes in Packages")}</a>,
         },
         // The variants of colours of the theme shown, by the names its author gave them, each with a sample in the mode shown (D-601).
         ...(variants === undefined ? [] : [{
