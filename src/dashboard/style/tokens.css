@@ -94,7 +94,7 @@
         /* A field the player writes in (parts/fields.css): its height on a computer; a theme may also set --field-ground and --field-edge, by default
            --panel-2 and --rule where the field stands. */
         --field-height: 40px;
-        --chosen-bar-width: 5px;
+        --chosen-bar-width: 4px;
         /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
         --safe-top: env(safe-area-inset-top, 0px);
         --safe-bottom: env(safe-area-inset-bottom, 0px);

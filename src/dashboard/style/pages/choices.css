@@ -405,16 +405,19 @@
 
     /* The one read beside: the bar of a list's open row at its start, by the same tokens (list-row); chosen is the gold edge and the filled mark. */
     .choice-card:has(.choice-read[aria-current="true"]) {
-        overflow: clip;
+        box-shadow: inset var(--chosen-bar-width) 0 0 var(--chosen-bar);
     }
 
-    .choice-card:has(.choice-read[aria-current="true"])::before {
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: var(--chosen-bar-width);
-        background: var(--chosen-bar);
-        content: "";
+    .choice-card:has(.choice-read[aria-current="true"]):dir(rtl) {
+        box-shadow: inset calc(-1 * var(--chosen-bar-width)) 0 0 var(--chosen-bar);
+    }
+
+    .choice-card.chosen:has(.choice-read[aria-current="true"]) {
+        box-shadow: inset var(--chosen-bar-width) 0 0 var(--chosen-bar), inset 0 0 0 1px var(--gold);
+    }
+
+    .choice-card.chosen:has(.choice-read[aria-current="true"]):dir(rtl) {
+        box-shadow: inset calc(-1 * var(--chosen-bar-width)) 0 0 var(--chosen-bar), inset 0 0 0 1px var(--gold);
     }
 
     .choices-body.reading .choice-about {

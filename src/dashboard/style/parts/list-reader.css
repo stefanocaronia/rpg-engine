@@ -118,24 +118,19 @@
         align-self: start;
     }
 
-    /* A row of any list that can be the one open, as a lore's entry, a chapter or an entry of the adventure: that one lit, a straight bar at its start, the
-       row's whole height, which its rounded corners cut; the same in every list, by the tokens --chosen-ground, --chosen-bar and --chosen-bar-width. */
+    /* A row of any list that can be the one open, as a lore's entry, a chapter or an entry of the adventure: that one lit, a bar at its start that follows
+       its rounded corners, as the edge of the band of who acts; the same in every list, by the tokens --chosen-ground, --chosen-bar and --chosen-bar-width. */
     .list-row {
         position: relative;
     }
 
     .list-row:is([aria-current="true"], [aria-current="page"], [aria-current="location"]) {
-        overflow: clip;
         background: var(--chosen-ground);
+        box-shadow: inset var(--chosen-bar-width) 0 0 var(--chosen-bar);
     }
 
-    .list-row:is([aria-current="true"], [aria-current="page"], [aria-current="location"])::before {
-        content: "";
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: var(--chosen-bar-width);
-        background: var(--chosen-bar);
+    .list-row:is([aria-current="true"], [aria-current="page"], [aria-current="location"]):dir(rtl) {
+        box-shadow: inset calc(-1 * var(--chosen-bar-width)) 0 0 var(--chosen-bar);
     }
 
     .browse-words {

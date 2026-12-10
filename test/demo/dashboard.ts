@@ -32,12 +32,20 @@ setInterval(() => undefined, 60_000);
 
 if (process.argv.includes("--ask")) {
     const questions = dashboard.questions;
+    let waiting = false;
 
     for (let turn = 0;; turn++) {
         const said = await dashboard.ask(questions[turn % questions.length]);
-        console.log(said);
-        // With no page open the question goes back: it comes again when a page is there.
+        // With no page open the question goes back: it comes again when a page is there, said once while none is.
         const absent = said.startsWith("The player has no buttons open") || said.startsWith("The author saw no buttons");
+
+        if (!absent) {
+            console.log(said);
+        } else if (!waiting) {
+            console.log(`No page open: the questions wait for one at ${dashboard.url}`);
+        }
+
+        waiting = absent;
         turn -= absent ? 1 : 0;
 
         // A roll of the master's that the player sees: in the list, with the robot and for whom; nothing is rolled while an adventure is written.
