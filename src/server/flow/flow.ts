@@ -16,6 +16,9 @@ const questionStates = ["waiting", "answered", "left"];
 /** The line that says a turn of the master's ended, which a chat cut short by its table's end lacks. */
 export const turnEnded = { turn: "ended" } as const;
 
+/** A line of a chat's file: a message as it is now, the end of a turn, or the session of the host's app the chat is held in, once the host says it. */
+export type FlowLine = PageMessage | typeof turnEnded | { session: string; };
+
 /** A chat's file read back: its last messages; the questions it left waiting, now left; whether its table ended in the middle of it; whether it ends torn. */
 export interface FlowRead
 {
@@ -49,7 +52,7 @@ export function isFlowName(name: unknown): name is string
  * Adds lines, messages as they are now or the end of a turn, at the end of the chat's file in one write, when they were `at`; after a torn last line where
  * `mend`, on a line of their own. What fails is thrown, for the caller to tell.
  */
-export function writeFlow(root: string, name: string, lines: (PageMessage | typeof turnEnded)[], at: number, mend = false): void
+export function writeFlow(root: string, name: string, lines: FlowLine[], at: number, mend = false): void
 {
     const store = new FileStore();
     const when = new Date(at).toISOString();
@@ -115,6 +118,26 @@ export function flowTimes(root: string, name: string): Map<number, string>
     }
 
     return times;
+}
+
+/** The sessions of the host's apps a chat was held in, as their copies of it are named: what tells a copy of the same chat (D-652). */
+export function flowSessions(root: string, name: string): string[]
+{
+    const sessions = new Set<string>();
+
+    for (const line of (new FileStore().text(flowPath(root, name)) ?? "").split("\n")) {
+        try {
+            const parsed: unknown = JSON.parse(line);
+
+            if (isRecord(parsed) && typeof parsed.session === "string" && parsed.id === undefined) {
+                sessions.add(parsed.session);
+            }
+        } catch {
+            // A line that does not read says no session.
+        }
+    }
+
+    return [...sessions];
 }
 
 function flowPath(root: string, name: string): string

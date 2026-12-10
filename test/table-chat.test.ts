@@ -8,7 +8,7 @@ import type { HostId } from "../src/core/hosts.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import type { Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions } from "../src/master/index.ts";
 import type { TurnSight } from "../src/server/dashboard/index.ts";
-import { markedUnseen, readFlow, unseenWords } from "../src/server/flow/index.ts";
+import { flowSessions, markedUnseen, readFlow, unseenWords } from "../src/server/flow/index.ts";
 import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
 import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";
@@ -872,6 +872,18 @@ describe("the campaign's last chat", () => {
         expect(chat.shown().last?.resumable).toBe(true);
     });
 
+    it("writes in the chat's file the session of the host's app once it says it, once a chat, which leaves the messages read back as they were (D-652)", () => {
+        const { chat, master } = opened();
+        chat.say("Hello");
+        master.emit({ type: "session", session: "session-1", model: "claude-sonnet-5" });
+        master.emit({ type: "session", session: "session-1", model: "claude-sonnet-5" });
+        master.emit({ type: "turnEnd", reason: "done" });
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(flowSessions(root, flow)).toEqual(["session-1"]);
+        expect(readFileSync(join(root, "sessions", "table-chats", flow), "utf8").match(/"session"/g)).toHaveLength(1);
+        expect(readFlow(root, flow, 50).messages.map((message) => message.from)).toEqual(["player", "table"]);
+    });
+
     it("takes up the last chat in the same host, with its session and messages; fresh or another host start anew", () => {
         const { chat, master } = opened();
         chat.say("Hello");
@@ -1044,7 +1056,9 @@ describe("the chat's flow in the campaign", () => {
         master.emit({ type: "text", block: 0, text: "answers." });
         const [name] = flowFiles();
         expect(name).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}\.jsonl$/);
-        expect(flowLines(name).map((line) => line.id)).toEqual([1]);
+        // The player's words, then the session of the host's app, once it says it.
+        expect(flowLines(name).map((line) => line.id)).toEqual([1, undefined]);
+        expect(flowLines(name)[1]).toMatchObject({ session: "session-1" });
         chat.askBegins(question);
         master.emit({ type: "text", block: 0, text: "The handle turns." });
         chat.askEnds("q1", "Yes");
@@ -1056,6 +1070,7 @@ describe("the chat's flow in the campaign", () => {
         chat.release();
         expect(flowLines(name).map((line) => [line.id, line.from])).toEqual([
             [1, "player"],
+            [undefined, undefined],
             [2, "master"],
             [3, "asked"],
             [3, "asked"],
@@ -1066,7 +1081,7 @@ describe("the chat's flow in the campaign", () => {
             [7, "player"],
             [8, "master"],
         ]);
-        expect(flowLines(name)[7]).toMatchObject({ turn: "ended" });
+        expect(flowLines(name)[8]).toMatchObject({ turn: "ended" });
         expect(flowLines(name)[0]).toEqual({ at: expect.stringMatching(/^\d{4}-.*Z$/) as unknown, id: 1, from: "player", text: "I knock." });
         expect(readLastChat(home, root)).toEqual({ root, host: "claudeCode", model: "sonnet", session: "session-1", flow: name });
 

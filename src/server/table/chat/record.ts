@@ -13,7 +13,7 @@ const mostSights = 12;
  * Lines at the end of the chat's file in the campaign, in one write; what cannot be written is logged, and the chat goes on. The player's view a turn
  * kept is not written: a chat read back shows all it holds, and holds nothing.
  */
-export function write(state: ChatState, lines: (ChatMessage | typeof turnEnded)[]): void
+export function write(state: ChatState, lines: (ChatMessage | typeof turnEnded | { session: string; })[]): void
 {
     if (state.flow === undefined) {
         return;

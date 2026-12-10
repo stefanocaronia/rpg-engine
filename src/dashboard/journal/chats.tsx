@@ -14,22 +14,19 @@ import { Browse, useOpened } from "../world/lore.tsx";
 // From this width the chat stands beside the list, as the World's reader does.
 const wide = "(min-width: 900px)";
 
-/** The campaign's past chats, read again as the game changes (`version`); none while they are read, or where they are not `wanted`. */
-export function usePastChats(version: number, wanted: boolean): PastChat[] | undefined
+/** The campaign's past chats, read again as the game changes (`version`), with the master or the co-author; none while they are read. */
+export function usePastChats(version: number): PastChat[] | undefined
 {
     const [chats, setChats] = useState<PastChat[]>();
     const reads = useRef(0);
 
     useEffect(() => {
         const reading = ++reads.current;
+        // A list that cannot be read now is as none: the tab comes once it can.
+        void readPastChats().then((read) => reading === reads.current && setChats(read), () => reading === reads.current && setChats([]));
+    }, [version]);
 
-        if (wanted) {
-            // A list that cannot be read now is as none: the tab comes once it can.
-            void readPastChats().then((read) => reading === reads.current && setChats(read), () => reading === reads.current && setChats([]));
-        }
-    }, [version, wanted]);
-
-    return wanted ? chats : undefined;
+    return chats;
 }
 
 /** The past chats and the one open: the one the address asks for, as #/journal/sessions/<key>; on a wide screen, else, the newest. */

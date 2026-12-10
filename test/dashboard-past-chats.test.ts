@@ -1,5 +1,5 @@
 // The campaign's past chats in the Journal (D-652): the table's files and the apps' copies, the newest first, a chat the table opened in an app listed once.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { chatText, keepChats } from "../src/chats/index.ts";
@@ -59,6 +59,28 @@ describe("pastChats", () => {
             ["claude-code:99998888-3333-4444-5555-666600000001", "Claude Code", undefined],
             ["table:2026-12-09 09-30-00", "Claude Code", true],
         ]);
+    });
+
+    it("lists once a chat the table held in an app whose copy says it otherwise: by the app's session the table wrote, or before it by the same first words", () => {
+        const root = campaign();
+        const asked = { id: 2, from: "asked" as const, text: "Come preferisci lavorare?", options: ["A", "B"], state: "answered" as const, answer: "A" };
+        // The table wrote the app's session: the copy is the same chat, whatever its words.
+        writeFlow(root, "2026-12-06 20-47-23.jsonl", [{ id: 1, from: "player", text: "[OOC: cominciamo]" }, asked, { session: "a8456319-0bf6-4431-929a-b642071f0553" }], Date.parse("2026-12-06T20:47:24Z"));
+        kept(root, "antigravity", "a8456319-0bf6-4431-929a-b642071f0553", [["player", "2026-12-06T20:47:24Z", "[OOC: cominciamo]"], ["master", "2026-12-06T20:47:39Z", "Come preferisci lavorare?\n\n- A\n- B"]]);
+        // Before it did, as the copies already made: the player's same first words, within two minutes.
+        writeFlow(root, "2026-12-07 21-10-00.jsonl", [{ id: 1, from: "player", text: "[OOC: cominciamo]" }, asked], Date.parse("2026-12-07T21:10:01Z"));
+        kept(root, "antigravity", "0c0d0e0f-1111-2222-3333-444455556666", [["player", "2026-12-07T21:10:01Z", "[OOC:  cominciamo]"], ["master", "2026-12-07T21:10:30Z", "Come preferisci lavorare? A o B?"]]);
+        // The same words an hour later are another chat.
+        kept(root, "claude-code", "99998888-3333-4444-5555-666600000001", [["player", "2026-12-07T22:10:00Z", "[OOC: cominciamo]"], ["master", "2026-12-07T22:10:30Z", "Riprendiamo."]]);
+
+        expect(pastChats(root).map((chat) => [chat.key, chat.app])).toEqual([
+            ["claude-code:99998888-3333-4444-5555-666600000001", "Claude Code"],
+            ["table:2026-12-07 21-10-00", "Antigravity"],
+            ["table:2026-12-06 20-47-23", "Antigravity"],
+        ]);
+        // The copy stays in the campaign, should the table's file be lost.
+        expect(pastChat(root, "antigravity:a8456319-0bf6-4431-929a-b642071f0553")).toBeUndefined();
+        expect(readdirSync(join(root, "sessions")).filter((name) => name.includes("antigravity"))).toHaveLength(2);
     });
 
     it("leaves out a chat with no words of the player's nor the master's", () => {

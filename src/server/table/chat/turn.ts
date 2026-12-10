@@ -116,6 +116,11 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
     }
 
     if (event.type === "session") {
+        // The host's session, once a chat: its app's copy of the chat is the same chat, which the Journal lists once (D-652).
+        if (!opened.sessionTold) {
+            write(state, [{ session: event.session }]);
+        }
+
         opened.sessionTold = true;
 
         // Another session than the one taken up, as where the host could not take it up: the context remembered was that one's.

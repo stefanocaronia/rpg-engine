@@ -7,7 +7,7 @@ import { type ChatMessage, undoneAt, type UndoneStretch } from "../../chats/inde
 import { campaignChats, undoneStretches } from "../../commands/shared/campaign/chats.ts";
 import { hostIds, hosts } from "../../core/hosts.ts";
 import { files, withFiles } from "../../core/store.ts";
-import { flowFolderName, flowTimes, readFlow, unseenWords } from "../flow/index.ts";
+import { flowFolderName, flowSessions, flowTimes, readFlow, unseenWords } from "../flow/index.ts";
 import { sendJson } from "../page/index.ts";
 import type { Served } from "./index.ts";
 import type { PageMessage } from "./master.ts";
@@ -73,18 +73,30 @@ interface KeptChat
     app?: string;
     table: boolean;
     messages: PastMessage[];
+    sessions: string[];
 }
 
+// How far apart the table's chat and its app's copy may begin, for a copy made before the table wrote the app's session in its file.
+const sameStart = 2 * 60_000;
+
+/**
+ * The table's chats and the apps' copies, a chat the table held in an app once, as the table's, which keeps its questions and lines: the copy stays in the
+ * campaign, should the table's file be lost. A copy is the table's chat by the app's session the table wrote; before it did, by beginning with the same
+ * words within two minutes of it, or by all the master said.
+ */
 function keptChats(root: string): KeptChat[]
 {
     const undone = undoneStretches(root);
     const table = tableChats(root, undone);
     const said = new Map(table.flatMap((chat) => chat.messages.flatMap((message) => (message.from === "master" ? [[plain(message.text), chat] as const] : []))));
+    const sessions = new Map(table.flatMap((chat) => chat.sessions.map((session) => [session, chat] as const)));
     const apps = campaignChats(root).flatMap((kept): KeptChat[] => {
         const masters = kept.messages.filter((message) => message.who === "master").map((message) => plain(message.text));
         const first = kept.messages[0];
         const app = appName(kept.host);
-        const held = masters.length > 0 && masters.every((text) => said.has(text)) ? said.get(masters[0] ?? "") : undefined;
+        const held = sessions.get(kept.id)
+            ?? table.find((chat) => sameOpening(chat, kept.messages))
+            ?? (masters.length > 0 && masters.every((text) => said.has(text)) ? said.get(masters[0] ?? "") : undefined);
 
         if (held !== undefined) {
             held.app ??= app;
@@ -93,7 +105,7 @@ function keptChats(root: string): KeptChat[]
 
         return first === undefined
             ? []
-            : [{ key: `${kept.host}:${kept.id}`, at: first.at, app, table: false, messages: appMessages(kept.messages, undone) }];
+            : [{ key: `${kept.host}:${kept.id}`, at: first.at, app, table: false, messages: appMessages(kept.messages, undone), sessions: [] }];
     });
     return [...table, ...apps].filter((chat) => chat.messages.some((message) => message.from === "player" || message.from === "master")).toSorted((one, other) => Date.parse(other.at) - Date.parse(one.at));
 }
@@ -107,7 +119,7 @@ function tableChats(root: string, undone: UndoneStretch[]): KeptChat[]
         const at = stamp === null ? new Date(files().modified(join(folder, entry.name)) ?? 0).toISOString() : `${stamp[1]}T${stamp[2]}:${stamp[3]}:${stamp[4]}.000Z`;
         const times = flowTimes(root, entry.name);
         const messages = readFlow(root, entry.name, Number.MAX_SAFE_INTEGER).messages.map((message) => marked(message, times.get(message.id), undone));
-        return { key: `table:${entry.name.slice(0, -".jsonl".length)}`, at, table: true, messages };
+        return { key: `table:${entry.name.slice(0, -".jsonl".length)}`, at, table: true, messages, sessions: flowSessions(root, entry.name) };
     });
 }
 
@@ -126,6 +138,16 @@ function appMessages(kept: ChatMessage[], undone: UndoneStretch[]): PastMessage[
             : [{ at: message.at, message: { id: 0, from: "table", text: "Asked from the dashboard.", ...unseen } }];
     });
     return shown.map(({ at, message }, index) => marked({ ...message, id: index + 1 }, at, undone));
+}
+
+/** Whether a copy an app made begins as the table's chat: within two minutes of it, with the player's same first words. */
+function sameOpening(chat: KeptChat, kept: ChatMessage[]): boolean
+{
+    const begun = kept[0]?.at;
+    const tableFirst = chat.messages.find((message) => message.from === "player");
+    const appFirst = kept.find((message) => message.who === "player");
+    return begun !== undefined && tableFirst !== undefined && appFirst !== undefined && Math.abs(Date.parse(begun) - Date.parse(chat.at)) <= sameStart
+        && plain(tableFirst.text) === plain(appFirst.text);
 }
 
 /** A message marked undone where it was said in a stretch a load undid. */

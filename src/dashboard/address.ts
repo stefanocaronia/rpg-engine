@@ -28,7 +28,7 @@ export const adventurePage = "adventure" as const;
 /** A tab of the sections' row: a section, the chat's, the table's or the adventure's. */
 export type SectionTab = (typeof sections)[number] | typeof chatPage | typeof tablePage | typeof adventurePage;
 
-/** The sections of a campaign for writing (D-625, D-630): the adventure's document first, then the chat with the co-author, the world and the quests; nothing of play. */
+/** The sections of a campaign for writing (D-625, D-630): the adventure's document first, then the chat with the co-author, the world and the journal, its quests and sessions; nothing of play. */
 const authorTabs = [adventurePage, "world", "journal"] as const;
 
 /** The pages at the row's end in a campaign for writing: the saves are play's. */
@@ -36,7 +36,7 @@ const authorPages = menuPages.filter((page) => page !== "saves");
 
 /**
  * The sections' tabs in their order: the chat's, where the page has it as a section, right after the party's, never last; the table's, on a phone, after the
- * Scene's. In a campaign for writing the adventure's first, then the chat's, the world's and the quests'.
+ * Scene's. In a campaign for writing the adventure's first, then the chat's, the world's and the journal's.
  */
 export function sectionTabs(chat: boolean, table = false): SectionTab[]
 {
@@ -112,7 +112,7 @@ export function sectionLabel(section: Section): string
     const labels: Record<Section, string> = {
         party: t("Party"),
         scene: t("Scene"),
-        journal: writing() ? t("Quests") : t("Journal"),
+        journal: t("Journal"),
         world: t("World"),
         help: t("Help"),
         saves: t("Saves"),

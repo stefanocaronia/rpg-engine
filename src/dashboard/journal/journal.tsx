@@ -42,13 +42,13 @@ export function JournalView({ version, campaign, tab: asked, item, game }: {
     const journal = useJournal(version);
     const [chosen, setTab] = useChoice(tabChoice);
     const [followed, setFollowed] = useFollowed(campaign, journal.read?.quests);
-    // The companions' tab only once one of them has written: a diary no one keeps shows nothing. A campaign for writing has its quests alone, as nothing is
-    // played there (AUT-6): no story, timeline nor notes of a player.
+    // The companions' tab only once one of them has written: a diary no one keeps shows nothing. A campaign for writing has its quests and its sessions with
+    // the co-author alone, as nothing is played there (AUT-6): no story, timeline nor notes of a player.
     const author = writing();
     // The past chats (D-652) only once the campaign keeps one.
-    const chats = usePastChats(version, !author);
+    const chats = usePastChats(version);
     const shown = author
-        ? ["quests"]
+        ? ["quests", ...((chats?.length ?? 0) > 0 ? ["sessions"] : [])]
         : tabChoice.values.filter((value) => (value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0) && (value !== "sessions" || (chats?.length ?? 0) > 0));
     const tab = (shown as string[]).includes(chosen) ? chosen : tabChoice.initial;
 
