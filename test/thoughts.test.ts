@@ -79,16 +79,16 @@ describe("writing a diary (DIA-1)", () => {
         expect(readLogFile(folder).at(-1)).toMatchObject({ visibility: "hidden", data: { page: "Oste" } });
     });
 
-    it("takes no player character, and at most 200 characters", async () => {
+    it("takes no player character, and at most 350 characters", async () => {
         expect(await refused("thoughts", "Kira", "Paura.")).toContain("Kira is the player's character: their thoughts are the player's to tell. Nothing written.");
         expect(await refused("thoughts", "Nessuno", "Paura.")).toContain("There is no page Nessuno: give a character's name, or look for it with find. Nothing written.");
         expect(await refused("thoughts", "Guado", "Paura.")).toContain("Guado is not a character of the campaign: only they keep a diary. Nothing written.");
         expect(await refused("thoughts", "Bran", "  ")).toContain("Give the lines Bran writes.");
-        expect(await refused("thoughts", "Bran", "a".repeat(201))).toContain("These lines are 201 characters, the diary takes 200");
-        expect(await refused("thoughts", "Varro", "a".repeat(201))).toContain("These lines are 201 characters, the diary takes 200");
-        await ok("thoughts", "Bran", "a".repeat(200));
-        // Characters as a reader counts them: 200 emoji are 200, not 400.
-        await ok("thoughts", "Bran", "🐺".repeat(200));
+        expect(await refused("thoughts", "Bran", "a".repeat(351))).toContain("These lines are 351 characters, the diary takes 350");
+        expect(await refused("thoughts", "Varro", "a".repeat(351))).toContain("These lines are 351 characters, the diary takes 350");
+        await ok("thoughts", "Bran", "a".repeat(350));
+        // Characters as a reader counts them: 350 emoji are 350, not 700.
+        await ok("thoughts", "Bran", "🐺".repeat(350));
         expect(readLogFile(folder).filter((entry) => entry.type === "thoughts")).toHaveLength(2);
     });
 
@@ -120,7 +120,10 @@ describe("whose diary is due (DIA-2)", () => {
     it("names one companion who lived a scene, the one whose last line is oldest, on a new day", async () => {
         await scene("Al pozzo", "Kira", "Bran", "Mira");
         const first = await ok("advance", "--by", "12h");
-        expect(first).toContain("Diary: Bran's is due: at this pause, before the story goes on, have them write a few lines on how they took what they lived: write it yourself in their voice, with thoughts.");
+        expect(first).toContain(
+            "Diary: Bran's is due: at this pause, before the story goes on, have them write a few lines, an image that stayed with them and how they took what they lived, "
+                + "in the way their page says they keep a diary (none yet: add it there, one line): write it yourself in their voice, with thoughts.",
+        );
         expect(first).not.toContain("Mira lived");
 
         await ok("thoughts", "Bran", "Il pozzo mi mette paura.");
@@ -141,7 +144,8 @@ describe("whose diary is due (DIA-2)", () => {
         await scene("Al pozzo", "Kira", "Bran");
         const agent = await runCommandLine(["advance", "--by", "12h"], { ...context, host: () => "claude-code", characterAgents: { claudeCode: true } });
         expect(agent.output).toContain(
-            `Diary: Bran's is due: at this pause, before the story goes on, have them write a few lines on how they took what they lived: ask their agent "Write your diary" and keep its Writes line with thoughts.`,
+            `Diary: Bran's is due: at this pause, before the story goes on, have them write a few lines, an image that stayed with them and how they took what they lived, `
+                + `in the way their page says they keep a diary (none yet: add it there, one line): ask their agent "Write your diary" and keep its Writes line with thoughts.`,
         );
         await ok("config", "voices", "master");
         const master = await runCommandLine(["advance", "--by", "1d"], { ...context, host: () => "claude-code", characterAgents: { claudeCode: true } });
@@ -186,7 +190,8 @@ describe("whose diary is due (DIA-2)", () => {
 describe("what a character reads of their diary, and the master of theirs (DIA-3)", () => {
     it("gives a companion their last three lines and the rule, and no one else's", async () => {
         expect(await ok("view", "--as", "Bran")).toContain(
-            "Your diary: nothing yet. When you write in it: how you took what happened, whom you trust or fear now, what you mean to do; never what happened (Lived keeps it), and nothing you hide from the others.",
+            "Your diary: nothing yet. When you write in it: first an image that stayed with you, then how you took what you lived; whom you trust or fear, what you mean to do, only if it weighs; "
+                + "in the way your page says you keep your diary (if you cannot write: what you would say, if you had words); never what happened (Lived keeps it), and nothing you hide from the others.",
         );
 
         for (const text of ["Uno.", "Due.", "Tre.", "Quattro."]) {
@@ -203,8 +208,8 @@ describe("what a character reads of their diary, and the master of theirs (DIA-3
 
     it("gives another character their last three lines, hidden ones, with their own rule; the player character none", async () => {
         expect(await ok("view", "--as", "Varro")).toContain(
-            "Your diary: nothing yet. When you write in it: how you took what happened, whom you trust or fear now, what you mean to do, even what you would show no one: no one reads it but you; "
-                + "never what happened (Lived keeps it), nor a secret or a plan your page already holds.",
+            "Your diary: nothing yet. When you write in it: first an image that stayed with you, then how you took what you lived, even what you would show no one: no one reads it but you; "
+                + "whom you trust or fear, what you mean to do, only if it weighs; never what happened (Lived keeps it), nor a secret or a plan your page already holds.",
         );
 
         for (const text of ["Uno.", "Due.", "Tre.", "Quattro."]) {
@@ -212,7 +217,7 @@ describe("what a character reads of their diary, and the master of theirs (DIA-3
         }
 
         const memory = await ok("view", "--as", "Varro");
-        expect(memory).toContain("Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\nWhen you write in it: how you took what happened");
+        expect(memory).toContain("Your diary, the last lines:\n- day 1, 18:00 · Due.\n- day 1, 18:00 · Tre.\n- day 1, 18:00 · Quattro.\nWhen you write in it: first an image that stayed with you");
         expect(memory).not.toContain("Uno.");
         expect(await ok("view", "--as", "Kira")).not.toContain("Your diary");
     });

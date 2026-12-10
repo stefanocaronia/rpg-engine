@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { type JournalView as Journal, pictureAddress, readJournal } from "../api.ts";
 import type { ChatGame } from "../chat/log.tsx";
-import type { JournalFact, ShownChapter, ShownQuest, ShownThought } from "../data.ts";
+import type { JournalFact, ShownChapter, ShownQuest } from "../data.ts";
 import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
@@ -20,14 +20,15 @@ import { knowersOf, Markdown } from "../parts/markdown.tsx";
 import { PictureButton } from "../parts/picture.tsx";
 import { PageHead } from "../shell/pages.tsx";
 import { useChoice, useKeptText } from "../shell/prefs.ts";
-import { PageTabs } from "../shell/tabs.tsx";
-import { arrowStep, t } from "../text.ts";
+import { type PageTab, PageTabs } from "../shell/tabs.tsx";
+import { t } from "../text.ts";
 import { Book } from "./book.tsx";
 import { PastChats, usePastChats } from "./chats.tsx";
+import { Diaries, newPagesText, useUnseenPages } from "./diaries.tsx";
 import { Notes } from "./notes.tsx";
 
 // The tab the player last chose, kept in this browser.
-const tabChoice = { key: "rpg-engine.journal-tab", initial: "quests", values: ["quests", "story", "timeline", "sessions", "companions", "notes"] } as const;
+const tabChoice = { key: "rpg-engine.journal-tab", initial: "quests", values: ["quests", "story", "timeline", "companions", "notes", "sessions"] } as const;
 
 /** The Journal: the tab the player last chose, or the one the address says, as #/journal/story, and a chapter, of the book or of the timeline, as #/journal/story/3. */
 export function JournalView({ version, campaign, tab: asked, item, game }: {
@@ -51,6 +52,8 @@ export function JournalView({ version, campaign, tab: asked, item, game }: {
         ? ["quests", ...((chats?.length ?? 0) > 0 ? ["sessions"] : [])]
         : tabChoice.values.filter((value) => (value !== "companions" || (journal.read?.thoughts?.length ?? 0) > 0) && (value !== "sessions" || (chats?.length ?? 0) > 0));
     const tab = (shown as string[]).includes(chosen) ? chosen : tabChoice.initial;
+    // The companions' pages not opened yet, as letters that came: a dot on their tab (T-491).
+    const unseen = useUnseenPages(campaign, journal.read?.thoughts ?? []);
 
     // A tab the address says becomes the one chosen.
     useEffect(() => {
@@ -72,13 +75,13 @@ export function JournalView({ version, campaign, tab: asked, item, game }: {
         <section class="journal" aria-labelledby="journal-title">
             <PageHead section="journal" id="journal-title" />
             {/* The tab chosen is kept in this browser too, and the address says it; a tab alone is the section itself. */}
-            {shown.length > 1 && <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => ({ key, name: tabName(key) }))} onChoose={setTab} />}
+            {shown.length > 1 && <PageTabs section="journal" label={t("Journal")} chosen={tab} tabs={shown.map((key) => (key === "companions" && unseen > 0 ? companionsTab(unseen) : { key, name: tabName(key) }))} onChoose={setTab} />}
             <div id="journal-panel" {...(shown.length > 1 ? { role: "tabpanel", "aria-labelledby": `journal-tab-${tab}` } : {})}>
                 {journal.problem !== undefined && <p class="journal-problem" role="alert">{journal.problem}</p>}
                 {journal.read !== undefined && tab === "quests" && <QuestLog quests={journal.read.quests} followed={followed} onFollow={setFollowed} />}
                 {journal.read !== undefined && tab === "story" && <Book chapters={journal.read.book ?? []} asked={item} campaign={campaign} />}
                 {journal.read !== undefined && tab === "timeline" && <Timeline chapters={journal.read.chapters} now={journal.read.now} />}
-                {journal.read !== undefined && tab === "companions" && <Diaries thoughts={journal.read.thoughts ?? []} />}
+                {journal.read !== undefined && tab === "companions" && <Diaries thoughts={journal.read.thoughts ?? []} diarists={journal.read.diarists ?? []} campaign={campaign} />}
                 {tab === "sessions" && chats !== undefined && <PastChats chats={chats} open={item} version={version} game={game} />}
                 {tab === "notes" && <Notes version={version} />}
                 {journal.read === undefined && journal.problem === undefined && journal.done && tab !== "notes" && tab !== "sessions" && !author && <p class="journal-none">{t("The journal starts with the player character.")}</p>}
@@ -567,59 +570,6 @@ function Timeline({ chapters, now }: { chapters: ShownChapter[]; now?: string; }
     );
 }
 
-/** The companions' diaries, the last line first, all of them or one companion's (D-497): each line with who wrote it and when, in their own words. */
-function Diaries({ thoughts }: { thoughts: ShownThought[]; })
-{
-    const [who, setWho] = useState<string | undefined>(undefined);
-    const chips = useRef<HTMLDivElement>(null);
-    // By name, so a chip never moves when its companion writes again.
-    const writers = [...new Set(thoughts.map((thought) => thought.who))].toSorted((first, second) => first.localeCompare(second));
-    const chosen = who !== undefined && writers.includes(who) ? who : undefined;
-    const lines = thoughts.filter((thought) => chosen === undefined || thought.who === chosen);
-
-    // The chips are one stop of Tab; the arrows go along them, as in the catalog of Packages.
-    const chipKey = (event: KeyboardEvent): void => {
-        const buttons = [...chips.current?.querySelectorAll("button") ?? []];
-        const at = buttons.indexOf(event.target as HTMLButtonElement);
-        const step = arrowStep(event.key, true);
-
-        if (step !== 0 && at >= 0) {
-            event.preventDefault();
-            const to = buttons[(at + step + buttons.length) % buttons.length];
-            to?.focus();
-            to?.click();
-        }
-    };
-
-    const chip = (one: string | undefined) => (
-        <button type="button" key={one ?? ""} aria-pressed={chosen === one} tabIndex={chosen === one ? 0 : -1} onClick={() => setWho(one)}>
-            {one ?? t("All")}
-        </button>
-    );
-
-    return (
-        <div class="diaries">
-            {writers.length > 1 && (
-                <div class="filter-chips" role="group" aria-label={t("Companions")} ref={chips} onKeyDown={chipKey}>
-                    {chip(undefined)}
-                    {writers.map(chip)}
-                </div>
-            )}
-            <ol class="diary-lines">
-                {lines.map((thought, index) => (
-                    <li key={index}>
-                        <p class="diary-when">
-                            <b>{thought.who}</b>
-                            {thought.date !== undefined && <span>{phraseLabel(gameDateLabel(thought.date))}</span>}
-                        </p>
-                        <blockquote>{thought.text}</blockquote>
-                    </li>
-                ))}
-            </ol>
-        </div>
-    );
-}
-
 /** The picture of a chapter's place, or the mark of its kind on the map's paper, as Saves has them; nothing for a place with neither (D-384). */
 function ChapterPicture({ chapter }: { chapter: ShownChapter; })
 {
@@ -771,6 +721,12 @@ function durationText(minutes: number): string
 function plainText(text: string): string
 {
     return text.replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, page: string, label?: string) => label ?? page).replace(/[*_`]/g, "");
+}
+
+/** The Companions tab with pages not opened yet: a dot after its name, the count of them for a screen reader. */
+function companionsTab(unseen: number): PageTab
+{
+    return { key: "companions", name: t("Companions"), label: `${t("Companions")}, ${newPagesText(unseen)}`, marks: <span class="tab-dot" aria-hidden="true" /> };
 }
 
 /** A tab's name in the page's language. */

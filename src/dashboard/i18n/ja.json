@@ -2084,6 +2084,11 @@
   "All the sessions": "すべてのセッション",
   "In the dashboard": "ダッシュボードで",
   "{app}, in the dashboard": "{app}（ダッシュボード）",
+  "{count} new pages": "新しいページ{count}件",
+  "{count} pages": "{count}ページ",
+  "1 new page": "新しいページ1件",
+  "1 page": "1ページ",
+  "New page": "新しいページ",
   "This session could not be read now: try again in a moment.": "このセッションは今は読み込めません。しばらくしてからもう一度お試しください。",
   "Undone by a load": "ロードで取り消し"
 }

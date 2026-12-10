@@ -2084,6 +2084,11 @@
   "All the sessions": "Az összes játékalkalom",
   "In the dashboard": "A műszerfalon",
   "{app}, in the dashboard": "{app}, a műszerfalon",
+  "{count} new pages": "{count} új oldal",
+  "{count} pages": "{count} oldal",
+  "1 new page": "1 új oldal",
+  "1 page": "1 oldal",
+  "New page": "Új oldal",
   "This session could not be read now: try again in a moment.": "Ez a játékalkalom most nem olvasható: próbáld újra egy perc múlva.",
   "Undone by a load": "Egy betöltés visszavonta"
 }

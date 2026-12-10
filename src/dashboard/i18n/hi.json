@@ -2084,6 +2084,11 @@
   "All the sessions": "सभी सत्र",
   "In the dashboard": "डैशबोर्ड में",
   "{app}, in the dashboard": "{app}, डैशबोर्ड में",
+  "{count} new pages": "{count} नए पन्ने",
+  "{count} pages": "{count} पन्ने",
+  "1 new page": "1 नया पन्ना",
+  "1 page": "1 पन्ना",
+  "New page": "नया पन्ना",
   "This session could not be read now: try again in a moment.": "यह सत्र अभी पढ़ा नहीं जा सका: थोड़ी देर में फिर कोशिश करें।",
   "Undone by a load": "लोड करने से रद्द हुआ"
 }

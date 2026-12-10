@@ -1,7 +1,6 @@
-// The pages' head, their section's icon and name in the accent (D-409); and About:
+// The pages' head, their section's icon and name in the accent (D-409), unseen where a lit tab names the page (T-490); and About:
 // the product with its links, the game system, then small the licences, the credits and how it was made.
-import type { Section } from "../address.ts";
-import { sectionLabel } from "../address.ts";
+import { type Section, sectionLabel } from "../address.ts";
 import { CardHeader } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { systemNameLabel, systemTitleLabel } from "../parts/labels.ts";
@@ -9,11 +8,14 @@ import { OutLink } from "../parts/out-link.tsx";
 import { t } from "../text.ts";
 import { footLinks } from "./footer.tsx";
 
-/** A page's head, out of Party and Scene: its section's icon and its title, both in the accent (D-409). */
-export function PageHead({ section, id, title }: { section: Exclude<Section, "choices">; id: string; title?: string; })
+/**
+ * A page's head, out of Party and Scene: its section's icon and its title, both in the accent (D-409). In a section it is a screen reader's alone while the
+ * section's link is lit in the row, which says where the page is (T-490): `.named`, page.css. `shown` where the page is no section, as the chat beside it.
+ */
+export function PageHead({ section, id, title, shown = false }: { section: Exclude<Section, "choices">; id: string; title?: string; shown?: boolean; })
 {
     return (
-        <div class="page-head">
+        <div class={shown ? "page-head" : "page-head named"}>
             <span class="page-mark">
                 <Icon name={section} />
             </span>

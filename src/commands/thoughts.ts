@@ -18,11 +18,12 @@ interface ThoughtsResult
 export const thoughts = defineCommand({
     name: "thoughts",
     description: "Write a few lines in a character's diary, in their voice: a companion's when an output says it is due, or any character's of the campaign after a moment that changed them. "
-        + "How they took what happened, whom they trust or fear now, what they mean to do; never what happened, which the log keeps. "
+        + "First an image that stayed with them, then how they took it, in the way their page says they keep a diary; whom they trust or fear, what they mean to do, only if it weighs; "
+        + "never what happened, which the log keeps. "
         + "A companion's the player reads on the dashboard: nothing they hide from the others. Another's only you read: what they hide too, never a secret or a plan their page already holds. "
         + "A plan the story must keep goes on their page, as a secret: the diary gives back only its last lines. "
         + "From their agent, its Writes line as it is. view as gives them their last lines back, and show gives them to you. "
-        + 'Example: Mira "I no longer trust Corrado, since he lied to Agata. I will watch him."',
+        + 'Example: Mira "Corrado smiled while he lied to Agata, the same smile he gives me. I keep seeing it. I sleep with my back to the wall now."',
     group: "game",
     playOnly: true,
     positionals: ["page", "text"],
@@ -44,7 +45,7 @@ export const thoughts = defineCommand({
         }
 
         if (length > thoughtsLength) {
-            throw new Error(`These lines are ${length} characters, the diary takes ${thoughtsLength}: keep how ${page.name} feels and what they mean to do, leave out what happened. Nothing written.`);
+            throw new Error(`These lines are ${length} characters, the diary takes ${thoughtsLength}: keep the image and how ${page.name} took it, leave out what happened. Nothing written.`);
         }
 
         // A companion's diary the player reads; another character's only the master (DIA-1, DIA-4).

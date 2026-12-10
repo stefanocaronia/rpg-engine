@@ -2084,6 +2084,11 @@
   "All the sessions": "全部会话",
   "In the dashboard": "在仪表盘中",
   "{app}, in the dashboard": "{app}，在仪表盘中",
+  "{count} new pages": "新增 {count} 页",
+  "{count} pages": "{count} 页",
+  "1 new page": "新增 1 页",
+  "1 page": "1 页",
+  "New page": "新的一页",
   "This session could not be read now: try again in a moment.": "现在无法读取此会话，请稍后再试。",
   "Undone by a load": "已被读档撤销"
 }

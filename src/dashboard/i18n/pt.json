@@ -2084,6 +2084,11 @@
   "All the sessions": "Todas as sessões",
   "In the dashboard": "No painel",
   "{app}, in the dashboard": "{app}, no painel",
+  "{count} new pages": "{count} páginas novas",
+  "{count} pages": "{count} páginas",
+  "1 new page": "1 página nova",
+  "1 page": "1 página",
+  "New page": "Página nova",
   "This session could not be read now: try again in a moment.": "Não foi possível ler esta sessão agora: tente novamente em instantes.",
   "Undone by a load": "Desfeito ao carregar um jogo"
 }

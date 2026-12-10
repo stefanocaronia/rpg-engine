@@ -1,9 +1,11 @@
 // The player's journal (D-367, VIEW-8, VIEW-9): the quests the player character knows, as a video game's quest log, with their goals, counters, clock and
 // deadline; and the story by its scenes, as chapters, each with what the diary tells of it.
 import { type LogEntry, readLog } from "../../core/log.ts";
+import type { Mood } from "../../core/mood.ts";
 import { comparableText } from "../../core/text.ts";
 import { goalsIn, links, type Page, textsIn, type World } from "../../pages/index.ts";
-import type { GameDate } from "../../time/index.ts";
+import { type GameDate, readGameDate } from "../../time/index.ts";
+import type { StoryScene, WrittenChapter } from "../shared/campaign/book.ts";
 import { measuresText, questMeasures } from "../shared/campaign/quests.ts";
 import { type Knowledge, knownSecretsApart, knownText } from "../shared/characters/knowledge.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
@@ -52,12 +54,55 @@ export interface ShownChapter
     facts: JournalFact[];
 }
 
-/** A line of a companion's diary as the journal shows it (DIA-4): who wrote it, as the character knows them, when in the game, and what. */
+/** A line of a companion's diary as the journal shows it (DIA-4): who wrote it, as the character knows them, when in the game, what, and the story of its day. */
 export interface ShownThought
 {
     who: string;
     date?: string;
     text: string;
+    story?: ThoughtStory;
+}
+
+/** The scene a diary's line was written after on its game day (T-491), with the book's chapter that tells it, once written. */
+export interface ThoughtStory
+{
+    scene: number;
+    title: string;
+    chapter?: { number: number; title: string; };
+}
+
+/** A companion whose diary the journal shows (T-491): their name as the character knows them, their picture, their mood but a neutral one, and whether they died. */
+export interface ShownDiarist
+{
+    who: string;
+    image?: { file: string; version: number; };
+    mood?: Mood;
+    dead?: true;
+}
+
+/**
+ * The story of a diary's line (T-491): the last scene of its game day that opened before it, by their places in the log when both are known (`written`, a
+ * scene's `at`), else at or before its hour; and the chapter of the book that tells it. None on a day with no scene before it, or for a line with no date.
+ */
+export function thoughtStory(date: string | undefined, written: number | undefined, scenes: (StoryScene & { at?: number; })[], book: WrittenChapter[]): ThoughtStory | undefined
+{
+    const day = readGameDate(date);
+
+    if (day === undefined) {
+        return undefined;
+    }
+
+    const scene = scenes.findLast((one) => {
+        const opened = readGameDate(one.date);
+        return opened?.day === day.day && (written === undefined || one.at === undefined ? (opened.minute ?? 0) <= (day.minute ?? Infinity) : one.at < written);
+    });
+
+    if (scene === undefined) {
+        return undefined;
+    }
+
+    const chapter = book.find((one) => one.first <= scene.number && scene.number <= one.last);
+    return { scene: scene.number, title: scene.title, ...(chapter === undefined ? {} : { chapter: { number: chapter.number, title: chapter.title } }) };
 }
 
 /**

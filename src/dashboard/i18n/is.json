@@ -2084,6 +2084,11 @@
   "All the sessions": "Allar spilalotur",
   "In the dashboard": "Á mælaborðinu",
   "{app}, in the dashboard": "{app}, á mælaborðinu",
+  "{count} new pages": "{count} nýjar síður",
+  "{count} pages": "{count} síður",
+  "1 new page": "1 ný síða",
+  "1 page": "1 síða",
+  "New page": "Ný síða",
   "This session could not be read now: try again in a moment.": "Ekki tókst að lesa þessa spilalotu núna: reyndu aftur eftir augnablik.",
   "Undone by a load": "Afturkallað með hleðslu"
 }

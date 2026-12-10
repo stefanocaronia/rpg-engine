@@ -2084,6 +2084,11 @@
   "All the sessions": "Все сессии",
   "In the dashboard": "На панели",
   "{app}, in the dashboard": "{app}, на панели",
+  "{count} new pages": "Новых страниц: {count}",
+  "{count} pages": "Страниц: {count}",
+  "1 new page": "1 новая страница",
+  "1 page": "1 страница",
+  "New page": "Новая страница",
   "This session could not be read now: try again in a moment.": "Сейчас эту сессию не прочесть: попробуй ещё раз чуть позже.",
   "Undone by a load": "Отменено загрузкой"
 }

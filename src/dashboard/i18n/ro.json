@@ -2084,6 +2084,11 @@
   "All the sessions": "Toate sesiunile",
   "In the dashboard": "În panou",
   "{app}, in the dashboard": "{app}, în panou",
+  "{count} new pages": "{count} pagini noi",
+  "{count} pages": "{count} pagini",
+  "1 new page": "1 pagină nouă",
+  "1 page": "1 pagină",
+  "New page": "Pagină nouă",
   "This session could not be read now: try again in a moment.": "Sesiunea nu poate fi citită acum: încearcă din nou peste puțin timp.",
   "Undone by a load": "Anulat de o încărcare"
 }

@@ -915,7 +915,7 @@ export type View =
     | { kind: "settings"; settings: PlayerSetting[]; }
     | { kind: "saves"; mode: string; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).
-    | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts?: ShownThought[]; book?: BookChapter[]; }
+    | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts?: ShownThought[]; diarists?: ShownDiarist[]; book?: BookChapter[]; }
     | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
     | { kind: "setup"; mode?: string; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; left?: string[]; }
     | ({ kind: "adventure"; } & AdventureDocument)
@@ -1041,6 +1041,17 @@ export interface ShownThought
     who: string;
     date?: string;
     text: string;
+    /** The scene it was written after on its game day, with the book's chapter that tells it (T-491). */
+    story?: { scene: number; title: string; chapter?: { number: number; title: string; }; };
+}
+
+/** A companion whose diary the journal shows (T-491): their name, picture and mood, none when neutral, and whether they died. */
+export interface ShownDiarist
+{
+    who: string;
+    image?: { file: string; version: number; };
+    mood?: Mood;
+    dead?: true;
 }
 
 /** A scene of the story's timeline (D-367); without a title, what happened between scenes; its number, and its place's kind and picture (D-384). */

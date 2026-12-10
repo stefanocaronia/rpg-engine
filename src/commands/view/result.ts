@@ -12,7 +12,7 @@ import type { MoodMoment } from "../shared/characters/moods.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
 import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
 import type { AdventureDocument } from "./adventure.ts";
-import type { ShownChapter, ShownQuest, ShownThought } from "./journal.ts";
+import type { ShownChapter, ShownDiarist, ShownQuest, ShownThought } from "./journal.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
 import type { PartyPlace, ShownPlace, ShownScene } from "./place.ts";
@@ -141,7 +141,7 @@ export type ViewResult =
      */
     | { kind: "setup"; mode?: Mode; writing?: true; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; }
     /** The journal (D-367): the quests the player character knows, and the story by scenes. */
-    | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts: ShownThought[]; book: BookChapter[]; }
+    | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts: ShownThought[]; diarists: ShownDiarist[]; book: BookChapter[]; }
     /** The World section but the map (VIEW-11): the pages the character knows, each as it knows it, the documents it has or read, and the calendar. */
     | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
     /** The adventure's document of a campaign for writing (D-630): by chapters, every page whole, with what each part still lacks. */

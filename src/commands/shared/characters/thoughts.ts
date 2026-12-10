@@ -10,7 +10,7 @@ import { agentVoices } from "./voices.ts";
 export const thoughtsType = "thoughts";
 
 /** How long a line of a diary may be, in characters (DIA-1). */
-export const thoughtsLength = 200;
+export const thoughtsLength = 350;
 
 /** How many of their last lines a character reads in view as, and the master in show (DIA-3). */
 export const thoughtsShown = 3;
@@ -19,8 +19,10 @@ export const thoughtsShown = 3;
 export function thoughtsRule(companion: boolean): string
 {
     return companion
-        ? "how you took what happened, whom you trust or fear now, what you mean to do; never what happened (Lived keeps it), and nothing you hide from the others"
-        : "how you took what happened, whom you trust or fear now, what you mean to do, even what you would show no one: no one reads it but you; never what happened (Lived keeps it), nor a secret or a plan your page already holds";
+        ? "first an image that stayed with you, then how you took what you lived; whom you trust or fear, what you mean to do, only if it weighs; in the way your page says you keep "
+            + "your diary (if you cannot write: what you would say, if you had words); never what happened (Lived keeps it), and nothing you hide from the others"
+        : "first an image that stayed with you, then how you took what you lived, even what you would show no one: no one reads it but you; whom you trust or fear, what you mean to do, "
+            + "only if it weighs; never what happened (Lived keeps it), nor a secret or a plan your page already holds";
 }
 
 /** Whether a page keeps a diary (DIA-1): a character of the campaign, not the player's. */
@@ -60,7 +62,8 @@ export function diaryDueLine(root: string, context: Context, world: World): stri
     }
 
     const how = agentVoices(root, context) ? `ask their agent "Write your diary" and keep its Writes line with thoughts` : "write it yourself in their voice, with thoughts";
-    return `Diary: ${page.name}'s is due: at this pause, before the story goes on, have them write a few lines on how they took what they lived: ${how}.`;
+    const what = "an image that stayed with them and how they took what they lived, in the way their page says they keep a diary (none yet: add it there, one line)";
+    return `Diary: ${page.name}'s is due: at this pause, before the story goes on, have them write a few lines, ${what}: ${how}.`;
 }
 
 /** The companion whose diary is due (DIA-2), or none. */

@@ -81,7 +81,7 @@ export function authorView(root: string, context: Context, input: AuthorInput): 
 
     if (input.journal === true) {
         refuseMixed([input.page, input.map], "Give journal alone: it is every quest of the adventure, apart from the page and the map.");
-        return { kind: "journal", ...(now === undefined ? {} : { now: formatGameDate(now) }), quests: quests(), chapters: [], thoughts: [], book: [] };
+        return { kind: "journal", ...(now === undefined ? {} : { now: formatGameDate(now) }), quests: quests(), chapters: [], thoughts: [], diarists: [], book: [] };
     }
 
     if (input.map === true || input.streets !== undefined) {

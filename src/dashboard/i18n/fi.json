@@ -2084,6 +2084,11 @@
   "All the sessions": "Kaikki pelikerrat",
   "In the dashboard": "Hallintapaneelissa",
   "{app}, in the dashboard": "{app}, hallintapaneelissa",
+  "{count} new pages": "{count} uutta sivua",
+  "{count} pages": "{count} sivua",
+  "1 new page": "1 uusi sivu",
+  "1 page": "1 sivu",
+  "New page": "Uusi sivu",
   "This session could not be read now: try again in a moment.": "Pelikertaa ei voi lukea nyt: yritä hetken päästä uudelleen.",
   "Undone by a load": "Peruttu latauksella"
 }

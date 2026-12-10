@@ -2084,6 +2084,11 @@
   "All the sessions": "Všechna sezení",
   "In the dashboard": "V panelu",
   "{app}, in the dashboard": "{app}, v panelu",
+  "{count} new pages": "Nové stránky: {count}",
+  "{count} pages": "Stránky: {count}",
+  "1 new page": "1 nová stránka",
+  "1 page": "1 stránka",
+  "New page": "Nová stránka",
   "This session could not be read now: try again in a moment.": "Toto sezení teď nelze přečíst. Zkus to za chvíli znovu.",
   "Undone by a load": "Zrušeno načtením uložené hry"
 }

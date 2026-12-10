@@ -85,6 +85,14 @@
         font-variant-numeric: tabular-nums;
     }
 
+    /* Something new in a tab, as pages of a diary not opened yet: a dot in the accent after its name. */
+    .tab-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+    }
+
     .tab-mark.missing {
         padding: 0 4px;
         background: color-mix(in srgb, var(--low) 14%, transparent);

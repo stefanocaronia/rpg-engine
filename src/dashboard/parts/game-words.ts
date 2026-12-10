@@ -11,6 +11,12 @@ export function gameDateLabel(date: string): string
     return read === undefined ? date : read.time === undefined ? t("day {day}", read) : t("day {day}, {time}", read);
 }
 
+/** A game date's day and hour apart, as 3 and 06:00, the hour only when it is known; undefined for any other text. */
+export function gameDateParts(date: string): { day: string; time?: string; } | undefined
+{
+    return readDate(date);
+}
+
 /** A day of the game's calendar in the page's language, its month and season in the words of who brought them: 1 maggio, primavera (TIM-8). */
 export function calendarDayLabel(date: CalendarDay): string
 {

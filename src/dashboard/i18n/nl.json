@@ -2084,6 +2084,11 @@
   "All the sessions": "Alle sessies",
   "In the dashboard": "In het dashboard",
   "{app}, in the dashboard": "{app}, in het dashboard",
+  "{count} new pages": "{count} nieuwe pagina's",
+  "{count} pages": "{count} pagina's",
+  "1 new page": "1 nieuwe pagina",
+  "1 page": "1 pagina",
+  "New page": "Nieuwe pagina",
   "This session could not be read now: try again in a moment.": "Deze sessie kan nu niet worden gelezen: probeer het zo opnieuw.",
   "Undone by a load": "Ongedaan gemaakt door laden"
 }

@@ -2084,6 +2084,11 @@
   "All the sessions": "Όλες οι συνεδρίες",
   "In the dashboard": "Στον πίνακα ελέγχου",
   "{app}, in the dashboard": "{app}, στον πίνακα ελέγχου",
+  "{count} new pages": "{count} νέες σελίδες",
+  "{count} pages": "{count} σελίδες",
+  "1 new page": "1 νέα σελίδα",
+  "1 page": "1 σελίδα",
+  "New page": "Νέα σελίδα",
   "This session could not be read now: try again in a moment.": "Αυτή η συνεδρία δεν μπορεί να διαβαστεί τώρα: δοκίμασε ξανά σε λίγο.",
   "Undone by a load": "Ακυρώθηκε από φόρτωση"
 }

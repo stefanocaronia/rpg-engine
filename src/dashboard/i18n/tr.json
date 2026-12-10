@@ -2084,6 +2084,11 @@
   "All the sessions": "Tüm oturumlar",
   "In the dashboard": "Panelde",
   "{app}, in the dashboard": "{app}, panelde",
+  "{count} new pages": "{count} yeni sayfa",
+  "{count} pages": "{count} sayfa",
+  "1 new page": "1 yeni sayfa",
+  "1 page": "1 sayfa",
+  "New page": "Yeni sayfa",
   "This session could not be read now: try again in a moment.": "Bu oturum şu an okunamadı: birazdan tekrar dene.",
   "Undone by a load": "Bir yüklemeyle geri alındı"
 }

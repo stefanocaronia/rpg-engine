@@ -2084,6 +2084,11 @@
   "All the sessions": "Alle Sitzungen",
   "In the dashboard": "Im Dashboard",
   "{app}, in the dashboard": "{app}, im Dashboard",
+  "{count} new pages": "{count} neue Seiten",
+  "{count} pages": "{count} Seiten",
+  "1 new page": "1 neue Seite",
+  "1 page": "1 Seite",
+  "New page": "Neue Seite",
   "This session could not be read now: try again in a moment.": "Diese Sitzung lässt sich gerade nicht lesen: Versuch es gleich noch einmal.",
   "Undone by a load": "Durch Laden rückgängig gemacht"
 }

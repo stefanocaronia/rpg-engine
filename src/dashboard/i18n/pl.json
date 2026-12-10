@@ -2084,6 +2084,11 @@
   "All the sessions": "Wszystkie sesje",
   "In the dashboard": "W panelu",
   "{app}, in the dashboard": "{app}, w panelu",
+  "{count} new pages": "Nowe strony: {count}",
+  "{count} pages": "Strony: {count}",
+  "1 new page": "1 nowa strona",
+  "1 page": "1 strona",
+  "New page": "Nowa strona",
   "This session could not be read now: try again in a moment.": "Nie można teraz odczytać tej sesji: spróbuj ponownie za chwilę.",
   "Undone by a load": "Cofnięte przez wczytanie"
 }

@@ -53,7 +53,8 @@ export function PackagePage({ name, page, modulesRead }: { name: string | undefi
     const Drawing = own?.draw;
     return (
         <section class="page-stack package-page" aria-labelledby="package-page-title">
-            <div class="page-head">
+            {/* A screen reader's alone while its tab, or the packages' icon, is lit in the row (T-490). */}
+            <div class="page-head named">
                 <span class="page-mark">{own?.icon === undefined ? <Icon name="packages" /> : <Drawn path={own.icon} kind="icon" />}</span>
                 <h2 id="package-page-title" ref={title} tabIndex={-1} dir="auto">{own?.title ?? page}</h2>
             </div>

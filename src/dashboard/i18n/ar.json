@@ -2084,6 +2084,11 @@
   "All the sessions": "كل الجلسات",
   "In the dashboard": "في لوحة التحكم",
   "{app}, in the dashboard": "{app}، في لوحة التحكم",
+  "{count} new pages": "{count} صفحات جديدة",
+  "{count} pages": "{count} صفحات",
+  "1 new page": "صفحة جديدة واحدة",
+  "1 page": "صفحة واحدة",
+  "New page": "صفحة جديدة",
   "This session could not be read now: try again in a moment.": "تعذرت قراءة هذه الجلسة الآن: أعد المحاولة بعد قليل.",
   "Undone by a load": "أُلغي بتحميل حفظ"
 }

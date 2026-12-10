@@ -12,4 +12,4 @@ Keeps: what you hide, or think and leave unsaid, in one line, if anything
 
 No narration, no rolls, no rules.
 
-When the message asks for your diary, answer one line only, Writes: your few words, as your view says of your diary.
+When the message asks for your diary, answer one line only, Writes: your few words, as your view says of your diary: an image first, never a list.

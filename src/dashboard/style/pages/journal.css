@@ -23,40 +23,182 @@
         gap: var(--gap);
     }
 
+    /* The companions' diaries (T-491): the chips of their notebooks, then one notebook on the paper of the Story's book, its type, its entries by game day. */
     .diaries {
         display: grid;
-        gap: 8px;
+        gap: 12px;
     }
 
-    /* A line no longer than a book's on a wide screen. */
-    .diary-lines {
-        display: grid;
-        gap: 14px;
-        max-width: 72ch;
+    .diary-chips {
         margin: 0;
+    }
+
+    /* A notebook's new pages on its chip, as a letter that came: their count in the accent, as a tab's mark. */
+    .diary-chip-new {
+        min-width: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--tinted);
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 20px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .diary-book {
+        padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 5vw, 3rem) clamp(1.5rem, 4vw, 2.5rem);
+        border-radius: var(--radius-s);
+        background: var(--doc-paper);
+        box-shadow: 0 1px 2px color-mix(in srgb, var(--doc-ink) 20%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--doc-ink) 60%, transparent);
+        color: var(--doc-ink);
+    }
+
+    .diary-book > * {
+        max-width: 36rem;
+        margin-inline: auto;
+    }
+
+    /* Its head: the portrait, then the name in the book's type, with the mood, the pages and the new ones under it. */
+    .diary-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    .diary-head .token {
+        --size: 64px;
+    }
+
+    .diary-title h3 {
+        margin: 0;
+        color: var(--doc-ink);
+        font-family: var(--serif);
+        font-size: clamp(1.4rem, 3vw, 1.85rem);
+        font-weight: 400;
+        line-height: 1.2;
+    }
+
+    .diary-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+        margin: 4px 0 0;
+        color: var(--doc-note);
+        font-size: 0.85rem;
+    }
+
+    .diary-meta .mood-word .mood-face {
+        background: var(--doc-ink);
+        box-shadow: none;
+        color: var(--doc-paper);
+    }
+
+    .diary-new {
+        color: var(--doc-seal);
+        font-weight: 700;
+    }
+
+    .diary-book > .book-ornament {
+        margin-block: 10px 4px;
+        text-align: center;
+    }
+
+    .diary-days,
+    .diary-entries {
+        display: grid;
+        margin-block: 0;
         padding: 0;
         list-style: none;
+    }
+
+    /* Each game day its line in small capitals, a rule on either side, as a date at the head of a notebook's page. */
+    .diary-day {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 1.5rem 0 0.75rem;
+        color: var(--doc-note);
+        font-family: var(--serif);
+        font-size: 0.8rem;
+        font-weight: 400;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .diary-day::before,
+    .diary-day::after {
+        content: "";
+        flex: 1;
+        border-top: 1px solid color-mix(in srgb, var(--doc-rule) 60%, transparent);
+    }
+
+    .diary-entries {
+        gap: 1.25rem;
     }
 
     .diary-when {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         gap: 4px 10px;
         margin: 0 0 4px;
-        color: var(--muted);
+        color: var(--doc-note);
         font-size: 0.85rem;
     }
 
-    .diary-when b {
-        color: var(--ink);
+    .diary-time {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
     }
 
-    .diary-lines blockquote {
+    .diary-when a {
+        color: var(--doc-link);
+        text-decoration-color: color-mix(in srgb, var(--doc-link) 45%, transparent);
+        text-underline-offset: 3px;
+    }
+
+    .diary-who {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--doc-ink);
+        font-weight: 700;
+    }
+
+    .diary-who .token {
+        --size: 22px;
+    }
+
+    /* A page not opened before: a wax seal beside its hour. */
+    .diary-seal {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--doc-seal) 55%, white), var(--doc-seal) 70%);
+    }
+
+    .diary-text {
         margin: 0;
-        padding-block: 2px;
-        padding-inline-start: 12px;
-        border-inline-start: 3px solid var(--rule);
+        font-family: var(--serif);
+        font-size: calc(1.125rem * var(--story-scale));
+        line-height: 1.65;
         overflow-wrap: anywhere;
+        text-wrap: pretty;
+    }
+
+    @media (max-width: 600px) {
+        .diary-head {
+            justify-content: flex-start;
+        }
+
+        .diary-head .token {
+            --size: 52px;
+        }
     }
 
     .quest-group {

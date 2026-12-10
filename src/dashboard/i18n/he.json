@@ -2084,6 +2084,11 @@
   "All the sessions": "כל המפגשים",
   "In the dashboard": "בלוח הבקרה",
   "{app}, in the dashboard": "{app}, בלוח הבקרה",
+  "{count} new pages": "{count} עמודים חדשים",
+  "{count} pages": "{count} עמודים",
+  "1 new page": "עמוד חדש אחד",
+  "1 page": "עמוד אחד",
+  "New page": "עמוד חדש",
   "This session could not be read now: try again in a moment.": "לא ניתן לקרוא את המפגש כרגע: כדאי לנסות שוב בעוד רגע.",
   "Undone by a load": "בוטל בטעינה"
 }

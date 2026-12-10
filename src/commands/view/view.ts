@@ -14,7 +14,7 @@ import { offeredPages } from "../choices.ts";
 import { type PlayerSetting, setupQuestions, shownPlayerSettings } from "../config/dashboard.ts";
 import { importShown } from "../import/import.ts";
 import { translatingTexts, wantTexts } from "../shared/books/system-texts.ts";
-import { campaignBook } from "../shared/campaign/book.ts";
+import { campaignBook, storyScenes } from "../shared/campaign/book.ts";
 import { shownImage } from "../shared/campaign/images.ts";
 import { blockingMode, campaignMode, modes } from "../shared/campaign/mode.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
@@ -22,7 +22,7 @@ import { campaignProblems } from "../shared/campaign/problems.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "../shared/campaign/world.ts";
 import { type Knowledge, knowledgeOf, knownPart, knowsPage, pageKnownBy, playerKnowledge, secretKnownBy, withPagesKnown } from "../shared/characters/knowledge.ts";
 import { lastMoment, livingMood, masterMood } from "../shared/characters/moods.ts";
-import { thoughtsIn } from "../shared/characters/thoughts.ts";
+import { thoughtsIn, thoughtsType } from "../shared/characters/thoughts.ts";
 import { measuresOf, readJourney } from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";
@@ -32,7 +32,7 @@ import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
 import { adventureText } from "./adventure.ts";
 import { authorSetup, authorView } from "./author.ts";
-import { questText, shownJournal } from "./journal.ts";
+import { questText, type ShownDiarist, shownJournal, thoughtStory } from "./journal.ts";
 import { shownLayers } from "./layers.ts";
 import { knownLevel } from "./levels.ts";
 import { mapText, shownMap } from "./map.ts";
@@ -189,15 +189,28 @@ export const view = defineCommand({
 
             const present = readPresent(root).date;
             const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
-            const lineNamed = namedInLines(root, readLog(root), world, [...players, ...companionsOf(world)], known);
+            const log = readLog(root);
+            const lineNamed = namedInLines(root, log, world, [...players, ...companionsOf(world)], known);
+            // The diaries the player reads: never a hidden line, as another character's (DIA-4).
+            const thoughts = thoughtsIn(root, world).filter((one) => !one.hidden);
+            const book = campaignBook(root);
+            // Where each line and each scene's opening stand in the log, the line by its words and date, to tell which scene it came after.
+            const places = new Map(log.map((entry, index) => [entry.id, index]));
+            const scenes = storyScenes(root).map((scene) => ({ ...scene, at: places.get(scene.scene) }));
+            const writtenAt = new Map(log.flatMap((entry, index) => (entry.type === thoughtsType ? [[`${entry.date ?? ""}\n${String(entry.data.text)}`, index] as const] : [])));
             return {
                 kind: "journal",
                 ...(present === undefined ? {} : { now: formatGameDate(present) }),
                 ...shownJournal(root, world, knowledge, present, (entry) => storyFact(world, entry, lineNamed(entry)), known, (name) => placeLook(root, context, world, knowledge, name)),
-                // The diaries the player reads, the last line first: never a hidden line, as another character's (DIA-4).
-                thoughts: thoughtsIn(root, world).filter((one) => !one.hidden).reverse().map((one) => ({ who: known(one.page.name) ?? "someone", ...(one.date === undefined ? {} : { date: one.date }), text: one.text })),
+                // The last line first, each with the scene of its day and the book's chapter that tells it (T-491).
+                thoughts: thoughts.toReversed().map((one) => {
+                    const story = thoughtStory(one.date, writtenAt.get(`${one.date ?? ""}\n${one.text}`), scenes, book);
+                    return { who: known(one.page.name) ?? "someone", ...(one.date === undefined ? {} : { date: one.date }), text: one.text, ...(story === undefined ? {} : { story }) };
+                }),
+                // Who keeps them, with their picture and mood, for the head of each one's notebook (T-491).
+                diarists: [...new Set(thoughts.map((one) => one.page))].map((page) => diarist(root, context, world, knowledge, page, known(page.name) ?? "someone")),
                 // The story told as a book, the chapters of the scenes the story holds as it stands (T-227).
-                book: campaignBook(root),
+                book,
             };
         }
 
@@ -524,6 +537,14 @@ function partyMember(sight: PlaceSight, system: GameSystem | undefined, coins: C
             ...(headline === undefined ? {} : { headline }),
         };
     };
+}
+
+/** A companion whose diary the journal shows (T-491): their picture as the character knows it, their mood but a neutral one, and whether they died. */
+function diarist(root: string, context: Context, world: World, knowledge: Knowledge, page: Page, who: string): ShownDiarist
+{
+    const image = shownImage(root, context, world, page, (base) => knowsPage(knowledge, base));
+    const mood = livingMood(page);
+    return { who, ...(image === undefined ? {} : { image }), ...(mood === "neutral" ? {} : { mood }), ...(page.fields.status === "dead" ? { dead: true as const } : {}) };
 }
 
 /** The game system's words in the campaign's language, where it has both. */

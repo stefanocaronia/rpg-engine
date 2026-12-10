@@ -2084,6 +2084,11 @@
   "All the sessions": "Alle økter",
   "In the dashboard": "I dashbordet",
   "{app}, in the dashboard": "{app}, i dashbordet",
+  "{count} new pages": "{count} nye sider",
+  "{count} pages": "{count} sider",
+  "1 new page": "1 ny side",
+  "1 page": "1 side",
+  "New page": "Ny side",
   "This session could not be read now: try again in a moment.": "Denne økten kunne ikke leses nå: prøv igjen om litt.",
   "Undone by a load": "Angret av en innlasting"
 }

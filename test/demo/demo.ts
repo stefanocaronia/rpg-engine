@@ -122,6 +122,13 @@ const writingQuestions: DemoQuestion[] = [
 const demoExtensions: { repository: string; system?: DemoSystem; }[] = [{ repository: "rpg-engine-weather" }, { repository: "rpg-engine-lockpicking", system: "5e" }];
 
 /** The demo's three scenes told as a book (T-227), in two chapters: the last scene of each, its title, its prose. */
+// Lupa's diary after each scene (D-497, T-491): a wolf writes none, so it is what she would say, if she had words (D-653).
+const lupaDiary = [
+    "L'uomo della Rocca odora di ferro e di cera. Ettore gli ha stretto la mano troppo a lungo: quando fa così, poi non dorme. Tre giorni, ha detto. Io conto le notti, non i giorni. Starò davanti alla sua porta.",
+    "La cenere era ancora tiepida sotto la zampa. Qui qualcuno ha avuto paura: la paura sa di latte andato a male. Verso nord-est, sangue vecchio e un uomo che zoppica. Ettore prega a voce bassa, e non mi piace quando prega così piano.",
+    "Troppa gente, troppo vino, troppe mani che vogliono toccarmi la testa. Il vecchio dietro il banco ha paura delle luci sulla torre e la nasconde ridendo. L'uomo col cappuccio, in fondo alla sala, non ride mai. Dormo con un occhio aperto e il muso verso la porta.",
+];
+
 const demoBook: [string, string, string][] = [
     [
         "2",
@@ -963,6 +970,7 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
     };
 
     await scene("Il commiato del castellano", "social", "Il castellano affida a Ettore i pellegrini scomparsi sulla Strada del Re, e gli dà tre giorni.");
+    await rpg("thoughts", "Lupa", lupaDiary[0]);
 
     for (const stop of ["Strada del Re", "Campo del Viandante", "Strada del Re", "Guadoscuro", "Locanda del Guado"]) {
         await rpg("move", "Ettore", "Lupa", "--to", stop);
@@ -971,6 +979,7 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
         if (stop === "Campo del Viandante") {
             await rpg("advance", "--to", "day 1, 20:00");
             await scene("La notte al campo", "exploration", "Tracce di carri e un sigillo spezzato accanto al fuoco spento; Lupa fiuta qualcosa verso nord-est.");
+            await rpg("thoughts", "Lupa", lupaDiary[1]);
             await rpg("advance", "--to", "day 2, 07:00");
         }
 
@@ -983,6 +992,7 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
     }
 
     await scene("Arrivo alla locanda", "social", "Bertoldo parla di luci sulla Torre dei Sussurri e di un mercante che compra sigilli.");
+    await rpg("thoughts", "Lupa", lupaDiary[2]);
 
     // The three scenes told as a book, as the master writes them where the story turns (T-227).
     for (const [through, title, text] of demoBook) {

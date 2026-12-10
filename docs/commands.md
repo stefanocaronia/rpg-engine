@@ -373,7 +373,7 @@ Write a few lines in a character's diary, in their voice: a companion's when an 
 Read-only: no. Positional parameters: `page`, `text`.
 
 - `page` (`string`, required): the character's page: a companion, or another character of the campaign, never the player's
-- `text` (`string`, required): their lines, at most 200 characters
+- `text` (`string`, required): their lines, at most 350 characters
 
 ### advance
 

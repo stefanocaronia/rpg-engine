@@ -22,6 +22,19 @@
         color: var(--accent);
     }
 
+    /* A section's head is a screen reader's alone while the section's link is lit in the row, which says where the page is (T-490); with the link gone
+       into the menu, as the pages at the row's end on a phone, the head says it. */
+    .page:has(.main-nav > a[aria-current="page"]:not(.away), .main-nav > .packages-menu:not(.away) > .shown) .page-head.named {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
     .page-head h2 {
         margin: 0;
         font-size: 1.4rem;

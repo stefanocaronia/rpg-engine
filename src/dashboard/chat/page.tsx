@@ -178,7 +178,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     );
 
     if (shown === undefined || view === undefined) {
-        return <PageHead section="chat" id="chat-title" />;
+        return <PageHead section="chat" id="chat-title" shown={place !== "section"} />;
     }
 
     const waiting = waitingQuestion(shown.messages) !== undefined;
@@ -244,10 +244,15 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 }
             }}
         >
-            <div class="chat-head">
-                <PageHead section="chat" id="chat-title" />
-                {tools}
-            </div>
+            {/* In its section its tab names the chat (T-490): the head only for its place's controls, if any. */}
+            {place === "section" && tools === undefined
+                ? <PageHead section="chat" id="chat-title" />
+                : (
+                    <div class="chat-head">
+                        <PageHead section="chat" id="chat-title" shown={place !== "section"} />
+                        {tools}
+                    </div>
+                )}
             <p class="visually-hidden" role="status">{told}</p>
             <div
                 class={dropping ? "card chat-box retone dropping" : "card chat-box retone"}

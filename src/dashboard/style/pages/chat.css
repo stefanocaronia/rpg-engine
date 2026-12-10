@@ -1720,6 +1720,11 @@
         min-width: 0;
     }
 
+    /* In its section the title is unseen (T-490): the controls alone, at the end. */
+    .chat-section .chat-head {
+        justify-content: flex-end;
+    }
+
     .chat-page.chat-dock .page-head h2 {
         font-size: 1.125rem;
     }
