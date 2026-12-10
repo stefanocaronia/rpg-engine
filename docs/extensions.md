@@ -192,7 +192,7 @@ An extension or a game system may draw in the page with its own code, in the das
 |---|---|
 | `figures` | components drawing a `track` or `lead` with `figure`, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
-| `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips |
+| `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; it reads the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default |
 | `cards` | `{page, title, icon, order}` cards at a page's end |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |

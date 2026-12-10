@@ -159,7 +159,11 @@ dark:
 }
 
 const styleSheet = `/* This theme's own style sheet, added over the dashboard's rules: name it in theme.yaml, style: style.css, to use it.
-   Its url() name pictures of this folder, written from this file; it never uses @import, and its faces go in theme.yaml's fonts. */
+   Its url() name pictures of this folder, written from this file; it never uses @import, and its faces go in theme.yaml's fonts.
+   It sets on :root the hooks the page declares, each with its use, in
+   https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/style/tokens.css, and reads them without a second default: var(--raise),
+   not var(--raise, none). It styles the parts by the classes the style guide names (docs/dashboard-style.md, Parts). A zone of the page that gives
+   itself its own colours has the class retone: a soft mark this theme changes, as --tinted or --chosen-ground, it sets on :root, .retone. */
 `;
 
 /** The README of a new theme: what it is, how its author sees it, how it is shared. */
