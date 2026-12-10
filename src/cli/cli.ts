@@ -34,14 +34,13 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     const { runTableStop } = await import("../server/table/index.ts");
     process.exit(await runTableStop());
 } else if (args.length === 1 && args[0] === "table") {
-    // The table finds and starts the launcher through what the launcher gives here: neither the table nor its page imports the launcher.
+    // The table finds the launcher through what the launcher gives here: neither the table nor its page imports the launcher.
     // Its end waits for the AI apps it started to end by themselves, before this process's exit stops them.
     const { runTable } = await import("../server/table/index.ts");
     const { launcherWay } = await import("../server/launcher/index.ts");
     const { userDataFolder } = await import("../core/context.ts");
-    const { getVersion } = await import("../core/version.ts");
     const { computerHelpers } = await import("../helpers/index.ts");
-    process.exit(await runTable(undefined, { launcher: launcherWay(userDataFolder(), getVersion), master: { helpers: computerHelpers() } }));
+    process.exit(await runTable(undefined, { launcher: launcherWay(userDataFolder()), master: { helpers: computerHelpers() } }));
 } else if (args.length === 1 && args[0] === "launcher") {
     // The launcher, which lists the campaigns of this computer and opens them; "rpg open" shows its page in a window, "rpg icon" puts that on the desktop.
     // As the table's, its end waits for the AI apps it started.

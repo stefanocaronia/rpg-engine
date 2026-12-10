@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { isRunning, startApart } from "../../core/process.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { lookUntil } from "../../core/wait.ts";
-import { bringToFront, oneWindowAtATime, openWindow, pageTitle, type WindowOpener } from "../../desktop/index.ts";
+import { bringToFront, pageTitle } from "../../desktop/index.ts";
 import { askPage } from "../page/index.ts";
 import { type LauncherPlace, readLauncher, removeLauncher } from "./place.ts";
 
@@ -104,26 +104,14 @@ export async function launcherToFront(home: string, version: string, platform: s
     return false;
 }
 
-/**
- * The way from a campaign's page back to the launcher, for its table: the launcher's link where one answers, the launcher reached, and its page opened in an
- * application window of its own, one at a time. The engine's version is read at each reach: one updated under a running table starts a launcher of the
- * new version, which the table must not take for another engine's and ask to quit.
- */
-export function launcherWay(
-    home: string,
-    version: () => string,
-    opener: WindowOpener = async (url, kind) => (await openWindow(url, kind, process.platform)).opened === "window",
-): { find(): Promise<{ url: string; } | undefined>; reach(): Promise<{ url: string; } | RefusalBody>; open(url: string): Promise<boolean>; }
+/** The way from a campaign's page back to the launcher, for its table: the launcher's link where one answers. */
+export function launcherWay(home: string): { find(): Promise<{ url: string; } | undefined>; }
 {
-    const open = oneWindowAtATime(opener);
     return {
         find: async () => {
             const there = await findLauncher(home);
             return there?.answered === undefined ? undefined : { url: there.url };
         },
-        reach: () => reachLauncher(home, version()),
-        // One launcher window: the one open already comes forward rather than another.
-        open: async (url) => await launcherToFront(home, version(), process.platform).catch(() => false) || await open(url, "launcher"),
     };
 }
 

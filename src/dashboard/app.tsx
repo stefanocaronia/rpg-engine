@@ -57,7 +57,7 @@ import { SetupView, useSetup } from "./settings/setup.tsx";
 import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
 import { PageFoot } from "./shell/footer.tsx";
-import { useHome } from "./shell/home.ts";
+import { useReopen } from "./shell/home.ts";
 import { useLoadingGone } from "./shell/loading.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
 import { About } from "./shell/pages.tsx";
@@ -66,6 +66,7 @@ import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
 import { applyGameStyle, gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
 import { foldTable, PlayTable, tableBeside, TableSection, tableSection, useTableUnder } from "./shell/table.tsx";
+import { scrollToTabs } from "./shell/tabs.tsx";
 import { restoreTheme, showPickedTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
 import { SetupCorner, Top } from "./shell/top.tsx";
@@ -590,10 +591,13 @@ function App()
             opened.current = undefined;
             redirectCombat();
             const next = readAddress(window.location.hash);
-            // Another page or another of its tabs starts at its top, as a new page does: the reader is never left halfway down where they were.
+            // Another page starts at its top, as a new page does, and another of its tabs where its tabs stick under the top: the reader is never left halfway
+            // down where they were.
             setAddress((before) => {
-                if (before.section !== next.section || before.tab !== next.tab) {
+                if (before.section !== next.section) {
                     window.scrollTo({ top: 0, behavior: "instant" });
+                } else if (before.tab !== next.tab) {
+                    scrollToTabs();
                 }
 
                 return next;
@@ -913,13 +917,11 @@ function App()
     const stopped = stops.length > 0;
     const blocked = stopped && !openWhileStopped.has(address.section);
 
-    // The way back to the campaigns of this computer, at a campaign's table alone; and, its table gone, the way to have the campaign opened again (D-582).
-    const home = useHome(master.table === true, live);
-    const homeWay = home === undefined ? undefined : { go: home.go, busy: home.busy };
+    // At a campaign's table alone, its table gone, the way to have the campaign opened again (D-582).
+    const reopen = useReopen(master.table === true, live);
     // The page's own messages, over it (D-298): a problem, the game away, a word to know; a newer RPG Engine last (T-219).
     const notices: Notice[] = [
         ...(shown.problem === undefined ? [] : [{ kind: "problem" as const, text: shown.problem }]),
-        ...(home?.problem === undefined ? [] : [{ kind: "problem" as const, text: home.problem }]),
         ...(!live && shown.readAt !== undefined
             ? [{
                 kind: "away" as const,
@@ -928,7 +930,7 @@ function App()
                     ? t("Not connected: the adventure as of {time}. It comes back when RPG Engine answers again.", { time: shown.readAt.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" }) })
                     : t("Not connected: the sheet as of {time}. It comes back when the game does.", { time: shown.readAt.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" }) }),
                 // A table that ended does not come back by itself: the launcher opens the campaign again.
-                ...(home?.reopen === undefined ? {} : { link: { href: home.reopen, text: author ? t("Reopen the adventure") : t("Reopen the campaign") } }),
+                ...(reopen === undefined ? {} : { link: { href: reopen, text: author ? t("Reopen the adventure") : t("Reopen the campaign") } }),
             }]
             : []),
         ...(shown.noCharacter && !inSetup ? [{ kind: "info" as const, text: t("There is no player character yet: the sheet comes when the master writes one.") }] : []),
@@ -996,7 +998,6 @@ function App()
                                         section={address.section === "choices" ? "party" : address.section}
                                         choices={(shown.choices?.sets ?? []).some(waits)}
                                         chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
-                                        home={homeWay}
                                         table={phone && !author}
                                         folded={phone && address.section === "chat" && master.table === true && dockSide === undefined}
                                         column={wide && !stopped && !author
@@ -1020,7 +1021,7 @@ function App()
                                         ownShown={address.section === "pkg" && address.tab !== undefined && address.name !== undefined ? ownKey({ package: address.tab, name: address.name }) : undefined}
                                     />
                                 )}
-                                {inSetup && !stopped && <SetupCorner live={live} home={homeWay} />}
+                                {inSetup && !stopped && <SetupCorner />}
                                 <Notices notices={notices} />
                                 {live && !stopped && shown.pack !== undefined && !askHeld && (
                                     <AskCard

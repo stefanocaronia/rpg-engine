@@ -1125,11 +1125,11 @@
         grid-template-columns: auto minmax(0, 1fr);
     }
 
-    /* Under the top and the master's question while the page scrolls, a long list scrolling by itself; its room around keeps the rows' focus ring. */
+    /* Under the top, the master's question and the tabs while the page scrolls, a long list scrolling by itself; its room around keeps the rows' focus ring. */
     .book-index {
         position: sticky;
-        top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px));
-        max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - 2 * var(--gap));
+        top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px) + var(--live-tabs-space, 0px));
+        max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - var(--live-tabs-space, 0px) - 2 * var(--gap));
         margin: -4px;
         padding: 4px;
         overflow-y: auto;

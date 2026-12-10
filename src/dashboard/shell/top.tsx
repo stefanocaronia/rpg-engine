@@ -50,8 +50,6 @@ interface TopOf
     choices?: boolean;
     /** The campaign's table keeps the chat with the master (D-582): its section after the party's, with a dot while the master said something the player has not seen. */
     chat?: "there" | "new" | undefined;
-    /** At a campaign's table: the way back to the campaigns of this computer, the launcher's page, and whether it is being reached. */
-    home?: HomeWay | undefined;
     /** Where the page has its column beside it: whether it is shown, and what shows or hides it. */
     column?: ColumnSwitch | undefined;
     /** On a phone the table is a section of its own, its tab after the Scene's. */
@@ -65,13 +63,6 @@ export interface ColumnSwitch
 {
     beside: boolean;
     place(beside: boolean): void;
-}
-
-/** The way back to the campaigns: what goes there, and whether it is on its way. */
-export interface HomeWay
-{
-    go(): void;
-    busy: boolean;
 }
 
 // What the row of the sections leaves between a link and the next, between the sections and the pages after them, and for the menu's button.
@@ -126,7 +117,6 @@ export function Top(top: TopOf)
                     choices={top.choices}
                     chat={top.chat}
                     table={top.table}
-                    home={top.home}
                 />
                 {((top.path !== undefined && top.path.length > 0) || top.now !== undefined || top.column !== undefined) && <PlaceRow path={top.path ?? []} now={top.now} calendar={top.calendar} column={top.column} />}
             </header>
@@ -139,7 +129,7 @@ export function Top(top: TopOf)
  * settings, the packages and About as icons at the row's end (D-333, D-409), the packages a menu of the packages' other pages when they have some: what does
  * not fit goes into the menu, those icons first, then the tabs from the last.
  */
-function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, choices, chat, table, home }: {
+function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, choices, chat, table }: {
     current: Section;
     fight?: boolean | undefined;
     yourTurn?: boolean | undefined;
@@ -149,7 +139,6 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
     choices?: boolean | undefined;
     chat?: "there" | "new" | undefined;
     table?: boolean | undefined;
-    home?: HomeWay | undefined;
 })
 {
     // While the scene goes by turns the Scene's name is in gold; on the player's turn, from another section, it pulses (D-315, D-349, D-351, D-444).
@@ -158,7 +147,7 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
     const tabs = [...sectionTabs(chat !== undefined, table === true).map((section) => sectionTab(section, current)), ...ownPages.filter((page) => page.nav === "tab").map((page) => ownTab(page, ownShown))];
     const inMenu = ownPages.filter((page) => page.nav === "menu");
     const row = useRef<HTMLDivElement>(null);
-    const fitting = useFitting(row, tabs.length, `${tabs.map((tab) => tab.key).join()} ${turn} ${inMenu.length} ${home !== undefined}`);
+    const fitting = useFitting(row, tabs.length, `${tabs.map((tab) => tab.key).join()} ${turn} ${inMenu.length}`);
     const awayTabs = tabs.slice(fitting.sections);
     const pages = shownMenuPages();
     const awayPages = fitting.pages ? [] : pages;
@@ -195,16 +184,10 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
                         </a>
                     );
                 })}
-                {/* First at the row's end, what leaves the campaign: the campaigns of this computer, at a campaign's table alone (D-582); an icon as the pages'. */}
-                {home !== undefined && (
-                    <div class={fitting.pages ? "home-link page-link pages-start tip-below" : "home-link page-link pages-start tip-below away"} aria-hidden={fitting.pages ? undefined : true}>
-                        <HomeButton home={home} kind="home-button tip-below" hidden={!fitting.pages} />
-                    </div>
-                )}
                 {/* The pages at the row's end are icons, their names in a tooltip under them and for a screen reader (D-409). */}
                 {pages.map((page, index) => {
                     const gone = !fitting.pages;
-                    const kinds = ["page-link tip-below", index === 0 && home === undefined ? "pages-start" : "", gone ? "away" : ""].filter((kind) => kind !== "").join(" ");
+                    const kinds = ["page-link tip-below", index === 0 ? "pages-start" : "", gone ? "away" : ""].filter((kind) => kind !== "").join(" ");
                     return page === "packages" && inMenu.length > 0
                         ? <PackagesMenu key={page} pages={inMenu} current={current} ownShown={ownShown} kinds={kinds} gone={gone} />
                         : (
@@ -225,7 +208,7 @@ function Navigation({ current, fight, yourTurn, turnName, ownPages, ownShown, ch
                         );
                 })}
             </nav>
-            <Menu current={current} awayTabs={awayTabs} awayPages={awayPages} ownMenu={inMenu} ownShown={ownShown} home={home} />
+            <Menu current={current} awayTabs={awayTabs} awayPages={awayPages} ownMenu={inMenu} ownShown={ownShown} />
         </div>
     );
 }
@@ -378,7 +361,7 @@ function useFitting(row: RefObject<HTMLElement | null>, count: number, shape: st
 
         // Every link stays in the row, what does not fit unseen, so that each can be measured.
         const measure = (): void => {
-            const widths = [...element.querySelectorAll<HTMLElement>("nav > a, nav > .packages-menu, nav > .home-link")].map((link) => link.offsetWidth + linkGap);
+            const widths = [...element.querySelectorAll<HTMLElement>("nav > a, nav > .packages-menu")].map((link) => link.offsetWidth + linkGap);
             const total = (from: number, to?: number): number => widths.slice(from, to).reduce((sum, width) => sum + width, 0);
             const room = element.clientWidth;
             const left = phone.matches ? Infinity : room - menuRoom;
@@ -406,13 +389,12 @@ function useFitting(row: RefObject<HTMLElement | null>, count: number, shape: st
  * phone the theme too, which has no switch of its own there; none when all fits. Under its button on a wide screen; on a phone a sheet from the window's
  * foot, in the thumb's reach.
  */
-function Menu({ current, awayTabs, awayPages, ownMenu, ownShown, home }: {
+function Menu({ current, awayTabs, awayPages, ownMenu, ownShown }: {
     current: Section;
     awayTabs: Tab[];
     awayPages: readonly (typeof menuPages)[number][];
     ownMenu: NavPage[];
     ownShown?: string | undefined;
-    home?: HomeWay | undefined;
 })
 {
     const [open, setOpen] = useState(false);
@@ -435,20 +417,6 @@ function Menu({ current, awayTabs, awayPages, ownMenu, ownShown, home }: {
                     {tab.label}
                 </a>
             ))}
-            {home !== undefined && (
-                <button
-                    type="button"
-                    class="menu-home"
-                    aria-busy={home.busy}
-                    onClick={() => {
-                        setOpen(false);
-                        home.go();
-                    }}
-                >
-                    <Icon name="house" />
-                    {homeWords()}
-                </button>
-            )}
             {awayPages.map((page) => (
                 <Fragment key={page}>
                     <a href={sectionAddress(page)} aria-current={page === current ? "page" : undefined} onClick={() => setOpen(false)}>
@@ -517,35 +485,16 @@ function useClosing(holder: RefObject<HTMLDivElement | null>, open: boolean, set
 }
 
 /** In the setup, which has no sections (D-379): every extension's chip and the switch of the theme, small at the top right; `live` waits for the plug's chip. */
-export function SetupCorner({ home }: { live: boolean; home?: HomeWay | undefined; })
+export function SetupCorner()
 {
     const [theme, flip] = useTheme();
     return (
         <div class="setup-corner">
             <StatusChips where="both" />
-            {home !== undefined && <HomeButton home={home} kind="icon-button tonal tip-left" />}
             <button type="button" class="icon-button tonal tip-left" aria-label={theme.name} data-tip={theme.name} onClick={flip}>
                 <Icon name={theme.next === "dark" ? "moon" : "sun"} />
             </button>
         </div>
-    );
-}
-
-/** What leads back to the launcher is named: its campaigns, or from an adventure being written its adventures too, which it lists apart (D-632). */
-function homeWords(): string
-{
-    return writing() ? t("Adventures and campaigns") : t("Campaigns");
-}
-
-/** The button that leads back to the campaigns of this computer: an icon, named in its tooltip and for a screen reader; pressed, it waits while the launcher is reached. */
-function HomeButton({ home, kind, hidden = false }: { home: HomeWay; kind: string; hidden?: boolean; })
-{
-    return (
-        <button type="button" class={kind} aria-label={homeWords()} data-tip={homeWords()} aria-busy={home.busy} tabIndex={hidden ? -1 : undefined} onClick={home.go}>
-            <span class="section-mark">
-                <Icon name="house" />
-            </span>
-        </button>
     );
 }
 

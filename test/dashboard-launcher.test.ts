@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { addCampaign, createCampaign, forgetCampaign, type ListedCampaign, openCampaign, pickFolder, readLauncher, windowTitle } from "../src/dashboard/launcher/api.ts";
 import { campaignChips, campaignGroups, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
-import { reachHome, readHome, reopenAddress } from "../src/dashboard/shell/home.ts";
+import { readHome, reopenAddress } from "../src/dashboard/shell/home.ts";
 import { addressAsks, braveSize, markedAddress, windowPlace } from "../src/dashboard/shell/window.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
 import { pageFolder } from "./i18n/phrases.ts";
@@ -201,26 +201,17 @@ describe("what the pages ask of the launcher and of the way back to it (D-582)",
         expect(windowTitle("x".repeat(200))).toHaveLength(120);
     });
 
-    it("knows the launcher's link while it answers and the campaign's own folder, and starts the launcher from the page where none answers", async () => {
+    it("knows the launcher's link while it answers and the campaign's own folder, by which it has the campaign opened again", async () => {
         const root = "C:\\Users\\ada\\RPG Engine\\Guadoscuro";
         const asked = answering({ "GET /api/home": { status: 200, body: { url: "http://127.0.0.1:5000", root } } });
         expect(await readHome()).toEqual({ url: "http://127.0.0.1:5000", root });
         // The campaign's folder comes with the launcher's link: the page asks nothing else.
         expect(asked.sent.map((one) => one.address)).toEqual(["/api/home"]);
-        // Reached, started first where none answers, and opened by the table in a window of its own, or not; a campaign's folder the server could not
-        // tell stays unknown.
-        const { sent } = answering({ "GET /api/home": { status: 200, body: { root: null } }, "POST /api/home": { status: 200, body: { url: "http://127.0.0.1:5001", window: true } } });
+        // A campaign's folder the server could not tell stays unknown.
+        answering({ "GET /api/home": { status: 200, body: { root: null } } });
         expect(await readHome()).toEqual({});
-        expect(await reachHome()).toEqual({ url: "http://127.0.0.1:5001", window: true });
-        expect(sent.at(-1)).toEqual({ address: "/api/home", method: "POST", body: { start: true } });
-        answering({ "POST /api/home": { status: 200, body: { url: "http://127.0.0.1:5001", window: false } } });
-        expect(await reachHome()).toEqual({ url: "http://127.0.0.1:5001", window: false });
-        answering({ "GET /api/home": { status: 200, body: {} }, "POST /api/home": { status: 409, body: { error: "Only a campaign's table starts the launcher: start it with rpg open." } } });
-        expect(await reachHome()).toEqual({ error: "Only a campaign's table starts the launcher: start it with rpg open." });
-        // A page whose server is gone knows nothing, and says so in its own words.
-        await setLanguage("it", italian);
+        // A page whose server is gone knows nothing.
         vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
         expect(await readHome()).toEqual({});
-        expect(await reachHome()).toEqual({ error: "Non è arrivato al gioco: riprova." });
     });
 });

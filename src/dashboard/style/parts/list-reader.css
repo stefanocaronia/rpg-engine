@@ -39,8 +39,8 @@
 
         .browse-reader {
             position: sticky;
-            top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px));
-            max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - 2 * var(--gap));
+            top: calc(var(--gap) + var(--top-space) + var(--live-asked-space, 0px) + var(--live-tabs-space, 0px));
+            max-height: calc(100vh - var(--top-space) - var(--live-asked-space, 0px) - var(--live-tabs-space, 0px) - 2 * var(--gap));
             overflow: auto;
         }
     }

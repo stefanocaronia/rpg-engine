@@ -1,5 +1,21 @@
 /* Tabs: a section's tabs and their marks; the chosen one with a bar under it, or in the game's shape of the tabs on a tint of the accent (D-528). */
 @layer parts {
+    /* Down the page the tabs stay under the top as tall as it is drawn (tabs.tsx measures it), or under the master's question while it stays over the page,
+       on the page's own ground, its texture fixed as the body's, so that what scrolls passes under them unseen; the row's fade at its ends stays inside. */
+    .page-tabs-bar {
+        /* With no question its term falls a window above the top's, and the top wins. */
+        --stuck-top: max(var(--live-top-height, var(--top-space)), calc(var(--top-space) + var(--live-asked-space, -100vh)));
+        /* Where what the page brings into view stops, under the tabs too (asked.css). */
+        --clear-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--live-tabs-space, 0px) + var(--gap));
+        position: sticky;
+        top: var(--stuck-top);
+        z-index: 13;
+        background:
+            linear-gradient(var(--texture-veil), var(--texture-veil)) fixed,
+            var(--page-texture) center top / var(--page-texture-size) var(--page-texture-repeat) fixed,
+            var(--paper);
+    }
+
     .page-tabs {
         display: flex;
         gap: 4px;
@@ -23,6 +39,8 @@
         font: inherit;
         font-weight: 650;
         cursor: pointer;
+        /* Stuck, a tab counts as in view, so that the focus on it, from the keyboard too, never moves the page. */
+        scroll-margin-block: calc(var(--stuck-top) - var(--clear-top)) calc(var(--clear-top) - var(--stuck-top));
     }
 
     .page-tabs button[aria-selected="true"] {

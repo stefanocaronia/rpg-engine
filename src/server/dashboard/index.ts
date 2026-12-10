@@ -10,7 +10,6 @@ import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog
 import { loadCampaignCode } from "../../commands/shared/packages/code.ts";
 import { themesFolder } from "../../commands/shared/packages/unpacked.ts";
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
-import type { RefusalBody } from "../../core/refusal.ts";
 import type { SessionStore } from "../../core/session-store.ts";
 import { withFiles } from "../../core/store.ts";
 import { lookUntil } from "../../core/wait.ts";
@@ -98,15 +97,10 @@ export interface DashboardOptions
     takeOver?: boolean;
 }
 
-/**
- * The way from a campaign's page back to the launcher: its link where one answers now, the launcher reached, started first where none answers, and its
- * page opened in an application window of its own: whether one opened.
- */
+/** The way from a campaign's page back to the launcher: its link where one answers now, by which a page that lost its table opens it again. */
 export interface LauncherWay
 {
     find(): Promise<{ url: string; } | undefined>;
-    reach(): Promise<{ url: string; } | RefusalBody>;
-    open(url: string): Promise<boolean>;
 }
 
 /** Codex's queue: whether this computer has the command, and a message queued in a thread, as the player's own (D-495). */

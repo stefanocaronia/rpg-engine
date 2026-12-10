@@ -1027,14 +1027,8 @@ describe("the way back from a campaign's page", () => {
         return dashboard?.url ?? "";
     }
 
-    /** A way to the launcher that always finds and reaches what it is given, and opens no window. */
-    function reaching(reached: { url: string; } | { error: string; code?: string; values?: Record<string, string>; }): LauncherWay
-    {
-        return { find: () => Promise.resolve("url" in reached ? reached : undefined), reach: () => Promise.resolve(reached), open: () => Promise.resolve(false) };
-    }
-
     it("gives the campaign's root always, and the launcher's link where it answers", async () => {
-        const url = await serve(launcherWay(home, () => version, () => Promise.resolve(false)));
+        const url = await serve(launcherWay(home));
 
         expect((await call(url, "GET", "/api/home")).body).toEqual({ root: folder });
         const launcher = await startLauncher();
@@ -1047,46 +1041,12 @@ describe("the way back from a campaign's page", () => {
         expect((await call(await serve(), "GET", "/api/home")).body).toEqual({ root: folder });
     });
 
-    it("starts the launcher from the page at a table alone, and refuses elsewhere", async () => {
-        expect(await call(await serve(), "POST", "/api/home", { start: true })).toMatchObject({ status: 409, body: { error: expect.stringContaining("rpg open"), code: "no-launcher-way" } });
-        await dashboard?.close();
+    it("finds the launcher of the engine updated under a running table, and starts none from the page", async () => {
+        const url = await serve(launcherWay(home));
 
-        const url = await serve(reaching({ url: "http://127.0.0.1:5750" }));
-        expect(await call(url, "POST", "/api/home", { start: true })).toMatchObject({ status: 200, body: { url: "http://127.0.0.1:5750", window: false } });
-        expect(await call(url, "POST", "/api/home", { start: false })).toMatchObject({ status: 400 });
-        expect((await call(url, "POST", "/api/home", { start: true }, { origin: "" })).status).toBe(403);
-        await dashboard?.close();
-
-        // Why the launcher was not reached goes to the page as it was told: its words, its code and its values.
-        const failing = await serve(reaching({ error: "not within ten seconds", code: "launcher-not-started", values: { seconds: "10" } }));
-        expect((await call(failing, "POST", "/api/home", { start: true })).body).toEqual({ error: "not within ten seconds", code: "launcher-not-started", values: { seconds: "10" } });
-        expect(await call(failing, "POST", "/api/home", { start: true })).toMatchObject({ status: 409 });
-    });
-
-    it("opens the launcher's page in a window of its own once it answers, one for two quick asks", async () => {
+        expect((await call(url, "POST", "/api/home", { start: true })).status).toBe(405);
         const launcher = await startLauncher();
-        const windows: string[] = [];
-
-        const opening = (url: string, kind: string): Promise<boolean> => {
-            windows.push(`${kind} ${url}`);
-            return new Promise((done) => setTimeout(() => done(true), 50));
-        };
-
-        const url = await serve(launcherWay(home, () => version, opening));
-
-        const twice = await Promise.all([1, 2].map(() => call(url, "POST", "/api/home", { start: true })));
-        expect(twice.map((one) => one.body)).toEqual([{ url: launcher.url, window: true }, { url: launcher.url, window: true }]);
-        expect(windows).toEqual([`launcher ${launcher.url}`]);
-    });
-
-    it("reaches the launcher of the engine updated under a running table, by the version on disk at the time, and never asks it to quit", async () => {
-        let installed = "1.2.2";
-        const way = launcherWay(home, () => installed, () => Promise.resolve(false));
-        installed = version;
-        const launcher = await startLauncher();
-
-        expect(await way.reach()).toEqual({ url: launcher.url });
-        expect(await way.find()).toEqual({ url: launcher.url });
+        expect(await launcherWay(home).find()).toEqual({ url: launcher.url });
     });
 });
 

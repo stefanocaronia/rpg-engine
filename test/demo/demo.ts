@@ -259,7 +259,7 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
         opensPhone: true,
         ...(page === undefined ? {} : { page }),
         ...(master === undefined ? {} : { master }),
-        ...(fake === undefined ? {} : { launcher: { find: () => Promise.resolve({ url: fake.url }), reach: () => Promise.resolve({ url: fake.url }), open: () => Promise.resolve(false) } }),
+        ...(fake === undefined ? {} : { launcher: { find: () => Promise.resolve({ url: fake.url }) } }),
     });
 
     if (dashboard === undefined) {

@@ -61,8 +61,6 @@ export const launcherRefusals: Phrases = {
     "files-not-started": (values) => t("The folder did not open: open {root} yourself.", values),
     "code-not-started": (values) => t("VS Code did not start: open {root} from VS Code yourself.", values),
     // From a campaign's page back to the campaigns.
-    "no-launcher-way": () => t("RPG Engine does not open from this page: open it from its icon, or type rpg open in a terminal."),
-    "home-on-computer": () => t("The campaigns open on the computer: go back to them there."),
     "launcher-not-started": (values) => t("RPG Engine did not start within {seconds} seconds: try again. If it happens again, type rpg launcher in a terminal to see why.", values),
     "launcher-silent": (values) => t("RPG Engine is already running, at {url}, but does not answer: end its process, {pid}, or restart the computer, then try again.", values),
     "launcher-not-quit": (values) => t("RPG Engine {version} is still running, at {url}, and did not close: end its process, {pid}, or restart the computer, then try again.", values),

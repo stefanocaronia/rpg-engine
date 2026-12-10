@@ -7,7 +7,6 @@ import type { PlayerSetting } from "../../commands/config/dashboard.ts";
 import { type PackageStop, packageStops } from "../../commands/shared/packages/stops.ts";
 import { campaignWidgets, packageWidget } from "../../commands/shared/packages/widgets.ts";
 import { view } from "../../commands/view/view.ts";
-import { refusalWords } from "../../core/refusal.ts";
 import { type Command, isBoolean } from "../../core/registry.ts";
 import { withFiles } from "../../core/store.ts";
 import { notationParts } from "../../dice/index.ts";
@@ -17,7 +16,7 @@ import { changeElevenLabs, elevenLabsNow } from "./elevenlabs.ts";
 import { catalogPreviewAddress, packagePageFile, pageModulesOf, pageWords, sendCatalogPreview, sendImage, sendInstalledThemeFile, sendPacked, themeNow, themesAddress } from "./files.ts";
 import { changeGit, gitNow, sendGitHubCode } from "./git.ts";
 import { handPage } from "./hand.ts";
-import { homeNow, startHome } from "./home.ts";
+import { homeNow } from "./home.ts";
 import { attachFile } from "./inbox.ts";
 import type { Served } from "./index.ts";
 import { changeMaster, masterNow } from "./master.ts";
@@ -101,14 +100,8 @@ const routes: Record<string, Route> = {
     "/api/act": { get: ({ request, response, served }) => act(request, response, served), post: ({ request, response, served }) => act(request, response, served) },
     // The table's own chat with the master, in the page.
     "/api/master": { get: ({ response, served }) => masterNow(response, served), post: ({ request, response, served }) => changeMaster(request, response, served) },
-    // The launcher, the way back to the campaigns of this computer; started from the page at a table alone.
-    "/api/home": {
-        get: ({ request, response, served }) => (fromPhone(request, served) ? sendJson(response, 200, { phone: true }) : homeNow(response, served)),
-        post: ({ request, response, served }) =>
-            fromPhone(request, served)
-                ? sendJson(response, 403, refusalWords("The campaigns open on the computer: go back to them there.", "home-on-computer"))
-                : startHome(request, response, served),
-    },
+    // The launcher's link and the campaign's folder, by which a page that lost its table has the campaign opened again.
+    "/api/home": { get: ({ request, response, served }) => (fromPhone(request, served) ? sendJson(response, 200, { phone: true }) : homeNow(response, served)) },
     // Claude Code's hook waits here for the player's next sentence, from this computer (D-495).
     "/api/bell": { get: ({ request, response, served, url }) => listenForBell(request, response, served, url.searchParams) },
     "/api/card": { post: ({ request, response, served }) => closeCard(request, response, served) },

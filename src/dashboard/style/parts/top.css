@@ -240,7 +240,7 @@
         margin-inline-end: -10px;
     }
 
-    .sections :is(a, .packages-menu, .home-link).away {
+    .sections :is(a, .packages-menu).away {
         position: absolute;
         visibility: hidden;
         pointer-events: none;
@@ -253,18 +253,13 @@
         text-overflow: ellipsis;
     }
 
-    /* The packages' icon as the menu of their other pages (D-512): a page's icon that opens, lit while one of them or Packages is shown. Before the pages, at a
-       campaign's table, the way back to the campaigns of this computer: an icon as theirs, as far from them as they are from each other. */
-    .sections :is(.packages-menu, .home-link) {
+    /* The packages' icon as the menu of their other pages (D-512): a page's icon that opens, lit while one of them or Packages is shown. */
+    .sections .packages-menu {
         position: relative;
         display: inline-flex;
     }
 
-    .home-button[aria-busy="true"] {
-        cursor: progress;
-    }
-
-    :is(.packages-menu-button, .home-button) {
+    .packages-menu-button {
         display: inline-flex;
         align-items: center;
         height: 40px;
@@ -282,7 +277,7 @@
         color: var(--accent);
     }
 
-    :is(.packages-menu-button, .home-button) svg.icon {
+    .packages-menu-button svg.icon {
         width: 20px;
         height: 20px;
     }

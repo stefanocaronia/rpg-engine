@@ -169,9 +169,7 @@ describe("the door to the phone", () => {
         const cookie = await pair(door);
 
         expect((await call(door.port, "GET", "/api/home", { cookie })).body).toEqual({ phone: true });
-        const refused = await call(door.port, "POST", "/api/home", { cookie, origin: `http://127.0.0.1:${door.port}` }, { start: true });
-        expect(refused.status).toBe(403);
-        expect(refused.body).toEqual({ error: "The campaigns open on the computer: go back to them there.", code: "home-on-computer" });
+        expect((await call(door.port, "POST", "/api/home", { cookie, origin: `http://127.0.0.1:${door.port}` }, { start: true })).status).toBe(405);
     });
 
     it("says why when it cannot listen at the address", async () => {

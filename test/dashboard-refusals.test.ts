@@ -14,7 +14,6 @@ import { chatRefusals } from "../src/dashboard/parts/refusals/chat.ts";
 import { gameRefusals } from "../src/dashboard/parts/refusals/game.ts";
 import { launcherRefusals } from "../src/dashboard/parts/refusals/launcher.ts";
 import { packageRefusals } from "../src/dashboard/parts/refusals/packages.ts";
-import { reachHome } from "../src/dashboard/shell/home.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
 import type { InstallCode, SignInCode } from "../src/helpers/index.ts";
 import type { EndCode } from "../src/master/index.ts";
@@ -174,8 +173,6 @@ const refusalCodes: Record<string, string> = {
     "files-not-started": "root",
     "code-not-started": "root",
     // From a campaign's page back to the campaigns.
-    "no-launcher-way": "",
-    "home-on-computer": "",
     "launcher-not-started": "seconds",
     "launcher-silent": "url pid",
     "launcher-not-quit": "version url pid",
@@ -365,9 +362,8 @@ describe("what the engine says by a code, in the page's words (T-267, T-325)", (
         expect(campaignWhy("campaign-unread", { why: "bad indentation at line 3" })).toBe("bad indentation at line 3");
         expect(campaignWhy("tomorrow's", { root })).toBeUndefined();
         expect(refusalText({ code: "campaign-away", values: { root } }, "")).toBe(`${root} non si legge: il suo disco o la sua cartella di rete non risponde.`);
-        // The way back from a campaign's page.
-        answering(409, { error: "RPG Engine's launcher did not start within ten seconds…", code: "launcher-not-started", values: { seconds: "10" } });
-        expect(await reachHome()).toEqual({ error: "RPG Engine non è partito entro 10 secondi: riprova. Se succede ancora, scrivi rpg launcher in un terminale per vedere perché." });
+        // The launcher that did not start.
+        expect(refusalText({ code: "launcher-not-started", values: { seconds: "10" } }, "")).toBe("RPG Engine non è partito entro 10 secondi: riprova. Se succede ancora, scrivi rpg launcher in un terminale per vedere perché.");
     });
 
     it("says what the game refuses its own page: a setting by its label, the saves, a note, the story, the questions at the start, the phone", async () => {
