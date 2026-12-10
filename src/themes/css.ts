@@ -42,6 +42,8 @@ export function themeCss(theme: Theme, address: string): string
         ...pips(theme.pipShape),
         ...papers(theme.papers),
         ...portraits(theme),
+        // The mix the page's own look trades for a tint of its own (tokens.css), back for every theme.
+        `--chosen-ground: color-mix(in srgb, var(--accent) ${percent(pageMixes.chip)}%, transparent);`,
     ];
     const modes = modeNames.map((mode) => block(root(mode), [`color-scheme: ${mode};`, ...modeValues(theme, theme.modes[mode], mode, at)]));
     // Each variant, where the page names it on its root: what it changes of its mode, and nothing where it changes nothing.

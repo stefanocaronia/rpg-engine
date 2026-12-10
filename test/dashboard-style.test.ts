@@ -39,7 +39,8 @@ describe("the custom properties of the dashboard's style sheet", () => {
     });
 
     it("mixes the accent's soft grounds and the cells as the theme check measures their contrast", () => {
-        const share = (name: string): number => Number(/(\d+)%/.exec(tokenValues.get(name) ?? "")?.[1]);
+        // The first mix declared: Lantern's root trades --chosen-ground's for a tint of its own, which a theme sets back to this one.
+        const share = (name: string): number => Number(new RegExp(`${name}\\s*:[^;]*?color-mix\\([^;]*?(\\d+)%`).exec(tokens)?.[1]);
         expect(share("--chosen-ground") / 100).toBe(pageMixes.chip[2]);
         expect(share("--chosen-ground")).toBeGreaterThan(share("--tinted"));
         expect(share("--cell") / 100).toBe(pageMixes.cell[2]);

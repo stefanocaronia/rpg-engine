@@ -18,14 +18,14 @@ You need Node 24 and RPG Engine (`npm install -g rpg-engine`). You do not need a
    Made the theme Old Parchment 0.1.0 in ...\old-parchment and linked it: choose it in Settings, in the dashboard of any campaign on this computer. Change its theme.yaml there: the dashboard shows each change by itself.
    ```
 
-   The folder `old-parchment` holds `theme.yaml`, an empty `style.css` and a `README.md`. The theme is *linked*: the engine reads it from your folder, so every campaign on this computer sees your changes. Use `--folder <path>` to make it somewhere else. The folder must be empty, and no other installed theme may have the same name.
+   The folder `old-parchment` holds `theme.yaml`, an empty `style.css` it names and a `README.md`. The theme is *linked*: the engine reads it from your folder, so every campaign on this computer sees your changes. Use `--folder <path>` to make it somewhere else. The folder must be empty, and no other installed theme may have the same name.
 
 2. Open the dashboard of any campaign and choose the theme in **Settings › Dashboard › Theme**. If you have no campaign yet, make one for testing: `rpg init test-campaign --system free`.
 
 3. Edit `theme.yaml`. It has the keys every theme needs set, and every other key in a comment: take the `#` off a line to use it. The page shows each change as you save it.
    - `name`, `version` and `engine` come first. `engine` is the lowest RPG Engine that reads the theme, in quotes: `engine: "0.35"`. `package new` writes the version you have.
    - `light` and `dark` are both required, each with ten colours: `paper`, `panel`, `rule`, `ink`, `muted`, `accent`, `gold`, `on-gold`, `ally`, `low`. The others are optional and derived when left out.
-   - `style.css` is for what `theme.yaml` cannot say. It sets on `:root` the hooks of [tokens.css](../../src/dashboard/style/tokens.css), each with its use, and reads them without a second default (`var(--raise)`, not `var(--raise, none)`). It styles the parts by the classes [dashboard-style.md](../dashboard-style.md#2-parts) names. A zone that gives itself its own colours has `.retone`: a soft mark the theme changes, as `--tinted`, goes on `:root, .retone`.
+   - `style.css` is for what `theme.yaml` cannot say. It sets on `:root` the hooks of [tokens.css](../../src/dashboard/style/tokens.css), each with its use, and reads them without a second default (`var(--raise)`, not `var(--raise, none)`), but for one declared `initial`, which keeps each part's own (`var(--button-radius, var(--radius-m))`). It styles the parts by the classes [dashboard-style.md](../dashboard-style.md#2-parts) names. A zone that gives itself its own colours has `.retone`: a soft mark the theme changes, as `--tinted`, goes on `:root, .retone`, made of tokens where it can (`color-mix(in srgb, var(--accent) 14%, transparent)`). A zone the theme recolours itself sets its soft marks there too.
    - Every file the theme names (fonts, pictures, icons, `style.css`, its preview) is a file of this folder, written from it, never a web address. Each file is at most 1000 KB. Each font names its licence file, `.txt` or `.md`, beside it.
 
 4. Check it after each change:

@@ -93,7 +93,7 @@
         --target: 44px;
         /* A field the player writes in (parts/fields.css): its height on a computer; a theme may also set --field-ground and --field-edge, by default
            --panel-2 and --rule where the field stands. */
-        --field-height: 40px;
+        --field-height: 38px;
         --chosen-bar-width: 4px;
         /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
         --safe-top: env(safe-area-inset-top, 0px);
@@ -285,6 +285,12 @@
         --chosen-ground: color-mix(in srgb, var(--accent) 14%, transparent);
         --chosen-edge: color-mix(in srgb, var(--accent) 55%, var(--rule));
         --chosen-bar: var(--accent);
+    }
+
+    /* Lantern's own ground of the one open: its navy on the cream and its gold on the night grey out when mixed, so the page's root takes a tint of its own;
+       a theme's sheet sets the mix back on :root (themes/css.ts), and a zone with .retone keeps it. */
+    :root {
+        --chosen-ground: light-dark(#dde6f2, #2a2f22);
     }
 
     :root[dir="rtl"] {

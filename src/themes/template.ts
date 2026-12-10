@@ -34,7 +34,7 @@ engine: "${engine}"               # the lowest rpg-engine that reads this theme,
 #   case: as-written             # as-written, capitals, small-capitals
 #   spacing: 0.01                # the titles' letter spacing in em, -0.02 to 0.15
 # cards:
-#   inner-line: none             # a second line inside the cards: none, solid, dashed, dotted
+#   inner-line: none             # a second line inside the cards' edge, a double line with it: none, solid, dashed, dotted
 #   ornament: images/corner.svg  # an SVG in a card's lower corner, drawn in currentColor, in the cards' edge colour
 #   corner: round                # round, cut, notch, scoop, as large as corners
 #   texture: {picture: images/grain.svg, fit: tile}   # an SVG under the cards in currentColor alone, drawn in card-grain; fit: tile, cover
@@ -53,7 +53,7 @@ engine: "${engine}"               # the lowest rpg-engine that reads this theme,
 # portraits:
 #   shape: round                 # round, rounded, square, cut
 #   frame: none                  # a frame inside their edge: none, thin, thick, double
-# style: style.css               # a style sheet of its own, added over the page's rules; see style.css
+style: style.css                 # this folder's style sheet, added over the page's rules: empty until you write in it
 # preview: preview.png          # a 1280x800 screenshot of the dashboard in this theme: png, jpg or webp, at most 1000 KB;
 #                                # or one for each mode, as { light: preview-light.png, dark: preview-dark.png }
 # icons:                         # the page's icons drawn anew: SVGs of paths alone on a grid of 24
@@ -158,12 +158,13 @@ dark:
 `;
 }
 
-const styleSheet = `/* This theme's own style sheet, added over the dashboard's rules: name it in theme.yaml, style: style.css, to use it.
+const styleSheet = `/* This theme's own style sheet, added over the dashboard's rules: theme.yaml names it, style: style.css.
    Its url() name pictures of this folder, written from this file; it never uses @import, and its faces go in theme.yaml's fonts.
    It sets on :root the hooks the page declares, each with its use, in
    https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/style/tokens.css, and reads them without a second default: var(--raise),
-   not var(--raise, none). It styles the parts by the classes the style guide names (docs/dashboard-style.md, Parts). A zone of the page that gives
-   itself its own colours has the class retone: a soft mark this theme changes, as --tinted or --chosen-ground, it sets on :root, .retone. */
+   not var(--raise, none); one declared initial keeps each part's own, as var(--button-radius, var(--radius-m)). It styles the parts by the classes the style guide names (docs/dashboard-style.md, Parts). A zone of the page that gives
+   itself its own colours has the class retone: a soft mark this theme changes, as --tinted or --chosen-ground, it sets on :root, .retone,
+   made of tokens where it can, as color-mix(in srgb, var(--accent) 14%, transparent); a zone it recolours itself sets them there too. */
 `;
 
 /** The README of a new theme: what it is, how its author sees it, how it is shared. */
