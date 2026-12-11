@@ -3,10 +3,13 @@
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import type { CardPage, DieTone, FigureSize, Track, WidgetText, WidgetValue } from "./core/packages/api.ts";
 
-export { type CardPage, cardPages, type DieTone, type FigureSize, type Track, type WidgetText, type WidgetValue } from "./core/packages/api.ts";
+export { type CardPage, cardPages, type CounterFigureData, type DieTone, type FigureSize, type Track, type WidgetText, type WidgetValue } from "./core/packages/api.ts";
 
-/** Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, or the panel on someone of the party (D-516). */
-export type FigurePlace = "top" | "side" | "page" | "ask" | "person";
+/**
+ * Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, the panel on someone of the party (D-516), or a
+ * cell of an item's row on the sheet, where a system's figure draws a counter and gets a CounterFigureData.
+ */
+export type FigurePlace = "top" | "side" | "page" | "ask" | "person" | "sheet";
 
 /** The part a figure draws in place of the dashboard's own, its words translated: what the dashboard says of it to a screen reader. */
 export type FigurePart = { track: Track; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; };
@@ -41,7 +44,7 @@ export interface FigureProps extends PageProps
 {
     /** Its name, as its extension.yaml or system.yaml declares it. */
     name: string;
-    /** What the widget's hook gave for the page code: in a roll's card, as it is after the dice, given once they land. */
+    /** What the widget's hook gave for the page code: in a roll's card, as it is after the dice, given once they land; in place sheet, a CounterFigureData. */
     data: unknown;
     /** The data it drew before, once what it draws changed: in a roll's card, before the dice; for the figure to move from it. */
     before?: unknown;

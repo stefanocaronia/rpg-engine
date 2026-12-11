@@ -24,6 +24,11 @@ export interface SheetValue
     counter?: Counter;
     /** How the system says a counter is drawn, whatever its size: as marks, up to twenty, or as a bar. */
     look?: "marks" | "bar";
+    /**
+     * For a counter in a cell of an item's row that the game system draws with a figure of its page module (the module of kind system): its name there, and the
+     * data the figure gets, the counter with the fields of the item's page. Without the module, or once the figure breaks, the cell shows the text.
+     */
+    figure?: { name: string; data: CounterFigureData; };
     items?: string[];
     /** The icon the system gives this value of a text field, as an alignment's (D-643): the d of a path on a grid of 24. */
     icon?: string;
@@ -1301,6 +1306,17 @@ export interface FigureSize
     width: number;
     height: number;
     mirror?: boolean;
+}
+
+/** What a system's figure gets when it draws a counter of an item's row: its field, its text, its value and limits, and the fields of the item's page. */
+export interface CounterFigureData
+{
+    field: string;
+    text: string;
+    value: number;
+    max?: number;
+    min?: number;
+    fields: Record<string, unknown>;
 }
 
 /** Where a widget stands: a chip in the top, a card in the table's column, a card in a page, on each of the party, or nowhere; its order among the cards there. */

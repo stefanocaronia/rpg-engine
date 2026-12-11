@@ -375,6 +375,8 @@ export interface GameSystem
     shields: Record<string, string>;
     /** By counter, how the sheet draws it where the system says: as marks, what is counted, or as a bar, what is measured; else by its size. */
     counterLooks: Record<string, "marks" | "bar">;
+    /** By counter, the figure of its page code that draws it in its cell of item-columns, as a magazine's rounds. */
+    counterFigures: Record<string, string>;
     /** What it works out from the fields of a page (D-199, FOR-1). */
     formulas: SystemFormulas;
     /** How the classes of a character give the rows of their tables and their features (D-219, PRO-1–PRO-3). */

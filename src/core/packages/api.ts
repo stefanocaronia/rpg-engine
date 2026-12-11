@@ -389,6 +389,20 @@ export interface FigureSize
     mirror?: boolean;
 }
 
+/**
+ * The data a game system's figure gets when it draws a counter in its cell of an item's row on the sheet (counters' figure, item-columns): the counter's field,
+ * its text, as "7/25", its value and limits as the item's page writes them, and that page's fields, as a weapon's burst-rounds.
+ */
+export interface CounterFigureData
+{
+    field: string;
+    text: string;
+    value: number;
+    max?: number;
+    min?: number;
+    fields: Record<string, unknown>;
+}
+
 /** The pages of the dashboard a package's card or widget stands in, after their own cards (D-502, D-511): the Scene, the sheet, the World and the Journal. */
 export const cardPages = ["scene", "sheet", "world", "journal"] as const;
 

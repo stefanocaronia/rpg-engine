@@ -360,6 +360,29 @@
         background: var(--ink);
     }
 
+    /* A counter the game system draws with its figure, as a magazine's rounds: as wide as the figure declares, the table scrolling in its frame past the card;
+       as tall as its drawing needs, its declared height at least. */
+    .items .ext-figure.at-sheet {
+        min-width: var(--figure-width);
+        max-width: none;
+    }
+
+    /* In a sheet as narrow as a phone's, the plain cell's number and gauge in its place: its window of rounds would push a row of five columns out of its
+       card. */
+    .items .item-figure-plain {
+        display: none;
+    }
+
+    @container (max-width: 480px) {
+        .items .item-figure-plain {
+            display: block;
+        }
+
+        .items .item-figure-drawing {
+            display: none;
+        }
+    }
+
     /* What is inside another thing (D-431): a step in for each level, a lighter weight, no rule between it and its container, which opens and closes it with
        its chevron where the picture of a thing at its level stands, its own picture after it; so what is inside stands under its container's picture. */
     .items tbody th {

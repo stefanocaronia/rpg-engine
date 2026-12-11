@@ -11,8 +11,8 @@ import { shownTheme } from "../shell/theme.ts";
 import { isolated, numberText, pageDirection, pageLocale } from "../text.ts";
 import { PeopleContext } from "./people.ts";
 
-/** Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, or the panel on someone of the party (D-516). */
-export type FigurePlace = "top" | "side" | "page" | "ask" | "person";
+/** Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, the panel on someone of the party (D-516), or a cell of an item's row on the sheet. */
+export type FigurePlace = "top" | "side" | "page" | "ask" | "person" | "sheet";
 
 /** The part a figure draws in place of the page's own. */
 export type FigurePart = { track: WidgetTrack; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: Tone; };

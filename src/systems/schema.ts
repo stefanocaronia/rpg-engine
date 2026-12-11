@@ -346,6 +346,8 @@ export const systemSchema = z.object({
             shields: z.string().min(1).optional(),
             // How the sheet draws it, whatever its size: marks, one for each, up to twenty, or a bar.
             look: z.enum(["marks", "bar"]).optional(),
+            // One of its figures that draws it in its cell of item-columns, its text kept for a screen reader.
+            figure: z.string().min(1).optional(),
         }).strict(),
     ).optional(),
     ...packagePartsShape,

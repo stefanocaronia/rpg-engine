@@ -1,6 +1,7 @@
 // The character sheet of the game system (D-204, D-207, DAT-2): its groups as show gives them, the fields a character still lacks, and the names a list takes (SYS-8).
 import type { Context } from "../../../core/context.ts";
 import { type Formula, listItemNames, listItems, numberOf } from "../../../core/formula.ts";
+import type { CounterFigureData } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type Counter, readCounter } from "../../../counters/index.ts";
@@ -121,6 +122,11 @@ export interface SheetValue
     counter?: Counter;
     /** How the system says the dashboard draws the counter, whatever its size: as marks, or as a bar. */
     look?: "marks" | "bar";
+    /**
+     * For a counter of an item's row the system draws with one of its figures (counters' figure), in a column of item-columns: the figure's name in the system's
+     * page module, and the data it gets, the counter with the fields of the item's page. Its text stays what a screen reader says.
+     */
+    figure?: { name: string; data: CounterFigureData; };
     /** The names of a list, links read as their names. */
     items?: string[];
     /** The icon the system gives this value of a text field, as for an alignment (D-643): the d of a path on a grid of 24. */
@@ -251,7 +257,7 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
                         const roll = rollWith(world, system, fields, value.field, numberOf(value.value));
                         return { ...sheetValue(world, fields, value.field, value.value), ...(roll === undefined ? {} : { roll }) };
                     }),
-                    ...item.columns.map((column) => sheetValue(world, column.fields, column.field, column.value)),
+                    ...item.columns.map((column) => withFigure(system, sheetValue(world, column.fields, column.field, column.value), column.fields)),
                 ],
             }));
             return items.length === 0 ? [] : [{ name: group.name, ...iconOf(group), values: [], items }];
@@ -923,6 +929,18 @@ function sheetValue(world: World, fields: Record<string, unknown>, field: string
     const counter = counterOf(world, fields, field, value);
     const items = Array.isArray(value) ? value.map((item) => linkText(String(item).trim())) : undefined;
     return { field, ...(kind === undefined ? {} : { kind }), text: valueText(world, field, value), ...(counter === undefined ? {} : { counter }), ...(items === undefined ? {} : { items }), marks: 0 };
+}
+
+/** A column of an item's row with the figure the system draws its counter with, given the counter and the item's fields; as it was without one. */
+function withFigure(system: GameSystem, value: SheetValue, fields: Record<string, unknown>): SheetValue
+{
+    const name = Object.entries(system.counterFigures).find(([counter]) => comparableText(counter) === comparableText(value.field))?.[1];
+
+    if (name === undefined || value.counter === undefined) {
+        return value;
+    }
+
+    return { ...value, figure: { name, data: { field: value.field, text: value.text, ...value.counter, fields } } };
 }
 
 /**

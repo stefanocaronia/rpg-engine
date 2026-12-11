@@ -256,6 +256,8 @@ describe("the columns of an item's own page beside what it gives (PRO-5, T-346)"
         const attacks = sheet.find((group) => group.name === "Attacks")?.items ?? [];
         expect(attacks.map((item) => [item.item, item.values.map((value) => value.field)])).toEqual([["Pistol", ["attack", "damage", "magazine", "rate"]], ["Knife", ["attack", "damage"]]]);
         expect(attacks[0].values[2]).toMatchObject({ field: "magazine", text: "8/12", counter: { value: 8, max: 12 } });
+        // A system that draws no counter with a figure gives the cell as before.
+        expect(attacks[0].values[2]).not.toHaveProperty("figure");
         // Spent on the item's page, the row reads it again.
         await ok("change", "Pistol", "magazine", "--by=-1");
         expect(await ok("show", "Kira")).toContain("Attacks: Pistol 5, 2d6, 7/12, 2");
@@ -274,6 +276,49 @@ describe("the columns of an item's own page beside what it gives (PRO-5, T-346)"
         expect(read("  gear: [magazine]")).toContain("is not valid: item-columns: gear is no list of item-formulas; give the columns of a list whose items the sheet shows one by one.");
         expect(read("  weapons: [ammo]")).toContain("is not valid: item-columns: ammo is not declared in fields.");
         expect(read("  weapons: [magazine, rate]")).toBe("");
+    });
+
+    // The same system, its magazine drawn by a figure of its own page code.
+    const drawn = `${yaml}figures:\n  rounds: {width: 120, height: 24}\ncounters:\n  magazine: {figure: rounds}\n`;
+
+    it("gives the page a counter its system draws with a figure: the figure's name, the counter and the item's fields, its text as before (counters' figure)", async () => {
+        context = { ...context, systemFolders: [madeSystem("colonne", { "system.yaml": drawn.replace("rate: number,", "rate: number, burst: number, ammo: text,") })] };
+        useSystem(folder, "colonne");
+        await ok("write", "Pistol", "--type", "item", "--set", "attack=dex + 2", "--set", "damage=2d6", "--set", "magazine=7/25", "--set", "rate=2", "--set", "burst=10", "--set", "ammo=armor-piercing");
+        await ok("write", "Kira", "--type", "character", "--set", "role=pc", "--set", "dex=3", "--set", "weapons=[[Pistol]]");
+        const sheet = (JSON.parse(await ok("view", "Kira", "--json")) as { sheet: { name: string; items?: { item: string; values: Record<string, unknown>[]; }[]; }[]; }).sheet;
+        const [magazine, rate] = sheet.find((group) => group.name === "Attacks")?.items?.[0].values.slice(2) ?? [];
+        expect(magazine).toMatchObject({ field: "magazine", text: "7/25", counter: { value: 7, max: 25 } });
+        expect(magazine.figure).toEqual({
+            name: "rounds",
+            data: { field: "magazine", text: "7/25", value: 7, max: 25, fields: expect.objectContaining({ magazine: "7/25", rate: 2, burst: 10, ammo: "armor-piercing" }) },
+        });
+        // A column the system draws with no figure stays text.
+        expect(rate).toMatchObject({ field: "rate", text: "2" });
+        expect(rate).not.toHaveProperty("figure");
+        // In the chat the row says the same.
+        expect(await ok("show", "Kira")).toContain("Attacks: Pistol 5, 2d6, 7/25, 2");
+    });
+
+    it("refuses a counter's figure the system does not declare, one on a counter in no column, and one on a field that is no counter", () => {
+        const read = (yamlText: string): string => {
+            try {
+                findSystem([madeSystem("colonne", { "system.yaml": yamlText })], "colonne");
+                return "";
+            } catch (error) {
+                return error instanceof Error ? error.message : String(error);
+            }
+        };
+
+        expect(read(drawn)).toBe("");
+        expect(read(drawn.replace("magazine: {figure: rounds}", "magazine: {figure: shells}"))).toContain(
+            "is not valid: counters.magazine.figure: shells is not one of its figures (it declares rounds): declare it in figures, with its width and height, or name one there.",
+        );
+        expect(read(drawn.replace("rounds: {width: 120, height: 24}", "other: {width: 120, height: 24}"))).toContain("counters.magazine.figure: rounds is not one of its figures (it declares other)");
+        expect(read(drawn.replace("  weapons: [magazine, rate]", "  weapons: [rate]"))).toContain(
+            "is not valid: counters.magazine.figure: magazine is in no list of item-columns, the one place a figure draws a counter: give it a column there, or leave figure out.",
+        );
+        expect(read(drawn.replace("magazine: counter", "magazine: number"))).toContain("is not valid: counters.magazine.figure: magazine is not declared as a counter in fields.");
     });
 });
 

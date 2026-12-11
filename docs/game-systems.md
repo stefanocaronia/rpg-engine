@@ -152,7 +152,8 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 |---|---|
 | `tables` | a number key reads the highest row not above it; a name key reads its row |
 | `computed` | a formula, or a list whose first with a value wins, or `{needs: body, formula}`; never written by hand |
-| `counters` | `{min, max, refill, shields, look}` per counter; `refill` names occasions a recipe `ends`; `look` is `marks` or `bar` |
+| `counters` | `{min, max, refill, shields, look, figure}` per counter; `refill` names occasions a recipe `ends`; `look` is `marks` or `bar` |
+| | `figure`: one of its `figures`, drawing the counter in its `item-columns` cell (data `CounterFigureData`, place `sheet`) |
 | `progression` | `{list, level, features, skip, parts, experience}`: items as `[[Barbarian]] 3` read their page's level table |
 | `item-formulas` | fields each listed item's page gives a formula for, as `"1d8 + str-mod slashing"` |
 | `item-columns` | fields of each item's page its sheet row shows |

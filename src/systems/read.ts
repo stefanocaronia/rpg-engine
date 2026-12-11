@@ -84,6 +84,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         ...(data.combat === undefined ? [] : [{ where: "combat.track", field: data.combat.track }]),
         ...(data.down === undefined ? [] : [{ where: "down.at", field: data.down.at.split(" ")[0] }]),
         ...Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [{ where: `counters.${counter}.shields`, field: limits.shields }])),
+        ...Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.figure === undefined ? [] : [{ where: `counters.${counter}.figure`, field: counter }])),
     ].find((entry) => kindOf(entry.field) !== "counter");
 
     const unknownCondition = [
@@ -168,6 +169,12 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
 
     if (column !== undefined) {
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: item-columns: ${column} is not declared in fields.`);
+    }
+
+    const figureProblem = counterFigureProblem(data);
+
+    if (figureProblem !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: ${figureProblem}`);
     }
 
     // Each number rolled with dice is a declared field, and has one set of dice (D-280).
@@ -383,6 +390,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         checks: (data.checks ?? []).map((check) => ({ when: checkAtom(check.when), needs: checkAtom(check.needs), say: check.say })),
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
         counterLooks: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.look === undefined ? [] : [[counter, limits.look]]))),
+        counterFigures: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.figure === undefined ? [] : [[counter, limits.figure]]))),
         formulas,
         ...(data.progression === undefined ? {} : { progression: progressionRule(data.progression) }),
         itemFormulas: data["item-formulas"] ?? {},
@@ -525,6 +533,29 @@ function settingsAsking(settings: Record<string, Record<string, string | { asks?
             if (stray !== undefined) {
                 return `${setting}.${value}: asks ${stray}, which is ${comparableText(stray) === comparableText(setting) ? "its own setting" : "no setting of the system"}: name another of its settings`;
             }
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * What is wrong in a counter's figure: one the system does not declare in figures, or a counter in no list of item-columns, the one cell a figure draws a
+ * counter in; undefined when nothing is.
+ */
+function counterFigureProblem(data: z.infer<typeof systemSchema>): string | undefined
+{
+    const figures = Object.keys(data.figures ?? {});
+    const columns = Object.values(data["item-columns"] ?? {}).flat();
+
+    for (const [counter, { figure }] of Object.entries(data.counters ?? {})) {
+        if (figure !== undefined && !figures.includes(figure)) {
+            const declared = figures.length === 0 ? "it declares none" : `it declares ${figures.join(", ")}`;
+            return `counters.${counter}.figure: ${figure} is not one of its figures (${declared}): declare it in figures, with its width and height, or name one there.`;
+        }
+
+        if (figure !== undefined && !columns.some((column) => comparableText(column) === comparableText(counter))) {
+            return `counters.${counter}.figure: ${counter} is in no list of item-columns, the one place a figure draws a counter: give it a column there, or leave figure out.`;
         }
     }
 

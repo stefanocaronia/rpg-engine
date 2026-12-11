@@ -9,7 +9,7 @@ import { itemVerbs, thingKey, thingVerbs } from "../acts/acts.ts";
 import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import { readExplanations } from "../api.ts";
 import type { ActVerb, HeadlinePart, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
-import { ExtensionRoot } from "../packages/page-code.tsx";
+import { codeOfModule, ExtensionRoot, figureSize, ModulesContext, pagePropsOf, usePageModule } from "../packages/page-code.tsx";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
 import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
@@ -797,7 +797,8 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
 
 /**
  * A cell of a thing's row: its value as the sheet writes it; a number the system rolls, as an attack, a button that throws it for fun with its die (D-280),
- * its roll in the tooltip; a counter, as a magazine's rounds, its value and its most apart, with a thin gauge; a dash, said as none, when the thing has none.
+ * its roll in the tooltip; a counter, as a magazine's rounds, its value and its most apart, with a thin gauge, or the system's figure where it gives one; a
+ * dash, said as none, when the thing has none.
  */
 function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; label: string; onRoll: FreeRoll; })
 {
@@ -810,6 +811,53 @@ function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; lab
         );
     }
 
+    const plain = <PlainCell value={value} label={label} onRoll={onRoll} />;
+    return value.figure === undefined ? plain : <FigureCell figure={value.figure} said={value} plain={plain} />;
+}
+
+/**
+ * A counter's cell the game system draws with a figure of its page module, as a magazine's rounds and where its burst starts: the drawing hidden from a
+ * screen reader, which hears the value as the plain cell says it. The plain cell while the module comes, without it or the figure, and once it breaks; in a
+ * sheet as narrow as a phone's, the plain cell's number and gauge in its place, as the figure would push the row out of its card.
+ */
+function FigureCell({ figure, said, plain }: { figure: NonNullable<SheetValue["figure"]>; said: SheetValue; plain: ComponentChildren; })
+{
+    const system = useContext(ModulesContext).find((module) => module.kind === "system");
+    const owner = system === undefined ? undefined : codeOfModule(system);
+    const loaded = usePageModule(owner);
+    const [broken, setBroken] = useState(false);
+
+    if (owner === undefined || loaded === undefined || loaded instanceof Error || loaded.figures?.[figure.name] === undefined || broken) {
+        return <>{plain}</>;
+    }
+
+    const size = figureSize(owner, figure.name);
+    const counter = said.counter;
+    const text = shownText(said.text, said.kind);
+    return (
+        <td class="num item-figure">
+            <span class="item-figure-plain">{counter?.max === undefined ? <span aria-hidden="true">{text}</span> : <CounterMarks counter={{ ...counter, max: counter.max }} quiet />}</span>
+            <div class="item-figure-drawing" aria-hidden="true">
+                <ExtensionRoot
+                    widget={owner}
+                    loaded={loaded}
+                    kind="ext-figure at-sheet"
+                    size={size}
+                    onBroken={() => setBroken(true)}
+                    draw={(module) => {
+                        const Drawing = module.figures?.[figure.name];
+                        return Drawing === undefined ? null : <Drawing {...pagePropsOf(owner)} name={figure.name} data={figure.data} place="sheet" size={size} />;
+                    }}
+                />
+            </div>
+            <span class="visually-hidden">{counter?.max === undefined ? text : t("{value} of {max}", { value: counter.value, max: counter.max })}</span>
+        </td>
+    );
+}
+
+/** A cell of a thing's row as the page writes it, without a figure of the system's. */
+function PlainCell({ value, label, onRoll }: { value: SheetValue; label: string; onRoll: FreeRoll; })
+{
     const text = shownText(value.text, value.kind);
     const counter = value.counter;
 
@@ -827,22 +875,32 @@ function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; lab
     }
 
     if (counter?.max !== undefined) {
-        const share = counter.max === 0 ? 0 : Math.min(1, Math.max(0, counter.value / counter.max));
         return (
             <td class="num item-counter">
-                <span class="item-count-value" aria-hidden="true">
-                    {numberText(counter.value)}
-                    <span class="item-count-most">{`/${numberText(counter.max)}`}</span>
-                </span>
-                <span class="item-gauge" aria-hidden="true">
-                    <span class="fill" style={{ "--fill": String(share) }} />
-                </span>
-                <span class="visually-hidden">{t("{value} of {max}", { value: counter.value, max: counter.max })}</span>
+                <CounterMarks counter={{ ...counter, max: counter.max }} />
             </td>
         );
     }
 
     return <td class={widgetOf(value) === "text" ? undefined : "num"}>{text}</td>;
+}
+
+/** A counter of a thing's row, as a magazine's rounds: its value and its most apart, a thin gauge under them, and unless quiet "7 of 25" for a screen reader. */
+function CounterMarks({ counter, quiet = false }: { counter: { value: number; max: number; }; quiet?: boolean; })
+{
+    const share = counter.max === 0 ? 0 : Math.min(1, Math.max(0, counter.value / counter.max));
+    return (
+        <>
+            <span class="item-count-value" aria-hidden="true">
+                {numberText(counter.value)}
+                <span class="item-count-most">{`/${numberText(counter.max)}`}</span>
+            </span>
+            <span class="item-gauge" aria-hidden="true">
+                <span class="fill" style={{ "--fill": String(share) }} />
+            </span>
+            {!quiet && <span class="visually-hidden">{t("{value} of {max}", { value: counter.value, max: counter.max })}</span>}
+        </>
+    );
 }
 
 /** A thing's picture, one colour as the words beside it, gold when equipped: the game's drawing of its kind as a mask, or the page's own of any thing. */
