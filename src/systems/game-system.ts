@@ -70,6 +70,8 @@ export interface TurnUse
     /** What its line says each time, as what a spell cast with a bonus action leaves (TRN-1), and only for whom a formula gives more than 0. */
     note?: string;
     noteWhen?: Formula;
+    /** Shown in the turn's marks to who has it (TRN-4), as a use within another or of a feature, which are not by themselves. */
+    shown: boolean;
 }
 
 /**

@@ -20,7 +20,7 @@ import { pageCounters } from "../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../shared/sheet/formula-scope.ts";
 import { tokenIcon } from "../shared/sheet/sheet.ts";
-import { turnMarks } from "../shared/sheet/turn-uses.ts";
+import { type TurnMark, turnMarks } from "../shared/sheet/turn-uses.ts";
 import { knowsWay, type SceneFigure, type ShownLevels, shownLevels } from "./levels.ts";
 
 /** Someone at the place or in the scene as the player sees them: a name, or someone; their role and picture; for copies of a creature, how many. */
@@ -139,7 +139,7 @@ export interface ShownScene
     turn?: string;
     round?: number;
     /** What who acts has used of the turn (TRN-4). */
-    marks?: { use: string; used: boolean; }[];
+    marks?: TurnMark[];
     /** In a fight, each one in it, in the order of the turns when there is one (D-314). */
     fighters?: Fighter[];
 }
@@ -298,8 +298,8 @@ export function shownScene(sight: PlaceSight): ShownScene | undefined
     const turnName = (name: string): string => shownTurn(sight, scene, name);
     // What who acts has used of the turn, as marks beside them, for the party alone: a foe's are the master's to tell (TRN-4, D-453).
     const acting = scene.turn;
-    const ours = acting !== undefined && sight.party.some((page) => comparableText(page.name) === comparableText(acting));
-    const marks = ours ? turnMarks(campaignSystem(sight.root, sight.context), scene, acting) : [];
+    const ours = acting === undefined ? undefined : sight.party.find((page) => comparableText(page.name) === comparableText(acting));
+    const marks = acting === undefined || ours === undefined ? [] : turnMarks(sight.world, campaignSystem(sight.root, sight.context), scene, { name: acting, page: ours });
     return {
         title: scene.title,
         type: scene.type,

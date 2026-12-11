@@ -15,7 +15,7 @@ import { Bar } from "../parts/widgets.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { PersonPanel, type PersonShown, personShown } from "../sheet/person-panel.tsx";
 import { type FreeRoll, SheetAtHand } from "../sheet/sheet.tsx";
-import { arrowStep, t } from "../text.ts";
+import { arrowStep, numberText, t } from "../text.ts";
 
 /** The player character's sheet as the page read it, for its card. */
 export interface OwnSheet
@@ -95,19 +95,29 @@ export function TurnBand({ scene, several = false, motion, turnsWay }: { scene: 
     );
 }
 
-/** What who acts has of the turn (D-453, TRN-4): each use the game names, full while free, faded once used. */
-function TurnMarks({ marks }: { marks: { use: string; used: boolean; }[]; })
+/** A use of the turn as the scene shows it (TRN-4). */
+type TurnMark = NonNullable<ShownScene["marks"]>[number];
+
+/**
+ * What who acts has of the turn (D-453, TRN-4): each use the game names, full while free, faded once used; after a use, those its system shows within it, with
+ * "or" between, a mark for each of their most, those spent empty, and how many are left.
+ */
+export function TurnMarks({ marks }: { marks: TurnMark[]; })
 {
     return (
         <ul class="turn-marks" aria-label={t("This turn")}>
-            {marks.map((mark) => {
+            {marksInOrder(marks).map(({ mark, or }) => {
                 const label = itemLabel(mark.use);
-                const state = mark.used ? t("used") : t("free");
+                const count = mark.most === undefined || mark.left === undefined ? undefined : { left: mark.left, most: mark.most };
+                const state = count === undefined ? (mark.used ? t("used") : t("free")) : t("{count} of {most}", { count: count.left, most: count.most });
+                const pips = count === undefined ? [true] : Array.from({ length: count.most }, (_, index) => index < count.left);
                 return (
-                    <li key={mark.use} class={mark.used ? "used" : "free"}>
+                    <li key={mark.use} class={[mark.used ? "used" : "free", or ? "within" : ""].filter((name) => name !== "").join(" ")}>
+                        {or && <span class="mark-or">{t("or")}</span>}
                         <span class="mark-sign tip-below" data-tip={`${label}: ${state}`} aria-hidden="true">
-                            <span class="mark-pip" />
+                            {pips.map((left, index) => <span key={index} class={left ? "mark-pip" : "mark-pip spent"} />)}
                             <span class="mark-word">{label}</span>
+                            {count && <span class="track-count num">{`${numberText(count.left)}/${numberText(count.most)}`}</span>}
                         </span>
                         <span class="visually-hidden">{`${label}: ${state}`}</span>
                     </li>
@@ -115,6 +125,31 @@ function TurnMarks({ marks }: { marks: { use: string; used: boolean; }[]; })
             })}
         </ul>
     );
+}
+
+/** The marks in the order they show: each use, then those within it, "or" before them; those within a use that is not there, at the end as the others. */
+function marksInOrder(marks: TurnMark[]): { mark: TurnMark; or: boolean; }[]
+{
+    const holds = (holder: TurnMark, mark: TurnMark): boolean => holder !== mark && mark.within !== undefined && mark.within.toLowerCase() === holder.use.toLowerCase();
+    const order: { mark: TurnMark; or: boolean; }[] = [];
+
+    const add = (mark: TurnMark, or: boolean): void => {
+        if (order.some((one) => one.mark === mark)) {
+            return;
+        }
+
+        order.push({ mark, or });
+
+        for (const inner of marks.filter((other) => holds(mark, other))) {
+            add(inner, true);
+        }
+    };
+
+    for (const mark of marks.filter((one) => !marks.some((holder) => holds(holder, one)))) {
+        add(mark, false);
+    }
+
+    return order;
 }
 
 /**

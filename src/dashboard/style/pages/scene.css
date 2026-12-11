@@ -781,8 +781,26 @@
         text-decoration: line-through;
     }
 
-    .turn-marks .used .mark-pip {
+    .turn-marks :is(.used .mark-pip, .mark-pip.spent) {
         background: transparent;
+    }
+
+    /* The marks of one use, one for each of its most, close together: a group before its name. */
+    .mark-pip + .mark-pip {
+        margin-inline-start: 0;
+    }
+
+    /* A use within the one before it, as an attack within an action: "or" between them, quieter than the uses. */
+    .mark-or {
+        margin-inline-end: 6px;
+        color: var(--muted);
+        font-style: italic;
+        font-weight: 400;
+    }
+
+    /* Scripts with no italic of their own, which the browser would only slant: upright. */
+    .mark-or:is(:lang(ar), :lang(he), :lang(hi), :lang(ja), :lang(ko), :lang(zh)) {
+        font-style: normal;
     }
 
     .turn-next {
@@ -1323,6 +1341,11 @@
         .turn-marks {
             flex-basis: 100%;
             margin: 0;
+        }
+
+        /* A use within another on a line of its own, "or" at its start. */
+        .turn-marks > .within {
+            flex-basis: 100%;
         }
 
         /* The whole order of the turns is the Table section's there: the band leads to it, beside who acts, on a tone of its own words. */

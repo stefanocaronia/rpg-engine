@@ -361,6 +361,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
                 resets: rule.resets ?? "own turn",
                 ...(rule.note === undefined ? {} : { note: rule.note }),
                 ...(rule["note-when"] === undefined ? {} : { noteWhen: formulaAt(rule["note-when"], `turn-uses.${use}.note-when`, name, path) }),
+                shown: rule.shown ?? false,
             }]),
         ),
         atMost: Object.fromEntries(Object.entries(data["at-most"] ?? {}).map(([field, most]) => [field, formulaAt(String(most), `at-most.${field}`, name, path)])),

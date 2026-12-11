@@ -196,7 +196,9 @@ turn-uses:
   # A creature, without vocations, strikes as many times as the master says.
   strike: {within: deed, most: "(1 + best(extra-strikes, 0)) / min(1, count(vocations))"}
   parry: {any-turn: true, note: "A parry spends the next deed."}
-  flourish: {needs: "has(knacks, Steady Hand)", resets: each turn, any-turn: true}
+  flourish: {needs: "has(knacks, Steady Hand)", resets: each turn, any-turn: true, shown: true}
+  # A rite is invoked within the deed, as many as one knows; the turn's marks show them to who knows one.
+  invocation: {within: deed, needs: "count(rites)", most: "count(rites)", shown: true}
 at-most:
   might: 9 + bonus-might-max
   knacks: 3

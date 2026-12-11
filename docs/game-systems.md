@@ -129,7 +129,7 @@ status-line: [level, hp, temp-hp?]
 | `burning` | `{Torch: {lasts, spends}}`: what an effect burns |
 | `bonds` | `{attuned: {most, needs, while, rules}}`: lists a character binds items in |
 | `at-most` | the most a sheet field holds, number or formula |
-| `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when` |
+| `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when`; `shown` puts a use with `within` or `needs` in the turn's marks |
 | `damage` | `{counter, halves, ignores, doubles, rules}`: resistance lists `change` reads |
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |
 | `keeping` | `{counter, conditions, rules}`: what breaks what someone keeps alive, as concentration |

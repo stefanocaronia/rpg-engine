@@ -62,13 +62,38 @@ describe("the uses of a turn", () => {
 
     it("gives the dashboard what who acts has used of the turn (TRN-4)", async () => {
         await use("Ettore", "strike");
-        const marks = async (): Promise<unknown> => (JSON.parse(await ok("view", "--json")) as { openScene?: { marks?: unknown; }; }).openScene?.marks;
         expect(await marks()).toEqual([{ use: "move", used: false }, { use: "deed", used: true }, { use: "parry", used: false }]);
         await ok("scene", "next");
-        expect(await marks()).toEqual([{ use: "move", used: false }, { use: "deed", used: false }, { use: "parry", used: false }]);
+        // Vespa's Steady Hand gives her the flourish, which its system shows: once a turn, without a most, so without a count.
+        expect(await marks()).toEqual([{ use: "move", used: false }, { use: "deed", used: false }, { use: "parry", used: false }, { use: "flourish", used: false }]);
+        await use("Vespa", "flourish");
+        expect(await marks()).toContainEqual({ use: "flourish", used: true });
         // A foe's are the master's to tell (D-453).
         await ok("scene", "next");
         expect(await marks()).toBeUndefined();
+    });
+
+    it("shows a use within the deed its system shows, with what is left of it, closed once the deed went for something else, full again at the next turn (TRN-3, TRN-4)", async () => {
+        // Two rites, two invocations within the deed; neither the strikes, which its system does not show, nor the flourish, without Steady Hand.
+        await ok("write", "Ettore", "--add", "rites=Mist Call", "--add", "rites=Ash Ward");
+        const invocation = async (): Promise<unknown> => (await marks())?.find((mark) => mark.use === "invocation");
+        expect(await marks()).toEqual([{ use: "move", used: false }, { use: "deed", used: false }, { use: "parry", used: false }, { use: "invocation", used: false, within: "deed", left: 2, most: 2 }]);
+        expect(await use("Ettore", "invocation")).toBe("Ettore: invocation 1 of 2, its deed used.");
+        expect(await marks()).toEqual([{ use: "move", used: false }, { use: "deed", used: true }, { use: "parry", used: false }, { use: "invocation", used: false, within: "deed", left: 1, most: 2 }]);
+        await use("Ettore", "invocation");
+        expect(await invocation()).toEqual({ use: "invocation", used: true, within: "deed", left: 0, most: 2 });
+        await turnAgain();
+        expect(await invocation()).toEqual({ use: "invocation", used: false, within: "deed", left: 2, most: 2 });
+        // The deed taken for a strike leaves none, as scene use refuses one.
+        await use("Ettore", "strike");
+        expect(await invocation()).toEqual({ use: "invocation", used: true, within: "deed", left: 0, most: 2 });
+        expect(await refused("Ettore", "invocation")).toContain("Ettore has used its deed until its next turn");
+        // One invocation, then a second deed by what gives it: the first deed's invocations are over, and so is the turn's deed.
+        await turnAgain();
+        await use("Ettore", "invocation");
+        await use("Ettore", "deed", "Second Deed");
+        expect(await invocation()).toEqual({ use: "invocation", used: true, within: "deed", left: 0, most: 2 });
+        expect(await refused("Ettore", "invocation")).toContain("Ettore has used its deed until its next turn, with 1 invocation of 2");
     });
 
     it("asks for the order first and follows a rename (TRN-1, TRN-3)", async () => {
@@ -91,7 +116,7 @@ describe("the uses of a turn", () => {
         await ok("scene", "next");
         expect(await use("Bog Hound 1", "strike")).toBe("Bog Hound 1: strike 1, its deed used.");
         expect(await use("Bog Hound 1", "strike")).toBe("Bog Hound 1: strike 2.");
-        expect(await refused("Bog Hound 1", "dance")).toBe("dance is no use of a turn in fake: give one of move, deed, strike, parry, flourish. Nothing changed.");
+        expect(await refused("Bog Hound 1", "dance")).toBe("dance is no use of a turn in fake: give one of move, deed, strike, parry, flourish, invocation. Nothing changed.");
         expect((await runCommandLine(["scene", "use", "--who", "Lena", "--uses", "deed"], context)).output).toBe(
             "Lena is not in the scene Cripta: bring them in with scene add, or give one of Ettore, Vespa, Bog Hound 1.",
         );
@@ -110,6 +135,20 @@ describe("what the turn's reminder names (playtests 05 and 05b)", () => {
 async function use(who: string, uses: string, by?: string): Promise<string>
 {
     return ok("scene", "use", "--who", who, "--uses", uses, ...(by === undefined ? [] : ["--by", by]));
+}
+
+/** The marks of the turn the dashboard reads. */
+async function marks(): Promise<{ use: string; used: boolean; within?: string; left?: number; most?: number; }[] | undefined>
+{
+    return (JSON.parse(await ok("view", "--json")) as { openScene?: { marks?: { use: string; used: boolean; }[]; }; }).openScene?.marks;
+}
+
+/** Round to Ettore's turn again: Vespa's, the hound's, then his. */
+async function turnAgain(): Promise<void>
+{
+    await ok("scene", "next");
+    await ok("scene", "next");
+    await ok("scene", "next");
 }
 
 async function refused(who: string, uses: string): Promise<string>

@@ -278,6 +278,7 @@ export const systemSchema = z.object({
             resets: z.enum(["own turn", "each turn"]).optional(),
             note: z.string().min(1).optional(),
             "note-when": z.string().min(1).optional(),
+            shown: z.boolean().optional(),
         }).strict(),
         { error: "write each use of a turn with its most, the use it goes within, what it needs, whether it goes in any turn and when it comes back, such as attack: {within: action, most: 1 + extra-attacks}" },
     ).optional(),

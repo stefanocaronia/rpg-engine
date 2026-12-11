@@ -504,8 +504,11 @@ export interface ShownScene
     order?: string[];
     turn?: string;
     round?: number;
-    /** What who acts has used of the turn, by the game's names (TRN-4): action, bonus action, reaction. */
-    marks?: { use: string; used: boolean; }[];
+    /**
+     * What who acts has used of the turn, by the game's names (TRN-4): the uses that stand alone; then those the system shows, each with the use it goes
+     * within and, when the sheet gives it a most, how many are left of it.
+     */
+    marks?: { use: string; used: boolean; within?: string; left?: number; most?: number; }[];
     /** In a fight, each one in it, in the order of the turns (D-314). */
     fighters?: Fighter[];
 }
