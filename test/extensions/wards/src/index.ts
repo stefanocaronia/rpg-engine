@@ -1,5 +1,5 @@
-// A test extension's code for the API 3 (D-505): it reads a page, the party and the scene, sets the fields its extension.yaml adds, rolls for someone and asks
-// the player, each command giving back what the engine gave it.
+// A test extension's code for the API 3 (D-505) and 18: it reads a page, its own words too, the party and the scene, sets the fields its extension.yaml adds,
+// rolls for someone and asks the player, each command giving back what the engine gave it.
 import type { GameView, PackageEntry } from "rpg-engine";
 
 const wards: PackageEntry = ({ z }) => ({
@@ -7,7 +7,7 @@ const wards: PackageEntry = ({ z }) => ({
         {
             name: "wards",
             description: "Read a page's ward, the party and the scene. Read-only.",
-            input: z.object({ page: z.string(), field: z.string().optional(), formula: z.string().optional(), effect: z.string().optional(), carries: z.string().optional() }),
+            input: z.object({ page: z.string(), field: z.string().optional(), formula: z.string().optional(), effect: z.string().optional(), carries: z.string().optional(), text: z.boolean().optional() }),
             readOnly: true,
             positionals: ["page"],
             run: (input, game) => JSON.stringify(readOf(game, input)),
@@ -79,7 +79,7 @@ const wards: PackageEntry = ({ z }) => ({
 export default wards;
 
 /** What the game gives of a page, the party and the scene. */
-function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; }): unknown
+function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; text?: boolean; }): unknown
 {
     const page = game.page(input.page);
     return {
@@ -91,6 +91,7 @@ function readOf(game: GameView, input: { page: string; field?: string; formula?:
             ...(input.formula === undefined ? {} : { formula: page.formula(input.formula) ?? null }),
             ...(input.effect === undefined ? {} : { has: page.has(input.effect) }),
             ...(input.carries === undefined ? {} : { carries: page.carries(input.carries) }),
+            ...(input.text === true ? { text: page.text() } : {}),
         },
         members: game.party()?.members ?? null,
         scene: game.scene() ?? null,

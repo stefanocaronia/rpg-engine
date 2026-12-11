@@ -14,9 +14,9 @@ export type { CardPage, FigureSize };
  * 11 dice that explode once, targets of rolls, the sheet a system draws, its counters' looks and the page kit's Counter, 12 the fields a computed field needs,
  * 13 the lists whose entries are pages (page-lists) and what an item opens into (opens), 14 the icons of a text field's values (value-icons), 15 the uses of
  * a turn its marks show (turn-uses shown), 16 a counter of item-columns a system's figure draws (counters' figure, the figure's place sheet), 17 a figure
- * alone as a part of a widget's card ({figure, says}).
+ * alone as a part of a widget's card ({figure, says}), 18 the words of a page, and the system's pages by name (text, page).
  */
-export const packageApi = 17;
+export const packageApi = 18;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

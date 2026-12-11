@@ -19,7 +19,24 @@ import { readCounter } from "../../../counters/index.ts";
 import { rollDice } from "../../../dice/index.ts";
 import { withEffect } from "../../../effects/index.ts";
 import { type CodePackage, type Extension, type ExtensionWords, wordIn } from "../../../extensions/index.ts";
-import { carriesNamed, concernsPlayer, environmentAt, isInParty, isPartyMember, isPlayerCharacter, locate, type Page, pagesWithNameOrAlias, playerCharacters, type World } from "../../../pages/index.ts";
+import {
+    carriesNamed,
+    concernsPlayer,
+    environmentAt,
+    isInParty,
+    isPartyMember,
+    isPlayerCharacter,
+    locate,
+    type Page,
+    pagesWithNameOrAlias,
+    playerCharacters,
+    systemPageNamed,
+    withLinksAsWords,
+    withoutComments,
+    withoutSecretBlocks,
+    withoutUnreadSecrets,
+    type World,
+} from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import { type GameSystem, givenCode, loadSystemCode, systemHasCode, systemPackage, systemPageModule } from "../../../systems/index.ts";
 import { formatGameDate, type GameDate } from "../../../time/index.ts";
@@ -390,7 +407,10 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
             const world = campaignWorld(root, context);
             const copy = sceneCopyOf(world, readOpenScene(root).scene, name);
             const found = copy === undefined ? pagesWithNameOrAlias(world, name) : [copy];
-            return found.length === 1 ? gamePage(world, found[0], campaignSystemWords(root, context)) : undefined;
+            // A page of the campaign wins over the system's by the same name.
+            const system = found.length === 0 ? systemPageNamed(world, name) : undefined;
+            const page = system ?? (found.length === 1 ? found[0] : undefined);
+            return page === undefined ? undefined : gamePage(world, page, campaignSystemWords(root, context));
         },
         scene: () => {
             const scene = readOpenScene(root).scene;
@@ -776,7 +796,14 @@ function gamePage(world: World, page: Page, words: Record<string, string> | unde
 
             return formulaValue(world, fields, formula);
         },
+        text: () => publicText(page),
     };
+}
+
+/** A page's own text as anyone reading it sees it (D-542, LNK-2): translated where the system has it, without secrets, comments, or links but as their words. */
+function publicText(page: Page): string
+{
+    return withLinksAsWords(withoutComments(withoutUnreadSecrets(withoutSecretBlocks(page.translated ?? page.body))), () => false).trim();
 }
 
 /** The copy in the open scene a name gives, as a page that derives from its creature (INH-14); undefined for none, and for a copy a page shares its name with. */

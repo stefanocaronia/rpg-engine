@@ -141,7 +141,10 @@ export interface GameView
      * environment, such as biome: desert; and its living members, in the order of the pages (D-505).
      */
     party(): { places: string[]; environment: Record<string, string>; members: { name: string; pc: boolean; }[]; } | undefined;
-    /** A page by its name or alias (D-505), or a copy in the open scene by its name, as a foe's; undefined when no page, or more than one, has it. */
+    /**
+     * A page by its name or alias (D-505), or a copy in the open scene by its name, as a foe's; else a page of the game system by its name, the bare name, not a
+     * link. Undefined when no page, or more than one of the campaign, has it.
+     */
     page(name: string): GamePage | undefined;
     /** The open scene: its title, when it opened, and in a fight its round and whose turn it is (D-505); undefined when none is open. */
     scene(): { title: string; opened?: string; round?: number; turn?: string; } | undefined;
@@ -171,6 +174,11 @@ export interface GamePage
     carries(thing: string): boolean;
     /** A formula of the game system worked out on it, as has(skills, stealth) * proficiency; undefined when it has no value. It throws when it does not read. */
     formula(text: string): number | undefined;
+    /**
+     * The page's own words, as anyone reading it sees them: in the campaign's language where the game system translates it, without secrets or comments, links
+     * written as their words; never its base's, which the field it derives by links, as value("item"). Empty when it has none.
+     */
+    text(): string;
 }
 
 /**

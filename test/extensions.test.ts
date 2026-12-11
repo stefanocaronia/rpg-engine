@@ -454,6 +454,39 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect((await read("Kira")).scene).toEqual({ title: "Agguato", round: 1, turn: "Kira" });
     });
 
+    it("read a page's own words as anyone reading it sees them: no secret, no comment, links as their words; a copy's own, its base by its item (API 18)", async () => {
+        await warded();
+        await rpg("write", "Coltello", "--type", "item", "--text", "Una lama corta, forgiata da [[Bram|un fabbro]]. %%Il master sa che è maledetta.%%");
+        await rpg("write", "Coltello", "--section", "Uso", "--text", "Taglia le corde di [[Kira]].");
+        await rpg("write", "Coltello", "--section", "Maledizione", "--secret", "--text", "Chi la impugna sente le voci.");
+        await rpg("write", "Coltello di Kira", "--type", "item", "--set", "item=[[Coltello]]", "--text", "Quello di Kira, scheggiato.");
+        await rpg("write", "Corda", "--type", "item");
+        const text = (await read("Coltello", "--text")).page.text;
+        expect(text).toBe("Una lama corta, forgiata da un fabbro.\n\n## Uso\n\nTaglia le corde di Kira.");
+        expect((await read("Coltello di Kira", "--text", "--field", "item")).page).toMatchObject({ value: "[[Coltello]]", text: "Quello di Kira, scheggiato." });
+        expect((await read("Corda", "--text")).page.text).toBe("");
+    });
+
+    it("read a page of the game system by its bare name, in the campaign's language, and the campaign's page by the same name over it (API 18)", async () => {
+        const systems = makeTempFolder();
+        cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
+        mkdirSync(join(systems, "fake", "translations", "it", "world", "items"), { recursive: true });
+        writeFileSync(join(systems, "fake", "translations", "it", "world", "items", "Coil of Rope.md"), "---\nname: Rotolo di corda\n---\n\nDieci metri di [[canapa]].\n");
+        context = { ...context, systemFolders: [systems, ...testSystemFolders] };
+        await rpg("init", "--name", "Prova", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        inPlay(folder);
+        appendFileSync(join(folder, "campaign.yaml"), 'extensions:\n  "@rpgengine/wards": 0.3.0\n');
+
+        expect((await read("Coil of Rope", "--field", "heft", "--text")).page).toMatchObject({ name: "Coil of Rope", pc: false, party: false, value: "2 kg", text: "Dieci metri di canapa." });
+        expect((await read("[[Coil of Rope]]")).page).toBeNull();
+        // A page the system does not translate, in its own words.
+        expect((await read("Lantern", "--text")).page.text).toBe("A tin lantern with a horn window.");
+
+        mkdirSync(join(folder, "world", "items"), { recursive: true });
+        writeFileSync(join(folder, "world", "items", "Lantern.md"), "---\ntype: item\nheft: 2 kg\n---\n\nLa lanterna del faro, ammaccata.\n");
+        expect((await read("Lantern", "--field", "heft", "--text")).page).toMatchObject({ value: "2 kg", text: "La lanterna del faro, ammaccata." });
+    });
+
     it("stop the game when they declare a field the core's pages hold, as role or status, which validate says (D-505, D-613)", async () => {
         context = { ...context, extensionFolders: [adding(join(folder, "packages"), "usurper", "fields:\n  role: text\n  hostile: text\n  usurped: number"), ...testExtensionFolders] };
         await campaign("free", { "@rpgengine/usurper": "1.0.0" });
@@ -610,9 +643,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 17, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 18, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -635,16 +669,16 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false]);
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false]);
         expect(findExtension(testExtensionFolders, "omens")?.adds).toEqual({});
         expect(findExtension(testExtensionFolders, "skies")?.name).toBe("skies");
         expect(findExtension(testExtensionFolders, "wards")?.adds.counters).toEqual({ "ward-charges": { max: "wit-bonus + 1" }, nerve: { min: -6, max: 8 } });
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 18 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 19 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 18, and this rpg-engine reads the API 1 to 17 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 19, and this rpg-engine reads the API 1 to 18 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
         );
     });
 });

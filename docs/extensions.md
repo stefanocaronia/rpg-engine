@@ -128,7 +128,7 @@ export default weather;
 | `now()`, `calendarDay(day)`, `units()` | game moment, calendar date, `metric`/`imperial` |
 | `setting(name)`, `sameName(a, b)` | a campaign setting; names compared as the engine does |
 | `party()` | `{places, environment, members: {name, pc}[]}` |
-| `page(name)` | by name or alias, or a copy in the scene: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)` |
+| `page(name)` | by name or alias, a copy in the scene, else a system page by name: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)`, `text()`: its own words as anyone reads them, without secrets |
 | `scene()` | `{title, opened, round?, turn?}` |
 | `state.read()`, `state.write(v)` | its state, `extensions/<name>/state.yaml` |
 | `log(text, visibility?)` | a `public` or `hidden` log line |
