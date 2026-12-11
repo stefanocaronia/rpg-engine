@@ -82,7 +82,7 @@ A widget has `title` (40 characters), `icon` (from `icons`), `place`, `page` (wi
 |---|---|
 | `top` | a chip in the top row; `where: top` puts it beside the campaign's name; hidden on a phone |
 | `side` | a card in the table's column |
-| `page` | a card at the end of `scene`, `sheet`, `world` or `journal` |
+| `page` | a card at the end of `scene`, `sheet`, `world` or `journal`; in `scene` with `order` below 0, before the map |
 | `person` | on each party member |
 | `card` | only in a question's card its code asks |
 
@@ -128,8 +128,8 @@ export default weather;
 | `now()`, `calendarDay(day)`, `units()` | game moment, calendar date, `metric`/`imperial` |
 | `setting(name)`, `sameName(a, b)` | a campaign setting; names compared as the engine does |
 | `party()` | `{places, environment, members: {name, pc}[]}` |
-| `page(name)` | by name or alias, a copy in the scene, else a system page by name: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)`, `text()`: its own words as anyone reads them, without secrets |
-| `scene()` | `{title, opened, round?, turn?}` |
+| `page(name)` | by name or alias, a copy in the scene, else a system page by name: `name`, `pc`, `party`, `value(field)`, `counter(field)`, `has(effect)`, `carries(thing)`, `formula(text)`, `text()`: its own words as anyone reads them, without secrets; `inside()`: what holds it, nearest first; `known()`: whether the player knows it, a copy by its creature |
+| `scene()` | `{title, opened, round?, turn?, with, order?, hostile?}`: who is in it, takes turns, attacks, by name |
 | `state.read()`, `state.write(v)` | its state, `extensions/<name>/state.yaml` |
 | `log(text, visibility?)` | a `public` or `hidden` log line |
 | `roll(notation, by?)` | unlogged; with `{who, why, check?, values?, says?, tones?}` logged for `who`, `values` being physical dice. Gives `{notation, total, faces, dice, text, id?, hidden?}` |

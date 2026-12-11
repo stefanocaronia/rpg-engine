@@ -71,6 +71,8 @@ export function SceneView({ place, split, onLook, scene, actor, foreground, seve
                 {band && <TurnBand key="band" scene={band.scene} several={several} {...(band.motion === undefined ? {} : { motion: band.motion })} {...(turnsWay === undefined ? {} : { turnsWay })} />}
                 {place && (turns === undefined ? <PlaceBand key="place" place={place} /> : <PlaceLine key={`line ${turns.title}`} place={place} />)}
                 {scene && turns === undefined && <SceneCard key="scene" scene={scene} />}
+                {/* A package's card that comes first, as the Net a netrunner is in: before the map and the cards beside it, over the whole width. */}
+                <WidgetCards key="lead" place="page" page="scene" lead />
                 {turns && (
                     <div key="side" class="turn-side">
                         {!turnsBeside && turnsWay === undefined && <TurnsCard scene={turns} party={party} several={several} />}
@@ -90,7 +92,7 @@ export function SceneView({ place, split, onLook, scene, actor, foreground, seve
                     </div>
                 )}
                 {/* The extensions' cards, after what the scene needs (D-502), then the packages' own (D-511). */}
-                <WidgetCards key="widgets" place="page" page="scene" who={foreground} view={place} />
+                <WidgetCards key="widgets" place="page" page="scene" who={foreground} view={place} lead={false} />
             </div>
         </section>
     );

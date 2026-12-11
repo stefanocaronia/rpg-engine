@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { tonesOf } from "../src/commands/ask.ts";
 import { commands } from "../src/commands/index.ts";
+import { gameOf } from "../src/commands/shared/packages/code.ts";
 import { campaignPageModules } from "../src/commands/shared/packages/extensions.ts";
 import { packageStops } from "../src/commands/shared/packages/stops.ts";
 import { campaignWidgets, widgetCard } from "../src/commands/shared/packages/widgets.ts";
@@ -17,6 +18,7 @@ import type { Context, Rows } from "../src/core/context.ts";
 import { readsApi } from "../src/core/packages/declarations.ts";
 import { Refusal } from "../src/core/refusal.ts";
 import { SessionStore } from "../src/core/session-store.ts";
+import { FileStore, withFiles } from "../src/core/store.ts";
 import { findExtension, installedExtensions, packageFingerprint, readExtension } from "../src/extensions/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
@@ -229,6 +231,17 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
         expect((await rpg("config")).output).toContain("\nwidgets: { omens.every: { place: side, order: -1 }, Omens.Broken: top }");
     });
 
+    it("stand before the Scene's map with an order below 0 the campaign gives, which the page gets as it is (API 20)", async () => {
+        await campaign("free", { "@rpgengine/omens": "1.2.0" });
+        await rpg("config", "widgets", "omens.every: {page: scene, order: -3}");
+        await rpg("config", "widgets", "omens.last: scene");
+        expect((await campaignWidgets(folder, context)).map((widget) => [widget.id, widget.place, widget.page, widget.order])).toEqual([
+            ["omens.last", "page", "scene", 2],
+            ["omens.every", "page", "scene", -3],
+            ["omens.broken", "top", undefined, 0],
+        ]);
+    });
+
     it("reach the page from the dashboard, which moves them as config does and names the extensions in the campaign's language", async () => {
         await campaign("free", { "@rpgengine/omens": "1.2.0" });
         await rpg("config", "language", "it");
@@ -365,6 +378,10 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
         expect(refused("    page: journal\n", "")).toContain("a widget in place page names its page (scene, sheet, world or journal)");
         expect(refused("icon: eye", "icon: moon")).toContain("the icon moon is not among the icons: add it there → at widgets.last.icon");
         expect(refused('eye: "M2', 'eye: "<path d=M2')).toContain("an icon is the path of an SVG, as M4 12h16");
+
+        // A card of the Scene with an order below 0, which stands before its map (API 20), is read with it as written.
+        writeFileSync(join(copy, "extension.yaml"), yaml.replace("    page: journal\n", "    page: scene\n    order: -4\n"));
+        expect(readExtension(copy).widgets.find((widget) => widget.name === "every")).toMatchObject({ place: "page", page: "scene", order: -4 });
     });
 });
 
@@ -446,12 +463,110 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         await rpg("write", "Lupo", "--type", "creature", "--set", "nerve=5/8");
         await rpg("scene", "open", "--title", "Agguato", "--type", "combat", "--with", "Kira", "--with", "Bram", "--creatures", "Lupo=2");
-        expect((await read("Kira")).scene).toEqual({ title: "Agguato" });
+        // Who is in it, the copies too, by name (API 20).
+        expect((await read("Kira")).scene).toEqual({ title: "Agguato", with: ["Kira", "Bram", "Lupo 1", "Lupo 2"] });
         // A copy in the open scene by its name, with what it changed over its creature.
         expect((await rpg("change", "Lupo 2", "nerve", "--to", "2")).exitCode).toBe(0);
         expect([(await read("Lupo 1", "--field", "nerve")).page.counter, (await read("Lupo 2", "--field", "nerve")).page.counter]).toEqual([{ value: 5, max: 8 }, { value: 2, max: 8 }]);
-        await rpg("scene", "order", "--order", "Kira", "--order", "Bram");
-        expect((await read("Kira")).scene).toEqual({ title: "Agguato", round: 1, turn: "Kira" });
+        // A scene in no place: its copies stand in nothing.
+        expect((await read("Lupo 1", "--inside")).page.inside).toEqual([]);
+        await rpg("scene", "order", "--order", "Kira", "--order", "Lupo 2", "--order", "Bram");
+        await rpg("scene", "hostile", "--who", "Lupo 2");
+        expect((await read("Kira")).scene).toEqual({ title: "Agguato", round: 1, turn: "Kira", with: ["Kira", "Bram", "Lupo 1", "Lupo 2"], order: ["Kira", "Lupo 2", "Bram"], hostile: ["Lupo 2"] });
+        // No one hostile any more, and the turns ended: neither is given.
+        await rpg("scene", "calm", "--who", "Lupo 2");
+        await rpg("scene", "order");
+        expect((await read("Kira")).scene).toEqual({ title: "Agguato", with: ["Kira", "Bram", "Lupo 1", "Lupo 2"] });
+    });
+
+    it("read what holds a page, the nearest first; for a copy, the place it stands in; nothing for a page in nothing (API 20)", async () => {
+        await warded();
+        await rpg("write", "Coltello", "--type", "item");
+        await rpg("write", "Zaino", "--type", "item", "--add", "contains=[[Coltello]]");
+        await rpg("write", "Kira", "--add", "inventory=[[Zaino]]");
+        await rpg("write", "Sala", "--type", "place", "--add", "contains=[[Kira]]");
+        await rpg("write", "Rocca", "--type", "place", "--add", "contains=[[Sala]]");
+        const inside = async (name: string): Promise<unknown> => (await read(name, "--inside")).page.inside;
+        expect(await inside("Coltello")).toEqual(["Zaino", "Kira", "Sala", "Rocca"]);
+        expect(await inside("Sala")).toEqual(["Rocca"]);
+        expect(await inside("Rocca")).toEqual([]);
+        expect(await inside("Ombra")).toEqual([]);
+
+        await rpg("write", "Lupo", "--type", "creature");
+        await rpg("scene", "open", "--title", "Agguato", "--type", "combat", "--place", "Sala", "--with", "Kira", "--creatures", "Lupo=1");
+        expect(await inside("Lupo 1")).toEqual(["Sala", "Rocca"]);
+        // The creature itself stands nowhere: only its copies do.
+        expect(await inside("Lupo")).toEqual([]);
+    });
+
+    it("read whether the player knows a page, as their dashboard shows it: the places reached, those revealed, the system's but its creatures, a copy by its creature (API 20)", async () => {
+        await campaign("fake", { "@rpgengine/wards": "0.3.0" });
+        await rpg("write", "Sala", "--type", "place");
+        const known = async (name: string): Promise<unknown> => (await read(name, "--known")).page.known;
+        // No player character yet: nothing is known.
+        expect(await known("Sala")).toBe(false);
+
+        await rpg("write", "Kira", "--type", "character", "--set", "role=pc");
+        await rpg("write", "Ombra", "--type", "character");
+        await rpg("write", "Rocca", "--type", "place", "--add", "contains=[[Sala]]");
+        await rpg("write", "Sala", "--add", "contains=[[Kira]]");
+        await rpg("write", "Cripta", "--type", "place", "--text", "Sotto la sala.");
+        await rpg("write", "Cripta", "--section", "Passaggio", "--secret", "--text", "Una scala nascosta.");
+        await rpg("write", "Torre", "--type", "place");
+        expect([await known("Kira"), await known("Sala"), await known("Rocca"), await known("Cripta"), await known("Torre"), await known("Ombra")]).toEqual([true, true, true, false, false, false]);
+        // Revealed, a secret of it or the whole page.
+        await rpg("reveal", "Cripta#Passaggio");
+        await rpg("reveal", "Torre");
+        expect([await known("Cripta"), await known("Torre")]).toEqual([true, true]);
+        // The system's pages anyone may read, but its creatures.
+        expect([await known("Buckler"), await known("Bog Hound")]).toEqual([true, false]);
+
+        // A copy, by whether its creature is known.
+        await rpg("write", "Lupo", "--type", "creature");
+        await rpg("scene", "open", "--title", "Agguato", "--type", "combat", "--with", "Kira", "--creatures", "Lupo=1", "--creatures", "Bog Hound=1");
+        expect([await known("Lupo 1"), await known("Bog Hound 1")]).toEqual([false, false]);
+        await rpg("reveal", "Lupo");
+        expect(await known("Lupo 1")).toBe(true);
+    });
+
+    it("work out what the player knows once for a reading of the game, at the first known(), and again once the game writes (API 20)", async () => {
+        await warded();
+        await rpg("write", "Sala", "--type", "place", "--add", "contains=[[Kira]]");
+        await rpg("write", "Torre", "--type", "place");
+        const store = new LogCountingStore();
+        const wards = findExtension(testExtensionFolders, "wards");
+        expect(wards).toBeDefined();
+
+        // How many times the log is read while the work runs: knowing what the player knows reads it once.
+        const reads = (work: () => unknown): number => {
+            const before = store.logReads;
+            work();
+            return store.logReads - before;
+        };
+
+        withFiles(store, () => {
+            const game = gameOf(folder, context, wards!);
+            const pages = ["Sala", "Torre", "Kira"].map((name) => game.page(name));
+            expect(reads(() => game.page("Sala"))).toBe(0);
+            let known: unknown[] = [];
+            expect(reads(() => (known = pages.map((page) => page?.known())))).toBe(1);
+            expect(known).toEqual([true, false, true]);
+            expect(reads(() => game.page("Torre")?.known())).toBe(0);
+
+            // A write of the game: what the player knows is worked out again, never kept from before it.
+            game.set("Kira", { knows: "[[Torre]]" }, "a map found");
+            expect(reads(() => (known = [game.page("Torre")?.known(), game.page("Sala")?.known()]))).toBe(1);
+            expect(known).toEqual([true, true]);
+        });
+
+        // In one store, as a session's: a scene that opens with someone the player never met makes them known, and writes no page.
+        await withFiles(store, async () => {
+            const before = gameOf(folder, context, wards!);
+            expect(before.page("Ombra")?.known()).toBe(false);
+            expect((await rpg("scene", "open", "--title", "In sala", "--type", "social", "--with", "Kira", "--with", "Ombra")).exitCode).toBe(0);
+            const after = gameOf(folder, context, wards!);
+            expect(after.page("Ombra")?.known()).toBe(true);
+        });
     });
 
     it("read a page's own words as anyone reading it sees them: no secret, no comment, links as their words; a copy's own, its base by its item (API 18)", async () => {
@@ -643,9 +758,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 19, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 20, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -670,9 +786,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((api) => readsApi(api, "system"))).toEqual([
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((api) => readsApi(api, "system"))).toEqual([
             false,
             false,
+            true,
             true,
             true,
             true,
@@ -696,9 +813,9 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 20 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 21 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 20, and this rpg-engine reads the API 1 to 19 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 21, and this rpg-engine reads the API 1 to 20 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
         );
     });
 });
@@ -1067,3 +1184,18 @@ describe("packages that stop the game (D-613)", () => {
         expect(await refusal("roll", { notation: "1d6" })).toBeUndefined();
     });
 });
+
+/** A store of a call that counts how many times the log is read through it. */
+class LogCountingStore extends FileStore
+{
+    logReads = 0;
+
+    override read<T>(path: string, kind: string, parse: (text: string) => T): T | undefined
+    {
+        if (kind === "log") {
+            this.logReads += 1;
+        }
+
+        return super.read(path, kind, parse);
+    }
+}

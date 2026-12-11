@@ -7,7 +7,7 @@ import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlo
 import { squareKinds } from "../../../../map/index.ts";
 import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
-import { copyPlace, inSceneReach, scenePlace } from "../../scene/scene.ts";
+import { copyPlace, inSceneReach, sceneMembers, scenePlace } from "../../scene/scene.ts";
 
 /** Someone or something on a place's map (GRD-3): the entry of `at` as written, the page or the copy of the open scene it names, and its square. */
 export interface Standing
@@ -255,12 +255,6 @@ function drawnPeople(world: World, scene: Scene | undefined, grid: Grid): Featur
     const campaign = world.pages.filter((page) => page.system === undefined && (page.type === "character" || page.type === "creature")).map((page) => page.name);
     const people = new Set([...campaign, ...(scene === undefined ? [] : sceneMembers(scene))].map(comparableText));
     return grid.features.filter((feature) => people.has(comparableText(feature.name)));
-}
-
-/** Who is in a scene: its characters and its copies. */
-function sceneMembers(scene: Scene): string[]
-{
-    return [...scene.with.map((link) => parsePageReference(link).name), ...Object.keys(scene.copies)];
 }
 
 const readMap = rememberedByText((text: string): { grid: Grid; problems: string[]; } | undefined => {

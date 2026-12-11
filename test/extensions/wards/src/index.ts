@@ -1,5 +1,5 @@
-// A test extension's code for the API 3 (D-505) and 18: it reads a page, its own words too, the party and the scene, sets the fields its extension.yaml adds,
-// rolls for someone and asks the player, each command giving back what the engine gave it.
+// A test extension's code for the API 3 (D-505), 18 and 20: it reads a page, its own words, what holds it and whether the player knows it too, the party and
+// the scene, sets the fields its extension.yaml adds, rolls for someone and asks the player, each command giving back what the engine gave it.
 import type { GameView, PackageEntry } from "rpg-engine";
 
 const wards: PackageEntry = ({ z }) => ({
@@ -7,7 +7,16 @@ const wards: PackageEntry = ({ z }) => ({
         {
             name: "wards",
             description: "Read a page's ward, the party and the scene. Read-only.",
-            input: z.object({ page: z.string(), field: z.string().optional(), formula: z.string().optional(), effect: z.string().optional(), carries: z.string().optional(), text: z.boolean().optional() }),
+            input: z.object({
+                page: z.string(),
+                field: z.string().optional(),
+                formula: z.string().optional(),
+                effect: z.string().optional(),
+                carries: z.string().optional(),
+                text: z.boolean().optional(),
+                inside: z.boolean().optional(),
+                known: z.boolean().optional(),
+            }),
             readOnly: true,
             positionals: ["page"],
             run: (input, game) => JSON.stringify(readOf(game, input)),
@@ -79,7 +88,7 @@ const wards: PackageEntry = ({ z }) => ({
 export default wards;
 
 /** What the game gives of a page, the party and the scene. */
-function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; text?: boolean; }): unknown
+function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; text?: boolean; inside?: boolean; known?: boolean; }): unknown
 {
     const page = game.page(input.page);
     return {
@@ -92,6 +101,8 @@ function readOf(game: GameView, input: { page: string; field?: string; formula?:
             ...(input.effect === undefined ? {} : { has: page.has(input.effect) }),
             ...(input.carries === undefined ? {} : { carries: page.carries(input.carries) }),
             ...(input.text === true ? { text: page.text() } : {}),
+            ...(input.inside === true ? { inside: page.inside() } : {}),
+            ...(input.known === true ? { known: page.known() } : {}),
         },
         members: game.party()?.members ?? null,
         scene: game.scene() ?? null,

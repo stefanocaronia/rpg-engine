@@ -146,8 +146,11 @@ export interface GameView
      * link. Undefined when no page, or more than one of the campaign, has it.
      */
     page(name: string): GamePage | undefined;
-    /** The open scene: its title, when it opened, and in a fight its round and whose turn it is (D-505); undefined when none is open. */
-    scene(): { title: string; opened?: string; round?: number; turn?: string; } | undefined;
+    /**
+     * The open scene: its title, when it opened, and in a fight its round and whose turn it is (D-505); who is in it, characters and copies by name; with turns,
+     * who takes them in order; who attacks the party, when the master marked someone. Undefined when none is open.
+     */
+    scene(): { title: string; opened?: string; round?: number; turn?: string; with: string[]; order?: string[]; hostile?: string[]; } | undefined;
     /** A setting of the campaign, as mentor; undefined when it has none. */
     setting(name: string): string | undefined;
     /** Whether two names are the same, as the engine compares them: case and accents aside. */
@@ -179,6 +182,16 @@ export interface GamePage
      * written as their words; never its base's, which the field it derives by links, as value("item"). Empty when it has none.
      */
     text(): string;
+    /**
+     * What holds it, by name, the nearest first, up to the outermost: a bag, who carries it, the place they are in, the places that hold that; for a copy in the
+     * open scene, the place it stands in and those that hold it. Empty when nothing does.
+     */
+    inside(): string[];
+    /**
+     * Whether the player knows it, as their dashboard shows it or not: what any player character knows, as a place they reached or one revealed, a page of the
+     * game system but a creature; for a copy in the open scene, whether they know its creature. False before there is a player character.
+     */
+    known(): boolean;
 }
 
 /**

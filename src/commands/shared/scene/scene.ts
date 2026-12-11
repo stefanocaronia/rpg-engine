@@ -38,6 +38,12 @@ export interface ClosedScene
 const closedSceneSchema = z.looseObject({ title: z.string(), type: z.string(), summary: z.string() });
 const loggedCopiesSchema = z.record(z.string(), z.looseObject({ creature: z.string() }));
 
+/** Who is in a scene, by name: its characters, then its copies. */
+export function sceneMembers(scene: Scene): string[]
+{
+    return [...scene.with.map((link) => parsePageReference(link).name), ...Object.keys(scene.copies)];
+}
+
 /** The place where the open scene is, where its copies are (ENV-2); none when there is no scene, or it is in no place that exists. */
 export function scenePlace(world: World, scene: Scene | undefined): Page | undefined
 {

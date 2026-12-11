@@ -50,12 +50,13 @@ export function WidgetChips({ where }: { where: "row" | "top"; })
 
 /**
  * The cards of the widgets that stand in this place, or at the end of this page, in their order; in a page, then the cards its packages' page code puts there
- * (D-511), given whose sheet it is and what the page shows. Nothing where none does.
+ * (D-511), given whose sheet it is and what the page shows. Nothing where none does. `lead`, in the Scene: only the cards whose order is below 0, which stand
+ * before its map; `lead` false, the others and the packages' own.
  */
-export function WidgetCards({ place, page, who, view }: { place: "side" | "page"; page?: WidgetPage; who?: string | undefined; view?: unknown; })
+export function WidgetCards({ place, page, who, view, lead }: { place: "side" | "page"; page?: WidgetPage; who?: string | undefined; view?: unknown; lead?: boolean; })
 {
-    const widgets = inPlace(useContext(WidgetsContext), place, page).filter((widget) => widget.shows?.parts !== undefined || widget.shows?.note !== undefined);
-    const own = place === "page" && page !== undefined ? <PackageCards page={page} who={who} view={view} /> : null;
+    const widgets = inPlace(useContext(WidgetsContext), place, page).filter((widget) => (widget.shows?.parts !== undefined || widget.shows?.note !== undefined) && (lead === undefined || lead === widget.order < 0));
+    const own = place === "page" && page !== undefined && lead !== true ? <PackageCards page={page} who={who} view={view} /> : null;
 
     if (widgets.length === 0) {
         return own;
@@ -63,7 +64,7 @@ export function WidgetCards({ place, page, who, view }: { place: "side" | "page"
 
     return (
         <>
-            <div class={`widget-cards on-${place}`}>
+            <div class={`widget-cards on-${place}${lead === true ? " lead" : ""}`}>
                 {widgets.map((widget) => <WidgetCard key={widget.id} widget={widget} />)}
             </div>
             {own}

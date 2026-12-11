@@ -11,6 +11,11 @@
         margin: 0;
     }
 
+    /* A card that comes first stays where it stands, before the map. */
+    .in-turns > .scene-body > .widget-cards.lead {
+        order: 0;
+    }
+
     /* Someone to talk to: in the turns and under a token, the name alone, without the chevron. */
     .present .act.talk {
         display: block;

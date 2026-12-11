@@ -1,6 +1,6 @@
 // The code of the campaign's packages, its game system's and its extensions', with one contract (D-63, D-428, D-436, D-514): their commands, what they do
 // when time passes, and the game they reach it through.
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, stringify } from "yaml";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { appendLogEntry } from "../../../core/log.ts";
 import type { Asked, Asking, ButtonWords, Game, GameMoment, GamePage, GameView, PackageCode, PackageCommand, PackageEntry, Rolled, RollFor, WidgetText, WidgetValue } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { type Command, commandLineFieldProblem, defineCommand } from "../../../core/registry.ts";
-import { files } from "../../../core/store.ts";
+import { files, isInside } from "../../../core/store.ts";
 import { sameName, sameWord, valueNamed } from "../../../core/text.ts";
 import { getVersion } from "../../../core/version.ts";
 import { readCounter } from "../../../counters/index.ts";
@@ -28,7 +28,9 @@ import {
     isPlayerCharacter,
     locate,
     type Page,
+    pagesWithName,
     pagesWithNameOrAlias,
+    parsePageReference,
     playerCharacters,
     systemPageNamed,
     withLinksAsWords,
@@ -45,10 +47,11 @@ import { change } from "../../change/change.ts";
 import { writePackageFields } from "../../write/write.ts";
 import { playedOnly } from "../campaign/play-only.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../campaign/world.ts";
+import { type Knowledge, knowsPage, playerKnowledge } from "../characters/knowledge.ts";
 import { checkEffectsReadable, saveEffects } from "../scene/effects.ts";
 import { behindTheScreen, sealHiddenRoll } from "../scene/master-rolls.ts";
 import { keepingConditionNote } from "../scene/reminders.ts";
-import { copyName, copyPage, readOpenScene } from "../scene/scene.ts";
+import { copyName, copyPage, copyPlace, readOpenScene, sceneMembers } from "../scene/scene.ts";
 import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
 import { formulaValue } from "../sheet/formula-scope.ts";
 import { calendarDayOf, newDatedLogEntry, presentDate } from "../time/time.ts";
@@ -405,12 +408,13 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
         },
         page: (name) => {
             const world = campaignWorld(root, context);
-            const copy = sceneCopyOf(world, readOpenScene(root).scene, name);
+            const scene = readOpenScene(root).scene;
+            const copy = sceneCopyOf(world, scene, name);
             const found = copy === undefined ? pagesWithNameOrAlias(world, name) : [copy];
             // A page of the campaign wins over the system's by the same name.
             const system = found.length === 0 ? systemPageNamed(world, name) : undefined;
             const page = system ?? (found.length === 1 ? found[0] : undefined);
-            return page === undefined ? undefined : gamePage(world, page, campaignSystemWords(root, context));
+            return page === undefined ? undefined : gamePage(root, world, page, campaignSystemWords(root, context), page === copy ? scene : undefined);
         },
         scene: () => {
             const scene = readOpenScene(root).scene;
@@ -419,6 +423,9 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
                 ...(scene.opened === undefined ? {} : { opened: scene.opened }),
                 ...(scene.round === undefined ? {} : { round: scene.round }),
                 ...(scene.turn === undefined ? {} : { turn: scene.turn }),
+                with: sceneMembers(scene),
+                ...(scene.order === undefined ? {} : { order: [...scene.order] }),
+                ...(scene.hostile === undefined ? {} : { hostile: [...scene.hostile] }),
             };
         },
         setting: (name) => readTextSetting(root, name),
@@ -769,9 +776,9 @@ function parsedState(root: string, code: CodePackage): { value: unknown; problem
 
 /**
  * A page as a package reads it (D-505): in the party or not, the player's or not, its fields as show gives them, effects and what the system works out included;
- * an effect it has by the system's name or its word in the campaign's language (D-403).
+ * an effect it has by the system's name or its word in the campaign's language (D-403); `copyIn`, the open scene, when the page is a copy in it.
  */
-function gamePage(world: World, page: Page, words: Record<string, string> | undefined): GamePage
+function gamePage(root: string, world: World, page: Page, words: Record<string, string> | undefined, copyIn?: Scene): GamePage
 {
     const fields = effectiveFields(world, page);
     return {
@@ -797,7 +804,41 @@ function gamePage(world: World, page: Page, words: Record<string, string> | unde
             return formulaValue(world, fields, formula);
         },
         text: () => publicText(page),
+        inside: () => (copyIn === undefined ? locate(world, page).chain : copyHolders(world, copyIn, page.name)).map((holder) => holder.name),
+        known: () => {
+            const knowledge = playerKnowledgeOn(root, world);
+            // A copy is known as the map names it: by its creature (D-325).
+            const shown = copyIn === undefined ? page : pagesWithName(world, parsePageReference(copyIn.copies[page.name].creature).name)[0];
+            return knowledge !== undefined && shown !== undefined && knowsPage(knowledge, shown);
+        },
     };
+}
+
+/**
+ * What the player characters know of this world (VIEW-2, VIEW-12), worked out once for it, as the store keeps the world: until a file of the campaign changes,
+ * the log and the open scene among them, which the store forgets it at.
+ */
+function playerKnowledgeOn(root: string, world: World): Knowledge | undefined
+{
+    const campaign = resolve(root);
+    const dependsOn = (path: string): boolean => path === campaign || isInside(campaign, path) || isInside(path, campaign);
+    // By world: a page read before a write keeps the world it was read on, and the knowledge that names its pages.
+    const known = files().remember(`player knowledge ${campaign}`, dependsOn, () => new WeakMap<World, { knowledge: Knowledge | undefined; }>());
+    let kept = known.get(world);
+
+    if (kept === undefined) {
+        kept = { knowledge: playerKnowledge(root, world) };
+        known.set(world, kept);
+    }
+
+    return kept.knowledge;
+}
+
+/** What holds a copy of the open scene (CON-3): the place it stands in, then the places that hold that one; none when the scene is in no place. */
+function copyHolders(world: World, scene: Scene, copy: string): Page[]
+{
+    const place = copyPlace(world, scene, copy);
+    return place === undefined ? [] : [place, ...locate(world, place).chain];
 }
 
 /** A page's own text as anyone reading it sees it (D-542, LNK-2): translated where the system has it, without secrets, comments, or links but as their words. */
