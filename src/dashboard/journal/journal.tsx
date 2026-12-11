@@ -742,7 +742,7 @@ function companionsTab(unseen: number): PageTab
 /** A tab's icon. */
 function tabIcon(tab: string): IconName
 {
-    const icons: Record<string, IconName> = { quests: "target", story: "help", timeline: "clock", sessions: "chat", companions: "party" };
+    const icons: Record<string, IconName> = { quests: "target", story: "story", timeline: "clock", sessions: "chat", companions: "party" };
     return icons[tab] ?? "pencil";
 }
 

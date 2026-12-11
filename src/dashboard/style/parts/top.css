@@ -62,13 +62,8 @@
         align-items: center;
         gap: 18px;
         min-width: 0;
-        padding-inline: 12px 16px;
+        padding-inline: 18px 16px;
         border-bottom: 1px solid var(--rule);
-    }
-
-    .top.top-bar .master {
-        width: 50px;
-        height: 50px;
     }
 
     /* The campaign's name in the book's face, its system beside it; a long name cut short, more where the bar is short. */
@@ -509,7 +504,8 @@
         clip-path: polygon(0 0, 100% 0, 0 100%);
     }
 
-    [dir="rtl"] svg.icon.turns {
+    /* By the way its own part is written: the side bar at the end is written the other way round (sidebar.tsx). */
+    svg.icon.turns:dir(rtl) {
         scale: -1 1;
     }
 

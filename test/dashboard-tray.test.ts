@@ -134,10 +134,11 @@ describe("the free rolls this browser keeps (D-330 (4))", () => {
 });
 
 describe("the tray's coins (D-524 (1))", () => {
-    it("adds a coin to the coins alone, at most three, and a die to the dice alone: coins and dice are never thrown together", () => {
+    it("adds a coin to the coins alone, at most twenty, and a die to the dice alone: coins and dice are never thrown together", () => {
         expect(withAdded([], trayCoin)).toEqual([trayCoin]);
         expect(withAdded([trayCoin, trayCoin], trayCoin)).toEqual([trayCoin, trayCoin, trayCoin]);
-        expect(withAdded([trayCoin, trayCoin, trayCoin], trayCoin)).toEqual([trayCoin, trayCoin, trayCoin]);
+        const twenty = Array.from({ length: 20 }, () => trayCoin);
+        expect(withAdded(twenty, trayCoin)).toEqual(twenty);
         expect(withAdded([20, 6], trayCoin)).toEqual([trayCoin]);
         expect(withAdded([trayCoin, trayCoin], 20)).toEqual([20]);
         expect(withAdded([20], 20)).toEqual([20, 20]);

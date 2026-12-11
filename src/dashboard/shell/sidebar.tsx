@@ -1,15 +1,15 @@
 // The sections (D-276, D-309, D-654): out of a phone a bar at the window's side, the game's sections at its top with the chat's while it has its tab, the
-// other pages at its foot with the packages' own (D-512), narrowed to their icons by the button at its top, or by itself where the section has no room beside
-// it; then that button opens it over the section for a moment. On a phone the sections in a bar at the window's foot, the other pages in the top's menu.
+// other pages at its foot with the packages' own (D-512), narrowed to their icons by the button at its top, never by itself; at the start of the way the
+// page is written or, as the player chooses in Settings, at its end, drawn as in a mirror. On a phone the sections in a bar at the window's foot,
+// the other pages in the top's menu.
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
 import { chatPage, type menuPages, packagePages, type Section, sectionAddress, sectionLabel, type SectionTab, sectionTabs, shownMenuPages } from "../address.ts";
 import { writing } from "../kind.ts";
 import { type NavPage, ownKey } from "../packages/page-code.tsx";
 import { Drawn } from "../packages/widgets.tsx";
 import { useMedia } from "../parts/card.tsx";
 import { Icon } from "../parts/icons.tsx";
-import { t } from "../text.ts";
+import { pageDirection, t } from "../text.ts";
 import { tableSection } from "./table.tsx";
 
 /** What the sections show: the one shown, the marks of a fight, of choices and of the chat, the packages' pages, and how the side bar stands. */
@@ -34,35 +34,21 @@ export interface SidebarOf
     chat?: "there" | "new" | undefined;
     /** On a phone the table is a section of its own, after the Scene. */
     table?: boolean | undefined;
-    /** Narrowed to its icons, as the player keeps it or as the room asks; `forced` when the room does, and the button opens it over the section. */
+    /** Narrowed to its icons, as the player keeps it. */
     rail: boolean;
-    forced: boolean;
     /** The player opens or narrows it. */
     onOpen(open: boolean): void;
+    /** Out of a phone, at its top over the button that narrows it: the robot, which leads home (top.tsx). */
+    home?: ComponentChildren;
+    /** At the end of the way the page is written, as the player keeps it (Settings). */
+    end?: boolean | undefined;
 }
 
 export function Sidebar(side: SidebarOf)
 {
     const phone = useMedia(tableSection);
-    const holder = useRef<HTMLElement>(null);
-    // Opened over the section, where the room keeps it narrow, until a link is chosen, a touch falls outside it, or Escape.
-    const [over, setOver] = useState(false);
-    const narrow = !phone && side.rail && !over;
-    useOver(holder, over && side.forced, setOver);
-
-    useEffect(() => {
-        if (!side.forced) {
-            setOver(false);
-        }
-    }, [side.forced]);
-
-    const fold = (): void => {
-        if (side.forced) {
-            setOver(!over);
-        } else {
-            side.onOpen(side.rail);
-        }
-    };
+    const narrow = !phone && side.rail;
+    const fold = (): void => side.onOpen(side.rail);
 
     // While the scene goes by turns the Scene's name is in gold; on the player's turn, from another section, it pulses (D-315, D-349, D-351, D-444).
     const turns = side.fight === true && side.current !== "scene";
@@ -72,12 +58,18 @@ export function Sidebar(side: SidebarOf)
     const pages = phone ? [] : [...shownMenuPages(), ...side.ownPages];
     const tip = narrow ? "tip-end" : undefined;
     const name = narrow ? t("Expand the sidebar") : t("Collapse the sidebar");
+    // At the end it is drawn as in a mirror, its icons and robot at the window's edge, its names toward the page: written the other way round.
+    const direction = pageDirection();
+    const mirrored = !phone && side.end === true;
     return (
-        <nav ref={holder} class={["side-nav", narrow && "rail", over && "over"].filter(Boolean).join(" ")} aria-label={t("Sections")}>
+        <nav class={narrow ? "side-nav rail" : "side-nav"} dir={mirrored ? (direction === "ltr" ? "rtl" : "ltr") : undefined} aria-label={t("Sections")}>
             {!phone && (
-                <button type="button" class="side-fold tip-end" aria-expanded={!narrow} aria-label={name} data-tip={name} onClick={fold}>
-                    <Icon name={narrow ? "sideOpen" : "sideShut"} />
-                </button>
+                <div class="side-top">
+                    {side.home}
+                    <button type="button" class="side-fold tip-end" aria-expanded={!narrow} aria-label={name} data-tip={name} onClick={fold}>
+                        <Icon name={narrow ? "sideOpen" : "sideShut"} />
+                    </button>
+                </div>
             )}
             <div class="sections main-nav">
                 {tabs.map((tab) => {
@@ -105,7 +97,6 @@ export function Sidebar(side: SidebarOf)
                             kinds={kinds}
                             label={named}
                             tip={narrow ? named ?? sectionLabel(tab) : undefined}
-                            onPick={() => setOver(false)}
                         >
                             {dot && <span class="news-dot" aria-hidden="true" />}
                         </SectionLink>
@@ -116,30 +107,30 @@ export function Sidebar(side: SidebarOf)
                 <div class="sections side-pages">
                     {pages.map((page) =>
                         typeof page === "string"
-                            ? <SectionLink key={page} section={page} current={side.current} kinds={tip} tip={narrow ? sectionLabel(page) : undefined} onPick={() => setOver(false)} />
-                            : <OwnLink key={ownKey(page)} page={page} shown={side.ownShown} tip={tip} onPick={() => setOver(false)} />
+                            ? <SectionLink key={page} section={page} current={side.current} kinds={tip} tip={narrow ? sectionLabel(page) : undefined} />
+                            : <OwnLink key={ownKey(page)} page={page} shown={side.ownShown} tip={tip} />
                     )}
                 </div>
             )}
             {/* The dice's button, the last, a little apart; its tray opens beside the bar (dice/tray.tsx). */}
-            {!phone && <div class="side-dice" id="side-dice" />}
+            {/* The dice in the page's own way, never in the mirror: their buttons read as everywhere else. */}
+            {!phone && <div class="side-dice" id="side-dice" dir={mirrored ? direction : undefined} />}
         </nav>
     );
 }
 
 /** A section's link: its icon, its marks, its name; lit while it is shown; its name in a tooltip where the bar shows the icons alone. */
-function SectionLink({ section, current, kinds, label, tip, onPick, children }: {
+function SectionLink({ section, current, kinds, label, tip, children }: {
     section: SectionTab | (typeof menuPages)[number];
     current: Section;
     kinds?: string | undefined;
     label?: string | undefined;
     tip?: string | undefined;
-    onPick(): void;
     children?: ComponentChildren;
 })
 {
     return (
-        <a href={sectionAddress(section)} class={kinds === "" ? undefined : kinds} aria-label={label} data-tip={tip} aria-current={section === current ? "page" : undefined} onClick={onPick}>
+        <a href={sectionAddress(section)} class={kinds === "" ? undefined : kinds} aria-label={label} data-tip={tip} aria-current={section === current ? "page" : undefined}>
             <span class="section-mark">
                 <Icon name={section} />
                 {children}
@@ -150,7 +141,7 @@ function SectionLink({ section, current, kinds, label, tip, onPick, children }: 
 }
 
 /** A package's own page (D-512): its icon, or the packages' one, and its title, cut short where it is long. */
-function OwnLink({ page, shown, tip, onPick }: { page: NavPage; shown?: string | undefined; tip?: string | undefined; onPick?: () => void; })
+function OwnLink({ page, shown, tip }: { page: NavPage; shown?: string | undefined; tip?: string | undefined; })
 {
     const key = ownKey(page);
     return (
@@ -159,41 +150,9 @@ function OwnLink({ page, shown, tip, onPick }: { page: NavPage; shown?: string |
             class={["own-tab", tip].filter(Boolean).join(" ")}
             data-tip={tip === undefined ? undefined : page.title}
             aria-current={key === shown ? "page" : undefined}
-            onClick={onPick}
         >
             <span class="section-mark">{page.icon === undefined ? <Icon name="packages" /> : <Drawn path={page.icon} kind="icon" />}</span>
             <span class="section-name" dir="auto">{page.title}</span>
         </a>
     );
-}
-
-/** Opened over the section, a touch outside closes the bar again, as Escape does, which gives the focus back to its button. */
-function useOver(holder: { current: HTMLElement | null; }, open: boolean, setOpen: (open: boolean) => void): void
-{
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const away = (event: PointerEvent): void => {
-            if (!(event.target instanceof Node && holder.current?.contains(event.target) === true)) {
-                setOpen(false);
-            }
-        };
-
-        const escape = (event: KeyboardEvent): void => {
-            if (event.key === "Escape") {
-                setOpen(false);
-                holder.current?.querySelector<HTMLElement>(".side-fold")?.focus();
-            }
-        };
-
-        document.addEventListener("pointerdown", away);
-        document.addEventListener("keydown", escape);
-
-        return () => {
-            document.removeEventListener("pointerdown", away);
-            document.removeEventListener("keydown", escape);
-        };
-    }, [open]);
 }

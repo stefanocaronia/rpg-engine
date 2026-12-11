@@ -2085,5 +2085,9 @@
   "Skip to the page": "انتقل إلى محتوى الصفحة",
   "Collapse the sidebar": "طيّ الشريط الجانبي",
   "Expand the sidebar": "توسيع الشريط الجانبي",
-  "Turns, quests and rolls": "الأدوار والمهام والرميات"
+  "Turns, quests and rolls": "الأدوار والمهام والرميات",
+  "Width of the column": "عرض العمود",
+  "Navigation bar": "شريط التنقل",
+  "the window's side the sections stand on": "جانب النافذة الذي تقف عليه الأقسام",
+  "in its tab, or beside the page at a side of the window": "في تبويبها، أو بجانب الصفحة على أحد جانبي النافذة"
 }

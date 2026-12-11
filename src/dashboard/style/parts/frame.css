@@ -13,7 +13,7 @@
         overflow: hidden;
     }
 
-    /* The bar over it all, in two lines; under it the side bar, the section's tabs and pane and, while it stands there, the column; beside the
+    /* The side bar from the window's top to its foot; beside it the bar in two lines, under that the section's tabs and pane and, while it stands there, the column; beside the
        chat's panel, where it stands at a side of the window (D-582), as the page keeps clear of it: --dock-start or --dock-end is its width. How tall the
        panes are at most, for what in them stays in sight as they scroll (--view-height). */
     .page.framed {
@@ -24,7 +24,7 @@
         display: grid;
         grid-template-columns: var(--side-width) minmax(0, 1fr);
         grid-template-rows: var(--head-height) auto minmax(0, 1fr);
-        grid-template-areas: "top top" "side head" "side pane";
+        grid-template-areas: "side top" "side head" "side pane";
         height: 100dvh;
         padding-block: 0;
         padding-inline: calc(var(--safe-side) + var(--dock-start, 0px)) calc(var(--safe-side) + var(--dock-end, 0px));
@@ -33,23 +33,34 @@
         overflow: clip;
     }
 
-    /* Opened over the section for a moment, where the room keeps it narrow, the side bar keeps its narrow room. */
-    .page.framed:has(> .side-nav.over) {
-        --side-width: var(--live-rail-width, 64px);
-    }
-
     .page.framed:has(> .column-frame) {
         grid-template-columns: var(--side-width) minmax(0, 1fr) auto;
-        grid-template-areas: "top top top" "side head column" "side pane column";
+        grid-template-areas: "side top top" "side head column" "side pane column";
+    }
+
+    /* The side bar at the end, as the player moves it: past the column, at the window's edge; drawn as in a mirror (sidebar.tsx). */
+    .page.framed.side-end {
+        grid-template-columns: minmax(0, 1fr) var(--side-width);
+        grid-template-areas: "top side" "head side" "pane side";
+    }
+
+    .page.framed.side-end:has(> .column-frame) {
+        grid-template-columns: minmax(0, 1fr) auto var(--side-width);
+        grid-template-areas: "top top side" "head column side" "pane column side";
     }
 
     .page.framed > .top {
         grid-area: top;
     }
 
-    /* Over the chat's panel too, which starts under it, unless the panel is as tall as the window. */
-    .page.framed:has(.chat-panel:not(.tall)) > .top {
-        margin-inline: calc(-1 * var(--dock-start, 0px)) calc(-1 * var(--dock-end, 0px));
+    /* Over the chat's panel too on the side away from the side bar, which starts under it, unless the panel is as tall as the window; on the side bar's
+       side the panel is as tall as the window (chat.css). */
+    .page.framed:not(.side-end):has(.chat-panel:not(.tall)) > .top {
+        margin-inline-end: calc(-1 * var(--dock-end, 0px));
+    }
+
+    .page.framed.side-end:has(.chat-panel:not(.tall)) > .top {
+        margin-inline-start: calc(-1 * var(--dock-start, 0px));
     }
 
     /* The section shown: what stays in sight in it sticks to its top, what the focus brings into sight stops under the master's question. Each pane holds
@@ -235,6 +246,47 @@
         }
     }
 
+    /* The column's inner edge, which the player drags: a strip over its line, under the handle, lit as the chat's edge (chat.css) while it is pointed at,
+       dragged or has the focus; the column follows the pointer at once. */
+    .column-edge {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: -5px;
+        z-index: 13;
+        width: 9px;
+        cursor: col-resize;
+        touch-action: none;
+    }
+
+    .column-edge::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline: 3px 4px;
+        background: var(--accent);
+        opacity: 0;
+        transition: opacity var(--quick) linear;
+    }
+
+    .column-edge:focus-visible::before,
+    .column-edge.dragging::before {
+        opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .column-edge:hover::before {
+            opacity: 1;
+        }
+    }
+
+    .page:has(.column-edge.dragging) {
+        user-select: none;
+    }
+
+    .page:has(.column-edge.dragging) .table-pane {
+        transition: none;
+    }
+
     .table-cards {
         display: grid;
         gap: 12px;
@@ -310,7 +362,7 @@
         width: max-content;
         max-width: var(--live-side-width, 220px);
         interpolate-size: allow-keywords;
-        padding: 10px 8px 12px;
+        padding: 0 8px 8px;
         border-inline-end: 1px solid var(--rule);
         background:
             linear-gradient(var(--texture-veil), var(--texture-veil)),
@@ -318,8 +370,9 @@
             var(--paper);
     }
 
+    /* Narrowed, its links and the dice's button squares as tall as a link, 8 pixels from each edge, as from the foot. */
     .page.framed > .side-nav.rail {
-        width: var(--live-rail-width, 64px);
+        width: var(--live-rail-width, 59px);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -328,13 +381,51 @@
         }
     }
 
+    /* Its head: the robot, which leads home, 64 pixels while the bar is open, 42 narrowed, as tall as the top's first line then; under it the button that
+       narrows the bar, in the line of where the party is. It grows and shrinks with the bar. */
+    .side-top {
+        display: grid;
+        flex: none;
+        grid-template-rows: 80px max(var(--path-height), 34px);
+        align-items: center;
+    }
+
+    .side-nav.rail .side-top {
+        grid-template-rows: var(--bar-height) max(var(--path-height), 34px);
+    }
+
+    .side-top .master-home {
+        align-self: center;
+        justify-self: start;
+    }
+
+    .side-top .master {
+        width: 64px;
+        height: 64px;
+    }
+
+    .side-nav.rail .side-top .master {
+        width: 42px;
+        height: 42px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .side-top {
+            transition: grid-template-rows var(--medium) var(--ease);
+        }
+
+        .side-top .master {
+            transition: width var(--medium) var(--ease), height var(--medium) var(--ease);
+        }
+    }
+
     .side-fold {
         display: inline-grid;
         flex: none;
         place-items: center;
-        align-self: flex-start;
-        width: 48px;
-        height: 36px;
+        align-self: center;
+        width: 42px;
+        height: 34px;
         padding: 0;
         border: 0;
         border-radius: var(--radius-m);
@@ -371,13 +462,24 @@
         margin-block-start: 6px;
     }
 
-    /* The button as wide as a link of the narrowed bar and as tall, open or narrowed, its die where their icons are; what it adds when dice are chosen past
-       it, toward the section. */
+    /* The button a square as tall as a link, open or narrowed, its die where their icons are; what it adds when dice are chosen past it, toward the
+       section. */
     .side-dice .dice-fab {
         position: fixed;
         position-anchor: --side-dice;
-        inset-inline: anchor(start) auto;
         bottom: anchor(bottom);
+    }
+
+    /* From the bar's edge on the window's side, its row and tray toward the page: the window's own sides, as the bar stands at the left or the right. */
+    .side-dice :is(.dice-fab, .dice-tray) {
+        right: auto;
+        left: anchor(left);
+    }
+
+    :root[dir="rtl"] .page.framed:not(.side-end) .side-dice :is(.dice-fab, .dice-tray),
+    :root:not([dir="rtl"]) .page.framed.side-end .side-dice :is(.dice-fab, .dice-tray) {
+        right: anchor(right);
+        left: auto;
     }
 
     .side-dice .dice-fab > button {
@@ -391,18 +493,26 @@
     }
 
     .side-dice .dice-fab > [aria-expanded] {
-        order: -1;
         justify-content: start;
-        min-width: calc(var(--live-rail-width, 64px) - 16px);
-        padding-inline: 12px;
+        width: 42px;
+        min-width: 0;
+        padding-inline: 9px;
     }
 
     .side-dice .dice-fab > .icon-button {
-        order: 1;
         width: 42px;
     }
 
-    .side-dice .tray-note {
+    /* At the start the floating button's row and tray as in a mirror, the die first; at the end as they were, in the page's own way (sidebar.tsx). */
+    .page.framed:not(.side-end) .side-dice .dice-fab > [aria-expanded] {
+        order: -1;
+    }
+
+    .page.framed:not(.side-end) .side-dice .dice-fab > .icon-button {
+        order: 1;
+    }
+
+    .page.framed:not(.side-end) .side-dice .tray-note {
         flex-direction: row-reverse;
     }
 
@@ -414,17 +524,14 @@
     .side-dice .dice-tray {
         position: fixed;
         position-anchor: --side-dice;
-        inset-inline: anchor(start) auto;
         bottom: calc(anchor(top) + 12px);
+    }
+
+    .page.framed:not(.side-end) .side-dice :is(.dice-tray, .tray-dice) {
         justify-items: start;
     }
 
-    .side-dice .tray-dice {
-        justify-items: start;
-    }
-
-    .side-dice .tray-dice li,
-    .side-dice .tray-last {
+    .page.framed:not(.side-end) .side-dice :is(.tray-dice li, .tray-last) {
         flex-direction: row-reverse;
     }
 
@@ -445,7 +552,7 @@
         align-items: center;
         gap: 10px;
         height: 42px;
-        padding: 0 12px;
+        padding: 0 9px;
         border-radius: var(--tab-radius, var(--radius-m));
         corner-shape: var(--tab-corner);
         color: var(--muted);
@@ -487,16 +594,6 @@
         .page.framed .side-nav .section-name {
             transition: opacity var(--medium) var(--ease);
         }
-    }
-
-    /* Opened over the section where the room keeps it narrow: as wide as when open, over the pane, until a link is chosen or the player looks away. */
-    .page.framed > .side-nav.over {
-        position: relative;
-        z-index: 19;
-        justify-self: start;
-        width: max-content;
-        background: var(--float);
-        box-shadow: var(--overlay);
     }
 
     /* Past the bar and the sections to the section shown: unseen until the keyboard reaches it, at the window's top start corner. */

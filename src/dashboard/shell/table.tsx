@@ -1,11 +1,12 @@
 // The table, beside the page out of a phone: what changes while the game goes on, in a pane of its own that scrolls by itself (D-654). The order of the turns
 // while a fight is open, the quests the player follows, and the rolls, up to twelve before their list scrolls inside; each card closes to its header. A
-// handle on its edge hides it, or shows it again, as the browser remembers; where it has no room, it stands under the page by itself. On a phone it is a
-// section, with the dice.
+// handle on its edge hides it, or shows it again, as the browser remembers; the edge itself, dragged, makes it wider or narrower; where it has no room, it
+// stands under the page by itself. On a phone it is a section, with the dice.
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
-import { t } from "../text.ts";
+import { pageDirection, t } from "../text.ts";
+import { columnAfterKey, columnAtPointer } from "./frame.ts";
 import { PageHead } from "./pages.tsx";
 
 // How many rolls the list shows before it scrolls inside. Where the browser remembers that the player hid the table, as when it went under the page.
@@ -41,6 +42,66 @@ export function ColumnHandle({ shown, onShow }: { shown: boolean; onShow(show: b
         <button type="button" class="column-handle tip-left" aria-pressed={shown} aria-controls={shown ? "play-table" : undefined} aria-label={name} data-tip={name} onClick={() => onShow(!shown)}>
             <Icon name="fold" />
         </button>
+    );
+}
+
+/**
+ * The column's inner edge, as the chat's panel's (chat/panel.tsx): dragged, or moved by the arrows, Home and End, it makes the column wider or narrower within
+ * its limits, the page drawing only the column's width until the pointer lets go; under the handle, which keeps its own clicks.
+ */
+export function ColumnEdge({ width, limits, onWidth }: { width: number; limits: { least: number; most: number; }; onWidth(width: number): void; })
+{
+    const edge = useRef<HTMLDivElement>(null);
+    const [dragging, setDragging] = useState(false);
+
+    const drag = (event: PointerEvent): number | undefined => {
+        const box = document.getElementById("play-table")?.getBoundingClientRect();
+
+        if (box === undefined) {
+            return undefined;
+        }
+
+        const next = Math.round(Math.min(Math.max(columnAtPointer(event.clientX, box, pageDirection()), limits.least), limits.most));
+        edge.current?.closest<HTMLElement>(".page")?.style.setProperty("--live-column-width", `${next}px`);
+        return next;
+    };
+
+    return (
+        <div
+            ref={edge}
+            class={dragging ? "column-edge dragging" : "column-edge"}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t("Width of the column")}
+            aria-valuenow={width}
+            aria-valuemin={limits.least}
+            aria-valuemax={limits.most}
+            tabIndex={0}
+            onKeyDown={(event) => {
+                const next = columnAfterKey(event.key, width, pageDirection(), limits);
+
+                if (next !== undefined) {
+                    event.preventDefault();
+                    onWidth(next);
+                }
+            }}
+            onPointerDown={(event) => {
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDragging(true);
+            }}
+            onPointerMove={(event) => dragging && drag(event)}
+            onPointerUp={(event) => {
+                if (dragging) {
+                    setDragging(false);
+                    onWidth(drag(event) ?? width);
+                }
+            }}
+            onPointerCancel={() => {
+                setDragging(false);
+                edge.current?.closest<HTMLElement>(".page")?.style.setProperty("--live-column-width", `${width}px`);
+            }}
+        />
     );
 }
 

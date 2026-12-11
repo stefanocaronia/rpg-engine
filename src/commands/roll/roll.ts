@@ -114,7 +114,7 @@ export const roll = defineCommand({
         ),
         oracle: z.string().optional().describe("odds of a yes/no question, on a d100: almost certain, likely, 50/50, unlikely or small chance; why is the question asked; a double makes the answer extreme"),
         toss: z.preprocess((value) => (typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : value), z.number().int()).optional().describe(
-            "how many coins to toss, 1 to 3, each heads or tails, in their order; why is the question; with physical dice, values gives 1 for heads and 2 for tails",
+            "how many coins to toss, 1 to 20, each heads or tails, in their order; why is the question; with physical dice, values gives 1 for heads and 2 for tails",
         ),
         tray: z.boolean().optional().describe(
             "for a shown roll, true to throw it in the dice tray of the player's dashboard too, landing on its faces; false for the list of rolls alone; left out, coins fly and dice do not",

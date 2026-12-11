@@ -44,6 +44,18 @@
     }
 
     /* A coin's heads before its name, as a set's d20 (D-526 (1)). */
+    /* An icon before a choice's name, as the side of the sections' bar. */
+    .segmented .choice-icon {
+        display: inline-flex;
+        margin-inline-end: 6px;
+        vertical-align: -5px;
+    }
+
+    .segmented .choice-icon svg.icon {
+        width: 20px;
+        height: 20px;
+    }
+
     .segmented svg.coin-face {
         width: 22px;
         height: 22px;

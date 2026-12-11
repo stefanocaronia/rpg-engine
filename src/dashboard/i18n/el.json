@@ -2085,5 +2085,9 @@
   "Skip to the page": "Μετάβαση στο περιεχόμενο της σελίδας",
   "Collapse the sidebar": "Σύμπτυξη πλευρικής στήλης",
   "Expand the sidebar": "Ανάπτυξη πλευρικής στήλης",
-  "Turns, quests and rolls": "Σειρές, αποστολές και ρίψεις"
+  "Turns, quests and rolls": "Σειρές, αποστολές και ρίψεις",
+  "Width of the column": "Πλάτος της στήλης",
+  "Navigation bar": "Γραμμή πλοήγησης",
+  "the window's side the sections stand on": "η πλευρά του παραθύρου όπου βρίσκονται οι ενότητες",
+  "in its tab, or beside the page at a side of the window": "στην καρτέλα της, ή δίπλα στη σελίδα σε μια πλευρά του παραθύρου"
 }

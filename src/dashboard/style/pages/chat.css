@@ -1597,7 +1597,10 @@
         padding-block-end: 0;
     }
 
-    .chat-panel.tall {
+    /* As tall as the window too on the side bar's side of the frame, which the top stands beside (frame.css). */
+    .chat-panel.tall,
+    .page.framed.dock-start:not(.side-end) .chat-panel,
+    .page.framed.dock-end.side-end .chat-panel {
         top: 0;
     }
 

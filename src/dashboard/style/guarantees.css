@@ -43,13 +43,13 @@
         outline-offset: -2px !important;
     }
 
-    /* The chat panel's edge says its focus by its line, lit in the ring's colour, all of it inside the panel: a ring round it would stand half out, under the
-       page's top. */
-    .chat-edge:focus-visible {
+    /* The chat panel's edge, and the column's, says its focus by its line, lit in the ring's colour, all of it inside the panel: a ring round it would stand
+       half out, under the page's top. */
+    :is(.chat-edge, .column-edge):focus-visible {
         outline: none !important;
     }
 
-    .chat-edge:focus-visible::before {
+    :is(.chat-edge, .column-edge):focus-visible::before {
         background: var(--guard-accent) !important;
         opacity: 1 !important;
     }

@@ -2085,5 +2085,9 @@
   "Skip to the page": "Перейти до вмісту сторінки",
   "Collapse the sidebar": "Згорнути бічну панель",
   "Expand the sidebar": "Розгорнути бічну панель",
-  "Turns, quests and rolls": "Ходи, завдання і кидки"
+  "Turns, quests and rolls": "Ходи, завдання і кидки",
+  "Width of the column": "Ширина колонки",
+  "Navigation bar": "Панель навігації",
+  "the window's side the sections stand on": "бік вікна, де стоять розділи",
+  "in its tab, or beside the page at a side of the window": "на своїй вкладці або поруч зі сторінкою біля краю вікна"
 }

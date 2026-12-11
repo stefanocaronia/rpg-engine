@@ -57,7 +57,7 @@ import { SettingsView } from "./settings/settings.tsx";
 import { SetupView, useSetup } from "./settings/setup.tsx";
 import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
-import { frameFit, frameStyle, sectionScroller, useSideOpen } from "./shell/frame.ts";
+import { columnLimits, columnShown, frameStyle, sectionScroller, useColumnWidth, useSideEnd, useSideOpen } from "./shell/frame.ts";
 import { useReopen } from "./shell/home.ts";
 import { useLoadingGone } from "./shell/loading.ts";
 import { gameNotices, importNotices, type Notice, Notices } from "./shell/notices.tsx";
@@ -67,11 +67,11 @@ import { productName } from "./shell/product.ts";
 import { calledOf, playerNamed, type Shown, turnKey, withHeld } from "./shell/shown.ts";
 import { Sidebar } from "./shell/sidebar.tsx";
 import { applyGameStyle, gameStyleChanged, restoreSystemStyle, takeSystemStyle } from "./shell/system-style.ts";
-import { ColumnHandle, foldTable, PlayTable, TableSection, tableSection, unfoldTable, useColumnHidden } from "./shell/table.tsx";
+import { ColumnEdge, ColumnHandle, foldTable, PlayTable, TableSection, tableSection, unfoldTable, useColumnHidden } from "./shell/table.tsx";
 import { scrollToTabs } from "./shell/tabs.tsx";
 import { restoreTheme, showPickedTheme } from "./shell/theme.ts";
 import { startTooltips } from "./shell/tooltip.ts";
-import { SetupCorner, Top } from "./shell/top.tsx";
+import { MasterHome, SetupCorner, Top, useHome } from "./shell/top.tsx";
 import { noMenuOnHeldLinks } from "./shell/touch.ts";
 import { fitOpenedWindow } from "./shell/window.ts";
 import { browserLanguage, pageDirection, pageLocale, setLanguage, setSystemWords, t } from "./text.ts";
@@ -141,6 +141,10 @@ function App()
     // The column closing: its handle says it hidden at once, and pressed again opens it back.
     const [closing, setClosing] = useState(false);
     const [sideOpen, setSideOpen] = useSideOpen();
+    const [sideEnd] = useSideEnd();
+    const [columnWanted, setColumnWanted] = useColumnWidth();
+    // The robot's face when it or the campaign's name leads home: in the side bar and in the top out of a phone, both in the top on a phone.
+    const [poke, home] = useHome();
     // Whether the player has just put the table beside the page, which slides it in; at the first reading it is simply there.
     const [tableMoved, setTableMoved] = useState(false);
     // The widgets of the campaign's extensions (D-502), read beside the rest and shown as they come, so that a slow hook never holds the page back; kept as they
@@ -791,12 +795,13 @@ function App()
     // Packages that stop the game (D-613): in place of the game, and of the setup, a screen that says them and fixes them; the sections that mend it stay.
     const stops = shown.stops ?? [];
     const stopped = stops.length > 0;
-    // Out of a phone the frame (D-654), but in the setup, which has no sections: beside the chat's panel the column stays while it fits, the side bar
-    // narrowing to its icons first, until the player hides it by its handle; where it does not fit its cards go back into the page.
+    // Out of a phone the frame (D-654), but in the setup, which has no sections: beside the chat's panel and the side bar, as the player keeps it, the column
+    // stays while it fits, until the player hides it by its handle; where it does not fit its cards go back into the page.
     const framed = !phone && (!inSetup || stopped);
-    const wide = framed && frameFit(dock.windowWidth, dockRoom).column;
+    const columnLimit = framed ? columnLimits(dock.windowWidth, dockRoom, sideOpen) : undefined;
+    const columnWide = framed ? columnShown(dock.windowWidth, dockRoom, sideOpen, columnWanted) : undefined;
+    const wide = columnWide !== undefined;
     const table = wide && !columnHidden && !author;
-    const sideRoom = frameFit(dock.windowWidth, dockRoom, table).sideOpen;
     // The chat in its tab, in the frame: the section's pane whole, as its panel beside the page.
     const chatPane = framed && address.section === "chat" && master.table === true && dockSide === undefined && !stopped;
     // What the pane's head names: the section, a sheet's choices as the Party, or a package's own page by its title and icon.
@@ -989,6 +994,26 @@ function App()
             {rolls}
         </>
     );
+    // The sections' bar, where the game is shown (not in the setup); out of a phone the first thing of the page, its robot leading the keys' way.
+    const sidebar = (!inSetup || stopped) && (
+        <Sidebar
+            current={address.section === "choices" ? "party" : address.section}
+            fight={fight && !stopped}
+            yourTurn={yourTurn && !stopped}
+            turnName={turnName}
+            ownPages={ownPages}
+            ownShown={ownShown}
+            choices={(shown.choices?.sets ?? []).some(waits)}
+            journal={diaryNews > 0 && !author ? newPagesText(diaryNews) : undefined}
+            chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
+            table={phone && !author}
+            rail={!sideOpen}
+            onOpen={setSideOpen}
+            end={sideEnd}
+            home={<MasterHome top={{ mood: shown.masterMood, moment, asleep: !live && shown.readAt !== undefined }} poke={poke} onHome={home} />}
+        />
+    );
+
     return (
         <ModulesContext.Provider value={modules}>
             <PeopleContext.Provider value={people}>
@@ -996,10 +1021,11 @@ function App()
                     <WidgetsContext.Provider value={pageWidgets}>
                         <PlayerActsContext.Provider value={playerActs}>
                             <div
-                                class={[live ? "page" : "page stale", framed ? "framed" : "", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`].filter((name) => name !== "").join(" ")}
+                                class={[live ? "page" : "page stale", framed ? "framed" : "", framed && sideEnd ? "side-end" : "", dockSide === undefined ? "" : `dock-${logicalSide(dockSide, pageDirection())}`].filter((name) => name !== "")
+                                    .join(" ")}
                                 style={{
                                     ...(dockSide === undefined ? {} : { "--live-dock-width": `${dockRoom}px` }),
-                                    ...(framed ? frameStyle(dock.windowWidth, wide) : {}),
+                                    ...(framed ? frameStyle(columnWide) : {}),
                                 }}
                             >
                                 {/* Past the bar and the sections, to the section shown: its pane takes the focus, and the keys that scroll it. */}
@@ -1015,6 +1041,8 @@ function App()
                                         {t("Skip to the page")}
                                     </a>
                                 )}
+                                {/* Out of a phone the side bar first, its robot leading the keys' way; on a phone the top first, the sections in the bar at its foot. */}
+                                {framed && sidebar}
                                 {(!inSetup || stopped) && (
                                     <Top
                                         campaign={shown.campaign}
@@ -1029,25 +1057,11 @@ function App()
                                         ownPages={ownPages}
                                         ownShown={ownShown}
                                         path={shown.place === undefined ? undefined : [...shown.place.within, shown.place.name]}
+                                        poke={poke}
+                                        onHome={home}
                                     />
                                 )}
-                                {(!inSetup || stopped) && (
-                                    <Sidebar
-                                        current={address.section === "choices" ? "party" : address.section}
-                                        fight={fight && !stopped}
-                                        yourTurn={yourTurn && !stopped}
-                                        turnName={turnName}
-                                        ownPages={ownPages}
-                                        ownShown={ownShown}
-                                        choices={(shown.choices?.sets ?? []).some(waits)}
-                                        journal={diaryNews > 0 && !author ? newPagesText(diaryNews) : undefined}
-                                        chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
-                                        table={phone && !author}
-                                        rail={!sideOpen || !sideRoom}
-                                        forced={!sideRoom}
-                                        onOpen={setSideOpen}
-                                    />
-                                )}
+                                {!framed && sidebar}
                                 {inSetup && !stopped && <SetupCorner />}
                                 {/* The section's tabs over its pane, which they head (tabs.tsx). */}
                                 {framed && (
@@ -1310,6 +1324,7 @@ function App()
                                             }}
                                         />
                                         {table && <PlayTable entering={tableMoved}>{tableCards}</PlayTable>}
+                                        {table && !closing && columnWide !== undefined && columnLimit !== undefined && <ColumnEdge width={columnWide} limits={columnLimit} onWidth={setColumnWanted} />}
                                     </div>
                                 )}
                                 <DiceTray

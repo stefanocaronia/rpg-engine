@@ -2085,5 +2085,9 @@
   "Skip to the page": "Saltar al contenido de la página",
   "Collapse the sidebar": "Contraer la barra lateral",
   "Expand the sidebar": "Expandir la barra lateral",
-  "Turns, quests and rolls": "Turnos, misiones y tiradas"
+  "Turns, quests and rolls": "Turnos, misiones y tiradas",
+  "Width of the column": "Ancho de la columna",
+  "Navigation bar": "Barra de navegación",
+  "the window's side the sections stand on": "el lado de la ventana donde están las secciones",
+  "in its tab, or beside the page at a side of the window": "en su pestaña, o junto a la página en un lado de la ventana"
 }

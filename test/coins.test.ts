@@ -33,20 +33,22 @@ async function roll(dice: Context, ...args: string[]): Promise<{ exitCode: numbe
 }
 
 describe("COIN-1: the toss", () => {
-    it("tosses one to three coins, each heads or tails in the order they fell, 1 heads and 2 tails", () => {
+    it("tosses one to twenty coins, each heads or tails in the order they fell, 1 heads and 2 tails", () => {
         expect(tossCoins(1, { random: () => 1 })).toMatchObject({ sides: ["heads"], heads: 1, text: "Toss: heads" });
         expect(tossCoins(3, { values: [2, 1, 2] })).toMatchObject({ sides: ["tails", "heads", "tails"], heads: 1, text: "Toss of 3: tails, heads, tails" });
         expect(tossCoins(2, { values: [1, 2] }).roll.notation).toBe("2d2");
 
-        for (const count of [0, 4, 1.5]) {
-            expect(() => tossCoins(count, { random: () => 1 })).toThrow(`Toss one, two or three coins, not ${count}.`);
+        expect(tossCoins(20, { random: () => 1 }).sides).toHaveLength(20);
+
+        for (const count of [0, 21, 1.5]) {
+            expect(() => tossCoins(count, { random: () => 1 })).toThrow(`Toss from 1 to 20 coins, not ${count}.`);
         }
     });
 
-    it("says the faces with who and why, in a campaign of any game, and refuses more than three", async () => {
+    it("says the faces with who and why, in a campaign of any game, and refuses more than twenty", async () => {
         const result = await roll(faces(1, 2), "--toss", "2", "--who", "Lena", "--why", "does the rope hold?");
         expect(result).toEqual({ exitCode: 0, output: "id1 Lena, does the rope hold?: Toss of 2: heads, tails" });
-        expect((await roll(faces(1), "--toss", "4", "--who", "Lena")).output).toBe("Toss one, two or three coins, not 4. Nothing rolled.");
+        expect((await roll(faces(1), "--toss", "21", "--who", "Lena")).output).toBe("Toss from 1 to 20 coins, not 21. Nothing rolled.");
     });
 });
 

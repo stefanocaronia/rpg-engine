@@ -2085,5 +2085,9 @@
   "Skip to the page": "דילוג לתוכן הדף",
   "Collapse the sidebar": "כיווץ סרגל הצד",
   "Expand the sidebar": "הרחבת סרגל הצד",
-  "Turns, quests and rolls": "תורות, משימות והטלות"
+  "Turns, quests and rolls": "תורות, משימות והטלות",
+  "Width of the column": "רוחב העמודה",
+  "Navigation bar": "סרגל הניווט",
+  "the window's side the sections stand on": "הצד של החלון שבו נמצאים המדורים",
+  "in its tab, or beside the page at a side of the window": "בלשונית שלו, או לצד הדף באחד מצדי החלון"
 }

@@ -439,8 +439,8 @@ describe("coins the player tosses (ASK-15, D-525)", () => {
     it("refuses options, square or recipe beside it, and fewer than one coin or more than three", async () => {
         expect(await refused({ ...rope, options: ["Sì", "No"] })).toBe("Give toss without options, square or recipe: the player tosses the coins, and changing their mind has its own button.");
         expect(await refused({ ...rope, square: true })).toContain("Give toss without options");
-        expect(await refused({ ...rope, toss: 4 })).toBe("Toss one, two or three coins, not 4.");
-        expect(await refused({ ...rope, toss: 0 })).toBe("Toss one, two or three coins, not 0.");
+        expect(await refused({ ...rope, toss: 21 })).toBe("Toss from 1 to 20 coins, not 21.");
+        expect(await refused({ ...rope, toss: 0 })).toBe("Toss from 1 to 20 coins, not 0.");
     });
 });
 

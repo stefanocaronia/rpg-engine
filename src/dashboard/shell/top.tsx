@@ -1,5 +1,5 @@
-// The page's top (D-276, D-333, D-654). Out of a phone a bar of one line over the frame: the robot, the campaign's name in the book's face with its system,
-// the game's time and day and the extensions' chips; where the party is in a strip of its own over the section (PlaceStrip). On a phone the robot and the
+// The page's top (D-276, D-333, D-654). Out of a phone a bar in two lines beside the side bar, which holds the robot (MasterHome): the campaign's name in
+// the book's face with its system; where the party is, the game's time and day and the extensions' chips (PlaceStrip). On a phone the robot and the
 // name larger, the game's time under it and the menu (D-309), drawn together down the page (D-295); the sections in a bar at the window's foot (sidebar.tsx).
 // The robot shows the master's mood, a moment's face, and sleeps while the chat is away (D-305).
 import { type ComponentChildren, Fragment, type RefObject } from "preact";
@@ -39,19 +39,29 @@ interface TopOf
     ownShown?: string | undefined;
     /** Where the party is, from the largest place that holds it to its own (D-333), out of a phone. */
     path?: string[] | undefined;
+    /** The robot's face when it or the campaign's name leads back home, and what leads there (useHome). */
+    poke?: Moment | undefined;
+    onHome(): void;
+}
+
+/** The way back home of the robot and of the campaign's name, and the face the robot makes as either is clicked. */
+export function useHome(): [Moment | undefined, () => void]
+{
+    const [poke, setPoke] = useState<Moment>();
+    return [
+        poke,
+        () => {
+            sectionScroller().scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            setPoke({ id: String(Date.now()), mood: pokedMoods[Date.now() % pokedMoods.length] ?? "happy" });
+        },
+    ];
 }
 
 export function Top(top: TopOf)
 {
     const phone = useMedia(tableSection);
-    // The robot's face when the robot or the campaign's name leads back home.
-    const [poke, setPoke] = useState<Moment>();
-
-    const home = (): void => {
-        sectionScroller().scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-        setPoke({ id: String(Date.now()), mood: pokedMoods[Date.now() % pokedMoods.length] ?? "happy" });
-    };
-
+    const poke = top.poke;
+    const home = top.onHome;
     const title = top.campaign ?? top.product;
     const name = (
         // The way of the name on the link, which cuts it, so that a Latin name in Arabic loses its end, not its start; on the title, for its side.
@@ -62,7 +72,6 @@ export function Top(top: TopOf)
     return phone ? <PhoneTop top={top} poke={poke} onHome={home} name={name} /> : (
         <header class={top.path === undefined && top.now === undefined ? "top top-bar bare" : "top top-bar"}>
             <div class="top-line">
-                <MasterHome top={top} poke={poke} onHome={home} />
                 <div class="titles">{name}</div>
                 {top.campaign !== undefined && top.system !== undefined && (
                     <span class="top-system">
@@ -235,7 +244,7 @@ export function SetupCorner()
 const pokedMoods: Mood[] = ["happy", "surprised", "mischievous", "delighted"];
 
 /** The robot, which leads back to the party at the top of the page, or to the adventure where the campaign is for writing, as the campaign's name does, and makes a face as it does. */
-function MasterHome({ top, poke, onHome }: { top: Pick<TopOf, "mood" | "moment" | "asleep">; poke?: Moment | undefined; onHome(): void; })
+export function MasterHome({ top, poke, onHome }: { top: Pick<TopOf, "mood" | "moment" | "asleep">; poke?: Moment | undefined; onHome(): void; })
 {
     return (
         <a class="master-home" href={sectionAddress(homeSection())} aria-label={writing() ? t("Back to the adventure") : t("Back to the party")} onClick={onHome}>

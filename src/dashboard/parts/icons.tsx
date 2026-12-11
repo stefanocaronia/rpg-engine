@@ -86,6 +86,8 @@ const iconPaths = {
     journal: "M6.5 3.5H18v17H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z M9.5 3.5v7.5l2-1.5 2 1.5V3.5 M5 17h13",
     world: "M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5-5.5 2.5Z M9 4v13.5 M15 6.5V20",
     help: "M12 7c-1.8-1.5-4.8-2.2-8.5-2v13c3.7-.2 6.7.5 8.5 2c1.8-1.5 4.8-2.2 8.5-2V5c-3.7-.2-6.7.5-8.5 2Z M12 7v13",
+    // The Journal's Story: the open book of help with a ribbon on its right page, so it is not taken for the Guide.
+    story: "M12 7c-1.8-1.5-4.8-2.2-8.5-2v13c3.7-.2 6.7.5 8.5 2c1.8-1.5 4.8-2.2 8.5-2V5c-3.7-.2-6.7.5-8.5 2Z M12 7v13 M15 5.8v6l1.5-1.3 1.5 1.3V5.3",
     // The adventure's document of a campaign for writing (D-630): a sheet with its lines.
     adventure: "M6.5 3H14l4 4v14H6.5Z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4",
     menu: "M4 6.5h16 M4 12h16 M4 17.5h16",

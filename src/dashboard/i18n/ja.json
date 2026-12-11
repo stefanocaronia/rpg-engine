@@ -2085,5 +2085,9 @@
   "Skip to the page": "ページの内容へ移動",
   "Collapse the sidebar": "サイドバーを折りたたむ",
   "Expand the sidebar": "サイドバーを展開",
-  "Turns, quests and rolls": "ターン、クエスト、ダイスロール"
+  "Turns, quests and rolls": "ターン、クエスト、ダイスロール",
+  "Width of the column": "列の幅",
+  "Navigation bar": "ナビゲーションバー",
+  "the window's side the sections stand on": "セクションを置くウィンドウの側",
+  "in its tab, or beside the page at a side of the window": "専用のタブ、またはウィンドウの片側でページの横に"
 }

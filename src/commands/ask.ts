@@ -87,7 +87,7 @@ export const ask = defineCommand({
         + "For a choice the rules or the story force (a reaction, a fork): give the answers; never to offer actions, which are the player's to say. "
         + "square, without options, once the player says their character moves on the map of its place but not to which square: the engine moves them to the square the player touches and gives you the way. "
         + "recipe, without options, when change with a rest's recipe says so: the player spends their character's dice one at a time, and you get what they gave. "
-        + "toss, without options, for one to three coins the player tosses, as roll's toss: the engine tosses them at the click, logs them as the player's roll, and gives you the faces. "
+        + "toss, without options, for one to twenty coins the player tosses, as roll's toss: the engine tosses them at the click, logs them as the player's roll, and gives you the faces. "
         + "Before the call write only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
         + "and the story goes on after the click. "
         + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
@@ -104,7 +104,7 @@ export const ask = defineCommand({
         square: z.boolean().optional().describe("true to ask where the player's character moves on its place's map"),
         recipe: z.string().optional().describe("the rest's recipe that change named"),
         toss: z.preprocess((value) => (typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : value), z.number().int()).optional().describe(
-            "how many coins the player tosses, 1 to 3, each heads or tails; the question says what is at stake",
+            "how many coins the player tosses, 1 to 20, each heads or tails; the question says what is at stake",
         ),
         target: z.string().optional().describe(`for a roll, ${targetDescription}`),
     }),
@@ -537,7 +537,7 @@ function atTable(context: Context, id: string): { atTable?: true; }
 async function coinsTossed(root: string, context: Context, question: string, count: number, given: string | undefined, words: typeof buttonWords.en): Promise<AskResult>
 {
     if (!Number.isInteger(count) || count < 1 || count > mostCoins) {
-        throw new Error(`Toss one, two or three coins, not ${count}.`);
+        throw new Error(`Toss from 1 to ${mostCoins} coins, not ${count}.`);
     }
 
     const who = playerCharacter(loadWorld(root), given);

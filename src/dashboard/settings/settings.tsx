@@ -5,25 +5,28 @@ import { type ComponentChildren, Fragment } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress, sectionLabel } from "../address.ts";
 import { changeSetting, readSettings, type SettingChange } from "../api.ts";
+import { chatSide, dockFrom } from "../chat/dock.ts";
 import { tokensShort } from "../chat/memory.tsx";
 import type { MasterShown, PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, texturePath } from "../dice/sets.ts";
 import { writing } from "../kind.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
-import { CardHead } from "../parts/card.tsx";
+import { CardHead, useMedia } from "../parts/card.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { CoinFace } from "../parts/faces.tsx";
-import { cardIcons, DieSwatch, Icon, iconPath, ThemeSwatch } from "../parts/icons.tsx";
+import { cardIcons, DieSwatch, Icon, type IconName, iconPath, ThemeSwatch } from "../parts/icons.tsx";
 import { customLabel, itemLabel, leveledItemLabel, phraseLabel, rateParts, settingLabel, valueLabel } from "../parts/labels.ts";
 import { type Option, Segmented } from "../parts/segmented.tsx";
 import { ThemePicture } from "../parts/theme-picture.tsx";
+import { useSideEnd } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
-import { byHandPref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
+import { byHandPref, chatSidePref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
 import { defaultThemeName } from "../shell/product.ts";
 import { applyGameStyle, gameStyle, installedStyle, sampleMode, systemStylePref } from "../shell/system-style.ts";
+import { tableSection } from "../shell/table.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
-import { t } from "../text.ts";
+import { pageDirection, t } from "../text.ts";
 import { Command } from "./command.tsx";
 import { ElevenLabsSetting } from "./elevenlabs.tsx";
 import { GitHubSetting } from "./git.tsx";
@@ -893,6 +896,50 @@ function gameStyleRows(): PageRow[]
     ];
 }
 
+/**
+ * Out of a phone, where the frame's parts stand, each choice with its picture in the window's own order, left or right as the player sees them: the
+ * navigation bar, kept as the start or the end of the way the page is written, so that it follows the page into a language written the other way; the
+ * chat, as its head's buttons place it (chat/panel.tsx), the same choice both ways, beside the page only in a window wide enough.
+ */
+function sideRows(end: boolean, setEnd: (end: boolean) => void, chatChosen: string, setChat: (side: string) => void, phone: boolean): PageRow[]
+{
+    if (phone) {
+        return [];
+    }
+
+    const rtl = pageDirection() === "rtl";
+    const placed = (order: Option[]): Option[] => rtl ? order.toReversed() : order;
+    const docks = window.innerWidth >= dockFrom;
+    const option = (value: string, label: string, icon: IconName, off = false): Option => ({
+        value,
+        label,
+        picture: (
+            <span class="choice-icon">
+                <Icon name={icon} />
+            </span>
+        ),
+        off,
+    });
+    return [
+        {
+            key: "side",
+            name: t("Navigation bar"),
+            about: t("the window's side the sections stand on"),
+            options: placed([option("left", t("On the left"), "dockLeft"), option("right", t("On the right"), "dockRight")]),
+            value: end === rtl ? "left" : "right",
+            pick: (value) => setEnd((value === "right") !== rtl),
+        },
+        {
+            key: "chat-side",
+            name: t("Where the chat stands"),
+            about: t("in its tab, or beside the page at a side of the window"),
+            options: placed([option("tab", t("In its tab"), "dockTab"), option("left", t("On the left"), "dockLeft", !docks), option("right", t("On the right"), "dockRight", !docks)]),
+            value: chatSide(chatChosen, pageDirection()),
+            pick: setChat,
+        },
+    ];
+}
+
 /** A name as a part of an element's id, without spaces: "dice sound" is dice-sound. */
 function idOf(name: string): string
 {
@@ -931,6 +978,9 @@ function PageSettings()
     const [symbols, setSymbols] = usePref(tokenSymbolsPref);
     const [conditions, setConditions] = useChoice(conditionsPref);
     const [fightTurns, setFightTurns] = useChoice(fightTurnsPref);
+    const [sideEnd, setSideEnd] = useSideEnd();
+    const [chatChosen, setChatChosen] = useChoice(chatSidePref);
+    const phone = useMedia(tableSection);
     const look: PageRow[] = [
         {
             key: "theme",
@@ -940,6 +990,7 @@ function PageSettings()
             value: shownTheme(),
             pick: (value) => pickTheme(value === "dark" ? "dark" : "light"),
         },
+        ...sideRows(sideEnd, setSideEnd, chatChosen, setChatChosen, phone),
         ...gameStyleRows(),
     ];
     const tokens: PageRow[] = [

@@ -7,8 +7,8 @@ export const coinSides = ["heads", "tails"] as const;
 
 export type CoinSide = (typeof coinSides)[number];
 
-/** The most coins a toss takes. */
-export const mostCoins = 3;
+/** The most coins a toss takes, as many as the tray's dice. */
+export const mostCoins = 20;
 
 /** A toss: the d2s thrown, each coin's face in the order they fell, how many heads, and its text, as `Toss of 2: heads, tails`. */
 export interface CoinToss
@@ -19,11 +19,11 @@ export interface CoinToss
     text: string;
 }
 
-/** Tosses `count` coins, from one to three; refused for any other number. */
+/** Tosses `count` coins, from one to `mostCoins`; refused for any other number. */
 export function tossCoins(count: number, source: FaceSource): CoinToss
 {
     if (!Number.isInteger(count) || count < 1 || count > mostCoins) {
-        throw new DiceError(`Toss one, two or three coins, not ${count}.`);
+        throw new DiceError(`Toss from 1 to ${mostCoins} coins, not ${count}.`);
     }
 
     const roll = rollDice(`${count}d2`, source);

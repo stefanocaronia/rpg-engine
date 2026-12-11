@@ -15,11 +15,11 @@ export function flies(roll: Pick<ShownRoll, "tray" | "toss">): boolean
     return roll.tray ?? roll.toss !== undefined;
 }
 
-/** A coin among the tray's dice, as the d2 it is (D-524 (1)): at most three, never thrown with dice (COIN-1). */
+/** A coin among the tray's dice, as the d2 it is (D-524 (1)): at most as many as the dice, never thrown with dice (COIN-1). */
 export const trayCoin = 2;
-export const mostCoins = 3;
+export const mostCoins = 20;
 
-/** The dice chosen with one more of these sides: a coin to the coins alone, at most three; a die to the dice alone. */
+/** The dice chosen with one more of these sides: a coin to the coins alone, at most mostCoins; a die to the dice alone. */
 export function withAdded(pool: number[], sides: number): number[]
 {
     const kept = pool.filter((chosen) => (chosen === trayCoin) === (sides === trayCoin));
