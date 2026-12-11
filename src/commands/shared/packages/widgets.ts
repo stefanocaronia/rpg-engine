@@ -421,6 +421,7 @@ const toneSchema = z.enum(["good", "bad"]);
 
 const partSchema = z.union([
     z.object({ lead: textSchema, icon: iconName.optional(), value: valueSchema.optional(), tone: toneSchema.optional(), figure: iconName.optional() }).strict(),
+    z.object({ figure: iconName, says: textSchema.optional() }).strict(),
     z.object({ who: text(80), does: textSchema.optional() }).strict(),
     z.object({ text: textSchema }).strict(),
     z.object({ facts: z.array(textSchema).max(12) }).strict(),
@@ -489,17 +490,19 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
     const valueIn = (value: WidgetValue): WidgetValue => typeof value === "number" ? value : typeof value === "string" ? wordIn(words, value) : value.unit === undefined ? value : { ...value, unit: wordIn(words, value.unit) };
 
     // A figure it names is one its package declares, for its page code to draw.
-    const figure = (name: string | undefined): { figure?: string; } => {
-        if (name !== undefined && extension.figures[name] === undefined) {
+    const declared = (name: string): string => {
+        if (extension.figures[name] === undefined) {
             throw new Error(`it names the figure ${name}, which its ${fileOf(extension)} does not declare in figures`);
         }
 
-        return name === undefined ? {} : { figure: name };
+        return name;
     };
+
+    const figure = (name: string | undefined): { figure?: string; } => (name === undefined ? {} : { figure: declared(name) });
 
     const { icon: ownIcon, chip, dead, tint, says, note, parts, data, body } = parsed.data;
     const shownIcon = icon(ownIcon);
-    const inside = body === undefined ? {} : { body: figure(body).figure };
+    const inside = body === undefined ? {} : { body: declared(body) };
     return {
         ...(data === undefined ? {} : { data }),
         ...inside,
@@ -515,6 +518,10 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
                     const leadIcon = icon(part.icon);
                     const tone = part.tone === undefined ? {} : { tone: part.tone };
                     return { lead: said(part.lead), ...(leadIcon === undefined ? {} : { icon: leadIcon }), ...(part.value === undefined ? {} : { value: valueIn(part.value) }), ...tone, ...figure(part.figure) };
+                }
+
+                if ("figure" in part) {
+                    return { figure: declared(part.figure), ...(part.says === undefined ? {} : { says: said(part.says) }) };
                 }
 
                 if ("who" in part) {

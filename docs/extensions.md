@@ -171,6 +171,7 @@ widgets: {
 | Part | Shape |
 |---|---|
 | `lead` | `{lead, icon?, value?, tone?, figure?}` |
+| `figure` | `{figure, says?}`: a figure alone, card-wide; `says` for a screen reader |
 | `who` | `{who, does?}` |
 | `text`, `facts` | `{text}`, `{facts: [...]}` |
 | `values`, `rows` | `{values: {label, value}[]}`, `{rows: {label, value?, note?}[]}` |
@@ -190,7 +191,7 @@ An extension or a game system may draw in the page with its own code, in the das
 
 | Default export | What it gives |
 |---|---|
-| `figures` | components drawing a `track` or `lead` with `figure`, declared in the yaml |
+| `figures` | components drawing a `track` or `lead` with `figure`, or a `figure` part, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
 | `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; it reads the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
 | `cards` | `{page, title, icon, order}` cards at a page's end |

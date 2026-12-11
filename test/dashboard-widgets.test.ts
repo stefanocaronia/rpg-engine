@@ -2,8 +2,13 @@
 import type { ComponentChildren, VNode } from "preact";
 import { describe, expect, it } from "vitest";
 
+type Words = string | { text: string; values: Record<string, unknown>; };
+type Owner = { widget: { extension: string; module?: string; figures?: Record<string, { width: number; height: number; }>; }; loaded: unknown; place: string; };
+type ElementProps = { class?: string; "aria-hidden"?: string; "aria-label"?: string; children?: ComponentChildren; };
+
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
-const { isSmall, Track, textOf } = await import(new URL("../src/dashboard/packages/widgets.tsx", import.meta.url).href) as {
+const { figureAlone, isSmall, Track, textOf } = await import(new URL("../src/dashboard/packages/widgets.tsx", import.meta.url).href) as {
+    figureAlone: (part: { figure: string; says?: Words; }, owner: Owner | undefined, broken: boolean, onBroken: () => void) => VNode<ElementProps> | null;
     textOf: (text: string | { text: string; values: Record<string, unknown>; }) => string;
     isSmall: (size: { width: number; height: number; }) => boolean;
     Track: (
@@ -60,11 +65,39 @@ describe("a widget's lead with a figure", () => {
     });
 });
 
+describe("a figure alone in a card", () => {
+    const part = { figure: "gun", says: { text: "{rounds} rounds left", values: { rounds: 14 } } };
+    const owner = (loaded: unknown): Owner => ({ widget: { extension: "guns", module: "/ext/guns/page.js", figures: { gun: { width: 254, height: 140 } } }, loaded, place: "side" });
+    const module = { figures: {} };
+
+    it("draws its figure hidden from a screen reader, which hears its says in its place, the shape it declares kept only while its module comes", () => {
+        const drawn = figureAlone(part, owner(module), false, () => undefined);
+        expect(heard(drawn)).toEqual({ inView: ["14 rounds left"], read: ["14 rounds left"], named: [] });
+        expect(figureOf(drawn)?.kind).toBe("alone");
+        expect(figureOf(figureAlone(part, owner(undefined), false, () => undefined))?.kind).toBe("alone waiting");
+    });
+
+    it("says its says as the card's words without its module, once its module failed or once it broke, and draws nothing without them", () => {
+        for (const shown of [figureAlone(part, undefined, false, () => undefined), figureAlone(part, owner(new Error("gone")), false, () => undefined), figureAlone(part, owner(module), true, () => undefined)]) {
+            expect([shown?.props.class, (shown?.props.children as VNode<{ text: unknown; }>).props.text]).toEqual(["widget-text", part.says]);
+        }
+
+        expect(figureAlone({ figure: "gun" }, owner(module), true, () => undefined)).toBeNull();
+    });
+});
+
 describe("a widget's words", () => {
     it("leaves a name its values do not give as written, a name of every object's own included, rather than breaking the page", () => {
         expect([textOf({ text: "Wind {constructor}", values: {} }), textOf({ text: "{toString} and {valueOf}", values: {} })]).toEqual(["Wind {constructor}", "{toString} and {valueOf}"]);
     });
 });
+
+/** The props of the figure a figure alone draws: its kind among the page's figures. */
+function figureOf(node: VNode<ElementProps> | null): { kind?: string; } | undefined
+{
+    const drawing = (node?.props.children as ComponentChildren[] | undefined)?.[0] as VNode<ElementProps> | undefined;
+    return (drawing?.props.children as VNode<{ kind?: string; }> | undefined)?.props;
+}
 
 /** What a part draws: the words in view, those a screen reader reads as text, and the names it gives. */
 function heard(node: ComponentChildren): { inView: string[]; read: string[]; named: string[]; }

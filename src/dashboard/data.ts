@@ -1378,6 +1378,8 @@ export interface WidgetTrack
 /** A part of a widget's card, drawn with the page's own parts. */
 export type WidgetPart =
     | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: Tone; figure?: string; }
+    /** A figure of its extension's page code alone, the card's width and as tall as it draws; says is what a screen reader hears in its place. */
+    | { figure: string; says?: WidgetText; }
     | { who: string; does?: WidgetText; }
     | { text: WidgetText; }
     | { facts: WidgetText[]; }

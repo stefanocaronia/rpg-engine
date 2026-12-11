@@ -276,6 +276,8 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
             picture: "() => ({ parts: [{ image: 'gauge.png', alt: 'a gauge' }] })",
             lost: "() => ({ parts: [{ image: 'lost.png', alt: 'a gauge' }] })",
             icon: "() => ({ icon: 'moon', chip: 'x' })",
+            lead: "() => ({ parts: [{ lead: 'x', figure: 'moon' }] })",
+            figure: "() => ({ parts: [{ figure: 'moon', says: 'a moon' }] })",
         });
         context = { ...context, extensionFolders: [packages] };
         await campaign("free", { "@rpgengine/gauges": "1.0.0" });
@@ -291,6 +293,9 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
             "gauges.picture": { parts: [{ image: { extension: "gauges", file: "gauge.png", version: expect.any(Number) }, alt: "a gauge" }] },
             "gauges.lost": "it shows the picture lost.png, which its images/ does not have",
             "gauges.icon": "it names the icon moon, which its extension.yaml does not have",
+            // A figure alone its extension.yaml does not declare is refused as a lead's is.
+            "gauges.lead": "it names the figure moon, which its extension.yaml does not declare in figures",
+            "gauges.figure": "it names the figure moon, which its extension.yaml does not declare in figures",
         });
     }, 10_000);
 
@@ -605,9 +610,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 16, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 17, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -629,16 +635,16 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, true, true, true, true, false]);
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((api) => readsApi(api, "system"))).toEqual([false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false]);
         expect(findExtension(testExtensionFolders, "omens")?.adds).toEqual({});
         expect(findExtension(testExtensionFolders, "skies")?.name).toBe("skies");
         expect(findExtension(testExtensionFolders, "wards")?.adds.counters).toEqual({ "ward-charges": { max: "wit-bonus + 1" }, nerve: { min: -6, max: 8 } });
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 17 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 18 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 17, and this rpg-engine reads the API 1 to 16 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 18, and this rpg-engine reads the API 1 to 17 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
         );
     });
 });
@@ -686,7 +692,7 @@ describe("a package's code in the dashboard's page (D-510, D-511)", () => {
         expect(charm.shows).toEqual({
             data: { knots: 0, secret: "only-the-page-reads-this" },
             body: "braid",
-            parts: [{ who: "Kira", does: "ties" }, { track: { label: "Knots", value: 0, max: 5, figure: "knot" } }],
+            parts: [{ who: "Kira", does: "ties" }, { track: { label: "Knots", value: 0, max: 5, figure: "knot" } }, { figure: "knot", says: { text: "{count} knots tied", values: { count: 0 } } }],
         });
         // What only the page draws never reaches the master.
         expect(`${(await rpg("view", "--json")).output}${(await rpg("status")).output}`).not.toContain("only-the-page-reads-this");
@@ -742,8 +748,11 @@ describe("a package's code in the dashboard's page (D-510, D-511)", () => {
             expect((await campaignWidgets(folder, context))[0].words).toBeUndefined();
             expect(JSON.parse((await page.call("/api/modules")).body).modules[0].words).toBeUndefined();
             await rpg("config", "language", "it");
-            expect((await campaignWidgets(folder, context))[0]).toMatchObject({ words, shows: { parts: [expect.anything(), { track: { label: "Nodi" } }] } });
+            expect((await campaignWidgets(folder, context))[0]).toMatchObject({ words, shows: { parts: [expect.anything(), { track: { label: "Nodi" } }, expect.anything()] } });
             expect(campaignPageModules(folder, context, undefined)[0].words).toEqual(words);
+            // A figure alone reaches the page with its name and its says in the campaign's language.
+            const served = JSON.parse((await page.call("/api/widgets")).body) as { widgets: { shows?: { parts?: unknown[]; }; }[]; };
+            expect(served.widgets[0].shows?.parts?.[2]).toEqual({ figure: "knot", says: { text: "{count} nodi fatti", values: { count: 0 } } });
         } finally {
             await page.close();
         }

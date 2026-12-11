@@ -11,8 +11,11 @@ export { type CardPage, cardPages, type CounterFigureData, type DieTone, type Fi
  */
 export type FigurePlace = "top" | "side" | "page" | "ask" | "person" | "sheet";
 
-/** The part a figure draws in place of the dashboard's own, its words translated: what the dashboard says of it to a screen reader. */
-export type FigurePart = { track: Track; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; };
+/**
+ * The part a figure draws in place of the dashboard's own, its words translated: what the dashboard says of it to a screen reader. A figure part alone has
+ * only its says, if any: without it, the figure says its own words.
+ */
+export type FigurePart = { track: Track; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; } | { figure: string; says?: WidgetText; };
 
 /** What every drawing of a package gets (D-510, D-511): its words and numbers in the dashboard's language, its direction, theme and motion, its commands. */
 export interface PageProps

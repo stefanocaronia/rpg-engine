@@ -1,7 +1,7 @@
 // The widgets of the campaign's extensions (D-502), drawn with the page's own parts: a chip in a row of the top, cards in the table's column and at the end of a page.
 // What they show comes from the server, in the campaign's language, checked; the page writes their values in its own language, isolated right to left.
-import { type ComponentChildren, createContext } from "preact";
-import { useContext, useEffect, useRef } from "preact/hooks";
+import { type ComponentChildren, createContext, type VNode } from "preact";
+import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
 import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, WidgetSpot, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { CardHead } from "../parts/card.tsx";
@@ -379,7 +379,45 @@ export function Part({ part }: { part: WidgetPart; })
         );
     }
 
+    if ("figure" in part) {
+        return <FigureAlone part={part} />;
+    }
+
     return <img class="widget-image" src={`/images/ext/${encodeURIComponent(part.image.extension)}/${encodeURIComponent(part.image.file)}?v=${part.image.version}`} alt={textOf(part.alt)} loading="lazy" />;
+}
+
+type Alone = Extract<WidgetPart, { figure: string; says?: WidgetText; }>;
+
+/** A figure alone in a card, which falls back to its words once it breaks. */
+function FigureAlone({ part }: { part: Alone; })
+{
+    const owner = useContext(OwnerContext);
+    const [broken, setBroken] = useState(false);
+    return figureAlone(part, owner, broken, () => setBroken(true));
+}
+
+/**
+ * A figure alone (D-510): its extension's drawing the card's width and as tall as it draws, hidden from a screen reader, which hears its says in its place;
+ * the shape it declares kept only while its module comes. Without its module, or once it broke, its says as the card's words, or nothing.
+ */
+export function figureAlone(part: Alone, owner: Owner | undefined, broken: boolean, onBroken: () => void): VNode | null
+{
+    if (owner?.widget.module === undefined || owner.loaded instanceof Error || broken) {
+        return part.says === undefined ? null : (
+            <p class="widget-text" dir="auto">
+                <Text text={part.says} />
+            </p>
+        );
+    }
+
+    return (
+        <div class="widget-figure">
+            <div aria-hidden="true">
+                <Figure owner={owner} name={part.figure} part={part} kind={owner.loaded === undefined ? "alone waiting" : "alone"} onBroken={onBroken} />
+            </div>
+            {part.says !== undefined && <span class="visually-hidden" dir="auto">{textOf(part.says)}</span>}
+        </div>
+    );
 }
 
 /**
@@ -471,8 +509,11 @@ function Marks({ track, place, change }: { track: WidgetTrack; place?: "start" |
     );
 }
 
-/** A figure of an extension, given what it drew before once what it draws changes, for it to move from one to the other. */
-export function Figure({ owner, name, part }: { owner: Owner; name: string; part: FigurePart; })
+/**
+ * A figure of an extension, given what it drew before once what it draws changes, for it to move from one to the other; its kind among the page's figures,
+ * and where it goes when it breaks, for the page to draw its own instead.
+ */
+export function Figure({ owner, name, part, kind, onBroken }: { owner: Owner; name: string; part: FigurePart; kind?: string; onBroken?: () => void; })
 {
     const looks = useRef<{ said: string; data?: unknown; before?: unknown; } | undefined>(undefined);
     const said = JSON.stringify([part, owner.data]);
@@ -488,8 +529,9 @@ export function Figure({ owner, name, part }: { owner: Owner; name: string; part
         <ExtensionRoot
             widget={owner.widget}
             loaded={owner.loaded}
-            kind={`ext-figure at-${owner.place}${isSmall(size) ? " small" : ""}`}
+            kind={["ext-figure", `at-${owner.place}`, kind ?? (isSmall(size) ? "small" : "")].filter((name) => name !== "").join(" ")}
             size={size}
+            onBroken={onBroken}
             draw={(module) => {
                 const Drawing = module.figures?.[name];
 

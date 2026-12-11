@@ -44,6 +44,16 @@
         aspect-ratio: var(--figure-ratio, 1);
     }
 
+    /* A figure alone, the card's width and as tall as it draws: the shape it declares only while its module comes, so that the card grows once. */
+    .ext-figure.alone {
+        width: 100%;
+        aspect-ratio: auto;
+    }
+
+    .ext-figure.alone.waiting {
+        aspect-ratio: var(--figure-ratio, auto);
+    }
+
     [dir="rtl"] .ext-root.mirrored {
         transform: scaleX(-1);
     }

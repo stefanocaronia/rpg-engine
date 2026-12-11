@@ -1,4 +1,4 @@
-// A test extension's code for the API 4: a knot the player ties from the page, and a widget whose page code draws it, with data only the page reads.
+// A test extension's code for the API 4 and 17: a knot the player ties from the page, and a widget whose page code draws it, with data only the page reads.
 import type { PackageEntry } from "rpg-engine";
 
 const charms: PackageEntry = ({ z }) => ({
@@ -29,7 +29,12 @@ const charms: PackageEntry = ({ z }) => ({
             return {
                 data: { knots, secret: "only-the-page-reads-this" },
                 body: "braid",
-                parts: [{ who: "Kira", does: "ties" }, { track: { label: "Knots", value: knots, max: 5, figure: "knot" } }],
+                parts: [
+                    { who: "Kira", does: "ties" },
+                    { track: { label: "Knots", value: knots, max: 5, figure: "knot" } },
+                    // A figure alone (API 17), what a screen reader hears in its place translated.
+                    { figure: "knot", says: { text: "{count} knots tied", values: { count: knots } } },
+                ],
             };
         },
     },

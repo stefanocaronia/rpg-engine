@@ -15,7 +15,7 @@ import { PeopleContext } from "./people.ts";
 export type FigurePlace = "top" | "side" | "page" | "ask" | "person" | "sheet";
 
 /** The part a figure draws in place of the page's own. */
-export type FigurePart = { track: WidgetTrack; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: Tone; };
+export type FigurePart = { track: WidgetTrack; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: Tone; } | { figure: string; says?: WidgetText; };
 
 /** What every drawing of a package gets: its words and numbers in the page's language, its direction, theme and motion, and its commands for the player. */
 export interface PageProps

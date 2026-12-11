@@ -368,10 +368,12 @@ export interface Track
 
 /**
  * A part of a widget's card: one thing large, with its icon and its value; text; facts, as chips; values, each in a box under its label; a count as pips or a
- * bar; rows of a label, a value and a note; a table; a picture of the package's images/.
+ * bar; rows of a label, a value and a note; a table; a picture of the package's images/; a figure of its page code alone, the card's width and as tall as it
+ * draws, with no words of the dashboard around it, its says what a screen reader hears in its place.
  */
 export type WidgetPart =
     | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; figure?: string; }
+    | { figure: string; says?: WidgetText; }
     | { who: string; does?: WidgetText; }
     | { text: WidgetText; }
     | { facts: WidgetText[]; }
