@@ -10,7 +10,7 @@ import { fewMarks, mostMarks } from "../parts/layout.ts";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { isolated, numberText, pageDirection, pageLocale, t } from "../text.ts";
 import type { TrackChange } from "./card.ts";
-import { type CardPage, cardsIn, codeOfModule, ExtensionRoot, type FigurePart, type FigurePlace, figureSize, type LoadedModule, ModulesContext, type PageCard, pagePropsOf, usePageModule, useWidgetData } from "./page-code.tsx";
+import { cardDrawn, type CardPage, cardsIn, codeOfModule, ExtensionRoot, type FigurePart, type FigurePlace, figureSize, type LoadedModule, ModulesContext, type PageCard, pagePropsOf, usePageModule, useWidgetData } from "./page-code.tsx";
 import { PeopleContext } from "./people.ts";
 
 /** The widgets of the campaign's extensions, as last read: every part of the page that holds some takes its own from here. */
@@ -71,19 +71,23 @@ export function WidgetCards({ place, page, who, view }: { place: "side" | "page"
     );
 }
 
-/** The cards the page code of the campaign's packages puts in a page (D-511), the system's first, each package's in their order. */
-function PackageCards({ page, who, view }: { page: CardPage; who?: string | undefined; view?: unknown; })
+/**
+ * The cards the page code of the campaign's packages puts in a page (D-511), the system's first, each package's in their order; `rail`, those of the sheet's
+ * rail, drawn among its groups with no box of their own, so that a rail without any stays empty.
+ */
+export function PackageCards({ page, who, view, rail = false }: { page: CardPage; who?: string | undefined; view?: unknown; rail?: boolean; })
 {
     const modules = useContext(ModulesContext);
-    return modules.length === 0 ? null : <div class="widget-cards on-page package-cards">{modules.map((module) => <ModuleCards key={module.package} module={module} page={page} who={who} view={view} />)}</div>;
+    const cards = modules.map((module) => <ModuleCards key={module.package} module={module} page={page} who={who} view={view} rail={rail} />);
+    return modules.length === 0 ? null : rail ? <>{cards}</> : <div class="widget-cards on-page package-cards">{cards}</div>;
 }
 
-/** One package's cards in a page, once its module came; one that did not load says so in a card of its own, with its error. */
-function ModuleCards({ module, page, who, view }: { module: ShownModule; page: CardPage; who?: string | undefined; view?: unknown; })
+/** One package's cards in a page, once its module came; one that did not load says so in a card of its own, with its error, at the page's end. */
+function ModuleCards({ module, page, who, view, rail }: { module: ShownModule; page: CardPage; who?: string | undefined; view?: unknown; rail: boolean; })
 {
     const owner = codeOfModule(module);
     const loaded = usePageModule(owner);
-    const cards = cardsIn(loaded, page);
+    const cards = cardsIn(loaded, page, rail);
 
     if (cards instanceof Error) {
         const id = titleId(`${module.package}.broken`);
@@ -100,7 +104,7 @@ function ModuleCards({ module, page, who, view }: { module: ShownModule; page: C
     return <>{cards.map(([name, card]) => <ModuleCard key={name} module={module} name={name} card={card} page={page} who={who} view={view} />)}</>;
 }
 
-/** One card of a package's page code, with the data of the widget it names for who, once it comes (D-514). */
+/** One card of a package's page code, with the data of the widget it names for who (D-514): one of a widget, nothing at all until that data comes. */
 function ModuleCard({ module, name, card, page, who, view }: { module: ShownModule; name: string; card: PageCard; page: CardPage; who?: string | undefined; view?: unknown; })
 {
     const owner = codeOfModule(module);
@@ -108,6 +112,11 @@ function ModuleCard({ module, name, card, page, who, view }: { module: ShownModu
     const data = useWidgetData(module.package, card.widget, who, useContext(WidgetsContext));
     const id = titleId(`${module.package}.${name}`);
     const Drawing = card.draw;
+
+    if (!cardDrawn(card, data)) {
+        return null;
+    }
+
     return (
         <section class="card widget-card package-card" aria-labelledby={id}>
             <CardHead icon={card.icon ?? iconPath("packages")} title={<h3 id={id}>{card.title}</h3>} />

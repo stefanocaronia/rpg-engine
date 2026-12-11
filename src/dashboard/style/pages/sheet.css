@@ -176,8 +176,13 @@
         align-items: start;
     }
 
-    .sheet-body:not(:has(.rail)) {
+    /* A rail with no group and no package's card takes no room: the cards the whole width. */
+    .sheet-body:not(:has(> .rail:not(:empty))) {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sheet-body > .rail:empty {
+        display: none;
     }
 
     .groups {
@@ -206,8 +211,8 @@
             margin-bottom: 0;
         }
 
-        /* A card left alone on its row takes the whole row, as the cards under it. */
-        .sheet-body > .rail > .group:last-child:nth-child(odd) {
+        /* A card left alone on its row takes the whole row, as the cards under it; a package's card too. */
+        .sheet-body > .rail > :is(.group, .package-card):last-child:nth-child(odd) {
             grid-column: 1 / -1;
         }
     }

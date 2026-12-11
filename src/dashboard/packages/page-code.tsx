@@ -58,8 +58,10 @@ export interface PageCard
     title: string;
     icon?: string;
     order?: number;
-    /** One of its package's widgets, whose hook gives the card its data, for the character it shows (D-514). */
+    /** One of its package's widgets, whose hook gives the card its data, for the character it shows (D-514): the card is drawn only with that data. */
     widget?: string;
+    /** On the sheet alone: the card at the end of the sheet's rail rather than at the end of the page. */
+    rail?: boolean;
     draw: ComponentType<PageCardProps>;
 }
 
@@ -145,27 +147,26 @@ export interface OwnPageProps extends PageProps
 /**
  * The data a widget of a package gives a card or a page of its page code that names it, for the character it shows (D-514): undefined until it comes, or when
  * the card names none or its hook gives nothing. Read again each time the page reads the game again (`reading`, the widgets as last read), the data drawn
- * kept until the new comes; for another widget or character, none until theirs comes.
+ * kept until the new comes; for another widget or character, none from the first drawing until theirs comes, never the last one's.
  */
 export function useWidgetData(owner: string, widget: string | undefined, who: string | undefined, reading: unknown): unknown
 {
-    const [data, setData] = useState<unknown>(undefined);
-
-    useEffect(() => setData(undefined), [owner, widget, who]);
+    const asked = JSON.stringify([owner, widget ?? null, who ?? null]);
+    const [kept, setKept] = useState<{ asked: string; data: unknown; } | undefined>(undefined);
 
     useEffect(() => {
         let current = true;
 
         if (widget !== undefined) {
-            void readWidgetData(owner, widget, who).then((shows) => current && setData(shows?.data), () => undefined);
+            void readWidgetData(owner, widget, who).then((shows) => current && setKept({ asked, data: shows?.data }), () => undefined);
         }
 
         return () => {
             current = false;
         };
-    }, [owner, widget, who, reading]);
+    }, [asked, reading]);
 
-    return data;
+    return kept?.asked === asked ? kept.data : undefined;
 }
 
 /** What the component that draws the whole inside of a roll's card gets (D-510): a figure's, and the question's buttons, drawn with the page's own. */
@@ -241,16 +242,29 @@ export function codeOfModule(module: ShownModule): PackageCode
 export type LoadedModule = PageModule | Error | undefined;
 
 /**
- * A package's cards in a page of the dashboard (D-511), in their order: none while its module comes; the error of a module that did not load, which the
- * page says in a card of the package's in each of its pages, as a figure or a body says it in its place (D-510 (5)).
+ * A package's cards in a page of the dashboard (D-511), in their order, those of the sheet's rail apart from the others: none while its module comes; the
+ * error of a module that did not load, which the page says in a card of the package's at the end of each of its pages, as a figure or a body says it in its
+ * place (D-510 (5)). `rail` on a card of another page leaves it at its end.
  */
-export function cardsIn(loaded: LoadedModule, page: CardPage): [string, PageCard][] | Error
+export function cardsIn(loaded: LoadedModule, page: CardPage, rail = false): [string, PageCard][] | Error
 {
     if (loaded instanceof Error) {
-        return loaded;
+        return rail ? [] : loaded;
     }
 
-    return Object.entries(loaded?.cards ?? {}).filter(([, card]) => card.page === page).sort(([, first], [, second]) => (first.order ?? 0) - (second.order ?? 0));
+    return Object.entries(loaded?.cards ?? {}).filter(([, card]) => card.page === page && inRail(card) === rail).sort(([, first], [, second]) => (first.order ?? 0) - (second.order ?? 0));
+}
+
+/** Whether a card of a package is drawn now: one of a widget only once its hook gave data for who it shows, as it is its widget's; any other always. */
+export function cardDrawn(card: Pick<PageCard, "widget">, data: unknown): boolean
+{
+    return card.widget === undefined || data !== undefined;
+}
+
+/** Whether a card stands in the sheet's rail: one of the sheet that asks for it. */
+function inRail(card: PageCard): boolean
+{
+    return card.page === "sheet" && card.rail === true;
 }
 
 /** A package's own page by its name (D-511): undefined while its module comes or when it has no such page; the error of a module that did not load. */

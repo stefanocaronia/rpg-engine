@@ -186,7 +186,7 @@ widgets: {
 An extension or a game system may draw in the page with its own code, in the dashboard's style.
 
 - `page` names an ES module inside the package, served at `/pkg/<package>/<version>~<print>/` and listed at `/api/modules`. It imports `preact` and `rpg-engine/page` from the page.
-- A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown.
+- A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown; such a card is drawn only when its hook gives data for them.
 - An error shows in its card, saying whose; a failing group falls back to the dashboard's.
 
 | Default export | What it gives |
@@ -194,7 +194,7 @@ An extension or a game system may draw in the page with its own code, in the das
 | `figures` | components drawing a `track` or `lead` with `figure`, or a `figure` part, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
 | `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; it reads the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
-| `cards` | `{page, title, icon, order}` cards at a page's end |
+| `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
 

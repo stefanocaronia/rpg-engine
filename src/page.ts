@@ -64,8 +64,13 @@ export interface PageCard
     title: string;
     icon?: string;
     order?: number;
-    /** One of its package's widgets, whose hook gives the card its data, for the character the card shows (D-514). */
+    /**
+     * One of its package's widgets, whose hook gives the card its data, for the character the card shows (D-514): the card is then its widget's, drawn only
+     * once its hook gives data for them, never while it comes or when it gives nothing.
+     */
     widget?: string;
+    /** On the sheet alone: the card at the end of the sheet's rail, the narrow column of its short groups, rather than at the end of the page. */
+    rail?: boolean;
     draw: ComponentType<PageCardProps>;
 }
 
@@ -77,7 +82,7 @@ export interface PageCardProps extends PageProps
     who?: string;
     /** On the sheet the character shown, in the Scene their place, as the dashboard's view gives them. */
     view?: unknown;
-    /** The data its widget's hook gives for who, once it came, when the card names a widget. */
+    /** The data its widget's hook gives for who, when the card names a widget: always there then, as the card is drawn only with it. */
     data?: unknown;
 }
 

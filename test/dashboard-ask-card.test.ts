@@ -6,9 +6,10 @@ import { closeCard } from "../src/dashboard/api.ts";
 import type { Asked, AskedCard, SheetGroup, SheetRoll, SheetValue, WidgetShows, WidgetTrack } from "../src/dashboard/data.ts";
 import { cardLayout, inCard, nextPackCard, type PackCard, trackChanges } from "../src/dashboard/packages/card.ts";
 // The page's .tsx modules are typed by the page's own tsconfig: loaded by their address, with their functions' types.
-const { cardsIn, ownPageIn, ownPageMissing, navPagesOf, sheetRollOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
+const { cardDrawn, cardsIn, ownPageIn, ownPageMissing, navPagesOf, sheetRollOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
     sheetRollOf: (sheet: SheetGroup[], field: string) => { roll: SheetRoll; label: string; } | undefined;
-    cardsIn: (loaded: object | Error | undefined, page: string) => [string, { page: string; order?: number; }][] | Error;
+    cardsIn: (loaded: object | Error | undefined, page: string, rail?: boolean) => [string, { page: string; order?: number; }][] | Error;
+    cardDrawn: (card: { widget?: string; }, data: unknown) => boolean;
     ownPageIn: (loaded: object | Error | undefined, page: string) => object | Error | undefined;
     ownPageMissing: (page: string | undefined, modulesRead: boolean, module: object | undefined, loaded: object | Error | undefined) => boolean;
     navPagesOf: (loaded: { module: { package: string; }; loaded: object | Error | undefined; }[]) => object[];
@@ -231,6 +232,25 @@ describe("a package's page code that did not load (D-510 (5), D-511)", () => {
         expect(cardsIn(undefined, "sheet")).toEqual([]);
         expect(ownPageIn(loaded, "deck")).toBe(loaded.pages.deck);
         expect([ownPageIn(loaded, "other"), ownPageIn(undefined, "deck")]).toEqual([undefined, undefined]);
+    });
+
+    it("gives the sheet's rail the cards of the sheet that ask for it, in their order, and its end the others; rail elsewhere is its page's end", () => {
+        const cards = {
+            end: { page: "sheet", title: "End", draw },
+            low: { page: "sheet", title: "Low", order: 2, rail: true, draw },
+            high: { page: "sheet", title: "High", order: 1, rail: true, draw },
+            map: { page: "world", title: "Map", rail: true, draw },
+        };
+        const names = (found: [string, object][] | Error) => (found as [string, object][]).map(([name]) => name);
+        expect([names(cardsIn({ cards }, "sheet", true)), names(cardsIn({ cards }, "sheet")), names(cardsIn({ cards }, "world"))]).toEqual([["high", "low"], ["end"], ["map"]]);
+        expect(names(cardsIn({ cards }, "world", true))).toEqual([]);
+        // A module that did not load says so once, at the page's end, never in the rail too.
+        expect([cardsIn(broken, "sheet", true), cardsIn(broken, "sheet")]).toEqual([[], broken]);
+    });
+
+    it("draws a card of a widget only once its hook gave data for who it shows, and any other card always (API 19)", () => {
+        expect([cardDrawn({ widget: "deck" }, undefined), cardDrawn({ widget: "deck" }, { deck: {} }), cardDrawn({ widget: "deck" }, 0)]).toEqual([false, true, true]);
+        expect([cardDrawn({}, undefined), cardDrawn({}, { deck: {} })]).toEqual([true, true]);
     });
 
     it("tells an address of a page no package has, once the modules are read, never while its module comes or when it broke", () => {

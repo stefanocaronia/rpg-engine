@@ -10,7 +10,7 @@ import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import { readExplanations } from "../api.ts";
 import type { ActVerb, HeadlinePart, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
 import { codeOfModule, ExtensionRoot, figureSize, ModulesContext, pagePropsOf, usePageModule } from "../packages/page-code.tsx";
-import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
+import { PackageCards, WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
 import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
 import { besideLabel, memberPlaceLabel, notationLabel } from "../parts/game-words.ts";
@@ -114,7 +114,11 @@ export function MemberSheet(
                     <Effects effects={besideWord(member.effects, status.person)} />
                 </header>
                 <div class="sheet-body">
-                    {rail.length > 0 && <div class="rail">{rail.map(group)}</div>}
+                    {/* After its groups, the packages' cards that ask for the rail (D-511); a rail with neither stays empty, and takes no room. */}
+                    <div class="rail">
+                        {rail.map(group)}
+                        <PackageCards page="sheet" rail who={member.name} view={member} />
+                    </div>
                     <div class="sheet-main">
                         <FixedColumns cards={others.map((shown) => ({ key: shown.name, node: group(shown) }))} />
                         <div class="wide-cards">
