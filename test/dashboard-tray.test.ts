@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { NotationPart } from "../src/dashboard/data.ts";
 import { coinPictures } from "../src/dashboard/dice/coin-pictures.ts";
 import { diceText, doubled, droppedBy, flies, handDice, handMore, keptOf, keptTotal, notation, sheetDice, trayCoin, trayThrows, withAdded, withDropped } from "../src/dashboard/dice/pool.ts";
-import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinOf, coinPref, diceLook, diceSets, mastersDice, masterSet } from "../src/dashboard/dice/sets.ts";
+import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinOf, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, mastersDice, masterSet } from "../src/dashboard/dice/sets.ts";
 import { sameDice } from "../src/dashboard/parts/labels.ts";
 import { type PageRoll, readFree, withFree } from "../src/dashboard/play/free-rolls.ts";
 import { requestedOf, trayCheck } from "../src/dashboard/play/requested.ts";
-import { readChoice } from "../src/dashboard/shell/prefs.ts";
+import { readChoice, takeSharedPrefs } from "../src/dashboard/shell/prefs.ts";
 
 describe("which dice of a kind count in the tray (D-337)", () => {
     it("writes the highest or the lowest one alone kept, however many of a kind, the biggest first (D-397)", () => {
@@ -240,6 +240,35 @@ describe("the coins' looks (D-526)", () => {
             kept.set(coinDesignPref.key, "dragon");
             expect(coinOf().design).toBe("sun");
         } finally {
+            Reflect.deleteProperty(globalThis, "localStorage");
+        }
+    });
+
+    it("keeps dice set, edges, coin material and design apart for each campaign", () => {
+        const kept = new Map<string, string>();
+        Object.assign(globalThis, { localStorage: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } });
+
+        try {
+            takeSharedPrefs({
+                campaign: "camp-a",
+                shared: [],
+                prefs: {},
+            });
+            kept.set(`${diceSetPref.key}.camp-a`, "obsidian");
+            kept.set(`${diceEdgesPref.key}.camp-a`, "sharp");
+            kept.set(`${coinPref.key}.camp-a`, "gold");
+            kept.set(`${coinDesignPref.key}.camp-a`, "crown");
+            expect([readChoice(diceSetPref), readChoice(diceEdgesPref), readChoice(coinPref), readChoice(coinDesignPref)]).toEqual(["obsidian", "sharp", "gold", "crown"]);
+
+            takeSharedPrefs({ campaign: "camp-b", shared: [], prefs: {} });
+            expect([readChoice(diceSetPref), readChoice(diceEdgesPref), readChoice(coinPref), readChoice(coinDesignPref)]).toEqual(["theme", "rounded", "dice", "sun"]);
+            kept.set(`${diceSetPref.key}.camp-b`, "ruby");
+            expect(readChoice(diceSetPref)).toBe("ruby");
+
+            takeSharedPrefs({ campaign: "camp-a", shared: [], prefs: {} });
+            expect([readChoice(diceSetPref), readChoice(diceEdgesPref), readChoice(coinPref), readChoice(coinDesignPref)]).toEqual(["obsidian", "sharp", "gold", "crown"]);
+        } finally {
+            takeSharedPrefs({ shared: [], prefs: {} });
             Reflect.deleteProperty(globalThis, "localStorage");
         }
     });

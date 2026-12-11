@@ -18,6 +18,7 @@ import { languagePackFor, packGuide, packPhrases } from "../../languages/index.t
 import { drawnOrnament, drawnTexture, folderPrint, installedTheme, isPreviewPicture, isThemeId, previewMapped, type Theme, themeCss, themeFile } from "../../themes/index.ts";
 import { decoded, picturePolicy, readBody, securityHeaders, send, sendJson, sendTagged } from "../page/index.ts";
 import type { Served } from "./index.ts";
+import { campaignPrefId } from "./prefs.ts";
 
 const imageTypes: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -140,6 +141,7 @@ export const lanternPreview = { light: "/assets/lantern-preview-light.png", dark
 export async function themeNow(response: ServerResponse, served: Served): Promise<void>
 {
     const root = findCampaign(served.context.folder);
+    const campaign = root === undefined ? undefined : campaignPrefId(root);
     await served.session.ready();
     const system = root === undefined ? undefined : withFiles(served.session, () => campaignSystem(root, served.context));
     const chosen = root === undefined ? undefined : withFiles(served.session, () => systemDefaultTheme(root, served.context));
@@ -159,6 +161,7 @@ export async function themeNow(response: ServerResponse, served: Served): Promis
             }];
         }));
     sendJson(response, 200, {
+        ...(campaign === undefined ? {} : { campaign }),
         ...(system === undefined ? {} : { system: system.name }),
         ...(chosen === undefined ? {} : { default: chosen.id }),
         ...(installed.length === 0 ? {} : { themes: installed }),

@@ -151,7 +151,7 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 
 ### Themes
 
-A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: every hook is declared in `tokens.css` with today's look; one left `initial` keeps each part's own. The page's own look is Lantern; Settings picks a theme per system, the system's default first ([game-systems.md](game-systems.md#theme)).
+A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: every hook is declared in `tokens.css` with today's look; one left `initial` keeps each part's own. The page's own look is Lantern; Settings picks a theme per campaign, the system's default first ([game-systems.md](game-systems.md#theme)).
 
 - **Hooks**, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action. Their keys: [the theme guide](guides/theme.md#themeyaml).
 - What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.

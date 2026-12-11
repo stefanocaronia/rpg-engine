@@ -12,6 +12,8 @@ export interface Pref
     key: string;
     /** Its value when the browser keeps none. */
     on: boolean;
+    /** Whether each campaign keeps its own choice, by the campaign's id. */
+    perCampaign?: true;
 }
 
 /** A preference of the page that is one of some names, by where the browser keeps it. */
@@ -21,13 +23,15 @@ export interface Choice
     /** Its value when the browser keeps none, or one the page no longer offers. */
     initial: string;
     values: readonly string[];
+    /** Whether each campaign keeps its own choice, by the campaign's id. */
+    perCampaign?: true;
 }
 
 /** Whether the dice make a sound (D-284). */
 export const soundPref: Pref = { key: "rpg-engine.dice-sound", on: true };
 
 /** Whether the player rolls by hand, the checks with no button (D-330 (2)). */
-export const byHandPref: Pref = { key: "rpg-engine.rolls-by-hand", on: false };
+export const byHandPref: Pref = { key: "rpg-engine.rolls-by-hand", on: false, perCampaign: true };
 
 /** Whether the tokens show the pip of their side, or their class (D-414). */
 export const tokenSymbolsPref: Pref = { key: "rpg-engine.token-symbols", on: true };
@@ -75,20 +79,26 @@ export function useChoice(choice: Choice): [string, (value: string) => void]
         return () => window.removeEventListener(changed, follow);
     }, [choice.key]);
 
-    return [value, (picked) => writeKept(choice.key, picked)];
+    return [value, (picked) => writeChoice(choice, picked)];
 }
 
 /** A choice's value now, for what reads it once, as the dice when they are thrown. */
 export function readChoice(choice: Choice): string
 {
-    const value = readKept(choice.key);
+    const value = readKept(resolvedKey(choice));
     return value !== undefined && choice.values.includes(value) ? value : choice.initial;
 }
 
-/** Keeps a choice's value, for what changes it outside a component, as the game's style for one system. */
+/** Keeps a choice's value, for what changes it outside a component, as the theme for one campaign. */
 export function writeChoice(choice: Choice, value: string): void
 {
-    writeKept(choice.key, value);
+    writeKept(resolvedKey(choice), value);
+}
+
+/** The id of the campaign whose per-campaign preferences are read and kept now, when the server named one. */
+export function prefCampaign(): string | undefined
+{
+    return campaignId;
 }
 
 /**
@@ -114,7 +124,9 @@ export function useKeptText(key: string): [string | undefined, (value: string) =
 /** Tells every part of the page that a preference changed, as the theme does. */
 export function announcePref(): void
 {
-    window.dispatchEvent(new Event(changed));
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(changed));
+    }
 }
 
 /** Draws again what shows a preference kept elsewhere, as the theme, when one changes. */
@@ -172,6 +184,8 @@ declare global
  */
 export function takeSharedPrefs(given: SharedPrefs): boolean
 {
+    const switched = given.campaign !== campaignId;
+    campaignId = given.campaign;
     sharedKeys = given.shared;
     const changed = Object.entries(given.prefs).filter(([key, value]) => isShared(key) && !sending.has(key) && readKept(key) !== value);
     changed.forEach(([key, value]) => keepHere(key, value));
@@ -181,30 +195,37 @@ export function takeSharedPrefs(given: SharedPrefs): boolean
         keptHere().filter(([key]) => given.prefs[key] === undefined).forEach(([key, value]) => share(key, value));
     }
 
-    if (changed.length > 0) {
+    if (changed.length > 0 || switched) {
         announcePref();
     }
 
-    return changed.length > 0;
+    return changed.length > 0 || switched;
 }
 
 // What the page keeps of each preference while it is open, for a browser that keeps nothing.
 const kept = new Map<string, string>();
-// The keys of the preferences the computer keeps for every device, as it last said; the preferences this page is sending it, by key, how many: what it
-// gives meanwhile is older than the player's choice; and whether this page offered it those this browser kept before, once.
+// The keys of the preferences the computer keeps for every device, as it last said; the campaign whose per-campaign preferences are active; the preferences
+// this page is sending it, by key, how many: what it gives meanwhile is older than the player's choice; and whether this page offered it those this browser
+// kept before, once.
 let sharedKeys: string[] = [];
+let campaignId: string | undefined;
 const sending = new Map<string, number>();
 let offered = false;
 
+function resolvedKey(item: { key: string; perCampaign?: true; }): string
+{
+    return item.perCampaign === true && campaignId !== undefined ? `${item.key}.${campaignId}` : item.key;
+}
+
 function readPref(pref: Pref): boolean
 {
-    const value = readKept(pref.key);
+    const value = readKept(resolvedKey(pref));
     return value === undefined ? pref.on : value === "on";
 }
 
 function writePref(pref: Pref, on: boolean): void
 {
-    writeKept(pref.key, on ? "on" : "off");
+    writeKept(resolvedKey(pref), on ? "on" : "off");
 }
 
 /** Keeps a value in this browser, and while the page is open. */

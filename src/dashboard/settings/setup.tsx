@@ -200,11 +200,8 @@ function Question({ question, count, left, focus, onBack, onNext, onLeave, onTou
     );
 }
 
-/**
- * A question's choices as a radio group: one stop of Tab, the arrows move among them and choose; each with what it means, the suggested one marked. Settings
- * draws a game system's own settings so too.
- */
-export function Choices({ question, value, labelledBy, onPick }: { question: PlayerSetting; value?: string; labelledBy: string; onPick(choice: string, byKey: boolean): void; })
+/** A question's choices as a radio group: one stop of Tab, the arrows move among them and choose; each with what it means, the suggested one marked. */
+function Choices({ question, value, labelledBy, onPick }: { question: PlayerSetting; value?: string; labelledBy: string; onPick(choice: string, byKey: boolean): void; })
 {
     const choices = question.choices ?? [];
     const at = choices.findIndex((choice) => choice.value === value);

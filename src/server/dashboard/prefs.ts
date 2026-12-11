@@ -1,25 +1,40 @@
 // The player's preferences of the page, the same on every device of theirs, the phone too (D-605): light or dark, the game's style and its colours, the dice,
 // the coins, the tokens and the rest Settings offers, kept in their data folder on this computer, never in a campaign. Each browser keeps a copy; where the
 // chat stands beside the page, and how wide, stays each screen's own, as what the page keeps of its cards and its rolls.
+import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { z } from "zod";
+import { findCampaign } from "../../campaign/index.ts";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
+import { realPath } from "../../core/files.ts";
 import { readBody, send, sendJson } from "../page/index.ts";
 import type { Served } from "./index.ts";
 
 /** The preferences kept for every device, and the keys the page keeps them by: a whole key, or the start of keys when it ends with a dot. */
 export interface SharedPrefs
 {
+    campaign?: string;
     shared: string[];
     prefs: Record<string, string>;
+}
+
+/** A campaign's id for its preferences, from its folder, the same however its path is written. */
+export function campaignPrefId(root: string): string
+{
+    return createHash("sha256").update(realPath(root).replaceAll("\\", "/").toLowerCase()).digest("hex").slice(0, 16);
 }
 
 /** The preferences this computer keeps for every device, with the keys they may have; none kept without a data folder. */
 export function sharedPrefs(served: Served): SharedPrefs
 {
     const home = served.context.home;
-    return { shared: sharedKeys, prefs: home === undefined ? {} : keptFrom(readDataFile(join(home, fileName))) };
+    const root = findCampaign(served.context.folder);
+    return {
+        ...(root === undefined ? {} : { campaign: campaignPrefId(root) }),
+        shared: sharedKeys,
+        prefs: home === undefined ? {} : keptFrom(readDataFile(join(home, fileName))),
+    };
 }
 
 /** Keeps one preference of the player's, { key, value }, and tells the pages open, so that each shows it. */
@@ -60,17 +75,17 @@ const fileName = "page-prefs.json";
 // stands, the cards open, the free rolls and what the page keeps to show itself at once are each screen's own.
 const sharedKeys = [
     "rpg-engine.theme",
-    "rpg-engine.game-style.",
-    "rpg-engine.theme-variant.",
+    "rpg-engine.campaign-theme.",
+    "rpg-engine.campaign-variant.",
     "rpg-engine.dice-sound",
-    "rpg-engine.rolls-by-hand",
+    "rpg-engine.rolls-by-hand.",
     "rpg-engine.token-symbols",
     "rpg-engine.token-conditions",
     "rpg-engine.fight-turns",
-    "rpg-engine.dice-set",
-    "rpg-engine.dice-edges",
-    "rpg-engine.coin",
-    "rpg-engine.coin-design",
+    "rpg-engine.dice-set.",
+    "rpg-engine.dice-edges.",
+    "rpg-engine.coin.",
+    "rpg-engine.coin-design.",
     "rpg-engine.followed-quest.",
     "rpg-engine-newer-hidden",
 ];

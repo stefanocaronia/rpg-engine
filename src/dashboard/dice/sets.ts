@@ -1,6 +1,6 @@
 // The look of the dice the player rolls (D-279, D-348, D-352): the theme's, or one of the sets chosen in Settings, as sets of real dice, each a material, a
-// body and the ink of its numbers: resin, metal, wood, stone or crystal, the wood and the stone from CC0 pictures of ambientCG (assets/dice/textures). Kept in
-// this browser alone. The coins of the dice's material or of a metal, also chosen there (D-526).
+// body and the ink of its numbers: resin, metal, wood, stone or crystal, the wood and the stone from CC0 pictures of ambientCG (assets/dice/textures). Kept per
+// campaign for every device of the player's (D-605). The coins of the dice's material or of a metal, also chosen there (D-526).
 import { type Choice, readChoice } from "../shell/prefs.ts";
 import { shownTheme } from "../shell/theme.ts";
 
@@ -86,10 +86,10 @@ export const coinMetals: DiceSet[] = [
 ];
 
 /** Which set the player rolls. */
-export const diceSetPref: Choice = { key: "rpg-engine.dice-set", initial: "theme", values: diceSets.map((set) => set.value) };
+export const diceSetPref: Choice = { key: "rpg-engine.dice-set", initial: "theme", values: diceSets.map((set) => set.value), perCampaign: true };
 
 /** What the player's coins are made of: their dice's material, as the initial choice, or a metal (D-526 (1)). */
-export const coinPref: Choice = { key: "rpg-engine.coin", initial: "dice", values: ["dice", ...coinMetals.map((metal) => metal.value)] };
+export const coinPref: Choice = { key: "rpg-engine.coin", initial: "dice", values: ["dice", ...coinMetals.map((metal) => metal.value)], perCampaign: true };
 
 /** The coins' designs (D-526 (2)), as make-coin.py makes them, each its heads first: their names in Settings. */
 export const coinDesigns: { value: string; label: string; }[] = [
@@ -102,10 +102,10 @@ export const coinDesigns: { value: string; label: string; }[] = [
 ];
 
 /** Which design the player's coins bear, and the master's too: Sun and moon, as the initial choice (D-526 (2), (3)). */
-export const coinDesignPref: Choice = { key: "rpg-engine.coin-design", initial: "sun", values: coinDesigns.map((design) => design.value) };
+export const coinDesignPref: Choice = { key: "rpg-engine.coin-design", initial: "sun", values: coinDesigns.map((design) => design.value), perCampaign: true };
 
 /** Whether the dice's edges are rounded or sharp, as a precision die's (D-354). */
-export const diceEdgesPref: Choice = { key: "rpg-engine.dice-edges", initial: "rounded", values: ["rounded", "sharp"] };
+export const diceEdgesPref: Choice = { key: "rpg-engine.dice-edges", initial: "rounded", values: ["rounded", "sharp"], perCampaign: true };
 
 /**
  * The look of a set, by default the one chosen; the theme's by the theme shown: yellow resin with navy numbers on the dark page, navy with yellow on the light,

@@ -11,8 +11,8 @@ describe("the page's preferences on every device (D-605)", () => {
     let prefs: typeof import("../src/dashboard/shell/prefs.ts");
 
     // The keys as the server lists them, and what it keeps.
-    const shared = ["rpg-engine.theme", "rpg-engine.game-style.", "rpg-engine.theme-variant.", "rpg-engine.dice-sound", "rpg-engine.dice-set", "rpg-engine.followed-quest."];
-    const given = (kept: Record<string, string>): SharedPrefs => ({ shared, prefs: kept });
+    const shared = ["rpg-engine.theme", "rpg-engine.campaign-theme.", "rpg-engine.campaign-variant.", "rpg-engine.dice-sound", "rpg-engine.rolls-by-hand.", "rpg-engine.dice-set.", "rpg-engine.followed-quest."];
+    const given = (kept: Record<string, string>, campaign = "camp-a"): SharedPrefs => ({ campaign, shared, prefs: kept });
 
     beforeEach(async () => {
         kept = new Map();
@@ -57,20 +57,38 @@ describe("the page's preferences on every device (D-605)", () => {
         kept.set("rpg-engine.followed-quest.Guadoscuro", "");
         kept.set("rpg-engine.chat-side", "left");
         kept.set("rpg-engine.style-shown", "{}");
-        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.game-style.fake": "theme:sea" }))).toBe(true);
+        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.campaign-theme.camp-a": "theme:sea" }))).toBe(true);
         expect(prefs.readKept("rpg-engine.theme")).toBe("light");
-        expect(prefs.readChoice({ key: "rpg-engine.game-style.fake", initial: "page", values: ["page", "theme:sea"] })).toBe("theme:sea");
+        expect(prefs.readChoice({ key: "rpg-engine.campaign-theme.camp-a", initial: "page", values: ["page", "theme:sea"] })).toBe("theme:sea");
         // The quest the player chose not to follow goes too: empty is a choice.
         expect(sent).toEqual([{ key: "rpg-engine.dice-sound", value: "off" }, { key: "rpg-engine.followed-quest.Guadoscuro", value: "" }]);
 
         // Kept there; then another device changed the dice: this page shows them, and sends nothing again; a key the server lists not is left alone.
         await answered();
-        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.dice-sound": "off", "rpg-engine.dice-set": "obsidian", "rpg-engine.chat-side": "right" }))).toBe(true);
-        expect(prefs.readKept("rpg-engine.dice-set")).toBe("obsidian");
+        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.dice-sound": "off", "rpg-engine.dice-set.camp-a": "obsidian", "rpg-engine.chat-side": "right" }))).toBe(true);
+        expect(prefs.readKept("rpg-engine.dice-set.camp-a")).toBe("obsidian");
         expect(kept.get("rpg-engine.chat-side")).toBe("left");
         expect(sent).toHaveLength(2);
         // The same again changes nothing.
-        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.dice-set": "obsidian" }))).toBe(false);
+        expect(prefs.takeSharedPrefs(given({ "rpg-engine.theme": "light", "rpg-engine.dice-set.camp-a": "obsidian" }))).toBe(false);
+    });
+
+    it("keeps per-campaign preferences apart by campaign id while sharing global ones", () => {
+        const diceChoice = { key: "rpg-engine.dice-set", initial: "theme", values: ["theme", "obsidian", "ruby"], perCampaign: true as const };
+        prefs.takeSharedPrefs(given({}, "camp-a"));
+        prefs.writeChoice(diceChoice, "obsidian");
+        prefs.writeKept(prefs.soundPref.key, "off");
+        expect(kept.get("rpg-engine.dice-set.camp-a")).toBe("obsidian");
+        expect(prefs.readChoice(diceChoice)).toBe("obsidian");
+
+        expect(prefs.takeSharedPrefs(given({ "rpg-engine.dice-sound": "off", "rpg-engine.dice-set.camp-a": "obsidian" }, "camp-b"))).toBe(true);
+        expect(prefs.readChoice(diceChoice)).toBe("theme");
+        expect(prefs.readKept(prefs.soundPref.key)).toBe("off");
+        prefs.writeChoice(diceChoice, "ruby");
+        expect(kept.get("rpg-engine.dice-set.camp-b")).toBe("ruby");
+
+        prefs.takeSharedPrefs(given({ "rpg-engine.dice-sound": "off", "rpg-engine.dice-set.camp-a": "obsidian", "rpg-engine.dice-set.camp-b": "ruby" }, "camp-a"));
+        expect(prefs.readChoice(diceChoice)).toBe("obsidian");
     });
 
     it("sends the player's change on, and keeps it over an answer older than it while it goes; what is this screen's own stays here", async () => {

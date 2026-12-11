@@ -22,7 +22,7 @@ import { useSideEnd } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { byHandPref, chatSidePref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
 import { defaultThemeName } from "../shell/product.ts";
-import { applyGameStyle, gameStyle, installedStyle, sampleMode, systemStylePref } from "../shell/system-style.ts";
+import { applyGameStyle, campaignStylePref, gameStyle, installedStyle, sampleMode } from "../shell/system-style.ts";
 import { tableSection } from "../shell/table.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { pickTheme, shownTheme } from "../shell/theme.ts";
@@ -32,7 +32,6 @@ import { ElevenLabsSetting } from "./elevenlabs.tsx";
 import { GitHubSetting } from "./git.tsx";
 import { LanguageChoice, languageLine } from "./language-choice.tsx";
 import { PhoneSetting, usePhone } from "./phone.tsx";
-import { Choices } from "./setup.tsx";
 import { type SettingsTab, settingsTab, settingsTabIcons, settingsTabLabel, shownSettingsTabs } from "./tabs.ts";
 
 export { Command };
@@ -185,8 +184,7 @@ export function SettingsView({ version, tab, several = false, master }: { versio
                         </SettingsCard>
                     );
                 })}
-                {shownTab === "page" && <PageSettings />}
-                {shownTab === "page" && <WidgetSettings onChange={change} />}
+                {shownTab === "page" && <PageSettings onChange={change} />}
             </div>
         </section>
     );
@@ -368,10 +366,9 @@ function SettingRow({ setting, named = true, off, line, several = false, parts, 
     const chosen = choices?.find((choice) => choice.value === value);
     const means = chosen === undefined ? undefined : chosen.value === written ? writtenMeans(setting.name, chosen.value) : chosen.means === undefined ? undefined : meansText(setting.name, chosen.value, chosen.means, several);
     const unset = setting.most === undefined && (choices === undefined ? setting.items === undefined && setting.value === undefined : chosen === undefined);
-    // A game system's own setting shows each value with its line, as the setup does; what it is goes where it only says its name again.
-    const lined = setting.system === true && choices !== undefined && written === undefined && choices.every((choice) => choice.means !== undefined);
+    // Omit the subtitle when it only repeats the setting's name, as in Italian outcomes.
     const about = phraseLabel(t(setting.about)).toLowerCase() === settingLabel(setting.name).toLowerCase() ? undefined : t(setting.about);
-    const described = [...(about === undefined ? [] : [`${id}-about`]), ...(means === undefined || rules || lined ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`]), ...(line === undefined ? [] : [`${id}-line`])].join(
+    const described = [...(about === undefined ? [] : [`${id}-about`]), ...(means === undefined || rules ? [] : [`${id}-means`]), ...(off === undefined ? [] : [`${id}-off`]), ...(line === undefined ? [] : [`${id}-line`])].join(
         " ",
     );
     return (
@@ -381,9 +378,7 @@ function SettingRow({ setting, named = true, off, line, several = false, parts, 
                 <span class={named ? "setting-name" : "setting-name visually-hidden"} id={id}>{settingLabel(setting.name)}</span>
                 {about !== undefined && <span class="setting-about" id={`${id}-about`}>{about}</span>}
             </div>
-            {lined
-                ? <Choices question={setting} value={value} labelledBy={id} onPick={choose} />
-                : choices !== undefined
+            {choices !== undefined
                 ? (
                     <Segmented
                         label={id}
@@ -400,7 +395,7 @@ function SettingRow({ setting, named = true, off, line, several = false, parts, 
                 : <ListSetting setting={setting} label={id} onChange={send} />}
             <div class="setting-after">
                 {off !== undefined && <p class="setting-off" id={`${id}-off`}>{off}</p>}
-                {chosen !== undefined && means !== undefined && !rules && !lined && (
+                {chosen !== undefined && means !== undefined && !rules && (
                     <p class="setting-means" id={`${id}-means`}>
                         <strong>{label(chosen)}:</strong> {means}
                     </p>
@@ -839,19 +834,19 @@ function withCommands(line: string)
 }
 
 /**
- * Under the mode, the theme (D-574, D-639): the page's own look, Lantern, always first, then each installed theme by its name, kept for the campaign's
- * system, and the way to more in Packages; until the player chooses, the system's default theme where it is installed. Under it, the theme's variants of colours.
+ * The theme (D-574, D-639): the page's own look, Lantern, always first, then each installed theme by its name, kept for this campaign,
+ * and the way to more in Packages; until the player chooses, the system's default theme where it is installed. Under it, the theme's variants of colours.
  * A theme's own style sheet goes with it always, but never in Settings.
  */
 function gameStyleRows(): PageRow[]
 {
     const style = gameStyle();
 
-    if (style.system === undefined) {
+    if (style.system === undefined || style.campaign === undefined) {
         return [];
     }
 
-    const choice = systemStylePref(style.system);
+    const choice = campaignStylePref(style.campaign);
     const about = t("the colours, faces and pictures: {name}, the default, or a theme you installed", { name: defaultThemeName });
     const variants = style.variants;
     // The samples in the mode shown, unless the variants are alike in it and differ in the other: then the other's, and a line that says so.
@@ -964,10 +959,11 @@ interface PageRow
 }
 
 /**
- * The page's own settings, the same on every device (D-605), in four cards: its look, light or dark and the theme it wears; the tokens' symbols and conditions; the dice's
- * sound, set and edges, the coins; the chat with the master, how it shows the turns of the others in a fight (T-402). Rolling by hand is in the game's tab (D-648).
+ * The page's own settings, the same on every device (D-605), grouped by whether they belong to this campaign (theme and colours, dice and coins, widgets on
+ * the page) or to every campaign on this computer (look and screen sides, tokens, dice sound, others' turns in a fight). Rolling by hand is in the game's
+ * tab (D-648).
  */
-function PageSettings()
+function PageSettings({ onChange }: { onChange(change: SettingChange): Promise<string | undefined>; })
 {
     usePrefChange();
     const [sound, setSound] = usePref(soundPref);
@@ -981,6 +977,8 @@ function PageSettings()
     const [sideEnd, setSideEnd] = useSideEnd();
     const [chatChosen, setChatChosen] = useChoice(chatSidePref);
     const phone = useMedia(tableSection);
+    const themeRows = gameStyleRows();
+    const hasWidgets = useContext(WidgetsContext).some((widget) => widget.own.place !== "person" && widget.own.place !== "card");
     const look: PageRow[] = [
         {
             key: "theme",
@@ -991,7 +989,6 @@ function PageSettings()
             pick: (value) => pickTheme(value === "dark" ? "dark" : "light"),
         },
         ...sideRows(sideEnd, setSideEnd, chatChosen, setChatChosen, phone),
-        ...gameStyleRows(),
     ];
     const tokens: PageRow[] = [
         {
@@ -1012,7 +1009,6 @@ function PageSettings()
         },
     ];
     const dice: PageRow[] = [
-        { key: "dice-sound", name: t("Dice sound"), about: t("the dice as they roll"), options: [{ value: "on", label: t("On") }, { value: "off", label: t("Off") }], value: sound ? "on" : "off", pick: (value) => setSound(value === "on") },
         {
             key: "dice-set",
             name: t("Dice set"),
@@ -1054,6 +1050,9 @@ function PageSettings()
             pick: setEdges,
         },
     ];
+    const soundRows: PageRow[] = [
+        { key: "dice-sound", name: t("Dice sound"), about: t("the dice as they roll"), options: [{ value: "on", label: t("On") }, { value: "off", label: t("Off") }], value: sound ? "on" : "off", pick: (value) => setSound(value === "on") },
+    ];
     const chat: PageRow[] = [
         {
             key: "fight-turns",
@@ -1070,14 +1069,28 @@ function PageSettings()
         },
     ];
 
-    // A campaign for writing has the look alone: no tokens, dice nor fights, and no table to play at from a phone (AUT-6).
+    // A campaign for writing has the look and theme alone: no tokens, dice nor fights, and no table to play at from a phone (AUT-6).
     if (writing()) {
         return (
             <>
                 <p class="settings-kept">{t("The same on every device of yours: the co-author hears nothing of them.")}</p>
-                <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
-                    {look.map((row) => <PageSetting key={row.key} row={row} />)}
-                </SettingsCard>
+                {(themeRows.length > 0 || hasWidgets) && (
+                    <div class="settings-group" role="group" aria-labelledby="settings-scope-campaign">
+                        <p class="eyebrow settings-scope" id="settings-scope-campaign">{t("This adventure")}</p>
+                        {themeRows.length > 0 && (
+                            <SettingsCard name="theme" icon={iconPath("theme")} title={t("Theme")}>
+                                {themeRows.map((row) => <PageSetting key={row.key} row={row} />)}
+                            </SettingsCard>
+                        )}
+                        <WidgetSettings onChange={onChange} />
+                    </div>
+                )}
+                <div class="settings-group" role="group" aria-labelledby="settings-scope-all">
+                    <p class="eyebrow settings-scope" id="settings-scope-all">{t("All campaigns")}</p>
+                    <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
+                        {look.map((row) => <PageSetting key={row.key} row={row} />)}
+                    </SettingsCard>
+                </div>
             </>
         );
     }
@@ -1086,18 +1099,33 @@ function PageSettings()
         <>
             <PhoneCard />
             <p class="settings-kept">{t("The same on every device of yours: the master hears nothing of them.")}</p>
-            <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
-                {look.map((row) => <PageSetting key={row.key} row={row} />)}
-            </SettingsCard>
-            <SettingsCard name="tokens" icon={iconPath("party")} title={t("Tokens")}>
-                {tokens.map((row) => <PageSetting key={row.key} row={row} />)}
-            </SettingsCard>
-            <SettingsCard name="dice-set" icon={iconPath("dice")} title={t("Dice and coins")}>
-                {dice.map((row) => <PageSetting key={row.key} row={row} />)}
-            </SettingsCard>
-            <SettingsCard name="chat" icon={iconPath("chat")} title={t("Chat with the master")}>
-                {chat.map((row) => <PageSetting key={row.key} row={row} />)}
-            </SettingsCard>
+            <div class="settings-group" role="group" aria-labelledby="settings-scope-campaign">
+                <p class="eyebrow settings-scope" id="settings-scope-campaign">{t("This campaign")}</p>
+                {themeRows.length > 0 && (
+                    <SettingsCard name="theme" icon={iconPath("theme")} title={t("Theme")}>
+                        {themeRows.map((row) => <PageSetting key={row.key} row={row} />)}
+                    </SettingsCard>
+                )}
+                <SettingsCard name="dice-set" icon={iconPath("dice")} title={t("Dice and coins")}>
+                    {dice.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+                <WidgetSettings onChange={onChange} />
+            </div>
+            <div class="settings-group" role="group" aria-labelledby="settings-scope-all">
+                <p class="eyebrow settings-scope" id="settings-scope-all">{t("All campaigns")}</p>
+                <SettingsCard name="look" icon={iconPath("theme")} title={t("Look")}>
+                    {look.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+                <SettingsCard name="tokens" icon={iconPath("party")} title={t("Tokens")}>
+                    {tokens.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+                <SettingsCard name="sound" icon={iconPath("soundOn")} title={t("Sound")}>
+                    {soundRows.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+                <SettingsCard name="chat" icon={iconPath("chat")} title={t("Chat with the master")}>
+                    {chat.map((row) => <PageSetting key={row.key} row={row} />)}
+                </SettingsCard>
+            </div>
         </>
     );
 }

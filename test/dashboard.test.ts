@@ -324,7 +324,7 @@ describe("view as data (VIEW-1, D-272)", () => {
         expect(named("prose")).toMatchObject({ value: "plain" });
         expect(named("story")).toMatchObject({ value: "situations" });
         expect(named("author")).toEqual({ name: "author", about: expect.stringMatching(/^an author the master writes like/), most: 80 });
-        // A setting the game system adds, marked so, with its values but not what they mean to the master.
+        // A setting the game system adds, with its values but not what they mean to the master.
         expect(named("harshness")).toEqual({
             name: "harshness",
             about: "how hard the road is",
@@ -332,7 +332,6 @@ describe("view as data (VIEW-1, D-272)", () => {
                 { value: "gentle", means: "the road forgives" },
                 { value: "bitter", means: "the road keeps count" },
             ],
-            system: true,
         });
         expect(await ok("view", "--settings")).toContain("lines: ragni");
         await ok("config", "veils", "none");

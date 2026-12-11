@@ -17,6 +17,7 @@ import { SessionStore } from "../src/core/session-store.ts";
 import { getVersion } from "../src/core/version.ts";
 import { languagePackFor } from "../src/languages/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
+import { campaignPrefId } from "../src/server/dashboard/prefs.ts";
 import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
 
 const ledgerTheme = fileURLToPath(new URL("./themes/ledger/", import.meta.url));
@@ -468,7 +469,11 @@ describe("the themes on the dashboard", () => {
     }
 
     it("adds one from a .zip the page sends, lists it, and gives its CSS at its own address while the system has none", async () => {
-        expect(JSON.parse((await send("GET", "/api/theme")).body)).toEqual({ system: "free", lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } } });
+        expect(JSON.parse((await send("GET", "/api/theme")).body)).toEqual({
+            campaign: campaignPrefId(folder),
+            system: "free",
+            lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } },
+        });
         const added = await send("POST", "/api/add", zipBytes(themeFiles()), { "content-type": "application/zip", "x-file-name": "ledger.zip" });
         expect(added.status).toBe(202);
         expect(JSON.parse(added.body)).toEqual({ kind: "theme" });

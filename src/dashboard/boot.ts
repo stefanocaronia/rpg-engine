@@ -20,6 +20,7 @@
 
     const root = document.documentElement;
     const mode = kept("rpg-engine.theme");
+    const campaign = window.rpgEnginePrefs?.campaign;
     root.dataset.theme = mode === "light" || mode === "dark" ? mode : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     let shown: Record<string, unknown> = {};
 
@@ -32,7 +33,7 @@
 
     const text = (name: string): string => (typeof shown[name] === "string" ? shown[name] : "");
 
-    if (text("css") === "") {
+    if (text("css") === "" || (campaign !== undefined && text("campaign") !== campaign)) {
         return;
     }
 

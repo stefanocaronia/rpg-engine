@@ -25,6 +25,21 @@
         font-size: 0.85rem;
     }
 
+    /* Settings grouped by scope on the Dashboard tab: this campaign vs all campaigns. */
+    .settings-group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--gap);
+    }
+
+    .settings-group + .settings-group {
+        margin-top: 8px;
+    }
+
+    .settings-scope {
+        margin-bottom: -8px;
+    }
+
     /* A card's settings, a rule between them: each row has its own room, so the body gives little. */
     .settings-body {
         display: grid;

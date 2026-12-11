@@ -9,6 +9,7 @@ import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { deviceCookie, deviceName, doorPhrases } from "../src/server/dashboard/phone/index.ts";
+import { campaignPrefId } from "../src/server/dashboard/prefs.ts";
 import { pageHtml } from "../src/server/page/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
@@ -333,28 +334,31 @@ describe("the door to the phone", () => {
 
 describe("the player's preferences, the same on every device (D-605)", () => {
     const own = (): Record<string, string> => ({ origin: `http://127.0.0.1:${port}` });
-    const prefs = async (at: number, headers: Record<string, string> = {}): Promise<unknown> => ((await call(at, "GET", "/api/prefs", headers)).body as { prefs?: unknown; }).prefs;
+    const readPrefs = async (at: number, headers: Record<string, string> = {}) => (await call(at, "GET", "/api/prefs", headers)).body as { campaign?: string; prefs?: unknown; };
+    const prefs = async (at: number, headers: Record<string, string> = {}): Promise<unknown> => (await readPrefs(at, headers)).prefs;
 
     it("keeps them in the player's data folder, and gives them to the computer and to the phone, before the page's first drawing too", async () => {
-        expect(await prefs(port)).toEqual({});
-        expect((await call(port, "POST", "/api/prefs", own(), { key: "rpg-engine.game-style.fake", value: "theme:phosphor" })).status).toBe(202);
+        const campaign = campaignPrefId(folder);
+        expect(campaign).toMatch(/^[0-9a-f]{16}$/);
+        expect(await readPrefs(port)).toMatchObject({ campaign, prefs: {} });
+        expect((await call(port, "POST", "/api/prefs", own(), { key: `rpg-engine.campaign-theme.${campaign}`, value: "theme:phosphor" })).status).toBe(202);
         expect((await call(port, "POST", "/api/prefs", own(), { key: "rpg-engine.theme", value: "light" })).status).toBe(202);
-        expect(await prefs(port)).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
-        expect(JSON.parse(readFileSync(join(home, "page-prefs.json"), "utf8"))).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
+        expect(await prefs(port)).toEqual({ [`rpg-engine.campaign-theme.${campaign}`]: "theme:phosphor", "rpg-engine.theme": "light" });
+        expect(JSON.parse(readFileSync(join(home, "page-prefs.json"), "utf8"))).toEqual({ [`rpg-engine.campaign-theme.${campaign}`]: "theme:phosphor", "rpg-engine.theme": "light" });
 
         // The phone reads them, and chooses the dice, the colours and the quest it follows, which the computer then reads.
         const door = await openDoor();
         const cookie = await pair(door);
         const fromPhone = { cookie, origin: `http://127.0.0.1:${door.port}` };
-        expect(await prefs(door.port, { cookie })).toEqual({ "rpg-engine.game-style.fake": "theme:phosphor", "rpg-engine.theme": "light" });
-        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.theme-variant.phosphor", value: "amber" })).status).toBe(202);
-        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.dice-set", value: "obsidian" })).status).toBe(202);
+        expect(await prefs(door.port, { cookie })).toEqual({ [`rpg-engine.campaign-theme.${campaign}`]: "theme:phosphor", "rpg-engine.theme": "light" });
+        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: `rpg-engine.campaign-variant.${campaign}.phosphor`, value: "amber" })).status).toBe(202);
+        expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: `rpg-engine.dice-set.${campaign}`, value: "obsidian" })).status).toBe(202);
         expect((await call(door.port, "POST", "/api/prefs", fromPhone, { key: "rpg-engine.followed-quest.Guadoscuro", value: "Find the lost pilgrims" })).status).toBe(202);
         const all = {
-            "rpg-engine.game-style.fake": "theme:phosphor",
+            [`rpg-engine.campaign-theme.${campaign}`]: "theme:phosphor",
             "rpg-engine.theme": "light",
-            "rpg-engine.theme-variant.phosphor": "amber",
-            "rpg-engine.dice-set": "obsidian",
+            [`rpg-engine.campaign-variant.${campaign}.phosphor`]: "amber",
+            [`rpg-engine.dice-set.${campaign}`]: "obsidian",
             "rpg-engine.followed-quest.Guadoscuro": "Find the lost pilgrims",
         };
         expect(await prefs(port)).toEqual(all);
@@ -362,9 +366,10 @@ describe("the player's preferences, the same on every device (D-605)", () => {
         // What the page's head runs before its first drawing, on the phone too, after which the page's own script reads them.
         const script = await call(door.port, "GET", "/prefs.js", { cookie });
         expect(script.type).toBe("text/javascript; charset=utf-8");
-        const given = JSON.parse(/^window\.rpgEnginePrefs = (.*);\n$/.exec(script.text)?.[1] ?? "null") as { shared: string[]; prefs: Record<string, string>; };
+        const given = JSON.parse(/^window\.rpgEnginePrefs = (.*);\n$/.exec(script.text)?.[1] ?? "null") as { campaign?: string; shared: string[]; prefs: Record<string, string>; };
+        expect(given.campaign).toBe(campaign);
         expect(given.prefs).toEqual(all);
-        expect(given.shared).toEqual(expect.arrayContaining(["rpg-engine.theme", "rpg-engine.game-style.", "rpg-engine.dice-sound"]));
+        expect(given.shared).toEqual(expect.arrayContaining(["rpg-engine.theme", "rpg-engine.campaign-theme.", "rpg-engine.dice-sound"]));
         expect(given.shared).not.toContain("rpg-engine.chat-side");
         expect(pageHtml.indexOf('<script src="/prefs.js"></script>')).toBeLessThan(pageHtml.indexOf('<script src="/boot.js"></script>'));
 
@@ -401,7 +406,10 @@ describe("the player's preferences, the same on every device (D-605)", () => {
                 { key: "rpg-engine.chat-width", value: "420" },
                 { key: "rpg-engine.style-shown", value: "{}" },
                 { key: "rpg-group:Inventory", value: "open" },
-                { key: "rpg-engine.game-style.", value: "page" },
+                { key: "rpg-engine.campaign-theme.", value: "page" },
+                { key: "rpg-engine.game-style.fake", value: "theme:phosphor" },
+                { key: "rpg-engine.dice-set", value: "obsidian" },
+                { key: "rpg-engine.rolls-by-hand", value: "on" },
                 { key: "rpg-engine.themes", value: "dark" },
                 { key: "rpg-engine.theme", value: "x".repeat(501) },
                 { key: "rpg-engine.theme", value: "dark\n" },
@@ -413,7 +421,7 @@ describe("the player's preferences, the same on every device (D-605)", () => {
 
         expect(await prefs(port)).toEqual({});
         // A file written by hand keeps only what reads as a preference for every device.
-        writeFileSync(join(home, "page-prefs.json"), JSON.stringify({ "rpg-engine.chat-side": "left", "rpg-engine.theme": "dark", "rpg-engine.theme-variant.sea": 3 }));
+        writeFileSync(join(home, "page-prefs.json"), JSON.stringify({ "rpg-engine.chat-side": "left", "rpg-engine.theme": "dark", "rpg-engine.campaign-variant.camp.sea": 3 }));
         expect(await prefs(port)).toEqual({ "rpg-engine.theme": "dark" });
     });
 });

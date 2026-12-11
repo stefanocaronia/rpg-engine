@@ -1121,8 +1121,6 @@ export interface PlayerSetting
     note?: { text: string; fix?: true; values?: Record<string, string>; also?: string[]; };
     /** A setting of the player's own words, as the author the master writes like, the longest its text may be (D-395); for a list, each item's (D-563). */
     most?: number;
-    /** A setting the game system adds (D-341), its values few and each said to the player in its own line. */
-    system?: true;
     /** The parts of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
 }
@@ -1224,6 +1222,7 @@ export type PackageCode = Pick<ShownWidget, "extension" | "version" | "module" |
  */
 export interface ShownTheme
 {
+    campaign?: string;
     system?: string;
     default?: string;
     themes?: OfferedTheme[];
@@ -1259,6 +1258,7 @@ export interface OfferedTheme
 /** The player's preferences the computer keeps for every device (D-605), by the key the page keeps each by; and those keys, whole or the start of keys ending with a dot. */
 export interface SharedPrefs
 {
+    campaign?: string;
     shared: string[];
     prefs: Record<string, string>;
 }
