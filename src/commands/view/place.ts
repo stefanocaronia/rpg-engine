@@ -795,11 +795,13 @@ function strangerName(scene: Pick<Scene, "copies" | "gone" | "seen">, copy: stri
     const kinds = [...new Set(Object.keys(all).map(kindOf).filter((kind) => kind !== undefined))].sort();
     const kind = kindOf(copy);
     const number = /\d+$/.exec(copy)?.[0] ?? "";
-    // A copy's own words, when it entered with words other than its creature's (D-416).
-    const seen = seenOf(scene, copy) ?? (kind === undefined ? undefined : seenOf(scene, kind));
+    const shown = (name: string): string | undefined => seenOf(scene, name) ?? (kindOf(name) === undefined ? undefined : seenOf(scene, kindOf(name) ?? ""));
+    const seen = shown(copy);
+    // A copy's own words, when the master gave it some (D-416), name it alone, without a number, while no other copy shows by the same (VIEW-4).
+    const alone = seenOf(scene, copy) !== undefined && !Object.keys(all).some((name) => name !== copy && comparableText(shown(name) ?? "") === comparableText(seen ?? ""));
 
     if (seen !== undefined) {
-        return `${seen} ${number}`.trim();
+        return alone ? seen : `${seen} ${number}`.trim();
     }
 
     const letter = kinds.length > 1 && kind !== undefined ? String.fromCharCode(65 + kinds.indexOf(kind)) : "";

@@ -17,14 +17,14 @@ words:
   I try {item} on {target}.: Jag prövar {item} på {target}.
   I try {item} at {square}.: Jag prövar {item} på {square}.
   I try {item} on myself.: Jag prövar {item} på mig själv.
-  outcomes: Spelsätt
-  how what happens is decided: vem som avgör vad som händer
-  told: Berättelsen avgör
-  rolled: Tärningarna avgör också
-  tossed: Ja eller nej till ödet
-  "only choices, no dice: the master tells what comes of them": "bara val, inga tärningar: spelledaren berättar vad som blir resultatet"
-  choices, and one die when something is at stake: val, och en tärning när något står på spel
-  "no dice: coins, heads or tails, answer yes or no": "inga tärningar: mynt, krona eller klave, svarar ja eller nej"
+  outcomes: "Hur det avgörs vad som händer"
+  how what happens is decided: "hur det avgörs vad som händer"
+  told: "Bara berättelse"
+  rolled: "Berättelse och tärning"
+  tossed: "Krona eller klave"
+  "only choices, no dice: the master tells what comes of them": "inga tärningar: spelledaren berättar vad som kommer av det du försöker"
+  choices, and one die when something is at stake: "du slår en tärning när något står på spel"
+  "no dice: coins, heads or tails, answer yes or no": "inga tärningar: ett mynt svarar ja eller nej"
   die: Tärning
   the one die of your rolls: den enda tärningen i dina slag
   "a six-sided die: simple and quick": "en sexsidig tärning: enkel och snabb"

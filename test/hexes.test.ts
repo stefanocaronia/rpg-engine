@@ -298,11 +298,11 @@ describe("what the second review of the towns found (POS-9, REV-3, REV-4, CIT-3)
     it("REV-3, REV-4: a region painted on the map shows there by its hexes: reveal never says it has no position; what it holds without a point it says", async () => {
         await ok("write", "Mare", "--type", "place", "--add", "hexes=3 km W, 7 km N to 15 km W, 7 km N to 15 km W, 7 km S to 3 km W, 7 km S", "--add", "environment=biome: water");
         await ok("write", "Scoglio", "--type", "place", "--in", "Mare");
-        expect(await ok("reveal", "Mare", "--map")).toBe("Ettore now knows from the map of Mare: 1 region.");
+        expect(await ok("reveal", "Mare", "--map")).toBe("Ettore now knows from the map of Mare: 1 region. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.");
         await ok("write", "Lago", "--type", "place", "--add", "hexes=30 km E, 0 km N", "--add", "environment=biome: water");
         await ok("write", "Isolotto", "--type", "place", "--in", "Lago");
         expect(await ok("reveal", "Lago", "Isolotto")).toBe(
-            'Ettore now knows Lago, Isolotto. Isolotto has no position, so the map does not show it yet: give one from a place that has one, such as write Isolotto, set position="12 km NE of [[Porto]]".',
+            'Ettore now knows Lago, Isolotto. Isolotto has no position, so the map does not show it yet: give one from a place that has one, such as write Isolotto, set position="12 km NE of [[Porto]]". Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.',
         );
     });
 

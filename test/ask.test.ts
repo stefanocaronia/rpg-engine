@@ -456,7 +456,7 @@ describe("at the table's own chat, the player's roll told with its mark before t
     it("has the master tell the roll now with [roll id], never its numbers; elsewhere the words stay", async () => {
         const told = ask.format(await ask.run(ask.input.parse(wall), { ...atTable(), page: pageWith(undefined) }));
         expect(told).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides: the page shows the roll there, so never write its numbers yourself.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
         );
         expect(await asked(wall, 0)).toContain("Tell the outcome in the story, with the roll in brackets right after the moment it decides;");
     });
@@ -468,9 +468,9 @@ describe("at the table's own chat, the player's roll told with its mark before t
 
     it("refuses every question while a roll of the player's is untold, and asks once it is told", async () => {
         const untold = { ...atTable(), page: pageWith({ id: "3cbdb056", check: "Atletica" }) };
-        const expected = "Not asked. No message of yours holds [roll 3cbdb056] yet, and only what you write reaches the player. "
-            + "If you already told what Atletica decided, write one short sentence of the story that holds [roll 3cbdb056], without telling it again; "
-            + "else tell it now, with [roll 3cbdb056] right after the moment it decides. Then call ask again.";
+        const expected = "Not asked. Nothing the player has read holds [roll 3cbdb056] yet. "
+            + "If you already told what Atletica decided, give in told one short sentence of the story that holds [roll 3cbdb056], without telling it again; "
+            + "else tell it in told, with [roll 3cbdb056] right after the moment it decides. Call ask again with it.";
         await expect(ask.run(ask.input.parse(wall), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), untold)).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "La corda regge?", toss: 1 }), untold)).rejects.toThrow(expected);
@@ -482,12 +482,37 @@ describe("at the table's own chat, the player's roll told with its mark before t
 
     it("refuses a question before any story of the master's since the player's words, and asks once there is (T-417)", async () => {
         const unstoried: Player = { ...pageWith(undefined), storyTold: () => false };
-        const expected = "Not asked. Nothing you wrote since the player's words tells the story yet";
+        const expected = "Not asked. Nothing the player has read since their words tells the story yet: give it in told, what their character sees and hears that leads to "
+            + "this question, as a great game master tells it. The player reads told and nothing of your thinking. Call ask again with it.";
         await expect(ask.run(ask.input.parse(wall), { ...atTable(), page: unstoried })).rejects.toThrow(expected);
         await expect(ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: unstoried })).rejects.toThrow(expected);
         expect(readLogFile(folder).filter((entry) => entry.type === "roll" || entry.type === "asked")).toHaveLength(0);
         const storied: Player = { ...pageWith(undefined), storyTold: () => true };
         expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: storied })).toEqual({ kind: "chose", answer: "Sì" });
+    });
+
+    it("ASK-17: hands told to the page before it looks for story and for untold rolls, and asks with it; elsewhere says the player reads only the messages", async () => {
+        const calls: string[] = [];
+        let told = false;
+        const page: Player = {
+            choose: async () => 0,
+            askTold: (words) => {
+                calls.push(`told: ${words}`);
+                told = true;
+            },
+            untold: () => (calls.push("untold"), told ? undefined : { id: "3cbdb056" }),
+            storyTold: () => (calls.push("story"), told),
+        };
+        const words = "Il muro è viscido di muschio, e dietro l'angolo si sentono già i passi della ronda [roll 3cbdb056].";
+        const question = { question: "Apri la porta?", options: ["Sì", "No"], told: words };
+        expect(await ask.run(ask.input.parse(question), { ...atTable(), page })).toEqual({ kind: "chose", answer: "Sì" });
+        expect(calls).toEqual([`told: ${words}`, "untold", "story"]);
+        // A told of spaces is none.
+        told = false;
+        await expect(ask.run(ask.input.parse({ ...question, told: "  " }), { ...atTable(), page })).rejects.toThrow("Not asked.");
+        const away = await ask.run(ask.input.parse(question), { ...context, page: { choose: async () => 0 } });
+        expect(ask.format(away)).toBe("The player chose: Sì.\nHere no page shows told: the player reads only your messages, so what leads to the question is written there.");
+        expect(ask.format(await ask.run(ask.input.parse({ ...question, told: undefined }), { ...context, page: { choose: async () => 0 } }))).toBe("The player chose: Sì.");
     });
 
     it("names to the page the rolls whose mark it handed the master, at the table only, and never the dice of a rest", async () => {

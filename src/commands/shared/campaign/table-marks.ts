@@ -29,8 +29,14 @@ export function clockMarkNote(page: string): string
     return `In the story write [clock ${page}] wherever you show this clock: the page draws it there by its name, so never write its numbers yourself.`;
 }
 
-/** At the table, what the master writes for the order of the turns: its mark, where the page draws it. */
+/** Told where no page shows it, away from the table (SCN-12, ASK-17): `what` is written in the message, the only words the player reads. */
+export function toldNowhereNote(what: string): string
+{
+    return `Here no page shows told: the player reads only your messages, so ${what} is written there.`;
+}
+
+/** At the table, how the turns show: the page writes whose turn it was above each told (SCN-12), so the master never writes it, nor the order. */
 export function turnsMarkNote(): string
 {
-    return "In the story write [turns] where the order matters: the page draws the order there, with who acts now, so never list it yourself.";
+    return "The page writes whose turn it was above each told: never write the order or whose turn it is yourself.";
 }

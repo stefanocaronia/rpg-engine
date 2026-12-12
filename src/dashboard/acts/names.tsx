@@ -1,9 +1,11 @@
-// What starts the player's action (D-495): a thing's name of the sheet, or someone's, as a button where the page has the player's actions; else as it was.
+// What starts the player's action (D-495): a thing's name of the sheet, or someone's (T-503), as a button that opens its card where the page has the player's
+// actions; else as it was.
 import { type ComponentChildren, createContext } from "preact";
 import { useContext } from "preact/hooks";
-import type { ActVerb } from "../data.ts";
+import type { ActVerb, ShownPerson } from "../data.ts";
+import { statusMarks } from "../parts/status.tsx";
 import { t } from "../text.ts";
-import { type ActStart, type SheetActions, verbLabel } from "./acts.ts";
+import { type ActStart, type SheetActions, type SomeoneStart, verbLabel } from "./acts.ts";
 
 /** What the page lets the player do with the sheet and the people (D-495): the verbs of the sheet's lists, and how an action starts. */
 export interface PlayerActs
@@ -57,8 +59,14 @@ export function ActName({ verbs, item, page, facts, document, image, said = "", 
     );
 }
 
-/** Someone's name that starts talking to them (D-495), where the page has the player's actions; else the name as it is. */
-export function TalkName({ name, children }: { name: string; children: ComponentChildren; })
+/** Someone as the page shows them where their name is: their side, token and what is seen on them; the name itself goes apart, as the page writes it. */
+export type SomeoneShown = Pick<ShownPerson, "role" | "image" | "icon" | "hostile" | "stranger" | "effects" | "inactive" | "down" | "downMark" | "dead">;
+
+/**
+ * Someone's name that opens their card (T-503), where the page has the player's actions: who they are, what the character knows of them, and talking to
+ * them from there; else the name as it is. `name`, as the page shows them, a stranger's by what is seen.
+ */
+export function SomeoneName({ name, person, children }: { name: string; person: SomeoneShown; children: ComponentChildren; })
 {
     const acts = usePlayerActs();
 
@@ -66,10 +74,34 @@ export function TalkName({ name, children }: { name: string; children: Component
         return <>{children}</>;
     }
 
-    const title = t("Talk to {name}", { name });
+    const title = t("Open {name}'s card", { name });
     return (
-        <button type="button" class="act talk" data-name={name} data-tip={`${title}…`} aria-label={`${title}…`} onClick={(event) => acts.start({ talk: name }, event.currentTarget)}>
+        <button
+            type="button"
+            class="act someone"
+            data-name={name}
+            data-tip={title}
+            aria-label={title}
+            aria-haspopup="dialog"
+            onClick={(event) => acts.start(someoneStart(name, person), event.currentTarget)}
+        >
             {children}
         </button>
     );
+}
+
+/** What someone's card starts from: their name as shown, their token, and what is seen of them as words, their side and the marks of their state. */
+export function someoneStart(name: string, person: SomeoneShown): SomeoneStart
+{
+    const side = person.role === "companion" ? [t("Companion")] : person.hostile === true ? [t("Hostile")] : [];
+    const marks = statusMarks({ effects: person.effects, inactive: person.inactive, down: person.down, dead: person.dead, downMark: person.downMark }, true);
+    return {
+        someone: name,
+        role: person.role,
+        ...(person.image === undefined ? {} : { image: person.image }),
+        ...(person.icon === undefined ? {} : { icon: person.icon }),
+        ...(person.hostile === true ? { hostile: true } : {}),
+        ...(person.stranger === true ? { stranger: true } : {}),
+        facts: [...side, ...marks.map((mark) => mark.label)],
+    };
 }

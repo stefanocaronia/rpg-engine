@@ -124,7 +124,9 @@ describe("the end of effects (EFF-8, EFF-9)", () => {
         }
 
         expect(await ok("scene", "next")).toBe(
-            `Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${playerTold}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.\nEnded: Spaventato on Annegato 2.`,
+            `Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${
+                playerTold("Ennio")
+            }\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry. Since Ennio's last turn: Annegato 2: Spaventato · Lena: Benedetta. Tell each one Ennio saw or heard, if your story has not yet.\nEnded: Spaventato on Annegato 2.`,
         );
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "effect-ended", visibility: "hidden", data: { page: "Annegato 2", copy: true, effect: "Spaventato" } });
         expect(await ok("scene", "close", "--summary", "Vinto.")).toContain("\nEnded with the scene: Benedetta on Lena (grit 12/12 → 9/9).");
@@ -136,7 +138,7 @@ describe("the end of effects (EFF-8, EFF-9)", () => {
         await ok("scene", "leave", "--who", "Ennio");
         await ok("scene", "next");
         await ok("scene", "next");
-        expect(await ok("scene", "next")).toBe(`Round 2 · now Annegato 1 (then Lena).\n${quietTurn}\nEnded: Schivata on Ennio.`);
+        expect(await ok("scene", "next")).toBe(`Round 2 · now Annegato 1 (then Lena).\n${quietTurn("Annegato 1", "Ennio")}\nEnded: Schivata on Ennio.`);
     });
 
     it("lets a copy that leaves take its effects with it", async () => {
@@ -230,7 +232,7 @@ describe("other ends (EFF-4, EFF-9)", () => {
         expect(await ok("effect", "add", "Lena", "Aiutata", "--until", "[[Lena]]")).toBe("Lena: Aiutata until round 1, Lena.");
         expect((await rpg("effect", "add", "Lena", "Altro", "--until", "Bruno")).output).toBe("Bruno takes no turn in this scene. The order: Ennio, Annegato 1, Lena, Annegato 2.");
         expect((await rpg("effect", "add", "Lena", "Altro", "--until", "Lena", "--for", "1 round")).output).toBe("Give for or until, not both.");
-        expect(await ok("scene", "next")).toBe(`Round 1 · now Lena (then Annegato 2).\n${quietTurn}\nEnded: Aiutata on Lena.`);
+        expect(await ok("scene", "next")).toBe(`Round 1 · now Lena (then Annegato 2).\n${quietTurn("Lena", "Ennio")}\nEnded: Aiutata on Lena.`);
     });
 
     it("lasts the scene, and ends with it; refused without a scene", async () => {
@@ -316,7 +318,7 @@ describe("the edges of the command, case by case", () => {
         expect((await ok("advance", "--by", "1d")).split("\n")[0]).toBe("day 1, 18:00 → day 2, 18:00.");
         await combat();
         // The effect without an end is named on the turn that ends (EFF-15).
-        expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Lena).\nEnd of Ennio's turn: Maledizione. Read in their text what acts now. ${quietTurn}`);
+        expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Lena).\nEnd of Ennio's turn: Maledizione. Read in their text what acts now. ${quietTurn("Annegato 1", "Ennio")}`);
         await ok("effect", "add", "Lena", "Schivata", "--for", "1 round");
         expect((await rpg("validate")).output).toBe("No problems.");
         expect(await ok("scene", "close", "--summary", "Fatto.")).toBe(

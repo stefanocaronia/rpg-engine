@@ -17,16 +17,16 @@ words:
   I try {item} on {target}.: "{item} öğesini {target} üzerinde denerim."
   I try {item} at {square}.: "{item} öğesini {square} karesinde denerim."
   I try {item} on myself.: "{item} öğesini kendi üzerimde denerim."
-  outcomes: Oyun Tarzı
-  how what happens is decided: olanlara kimin karar verdiği
-  told: Hikâyeyi anlatım belirler
-  rolled: Zarlar da belirler
-  tossed: Kaderin evet ya da hayırı
-  "only choices, no dice: the master tells what comes of them": "yalnızca seçimler, zar yok: sonuçlarını oyun yöneticisi anlatır"
-  choices, and one die when something is at stake: seçimler ve bir şey söz konusu olduğunda tek bir zar
-  "no dice: coins, heads or tails, answer yes or no": "zar yok: yazı tura atılan paralar evet ya da hayır cevabını verir"
+  outcomes: "Olanların nasıl belirlendiği"
+  how what happens is decided: "olanların nasıl belirlendiği"
+  told: "Yalnızca anlatı"
+  rolled: "Anlatı ve zar"
+  tossed: "Yazı tura"
+  "only choices, no dice: the master tells what comes of them": "zar yok: denediğin şeyin sonucunu oyun yöneticisi anlatır"
+  choices, and one die when something is at stake: "bir şey söz konusu olduğunda bir zar atarsın"
+  "no dice: coins, heads or tails, answer yes or no": "zar yok: atılan bir para evet ya da hayır der"
   die: Zar
-  the one die of your rolls: atışlarınızın tek zarı
+  the one die of your rolls: atışlarının tek zarı
   "a six-sided die: simple and quick": "altı yüzlü bir zar: basit ve hızlı"
   a twenty-sided die, as many games use: birçok oyunun kullandığı gibi yirmi yüzlü bir zar
 names: {}

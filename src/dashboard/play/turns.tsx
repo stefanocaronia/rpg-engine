@@ -3,7 +3,7 @@
 // strip that lights up on their turn, their counter, the party's as numbers and a foe's in words, their state as icons, what they keep, the death saves at 0;
 // and the player's character's card, the fields and groups of its sheet the system names. The page never decides a rule: it shows.
 import { useContext, useEffect, useRef } from "preact/hooks";
-import { TalkName } from "../acts/names.tsx";
+import { SomeoneName } from "../acts/names.tsx";
 import type { Fighter, Member, SheetCards, SheetGroup, ShownScene, ShownWidget } from "../data.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
 import { CardHead, CardHeader, useOpen } from "../parts/card.tsx";
@@ -29,10 +29,13 @@ export interface OwnSheet
 /** A scene that goes by turns: it has an order of them, as a fight has. */
 export type TurnScene = ShownScene & { fighters: Fighter[]; };
 
-/** Whether the open scene goes by turns. */
+/**
+ * Whether the open scene goes by turns: those in it and an order of them. A fight whose turns ended, as no one is hostile any more, still has who is in it
+ * but no order: no band and no card of the turns, with no one whose turn it is.
+ */
 export function hasTurns(scene: ShownScene | undefined): scene is TurnScene
 {
-    return (scene?.fighters?.length ?? 0) > 0;
+    return (scene?.fighters?.length ?? 0) > 0 && (scene?.order?.length ?? 0) > 0;
 }
 
 /** The player's turn in words: theirs, or with more than one player character the one named, as the master says it (D-480 (7)). */
@@ -326,7 +329,7 @@ function FighterRow({ fighter, member, place, acting, several }: { fighter: Figh
                                 {!several && <span class="you">{t("You")}</span>}
                             </>
                         )
-                        : <TalkName name={shownName(fighter)}>{shownName(fighter)}</TalkName>}
+                        : <SomeoneName name={shownName(fighter)} person={fighter}>{shownName(fighter)}</SomeoneName>}
                 </p>
                 {bar !== undefined && <Bar value={bar} label={fieldLabel(bar.field)} />}
                 <div class="turn-facts">

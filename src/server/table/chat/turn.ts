@@ -5,7 +5,7 @@ import { markedUnseen, turnEnded } from "../../flow/index.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
 import { forgetLostSession, remember } from "./open.ts";
 import { pictureAsked } from "./pictures.ts";
-import { add, keep, mostText, save, tableLine, write } from "./record.ts";
+import { add, keep, mostText, save, tableLine, turnKey, turnsMark, withoutTurnsMarks, write } from "./record.ts";
 import { renewed } from "./renew.ts";
 import { type ChatState, shownTurn } from "./state.ts";
 import type { Line, OpenChat, TableChat, Words } from "./types.ts";
@@ -289,13 +289,24 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
 function resolveMarks(state: ChatState, reply: Words): void
 {
     try {
-        const resolved = state.options.marks?.(reply.text);
+        // The first message of a fight's turn after it passed, as the hand-back to the player, opens with the line of whose turn begins (SCN-12).
+        const lined = reply.fightTurn === true ? `${turnsMark}\n\n${withoutTurnsMarks(reply.text)}` : reply.text;
+        const resolved = state.options.marks?.(lined);
+        // The line of whose turn it is the table writes itself (SCN-12): one the master writes draws nothing, nor is logged.
+        const marks = { ...resolved?.marks };
 
-        if (resolved?.marks !== undefined) {
-            reply.marks = resolved.marks;
+        if (reply.fightTurn === true && marks.turns !== undefined) {
+            reply.text = lined;
+            state.fightTurn.lined = turnKey(marks.turns);
+        } else {
+            delete marks.turns;
         }
 
-        for (const mark of resolved?.unresolved ?? []) {
+        if (Object.keys(marks).length > 0) {
+            reply.marks = marks;
+        }
+
+        for (const mark of (resolved?.unresolved ?? []).filter((one) => one !== "[turns]")) {
             // The mark is the master's own words: the terminal reads it, the log's file only that there was one.
             state.options.log?.(`The master wrote ${mark} in the story, which stands for nothing the page can show: it shows nothing there.`, unreadMark);
         }

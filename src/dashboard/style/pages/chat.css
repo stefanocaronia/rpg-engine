@@ -612,41 +612,25 @@
         margin-inline-start: -1px;
     }
 
-    /* The turns where the master's words tell them, in the same pill, which wraps with the words, its edge on each line, the stop after it kept on its
-       last: the round, apart by a rule, then who acts in order, each name whole with the dot after it, whoever acts now lit as the player's turn is, in a
-       tone of the gold under the ink, never the gold alone. */
+    /* Whose turn it is where the master's words tell it: the same pill on a line of its own, the turn's words below it; the name lit as the player's turn
+       is, in a tone of the gold under the ink, never the gold alone. */
     .chat-turns {
-        display: inline;
+        display: flex;
+        width: fit-content;
+        max-width: 100%;
+        gap: 0 5px;
+        margin-block: 2px 4px;
         padding-block: 1px;
-        box-decoration-break: clone;
     }
 
-    .chat-turns-round {
-        padding-inline-end: 6px;
-        border-inline-end: 1px solid var(--rule);
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .chat-turns-one {
-        white-space: nowrap;
-    }
-
-    .chat-turns-name {
-        color: var(--muted);
-    }
-
-    .chat-turns-name.now {
+    .chat-mark > span.chat-turns-name {
+        min-width: 0;
         padding-inline: 3px;
         border-radius: var(--radius-xs);
         background: color-mix(in srgb, var(--gold) 32%, transparent);
         color: var(--ink);
         font-weight: 700;
-    }
-
-    .chat-turns-then {
-        margin-inline-start: 5px;
-        color: var(--muted);
+        overflow-wrap: anywhere;
     }
 
     /* Words out of the game, the master's and the player's: apart from the story's by their look, smaller, dimmed and in italics in a dashed edge, without

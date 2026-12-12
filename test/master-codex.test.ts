@@ -464,9 +464,9 @@ describe("the master in Codex", () => {
         const voice = loadFlow("codex/voice-subagent");
         const child = "01a2148d-0899-7a51-8ebd-fd7ee186078c";
 
-        async function played(flow: FlowEntry[], roles: Record<string, string>): Promise<{ events: MasterEvent[]; host: FakeHost; }>
+        async function played(flow: FlowEntry[], roles: Record<string, string>, unwritten: Record<string, number> = {}): Promise<{ events: MasterEvent[]; host: FakeHost; }>
         {
-            const { chat, host, events, until } = play(flow, { effort: "low", allowed: tableKinds }, { roles });
+            const { chat, host, events, until } = play(flow, { effort: "low", allowed: tableKinds }, { roles, unwritten });
             chat.send(turnWords(flow)[0]);
             await until(() => turnEnds(events).length === 1);
             return { events, host };
@@ -489,6 +489,20 @@ describe("the master in Codex", () => {
                 "collabAgentToolCall:agent",
             ]);
             expect(host.problems).toEqual([]);
+        });
+
+        it("asks again at the subagent's next line where Codex cannot read its thread yet, and the master's turn goes on (T-502, recorded)", async () => {
+            const { events, host } = await played(voice, { [child]: "rpg-character" }, { [child]: 2 });
+            expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "done" }]);
+            expect(host.written.filter((message) => message.method === "thread/read")).toHaveLength(3);
+            expect(events.filter((event) => event.type === "text").map((event) => event.type === "text" && event.text).join("")).toContain("Bertoldo incrocia le braccia");
+            expect(host.problems).toEqual([]);
+        });
+
+        it("fails the turn as no agent the table knows where Codex cannot read the subagent's thread even at its end (T-502)", async () => {
+            const { events, host } = await played(voice, { [child]: "rpg-character" }, { [child]: 1000 });
+            expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "failed", why: "the host ran a tool without asking: the table does not know which agent the master started", code: "agent-unknown" }]);
+            expect(host.written.filter((message) => message.method === "thread/read").length).toBeGreaterThan(2);
         });
 
         it("fails the turn where the agent started is not the character's", async () => {

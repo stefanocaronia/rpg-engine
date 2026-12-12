@@ -316,7 +316,7 @@ describe("the world map as the character knows it (VIEW-7, D-316, D-318)", () =>
         await ok("write", "Guadoscuro", "--add", "contains=[[Cantina]]");
         // The cellar is in Guadoscuro, drawn on the map; Rocca has its own point; a road is drawn by its stops; the spring has none.
         expect(await ok("reveal", "Fonte", "Cantina", "Rocca", "Strada vecchia")).toBe(
-            'Ettore now knows Fonte, Cantina, Rocca, Strada vecchia. Fonte has no position, so the map does not show it yet: give one from a place that has one, such as write Fonte, set position="12 km NE of [[Guadoscuro]]".',
+            'Ettore now knows Fonte, Cantina, Rocca, Strada vecchia. Fonte has no position, so the map does not show it yet: give one from a place that has one, such as write Fonte, set position="12 km NE of [[Guadoscuro]]". Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.',
         );
         expect(await ok("reveal", "Cantina", "--to", "Lena")).toBe("Lena now knows Cantina.");
     });

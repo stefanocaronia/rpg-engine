@@ -75,7 +75,11 @@ describe("the engine's marks in the chat", () => {
     it("draws each mark as asked, and a mark that draws nothing takes the space before it along, never the words' after it", () => {
         const draw = (mark: { kind: string; }): string | undefined => (mark.kind === "turns" ? "TURNS" : undefined);
         expect(drawnMarks("Nobody watches the ford [clock Mist].", draw)).toEqual(["Nobody watches the ford", "."]);
-        expect(drawnMarks("A roll [roll 0badf00d] and the order [turns].", draw)).toEqual(["A roll", " and the order ", { drawn: "TURNS" }, "."]);
+        // The turns' mark stands on a line of its own: the stop after it closes the words before it, or goes with none.
+        expect(drawnMarks("A roll [roll 0badf00d] and the order [turns].", draw)).toEqual(["A roll", " and the order.", { drawn: "TURNS" }]);
+        expect(drawnMarks("Who moves [turns], then Lupa.", draw)).toEqual(["Who moves,", { drawn: "TURNS" }, " then Lupa."]);
+        expect(drawnMarks("[turns]. Elke strikes.", draw)).toEqual([{ drawn: "TURNS" }, " Elke strikes."]);
+        expect(drawnMarks("[turns] Elke strikes.", draw)).toEqual([{ drawn: "TURNS" }, " Elke strikes."]);
         // Alone in its words, or first in them, a mark that draws nothing leaves nothing, and the words after it as they are.
         expect(drawnMarks("[clock Mist]", draw)).toEqual([]);
         expect(drawnMarks("[clock Mist] rises.", draw)).toEqual([" rises."]);

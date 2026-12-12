@@ -143,7 +143,7 @@ describe("the dice of change behind the screen (D-287)", () => {
         await ok("write", "Bruna", "--type", "character", "--set", "role=companion", "--set", "grit=12/12");
         const hit = await ok("change", "Ettore", "grit", "--by=-(2d6+3)", "--why", "il morso del lupo");
         expect(hit).toMatch(
-            /^Hidden roll (\S+), only for the master: 2d6\+3 = 11 \[4, 4\] \+ 3\. Behind the screen, as master-rolls says: tell only the outcome, in the story\.\nIts fingerprint, only if the player asks for it: [0-9a-f]{16}\nEttore: grit 20\/20 → 9\/20\.$/,
+            /^Hidden roll (\S+), only for the master: 2d6\+3 = 11 \[4, 4\] \+ 3\. Behind the screen, as master-rolls says: tell in the story, or in the told of your next call, what comes of it, never the number\.\nIts fingerprint, only if the player asks for it: [0-9a-f]{16}\nEttore: grit 20\/20 → 9\/20\.$/,
         );
         await ok("config", "master-rolls", "behind the screen");
         expect(await ok("change", "Bruna", "grit", "--by=-(1d6)")).toMatch(/^Hidden roll \S+, only for the master: 1d6 = 4 \[4\]\. Behind the screen/);

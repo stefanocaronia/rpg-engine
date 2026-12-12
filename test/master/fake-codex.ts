@@ -15,6 +15,8 @@ export interface FakeCodexOptions
     failing?: string[];
     /** The role of each subagent's thread, as thread/read answers it; none by default. */
     roles?: Record<string, string>;
+    /** How many times thread/read fails for a subagent's thread, as Codex answers while the thread's file is still empty. */
+    unwritten?: Record<string, number>;
     /** The MCP servers config/read names in the campaign's folder, under config.mcp_servers; rpg alone by default. */
     servers?: Record<string, unknown>;
 }
@@ -35,6 +37,7 @@ export function fakeCodex(flow: FlowEntry[], options: FakeCodexOptions = {}): Fa
     // Whether Codex said a turn started and not yet that it completed: it refuses to stop one before.
     let turnLive = false;
     const threadAnswers = new Set<FlowEntry>();
+    const unwrittenReads = new Map<string, number>();
     let lineListener: ((line: string) => void) | undefined;
     let endListener: ((reason: string) => void) | undefined;
 
@@ -96,7 +99,16 @@ export function fakeCodex(flow: FlowEntry[], options: FakeCodexOptions = {}): Fa
         } else if (method === "thread/read") {
             // As Codex 0.166.0 answers it for a subagent's thread, which the recordings asked apart.
             const thread = String((message.params as Message).threadId);
-            say({ id: message.id, result: { thread: { id: thread, threadSource: "subagent", agentRole: options.roles?.[thread] ?? null }, readState: null } });
+            const unwritten = unwrittenReads.get(thread) ?? options.unwritten?.[thread] ?? 0;
+            unwrittenReads.set(thread, unwritten - 1);
+
+            if (unwritten > 0) {
+                // As Codex 0.172.0 answered it in a playtest, a few milliseconds after the launch (2026-12-11).
+                const rollout = `F:\\codex-home\\sessions\\2026\\12\\11\\rollout-2026-12-11T23-46-31-${thread}.jsonl`;
+                say({ id: message.id, error: { code: -32603, message: `failed to read thread: thread-store internal error: failed to read session metadata ${rollout}: rollout at ${rollout} is empty` } });
+            } else {
+                say({ id: message.id, result: { thread: { id: thread, threadSource: "subagent", agentRole: options.roles?.[thread] ?? null }, readState: null } });
+            }
         } else {
             matchClientLine(message);
         }

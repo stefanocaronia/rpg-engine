@@ -1,8 +1,7 @@
 // The engine's marks in the master's words, drawn (marks.ts reads them): a roll's mark is a pill in the line, with the roll as the engine told it, its
 // die, what it is and its total in evidence, the dice one by one in its tooltip and for a screen reader; no token, which is its line's; success or failure only
-// for a roll against a target (ASK-16), by its mark after the total. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of who acts in order, each
-// name whole, whoever acts now lit in gold as the player's turn is, after the round. A mark the engine gave no data for draws nothing, nor the space before
-// it. And the die of a roll, for whoever draws a roll in a line.
+// for a roll against a target (ASK-16), by its mark after the total. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of whose turn it is,
+// on its own line, the name lit as the player's turn is. A mark the engine gave no data for draws nothing, nor the space before it. And the die of a roll, for whoever draws a roll in a line.
 import { Fragment } from "preact";
 import type { ShownRoll, StoryMarks } from "../data.ts";
 import { ClockFace, clockLabel } from "../parts/clock.tsx";
@@ -11,7 +10,7 @@ import { DieIcon, Icon } from "../parts/icons.tsx";
 import { drawnDie } from "../parts/labels.ts";
 import type { OwnParts } from "../parts/markdown.tsx";
 import { OutcomeMark, outcomeWords, seenTarget, targetWords } from "../parts/target.tsx";
-import { capitalized, t } from "../text.ts";
+import { capitalized, tParts } from "../text.ts";
 import { rollLine } from "./chat.ts";
 import { drawnMarks, type EngineMark, samePage } from "./marks.ts";
 
@@ -80,27 +79,13 @@ function ClockPill({ clock }: { clock: Clock; })
     );
 }
 
-/**
- * The order of the turns where the story tells it: the round, then who acts in order, each name whole on its line and a list for a screen reader, whoever
- * acts now lit and the list's current step.
- */
+/** Whose turn it is where the story tells it, on a line of its own above the turn's words, the name lit: the order is the turns column's. */
 function TurnsPill({ turns }: { turns: Turns; })
 {
+    const name = <span class="chat-turns-name" dir="auto">{turns.turn}</span>;
     return (
-        <span class="chat-mark chat-turns" role="group" aria-label={t("The order of the turns")}>
-            {turns.round !== undefined && <span class="chat-turns-round">{t("Round {round}", { round: turns.round })}</span>}
-            {turns.round !== undefined && " "}
-            <span role="list">
-                {turns.order.map((name, index) => (
-                    <Fragment key={index}>
-                        {index > 0 && " "}
-                        <span role="listitem" class="chat-turns-one" {...(name === turns.turn ? { "aria-current": "step" as const } : {})}>
-                            <span class={name === turns.turn ? "chat-turns-name now" : "chat-turns-name"} dir="auto">{name}</span>
-                            {index < turns.order.length - 1 && <span class="chat-turns-then" aria-hidden="true">·</span>}
-                        </span>
-                    </Fragment>
-                ))}
-            </span>
+        <span class="chat-mark chat-turns">
+            {tParts("Turn: {name}", { name }).map((part, index) => <Fragment key={index}>{typeof part === "string" ? <span>{part}</span> : part}</Fragment>)}
         </span>
     );
 }

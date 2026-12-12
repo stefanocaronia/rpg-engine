@@ -1618,27 +1618,160 @@ describe("a question of the master's after some story of theirs (T-417)", () => 
     });
 });
 
-describe("the fight's turns as the master tells them (T-402)", () => {
-    const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", notation: "1d20", total: 12, text: "1d20 = 12", dice: [] };
+describe("the fight's turns as the master tells them in scene next's told (T-402, SCN-12)", () => {
+    const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", check: "Mace", notation: "1d6", total: 4, text: "1d6 = 4", dice: [] };
+    const turnOf = (turn: string) => ({ order: ["Ettore", "Brigand"], turn, round: 1 });
+    // Whose turn the campaign says it is as the table writes a turn's line: the one that ends, before the pass.
+    let acting = "Ettore";
+    const marks = (text: string) => (text.includes("[turns]") ? { marks: { turns: turnOf(acting) }, unresolved: [] } : { unresolved: [] });
 
-    it("refuses to pass a turn the master's words tell nothing of, then cuts there: the next turn begins a message marked so", () => {
-        const { chat, master } = opened();
+    beforeEach(() => {
+        acting = "Ettore";
+    });
+
+    it("shows a turn told under the line of whose turn it was, as the master's words of it: what they write next begins the next turn", () => {
+        const { chat, master } = opened({ marks });
         chat.say("I swing at the brigand.");
-        expect(chat.fightTurnTold(false)).toBe(false);
-        master.emit({ type: "text", block: 0, text: "[OOC: hit]" });
-        expect(chat.fightTurnTold(false)).toBe(false);
-        master.emit({ type: "text", block: 0, text: " The mace cracks against his shoulder and he reels back." });
-        expect(chat.fightTurnTold(false)).toBe(true);
-        chat.rolled("Brigand: 1d20 = 12", roll);
-        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low." });
-        expect(chat.fightTurnTold(false)).toBe(true);
-        master.emit({ type: "text", block: 0, text: "Your turn." });
-        expect(chat.shown().messages.slice(1).map((message) => [message.from, message.fightTurn])).toEqual([
-            ["master", undefined],
-            ["roll", true],
-            ["master", undefined],
-            ["master", true],
+        master.emit({ type: "text", block: 0, text: "You raise the mace over your head." });
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.turnTold("Your mace cracks against his shoulder and he reels back into the mud.");
+        acting = "Brigand";
+        master.emit({ type: "text", block: 0, text: "He spits blood and comes on." });
+        chat.turnTold("He lunges at you, blade low, and the edge scores your arm.");
+        acting = "Ettore";
+        master.emit({ type: "text", block: 0, text: "Your turn: he stands a step away." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.from, message.text, message.fightTurn, "marks" in message ? message.marks?.turns?.turn : undefined])).toEqual([
+            ["master", "You raise the mace over your head.", undefined, undefined],
+            ["roll", "Ettore, Mace: 1d6 = 4", undefined, undefined],
+            ["master", "[turns]\n\nYour mace cracks against his shoulder and he reels back into the mud.", undefined, "Ettore"],
+            // The first words of the brigand's turn open it with its line, and his turn told under them has none (SCN-12).
+            ["master", "[turns]\n\nHe spits blood and comes on.", true, "Brigand"],
+            ["master", "He lunges at you, blade low, and the edge scores your arm.", undefined, undefined],
+            // The hand-back to the player opens Ettore's turn (T-502).
+            ["master", "[turns]\n\nYour turn: he stands a step away.", true, "Ettore"],
         ]);
+    });
+
+    it("shows once what the master wrote of the turn and told says again: a message told holds goes, one that holds told keeps the rest", () => {
+        const { chat, master } = opened({ marks });
+        chat.say("I hold the line.");
+        master.emit({ type: "text", block: 0, text: "Bertoldo slides into the cart, under the canvas, his sword already drawn." });
+        chat.turnTold("[turns] Bertoldo slides into the cart, under the canvas, his sword already drawn. Something gasps in the dark.");
+        master.emit({ type: "text", block: 0, text: "The fog thickens.\n\nThe brigand on the bank draws his bowstring back to his ear." });
+        chat.turnTold("The brigand on the bank draws his bowstring back to his ear.");
+        master.emit({ type: "text", block: 0, text: "Short." });
+        chat.turnTold("The fog swallows the road, and short of breath, Elke growls at the trunk.");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.text, message.fightTurn])).toEqual([
+            ["[turns]\n\nBertoldo slides into the cart, under the canvas, his sword already drawn. Something gasps in the dark.", undefined],
+            ["[turns]\n\nThe fog thickens.", true],
+            ["The brigand on the bank draws his bowstring back to his ear.", undefined],
+            // A word or two the turn holds by chance stays, the turn's line with it.
+            ["[turns]\n\nShort.", true],
+            ["The fog swallows the road, and short of breath, Elke growls at the trunk.", undefined],
+        ]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages.map((message) => message.text)).toEqual(chat.shown().messages.map((message) => message.text));
+    });
+
+    it("begins the next turn with the turn told when the master's first words of it were the same", () => {
+        const sights = [sightOf("Ettore", 7), sightOf("Brigand", 4)];
+        const { chat, master } = opened({ marks, sight: () => sights.shift() });
+        chat.say("I swing.");
+        chat.turnTold("Your mace lands hard on his shoulder and he drops to one knee.");
+        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low, and misses by a hair." });
+        chat.turnTold("He lunges back at you, blade low, and misses by a hair.");
+        expect(chat.shown().messages.slice(1).map((message) => [message.text, message.fightTurn, message.sight])).toEqual([
+            ["[turns]\n\nYour mace lands hard on his shoulder and he drops to one knee.", undefined, undefined],
+            ["[turns]\n\nHe lunges back at you, blade low, and misses by a hair.", true, sightOf("Ettore", 7)],
+        ]);
+    });
+
+    it("opens each turn with its line once: the foes' told, the hand-back to the player, never the question nor the told of the player's action after it (T-502)", () => {
+        const { chat, master } = opened({ marks });
+        const shownTurns = (): [string, string | undefined][] =>
+            chat.shown().messages.filter((message) => message.from === "master").map((message) => [message.text.slice(0, 20), "marks" in message ? message.marks?.turns?.turn : undefined]);
+        // As in the playtest of 11 December: the foes told in scene next, then the master's words that give the turn back to the player.
+        chat.say("I aim at the glint on the bank.");
+        acting = "Brigand";
+        chat.turnTold("The brigand whistles three times and looses at the cart.");
+        acting = "Ettore";
+        master.emit({ type: "text", block: 0, text: "Your turn, and the narrow road holds its breath." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.say("I drop the crossbow and swing the mace.");
+        chat.askTold("The nearest brigand turns, his axe still high, and you close the step between you.");
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.turnTold("Your mace takes him on the hip [roll aaaa0001] and he folds into the mud.");
+        acting = "Brigand";
+        chat.turnTold("The second brigand backs off the road, blade low, and looks for a way out.");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(shownTurns()).toEqual([
+            ["[turns]\n\nThe brigand", "Brigand"],
+            ["[turns]\n\nYour turn, ", "Ettore"],
+            ["The nearest brigand ", undefined],
+            ["Your mace takes him ", undefined],
+            ["[turns]\n\nThe second ", "Brigand"],
+        ]);
+    });
+
+    it("lines the told of the player's action where no words of the master's gave the turn back, and a turn of the same name after a pass (T-502)", () => {
+        const { chat, master } = opened({ marks: (text) => (text.includes("[turns]") ? { marks: { turns: { order: ["Ettore"], turn: "Ettore" } }, unresolved: [] } : { unresolved: [] }) });
+        chat.say("I swing.");
+        chat.turnTold("Your mace lands hard on his shoulder and he drops to one knee.");
+        master.emit({ type: "text", block: 0, text: "Your turn again, and he is still on one knee." });
+        chat.turnTold("Your second blow lands on his helmet and he falls flat on the road.");
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.say("I look around.");
+        chat.turnTold("You look round the narrow road, and nobody else stands up to you there.");
+        expect(chat.shown().messages.filter((message) => message.from === "master").map((message) => message.text.startsWith("[turns]"))).toEqual([true, true, false, true]);
+    });
+
+    it("counts the marks of rolls in told as telling them", () => {
+        const { chat } = opened({ marks });
+        chat.say("I strike.");
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.owed("aaaa0001");
+        expect(chat.untold()).toEqual({ id: "aaaa0001", check: "Mace" });
+        chat.turnTold("Your mace lands hard on his shoulder [roll aaaa0001] and he drops into the mud.");
+        expect(chat.untold()).toBeUndefined();
+    });
+
+    it("ASK-17: shows what leads to a question as the master's words, once, counted as story and as the telling of a roll; in a fight, as the turn's first words", () => {
+        const sights = [sightOf("Brigand", 4)];
+        const { chat, master } = opened({ marks, sight: () => sights.shift() });
+        chat.say("I aim at the glint on the bank.");
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.owed("aaaa0001");
+        expect(chat.storyTold()).toBe(false);
+        master.emit({ type: "text", block: 0, text: "The fog parts over the bank." });
+        chat.askTold("The fog parts over the bank. A man crouches in the roots, his crossbow aimed at the wagon [roll aaaa0001].");
+        expect(chat.storyTold()).toBe(true);
+        expect(chat.untold()).toBeUndefined();
+        chat.turnTold("Your bolt pins his hand to the stock, and the crossbow tumbles into the ferns.");
+        chat.askTold("[turns] The second brigand drops from the bank onto the wagon, an axe raised over the Raven's chains.");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.from, message.text, message.fightTurn, message.sight])).toEqual([
+            ["roll", "Ettore, Mace: 1d6 = 4", undefined, undefined],
+            ["master", "The fog parts over the bank. A man crouches in the roots, his crossbow aimed at the wagon [roll aaaa0001].", undefined, undefined],
+            ["master", "[turns]\n\nYour bolt pins his hand to the stock, and the crossbow tumbles into the ferns.", undefined, undefined],
+            ["master", "[turns]\n\nThe second brigand drops from the bank onto the wagon, an axe raised over the Raven's chains.", true, sightOf("Brigand", 4)],
+        ]);
+    });
+
+    it("shows nothing of what leads to a question with no turn of the master's running", () => {
+        const { chat } = opened({ marks });
+        chat.askTold("The fog parts over the bank, and a man crouches in the roots.");
+        expect(chat.shown().messages).toEqual([]);
+    });
+
+    it("draws no line for a turns' mark the master writes: the table writes its own above each turn told (D-586, SCN-12)", () => {
+        const { chat, master } = opened({ marks });
+        chat.say("I wait.");
+        master.emit({ type: "text", block: 0, text: "[turns]\n\nThe brigand circles you." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.at(-1)).toEqual({ id: 2, from: "master", text: "[turns]\n\nThe brigand circles you." });
+        expect(logged.join("\n")).not.toContain("[turns]");
     });
 
     // The player's view as a turn passes, as the table reads it: here only who acts and their hit points, which the turn changed.
@@ -1648,15 +1781,15 @@ describe("the fight's turns as the master tells them (T-402)", () => {
         openScene: { title: "Ambush", type: "combat", who: [], turn, fighters: [{ name: turn, role: "other", effects: [], health: `${hp}` }] },
     });
 
-    it("keeps with a turn's first message the player's view as the turn before passed, read before it did, never in the chat's file (T-408)", () => {
+    it("keeps with a turn's first message the player's view as the turn before passed, never in the chat's file (T-408)", () => {
         const sights = [sightOf("Ettore", 7), sightOf("Brigand", 4)];
-        const { chat, master } = opened({ sight: () => sights.shift() });
+        const { chat, master } = opened({ marks, sight: () => sights.shift() });
         chat.say("I swing at the brigand.");
-        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
-        expect(chat.fightTurnTold(true)).toBe(true);
-        chat.rolled("Brigand: 1d20 = 12", roll);
-        master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low, and misses by a hair." });
-        expect(chat.fightTurnTold(false)).toBe(true);
+        chat.turnTold("The mace cracks against his shoulder and he reels back.");
+        expect(chat.shown().passed).toEqual(sightOf("Ettore", 7));
+        chat.rolled("Brigand: 1d20 = 12", { ...roll, by: "master" as const, who: "Brigand" });
+        expect(chat.shown().passed).toBeUndefined();
+        chat.turnTold("He lunges back at you, blade low, and misses by a hair.");
         master.emit({ type: "text", block: 0, text: "Your turn." });
         master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages.slice(1).map((message) => [message.from, message.sight])).toEqual([
@@ -1669,87 +1802,47 @@ describe("the fight's turns as the master tells them (T-402)", () => {
         expect(readFileSync(join(root, "sessions", "table-chats", flow), "utf8")).not.toContain("sight");
     });
 
-    it("shows the view a turn passed with while the master goes on to the next, until its first message carries it or the master's turn ends", () => {
-        const { chat, master } = opened({ sight: () => sightOf("Ettore", 7) });
-        chat.say("I swing at the brigand.");
-        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
-        expect(chat.shown().passed).toBeUndefined();
-        expect(chat.fightTurnTold(true)).toBe(true);
-        expect(chat.shown().passed).toEqual(sightOf("Ettore", 7));
-        master.emit({ type: "text", block: 0, text: "The brigand lunges at you, blade low." });
-        expect(chat.shown().passed).toBeUndefined();
-        expect(chat.fightTurnTold(false)).toBe(true);
-        expect(chat.shown().passed).toEqual(sightOf("Ettore", 7));
-        master.emit({ type: "turnEnd", reason: "done" });
-        expect(chat.shown().passed).toBeUndefined();
-    });
-
     it("keeps the view only with the latest turns, as the page reads them all at each reading", () => {
         let hp = 30;
-        const { chat, master } = opened({ sight: () => sightOf("Brigand", hp--) });
+        const { chat } = opened({ marks, sight: () => sightOf("Brigand", hp--) });
         chat.say("I swing at the brigand.");
 
         for (let turn = 0; turn < 14; turn++) {
-            master.emit({ type: "text", block: 0, text: `Turn ${turn}: the blades ring against each other.` });
-            expect(chat.fightTurnTold(false)).toBe(true);
+            chat.turnTold(`Turn ${turn}: the blades ring against each other and the brigand gives ground.`);
         }
 
-        master.emit({ type: "text", block: 0, text: "Your turn." });
         const kept = chat.shown().messages.filter((message) => message.sight !== undefined);
         expect(kept).toHaveLength(12);
-        expect(kept.at(-1)?.sight).toEqual(sightOf("Brigand", 17));
+        expect(kept.at(-1)?.sight).toEqual(sightOf("Brigand", 18));
     });
 
-    it("passes the turn all the same when the player's view cannot be read, the turn's first message without it", () => {
+    it("passes the turn all the same when the player's view cannot be read, the next turn's first message without it", () => {
         const { chat, master } = opened({
+            marks,
             sight: () => {
                 throw new Error("the scene is torn");
             },
         });
         chat.say("I swing at the brigand.");
-        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
-        expect(chat.fightTurnTold(true)).toBe(true);
-        expect(chat.shown().passed).toBeUndefined();
+        chat.turnTold("The mace cracks against his shoulder and he reels back.");
         master.emit({ type: "text", block: 0, text: "He lunges back at you, blade low." });
         expect(chat.shown().messages.at(-1)).toMatchObject({ from: "master", fightTurn: true });
         expect(chat.shown().messages.at(-1)?.sight).toBeUndefined();
         expect(logged.at(-1)).toContain("the scene is torn");
     });
 
-    it("lets the turn pass a fourth time, untold, and counts again from there", () => {
-        const { chat } = opened();
+    it("shows nothing with no turn of the master's running or no chat, and nothing of a turn told empty", () => {
+        const { chat, master } = opened({ marks });
+        chat.turnTold("The mace cracks against his shoulder and he reels back.");
+        expect(chat.shown().messages).toEqual([]);
         chat.say("I swing.");
-        expect([chat.fightTurnTold(false), chat.fightTurnTold(false), chat.fightTurnTold(false), chat.fightTurnTold(false)]).toEqual([false, false, false, true]);
-        expect(chat.fightTurnTold(false)).toBe(false);
-    });
-
-    it("never refuses with no turn of the master's running or no chat, and forgets the cut as the player speaks again", () => {
-        const { chat, master } = opened();
-        expect(chat.fightTurnTold(false)).toBe(true);
-        chat.say("I swing.");
-        master.emit({ type: "text", block: 0, text: "The mace cracks against his shoulder and he reels back." });
-        expect(chat.fightTurnTold(false)).toBe(true);
+        chat.turnTold("[turns]");
+        expect(chat.shown().messages).toHaveLength(1);
         master.emit({ type: "turnEnd", reason: "done" });
-        expect(chat.fightTurnTold(false)).toBe(true);
-        chat.say("Again.");
-        master.emit({ type: "text", block: 0, text: "He parries." });
-        expect(chat.shown().messages.at(-1)?.fightTurn).toBeUndefined();
-        expect(chatWith().fightTurnTold(false)).toBe(true);
-    });
-
-    it("counts a foe's turn told before the player spoke, never passed; the player's character's only by what came of it after their words", () => {
-        const { chat, master } = opened();
-        chat.say("I raise my shield.");
-        master.emit({ type: "text", block: 0, text: "The brigand lunges at you, blade low, and Lupa growls." });
-        master.emit({ type: "turnEnd", reason: "done" });
-        chat.say("I hold.");
-        expect(chat.fightTurnTold(false)).toBe(true);
-        master.emit({ type: "text", block: 0, text: "The brigand stands before you, blade raised high." });
-        master.emit({ type: "turnEnd", reason: "done" });
-        chat.say("I strike.");
-        expect(chat.fightTurnTold(true)).toBe(false);
-        master.emit({ type: "text", block: 0, text: "Your mace lands hard on his shoulder and he drops." });
-        expect(chat.fightTurnTold(true)).toBe(true);
+        const after = chat.shown().messages.length;
+        chat.turnTold("The mace cracks against his shoulder and he reels back.");
+        expect(chat.shown().messages).toHaveLength(after);
+        expect(() => chatWith().turnTold("Nothing here.")).not.toThrow();
     });
 });
 

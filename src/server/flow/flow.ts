@@ -94,7 +94,8 @@ export function readFlow(root: string, name: string, most: number): FlowRead
     });
 
     // By id, as the chat made them: the master's words of a turn are written once complete, after what came while they wrote.
-    const all = [...read.values()].sort((one, other) => one.id - other.id);
+    // A master's message left with no word, as one a fight's turn told said again (SCN-12), is no message.
+    const all = [...read.values()].filter((message) => message.from !== "master" || /[\p{L}\p{N}]/u.test(message.text)).sort((one, other) => one.id - other.id);
     const left = all.filter((message) => message.from === "asked" && message.state === "waiting").map((message) => ({ ...message, state: "left" as const }));
     const messages = all.map((message) => left.find((question) => question.id === message.id) ?? message).slice(-most);
     return { messages, left, cutShort: left.length > 0 || lastSaid > lastTurnEnd, torn: text !== "" && !text.endsWith("\n") };

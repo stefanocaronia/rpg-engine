@@ -46,11 +46,13 @@ interface RevealResult
     unplaced?: { places: string[]; from?: string; };
     /** The places whose map they found (REV-4): what each learned and knew is then told by how many of each kind, never by name. */
     map?: string[];
+    /** The player's character, when they learned something new: it is theirs once the master tells it (REV-5). */
+    told?: string;
 }
 
 export const reveal = defineCommand({
     name: "reveal",
-    description: "Record what characters learn: a secret, as Page#Secret, or a whole page they did not know. "
+    description: "Record what characters learn, once your story told it: a secret, as Page#Secret, or a whole page they did not know. "
         + "It adds the links to their knows and answers without the text: read a secret with show before you tell it. "
         + "A whole page the player's character learns that the open scene gives by seen goes by its name again, known before or not. "
         + "With map, they find a map of the place: they learn what it shows, its regions, ways and places with a point, never a secret. "
@@ -119,7 +121,9 @@ export const reveal = defineCommand({
         // From a map, how many of each kind, never the list (REV-4).
         const counted = (entries: RevealResult["learned"]): RevealResult["learned"] => entries.map((entry) => ({ ...entry, what: kindCounts(world, entry.what) }));
         const map = input.map === true ? { learned: counted(result.learned), known: counted(result.known), map: asked.map((item) => pageNamed(world, parsePageReference(item).name)?.name ?? item) } : {};
-        return { ...result, ...map, ...(named.length === 0 ? {} : { named }), ...(unplaced === undefined ? {} : { unplaced }) };
+        // The record is no telling: the player's character knows it once the player read it (D-656, T-502).
+        const told = learners.find((learner) => isPlayerCharacter(learner) && result.learned.some((entry) => entry.who === learner.name))?.name;
+        return { ...result, ...map, ...(named.length === 0 ? {} : { named }), ...(unplaced === undefined ? {} : { unplaced }), ...(told === undefined ? {} : { told }) };
     },
 
     format(result)
@@ -135,7 +139,8 @@ export const reveal = defineCommand({
         const notSecret = result.notSecret.length === 0 ? "" : `Not secrets, nothing to record: ${result.notSecret.map((entry) => `${entry.what} (whoever knows ${entry.page} knows it)`).join(", ")}.`;
         const unplaced = result.unplaced === undefined ? "" : placesNote(result.unplaced.places, result.unplaced.from);
         const named = result.named === undefined ? "" : `The open scene now gives ${result.named.join(", ")} by name: the player sees it, no longer what the character saw.`;
-        return [...(learned.length === 0 && named === "" ? ["Nothing new to record."] : learned), known, notSecret, named, unplaced].filter((line) => line !== "").join(" ");
+        const told = result.told === undefined ? "" : `${result.told} knows it only once you tell it: tell the player now, in the story or in the told of your next call, how ${result.told} learns it.`;
+        return [...(learned.length === 0 && named === "" ? ["Nothing new to record."] : learned), known, notSecret, named, unplaced, told].filter((line) => line !== "").join(" ");
     },
 });
 

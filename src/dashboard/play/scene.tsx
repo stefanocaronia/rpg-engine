@@ -2,7 +2,7 @@
 // scene and who is in it; outside a scene who is there of those the character knows; the map. While the scene goes by turns, the turns first.
 import type { ComponentChildren } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
-import { TalkName } from "../acts/names.tsx";
+import { SomeoneName } from "../acts/names.tsx";
 import { sectionAddress } from "../address.ts";
 import type { Member, PartyPlace, ShownPerson, ShownPlace, ShownScene } from "../data.ts";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
@@ -389,13 +389,13 @@ function People({ people }: { people: ShownPerson[]; })
                                 />
                             </PersonPicture>
                         )}
-                    {/* Anyone but the player's own character is someone to talk to (D-495). */}
+                    {/* Anyone but the player's own character opens their card, and talking to them from there (T-503). */}
                     {person.role === "pc"
                         ? <PersonName person={person} />
                         : (
-                            <TalkName name={person.stranger ? strangerLabel(person.name) : person.name}>
+                            <SomeoneName name={person.stranger ? strangerLabel(person.name) : person.name} person={person}>
                                 <PersonName person={person} />
-                            </TalkName>
+                            </SomeoneName>
                         )}
                 </li>
             ))}

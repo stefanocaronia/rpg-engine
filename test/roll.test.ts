@@ -97,7 +97,7 @@ describe("rpg roll", () => {
 });
 
 describe("the master's rolls behind the screen (D-287)", () => {
-    const screen = "Behind the screen, as master-rolls says: tell only the outcome, in the story.";
+    const screen = "Behind the screen, as master-rolls says: tell in the story, or in the told of your next call, what comes of it, never the number.";
 
     async function rolled(...args: string[]): Promise<string>
     {
@@ -135,6 +135,8 @@ describe("the master's rolls behind the screen (D-287)", () => {
         ]);
         const id = /^Hidden roll (\S+),/.exec(npc)?.[1] ?? "";
         expect(await rolled("--reveal", id)).toContain(`Hidden roll ${id} revealed: 1d20+4 = 8 [4] + 4.`);
+        // Its line in the log is hidden: the player sees nothing of it, not even how it went, but what the master tells (T-502).
+        expect(await rolled("1d20", "--who", "Varro", "--target", ">= 3")).toContain("target >= 3: succeeded (the player sees nothing of it but what you tell)");
     });
 
     it("never hides by itself the rolls of the player character and the companions, nor one of no one, nor the player's physical dice", async () => {

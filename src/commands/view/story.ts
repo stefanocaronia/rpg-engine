@@ -257,10 +257,12 @@ function strangerOfRoll(world: World, who: unknown, named: (name: unknown) => st
     }
 
     const [, kind = "", number = ""] = /^(.+) (\d+)$/.exec(name) ?? [];
-    // A copy that entered with words of its own keeps them, its creature known or not (D-416).
+    // A copy that entered with words of its own keeps them, its creature known or not (D-416); alone, without a number, while no other words given are the same
+    // and its creature's are others (VIEW-4).
     const own = said(name);
     const kindSeen = own ?? said(kind);
-    return own === undefined && named(kind) !== undefined ? name : kindSeen === undefined ? "creature" : `${kindSeen} ${number}`;
+    const alone = own !== undefined && Object.entries(seen ?? {}).filter(([, words]) => comparableText(words) === comparableText(own)).length === 1;
+    return own === undefined && named(kind) !== undefined ? name : kindSeen === undefined ? "creature" : alone ? own : `${kindSeen} ${number}`;
 }
 
 /** Whether a name is a copy's in a scene, such as Lupo mannaro 1: a creature's name and a number, with no page of its own. */

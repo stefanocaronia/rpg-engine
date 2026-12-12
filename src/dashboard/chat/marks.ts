@@ -1,6 +1,6 @@
-// The engine's marks in the master's words (D-585, D-586), read with no drawing. The master does not write the game's numbers: where the story needs them,
-// they write a mark, [roll <id>], [clock <page>] or [turns], and the page draws there what the engine told. A mark is square brackets with its word and what
-// names its thing; anything else the master puts in brackets is the story's, left as written. Another mark is one more reader here.
+// The engine's marks in the chat's words (D-585, D-586), read with no drawing. The master does not write the game's numbers: where the story needs them,
+// they write a mark, [roll <id>] or [clock <page>]; the table writes [turns] at the head of each turn of a fight told in scene next. The page draws there what
+// the engine told. A mark is square brackets with its word and what names its thing; anything else in brackets is the story's, left as written.
 import type { ChatMessage } from "../data.ts";
 
 /** A roll's mark: the id of the roll, as the chat's roll has it. */
@@ -70,23 +70,34 @@ export function masterMarks(words: string): (string | EngineMark)[]
 
 /**
  * A line of the master's words with its marks drawn: the words as they are, each mark as `draw` draws it. A mark that draws nothing takes the space before
- * it along, so that no space is left before the stop after it; the words after it keep theirs.
+ * it along, so that no space is left before the stop after it; the words after it keep theirs. The turns' mark stands on a line of its own: the stop after
+ * it goes to the words before it, or away with none.
  */
 export function drawnMarks<Drawn>(words: string, draw: (mark: EngineMark) => Drawn | undefined): (string | { drawn: Drawn; })[]
 {
     const pieces: (string | { drawn: Drawn; })[] = [];
+    let afterTurns = false;
 
     for (const part of masterMarks(words)) {
         const drawn = typeof part === "string" ? undefined : draw(part);
         const before = pieces.at(-1);
 
         if (typeof part === "string") {
-            pieces.push(part);
+            const stop = afterTurns ? /^\s*([.,;:!?…]+)/.exec(part) : null;
+            const ahead = pieces.at(-2);
+
+            if (stop !== null && typeof ahead === "string") {
+                pieces[pieces.length - 2] = ahead.trimEnd() + stop[1];
+            }
+
+            pieces.push(stop === null ? part : part.slice(stop[0].length));
         } else if (drawn !== undefined) {
             pieces.push({ drawn });
         } else if (typeof before === "string") {
             pieces[pieces.length - 1] = before.trimEnd();
         }
+
+        afterTurns = typeof part !== "string" && part.kind === "turns" && drawn !== undefined;
     }
 
     return pieces.filter((piece) => piece !== "");

@@ -149,8 +149,14 @@ export function offMapNote(world: World, place: Page | undefined, scene: Scene, 
     }
 
     const placed = new Set(standing(world, place, scene).filter((one) => one.square !== undefined).map((one) => comparableText(one.name)));
-    // Only who acts on this map: one in a place of its own, as a floor of a network or a copy gone down to a deck, takes turns there (GRD-3).
-    const actsHere = (name: string): boolean => mapPlaceOf(world, scene, name)?.place.path === place.path;
+
+    // Only who acts on this map with a square: one in a place of its own, as a floor of a network or a copy gone down to a deck, takes turns there, and one held
+    // in a cart has none (GRD-3).
+    const actsHere = (name: string): boolean => {
+        const on = mapPlaceOf(world, scene, name);
+        return on?.place.path === place.path && on.held === undefined;
+    };
+
     const off = names.filter((name) => !placed.has(comparableText(name)) && actsHere(name));
     return off.length === 0 ? undefined : `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
 }
@@ -173,10 +179,10 @@ export function standingIn(world: World, scene: Scene | undefined, who: { page?:
 }
 
 /**
- * The place one of the open scene acts on, by name (GRD-3): the one it stands in; the scene's, with `into`, for a page held by no place, which comes onto its map
- * with move --to. None when neither is a place.
+ * The place one of the open scene acts on, by name (GRD-3): the one it stands in; with `held`, the one where what holds it stands, as a prisoner in a cart, who
+ * has no square of its own; the scene's, with `into`, for a page held by no place, which comes onto its map with move --to. None when neither is a place.
  */
-export function mapPlaceOf(world: World, scene: Scene | undefined, name: string): { place: Page; into?: true; } | undefined
+export function mapPlaceOf(world: World, scene: Scene | undefined, name: string): { place: Page; into?: true; held?: true; } | undefined
 {
     const copy = Object.keys(scene?.copies ?? {}).find((one) => comparableText(one) === comparableText(name));
     const page = copy === undefined ? findPage(world, name) : undefined;
@@ -184,6 +190,12 @@ export function mapPlaceOf(world: World, scene: Scene | undefined, name: string)
 
     if (holder?.type === "place") {
         return { place: holder };
+    }
+
+    const holdersPlace = page === undefined ? undefined : locate(world, page).chain.find((one) => one.type === "place");
+
+    if (holdersPlace !== undefined) {
+        return { place: holdersPlace, held: true };
     }
 
     const place = scenePlace(world, scene);

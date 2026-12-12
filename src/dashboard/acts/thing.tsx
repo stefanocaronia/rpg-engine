@@ -1,5 +1,6 @@
 // A thing of the sheet as its card (D-573, D-581): what it is, its data and its page's text, then its verbs. A verb without anyone to act on asks to confirm on
 // its own button and goes to the master at once; one with someone asks on whom, as chips and on the place's map, and its button then says the whole action.
+// Someone's card is this one too (T-503): their token, what the character knows of them, and talking to them as what is done.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
@@ -9,17 +10,22 @@ import { Icon } from "../parts/icons.tsx";
 import { fieldLabel, phraseLabel, shownText } from "../parts/labels.ts";
 import { Markdown } from "../parts/markdown.tsx";
 import { PlaceMap } from "../place/view.tsx";
+import { sideOf, Token } from "../sheet/party.tsx";
 import { t } from "../text.ts";
-import { actPeople, actSentence, type ActStart, type ActTarget, actTitle, spokenBy, targetMode, verbLabel, withoutFullStop } from "./acts.ts";
+import { actPeople, actSentence, type ActStart, type ActTarget, actTitle, type SomeoneStart, spokenBy, targetMode, verbLabel, withoutFullStop } from "./acts.ts";
 import { ActHead } from "./head.tsx";
 import type { ActReply } from "./sheet.tsx";
 
 // A click this soon after a verb asks to confirm is the rest of a double click, never the confirmation (milliseconds).
 const doubleClick = 400;
 
-/** The card of a thing of the sheet: what it is, then its verbs, each a sentence to the master (D-493 (1)); how it goes as `reply` says. */
-export function ThingSheet({ start, self, place, scene, companions, reply, onSend, onClose }: {
+/**
+ * The card of a thing of the sheet: what it is, then its verbs, each a sentence to the master (D-493 (1)); how it goes as `reply` says. With `someone`, the
+ * card of someone at the place (T-503), with talking to them in place of verbs.
+ */
+export function ThingSheet({ start, someone, self, place, scene, companions, reply, onSend, onClose }: {
     start: Extract<ActStart, { verbs: ActVerb[]; }>;
+    someone?: { start: SomeoneStart; onTalk(): void; };
     self?: string | undefined;
     place?: ShownPlace | undefined;
     scene?: ShownScene | undefined;
@@ -49,6 +55,8 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     // Whether the thing has a page of its own with words, which its card opens in the World's lore; a document is read among the documents.
     const [own, setOwn] = useState(false);
     const opens = own && start.document !== true;
+    // One known only by sight has no page the character knows: never asked for, so that their name stays unsaid (T-503).
+    const unknown = someone?.start.stranger === true;
     // What the page says of the thing as data, as damage and weight, or a spell's range (D-573, D-581).
     const [data, setData] = useState<SheetValue[]>([]);
     const map = place?.map;
@@ -65,15 +73,24 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
     // A modal dialog lies over everything on the page and closes with Escape by itself; the thing's page is read once, when it opens.
     useEffect(() => {
         dialog.current?.showModal();
-        (verbsBar.current?.querySelector<HTMLElement>("a.act-go, button[data-verb]") ?? closer.current)?.focus();
+        (verbsBar.current?.querySelector<HTMLElement>("a.act-go, button[data-verb], button.act-talk") ?? closer.current)?.focus();
+
+        if (unknown) {
+            setAbout(null);
+            return;
+        }
+
         let live = true;
         readView(start.page ?? start.item).then(
             (page) => {
                 if (live) {
                     // A section, as a class's feature, without its heading: the card's title names it (SYS-14).
-                    setAbout(page.kind === "page" ? page.text.trim() : page.kind === "section" ? page.text.replace(/^#+ [^\n]*\n/, "").trim() : null);
-                    setData(page.kind === "page" ? page.sheet.flatMap((group) => group.values) : []);
-                    setOwn(page.kind === "page" && page.text.trim() !== "");
+                    // Someone known by their line alone, as a companion by their concept, is told by it.
+                    const told = page.kind === "page" && someone !== undefined && page.text.trim() === "" ? page.headline ?? "" : undefined;
+                    setAbout(told ?? (page.kind === "page" ? page.text.trim() : page.kind === "section" ? page.text.replace(/^#+ [^\n]*\n/, "").trim() : null));
+                    // Someone's numbers are their sheet's, in the party or in Lore: their card says who they are.
+                    setData(page.kind === "page" && someone === undefined ? page.sheet.flatMap((group) => group.values) : []);
+                    setOwn(page.kind === "page" && (someone !== undefined || page.text.trim() !== ""));
                 }
             },
             () => live && setAbout(null),
@@ -204,7 +221,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
         >
             <ActHead
                 title={verb === undefined ? start.item : actTitle(verb, start.item)}
-                picture={<ThingPicture image={start.image} />}
+                picture={someone === undefined ? <ThingPicture image={start.image} /> : <SomeonePicture someone={someone.start} />}
                 facts={facts}
                 closer={closer}
                 {...(verb === undefined ? {} : { onBack: back })}
@@ -225,10 +242,12 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                     )}
                     {about !== undefined && (described || data.length === 0) && (
                         <div class="act-about">
-                            {described ? <Markdown text={about} /> : <p class="browse-none">{t("The master has said nothing more about it yet.")}</p>}
+                            {described
+                                ? <Markdown text={about} />
+                                : <p class="browse-none">{unknown ? t("You know no more of them than what you see.") : t("The master has said nothing more about it yet.")}</p>}
                         </div>
                     )}
-                    {(start.verbs.length > 0 || start.document === true || opens) && (
+                    {(start.verbs.length > 0 || start.document === true || opens || someone !== undefined) && (
                         <div class="act-verbs">
                             {waiting && start.verbs.length > 0 && (
                                 <p id="act-wait" class="act-note">
@@ -241,7 +260,7 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                                 {opens && (
                                     <a class="act-cancel act-open" href={sectionAddress("world", "lore", start.page ?? start.item)} onClick={close}>
                                         <Icon name="read" />
-                                        {t("Open the page")}
+                                        {t("Open in {section}", { section: t("Lore") })}
                                     </a>
                                 )}
                                 {/* The card tells what the thing is: Close, quiet, before what can be done with it, never with the focus. */}
@@ -251,6 +270,12 @@ export function ThingSheet({ start, self, place, scene, companions, reply, onSen
                                     <a class="map-sheet-go act-go" href={sectionAddress("world", "documents", start.page ?? start.item)} onClick={close}>
                                         {t("Read it")}
                                     </a>
+                                )}
+                                {/* Someone's card leads to the words for them, which answer the master too while a question waits (ASK-10). */}
+                                {someone !== undefined && (
+                                    <button type="button" class="map-sheet-go act-go says act-talk" onClick={someone.onTalk}>
+                                        {`${t("Talk to {name}", { name: start.item })}…`}
+                                    </button>
                                 )}
                                 {start.verbs.map((one, index) => {
                                     const primary = confirming === undefined ? index === 0 && start.document !== true : confirming === one;
@@ -349,6 +374,23 @@ function ThingPicture({ image }: { image: { file: string; version: number; } | u
             </span>
         )
         : <span class="act-picture drawn" aria-hidden="true" style={{ "--picture-url": `url("${pictureAddress(image)}")` }} />;
+}
+
+/** Someone's token before their name, as the place draws it: their picture or initials, their side; one known only by sight, by their letter or a hood. */
+function SomeonePicture({ someone }: { someone: SomeoneStart; })
+{
+    const number = someone.stranger === true ? /[A-Z]?\d+$/.exec(someone.someone)?.[0] : undefined;
+
+    if (someone.stranger === true && someone.image === undefined) {
+        return (
+            <span class={["token stranger", number === undefined ? "" : "numbered", someone.hostile === true ? "hostile" : ""].filter((name) => name !== "").join(" ")} aria-hidden="true">
+                {number ?? <Icon name="stranger" />}
+            </span>
+        );
+    }
+
+    const member = { name: someone.someone, role: someone.role, ...(someone.image === undefined ? {} : { image: someone.image }), ...(someone.icon === undefined ? {} : { icon: someone.icon }) };
+    return <Token member={member} hostile={someone.hostile === true} side={sideOf(someone.role)} number={number} />;
 }
 
 /** On whom the player chose: undefined while nothing is, or a square not yet written. */

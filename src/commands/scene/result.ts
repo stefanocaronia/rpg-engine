@@ -19,17 +19,20 @@ export interface SceneInput
     now?: string;
     summary?: string;
     seen?: string[] | Record<string, string>;
+    told?: string;
 }
 
 export type SceneResult =
     | ({ action: "open"; title: string; type: string; opened?: string; place?: string; members: Member[]; around: string; part: string; } & Brought)
-    | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; } & Brought)
+    | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; seenAs?: SeenAs; } & Brought)
     | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; }
-    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; } & Turns)
+    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; toldNowhere?: true; } & Turns)
     | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; }
-    | { action: "now"; title: string; now: string; members: string[]; }
+    | { action: "no-turns"; title: string; inScene: string; }
+    | { action: "told-after"; title: string; }
+    | { action: "now"; title: string; now?: string; type?: string; members: string[]; }
     | { action: "use"; line: string; }
-    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; map?: string; }
+    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; }
     | ({
         action: "close";
         title?: string;
@@ -65,6 +68,14 @@ export interface Member
     counters: Record<string, unknown>;
     /** A character's effects with their end, such as "Poisoned until day 1, 19:00". */
     effects?: string[];
+}
+
+/** Copies that entered with no words of their own while their creature has some: they show by those, "brigante con l'accetta" as Brigante. */
+export interface SeenAs
+{
+    copies: string[];
+    creature: string;
+    words: string;
 }
 
 /** Who of the party a scene brought into its place, and what that set off (CON-6). */

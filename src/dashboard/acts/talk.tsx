@@ -1,4 +1,4 @@
-// Talking to someone from the page (D-495): the start of the sentence in a field, which the player goes on and sends; Enter sends, Escape closes.
+// Talking to someone from their card (D-495, T-503): the start of the sentence in a field, which the player goes on and sends; Enter sends, Escape closes.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
@@ -10,12 +10,14 @@ import type { ActReply } from "./sheet.tsx";
 const mostWords = 500;
 
 /** The card of talking to someone: the player's words under a visible label, and how they go, told or as the answer to the master's question (ASK-10). */
-export function TalkSheet({ name, self, reply, asked, onSend, onClose }: {
+export function TalkSheet({ name, self, reply, asked, onSend, onBack, onClose }: {
     name: string;
     self?: string | undefined;
     reply: ActReply;
     asked?: { question: string; buttons: boolean; } | undefined;
     onSend(text: string): Promise<string | undefined>;
+    /** Back to the card of the one talked to, which this came from (T-503). */
+    onBack?: () => void;
     onClose(): void;
 })
 {
@@ -63,7 +65,7 @@ export function TalkSheet({ name, self, reply, asked, onSend, onClose }: {
     const button = reply === "answer" ? t("Answer the master") : t("Tell the master");
     return (
         <dialog ref={dialog} class="map-sheet act-sheet" aria-labelledby="act-sheet-title" onClose={onClose}>
-            <ActHead title={t("Talk to {name}", { name })} onClose={close} />
+            <ActHead title={t("Talk to {name}", { name })} {...(onBack === undefined ? {} : { onBack })} onClose={close} />
             <form class="act-bar" onSubmit={(event) => void send(event)}>
                 {reply === "answer" && (
                     <p id="act-note" class="act-note act-answer">

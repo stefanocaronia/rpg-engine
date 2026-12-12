@@ -17,14 +17,14 @@ words:
   I try {item} on {target}.: Zkouším {item} na {target}.
   I try {item} at {square}.: Zkouším {item} na políčku {square}.
   I try {item} on myself.: Zkouším {item} na sobě.
-  outcomes: Způsob hry
-  how what happens is decided: kdo rozhoduje, co se stane
-  told: Rozhoduje příběh
-  rolled: Rozhodují i kostky
-  tossed: Ano, nebo ne osudu
-  "only choices, no dice: the master tells what comes of them": "jen volby, žádné kostky: Pán jeskyně vypráví, co z nich vyplyne"
-  choices, and one die when something is at stake: volby a jedna kostka, když jde o něco
-  "no dice: coins, heads or tails, answer yes or no": "žádné kostky: mince, hlava nebo orel, odpoví ano nebo ne"
+  outcomes: "Jak se rozhoduje, co se stane"
+  how what happens is decided: "jak se rozhoduje, co se stane"
+  told: "Jen vyprávění"
+  rolled: "Vyprávění a kostka"
+  tossed: "Panna, nebo orel"
+  "only choices, no dice: the master tells what comes of them": "žádné kostky: Pán jeskyně vypráví, co vzejde z toho, o co se pokusíš"
+  choices, and one die when something is at stake: "hodíš kostkou, když o něco jde"
+  "no dice: coins, heads or tails, answer yes or no": "žádné kostky: mince odpoví ano, nebo ne"
   die: Kostka
   the one die of your rolls: jediná kostka tvých hodů
   "a six-sided die: simple and quick": "šestistěnná kostka: jednoduchá a rychlá"

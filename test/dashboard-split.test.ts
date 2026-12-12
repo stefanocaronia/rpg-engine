@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 type Member = { name: string; role: "pc" | "companion"; };
-type View = { kind: "overview"; party: Member[]; foreground?: string; place?: { name: string; }; split?: { place: string; who: string[]; }[]; openScene?: { fighters?: unknown[]; }; };
+type View = { kind: "overview"; party: Member[]; foreground?: string; place?: { name: string; }; split?: { place: string; who: string[]; }[]; openScene?: { fighters?: unknown[]; order?: string[]; }; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
 const { placeFocus } = await import(new URL("../src/dashboard/play/places.tsx", import.meta.url).href) as {
@@ -27,6 +27,6 @@ describe("whose place the Scene asks for (D-651)", () => {
     });
 
     it("asks for none while the scene goes by turns", () => {
-        expect(placeFocus({ ...view, openScene: { fighters: [{}] } }, "Lupa", "Mira")).toBeUndefined();
+        expect(placeFocus({ ...view, openScene: { fighters: [{}], order: ["Mira"] } }, "Lupa", "Mira")).toBeUndefined();
     });
 });

@@ -16,8 +16,8 @@
         order: 0;
     }
 
-    /* Someone to talk to: in the turns and under a token, the name alone, without the chevron. */
-    .present .act.talk {
+    /* Someone whose card opens: under a token, the name alone, without the chevron. */
+    .present .act.someone {
         display: block;
         margin: 0;
         padding: 2px;

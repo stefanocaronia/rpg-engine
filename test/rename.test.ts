@@ -70,7 +70,7 @@ describe("rename (D-417)", () => {
         expect(state).toContain("[[Sandro]]");
         expect(state).not.toMatch(/Lupa|Brigante/);
         expect(await ok("scene", "next")).toContain("now Kira");
-        expect(await ok("scene", "calm", "--who", "Sandro")).toBe("Calm: Sandro. No one is hostile now. If the fight is over, end its turns with `scene order` naming no one: the scene goes on.");
+        expect(await ok("scene", "calm", "--who", "Sandro")).toContain("Calm: Sandro. No one is hostile now: the fight is over, and its turns ended.");
     });
 
     it("refuses a name another page has, a page of the game system, a copy of the open scene and a name that cannot be a file, changing nothing", async () => {

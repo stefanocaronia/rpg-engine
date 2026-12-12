@@ -156,7 +156,8 @@ export function pagePlayer(served: Served): Player
         unseen: () => served.master?.unseen?.() === true,
         storyTold: () => served.master?.storyTold?.() ?? true,
         owed: (id) => served.master?.owed?.(id),
-        fightTurnTold: (players) => served.master?.fightTurnTold?.(players) ?? true,
+        turnTold: (told) => served.master?.turnTold?.(told),
+        askTold: (told) => served.master?.askTold?.(told),
     };
 }
 

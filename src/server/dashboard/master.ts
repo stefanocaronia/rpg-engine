@@ -62,11 +62,9 @@ export interface PageMaster
     storyTold?(): boolean;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
-    /**
-     * Whether the master's words since the fight's turn that runs began tell it, those after the player's last words for the player's character's turn,
-     * `players`: false while they do not, given a fourth time true. On true, what the master writes next begins the next turn, marked so in the chat.
-     */
-    fightTurnTold?(players: boolean): boolean;
+    /** A fight's turn told in the scene next that ends it (SCN-12): shown as the master's words of that turn, what they write next beginning the next. */
+    turnTold?(told: string): void;
+    askTold?(told: string): void;
 }
 
 /** A question of the master's as the page's bar shows it: its text and title, and its buttons. */

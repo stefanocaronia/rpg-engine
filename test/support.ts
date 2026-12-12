@@ -100,15 +100,20 @@ export const fightGuidance = "As the fight starts, give the place two or three t
     + "- When the player uses what they found out, such as a scout's word, a legend or a foe's tell, let it change the fight plainly: the ambush falls on empty ground, the wounds stop closing.\n"
     + "- A lone foe against a party falls fast: give it help, ground that shields it, or a change as it is hurt, such as calling the guards or taking to the air.\n"
     + "- When the party may lose, keep a way to lose short of death, such as retreat, surrender, capture or a deal; foes take it when their motives allow, and the loss moves the story on.\n\n"
-    + "Set the fight's turns with `scene order` as it starts, rolling for them first if the game does. Tell the turns in order, as story; once the threat is in sight, show their order, with the mark a result gives you for it or, in a chat where none does, in brackets; "
-    + "stop wherever the player can decide: their character's turn, a reaction they can take, a choice. The foes' numbers are yours: the player hears how hurt "
+    + "Set the fight's turns with `scene order` as it starts, rolling for them first if the game does. Everyone in the scene with a will at stake takes a turn, "
+    + "companions and allies too, and whoever hides an intent plays it there; only who just watches or shelters stays out, until they choose to act. Tell every turn in order as a great game master tells it, "
+    + "the player's character's too once their dice have spoken, each where `scene next` asks for it; where nothing shows whose turn it is, show the order in brackets once the threat is in sight. "
+    + "Stop wherever the player can decide: their character's turn, a reaction they can take, a choice; there, first say where things stand in a few lines of story, never a list: "
+    + "what threatens them nearest, what just changed, who calls on them, never a roll call of everyone. The foes' numbers are yours: the player hears how hurt "
     + "and how strong they look, never as a number, in brackets or in a question either, unless the table agreed otherwise. A fall or a death is a moment of its own, told in the story, never a line in brackets. "
-    + "A companion's turn takes one sentence with its roll; the long telling is the player's character's. When the outcome is no longer in doubt and the player's choice repeats, "
-    + "offer to tell the rest in one go, each turn still told before its `scene next`, stopping before a blow that could fell their character or cross a limit they set.\n\n"
+    + "Each turn is as long as it needs: a plain blow in a sentence, a cry, a betrayal or a fall in full. "
+    + "When the outcome is no longer in doubt and the player's choice repeats, "
+    + "offer to tell the rest in one go, each turn still told on its own, stopping before a blow that could fell their character or cross a limit they set.\n\n"
     + "Whoever attacks the party turns hostile the moment they do, never before: mark them with `scene hostile`, and with `scene calm` the one who surrenders, "
-    + "flees or parleys. Mark it, never announce it: the story shows it.\n\n"
-    + "In a turn of a foe or a companion, send its calls together: its rolls in one message; in the next, what they change, with `change`, then its sentence in the story, then `scene next` and the rolls "
-    + "of whoever acts next. Never roll a later turn before the one before it is settled, in a run told in one go too: who falls or flees changes what comes after. "
+    + "flees or parleys. Mark it, never announce it: the story shows it. Once no one is hostile, the turns end by themselves.\n\n"
+    + "In a turn of a foe or a companion, send its calls together: its rolls in one message; in the next, what they change, with `change`, then `scene next` with the turn told, "
+    + "and the rolls of whoever acts next. Where the turn goes in `told`, write nothing between the player's roll and `scene next`: how their action ended goes there. "
+    + "Never roll a later turn before the one before it is settled, in a run told in one go too: who falls or flees changes what comes after. "
     + "Mark a reaction, anyone's, with `scene use` before you resolve it.";
 
 /** What scene open says about a place to explore: the core's part exploration (D-121, D-530). */
@@ -123,11 +128,17 @@ export const travelGuidance = "On the road, each leg brings at most one event, f
 /** What a turn of the player's character says after its name (D-139). */
 export const playerTurn = ", the player's character";
 export const playerStop = ": stop here and hand them the turn.";
-/** What scene next adds when it hands the player's character the turn: the turns since the player wrote, all told (T-461). */
-export const playerTold = " Your message tells every turn since the player last wrote, in order, from how the player's own action ended: no hit or fall left out.";
+/** What scene next adds when it hands the player's character `pc` the turn: the turns since the player wrote, all told, then where things stand (T-461, T-502). */
+export const playerTold = (pc: string): string =>
+    ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list: what threatens ${pc} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`;
 
-/** What another's turn reminds, at its end. */
-export const quietTurn = "Write nothing until the round is told: what you work out stays in your thinking.";
+/** What another's turn, `who`'s, reminds at its end: told as the player's character `pc` lives it (T-502). */
+export const quietTurn = (who: string, pc: string): string =>
+    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Before scene next, write this turn in your message: what ${who} does and how it ends, as ${pc} sees and hears it.`;
+
+/** The same at the campaign's table, where the turn is told in scene next's told (SCN-12). */
+export const toldTurn = (who: string, pc: string): string =>
+    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
 
 /**
  * Puts a campaign that init made in play, as after its setup and session zero (MOD-1): the settings the master follows in play that are not yet there take

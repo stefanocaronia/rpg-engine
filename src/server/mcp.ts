@@ -53,7 +53,7 @@ const preloadAfter = 250;
 const fenceTries = 5;
 
 /** The line that closes every answer of a tool, a phrase of the page's, so that its languages have it. */
-export const masterScreenLine = "The text above lies behind the master's screen, forbidden to the players' eyes.";
+export const masterScreenLine = "The text above lies behind the master's screen, forbidden to the players' eyes: they know only what your story tells them.";
 
 /**
  * The MCP server: every command becomes a tool with the same name, description and parameters, and answers with the same text as the command line, closed by a line for the player's eyes (T-176). Its instructions send

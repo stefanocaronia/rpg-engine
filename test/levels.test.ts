@@ -196,7 +196,9 @@ describe("a palace in a town (LVL-3, LVL-6, TRV-15, ROA-8, REV-4)", () => {
     });
 
     it("REV-4, LVL-4: the map of a structure shows all its levels", async () => {
-        expect(await ok("reveal", "Palazzo", "--map")).toBe("Ettore now knows from the map of Palazzo: 1 way, 4 places.");
+        expect(await ok("reveal", "Palazzo", "--map")).toBe(
+            "Ettore now knows from the map of Palazzo: 1 way, 4 places. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.",
+        );
         const page = readFileSync(join(folder, "world", "characters", "Ettore.md"), "utf8");
         expect(["Palazzo", "Cantina", "Piano terra", "Primo piano", "Scala"].every((name) => page.includes(`[[${name}]]`))).toBe(true);
     });
@@ -265,7 +267,7 @@ describe("a network with no place on the map (LVL-3, LVL-6, REV-3, REV-4, TRV-15
     });
 
     it("REV-3, LVL-6: a level without a place on the map asks for no position; REV-4, LVL-4: the map of the network shows all its levels", async () => {
-        expect(await ok("reveal", "Livello 3")).toBe("Ettore now knows Livello 3.");
+        expect(await ok("reveal", "Livello 3")).toBe("Ettore now knows Livello 3. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.");
         const output = await ok("reveal", "Rete", "--map");
         expect(output).toContain("Ettore now knows from the map of Rete: 1 way, 4 places.");
         expect(output).not.toContain("Livello");
@@ -275,7 +277,7 @@ describe("a network with no place on the map (LVL-3, LVL-6, REV-3, REV-4, TRV-15
     });
 
     it("REV-3, LVL-6: a structure of levels without a place on the map asks for no position, alone or by its map; one with a place on a level still does", async () => {
-        expect(await ok("reveal", "Rete")).toBe("Ettore now knows Rete.");
+        expect(await ok("reveal", "Rete")).toBe("Ettore now knows Rete. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.");
         await ok("write", "Faro", "--type", "place");
         await ok("write", "Cella", "--type", "place", "--set", "level=0", "--set", "map=under [[Faro]]", "--in", "Faro");
         await ok("write", "Branda", "--type", "place", "--set", "position=0 km E, 0 km N", "--in", "Cella");

@@ -729,10 +729,16 @@
     }
 
     /* A thing's card opens on the thing: its picture on a tile, lit by the accent, its name and what the sheet says of it beside it. */
-    .act-head:has(.act-picture) {
+    .act-head:has(.act-picture),
+    .act-head:has(> .token) {
         align-items: center;
         gap: 14px;
         padding: 16px 16px 14px;
+    }
+
+    /* Someone's card opens on their token, as the place draws it, as tall as a thing's tile (T-503). */
+    .act-head > .token {
+        --size: 60px;
     }
 
     /* The game's drawing in the ink of the words, as on the sheet (D-431), else a thing's. */

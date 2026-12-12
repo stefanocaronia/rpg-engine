@@ -159,7 +159,9 @@ describe("a found map (REV-4)", () => {
     beforeEach(town);
 
     it("REV-4: reveal with map teaches the place and the regions, ways and places with a point it holds, at every level, told by how many of each", async () => {
-        expect(await ok("reveal", "Vellmar", "--map")).toBe("Ettore now knows from the map of Vellmar: 3 regions, 2 ways, 9 places.");
+        expect(await ok("reveal", "Vellmar", "--map")).toBe(
+            "Ettore now knows from the map of Vellmar: 3 regions, 2 ways, 9 places. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.",
+        );
         const knows = knowsOf();
         expect(knows).toEqual(expect.arrayContaining(["[[Vellmar]]", "[[Porto]]", "[[Alto]]", "[[Via del Porto]]", "[[Vicolo]]", "[[Molo]]", "[[Torre]]", "[[Pozzo]]"]));
         expect(knows).toHaveLength(14);
@@ -196,8 +198,8 @@ describe("a found map (REV-4)", () => {
     });
 
     it.each([
-        { place: "Porto", says: "Ettore now knows from the map of Porto: 1 region, 3 places." },
-        { place: "Locanda", says: "Ettore now knows from the map of Locanda: 1 place." },
+        { place: "Porto", says: "Ettore now knows from the map of Porto: 1 region, 3 places. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it." },
+        { place: "Locanda", says: "Ettore now knows from the map of Locanda: 1 place. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it." },
     ])("REV-4: the map of $place shows what it holds through regions alone", async ({ place, says }) => {
         expect(await ok("reveal", place, "--map")).toBe(says);
     });
@@ -207,7 +209,9 @@ describe("a found map (REV-4)", () => {
         { maps: ["Porto", "Locanda"], says: "Nothing new to record. Ettore already knew, from the maps of Porto and Locanda: 1 region, 3 places." },
     ])("REV-4, REV-2: what each knew is skipped, by how many of each, from the maps of $maps", async ({ maps, says }) => {
         await ok("write", "Ettore", "--add", "knows=[[Molo]]");
-        expect(await ok("reveal", "Porto", "--map")).toBe("Ettore now knows from the map of Porto: 1 region, 2 places. Ettore already knew, from the map of Porto: 1 place.");
+        expect(await ok("reveal", "Porto", "--map")).toBe(
+            "Ettore now knows from the map of Porto: 1 region, 2 places. Ettore already knew, from the map of Porto: 1 place. Ettore knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ettore learns it.",
+        );
         expect(await ok("reveal", ...maps, "--map")).toBe(says);
     });
 

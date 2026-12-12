@@ -46,8 +46,9 @@ export interface ChatState
     /** How many times in the turn a question was found with no story of the master's before it. */
     unstoried: number;
     // The fight's turn that runs, as the master tells it (T-402): the id after which their words are of it, how many times in a row it was found untold,
-    // and whether the next message of the master's, a roll or a question begins the next turn, with the player's view as the one told passed (T-408).
-    fightTurn: { from?: number; untold: number; next: boolean; sight?: TurnSight | undefined; };
+    // and whether the next message of the master's, a roll or a question begins the next turn, with the player's view as the one told passed (T-408); the
+    // turn whose line a message of the master's already opened, as the hand-back to the player, so that the one told at its end has none (SCN-12).
+    fightTurn: { from?: number; untold: number; next: boolean; sight?: TurnSight | undefined; lined?: string | undefined; };
     /** The models each host offers, asked of it in the campaign's folder. */
     models: ModelKeeper;
     /** Each host's account, looked at in the background; once it changes, as an installation ended, whether each host is on this computer is looked at again. */

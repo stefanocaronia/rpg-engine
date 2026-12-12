@@ -1,9 +1,9 @@
 // Order, next, a use of a turn, leaving, and the reminders for whoever acts next
 import type { Context } from "../../core/context.ts";
-import { appendLogEntry } from "../../core/log.ts";
+import { appendLogEntry, type LogEntry, readLog } from "../../core/log.ts";
 import { comparableText, sameName } from "../../core/text.ts";
 import type { Effect } from "../../effects/index.ts";
-import { concernsPlayer, findPage, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
+import { concernsPlayer, findPage, isInParty, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
 import { nextTurn, type Scene } from "../../scene/index.ts";
 import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
@@ -80,9 +80,57 @@ export function leave(root: string, world: World, who: string[], context: Contex
     const keptByGone = (effect: Effect): boolean => Object.keys(copies).some((name) => keptBy(effect, name));
     const byTurn = (effect: Effect): boolean => turns !== undefined && endedByTurn(effect, turns.round, turns.turn, turns.order);
     const ended = endEffects(root, context, world, remaining, (effect) => keptByGone(effect) || byTurn(effect), (effect) => (keptByGone(effect) ? "who kept it left" : "turn"));
-    // The last foe gone with turns still on: the fight may be over, and its turns with it (T-319).
-    const fightOver = turns !== undefined && (current.hostile ?? []).length > 0 && (hostile ?? []).length === 0;
-    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended, ...(fightOver ? { fightOver: true as const } : {}) };
+    // The last foe gone with turns still on: the fight is over, and its turns end by themselves, with no order left to forget (SCN-5, T-502).
+    const fightOver = current.order !== undefined && foesIn(world, current, current.order, current.hostile) > 0 && foesIn(world, current, order ?? [], hostile) === 0;
+
+    if (fightOver) {
+        return { action: "leave", left, noTurns: false, ended: [...ended, ...endFight(root, world, context)], fightOver: true };
+    }
+
+    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended };
+}
+
+/**
+ * How many foes take turns (SCN-5): those marked hostile; in a combat scene none marked, the copies and whoever is not of the party, an ally who is not a
+ * companion too, which keeps the turns on until the master ends them.
+ */
+function foesIn(world: World, scene: Scene, order: string[], hostile: string[] | undefined): number
+{
+    if ((scene.hostile ?? []).length > 0) {
+        return (hostile ?? []).length;
+    }
+
+    if (scene.type !== "combat") {
+        return 0;
+    }
+
+    return order.filter((name) => name in scene.copies || !isInParty(findPage(world, name) ?? ({ type: "", fields: {} } as unknown as Page))).length;
+}
+
+/** The turns of the open scene ended, as the last foe is gone (SCN-5, SCN-6): the effects that ended with them; none where no turns run. */
+export function endFight(root: string, world: World, context: Context): string[]
+{
+    const scene = readOpenScene(root).scene;
+
+    if (scene?.order === undefined) {
+        return [];
+    }
+
+    const ended = endTurns(root, world, context, scene, "");
+    return ended.action === "order-ended" ? ended.ended : [];
+}
+
+/**
+ * Who of the scene, alive, has no turn, at the hand-back to the first player character of the order: once a round, since a told can give words or acts to one
+ * left out and the engine cannot know (T-502, SCN-6).
+ */
+function handBackNoTurn(world: World, current: Scene, order: string[], turn: string, player: boolean): string[]
+{
+    if (!player || order.find((name) => isPlayerTurn(world, name)) !== turn) {
+        return [];
+    }
+
+    return memberNames(current).filter((name) => !order.includes(name) && findPage(world, name)?.fields.status !== "dead");
 }
 
 /**
@@ -126,11 +174,14 @@ export function setOrder(root: string, world: World, order: string[], context: C
     return part === "" ? { ...result, ...started } : { ...result, ...started, part };
 }
 
-/** No more turns, the scene open (D-593): the order, round, turn and what was counted of them go, and the effects counted in rounds end, as they would at close. */
+/**
+ * No more turns, the scene open (D-593): the order, round, turn and what was counted of them go, and the effects counted in rounds end, as they would at close.
+ * With none running, as after the last foe left and the engine ended them, nothing to do (T-502).
+ */
 function endTurns(root: string, world: World, context: Context, current: Scene, inScene: string): SceneResult
 {
     if (current.order === undefined) {
-        throw new Error(`Give who takes turns, in order. In the scene: ${inScene}.`);
+        return { action: "no-turns", title: current.title, inScene };
     }
 
     updateScene(root, [[["order"], undefined], [["round"], undefined], [["turn"], undefined], [["moved"], undefined], [["used"], undefined]]);
@@ -238,7 +289,8 @@ export function passTurn(root: string, world: World, context: Context, current: 
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, round, turn }));
     const order = current.order;
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, order), "turn");
-    return { action: "next", order, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: [], ended };
+    const player = isPlayerTurn(world, turn);
+    return { action: "next", order, round, turn, player, ...severalPlayers(world), noTurn: handBackNoTurn(world, current, order, turn, player), ended };
 }
 
 /**
@@ -279,14 +331,96 @@ export function withActing(root: string, context: Context, before: Scene, result
     const pc = member !== undefined && isPlayerCharacter(member);
     const uses = !pc || dying !== "" || inactive ? [] : turnUsesOf(system);
     const mark = uses.length > 0 ? `Mark with scene use what ${turns.turn} uses of the turn, as it happens: ${uses.join(", ")}.` : "";
-    // Notes written between the calls of another's turn reached the player (playtests 06, 08, 09, 11).
-    const quiet = pc ? "" : "Write nothing until the round is told: what you work out stays in your thinking.";
+    // Notes written between the calls of another's turn reached the player (playtests 06, 08, 09, 11); the master then wrote the turn in its thinking and the
+    // player one line of it (T-502): at the table the turn is told in the call that ends it (SCN-12), elsewhere in the message (D-656).
+    const quiet = turnLine(turns.turn, pc, playerName(world), context.chat?.atTable === true);
     // What cannot be true together, once in a chat, after the system's code had its say (CHK-3).
     const checks = newStateChecks(root, context).join(" ");
+    const seen = pc ? "" : stillSeen(scene, turns.turn, playerName(world));
+    const since = pc && result.action !== "order" && scene !== undefined ? sinceLastTurn(root, scene, turns.turn) : "";
     // The extensions' lines come after the engine's reminder, which only the system's take the place of (D-514).
-    const acting = [effects, dying, mark, ...turn.added, offTheMap(world, scene, turns.turn), turn.problem ?? "", checks, quiet].filter((line) => line !== "").join(" ");
+    const acting = [effects, dying, mark, ...turn.added, offTheMap(world, scene, turns.turn), turn.problem ?? "", checks, seen, quiet, since].filter((line) => line !== "").join(" ");
     return acting === "" ? result : { ...result, acting };
 }
+
+/** How the turn that begins is told: at the table in scene next's told, the player's character's too once their action ended; elsewhere in the message. */
+function turnLine(turn: string, pc: boolean, player: string, atTable: boolean): string
+{
+    const reaches = "What you write reaches the player: story only, no notes on your work; your thinking never reaches them.";
+
+    if (atTable) {
+        return pc
+            ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
+            : `${reaches} Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+    }
+
+    return pc ? "" : `${reaches} Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+}
+
+/** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */
+export function playerName(world: World): string
+{
+    const living = playerCharacters(world).filter((page) => page.fields.status !== "dead");
+    return living.length === 1 ? living[0].name : "the party";
+}
+
+/**
+ * Whether the player still sees the one whose turn begins by the words of seen (D-568), and how the master changes them as the turn tells more (T-502): by
+ * its own name, a copy's too (VIEW-4), or naming it, a copy by its creature. Given on the turn of the one it names, which the master tells next: on the
+ * player's turn it was read 0 times out of 2 (proof of 11 December).
+ */
+function stillSeen(scene: Scene | undefined, turn: string, player: string): string
+{
+    const seen = scene?.seen ?? {};
+    const copy = scene?.copies[turn];
+    const creature = copy === undefined ? undefined : parsePageReference(copy.creature).name;
+    const own = Object.keys(seen).find((key) => sameName([turn], key) !== undefined);
+    const shared = creature === undefined ? undefined : Object.keys(seen).find((key) => sameName([creature], key) !== undefined);
+    const key = own ?? shared;
+
+    if (key === undefined) {
+        return "";
+    }
+
+    const named = creature === undefined ? `reveal ${turn}` : `reveal ${creature}, which names every ${creature}`;
+    return `The player knows ${turn} only as "${seen[key]}". If this turn shows more of them, give it before scene next with scene add seen ${turn}=<what ${player} now sees>, or ${named}.`;
+}
+
+/**
+ * What happened since the player's character `pc` last began a turn of the scene, or since its turns began, as the log has it (D-656, T-502): what they
+ * learned, who left, the effects given and who moved, for the master to check their story told each one the character saw or heard; never a refusal.
+ */
+function sinceLastTurn(root: string, scene: Scene, pc: string): string
+{
+    const log = readLog(root);
+    const ofScene = (entry: LogEntry): boolean => entry.type === "scene-changed" && entry.data.title === scene.title;
+    const turnOf = (entry: LogEntry): boolean => ofScene(entry) && typeof entry.data.turn === "string" && sameName([pc], entry.data.turn) !== undefined;
+    const now = log.findLastIndex(turnOf);
+    const from = log.slice(0, Math.max(0, now)).findLastIndex((entry) => turnOf(entry) || (ofScene(entry) && Array.isArray(entry.data.order)));
+
+    if (now < 0 || from < 0) {
+        return "";
+    }
+
+    const happened = log.slice(from + 1, now);
+    const texts = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => String(item).replace(/^\[\[|\]\]$/g, "")) : []);
+    const learned = happened.filter((entry) => entry.type === "learned" && sameName([pc], String(entry.data.page)) !== undefined).map((entry) => `${pc} learned ${texts(entry.data.knows).join(", ")}`);
+    const left = happened.filter((entry) => ofScene(entry) && Array.isArray(entry.data.left)).map((entry) => `${texts(entry.data.left).join(", ")} left the scene`);
+    // An effect as the log writes it, its values and end after its name.
+    const effects = happened.filter((entry) => entry.type === "effect-added").map((entry) => `${String(entry.data.page)}: ${String(entry.data.effect).split(/ \(| until /)[0]}`);
+    const moved = happened.filter((entry) => entry.type === "moved" && typeof entry.data.to === "string").map((entry) => `${texts(entry.data.pages).join(", ")} moved to ${String(entry.data.to)}`);
+    const items = [...learned, ...left, ...effects, ...moved];
+
+    if (items.length === 0) {
+        return "";
+    }
+
+    const more = items.length > mostSince ? `, and ${items.length - mostSince} more` : "";
+    return `Since ${pc}'s last turn: ${items.slice(0, mostSince).join(" · ")}${more}. Tell each one ${pc} saw or heard, if your story has not yet.`;
+}
+
+// How many things that happened since the player's character last acted the hand-back names: the rest are counted.
+const mostSince = 6;
 
 /**
  * Where who acts stands on a map, on it (GRD-3, playtest 07): put on its square when it stands on none, else moved as the story moves it (T-333), as where it
@@ -319,14 +453,14 @@ interface OffMap
 
 /**
  * Who of these stands on no square of the map they act on, the one move --at puts them on (GRD-3): a copy on the scene's; who stands in a place without a map,
- * as a deck with no plan or a floor of a network, takes turns without a square.
+ * as a deck with no plan or a floor of a network, or in what holds them there, as a prisoner in a cart, takes turns without a square.
  */
 function offMap(world: World, scene: Scene | undefined, names: string[]): OffMap[]
 {
     return names.flatMap((name) => {
         const on = mapPlaceOf(world, scene, name);
 
-        if (on === undefined || placeGrid(on.place) === undefined) {
+        if (on === undefined || on.held === true || placeGrid(on.place) === undefined) {
             return [];
         }
 
@@ -355,14 +489,20 @@ function putText(one: OffMap): string
  * "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139); passed on from others' turns, to tell them all in the
  * message that stops.
  */
-export function turnText(result: Turns, passed = false): string
+export function turnText(result: Turns, passed = false, atTable = false): string
 {
     const then = result.order.length > 1 ? nextTurn(result.order, result.turn, 1).turn : undefined;
     const now = !result.player ? result.turn : result.several === true ? `${result.turn}, a player character` : `${result.turn}, the player's character`;
     // With more than one, a message that already said what this one does goes on (D-480 (5)).
     const stop = !result.player ? "." : result.several === true ? `: stop here and hand ${result.turn} the turn, by name, unless the player already said what ${result.turn} does.` : ": stop here and hand them the turn.";
-    // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461).
-    const told = result.player && passed ? " Your message tells every turn since the player last wrote, in order, from how the player's own action ended: no hit or fall left out." : "";
+    // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461); a turn
+    // went by in a line, and the player was handed the turn without where things stood (T-502, D-656).
+    // At the table each turn was told in its told (SCN-12): the message tells where things stand.
+    const told = !result.player || !passed
+        ? ""
+        : atTable
+        ? ` Now hand it over in a few lines of story, never a list: what threatens ${result.turn} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`
+        : ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list: what threatens ${result.turn} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`;
     return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}${told}`;
 }
 

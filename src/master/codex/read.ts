@@ -23,6 +23,14 @@ export function readMessage(state: State, message: Message): void
         // An item of another thread, a subagent's: never the master's prose nor its tools, but held to its limits.
         readItem(state, message.params.item, message.method === "item/completed", false);
     }
+
+    const thread = isObject(message.params) ? message.params.threadId : undefined;
+    const turn = playing(state);
+
+    // A line of a subagent's thread Codex could not read: its role is asked again.
+    if (typeof thread === "string" && state.unread.has(thread) && turn !== undefined) {
+        askRole(state, turn, thread);
+    }
 }
 
 /** Codex asks: a tool's approval is answered by its kind, and for a tool that reads by the paths it asks; anything else is refused, so that it never waits. */
@@ -67,7 +75,7 @@ function readNotification(state: State, method: string, params: Message): void
         case "turn/started":
             return readTurnStarted(state, params);
         case "turn/completed":
-            return turnCompleted(state, params);
+            return readTurnCompleted(state, params);
         case "thread/settings/updated":
             return readSettings(state, isObject(params.threadSettings) ? params.threadSettings : {});
         case "model/rerouted":
@@ -157,7 +165,10 @@ function readItem(state: State, item: unknown, completed: boolean, own = true): 
     }
 }
 
-/** Asks Codex once which agent a subagent's thread is: one that is not the character's fails the turn, as a tool the table does not allow. */
+/**
+ * Asks Codex which agent a subagent's thread is: one that is not the character's fails the turn, as a tool the table does not allow. Right after the launch
+ * Codex may fail to read the thread, its file still empty: that is no answer, and the role is asked again at the thread's next line.
+ */
 function askRole(state: State, turn: Turn, thread: unknown): void
 {
     if (typeof thread !== "string") {
@@ -170,11 +181,36 @@ function askRole(state: State, turn: Turn, thread: unknown): void
     }
 
     state.agents.add(thread);
+    state.unread.delete(thread);
     state.requests.ask("thread/read", { threadId: thread, includeTurns: false }, (answer) => {
-        if (!isCharacterAgent(answer) && playing(state) === turn) {
+        if (playing(state) !== turn) {
+            return;
+        }
+
+        if (!isObject(answer.result) || !isObject(answer.result.thread)) {
+            state.agents.delete(thread);
+            state.unread.add(thread);
+        } else if (!isCharacterAgent(answer)) {
             failTurn(state, turn, ranWithoutAsking(agentOther()));
         }
     });
+}
+
+/** The master's turn ends: a subagent whose thread Codex never could read ran as no agent the table knows. */
+function readTurnCompleted(state: State, params: Message): void
+{
+    const turn = playing(state);
+    const completed = isObject(params.turn) ? params.turn.id : undefined;
+
+    if (turn !== undefined && (turn.id === undefined || turn.id === completed)) {
+        if (state.unread.size > 0) {
+            turn.failure = ranWithoutAsking(agentUnknown());
+        }
+
+        state.unread.clear();
+    }
+
+    turnCompleted(state, params);
 }
 
 function failTurn(state: State, turn: Turn, failure: Failure): void

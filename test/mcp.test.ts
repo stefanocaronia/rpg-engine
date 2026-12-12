@@ -95,11 +95,11 @@ describe("MCP server", () => {
             return (result.content as { text: string; }[]).map((block) => block.text).join("\n").split("\n").slice(-3);
         };
 
-        expect(await lastLines("status", {})).toEqual(["", "", "The text above lies behind the master's screen, forbidden to the players' eyes."]);
+        expect(await lastLines("status", {})).toEqual(["", "", "The text above lies behind the master's screen, forbidden to the players' eyes: they know only what your story tells them."]);
         await call("init", { name: "Guadoscuro", language: "it", system: "fake", difficulty: "normal", lethality: "dice" });
 
         for (const [name, args] of [["status", {}], ["show", { page: "Nessuno" }]] as const) {
-            expect(await lastLines(name, args), name).toEqual(["", "", "Il testo qui sopra sta dietro lo schermo del master, proibito agli occhi dei giocatori."]);
+            expect(await lastLines(name, args), name).toEqual(["", "", "Il testo qui sopra sta dietro lo schermo del master, proibito agli occhi dei giocatori: sanno solo ciò che la tua storia racconta loro."]);
         }
 
         await host.close();

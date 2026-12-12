@@ -43,6 +43,8 @@ describe("the laws of turns and copy names, made at random", () => {
 // A run of scene actions: who and which copies are named by their place among those in the scene, counted round, 9 being someone who is not in it; an order
 // names each once, unless it repeats on purpose.
 const characters = ["Kira", "Bran", "Varro", "Lena"];
+// Kira, the player's character, and Bran, the companion: the others in a fight are its foes (SCN-5).
+const party = ["Kira", "Bran"];
 const creatures = fc.record({ Lupo: fc.nat(3), Ombra: fc.nat(2) }).map((counts) => Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0)));
 type Action =
     | { action: "open"; with?: string[]; creatures: Record<string, number>; }
@@ -180,8 +182,19 @@ function sceneByModel(model: Model, input: Input): Model | "refused"
             const leaving = [...new Set(input.who)];
             const order = model.order?.filter((name) => !leaving.includes(name));
             const after = { ...model, with: model.with.filter((name) => !leaving.includes(name)), copies: model.copies.filter((name) => !leaving.includes(name)), left: [...model.left, ...leaving] };
+
             // Who leaves leaves the order too; with no one left in it, no one takes turns, and the round stays as it was.
-            return order === undefined ? after : order.length === 0 ? { ...after, order: undefined, turn: undefined } : { ...after, order, ...keptTurnByModel(model, order) };
+            if (order === undefined) {
+                return after;
+            }
+
+            if (order.length === 0) {
+                return { ...after, order: undefined, turn: undefined };
+            }
+
+            // The last foe gone, the copies and who is not of the party, the fight is over and its turns end, the round with them (SCN-5).
+            const foes = (names: string[]): number => names.filter((name) => !party.includes(name)).length;
+            return foes(model.order ?? []) > 0 && foes(order) === 0 ? { ...after, order: undefined, turn: undefined, round: undefined } : { ...after, order, ...keptTurnByModel(model, order) };
         }
 
         case "order":

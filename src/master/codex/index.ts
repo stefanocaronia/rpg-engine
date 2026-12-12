@@ -40,6 +40,7 @@ function openCodex(options: MasterOptions): MasterChat
         model: { asked: options.model, ...(options.effort === undefined ? {} : { effort: options.effort }) },
         ...(options.compactAt === undefined ? {} : { compactAt: options.compactAt }),
         agents: new Set(),
+        unread: new Set(),
         others: [],
         protocol: {
             newTurn,

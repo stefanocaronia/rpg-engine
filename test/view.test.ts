@@ -491,18 +491,17 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect(await names()).toEqual(["Kira", "donna incappucciata", "lupo dagli occhi gialli 1", "lupo dagli occhi gialli 2"]);
         // Being in the scene does not make her known, not even once it closes.
         expect(JSON.stringify(JSON.parse(await ok("view", "--json")))).not.toContain("Brunilde");
-        // A copy's name is told to give it by its creature, as a master wrote it in the dashboard's playtest.
-        expect((await rpg("scene", "add", "--seen", "Lupo nero 1=lupo grigio")).output).toContain(
-            "seen Lupo nero 1: give it by the creature, Lupo nero, once for all its copies, such as Lupo nero=lupo grigio: they are numbered from those words.",
-        );
+        // A copy's own name gives words to it alone, as a master wrote it in the dashboard's playtest (VIEW-4).
+        expect(await ok("scene", "add", "--seen", "Lupo nero 1=lupo grigio")).toBe("Seen: Lupo nero 1 as lupo grigio.");
+        expect(await names()).toEqual(["Kira", "donna incappucciata", "lupo grigio", "lupo dagli occhi gialli 2"]);
         // Their rolls, in view, are named as the scene named them, and stay so once it closes (D-421).
         await ok("config", "master-rolls", "in view");
         await ok("roll", "1d20+3", "--who", "Lupo nero 1", "--check", "Morso");
         await ok("roll", "1d20", "--who", "Brunilde", "--check", "Furtività");
         const rollers = async (): Promise<string[]> => JSON.parse(await ok("view", "--json")).rolls.map((roll: { who?: string; }) => roll.who);
-        expect((await rollers()).slice(-2)).toEqual(["lupo dagli occhi gialli 1", "donna incappucciata"]);
+        expect((await rollers()).slice(-2)).toEqual(["lupo grigio", "donna incappucciata"]);
         await ok("scene", "close", "--summary", "La donna sparisce nel bosco.");
-        expect((await rollers()).slice(-2)).toEqual(["lupo dagli occhi gialli 1", "donna incappucciata"]);
+        expect((await rollers()).slice(-2)).toEqual(["lupo grigio", "donna incappucciata"]);
         expect(await ok("view", "--json")).not.toContain("Brunilde");
         expect(JSON.parse(await ok("view", "Brunilde", "--json")).kind).toBe("unknown");
         await ok("scene", "open", "--title", "Ancora nel bosco", "--type", "combat", "--place", "Guado", "--with", "Kira", "--with", "Brunilde", "--seen", "Brunilde=donna incappucciata");
@@ -518,11 +517,14 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         await ok("scene", "open", "--title", "Sul ponte", "--type", "combat", "--place", "Guado", "--with", "Kira", "--creatures", "Lupo nero=2", "--seen", "Lupo nero=lupo grigio");
         await ok("scene", "add", "--creatures", "Lupo nero=1", "--seen", "Lupo nero=lupo nero come la pece");
         const scene = async (): Promise<{ fighters: { name: string; }[]; who: { name: string; count?: number; }[]; }> => JSON.parse(await ok("view", "--json")).openScene;
-        expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "lupo grigio 1", "lupo grigio 2", "lupo nero come la pece 3"]);
+        expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "lupo grigio 1", "lupo grigio 2", "lupo nero come la pece"]);
         expect((await scene()).who.slice(1).map((one) => [one.name, one.count])).toEqual([["lupo grigio", 2], ["lupo nero come la pece", 1]]);
         await ok("config", "master-rolls", "in view");
         await ok("roll", "1d20", "--who", "Lupo nero 3", "--check", "Morso");
-        expect(JSON.parse(await ok("view", "--json")).rolls.at(-1).who).toBe("lupo nero come la pece 3");
+        expect(JSON.parse(await ok("view", "--json")).rolls.at(-1).who).toBe("lupo nero come la pece");
+        // Two copies by the same words keep their numbers, to be told apart (VIEW-4).
+        await ok("scene", "add", "--seen", "Lupo nero 1=lupo nero come la pece");
+        expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "lupo nero come la pece 1", "lupo grigio 2", "lupo nero come la pece 3"]);
         await ok("reveal", "Lupo nero");
         expect((await scene()).fighters.map((one) => one.name)).toEqual(["Kira", "Lupo nero 1", "Lupo nero 2", "Lupo nero 3"]);
     });

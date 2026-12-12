@@ -4,7 +4,7 @@
 // is where in words, the map's twin; what packages mark on it, rings and areas (place/marks.tsx), named in its key.
 import { type ComponentChildren, Fragment } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
-import { TalkName, usePlayerActs } from "../acts/names.tsx";
+import { SomeoneName, someoneStart, usePlayerActs } from "../acts/names.tsx";
 import { useSideShades } from "../chat/shades.ts";
 import type { ShownGrid } from "../data.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
@@ -57,11 +57,12 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     const where = useRef<HTMLUListElement>(null);
     const acts = usePlayerActs();
     const widgets = useContext(WidgetsContext);
-    // On the page, a token touched starts talking to them, the focus coming back to their line of who is where (D-495).
+    // On the page, a token touched opens their card, as their name does, the focus coming back to their line of who is where (T-503).
     const talking: Choosing | undefined = acts === undefined || picking !== undefined ? undefined : {
         onChoose: (name) => {
-            const line = [...(where.current?.querySelectorAll<HTMLElement>("button.talk") ?? [])].find((button) => button.dataset.name === name);
-            return name !== undefined && acts.start({ talk: name }, line ?? svg.current ?? document.body);
+            const line = [...(where.current?.querySelectorAll<HTMLElement>("button.someone") ?? [])].find((button) => button.dataset.name === name);
+            const person = map.at.find((one) => (one.stranger === true ? strangerLabel(one.name) : one.name) === name);
+            return name !== undefined && person !== undefined && acts.start(someoneStart(name, person), line ?? svg.current ?? document.body);
         },
     };
     const tokens = choosing ?? talking;
@@ -284,9 +285,9 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                             {one.role === "pc"
                                 ? <span class="lm-where-name">{one.name}</span>
                                 : (
-                                    <TalkName name={one.stranger ? strangerLabel(one.name) : one.name}>
+                                    <SomeoneName name={one.stranger ? strangerLabel(one.name) : one.name} person={one}>
                                         <span class="lm-where-name">{one.stranger ? strangerLabel(one.name) : one.name}</span>
-                                    </TalkName>
+                                    </SomeoneName>
                                 )}
                             <span class="lm-key-square">{one.square}</span>
                             {selfName !== undefined && one === self

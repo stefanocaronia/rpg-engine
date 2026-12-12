@@ -4,11 +4,11 @@ import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
-import { sameName } from "../../core/text.ts";
+import { leastStoryWords, sameName, storyWords } from "../../core/text.ts";
 import { isEmptyField, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
-import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
+import { toldNowhereNote, turnsMarkNote } from "../shared/campaign/table-marks.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
@@ -19,7 +19,7 @@ import { close, closedText } from "./close.ts";
 import { memberNames, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
 import { type Action, actions, type Brought, type SceneInput, type SceneResult } from "./result.ts";
-import { isPlayerTurn, leave, passTurn, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
+import { endFight, isPlayerTurn, leave, passTurn, playerName, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
 
 // The parameters each action takes; any other is refused, so that nothing given is silently ignored.
 const actionParameters: Record<Action, string[]> = {
@@ -27,9 +27,9 @@ const actionParameters: Record<Action, string[]> = {
     add: ["with", "creatures", "seen"],
     leave: ["who"],
     order: ["order"],
-    next: [],
+    next: ["told"],
     use: ["who", "uses", "by"],
-    now: ["now"],
+    now: ["now", "type"],
     hostile: ["who"],
     calm: ["who"],
     close: ["summary"],
@@ -51,8 +51,8 @@ export const scene = defineCommand({
         + "close it when its question is settled for good or the story cuts to another place or time, never when its mood or kind changes. "
         + "Creatures come as numbered copies, such as Annegato 1: a copy holds only what changes, the rest is read from the creature. "
         + "At open, whoever of the party is elsewhere moves to the scene's place, except in a travel scene. "
-        + "order sets who takes turns, after rolling for it if the game does; next passes the turn; use marks what one uses of a turn: the engine counts the uses the game declares and refuses one too many. "
-        + "now is the line the player's dashboard shows: give it at open too, and change it as the scene turns. "
+        + "order sets who takes turns, after rolling for it if the game does; next passes the turn, with told, the turn that ends told to the player; use marks what one uses of a turn: the engine counts the uses the game declares and refuses one too many. "
+        + "now is the line the player's dashboard shows: give it at open too, and change it as the scene turns; with type, the scene goes on as another kind, as a fight over that goes on as talk. "
         + "hostile marks who attacks the party, calm takes the mark off; seen gives what the character sees of someone, which the player sees instead of the name, "
         + "even one they know, until the scene closes or reveal names them; the player's dashboard shows both. "
         + "close ends the scene with a summary the player may read. Change a copy's counters with change, as for a page. "
@@ -63,7 +63,7 @@ export const scene = defineCommand({
     input: z.object({
         action: z.enum(actions).describe("open, add, leave, order, next, use, now, hostile, calm or close"),
         title: z.string().optional().describe("open: the scene's title"),
-        type: z.enum(sceneTypes).optional().describe(`open: ${sceneTypes.join(", ")}`),
+        type: z.enum(sceneTypes).optional().describe(`open, now: what the scene mainly is, ${sceneTypes.join(", ")}; at now, what it goes on as, as a fight over that goes on as social`),
         place: z.string().optional().describe("open: the place, such as [[Ossario]]; the character's if left out"),
         with: textList.optional().describe("open, add: the characters in the scene, the player character included, such as [[Lena]]; at open, the character and the companions with them if left out"),
         creatures: z.union([textList, z.record(z.string(), z.number().int())]).optional().describe('open, add: creatures as numbered copies: Annegato=2 (Annegato alone is one), or through MCP an object such as {"Annegato": 2}'),
@@ -75,7 +75,13 @@ export const scene = defineCommand({
         summary: z.string().optional().describe("close: what happened, in one or two sentences, as the player saw it"),
         seen: z.union([textList, z.record(z.string(), z.string())]).optional().describe(
             "open, add: what the character sees of someone in the scene, by its page or creature, in two or three words, never its kind when that is a secret; the player sees it instead of the name: "
-                + 'Bandito=brigante incappucciato, or through MCP an object such as {"Varro": "il mugnaio"}',
+                + 'Bandito=brigante incappucciato, or through MCP an object such as {"Varro": "il mugnaio"}; at add, a copy in the scene by its own name too, such as Bandito 2=ragazzo col cappuccio',
+        ),
+        told: z.string().optional().describe(
+            "next: the turn that ends, told to the player as a great game master tells it: of a party member what they see, think and do, with their words; "
+                + "of a foe or an ally what they do, as the player's character sees and hears it; and how it ends. The player reads this and nothing of your thinking. "
+                + "At the campaign's table every next needs it, the player's character's turn too: there, what their action did, after any dice, as they live it, never their words again. "
+                + 'Such as "The bandit vaults the table, blade low; Lena takes it on her shield and shoves him back into the hearth, and he comes up roaring."',
         ),
     }),
 
@@ -111,7 +117,7 @@ export const scene = defineCommand({
 
         switch (input.action) {
             case "now":
-                return tellNow(root, input.now ?? "", context, current);
+                return tellNow(root, input, context, current);
             case "add":
                 return addTo(root, world, input, context, current);
             case "leave":
@@ -124,8 +130,7 @@ export const scene = defineCommand({
             case "use":
                 return useOfTurn(root, world, input, context, current);
             default:
-                refuseUntoldTurn(context, world, current);
-                return atTable(context, withActing(root, context, current, passTurn(root, world, context, current)));
+                return toldTurn(context, world, current, input.told, () => atTable(context, withActing(root, context, current, passTurn(root, world, context, current))));
         }
     },
 
@@ -145,12 +150,12 @@ export const scene = defineCommand({
                 const last = result.ordered ? " They take their turns last: change the order with scene order if needed." : "";
                 const added = result.members.length === 0 ? "" : `Added to ${result.title}: ${membersText(result.members)}.${last}`;
                 const seen = result.seen === undefined ? "" : `Seen: ${Object.entries(result.seen).map(([name, said]) => `${name} as ${said}`).join(", ")}.`;
-                return `${[added, seen].filter((line) => line !== "").join(" ")}${broughtText(result, result.place)}`;
+                return `${[added, seen, seenAsText(result.seenAs)].filter((line) => line !== "").join(" ")}${broughtText(result, result.place)}`;
             }
 
             case "leave": {
                 const turns = result.fightOver === true
-                    ? `\nNo one is hostile now.${fightOverText}`
+                    ? `\n${fightOverText}`
                     : result.turns === undefined
                     ? (result.noTurns ? "\nNo one takes turns now." : "")
                     : `\n${turnText(result.turns)}`;
@@ -160,19 +165,32 @@ export const scene = defineCommand({
             }
 
             case "order": {
-                const noTurn = result.noTurn.length === 0 ? "" : ` No turn: ${result.noTurn.join(", ")}.`;
+                // Who is left out, and who takes a turn: in a playtest the innkeeper with a betrayal of his own was left out, and could not even try it (T-502).
                 const fightEnd = result.started === true ? `\n${fightEndText}${result.noMap === undefined ? "" : `\n${result.noMap}`}` : "";
-                return `Order: ${result.order.join(" · ")}.${noTurn}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${lineOf(result.part)}`;
+                return `Order: ${result.order.join(" · ")}.${noTurnText(result.noTurn)}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${lineOf(result.part)}`;
             }
 
             case "order-ended":
                 return turnsEndedText(result);
+            case "no-turns":
+                return `No turns run in ${result.title}: nothing to end, and the scene goes on. To start turns, give who takes them, in order. In the scene: ${result.inScene}.`;
             case "next":
-                return `${turnText(result, true)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
+                return `${turnText(result, true, result.atTable === true)}${noTurnText(result.noTurn)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${
+                    result.toldNowhere === true ? `\n${toldNowhereNote("the turn")}` : ""
+                }`;
+
             // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or time makes a new one, a fight breaking out does not (T-319).
-            case "now":
-                return `${result.title}, with ${result.members.length === 0 ? "no one" : result.members.join(", ")}: the player's dashboard now shows "${result.now}". `
+            case "told-after":
+                return `No turns run in ${result.title}, so no turn passed: what you told is shown to the player as your words. Go on in your messages; `
+                    + "if the fight is over, close the scene once its question is settled, or go on with it as another kind, with scene now and type.";
+
+            case "now": {
+                const shows = result.now === undefined ? "" : `: the player's dashboard now shows "${result.now}"`;
+                const type = result.type === undefined ? "" : ` It goes on as a ${result.type} scene.`;
+                return `${result.title}, with ${result.members.length === 0 ? "no one" : result.members.join(", ")}${shows}.${type} `
                     + "If the story has cut to another place or time, close this scene and open the next; a fight breaking out here stays in it, with turns by `scene order`.";
+            }
+
             case "use":
                 return result.line;
             case "hostile":
@@ -218,15 +236,27 @@ function checkParameters(input: SceneInput): void
 }
 
 /** The line of what is happening now, which the player's dashboard shows (SCN-11): a public line of the log, out of the diary. */
-function tellNow(root: string, now: string, context: Context, current: Scene): SceneResult
+function tellNow(root: string, input: SceneInput, context: Context, current: Scene): SceneResult
 {
-    if (now.trim() === "") {
-        throw new Error('Give now: what is happening, in one line as the player sees it, such as "The bandits overturn the tables".');
+    const now = input.now?.trim() ?? "";
+    const type = input.type as (typeof sceneTypes)[number] | undefined;
+
+    if (now === "" && type === undefined) {
+        throw new Error('Give now: what is happening, in one line as the player sees it, such as "The bandits overturn the tables"; or type, what the scene goes on as.');
     }
 
-    updateScene(root, [[["now"], now.trim()]]);
-    appendLogEntry(root, newDatedLogEntry(root, context, "scene-now", "public", { title: current.title, now: now.trim() }));
-    return { action: "now", title: current.title, now: now.trim(), members: memberNames(current) };
+    if (type !== undefined && type !== current.type) {
+        // The scene goes on as another kind, as a fight over that goes on as talk (SCN-11): the page follows its type.
+        updateScene(root, [[["type"], type]]);
+        appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, type }));
+    }
+
+    if (now !== "") {
+        updateScene(root, [[["now"], now]]);
+        appendLogEntry(root, newDatedLogEntry(root, context, "scene-now", "public", { title: current.title, now }));
+    }
+
+    return { action: "now", title: current.title, ...(now === "" ? {} : { now }), ...(type === undefined ? {} : { type }), members: memberNames(current) };
 }
 
 /**
@@ -257,7 +287,14 @@ function markHostile(root: string, who: string[], hostile: boolean, context: Con
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, [hostile ? "hostile" : "calm"]: marked }));
     const turns = (current.order ?? []).length > 0;
     const map = hostile && before.length === 0 ? fightMapNote(root, context, current, members) : undefined;
-    return { action: hostile ? "hostile" : "calm", title: current.title, marked, hostile: now, ...(turns ? { turns: true as const } : {}), ...(map === undefined ? {} : { map }) };
+    const result = { action: hostile ? "hostile" as const : "calm" as const, title: current.title, marked, hostile: now, ...(map === undefined ? {} : { map }) };
+
+    // The last foe calmed with turns on, as by surrender, flight or a parley: the fight is over, and its turns end as when the last foe leaves (SCN-6).
+    if (!hostile && turns && before.length > 0 && now.length === 0) {
+        return { ...result, fightOver: true, ended: endFight(root, campaignWorld(root, context), context) };
+    }
+
+    return { ...result, ...(turns ? { turns: true as const } : {}) };
 }
 
 /** As a fight breaks out without turns: who stands on no square of the place's map, or the map to draw where it has none (D-606, GRD-3). */
@@ -271,16 +308,38 @@ function fightMapNote(root: string, context: Context, current: Scene, members: s
 // As turns start: how the fight ends, the scene open (D-593, T-319).
 const fightEndText = "When the fight ends, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
 
-// With turns on and no one hostile left: how to end the turns and go on in the scene (D-593, T-319).
-const fightOverText = " If the fight is over, end its turns with `scene order` naming no one: the scene goes on.";
-
-/** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415); with turns on and no one hostile, how to end them and go on (D-593, T-319). */
-function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; map?: string; }): string
+// Who takes a turn, said when some in the scene have none (SCN-6).
+/** Who of the scene has no turn, and who should: " No turn: Il Corvo. Who has a will…" (T-502). */
+function noTurnText(noTurn: string[]): string
 {
-    const fightOver = result.turns === true ? fightOverText : "";
-    const now = result.hostile.length === 0 ? `No one is hostile now.${fightOver}` : `Hostile now: ${result.hostile.join(", ")}.`;
+    return noTurn.length === 0 ? "" : ` No turn: ${noTurn.join(", ")}. ${whoTakesTurns}`;
+}
+
+const whoTakesTurns = "Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.";
+
+// The last foe gone or calmed, the turns ended by themselves: what the scene is now (SCN-5, SCN-6, T-502).
+const fightOverText = "No one is hostile now: the fight is over, and its turns ended. Close the scene once its question is settled, "
+    + "or go on with it as another kind, with scene now and type, such as type social.";
+
+// With turns on and someone still hostile marked calm: the turns go on until the last foe is gone or calmed.
+const restartText = " If the fight breaks out again, mark who attacks with scene hostile and set the turns with scene order.";
+
+/** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415); the last calmed with turns on, the fight over and its turns ended (SCN-6). */
+function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; }): string
+{
+    const now = result.fightOver === true ? `${fightOverText}${restartText}` : result.hostile.length === 0 ? "No one is hostile now." : `Hostile now: ${result.hostile.join(", ")}.`;
     const map = result.map === undefined ? "" : ` ${result.map}`;
-    return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}${map}`;
+    return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}${map}${endedText(result.ended ?? [])}`;
+}
+
+/** Copies that entered with no words of their own, shown by their creature's (VIEW-4): how to give them theirs. */
+function seenAsText(seenAs: { copies: string[]; creature: string; words: string; } | undefined): string
+{
+    return seenAs === undefined
+        ? ""
+        : `${seenAs.copies.join(", ")} show as "${seenAs.words}", as ${seenAs.creature} does: give ${seenAs.copies.length === 1 ? "it" : "each"} words of ${seenAs.copies.length === 1 ? "its" : "their"} own with scene add seen ${
+            seenAs.copies[0]
+        }=<what the character sees>.`;
 }
 
 /** "Turns ended in Cena da Bertoldo: the scene goes on. Still hostile: Brigante 1, until calm takes the mark off." (D-593). */
@@ -309,22 +368,35 @@ function endedText(ended: string[]): string
 }
 
 /**
- * Refused at the table while the master's words tell nothing of the turn that runs: the player's page shows the fight a turn at a time (T-402). The
- * player's character's turn is told by what came of it after the player's words.
+ * The turn that ends, told in the call that ends it (SCN-12): at the table required, refused with too few words of story, then handed to the page before the
+ * turn passes, so that its line names whose turn it was and the view it keeps is the one it left; elsewhere taken, with a reminder that no page shows it.
  */
-function refuseUntoldTurn(context: Context, world: World, current: Scene): void
+function toldTurn(context: Context, world: World, current: Scene, told: string | undefined, pass: () => SceneResult): SceneResult
 {
-    const players = current.turn !== undefined && isPlayerTurn(world, current.turn);
+    const atTable = context.chat?.atTable === true;
 
-    if (current.order === undefined || current.turn === undefined || context.page?.fightTurnTold?.(players) !== false) {
-        return;
+    // The turns ended a moment ago, as the last foe fled: what the master told of it still reaches the player, and no turn passes (SCN-12).
+    if (atTable && current.order === undefined && storyWords(told ?? "") >= leastStoryWords) {
+        context.page?.askTold?.(told ?? "");
+        return { action: "told-after", title: current.title };
     }
 
-    const what = players ? `what came of ${current.turn}'s turn since the player spoke` : `${current.turn}'s turn`;
-    throw new Error(
-        `Not passed: nothing you wrote yet tells ${what}, and the player sees the fight a turn at a time, as you write it. `
-            + "Write that turn now as the text of your message, a sentence for a foe or a companion, before any other call; then call scene next again.",
-    );
+    if (!atTable || current.order === undefined || current.turn === undefined) {
+        const passed = pass();
+        return told === undefined || atTable || passed.action !== "next" ? passed : { ...passed, toldNowhere: true };
+    }
+
+    if (storyWords(told ?? "") < leastStoryWords) {
+        const players = isPlayerTurn(world, current.turn);
+        const what = players ? `what ${current.turn}'s action did, after any dice, as they live it, never their words again` : `${current.turn}'s turn, what they do and how it ends, as ${playerName(world)} sees and hears it`;
+        throw new Error(
+            `Not passed: scene next takes told, the turn that ends told to the player: ${what}, whole, as a great game master tells it. `
+                + "The player reads told and nothing of your thinking. Call scene next again with it.",
+        );
+    }
+
+    context.page?.turnTold?.(told ?? "");
+    return pass();
 }
 
 /** A note on a line of its own, or nothing. */
@@ -333,13 +405,13 @@ function lineOf(note: string | undefined): string
     return note === undefined ? "" : `\n${note}`;
 }
 
-/** At the table, a new order or a turn that passes hands the master the mark of the turns, where the page draws them (D-586). */
+/** At the table, a new order or a turn that passes reminds the master the page writes whose turn it was above each told (D-586, SCN-12). */
 function atTable(context: Context, result: SceneResult): SceneResult
 {
     return context.chat?.atTable === true && (result.action === "order" || result.action === "next") ? { ...result, atTable: true } : result;
 }
 
-/** The mark of the turns, on a line of its own, for a result handed it at the table. */
+/** The line on the turns' mark, on a line of its own, for a result handed it at the table. */
 function turnsMark(result: { atTable?: true; }): string
 {
     return result.atTable === true ? `\n${turnsMarkNote()}` : "";

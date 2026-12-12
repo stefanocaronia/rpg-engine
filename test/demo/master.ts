@@ -131,14 +131,14 @@ const offGame = [
     "Sulla trave qualcuno ha inciso [non entrare], con la punta di un coltello.\n\nChe cosa fai?",
 ];
 
-// An answer of a fight: the outcome of the player's action, then the turns of the others, from the second paragraph on.
+// An answer of a fight: the outcome of the player's action, then the turns of the others, from the second paragraph on, each told under the mark of the turns.
 const fightAnswer = [
     "La tua lama morde il fianco del brigante, che arretra contro il banco con un grugnito.",
-    "Il brigante ferito si rialza e ti carica con l'ascia alta, gli occhi pieni di rabbia. La lama scende verso la tua spalla.",
+    "[turns] Il brigante ferito si rialza e ti carica con l'ascia alta, gli occhi pieni di rabbia. La lama scende verso la tua spalla.",
     "L'ascia ti prende di striscio sulla spalla e si pianta nel legno del tavolo: brucia, ma resti in piedi.",
-    "Il secondo brigante, dalla porta, tende l'arco e prende la mira con calma, cercando un varco fra i tavoli rovesciati.",
-    "Lupa scatta prima che lui scocchi: gli azzanna il polso, e la freccia finisce nel soffitto.",
-    "Tocca a te, Ettore. Che cosa fai?",
+    "[turns] Il secondo brigante, dalla porta, tende l'arco e prende la mira con calma, cercando un varco fra i tavoli rovesciati.",
+    "[turns] Lupa scatta prima che lui scocchi: gli azzanna il polso, e la freccia finisce nel soffitto.",
+    "[turns] Tocca a te, Ettore. Che cosa fai?",
 ];
 
 // Where its turns begin, by paragraph: the second foe's is the fourth paragraph, the companion's the fifth, the player's the sixth.

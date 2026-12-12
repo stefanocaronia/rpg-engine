@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { scene } from "../src/commands/scene/scene.ts";
 import type { Context } from "../src/core/context.ts";
-import { fightGuidance, inPlay, makeTempFolder, noMapText, playerStop, playerTold, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, travelGuidance } from "./support.ts";
+import { fightGuidance, inPlay, makeTempFolder, noMapText, playerStop, playerTold, playerTurn, quietTurn, readLogFile, removeFolder, systemPageCount, testContext, toldTurn, travelGuidance } from "./support.ts";
 
 let folder: string;
 let context: Context;
 // What the first order of a fight says of its end (T-319).
+const fightOver = "No one is hostile now: the fight is over, and its turns ended. Close the scene once its question is settled, or go on with it as another kind, with scene now and type, such as type social.";
 const fightEnd = "When the fight ends, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
 
 beforeEach(async () => {
@@ -45,6 +46,65 @@ function stateFile(): string
 {
     return readFileSync(join(folder, "state.yaml"), "utf8");
 }
+
+describe("rpg scene, the story the player reads (D-656)", () => {
+    it("SCN-6: hands the player's character the turn with what happened since their last turn, as the log has it, six at most, and never before a first turn of theirs (T-502)", async () => {
+        await ok("write", "Varro#Il patto", "--secret", "--text", "Ha venduto la cripta.");
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--with", "[[Ennio]]", "--with", "[[Lena]]", "--creatures", "Annegato=2");
+        await ok("reveal", "Varro", "--to", "Ennio");
+        const first = await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1", "--order", "Lena", "--order", "Annegato 2");
+        expect(first).not.toContain("Since Ennio's last turn");
+        await ok("scene", "next");
+        await ok("reveal", "Varro#Il patto", "--to", "Ennio");
+        await ok("reveal", "Varro#Il patto", "--to", "Lena");
+
+        for (const name of ["Ferita", "Paura", "Fango", "Freddo", "Buio"]) {
+            await ok("effect", "add", "Lena", name);
+        }
+
+        await ok("scene", "next");
+        await ok("scene", "leave", "--who", "Annegato 2");
+        expect(await ok("scene", "next")).toContain(
+            "Since Ennio's last turn: Ennio learned Varro#Il patto · Annegato 2 left the scene · Lena: Ferita · Lena: Paura · Lena: Fango · Lena: Freddo, and 1 more. "
+                + "Tell each one Ennio saw or heard, if your story has not yet.",
+        );
+        await ok("scene", "next");
+        expect(await ok("scene", "next")).not.toContain("Since Ennio's last turn");
+    });
+
+    it("SCN-6: on the turn of one the player knows by the words of seen, tells the master how to change them that works for it (T-502)", async () => {
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--with", "[[Ennio]]", "--creatures", "Annegato=1", "--seen", "Annegato=ombra nell'acqua");
+        await ok("scene", "add", "--creatures", "Annegato=1", "--seen", "Annegato=mano dal fango");
+        const knows = (copy: string, words: string): string =>
+            `The player knows ${copy} only as "${words}". If this turn shows more of them, give it before scene next with scene add seen ${copy}=<what Ennio now sees>, or reveal Annegato, which names every Annegato.`;
+        expect(await ok("scene", "order", "--order", "Annegato 1", "--order", "Ennio", "--order", "Annegato 2")).toContain(knows("Annegato 1", "ombra nell'acqua"));
+        expect(await ok("scene", "next")).not.toContain("only as");
+        expect(await ok("scene", "next")).toContain(knows("Annegato 2", "mano dal fango"));
+        // What the reminder asks works: the copy by its own name, the others untouched (VIEW-4).
+        expect(await ok("scene", "add", "--seen", "Annegato 2=annegato col forcone")).toBe("Seen: Annegato 2 as annegato col forcone.");
+        expect(await ok("scene", "next")).toContain(knows("Annegato 1", "ombra nell'acqua"));
+        await ok("scene", "next");
+        expect(await ok("scene", "next")).toContain(knows("Annegato 2", "annegato col forcone"));
+        await ok("reveal", "Annegato");
+        expect(await ok("scene", "next")).not.toContain("only as");
+    });
+
+    it("VIEW-4: says copies that enter with no words of their own show by their creature's, and how to give them theirs", async () => {
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1", "--seen", "Annegato=ombra nell'acqua");
+        expect(await ok("scene", "add", "--creatures", "Annegato=2")).toContain(
+            'Annegato 2, Annegato 3 show as "ombra nell\'acqua", as Annegato does: give each words of their own with scene add seen Annegato 2=<what the character sees>.',
+        );
+        expect(await ok("scene", "add", "--creatures", "Annegato=1", "--seen", "Annegato=mano dal fango")).not.toContain("show as");
+        expect((await runCommandLine(["scene", "add", "--seen", "Annegato 9=ombra"], context)).output).toContain("there is no character or creature of that name in the scene");
+    });
+
+    it("REV-3: reminds the player's character knows what reveal records only once the master told it; never for another who learns it (T-502)", async () => {
+        const tell = "Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.";
+        expect(await ok("reveal", "Varro")).toBe(`Ennio now knows Varro. ${tell}`);
+        expect(await ok("reveal", "Varro", "--to", "Lena")).toBe("Lena now knows Varro.");
+        expect(await ok("reveal", "Varro")).toBe("Nothing new to record. Already known: Ennio: Varro.");
+    });
+});
 
 describe("rpg scene", () => {
     it("says that the title of a closed scene is no page when show is given it, and gives the open one's log (SCN-10)", async () => {
@@ -85,12 +145,12 @@ describe("rpg scene", () => {
     it("runs the turns, changes a copy's counters with change, and closes with a summary that keeps the enemies' numbers hidden", async () => {
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=2");
         expect(await ok("scene", "order", "--order", "lena", "--order", "Annegato 1", "--order", "[[Ennio]]", "--order", "Annegato 2")).toBe(
-            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
+            `Order: Lena · Annegato 1 · Ennio · Annegato 2.\nRound 1 · now Lena (then Annegato 1).\n${quietTurn("Lena", "Ennio")}\n${fightEnd}\n${noMapText("Ossario")}`,
         );
-        expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${quietTurn}`);
+        expect(await ok("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${quietTurn("Annegato 1", "Ennio")}`);
         await ok("scene", "next");
         await ok("scene", "next");
-        expect(await ok("scene", "next")).toBe(`Round 2 · now Lena (then Annegato 1).\n${quietTurn}`);
+        expect(await ok("scene", "next")).toBe(`Round 2 · now Lena (then Annegato 1).\n${quietTurn("Lena", "Ennio")}`);
 
         expect(await ok("change", "annegato 1", "grit", "--by=-9", "--why", "freccia")).toBe("Annegato 1: grit 22/22 → 13/22.");
         expect(await ok("change", "Annegato 2", "grit", "--by=-30")).toBe("Annegato 2: grit 22/22 → 0/22: at 0, 8 beyond.");
@@ -124,45 +184,68 @@ describe("rpg scene", () => {
         expect((await rpg("change", "Annegato 1", "grit", "--by=-1")).output).toBe("There is no page named Annegato 1. Look for it with the find command.");
     });
 
-    it("hands the master the mark of the turns at the table's chat as the order is set and the turn passes, and only there (D-586)", async () => {
+    it("tells the master at the table's chat that the page writes whose turn it was above each told, and only there (D-586, SCN-12)", async () => {
         const atTable = { ...context, chat: { calls: 0, atTable: true } };
         const table = async (...args: string[]): Promise<string> => (await runCommandLine(args, atTable)).output;
-        const mark = "In the story write [turns] where the order matters: the page draws the order there, with who acts now, so never list it yourself.";
+        const mark = "The page writes whose turn it was above each told: never write the order or whose turn it is yourself.";
+        const told = ["--told", "Lena leaps the fallen beam, her blade flashing in the torchlight."];
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1");
         expect(await table("scene", "order", "--order", "Lena", "--order", "Annegato 1", "--order", "Ennio")).toBe(
-            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
+            `Order: Lena · Annegato 1 · Ennio.\nRound 1 · now Lena (then Annegato 1).\n${mark}\n${toldTurn("Lena", "Ennio")}\n${fightEnd}\n${noMapText("Ossario")}`,
         );
-        expect(await table("scene", "next")).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${mark}\n${quietTurn}`);
-        expect(await ok("scene", "next")).not.toContain("[turns]");
-        // The turns ended, nothing to show: no mark.
-        expect(await table("scene", "order", "--order", "")).not.toContain("[turns]");
+        expect(await table("scene", "next", ...told)).toBe(`Round 1 · now Annegato 1 (then Ennio).\n${mark}\n${toldTurn("Annegato 1", "Ennio")}`);
+        expect(await ok("scene", "next")).not.toContain(mark);
+        // The turns ended, nothing to show.
+        expect(await table("scene", "order", "--order", "")).not.toContain(mark);
     });
 
-    it("passes no turn the master's words tell nothing of, where the page knows, and the turn stays (T-402)", async () => {
-        let told = false;
-        const asked: boolean[] = [];
+    it("SCN-12: at the table passes a turn only told, the player's character's too, and hands told to the page before the turn passes", async () => {
+        const handed: [string, string][] = [];
         const page = {
             choose: async () => undefined,
-            fightTurnTold: (players: boolean) => {
-                asked.push(players);
-                return told;
-            },
+            turnTold: (told: string) => handed.push([told, /^ {2}turn: (.*)$/m.exec(stateFile())?.[1] ?? ""]),
         };
         const atTable = { ...context, chat: { calls: 0, atTable: true }, page };
-        const write = "Write that turn now as the text of your message, a sentence for a foe or a companion, before any other call; then call scene next again.";
+        const next = async (...told: string[]): Promise<string> => (await runCommandLine(["scene", "next", ...told], atTable)).output;
+        const ask = "The player reads told and nothing of your thinking. Call scene next again with it.";
         await ok("write", "Ennio", "--type", "character", "--set", "role=pc");
         await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--with", "[[Ennio]]", "--creatures", "Annegato=1");
         await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1");
-        expect((await runCommandLine(["scene", "next"], atTable)).output).toBe(
-            `Not passed: nothing you wrote yet tells what came of Ennio's turn since the player spoke, and the player sees the fight a turn at a time, as you write it. ${write}`,
+        expect(await next()).toBe(
+            `Not passed: scene next takes told, the turn that ends told to the player: what Ennio's action did, after any dice, as they live it, never their words again, whole, as a great game master tells it. ${ask}`,
         );
-        told = true;
-        expect((await runCommandLine(["scene", "next"], atTable)).output).toContain("now Annegato 1");
-        told = false;
-        expect((await runCommandLine(["scene", "next"], atTable)).output).toBe(
-            `Not passed: nothing you wrote yet tells Annegato 1's turn, and the player sees the fight a turn at a time, as you write it. ${write}`,
+        expect(await next("--told", "[turns] It falls.")).toContain("Not passed");
+        expect(stateFile()).toMatch(/^ {2}turn: Ennio$/m);
+        expect(await next("--told", "Ennio's spear finds the drowned man's throat, and black water pours from the wound.")).toContain("now Annegato 1");
+        expect(await next()).toBe(
+            `Not passed: scene next takes told, the turn that ends told to the player: Annegato 1's turn, what they do and how it ends, as Ennio sees and hears it, whole, as a great game master tells it. ${ask}`,
         );
-        expect(asked).toEqual([true, true, false]);
+        expect(handed).toEqual([["Ennio's spear finds the drowned man's throat, and black water pours from the wound.", "Ennio"]]);
+    });
+
+    it("SCN-12: at the table shows a turn told after the turns ended, as when the last foe fled, and passes none", async () => {
+        const shown: string[] = [];
+        const page = { choose: async () => undefined, askTold: (told: string) => shown.push(told) };
+        const atTable = { ...context, chat: { calls: 0, atTable: true }, page };
+        const told = "The last drowned man slides back into the black water, and the ossuary falls silent.";
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1");
+        expect((await runCommandLine(["scene", "next", "--told", told], atTable)).output).toBe(
+            "No turns run in Ossario, so no turn passed: what you told is shown to the player as your words. Go on in your messages; "
+                + "if the fight is over, close the scene once its question is settled, or go on with it as another kind, with scene now and type.",
+        );
+        expect(shown).toEqual([told]);
+        // Without words of story, or away from the table, it is refused as before.
+        expect((await runCommandLine(["scene", "next", "--told", "Done."], atTable)).output).toContain("The scene has no order of turns");
+        expect((await runCommandLine(["scene", "next", "--told", told], context)).output).toContain("The scene has no order of turns");
+    });
+
+    it("SCN-12: takes told without the table, never asks it, and says the player reads only the master's messages", async () => {
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1");
+        await ok("scene", "order", "--order", "Lena", "--order", "Annegato 1");
+        expect(await ok("scene", "next", "--told", "Lena leaps the fallen beam, her blade flashing in the torchlight.")).toBe(
+            `Round 1 · now Annegato 1 (then Lena).\n${quietTurn("Annegato 1", "Ennio")}\nHere no page shows told: the player reads only your messages, so the turn is written there.`,
+        );
+        expect(await ok("scene", "next")).not.toContain("told");
     });
 
     it("plays a scene without turns, as in a game without initiative, and status remembers the last scenes", async () => {
@@ -195,9 +278,16 @@ describe("rpg scene", () => {
         }
 
         await ok("change", "Annegato 2", "grit", "--to", "0");
-        expect(await ok("scene", "order", "--order", "Annegato 1", "--order", "Lena", "--order", "Ennio")).toBe("Order: Annegato 1 · Lena · Ennio. No turn: Annegato 2.\nRound 2 · now Lena (then Ennio).");
-        expect(await ok("scene", "next")).toBe(`Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${playerTold}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`);
-        expect(await ok("scene", "next")).toBe(`Round 3 · now Annegato 1 (then Lena).\n${quietTurn}`);
+        expect(await ok("scene", "order", "--order", "Annegato 1", "--order", "Lena", "--order", "Ennio")).toBe(
+            "Order: Annegato 1 · Lena · Ennio. No turn: Annegato 2. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 2 · now Lena (then Ennio).",
+        );
+        // At the hand-back, once a round, who of the scene still has no turn (T-502, SCN-6).
+        expect(await ok("scene", "next")).toBe(
+            `Round 2 · now Ennio${playerTurn} (then Annegato 1)${playerStop}${
+                playerTold("Ennio")
+            } No turn: Annegato 2. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`,
+        );
+        expect(await ok("scene", "next")).toBe(`Round 3 · now Annegato 1 (then Lena).\n${quietTurn("Annegato 1", "Ennio")}`);
     });
 
     it("reads from the creature what a copy did not change, even a counter written after the copy entered, and refuses to change the creature while its copies fight", async () => {
@@ -226,7 +316,9 @@ describe("rpg scene", () => {
         const opened = await scene.run(scene.input.parse({ action: "open", title: "Ossario", type: "combat", with: "Lena", creatures: { Lupo: 2 } }), context);
         expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${noMapText("Ossario")}\n${fightGuidance}`);
         expect(scene.format(await scene.run(scene.input.parse({ action: "order", order: "Lena" }), context))).toBe(
-            `Order: Lena. No turn: Lupo 1, Lupo 2.\nRound 1 · now Lena.\n${quietTurn}\n${fightEnd}\n${noMapText("Ossario")}`,
+            `Order: Lena. No turn: Lupo 1, Lupo 2. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 1 · now Lena.\n${
+                quietTurn("Lena", "Ennio")
+            }\n${fightEnd}\n${noMapText("Ossario")}`,
         );
         expect(scene.format(await scene.run(scene.input.parse({ action: "close", summary: "Fuggono.", creatures: {}, with: [] }), context))).toContain("Scene closed after 1 round: Ossario.");
     });
@@ -277,7 +369,6 @@ describe("rpg scene", () => {
         const open: [string[], string][] = [
             [["scene", "open", "--title", "Altra", "--type", "social"], "A scene is open: Ossario. Close it first with scene close and a summary."],
             [["scene", "next"], "The scene has no order of turns: set it with scene order, after rolling for it if the game does."],
-            [["scene", "order"], "Give who takes turns, in order. In the scene: Ennio, Lena, Annegato 1."],
             [["scene", "order", "--order", "Ennio", "--order", "Varro"], "Varro is not in the scene. In it: Ennio, Lena, Annegato 1."],
             [["scene", "order", "--order", "Ennio", "--order", "ennio"], "Ennio is in the order twice: give each one once."],
             [["scene", "add", "--with", "Lena"], "Lena is already in the scene."],
@@ -342,37 +433,56 @@ describe("a fight that breaks out in a scene of another type (D-593)", () => {
         await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
         await ok("scene", "hostile", "--who", "Lupo 1");
         await ok("scene", "order", "--order", "Lupo 1", "--order", "Ennio");
-        expect(await ok("scene", "leave", "--who", "Lupo 1")).toBe(
-            "Lupo 1 (grit 11/11) left the scene.\nNo one is hostile now. If the fight is over, end its turns with `scene order` naming no one: the scene goes on.",
+        expect(await ok("scene", "leave", "--who", "Lupo 1")).toBe(`Lupo 1 (grit 11/11) left the scene.\n${fightOver}`);
+        expect(stateFile()).not.toMatch(/order:|round:|turn:/);
+        expect(await ok("show", "Cena da Bertoldo")).toContain("- turns ended");
+        // The scene goes on as another kind, its line kept (SCN-11).
+        expect(await ok("scene", "now", "--type", "social")).toBe(
+            "Cena da Bertoldo, with Ennio, Lena. It goes on as a social scene. If the story has cut to another place or time, close this scene and open the next; a fight breaking out here stays in it, with turns by `scene order`.",
         );
+        expect(stateFile()).toMatch(/^ {2}type: social$/m);
+    });
+
+    it("SCN-5: ends the turns when the last foe leaves, as many as they were, and only when the scene had one", async () => {
+        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Lupo=2");
+        await ok("scene", "order", "--order", "Lupo 1", "--order", "Ennio", "--order", "Lupo 2");
+        expect(await ok("scene", "leave", "--who", "Lupo 1")).not.toContain("fight is over");
+        await ok("scene", "hostile", "--who", "Lupo 2");
+        expect(await ok("scene", "leave", "--who", "Lupo 2")).toContain(fightOver);
+        expect(stateFile()).not.toMatch(/order:|round:|turn:/);
+        // The master ends the turns the engine already ended: nothing to do, and no error (SCN-6, T-502).
+        const logged = readLogFile(folder).length;
+        expect(await ok("scene", "order")).toBe("No turns run in Ossario: nothing to end, and the scene goes on. To start turns, give who takes them, in order. In the scene: Ennio, Lena.");
+        expect(readLogFile(folder)).toHaveLength(logged);
     });
 
     it("marks who is hostile, gives how a fight is told at the first order, and ends the turns with the scene still open", async () => {
         await ok("scene", "open", "--title", "Cena da Bertoldo", "--type", "social", "--creatures", "Lupo");
         expect(await ok("scene", "hostile", "--who", "Lupo 1")).toBe(`Marked hostile: Lupo 1. Hostile now: Lupo 1. ${noMapText("Ossario")}`);
         const first = await ok("scene", "order", "--order", "Lupo 1", "--order", "Ennio");
-        expect(first.startsWith("Order: Lupo 1 · Ennio. No turn: Lena.\nRound 1 · now Lupo 1 (then Ennio).")).toBe(true);
+        expect(first.startsWith("Order: Lupo 1 · Ennio. No turn: Lena. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 1 · now Lupo 1 (then Ennio)."))
+            .toBe(true);
         expect(first.endsWith(`\n${fightGuidance}`)).toBe(true);
         // Rounds exist only with turns: what is counted in them ends with them (EFF-9).
         await ok("effect", "add", "Ennio", "Benedizione", "--for", "10 rounds");
         expect(await ok("scene", "order", "--order", "Ennio", "--order", "Lupo 1")).not.toContain(fightGuidance);
         await ok("scene", "next");
         await ok("scene", "use", "--who", "Ennio", "--uses", "deed");
-        // With turns on and no one hostile, calm says how to end them and go on (T-319); the mark goes back for the turns' end below.
+        // The last foe calmed with turns on, as by surrender or a parley: the fight is over and its turns end (SCN-6).
         expect(await ok("scene", "calm", "--who", "Lupo 1")).toBe(
-            "Calm: Lupo 1. No one is hostile now. If the fight is over, end its turns with `scene order` naming no one: the scene goes on.",
-        );
-        await ok("scene", "hostile", "--who", "Lupo 1");
-        expect(await ok("scene", "order")).toBe(
-            "Turns ended in Cena da Bertoldo: the scene goes on, until its question is settled or the story cuts to another place or time. "
-                + "Still hostile: Lupo 1, until calm takes the mark off.\nEnded: Benedizione on Ennio.",
+            `Calm: Lupo 1. ${fightOver} If the fight breaks out again, mark who attacks with scene hostile and set the turns with scene order.\nEnded: Benedizione on Ennio.`,
         );
         expect(stateFile()).not.toMatch(/order:|round:|turn:|used:/);
         expect(await ok("status")).toContain("Cena da Bertoldo");
-        expect(await ok("show", "Cena da Bertoldo")).toContain("- order: Ennio · Lupo 1\nRound 2:\n- Ennio used deed\n- turns ended");
+        expect(await ok("show", "Cena da Bertoldo")).toContain("- order: Ennio · Lupo 1\nRound 2:\n- Ennio used deed\n");
         // A new fight in the same scene starts again at round 1, its log too.
+        await ok("scene", "hostile", "--who", "Lupo 1");
         expect(await ok("scene", "order", "--order", "Lupo 1")).toContain("Round 1 · now Lupo 1.");
-        expect(await ok("show", "Cena da Bertoldo")).toContain("- turns ended\n- Ennio: Benedizione ended (turns ended)\n- order: Lupo 1\nRound 1:\n");
+        expect(await ok("show", "Cena da Bertoldo")).toContain("- turns ended\n- Ennio: Benedizione ended (turns ended)\n");
+        // Ended by hand with someone still hostile, the scene goes on.
+        expect(await ok("scene", "order")).toBe(
+            "Turns ended in Cena da Bertoldo: the scene goes on, until its question is settled or the story cuts to another place or time. Still hostile: Lupo 1, until calm takes the mark off.",
+        );
     });
 
     it("gives the combat part once in a chat that keeps what it told, and never again at the first order of a combat scene", async () => {
@@ -414,11 +524,13 @@ describe("rpg scene, after the second review", () => {
         await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1", "--order", "Lena", "--order", "Annegato 2");
         await ok("scene", "next");
         expect(await ok("scene", "order", "--order", "Ennio", "--order", "Lena", "--order", "Annegato 2")).toBe(
-            `Order: Ennio · Lena · Annegato 2. No turn: Annegato 1.\nRound 1 · now Lena (then Annegato 2).\n${quietTurn}`,
+            `Order: Ennio · Lena · Annegato 2. No turn: Annegato 1. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 1 · now Lena (then Annegato 2).\n${
+                quietTurn("Lena", "Ennio")
+            }`,
         );
         await ok("scene", "next");
         expect(await ok("scene", "order", "--order", "Ennio", "--order", "Lena")).toBe(
-            `Order: Ennio · Lena. No turn: Annegato 1, Annegato 2.\nRound 2 · now Ennio${playerTurn} (then Lena)${playerStop}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`,
+            `Order: Ennio · Lena. No turn: Annegato 1, Annegato 2. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 2 · now Ennio${playerTurn} (then Lena)${playerStop}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`,
         );
     });
 
@@ -485,20 +597,20 @@ describe("rpg scene leave, and the reminder in advance", () => {
         await ok("scene", "next");
         await ok("change", "Annegato 1", "grit", "--by=-18");
         expect(await ok("scene", "leave", "--who", "annegato 1")).toBe(
-            `Annegato 1 (grit 4/22 · uses 1/1) left the scene.\nRound 1 · now Lena (then Annegato 2).\n${quietTurn}`,
+            `Annegato 1 (grit 4/22 · uses 1/1) left the scene.\nRound 1 · now Lena (then Annegato 2).\n${quietTurn("Lena", "Ennio")}`,
         );
         // Out of the copies, kept as it left for what overcoming it gives at the close (DAT-11).
         expect(stateFile()).not.toMatch(/ {2}copies:\n(?: {4}.*\n| {6}.*\n)* {4}Annegato 1:/);
         expect(stateFile()).toContain("  left:\n    - Annegato 1\n  gone:\n    Annegato 1:\n");
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "scene-changed", visibility: "hidden", data: { left: ["Annegato 1"], copies: { "Annegato 1": { grit: "4/22" } } } });
 
-        expect(await ok("scene", "leave", "--who", "[[Lena]]", "--who", "Annegato 2")).toBe(
-            `Lena, Annegato 2 (grit 22/22 · uses 1/1) left the scene.\nRound 2 · now Ennio${playerTurn}${playerStop}\nMark with scene use what Ennio uses of the turn, as it happens: move, deed, parry.`,
-        );
+        // The last foe gone, the fight is over and its turns end by themselves (SCN-5).
+        expect(await ok("scene", "leave", "--who", "[[Lena]]", "--who", "Annegato 2")).toBe(`Lena, Annegato 2 (grit 22/22 · uses 1/1) left the scene.\n${fightOver}`);
+        expect(stateFile()).not.toMatch(/order:|round:|turn:/);
         expect(stateFile()).not.toContain("copies:");
         expect(stateFile()).toContain('with:\n    - "[[Ennio]]"\n');
         expect(readFileSync(join(folder, "world", "places", "Ossario.md"), "utf8")).toContain("[[Lena]]");
-        expect(await ok("scene", "leave", "--who", "Ennio")).toBe("Ennio left the scene.\nNo one takes turns now.");
+        expect(await ok("scene", "leave", "--who", "Ennio")).toBe("Ennio left the scene.");
         // The copies that left end with the scene, with their wounds said, so that one that may come back gets a page (D-246).
         expect(await ok("scene", "close", "--summary", "Fuggiti.")).toContain(
             "\nLeft during the scene: Annegato 1: grit 4/22 · uses 1/1; Annegato 2: grit 22/22 · uses 1/1. A copy ends with its scene: if one may come back, give it a page now, with its wounds.",

@@ -676,6 +676,72 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         await ok("scene", "order", "--order", "Kira", "--order", "Oste", "--order", "Vagabondo", "--order", "Reed Cutter 1");
     });
 
+    describe("one held in a cart in the scene's place (GRD-3, T-502)", () => {
+        const cartPage = (): string => readFileSync(join(folder, "world", "items", "Carro.md"), "utf8");
+
+        beforeEach(async () => {
+            await ok("move", "Kira", "--to", "Locanda", "--at", "D3");
+            await ok("move", "Oste", "--to", "Locanda", "--at", "C3");
+            await ok("write", "Corvo", "--type", "character", "--set", "role=npc");
+            await ok("write", "Carro", "--type", "item", "--add", "contains=[[Corvo]]");
+            await ok("move", "Carro", "--to", "Locanda");
+        });
+
+        // Where Corvo is, and whether the turn goes to him: with no square of his own while the cart holds him in the place, as before once he or it leaves.
+        const cases: { case: string; set: string[][]; refusal?: string; }[] = [
+            { case: "in the cart in the place", set: [] },
+            { case: "out of the cart into the place", set: [["move", "Corvo", "--to", "Locanda"]], refusal: "Corvo is not on the map of Locanda: choose where each stands and put them there with move Corvo --at," },
+            {
+                case: "in the cart gone out of every place",
+                set: [["write", "Locanda", "--remove", "contains=[[Carro]]"]],
+                refusal: "Corvo is not on the map of Locanda: choose where each stands and put them there with move Corvo --to Locanda --at,",
+            },
+        ];
+
+        it.each(cases)("GRD-3: Corvo $case", async ({ set, refusal }) => {
+            const opened = await ok("scene", "open", "--title", "Imboscata", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Corvo");
+            expect(opened).not.toContain("Corvo on it");
+
+            for (const command of set) {
+                await ok(...command);
+            }
+
+            const order = ["scene", "order", "--order", "Kira", "--order", "Corvo", "--order", "Oste"];
+
+            if (refusal !== undefined) {
+                expect(await refused(...order)).toContain(refusal);
+                return;
+            }
+
+            await ok(...order);
+            const next = await ok("scene", "next");
+            expect(next).toContain("now Corvo");
+            expect(next).not.toContain("move Corvo");
+            expect(cartPage()).toContain("[[Corvo]]");
+            expect(innPage()).not.toContain("[[Corvo]]");
+        });
+
+        it("GRD-3: a turn given in the cart is refused at next once he is out of it on no square", async () => {
+            await ok("scene", "open", "--title", "Imboscata", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Corvo");
+            await ok("scene", "order", "--order", "Kira", "--order", "Corvo", "--order", "Oste");
+            await ok("move", "Corvo", "--to", "Locanda");
+            expect(await refused("scene", "next")).toContain("Corvo is not on the map of Locanda: choose where each stands and put them there with move Corvo --at,");
+            await ok("move", "Corvo", "--at", "H3");
+            expect(await ok("scene", "next")).toContain("Where Corvo moves this turn, move them on the map first, with move Corvo --at.");
+        });
+
+        it("GRD-6: the player's view while Corvo has the turn in the cart shows the map, with no square of his", async () => {
+            await ok("write", "Kira", "--add", "knows=[[Corvo]]", "--add", "knows=[[Oste]]");
+            await ok("scene", "open", "--title", "Imboscata", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Corvo");
+            await ok("scene", "order", "--order", "Kira", "--order", "Corvo", "--order", "Oste");
+            await ok("scene", "next");
+            const view = JSON.parse(await ok("view", "--json"));
+            expect(view.place.name).toBe("Locanda");
+            expect(view.place.map.at.map((one: { name: string; }) => one.name)).toEqual(["Kira", "Oste"]);
+            expect(view.openScene.fighters).toContainEqual({ name: "Corvo", role: "other", effects: [], acting: true });
+        });
+    });
+
     it("asks for the map, or for everyone on it, as a fight breaks out without turns (D-606)", async () => {
         await ok("write", "Radura", "--type", "place");
         await ok("move", "Kira", "--to", "Radura");

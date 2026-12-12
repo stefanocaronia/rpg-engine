@@ -4,8 +4,23 @@ import type { ActsShown, ActVerb, SheetGroup, SheetVerb, ShownPerson, ShownPlace
 import { strangerLabel } from "../parts/labels.ts";
 import { t } from "../text.ts";
 
-/** What the player does: a thing of the sheet, its page and what the sheet says of it, with the system's verbs for it (none: only read); or talking to someone. */
-export type ActStart = { verbs: ActVerb[]; item: string; page?: string; facts?: string[]; document?: true; image?: { file: string; version: number; }; } | { talk: string; };
+/** What the player does: a thing of the sheet, its page and what the sheet says of it, with the system's verbs for it (none: only read); or someone's card. */
+export type ActStart = { verbs: ActVerb[]; item: string; page?: string; facts?: string[]; document?: true; image?: { file: string; version: number; }; } | SomeoneStart;
+
+/**
+ * Someone at the place whose card opens (T-503): the name the page shows them by, their token as drawn there, and what is seen of them; `stranger`, one the
+ * character knows only by sight, whose page is never asked for.
+ */
+export interface SomeoneStart
+{
+    someone: string;
+    role: ShownPerson["role"];
+    image?: { file: string; version: number; };
+    icon?: string;
+    hostile?: true;
+    stranger?: true;
+    facts: string[];
+}
 
 /** On whom, or where: someone by the name the page shows, the character itself, no one in particular, or a square of the map. */
 export type ActTarget = { person: string; } | { square: string; } | "self" | "none";

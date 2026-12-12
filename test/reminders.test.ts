@@ -89,12 +89,12 @@ describe("the effects at a turn and at a rest (EFF-15)", () => {
         await ok("effect", "add", "Bog Hound 1", "In fiamme");
         await ok("effect", "add", "Corrado", "Eroismo", "--for", "10 rounds", "--by", "[[Viola]]");
         expect(await ok("scene", "next")).toBe(
-            `Round 1 · now Bog Hound 1 (then Viola).\nEnd of Corrado's turn: Eroismo (by Viola). Start of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn}`,
+            `Round 1 · now Bog Hound 1 (then Viola).\nEnd of Corrado's turn: Eroismo (by Viola). Start of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn("Bog Hound 1", "Corrado")}`,
         );
         expect(await ok("scene", "next")).toBe(
-            `Round 1 · now Viola (then Malco).\nEnd of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn}`,
+            `Round 1 · now Viola (then Malco).\nEnd of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn("Viola", "Corrado")}`,
         );
-        expect(await ok("scene", "next")).toBe(`Round 1 · now Malco (then Corrado).\n${quietTurn}`);
+        expect(await ok("scene", "next")).toBe(`Round 1 · now Malco (then Corrado).\n${quietTurn("Malco", "Corrado")}`);
     });
 
     it("names at a rest the effects without an end on who rests", async () => {
@@ -161,8 +161,9 @@ describe("the open scene's log (SCN-10) and its part (MOD-5)", () => {
     });
 
     it("puts what follows a leave in the round the turn moved to, and leaves out lines written by hand without what they need", async () => {
-        await ok("scene", "open", "--title", "Rito", "--type", "combat", "--with", "Corrado", "--with", "Viola", "--creatures", "Bog Hound=1");
-        await ok("scene", "order", "--order", "Corrado", "--order", "Viola", "--order", "Bog Hound 1");
+        await ok("scene", "open", "--title", "Rito", "--type", "combat", "--with", "Corrado", "--with", "Viola", "--creatures", "Bog Hound=2");
+        await ok("scene", "order", "--order", "Bog Hound 2", "--order", "Corrado", "--order", "Viola", "--order", "Bog Hound 1");
+        await ok("scene", "next");
         await ok("scene", "next");
         await ok("scene", "next");
         await ok("scene", "leave", "--who", "Bog Hound 1");
@@ -174,8 +175,8 @@ describe("the open scene's log (SCN-10) and its part (MOD-5)", () => {
     });
 
     it("gives with the instructions the part of the open scene's type, which a chat that starts in a fight would not get", async () => {
-        expect(await ok("instructions")).not.toContain("Tell the turns in order");
+        expect(await ok("instructions")).not.toContain("Tell every turn in order");
         await fight();
-        expect(await ok("instructions")).toContain("Tell the turns in order");
+        expect(await ok("instructions")).toContain("Tell every turn in order");
     });
 });

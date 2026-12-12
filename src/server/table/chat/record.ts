@@ -1,4 +1,5 @@
 // The chat's messages: kept for the page in this process's memory, and at the end of the chat's file in the campaign.
+import type { MarkedTurns } from "../../dashboard/index.ts";
 import { type turnEnded, writeFlow } from "../../flow/index.ts";
 import type { ChatState } from "./state.ts";
 import type { ChatMessage, Line, Words } from "./types.ts";
@@ -6,6 +7,9 @@ import type { ChatMessage, Line, Words } from "./types.ts";
 // The messages the page keeps, and how long one may grow.
 export const mostMessages = 200;
 export const mostText = 200_000;
+// The mark of the turns, which the table writes above the first message of each turn of a fight (SCN-12); one the master writes draws nothing.
+export const turnsMark = "[turns]";
+const masterTurnsMark = /\\?\[\s*turns\s*:?\s*\\?\]/gi;
 // How many messages at most keep the player's view as their turn passed: more turns than a round of a large fight tells in one answer.
 const mostSights = 12;
 
@@ -64,6 +68,18 @@ export function keep<Kept extends ChatMessage>(state: ChatState, message: Kept, 
 export function add(state: ChatState, from: Words["from"], text: string, complete = true, files: string[] = []): Words
 {
     return keep(state, { id: ++state.lastId, from, text: text.slice(0, mostText), ...(files.length === 0 ? {} : { files: [...files] }) }, complete);
+}
+
+/** A text without the marks of the turns the master wrote in it. */
+export function withoutTurnsMarks(text: string): string
+{
+    return text.replace(masterTurnsMark, " ").replace(/[ \t]{2,}/g, " ").trim();
+}
+
+/** A turn of a fight as the line of the turns names it: who, in which round of which order. */
+export function turnKey(turns: MarkedTurns): string
+{
+    return JSON.stringify([turns.order, turns.round, turns.turn]);
 }
 
 /** A line of the table, with its mark for a page that says it in its own language. */

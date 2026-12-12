@@ -224,7 +224,7 @@ export const roll = defineCommand({
         }
 
         const note = [output.kept, output.note, output.real].filter((line) => line !== undefined).map((line) => `\n${line}`).join("");
-        const reached = output.target === undefined ? "" : `; ${targetLine(output.target)}`;
+        const reached = output.target === undefined ? "" : `; ${targetLine(output.target, output.hidden)}`;
 
         if (output.hidden) {
             const screen = output.screened === true ? `. ${screenNote}` : "";
@@ -337,10 +337,14 @@ export function targetBeforeRoll(root: string, target: Target): { screened: true
     return screenUp(root) && target.field === undefined ? { screened: true } : target;
 }
 
-/** "target >= 15: failed (the player sees only that it failed)": how a roll went, for the master, with what the player sees of it. */
-export function targetLine(target: LoggedTarget): string
+/**
+ * "target >= 15: failed (the player sees only that it failed)": how a roll went, for the master, with what the player sees of it; of a hidden roll nothing,
+ * as its line in the log is hidden: only the master's story tells it (T-502).
+ */
+export function targetLine(target: LoggedTarget, hidden = false): string
 {
-    return `${outcomeText(target)}${target.screened === true ? ` (the player sees only that it ${target.met ? "succeeded" : "failed"}, never the number)` : ""}`;
+    const seen = hidden ? " (the player sees nothing of it but what you tell)" : ` (the player sees only that it ${target.met ? "succeeded" : "failed"}, never the number)`;
+    return `${outcomeText(target)}${hidden || target.screened === true ? seen : ""}`;
 }
 
 /** Whether a target names a field of who rolls in place of its number, as "<= dex". */

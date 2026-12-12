@@ -61,7 +61,7 @@ function page(path: string): string
 describe("rpg reveal (REV-1–REV-3)", () => {
     it("REV-2, REV-3: records secrets and whole pages in the player character's knows, in one line and without the text", async () => {
         const output = await ok("reveal", "Coppa#veleno", "Varro");
-        expect(output).toBe("Ennio now knows Coppa#Veleno, Varro.");
+        expect(output).toBe("Ennio now knows Coppa#Veleno, Varro. Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.");
         expect(output).not.toContain("fondo");
         expect(page("characters/Ennio.md")).toContain('knows:\n  - "[[Coppa#Veleno]]"\n  - "[[Varro]]"');
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "learned", visibility: "public", data: { page: "Ennio", knows: ["[[Coppa#Veleno]]", "[[Varro]]"] } });
@@ -78,7 +78,9 @@ describe("rpg reveal (REV-1–REV-3)", () => {
     });
 
     it("REV-2: a secret a page shows from its creature is recorded where it is written; pages are found by alias", async () => {
-        expect(await ok("reveal", "Bianco#Debolezza", "la figlia")).toBe("Ennio now knows Lupo#Debolezza (as Bianco shows it), Rosa.");
+        expect(await ok("reveal", "Bianco#Debolezza", "la figlia")).toBe(
+            "Ennio now knows Lupo#Debolezza (as Bianco shows it), Rosa. Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.",
+        );
         expect(page("characters/Ennio.md")).toContain('  - "[[Lupo#Debolezza]]"\n  - "[[Rosa]]"');
         expect(await ok("reveal", "Lupo#Debolezza")).toBe("Nothing new to record. Already known: Ennio: Lupo#Debolezza.");
         expect(await ok("reveal", "Bianco#Tracce")).toBe("Nothing new to record. Not secrets, nothing to record: Bianco#Tracce (whoever knows Bianco knows it).");
@@ -167,7 +169,7 @@ describe("rpg reveal (REV-1–REV-3)", () => {
 
     it("REV-2: the player character is the one character with role pc; a free page knows nothing", async () => {
         await ok("write", "Corona", "--type", "item", "--set", "role=pc");
-        expect(await ok("reveal", "Varro")).toBe("Ennio now knows Varro.");
+        expect(await ok("reveal", "Varro")).toBe("Ennio now knows Varro. Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.");
         writeFileSync(join(folder, "world", "Nota.md"), "Una nota libera.\n");
         expect(await refused("reveal", "Varro", "--to", "Nota")).toBe("Nota is a free page: only characters know things. Nothing recorded.");
         await ok("write", "Ennio", "--set", "role=npc");
@@ -179,8 +181,10 @@ describe("rpg reveal (REV-1–REV-3)", () => {
             "Unexpected argument: Lena. Repeat --to for each of its values, such as --to Ennio --to Lena.",
         );
         expect(page("characters/Ennio.md")).not.toContain("knows");
-        expect(reveal.format(await reveal.run({ page: "Varro", to: "" }, context))).toBe("Ennio now knows Varro.");
-        expect(reveal.format(await reveal.run({ page: "Rosa", to: [] }, context))).toBe("Ennio now knows Rosa.");
+        expect(reveal.format(await reveal.run({ page: "Varro", to: "" }, context))).toBe(
+            "Ennio now knows Varro. Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.",
+        );
+        expect(reveal.format(await reveal.run({ page: "Rosa", to: [] }, context))).toBe("Ennio now knows Rosa. Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.");
         expect(await refused("reveal", "Varro, Rosa")).toBe("There is no page named Varro, Rosa: for more than one, give a list, such as page [Varro, Rosa]. Nothing recorded.");
         expect(await refused("reveal", "Coppa", "--to", "Ennio, Lena")).toBe("There is no character named Ennio, Lena: for more than one, give a list, such as to [Ennio, Lena]. Nothing recorded.");
     });

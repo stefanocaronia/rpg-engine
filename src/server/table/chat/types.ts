@@ -48,7 +48,10 @@ export interface TableChat extends PageMaster
     unseen(): boolean;
     storyTold(): boolean;
     owed(id: string): void;
-    fightTurnTold(players: boolean): boolean;
+    /** A fight's turn told in the scene next that ends it (SCN-12): the master's words of that turn, under the line of whose turn it was. */
+    turnTold(told: string): void;
+    /** What leads to a question, told in ask (ASK-17): shown as the master's words right before it, what they wrote of it once. */
+    askTold(told: string): void;
 }
 
 /** The host, model and effort the player chose for a chat, and whether it starts anew. */

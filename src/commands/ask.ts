@@ -11,6 +11,7 @@ import { findPage, loadWorld, locate, type Page, playerCharacters, type World } 
 import { rollName } from "../systems/index.ts";
 import { placeOnMap } from "./move.ts";
 import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
+import { toldNowhereNote } from "./shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
@@ -63,8 +64,10 @@ export interface Option
 // What the call asked, for the master to ask it again in words: the player has not seen it.
 type InWords = { kind: "unanswered" | "unavailable" | "absent" | "physical" | "dice in words"; asked: string; };
 
-/** What the player answered, or the question to ask them in words. */
-export type AskResult =
+/** What the player answered, or the question to ask them in words; told where no page shows it (ASK-17). */
+export type AskResult = Asked & { toldNowhere?: true; };
+
+type Asked =
     | { kind: "roll"; id: string; who: string; check: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
     | { kind: "changed"; }
     | { kind: "chose"; answer: string; }
@@ -88,7 +91,7 @@ export const ask = defineCommand({
         + "square, without options, once the player says their character moves on the map of its place but not to which square: the engine moves them to the square the player touches and gives you the way. "
         + "recipe, without options, when change with a rest's recipe says so: the player spends their character's dice one at a time, and you get what they gave. "
         + "toss, without options, for one to twenty coins the player tosses, as roll's toss: the engine tosses them at the click, logs them as the player's roll, and gives you the faces. "
-        + "Before the call write only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
+        + "Before the question, tell in told only story the player has not read yet, what just happened and how things stand, never the stakes: the question carries them, once, "
         + "and the story goes on after the click. "
         + 'Example: question "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options ["{{check}}", "{{otherCheck}}"], who Bruna, target ">= 10".',
     writingDescription: "Ask the author with buttons: a question in one line and two to four answers, such as the proposals you just made, for a choice that is clear-cut; "
@@ -107,6 +110,11 @@ export const ask = defineCommand({
             "how many coins the player tosses, 1 to 20, each heads or tails; the question says what is at stake",
         ),
         target: z.string().optional().describe(`for a roll, ${targetDescription}`),
+        told: z.string().optional().describe(
+            "what the player's character sees and hears that leads to the question, told as a great game master tells it, briefly: of a party member what they see, think and do; "
+                + "of a foe or an ally what they do, as the character sees and hears it; never the stakes. The player reads this and nothing of your thinking: "
+                + "at the campaign's table it shows right before the question, and a question with no story since the player's words, here or in your message, is refused",
+        ),
     }),
 
     async run(input, context): Promise<AskResult>
@@ -130,98 +138,111 @@ export const ask = defineCommand({
         }
 
         refuseWhileUnseen(context);
+        const nowhere = toldBefore(context, input.told);
         refuseWhileUntold(context);
         refuseWithoutStory(context);
-
-        if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
-            throw new Error("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
-        }
-
-        if (input.toss !== undefined) {
-            if (input.options !== undefined || input.square === true || input.recipe !== undefined) {
-                throw new Error("Give toss without options, square or recipe: the player tosses the coins, and changing their mind has its own button.");
-            }
-
-            return coinsTossed(root, context, question, input.toss, input.who, words);
-        }
-
-        if (input.recipe !== undefined) {
-            if (input.options !== undefined || input.square === true) {
-                throw new Error("Give recipe without options or square: the player spends the dice the recipe lets their character spend, one at a time, and says when they are done.");
-            }
-
-            return diceSpent(root, context, question, input.recipe, input.who, words);
-        }
-
-        if (input.square === true) {
-            if (input.options !== undefined) {
-                throw new Error("Give square without options: the player touches a square of the map, and the engine moves their character there.");
-            }
-
-            return squareChosen(root, context, question, input.who, words);
-        }
-
-        const options = readOptions(input.options ?? []);
-        const checks = options.filter((option) => option.notation !== undefined);
-
-        // One answer alone is no choice: a roll whose dice are not at the end would become one, and nothing would be rolled (ASK-2, D-266).
-        if (checks.length === 0 && options.length === 1) {
-            throw new Error(`"${options[0].label}" alone is no choice: a roll ends with its dice, such as ${diceAtTheEnd(options[0].label)}; a choice gives two answers or more.`);
-        }
-
-        if (checks.length === 0) {
-            if (input.target !== undefined) {
-                throw new Error("Give target only with checks to roll, each ending with its dice: a choice reaches no number.");
-            }
-
-            return answer(root, context, question, options, words);
-        }
-
-        if (checks.length < options.length) {
-            throw new Error(
-                `Give every check its dice, such as Atletica ${
-                    sheetDiceOf(campaignSystem(root, context))
-                }+5; for a choice, give only the answers, such as Sì and No. A roll already has its button to change one's mind (${words.change}): leave out an answer such as No.`,
-            );
-        }
-
-        return askedRoll(root, context, question, checks, input.who, undefined, input.target);
+        const result = await asked(root, context, question, input, words);
+        return nowhere ? { ...result, toldNowhere: true } : result;
     },
 
     format(result)
     {
-        switch (result.kind) {
-            case "roll":
-                return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player${result.target === undefined ? "" : `; ${targetLine(result.target)}`}. ${tellRoll(result)}${
-                    [result.knowledge, ...(result.notes ?? [])].filter((line) => line !== undefined).map((line) => `\n${line}`).join("")
-                }`;
-            case "changed":
-                return "The player changed their mind: no roll. Ask what they do instead, and stop.";
-            case "chose":
-                return `The player chose: ${result.answer}.`;
-            case "authored":
-                return result.text;
-            case "said":
-                return `The player answered in their own words, without a button: «${result.words}». Take it as what they do, as if they had written it in the chat; nothing was rolled.`;
-            case "moved":
-                return `The player chose where to go: ${result.text}`;
-            case "stays":
-                return "The player changed their mind: their character does not move. Ask what they do instead, and stop.";
-            case "unavailable":
-                return `The player saw no buttons: ask them what the call held, which they have not seen: ${result.asked}. Ask with your app's own tool for questions with options, if it has one: each check an option, and a change of mind; then roll the chosen check with roll. Else in words. No word about buttons; then stop. From now on, the same way.`;
-            case "absent":
-                return `The player has no buttons open now: ask them this time what the call held, which they have not seen: ${result.asked}. Ask with your app's own tool for questions with options, if it has one: each check an option, and a change of mind; then roll the chosen check with roll. Else in words. No word about buttons; then stop.`;
-            case "physical":
-                return `The player rolls their own dice: tell first in the story what happened before this roll, such as the blow that calls for it, then ask it in words, with what is at stake and the checks: ${result.asked}. Then stop; they will tell the values.`;
-            case "spent":
-                return result.text;
-            case "dice in words":
-                return `Ask the player in words, without a word about buttons: ${result.asked}. Then stop.`;
-            default:
-                return `No answer from the buttons: ask the player in words what the call held: ${result.asked}. Then stop.`;
-        }
+        return `${answered(result)}${result.toldNowhere === true ? `\n${toldNowhereNote("what leads to the question")}` : ""}`;
     },
 });
+
+/** The question asked as the call gives it, once the story before it is told: coins, a rest's dice, a square, a choice or a roll. */
+async function asked(root: string, context: Context, question: string, input: AskInput, words: typeof buttonWords.en): Promise<AskResult>
+{
+    if (input.target !== undefined && (input.toss !== undefined || input.recipe !== undefined || input.square === true)) {
+        throw new Error("Give target only with checks to roll: coins, a rest's dice and a square reach no number.");
+    }
+
+    if (input.toss !== undefined) {
+        if (input.options !== undefined || input.square === true || input.recipe !== undefined) {
+            throw new Error("Give toss without options, square or recipe: the player tosses the coins, and changing their mind has its own button.");
+        }
+
+        return coinsTossed(root, context, question, input.toss, input.who, words);
+    }
+
+    if (input.recipe !== undefined) {
+        if (input.options !== undefined || input.square === true) {
+            throw new Error("Give recipe without options or square: the player spends the dice the recipe lets their character spend, one at a time, and says when they are done.");
+        }
+
+        return diceSpent(root, context, question, input.recipe, input.who, words);
+    }
+
+    if (input.square === true) {
+        if (input.options !== undefined) {
+            throw new Error("Give square without options: the player touches a square of the map, and the engine moves their character there.");
+        }
+
+        return squareChosen(root, context, question, input.who, words);
+    }
+
+    const options = readOptions(input.options ?? []);
+    const checks = options.filter((option) => option.notation !== undefined);
+
+    // One answer alone is no choice: a roll whose dice are not at the end would become one, and nothing would be rolled (ASK-2, D-266).
+    if (checks.length === 0 && options.length === 1) {
+        throw new Error(`"${options[0].label}" alone is no choice: a roll ends with its dice, such as ${diceAtTheEnd(options[0].label)}; a choice gives two answers or more.`);
+    }
+
+    if (checks.length === 0) {
+        if (input.target !== undefined) {
+            throw new Error("Give target only with checks to roll, each ending with its dice: a choice reaches no number.");
+        }
+
+        return answer(root, context, question, options, words);
+    }
+
+    if (checks.length < options.length) {
+        throw new Error(
+            `Give every check its dice, such as Atletica ${
+                sheetDiceOf(campaignSystem(root, context))
+            }+5; for a choice, give only the answers, such as Sì and No. A roll already has its button to change one's mind (${words.change}): leave out an answer such as No.`,
+        );
+    }
+
+    return askedRoll(root, context, question, checks, input.who, undefined, input.target);
+}
+
+/** What the player answered, for the master. */
+function answered(result: AskResult): string
+{
+    switch (result.kind) {
+        case "roll":
+            return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player${result.target === undefined ? "" : `; ${targetLine(result.target)}`}. ${tellRoll(result)}${
+                [result.knowledge, ...(result.notes ?? [])].filter((line) => line !== undefined).map((line) => `\n${line}`).join("")
+            }`;
+        case "changed":
+            return "The player changed their mind: no roll. Ask what they do instead, and stop.";
+        case "chose":
+            return `The player chose: ${result.answer}.`;
+        case "authored":
+            return result.text;
+        case "said":
+            return `The player answered in their own words, without a button: «${result.words}». Take it as what they do, as if they had written it in the chat; nothing was rolled.`;
+        case "moved":
+            return `The player chose where to go: ${result.text}`;
+        case "stays":
+            return "The player changed their mind: their character does not move. Ask what they do instead, and stop.";
+        case "unavailable":
+            return `The player saw no buttons: ask them what the call held, which they have not seen: ${result.asked}. Ask with your app's own tool for questions with options, if it has one: each check an option, and a change of mind; then roll the chosen check with roll. Else in words. No word about buttons; then stop. From now on, the same way.`;
+        case "absent":
+            return `The player has no buttons open now: ask them this time what the call held, which they have not seen: ${result.asked}. Ask with your app's own tool for questions with options, if it has one: each check an option, and a change of mind; then roll the chosen check with roll. Else in words. No word about buttons; then stop.`;
+        case "physical":
+            return `The player rolls their own dice: tell first in the story what happened before this roll, such as the blow that calls for it, then ask it in words, with what is at stake and the checks: ${result.asked}. Then stop; they will tell the values.`;
+        case "spent":
+            return result.text;
+        case "dice in words":
+            return `Ask the player in words, without a word about buttons: ${result.asked}. Then stop.`;
+        default:
+            return `No answer from the buttons: ask the player in words what the call held: ${result.asked}. Then stop.`;
+    }
+}
 
 /**
  * A roll of the player's character asked with buttons (ASK-3, ASK-8, ASK-12): for ask, and for an extension's code (D-505). With physical dice it is the question
@@ -296,7 +317,7 @@ export function tonesOf(given: unknown[] | undefined, faces: number[]): { tones?
 function tellRoll(result: { id: string; atTable?: true; }): string
 {
     return result.atTable === true
-        ? `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides: the page shows the roll there, so never write its numbers yourself.`
+        ? `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.`
         : "Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.";
 }
 
@@ -368,13 +389,31 @@ function refuseWhileUnseen(context: Context): void
     }
 }
 
-/** Refused where the page knows the master wrote no story since the player's words: the player would answer what they were never shown. */
+/**
+ * What leads to the question, told (ASK-17): at the table handed to the page, which shows it before the question; elsewhere, whether it was told where no
+ * page shows it.
+ */
+function toldBefore(context: Context, told: string | undefined): boolean
+{
+    if (told === undefined || told.trim() === "") {
+        return false;
+    }
+
+    if (context.chat?.atTable === true) {
+        context.page?.askTold?.(told);
+        return false;
+    }
+
+    return true;
+}
+
+/** Refused where the page knows no story was told since the player's words, in messages or in told: the player would answer what they were never shown. */
 function refuseWithoutStory(context: Context): void
 {
     if (context.page?.storyTold?.() === false) {
         throw new Error(
-            "Not asked. Nothing you wrote since the player's words tells the story yet, and only what you write reaches the player: first write, as the "
-                + "text of your message, what they see or hear that this question is about; then call ask again.",
+            "Not asked. Nothing the player has read since their words tells the story yet: give it in told, what their character sees and hears that leads to "
+                + "this question, as a great game master tells it. The player reads told and nothing of your thinking. Call ask again with it.",
         );
     }
 }
@@ -391,9 +430,9 @@ function refuseWhileUntold(context: Context): void
     const what = untold.check === undefined ? "what their last roll decided" : `what ${untold.check} decided`;
     // Told without its mark, the player read it: only the mark is missing, never the story again (T-286).
     throw new Error(
-        `Not asked. No message of yours holds [roll ${untold.id}] yet, and only what you write reaches the player. `
-            + `If you already told ${what}, write one short sentence of the story that holds [roll ${untold.id}], without telling it again; `
-            + `else tell it now, with [roll ${untold.id}] right after the moment it decides. Then call ask again.`,
+        `Not asked. Nothing the player has read holds [roll ${untold.id}] yet. `
+            + `If you already told ${what}, give in told one short sentence of the story that holds [roll ${untold.id}], without telling it again; `
+            + `else tell it in told, with [roll ${untold.id}] right after the moment it decides. Call ask again with it.`,
     );
 }
 

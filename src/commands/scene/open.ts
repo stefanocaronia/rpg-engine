@@ -15,7 +15,7 @@ import { noMapNote, offMapNote, partyLead, playersApart, readJourney, surroundin
 import { inReachOf, saveScene, updateScene } from "../shared/scene/scene.ts";
 import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
 import { characterMember, copyMembers, logCopies, memberNames } from "./members.ts";
-import type { Brought, SceneInput, SceneResult } from "./result.ts";
+import type { Brought, SceneInput, SceneResult, SeenAs } from "./result.ts";
 
 // The most copies of one creature a scene takes.
 const mostCopies = 50;
@@ -131,6 +131,7 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
         members: entered,
         ordered: current.order !== undefined,
         ...(seen === undefined ? {} : { seen }),
+        ...seenAsCreature({ ...current.seen, ...seen }, copies),
         moved: brought.moved,
         notes: [...brought.notes, ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...(there.some(isCompanion) ? [] : ordersNote(root, characters))],
     };
@@ -217,11 +218,15 @@ function seenOf(world: World, seen: SceneInput["seen"], characters: Page[], copi
     return Object.fromEntries(pairs.map(([name, said]) => {
         const named = sameName(names, parsePageReference(name.trim()).name);
 
-        // A copy's name, as Cultista 1: seen is given by its creature, once for all its copies.
-        const kind = sameName(kinds, /^(.*\S)\s+\d+$/.exec(name.trim())?.[1] ?? "");
+        // A copy's own name, as Cultista 2: words for that copy alone (VIEW-4); its creature's hold for its copies without words of their own.
+        const copy = named === undefined ? sameName(Object.keys(copies), name.trim()) : undefined;
 
-        if (named === undefined && kind !== undefined) {
-            throw new Error(`seen ${name.trim()}: give it by the creature, ${kind}, once for all its copies, such as ${kind}=${said.trim() || "uomo incappucciato"}: they are numbered from those words.`);
+        if (copy !== undefined) {
+            if (said.trim() === "") {
+                throw new Error(`Give what the character sees of ${copy}, in two or three words, such as ${copy}=uomo incappucciato.`);
+            }
+
+            return [copy, said.trim()];
         }
 
         if (named === undefined) {
@@ -239,6 +244,22 @@ function seenOf(world: World, seen: SceneInput["seen"], characters: Page[], copi
 
         return [named, said.trim()];
     }));
+}
+
+/** Copies entering with no words of their own while their creature has some, which the player sees them by (VIEW-4): the first creature's, as one add brings. */
+function seenAsCreature(seen: Record<string, string>, copies: Record<string, SceneCopy>): { seenAs?: SeenAs; }
+{
+    for (const [name, copy] of Object.entries(copies)) {
+        const creature = parsePageReference(copy.creature).name;
+        const words = Object.entries(seen).find(([key]) => comparableText(key) === comparableText(creature))?.[1];
+
+        if (words !== undefined && !Object.keys(seen).some((key) => comparableText(key) === comparableText(name))) {
+            const same = Object.entries(copies).filter(([other, one]) => parsePageReference(one.creature).name === creature && !Object.keys(seen).some((key) => comparableText(key) === comparableText(other))).map(([other]) => other);
+            return { seenAs: { copies: same, creature, words } };
+        }
+    }
+
+    return {};
 }
 
 /**
