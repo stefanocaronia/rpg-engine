@@ -45,8 +45,8 @@ export function shownPage(
     const headlineParts = party ? sheetHeadlineParts(world, system, page, system === undefined || language === undefined ? undefined : systemWordsOf(root, system, language, context)) : undefined;
     const headline = headlineParts?.map((part) => part.text).join("");
     const cards = party && hasSheet(world, page) ? system?.sheetCards : undefined;
-    // Only the player's own characters act from the sheet: the others act as the master says (D-495). Talking to someone needs no game: a system without
-    // actions of its own still gives the player's characters theirs, none, so that the people around can be talked to.
+    // Only the player's own characters act from the sheet: the others act as the master says (D-495). Someone's card needs no game: a system without
+    // actions of its own still gives the player's characters theirs, none, so that a name on the page opens its card (T-503).
     const own = isPlayerCharacter(page) && (page === knowledge.pc || knowledge.each !== undefined);
     const actions = own ? (system?.sheetActions ?? {}) : undefined;
     const story = own ? playerStory(page) : undefined;

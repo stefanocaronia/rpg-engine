@@ -19,7 +19,7 @@
 - {id: help-read, area: Help, name: "Read how to play with the chat and the dashboard", decision: D-407}
 - {id: act-sheet, area: Party, name: "A name on the sheet acts: the player's action as their own sentence to the master", decision: D-495}
 - {id: act-target, area: Party, name: "On whom: the map's tokens and the list, before the sentence", decision: D-495}
-- {id: act-talk, area: Party, name: "Talk to someone at the place, from their name", decision: D-495}
+- {id: act-someone, area: Party, name: "Someone at the place opens their card from their name: who they are, what the character knows, their page in Lore", decision: D-495}
 - {id: act-strip, area: Party, name: "The sentences said: waiting, heard, never heard; taken back before the master hears", decision: D-495}
 - {id: rest-spend, area: Asked, name: "A short rest's hit dice, spent one at a time on the page", decision: D-492}
 - {id: library-use, area: Packages, name: "The player's books: a shelf of this computer turned on for the campaign", decision: D-491}

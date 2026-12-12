@@ -280,11 +280,6 @@
         outline-offset: 2px !important;
     }
 
-    .act-words:focus-visible {
-        outline: 2px solid var(--guard-accent) !important;
-        outline-offset: 1px !important;
-    }
-
     .lm-token:focus-visible {
         outline: none !important;
     }

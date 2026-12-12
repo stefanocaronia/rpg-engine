@@ -52,14 +52,16 @@ describe("rpg validate", () => {
         },
     );
 
-    it("finds knows that points to a section everyone can read (D-61)", async () => {
+    it("finds knows that points to a section everyone can read (D-61), never one of a creature, which is learned as a secret is (D-657)", async () => {
         await rpg("write", "Annegato", "--type", "creature", "--text", "Un corpo gonfio.");
         await rpg("write", "Annegato#La melma", "--text", "Lascia una melma verde.");
         await rpg("write", "Annegato#Da dove vengono", "--secret", "--text", "Dal lago.");
-        await rpg("write", "Ennio", "--type", "character", "--add", "knows=[[Annegato#La melma]]", "--add", "knows=[[Annegato#Da dove vengono]]");
+        await rpg("write", "Lago", "--type", "place", "--text", "Acqua ferma.");
+        await rpg("write", "Lago#La riva", "--text", "Canne alte.");
+        await rpg("write", "Ennio", "--type", "character", "--add", "knows=[[Annegato#La melma]]", "--add", "knows=[[Annegato#Da dove vengono]]", "--add", "knows=[[Lago#La riva]]");
         expect((await rpg("validate")).output).toBe([
             "1 problem:",
-            "- world/characters/Ennio.md: Ennio knows [[Annegato#La melma]], a section everyone can read: knows lists pages and secrets. Fix: write Ennio, remove knows=[[Annegato#La melma]].",
+            "- world/characters/Ennio.md: Ennio knows [[Lago#La riva]], a section everyone can read: knows lists pages and secrets. Fix: write Ennio, remove knows=[[Lago#La riva]].",
         ].join("\n"));
     });
 

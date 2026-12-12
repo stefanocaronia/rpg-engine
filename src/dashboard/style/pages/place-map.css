@@ -964,29 +964,6 @@
         background: var(--panel);
     }
 
-    .act-words {
-        width: 100%;
-        min-height: 3.2em;
-        resize: vertical;
-    }
-
-    .act-words-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin: 0;
-    }
-
-    .act-words-label svg.icon {
-        width: 14px;
-        height: 14px;
-    }
-
-    .act-answer {
-        color: var(--ink);
-        font-weight: 600;
-    }
-
     .act-note {
         display: flex;
         align-items: center;
@@ -1452,11 +1429,6 @@
         .lm-where li {
             min-height: var(--target);
             padding-block: 0;
-        }
-
-        /* The player's words in an action's sheet: no grip to drag, which a finger does not use. */
-        .act-words {
-            resize: none;
         }
     }
 }

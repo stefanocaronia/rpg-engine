@@ -58,14 +58,14 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     const acts = usePlayerActs();
     const widgets = useContext(WidgetsContext);
     // On the page, a token touched opens their card, as their name does, the focus coming back to their line of who is where (T-503).
-    const talking: Choosing | undefined = acts === undefined || picking !== undefined ? undefined : {
+    const opening: Choosing | undefined = acts === undefined || picking !== undefined ? undefined : {
         onChoose: (name) => {
             const line = [...(where.current?.querySelectorAll<HTMLElement>("button.someone") ?? [])].find((button) => button.dataset.name === name);
             const person = map.at.find((one) => (one.stranger === true ? strangerLabel(one.name) : one.name) === name);
             return name !== undefined && person !== undefined && acts.start(someoneStart(name, person), line ?? svg.current ?? document.body);
         },
     };
-    const tokens = choosing ?? talking;
+    const tokens = choosing ?? opening;
     const scale = useScale(svg);
     const sides = map.exits.map((exit) => exitSide(map, squareOf(exit.square) ?? { column: 0, row: 0 }));
     const [left, top] = [30 + (sides.includes("left") ? 30 : 0), 30 + (sides.includes("top") ? 36 : 0)];

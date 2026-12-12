@@ -23,7 +23,7 @@ This session is the writing of an adventure with its author, for other tables to
 ## Ready for someone else's table
 
 13. Its master runs it from the pages alone: what is not written does not exist. A page says what they need, in a few lines. The players bring their own characters. At a hard choice, every way, the harsh one too, has what follows written.
-14. Whoever knows a page reads all but its `> [!secret]` blocks: the open part holds only what the characters see on meeting it; who did what, how a roll or a fight goes and what follows go in secrets.
+14. Whoever knows a page reads all but its `> [!secret]` blocks, and of a character or creature outside the party only the introduction, before the first heading: the open part holds only what the characters see on meeting it; who did what, how a roll or a fight goes and what follows go in secrets.
 15. The opening page is tagged `opening`, with `start` naming the starting place: the situation, the hooks, what happens if no one steps in, the pages to read first; in its secret, every truth to find out, a line each, linking the pages that lead to it.
 16. Every character who matters has an introduction anyone may see, how they speak in `voice`, and in a secret what they want, fear, hide and will do.
 17. Whoever may come to blows, foe or ally, is tagged `fights` and has what the game system needs to run them, their own numbers or a creature's of the system; so has an item the adventure brings, new or one that matters. A fight's difficulty, in any word, is counted by the system's rule for the table it is for before it is written, never guessed.

@@ -389,7 +389,7 @@ function People({ people }: { people: ShownPerson[]; })
                                 />
                             </PersonPicture>
                         )}
-                    {/* Anyone but the player's own character opens their card, and talking to them from there (T-503). */}
+                    {/* Anyone but the player's own character opens their card (T-503). */}
                     {person.role === "pc"
                         ? <PersonName person={person} />
                         : (

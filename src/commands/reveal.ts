@@ -6,6 +6,7 @@ import { defineCommand } from "../core/registry.ts";
 import { comparableText, withArticle } from "../core/text.ts";
 import {
     baseChain,
+    hidesSections,
     isEmptyField,
     isPartyMember,
     isPlayerCharacter,
@@ -32,7 +33,10 @@ import { chainOnMap, paintedOf, paintedRegions, placedPosition, regionsOf, roads
 import { copyName, readOpenScene, updateScene } from "./shared/scene/scene.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
-/** Something that can be learned, as knows records it: a page, or one of its secrets where it is written (REV-1, REV-2); or a section everyone can read. */
+/**
+ * Something that can be learned, as knows records it: a page, or one of its secrets where it is written, or a section of someone not of the party (REV-1, REV-2);
+ * or a section everyone can read.
+ */
 type Learnable = { kind: "known"; link: string; shown: string; asked?: string; } | { kind: "public"; shown: string; page: string; };
 
 /** What reveal recorded, as its output tells it (REV-3): and the places the player's character now knows that have no point on the map, with one that has (D-319). */
@@ -52,7 +56,7 @@ interface RevealResult
 
 export const reveal = defineCommand({
     name: "reveal",
-    description: "Record what characters learn, once your story told it: a secret, as Page#Secret, or a whole page they did not know. "
+    description: "Record what characters learn, once your story told it: a secret, as Page#Secret, a section of someone not of the party, as Page#Section, or a whole page they did not know. "
         + "It adds the links to their knows and answers without the text: read a secret with show before you tell it. "
         + "A whole page the player's character learns that the open scene gives by seen goes by its name again, known before or not. "
         + "With map, they find a map of the place: they learn what it shows, its regions, ways and places with a point, never a secret. "
@@ -226,7 +230,10 @@ function placesNote(places: string[], from: string | undefined): string
     return `${places.join(", ")} ${places.length === 1 ? "has" : "have"} no position, so the map does not show ${places.length === 1 ? "it" : "them"} yet: give one from a place that has one, such as ${example}.`;
 }
 
-/** What a name gives to learn (REV-2): a page, a secret where it is written, or a public section to skip. Anything that does not exist stops the command. */
+/**
+ * What a name gives to learn (REV-2): a page, a secret or a section of someone not of the party where it is written, or a public section to skip. Anything that
+ * does not exist stops the command.
+ */
 function learnableOf(root: string, world: World, item: string): Learnable
 {
     const reference = parsePageReference(item);
@@ -258,7 +265,9 @@ function learnableOf(root: string, world: World, item: string): Learnable
     }
 
     const shown = `${part.holder.name}#${part.title}`;
-    return part.secret ? { kind: "known", link: `[[${shown}]]`, shown, asked: part.holder === page ? undefined : page.name } : { kind: "public", shown: `${page.name}#${part.title}`, page: page.name };
+    // A section of someone not of the party is learned as a secret is (REV-1).
+    const learned = part.secret || hidesSections(world, page);
+    return learned ? { kind: "known", link: `[[${shown}]]`, shown, asked: part.holder === page ? undefined : page.name } : { kind: "public", shown: `${page.name}#${part.title}`, page: page.name };
 }
 
 /** What a found map of a place teaches (REV-4): the place, and what it shows, each as a whole page; a secret or a page that is no place has no map. */

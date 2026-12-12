@@ -91,8 +91,12 @@ describe("the player's view", () => {
         expect(await ok("view", "Nessuno")).toBe("Kira does not know Nessuno.");
     });
 
-    it("VIEW-3: shows a page's introduction and public sections, and only the secrets discovered, whole or one at a time", async () => {
+    it("VIEW-3: shows a page's introduction and public sections, of someone not of the party once revealed, and only the secrets discovered, whole or one at a time", async () => {
         await ok("reveal", "Varro", "Varro#Paura", "--to", "Kira");
+        // Of someone not of the party the player reads the introduction; a section is the master's until revealed, as a secret (D-657).
+        expect(await ok("view", "Varro")).toBe("Varro (character)\n\nIl mugnaio.\n\n> [!secret] Paura\n> Teme il fiume.");
+        expect(await ok("view", "Varro#Passato")).toBe("Kira knows nothing of Varro called Passato.");
+        await ok("reveal", "Varro#Passato", "--to", "Kira");
         expect(await ok("view", "Varro")).toBe("Varro (character)\n\nIl mugnaio.\n\n## Passato\n\nEra un soldato.\n\n> [!secret] Paura\n> Teme il fiume.");
         expect(await ok("view", "Varro#Paura")).toBe("Varro#Paura\n\n> [!secret] Paura\n> Teme il fiume.");
         // The secrets written after a section are in it, as show reads it: the one discovered shows with it.
@@ -222,7 +226,8 @@ describe("the player's view, after a review", () => {
             join(folder, "world", "characters", "Varro.md"),
             "---\nrole: npc\n---\nIl mugnaio. %% master: è il fratello del conte %%\n<!-- tradirà Kira -->\n\n%%\n> [!secret] Piano\n> Fuggire.\n%%\n\n## Casa\n\nUna casa sul fiume.\n\n### Cantina\n\nUmida.\n\n- Nota\n  > [!secret] Botola\n  > Sotto il tavolo.\n",
         );
-        await ok("reveal", "Varro", "--to", "Kira");
+        // Of someone not of the party, a section revealed brings its subsections (D-657).
+        await ok("reveal", "Varro", "Varro#Casa", "--to", "Kira");
         const varro = await ok("view", "Varro");
         expect(varro).toBe("Varro (character)\n\nIl mugnaio.\n\n## Casa\n\nUna casa sul fiume.\n\n### Cantina\n\nUmida.\n\n- Nota");
         expect(await ok("view", "Varro#Casa")).toBe("Varro#Casa\n\n## Casa\n\nUna casa sul fiume.\n\n### Cantina\n\nUmida.\n\n- Nota");
@@ -240,8 +245,11 @@ describe("the player's view, after a review", () => {
         await ok("write", "Varro#Sogni", "--text", "> [!secret]\n> Sogna il mare.");
         await ok("write", "Locanda", "--type", "place", "--text", "Si parla di [[Varro#Paura|una paura]], di [[Varro#Passato]] e di [[Varro#Sogni|sogni]].");
         await ok("reveal", "Varro", "Locanda", "--to", "Kira");
-        expect(await ok("view", "Locanda")).toBe("Locanda (place)\n\nSi parla di una paura, di [[Varro#Passato]] e di sogni.");
+        // A section of someone not of the party reads as a secret does, until revealed (D-657).
+        expect(await ok("view", "Locanda")).toBe("Locanda (place)\n\nSi parla di una paura, di Varro e di sogni.");
         await ok("reveal", "Varro#Paura", "--to", "Kira");
+        expect(await ok("view", "Locanda")).toBe("Locanda (place)\n\nSi parla di [[Varro#Paura|una paura]], di Varro e di sogni.");
+        await ok("reveal", "Varro#Passato", "--to", "Kira");
         expect(await ok("view", "Locanda")).toBe("Locanda (place)\n\nSi parla di [[Varro#Paura|una paura]], di [[Varro#Passato]] e di sogni.");
     });
 
@@ -380,6 +388,120 @@ describe("the laws of the player's view, on pages made at random", () => {
             { numRuns: 1000 },
         );
     });
+
+    it("VIEW-3, REV-1 (D-657): of someone not of the party a section shows as a secret does, only revealed, by the page that writes it", () => {
+        fc.assert(
+            fc.property(parts, fc.array(fc.tuple(fc.constantFrom("Pagina", "Base"), fc.constantFrom("Uno", "Due", "Tre", "Quattro")), { maxLength: 6 }), fc.boolean(), (made, revealed, baseKnown) => {
+                const write = (holder: string): string =>
+                    made.filter((part) => part.base === (holder === "Base") && (part.secret || part.name !== "")).map((part, index) => {
+                        const text = `Testo ${holder} ${part.name} ${index}.`;
+                        return part.secret ? `> [!secret] ${part.name}\n> ${text}` : `## ${part.name}\n\n${text}`;
+                    }).join("\n\n");
+                const base: Page = { name: "Base", type: "creature", path: "world/creatures/Base.md", fields: {}, body: write("Base") };
+                const page: Page = { name: "Pagina", type: "character", path: "world/characters/Pagina.md", fields: { role: "npc", creature: "[[Base]]" }, body: `Chi è.\n\n${write("Pagina")}` };
+                const pc: Page = { name: "Io", type: "character", path: "world/characters/Io.md", fields: { role: "pc" }, body: "" };
+                const world: World = { root: "", problems: [], pages: [pc, page, base] };
+                const secrets = new Set(revealed.map(([holder, name]) => `${holder.toLowerCase()}#${name.toLowerCase()}`));
+                const knowledge: Knowledge = { pc, pages: new Set(baseKnown ? [pc, page, base] : [pc, page]), secrets };
+                const shown = knownText(world, knowledge, page);
+                const own = new Set(made.filter((part) => !part.base && part.name !== "").map((part) => part.name));
+                expect(shown.startsWith("Chi è.")).toBe(true);
+
+                made.forEach((part, index) => {
+                    const holder = part.base ? "Base" : "Pagina";
+                    const text = `Testo ${holder} ${part.name} ${made.filter((other) => other.base === part.base && (other.secret || other.name !== "")).indexOf(part)}.`;
+                    const hidden = part.base && part.name !== "" && own.has(part.name);
+                    const learned = part.name !== "" && secrets.has(`${holder.toLowerCase()}#${part.name.toLowerCase()}`) && !hidden;
+
+                    if (part.secret || part.name !== "") {
+                        expect(shown.includes(text), `${index} ${JSON.stringify(made)}`).toBe(learned && (part.secret || !part.base || baseKnown));
+                    }
+                });
+            }),
+            { numRuns: 1000 },
+        );
+    });
+});
+
+describe("the sections of someone not of the party (VIEW-3, REV-1, D-657)", () => {
+    // Each kind of page, known to Kira, with an introduction and a section: the player reads the section only of the party, a place, an item, and the creature a
+    // companion derives from.
+    const kinds: [string, boolean][] = [
+        ["Varro", false],
+        ["Strega", false],
+        ["Lupo nero", false],
+        ["Bran", true],
+        ["Lupo grigio", true],
+        ["Mulino", true],
+        ["Coppa", true],
+    ];
+
+    it.each(kinds)("VIEW-3: of %s the player reads the section: %s", async (name, shown) => {
+        await ok("write", "Lupo grigio", "--type", "creature", "--text", "Un lupo.");
+        await ok("write", "Bran", "--set", "creature=[[Lupo grigio]]");
+        await ok("write", `${name}#Cosa vuole`, "--text", "Vuole la valle.");
+        await ok("write", "Kira", "--add", `knows=[[${name}]]`);
+        const page = await ok("view", name);
+        expect(page.includes("Vuole la valle."), page).toBe(shown);
+        expect((await ok("view", `${name}#Cosa vuole`)).includes("Vuole la valle.")).toBe(shown);
+    });
+
+    it("REV-2: a section revealed shows to who learned it, never to another player character, as a secret discovered (VIEW-12)", async () => {
+        await ok("write", "Lia", "--type", "character", "--set", "role=pc");
+        await ok("write", "Varro#Cosa vuole", "--text", "Vuole il mulino.\n\n### Perché\n\nPer suo padre.");
+        await ok("reveal", "Varro", "--to", "Kira", "--to", "Lia");
+        expect(await ok("reveal", "Varro#Cosa vuole", "--to", "Kira")).toBe(
+            "Kira now knows Varro#Cosa vuole. Kira knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Kira learns it.",
+        );
+        // Of the party, what any of them knows, and who: the subsection with its section.
+        expect(await ok("view", "Varro")).toContain("## Cosa vuole\n\nVuole il mulino.\n\n### Perché\n\nPer suo padre.");
+        expect(await ok("view", "Varro#Cosa vuole")).toContain("Known to Kira alone.");
+        // Another character's view is theirs alone.
+        expect(await ok("view", "Varro", "--as", "Lia")).toBe("Varro (character)\n\nIl mugnaio.");
+        expect(await ok("view", "Varro", "--as", "Kira")).toContain("Vuole il mulino.");
+    });
+
+    it("VIEW-10: a companion reads someone's section only once it learned it, and finds it among what it discovered; the one voiced reads its own whole", async () => {
+        expect(await ok("view", "Varro", "--as", "Bran")).toBe("Bran does not know Varro.");
+        await ok("reveal", "Varro", "--to", "Bran");
+        expect(await ok("view", "Varro", "--as", "Bran")).toBe("Varro (character)\n\nIl mugnaio.");
+        await ok("reveal", "Varro#Passato", "--to", "Bran");
+        expect(await ok("view", "Varro", "--as", "Bran")).toBe("Varro (character)\n\nIl mugnaio.\n\n## Passato\n\nEra un soldato.");
+        expect(await ok("view", "--as", "Bran")).toContain("Varro#Passato: Era un soldato.");
+        // The one voiced knows its own sections, never its secrets unless its knows names them (VIEW-10).
+        expect(await ok("view", "Varro", "--as", "Varro")).toBe("Varro (character)\n\nIl mugnaio.\n\n## Passato\n\nEra un soldato.");
+    });
+
+    it("VIEW-3, REV-1: a title and a secret of one name are revealed together; links in knows written before the rule hold", async () => {
+        writeFileSync(
+            join(folder, "world", "characters", "Varro.md"),
+            "---\nrole: npc\n---\nIl mugnaio.\n\n## Paura\n\nLo dice a tutti.\n\n> [!secret] Paura\n> Teme il fiume.\n\n## Passato\n\nEra un soldato.\n",
+        );
+        writeFileSync(join(folder, "world", "characters", "Kira.md"), '---\nrole: pc\nknows: ["[[Varro]]", "[[Varro#Passato]]"]\n---\nUna cacciatrice.\n');
+        expect(await ok("view", "Varro")).toBe("Varro (character)\n\nIl mugnaio.\n\n## Passato\n\nEra un soldato.");
+        // The knows written before holds, unreported; validate tells the two parts of one name apart already.
+        expect(await ok("validate")).toBe(
+            '1 problem:\n- world/characters/Varro.md: Varro has two sections or secrets named "Paura". Fix: rename one of them by hand, so that Varro#Paura finds one place.',
+        );
+        await ok("reveal", "Varro#Paura");
+        expect(await ok("view", "Varro")).toContain("Lo dice a tutti.");
+        expect(await ok("view", "Varro")).toContain("Teme il fiume.");
+    });
+
+    it("VIEW-11: the World section gives someone's introduction alone, as the search of its list reads it", async () => {
+        await ok("reveal", "Varro", "--to", "Kira");
+        const world = await ok("view", "--world", "--json");
+        expect(JSON.parse(world).known.find((entry: { name: string; }) => entry.name === "Varro")).toMatchObject({ summary: "Il mugnaio." });
+        expect(world).not.toContain("Era un soldato");
+    });
+
+    it("write tells the master that a section of someone not of the party stays behind the screen, and how to reveal it; of the party, nothing", async () => {
+        expect(await ok("write", "Strega#Cosa vuole", "--text", "Il bosco.")).toContain(
+            '"Cosa vuole" stays behind your screen: of Strega, not of the party, the player reads only the introduction until your story tells it and you reveal Strega#Cosa vuole.',
+        );
+        expect(await ok("write", "Strega#Patto", "--secret", "--text", "Col diavolo.")).not.toContain("behind your screen");
+        expect(await ok("write", "Bran#Cosa vuole", "--text", "Tornare.")).not.toContain("behind your screen");
+    });
 });
 
 describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
@@ -413,6 +535,9 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect(await around()).toEqual(["voci: si parla di un patto"]);
         await ok("reveal", "Varro", "Guado#Patto col barone", "--to", "Kira");
         // A secret without a name is never known (VIEW-3): the encounters stay out, until their section tells something more.
+        expect(await around()).toEqual(["patto: [[Guado#Patto col barone]]", "voci: si parla di [[Guado#Patto col barone|un patto]]"]);
+        // A section of someone not of the party, once revealed (D-657).
+        await ok("reveal", "Varro#Passato", "--to", "Kira");
         expect(await around()).toEqual(["patto: [[Guado#Patto col barone]]", "voci: si parla di [[Guado#Patto col barone|un patto]]", "fiume: [[Varro#Passato]]"]);
         await ok("write", "Guado#Incontri", "--append", "--text", "Di notte, lupi.");
         expect(await around()).toContain("incontri: [[Guado#Incontri]]");

@@ -167,7 +167,7 @@ Read-only: no. Positional parameters: `page`.
 
 ### reveal
 
-Record what characters learn, once your story told it: a secret, as Page#Secret, or a whole page they did not know.
+Record what characters learn, once your story told it: a secret, as Page#Secret, a section of someone not of the party, as Page#Section, or a whole page they did not know.
 
 Read-only: no. Positional parameters: `page`.
 

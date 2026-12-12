@@ -22,7 +22,7 @@ export function Token(
         x: number;
         y: number;
         scale: number;
-        /** A token touched to choose them, or to talk to them (D-495), ringed when chosen. */
+        /** A token touched to choose them, or to open their card (T-503), ringed when chosen. */
         choice?: { chosen: boolean; onChoose(): void; };
     },
 )

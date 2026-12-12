@@ -142,6 +142,24 @@ export function sectionAbove(text: string, name: string): string | undefined
     return index === -1 ? undefined : headings.slice(0, index).findLast((other) => other.level < headings[index].level)?.title;
 }
 
+/** Every section a section is written under, the nearest first; none for one at the top, a secret, or a name the text lacks. */
+export function sectionsAbove(text: string, name: string): string[]
+{
+    const headings = headingsOf(text.split("\n"));
+    const index = headings.findIndex((heading) => comparableText(heading.title) === comparableText(name.trim()));
+    const above: string[] = [];
+    let level = index === -1 ? 0 : headings[index].level;
+
+    for (const heading of headings.slice(0, Math.max(index, 0)).toReversed()) {
+        if (heading.level < level) {
+            above.push(heading.title);
+            level = heading.level;
+        }
+    }
+
+    return above;
+}
+
 /** A section with its subsections, down to the next heading of the same or a higher level, or a secret block. Names ignore case. */
 export function readSection(text: string, title: string): string | undefined
 {

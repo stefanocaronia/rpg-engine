@@ -580,6 +580,13 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(text).toBe("Una lama corta, forgiata da un fabbro.\n\n## Uso\n\nTaglia le corde di Kira.");
         expect((await read("Coltello di Kira", "--text", "--field", "item")).page).toMatchObject({ value: "[[Coltello]]", text: "Quello di Kira, scheggiato." });
         expect((await read("Corda", "--text")).page.text).toBe("");
+        // Of someone not of the party, the introduction alone; of the party, its sections too (VIEW-3, D-657).
+        await rpg("write", "Ombra", "--text", "Una figura nel vicolo.");
+        await rpg("write", "Ombra", "--section", "Cosa vuole", "--text", "Il coltello.");
+        await rpg("write", "Bram", "--text", "Il fabbro.");
+        await rpg("write", "Bram", "--section", "Cosa vuole", "--text", "Tornare a casa.");
+        expect((await read("Ombra", "--text")).page.text).toBe("Una figura nel vicolo.");
+        expect((await read("Bram", "--text")).page.text).toBe("Il fabbro.\n\n## Cosa vuole\n\nTornare a casa.");
     });
 
     it("read a page of the game system by its bare name, in the campaign's language, and the campaign's page by the same name over it (API 18)", async () => {

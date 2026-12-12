@@ -83,7 +83,10 @@ describe("rpg reveal (REV-1–REV-3)", () => {
         );
         expect(page("characters/Ennio.md")).toContain('  - "[[Lupo#Debolezza]]"\n  - "[[Rosa]]"');
         expect(await ok("reveal", "Lupo#Debolezza")).toBe("Nothing new to record. Already known: Ennio: Lupo#Debolezza.");
-        expect(await ok("reveal", "Bianco#Tracce")).toBe("Nothing new to record. Not secrets, nothing to record: Bianco#Tracce (whoever knows Bianco knows it).");
+        // Of someone not of the party a section is learned as a secret is, where it is written (REV-1, D-657).
+        expect(await ok("reveal", "Bianco#Tracce")).toBe(
+            "Ennio now knows Lupo#Tracce (as Bianco shows it). Ennio knows it only once you tell it: tell the player now, in the story or in the told of your next call, how Ennio learns it.",
+        );
     });
 
     it("REV-2 (D-417): what knows names by an alias is known already, a secret too: nothing written, nothing logged", async () => {
@@ -148,8 +151,8 @@ describe("rpg reveal (REV-1–REV-3)", () => {
         expect(page("characters/Lena.md")).not.toContain("Rosa");
         await ok("write", "Varro", "--remove", "knows=42");
         expect(run({ page: ["Coppa#Antidoto", "Coppa#Veleno", "Coppa#Aspetto", "Lupo#Tracce", "Rosa"], to: ["Lena", "Varro"] })).toBe(
-            "Lena now knows Coppa#Antidoto, Rosa. Varro now knows Coppa#Antidoto, Rosa. Already known: Lena: Coppa#Veleno; Varro: Coppa#Veleno. "
-                + "Not secrets, nothing to record: Coppa#Aspetto (whoever knows Coppa knows it), Lupo#Tracce (whoever knows Lupo knows it).",
+            "Lena now knows Coppa#Antidoto, Lupo#Tracce, Rosa. Varro now knows Coppa#Antidoto, Lupo#Tracce, Rosa. Already known: Lena: Coppa#Veleno; Varro: Coppa#Veleno. "
+                + "Not secrets, nothing to record: Coppa#Aspetto (whoever knows Coppa knows it).",
         );
     });
 
@@ -201,11 +204,11 @@ describe("rpg reveal (REV-1–REV-3)", () => {
         ]);
     });
 
-    it("REV-1: validate finds a section everyone can read in knows, by the rule reveal follows", async () => {
-        writeFileSync(join(folder, "world", "characters", "Varro.md"), '---\nrole: npc\nknows: ["[[Bianco#Tracce]]", "[[Bianco#Debolezza]]"]\n---\n');
+    it("REV-1: validate finds a section everyone can read in knows, by the rule reveal follows; never one of someone not of the party (D-657)", async () => {
+        writeFileSync(join(folder, "world", "characters", "Varro.md"), '---\nrole: npc\nknows: ["[[Coppa#Aspetto]]", "[[Bianco#Tracce]]", "[[Bianco#Debolezza]]"]\n---\n');
         expect(await ok("validate")).toBe([
             "1 problem:",
-            "- world/characters/Varro.md: Varro knows [[Bianco#Tracce]], a section everyone can read: knows lists pages and secrets. Fix: write Varro, remove knows=[[Bianco#Tracce]].",
+            "- world/characters/Varro.md: Varro knows [[Coppa#Aspetto]], a section everyone can read: knows lists pages and secrets. Fix: write Varro, remove knows=[[Coppa#Aspetto]].",
         ].join("\n"));
     });
 });

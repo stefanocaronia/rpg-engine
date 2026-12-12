@@ -4,6 +4,7 @@ import { type LogEntry, readLog } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
 import {
     baseChain,
+    hidesSections,
     inheritedByBase,
     introductionText,
     isPartyMember,
@@ -19,6 +20,8 @@ import {
     readSection,
     secretNames,
     sectionInLanguage,
+    sectionsAbove,
+    shownPart,
     stacksOf,
     systemPageNamed,
     textParts,
@@ -173,15 +176,16 @@ export function knowsPage(knowledge: Knowledge, page: Page): boolean
 
 /**
  * A page's text as the player character knows it (VIEW-3): its introduction, or that of its nearest base it knows; its sections and those it shows from the bases
- * it knows (INH-13), never a creature's (D-254); of the secrets, only those discovered, recorded by the page that writes them (REV-2), from any base. A secret
- * without a name is never known; comments are left out (LNK-2), but for the author (AUT-6).
+ * it knows (INH-13), never a creature's (D-254), and of someone not of the party only those revealed; of the secrets, only those discovered, recorded by the page
+ * that writes them (REV-2), from any base. A secret without a name is never known; comments are left out (LNK-2), but for the author (AUT-6).
  */
 export function knownText(world: World, knowledge: Knowledge, page: Page): string
 {
+    const kept = keptFrom(world, knowledge, page);
     const parts = [
         ...readableParts(page),
         ...inheritedByBase(world, page).flatMap((group) => readableInherited(group).map((part) => ({ ...part, holder: group.base }))),
-    ].filter((part) => isShown(knowledge, page, part));
+    ].filter((part) => isShown(knowledge, page, part, kept));
     return inKnownWords(world, knowledge, commentsShown(knowledge, [knownIntroduction(world, knowledge, page), ...parts.map((part) => part.text)].filter((text) => text !== "").join("\n\n")));
 }
 
@@ -202,17 +206,30 @@ export function readsLink(world: World, knowledge: Knowledge, link: Link): boole
     const wanted = comparableText(link.section ?? "");
     const secrets = wanted === "" ? [] : known.flatMap((page) => secretNames(page.body).filter((name) => comparableText(name) === wanted).map((name) => secretKey(page.name, name)));
     const empty = wanted !== "" && secrets.length === 0 && known.length > 0 && known.every((page) => saysNothing(world, knowledge, page, link.section ?? ""));
-    return known.length > 0 && !empty && (secrets.length === 0 || secrets.some((key) => knowledge.secrets.has(key)));
+    // A section of someone not of the party reads as a secret does: only once revealed (VIEW-3).
+    const kept = wanted !== "" && secrets.length === 0 && known.length > 0
+        && known.every((page) => keptFrom(world, knowledge, page) && shownPart(world, page, link.section ?? "")?.secret === false && knownParts(world, knowledge, page, link.section ?? "") === undefined);
+    return known.length > 0 && !empty && !kept && (secrets.length === 0 || secrets.some((key) => knowledge.secrets.has(key)));
 }
 
-/** The secrets a page's text shows (VIEW-3) that only some of the player characters discovered, when more than one is played, each by its name and with who (VIEW-12). */
+/**
+ * The secrets a page's text shows (VIEW-3) that only some of the player characters discovered, when more than one is played, each by its name and with who
+ * (VIEW-12); and the sections revealed so of someone not of the party.
+ */
 export function knownSecretsApart(world: World, knowledge: Knowledge, page: Page): { secret: string; who: string[]; }[]
 {
+    const kept = keptFrom(world, knowledge, page);
     const parts = [...partsOf(page), ...inheritedByBase(world, page).flatMap((group) => group.parts.map((part) => ({ ...part, holder: group.base })))];
-    return parts.filter((part) => isSecretText(part.text) && isShown(knowledge, page, part)).flatMap((part) => {
-        const who = secretKnownBy(knowledge, part.holder, part.name);
+    return parts.filter((part) => (kept || isSecretText(part.text)) && isShown(knowledge, page, part, kept)).flatMap((part) => {
+        const who = isSecretText(part.text) ? secretKnownBy(knowledge, part.holder, part.name) : knownApart(knowledge, (one) => revealedSection(one, part.holder, part.name));
         return who === undefined ? [] : [{ secret: part.name, who }];
     });
+}
+
+/** Who of the player characters reads a section of a page by this name, when more than one is played and only some of them do (VIEW-12): of someone not of the party, who had it revealed. */
+export function sectionKnownBy(world: World, knowledge: Knowledge, page: Page, section: string): string[] | undefined
+{
+    return keptFrom(world, knowledge, page) ? knownApart(knowledge, (one) => knowsPage(one, page) && knownParts(world, one, page, section) !== undefined) : pageKnownBy(knowledge, page);
 }
 
 /** A page's introduction as the character knows it (VIEW-3): its own, else that of its nearest base it knows; without comments, but for the author (AUT-6). */
@@ -224,15 +241,17 @@ export function knownIntroduction(world: World, knowledge: Knowledge, page: Page
 }
 
 /**
- * The secrets the character discovered on pages not its own nor its bases', whose text its own page shows (VIEW-10): each by its page and its name there, with
- * its text; none it cannot read.
+ * The secrets the character discovered on pages not its own nor its bases', whose text its own page shows (VIEW-10), and the sections revealed of someone not of
+ * the party (VIEW-3): each by its page and its name there, with its text; none it cannot read.
  */
 export function discoveredSecrets(world: World, knowledge: Knowledge): { page: string; name: string; text: string; }[]
 {
     const own = new Set([knowledge.pc, ...baseChain(world, knowledge.pc)]);
     return knownLinks(world, knowledge.pc).flatMap((link) => {
-        const part = link.page === undefined || (link.secret ?? "") === "" || own.has(link.page) ? undefined : partContent(link.page.body, link.secret ?? "");
-        return part?.secret === true ? [{ page: link.name, name: link.secret ?? "", text: inKnownWords(world, knowledge, withoutComments(part.content)) }] : [];
+        const page = link.page === undefined || (link.secret ?? "") === "" || own.has(link.page) ? undefined : link.page;
+        const part = page === undefined ? undefined : partContent(page.body, link.secret ?? "");
+        const learned = part !== undefined && page !== undefined && (part.secret || hidesSections(world, page));
+        return learned ? [{ page: link.name, name: link.secret ?? "", text: inKnownWords(world, knowledge, withoutComments(part.content)) }] : [];
     });
 }
 
@@ -264,10 +283,11 @@ export function knownPart(world: World, knowledge: Knowledge, page: Page, name: 
 }
 
 /** Whether a page's own text, not its bases', tells the character something: its introduction, or a section or secret of it the character may read (VIEW-3). */
-export function writesKnownText(knowledge: Knowledge, page: Page): boolean
+export function writesKnownText(world: World, knowledge: Knowledge, page: Page): boolean
 {
     const said = (text: string | undefined): boolean => withoutComments(text ?? "").trim() !== "";
-    return said(introductionText(page.body)) || partsOf(page).some((part) => isShown(knowledge, page, part) && said(partContent(page.body, part.name)?.content));
+    const kept = keptFrom(world, knowledge, page);
+    return said(introductionText(page.body)) || partsOf(page).some((part) => isShown(knowledge, page, part, kept) && said(partContent(page.body, part.name)?.content));
 }
 
 /** The links of a character's knows (REV-1), each with its page and the secret it names, as knownLink finds them. */
@@ -335,6 +355,7 @@ function foregroundCharacter(root: string, world: World, wanted?: string): Page 
 function knownParts(world: World, knowledge: Knowledge, page: Page, name: string): { name: string; text: string; holder: Page; }[] | undefined
 {
     const wanted = comparableText(name.trim());
+    const hidden = keptFrom(world, knowledge, page);
 
     for (const holder of [page, ...baseChain(world, page)]) {
         const part = partsOf(holder).find((candidate) => comparableText(candidate.name) === wanted);
@@ -343,12 +364,12 @@ function knownParts(world: World, knowledge: Knowledge, page: Page, name: string
             continue;
         }
 
-        if (!isShown(knowledge, page, part)) {
+        if (!isShown(knowledge, page, part, hidden)) {
             return undefined;
         }
 
         const whole = isSecretText(part.text) ? part.text : (readSection(holder.body, part.name) ?? part.text);
-        const kept = isSecretText(part.text) ? [part] : partsOf({ ...holder, body: whole }).map((inner) => ({ ...inner, holder })).filter((inner) => isShown(knowledge, page, inner));
+        const kept = isSecretText(part.text) ? [part] : partsOf({ ...holder, body: whole }).map((inner) => ({ ...inner, holder })).filter((inner) => isShown(knowledge, page, inner, hidden));
         // A system's page in the campaign's language where it has the section (D-542), as Fighter#Archery read as Tiro (SYS-14); a system's page has no secrets.
         const title = holder.translated === undefined || isSecretText(part.text) ? undefined : sectionInLanguage(world, holder, part.name);
         const translated = title === undefined ? undefined : readSection(holder.translated ?? "", title);
@@ -367,10 +388,29 @@ function saysNothing(world: World, knowledge: Knowledge, page: Page, section: st
     return kept !== undefined && !kept.some(said);
 }
 
-/** Whether a part shows to the player character: a secret it discovered, or a section of the page or of a base it knows (D-254). */
-function isShown(knowledge: Knowledge, page: Page, part: { name: string; text: string; holder: Page; }): boolean
+/**
+ * Whether a part shows to the player character: a secret it discovered, or a section of the page or of a base it knows (D-254); when the page's sections are
+ * `kept` from it, only one revealed (VIEW-3).
+ */
+function isShown(knowledge: Knowledge, page: Page, part: { name: string; text: string; holder: Page; }, kept: boolean): boolean
 {
-    return isSecretText(part.text) ? knowledge.secrets.has(secretKey(part.holder.name, part.name)) : part.holder === page || knowsPage(knowledge, part.holder);
+    if (isSecretText(part.text)) {
+        return knowledge.secrets.has(secretKey(part.holder.name, part.name));
+    }
+
+    return (part.holder === page || knowsPage(knowledge, part.holder)) && (!kept || revealedSection(knowledge, part.holder, part.name));
+}
+
+/** Whether a page's sections are kept from the character until revealed (VIEW-3, D-657): never its own nor its creatures', the author's never (AUT-6). */
+function keptFrom(world: World, knowledge: Knowledge, page: Page): boolean
+{
+    return knowledge.author !== true && page !== knowledge.pc && hidesSections(world, page) && !baseChain(world, knowledge.pc).includes(page);
+}
+
+/** Whether the character had a section revealed, by its name or that of a section it is written under (REV-1). */
+function revealedSection(knowledge: Knowledge, holder: Page, name: string): boolean
+{
+    return [name, ...sectionsAbove(holder.body, name)].some((title) => knowledge.secrets.has(secretKey(holder.name, title)));
 }
 
 /** The sections and secrets of a page's own text, each with the page. */

@@ -2,7 +2,7 @@ import { frozen } from "../core/frozen.ts";
 import type { Problem } from "../core/problem.ts";
 import { comparableText, withArticle } from "../core/text.ts";
 import { readEnvironment } from "./environment.ts";
-import { baseChain, baseFieldOf, baseProblem, derivedPages, shownPart } from "./inheritance.ts";
+import { baseChain, baseFieldOf, baseProblem, derivedPages, hidesSections, shownPart } from "./inheritance.ts";
 import { type Link, links, readSection, repeatedNames, unreadSecretLines } from "./markdown.ts";
 import { entryNamed, namingListsOf, pageListType, strayEntry } from "./page-lists.ts";
 import { readStops } from "./roads.ts";
@@ -300,7 +300,8 @@ function brokenLink(world: World, pagesByName: Map<string, Page[]>, link: Link):
 }
 
 /**
- * Sections everyone can read, listed in knows: knows lists pages and secrets (D-61, REV-1), so such an entry says nothing. Secret or not, as reveal reads it.
+ * Sections everyone can read, listed in knows: knows lists pages and secrets (D-61, REV-1), so such an entry says nothing; never one of someone not of the party,
+ * known as a secret. Secret or not, as reveal reads it.
  * Nor does a page of the game system, which anyone may know (SYS-2).
  */
 function publicKnowsProblems(world: World, pagesByName: Map<string, Page[]>, page: Page): Problem[]
@@ -319,7 +320,8 @@ function publicKnowsProblems(world: World, pagesByName: Map<string, Page[]>, pag
             }
 
             const part = section === undefined || target === undefined ? undefined : shownPart(world, target, section);
-            return part !== undefined && !part.secret
+            // A section of someone not of the party is known as a secret is (REV-1).
+            return part !== undefined && !part.secret && target !== undefined && !hidesSections(world, target)
                 ? [{ path: page.path, message: `${page.name} knows ${written(link)}, a section everyone can read: knows lists pages and secrets.`, fix: `write ${page.name}, remove knows=${entry}` }]
                 : [];
         })

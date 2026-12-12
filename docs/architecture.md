@@ -94,7 +94,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
 | Themes | Dashboard themes, data packages a system may name, checked and turned into CSS | [themes/](../src/themes/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
-| The player's view | What the player sees, never a secret; with `as`, what another character knows, for its agent; authors see all | [commands/view/](../src/commands/view/) |
+| The player's view | What the player sees: no secret, nor unrevealed sections of non-party characters; `as`, another character's; authors see all | [commands/view/](../src/commands/view/) |
 | Time and events | The game date and calendar; `advance` stops at the first event due (by date, clock or condition) and ends effects | [time/](../src/time/), [triggers/](../src/triggers/) |
 | Environment | A place's `environment` holds for everything inside it | [pages/environment.ts](../src/pages/environment.ts) |
 | Travel | Roads as places with `stops`, positions to the metre, maps | [map/](../src/map/), [grid/](../src/grid/) |

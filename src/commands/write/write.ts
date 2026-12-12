@@ -20,6 +20,7 @@ import {
     type FieldChange,
     findPage,
     goodsFieldProblems,
+    hidesSections,
     hidingMessage,
     inheritedFields,
     isDeclaredUncounted,
@@ -38,6 +39,7 @@ import {
     type PageType,
     pageTypeNames,
     parsePageReference,
+    partContent,
     readOnlyMessage,
     sameAsBase,
     type TextMode,
@@ -126,7 +128,8 @@ const textChanges = { replace: "wrote", append: "added to", remove: "removed" };
 // What write's description says in any campaign; then how things move and change in a game, or in a campaign for writing (D-627, AUT-5).
 const writeDescription = "Create or change a page of the world. "
     + "Pages are written only with this command: use it as soon as something becomes true in the story, such as a new character, place or item, or a change. "
-    + "The introduction and sections are what the player reads once their character knows the page: what the character has not found out goes in a secret. "
+    + "The introduction and sections are what the player reads once their character knows the page, but of a character or creature not of the party only the introduction: "
+    + "their sections stay yours until reveal Page#Section; what the character has not found out goes in a secret. "
     + 'A list field changes one item at a time with add and remove; a place\'s environment one line at a time, such as add environment="luce: fioca" in an Italian game: '
     + "the player reads its lines on the dashboard, so they are in the campaign's language, the name too, "
     + "save those the engine, the system or an extension reads by name, such as biome and terrain, kept as their outputs and instructions give them. "
@@ -478,6 +481,8 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
 
     const twice = changed && page.type === "character" ? givenListNotes(now, page, changedFieldNames(fields)) : [];
     const shadows = changed && section !== undefined ? [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, input.secret)] : [];
+    // A section of someone not of the party is the master's until revealed (VIEW-3); nothing is revealed while an adventure is written.
+    const kept = changed && !setsCounts && section !== undefined && hidesSections(now, page) && partContent(page.body, section)?.secret === false ? [keptSectionNote(page.name, section)] : [];
     const links = changed ? linkNotes(now, fields) : [];
     // What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5).
     const carried = changed && page.type === "character" && changedFieldNames(fields).some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];
@@ -523,6 +528,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...quest,
             ...twice,
             ...shadows,
+            ...kept,
             ...links,
             ...carried,
             ...firsts,
@@ -538,6 +544,12 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
         ],
         problems: world.problems,
     };
+}
+
+/** What write says of a section of someone not of the party: the player does not read it until it is revealed, and how (VIEW-3, REV-2). */
+function keptSectionNote(page: string, section: string): string
+{
+    return `"${section.trim()}" stays behind your screen: of ${page}, not of the party, the player reads only the introduction until your story tells it and you reveal ${page}#${section.trim()}.`;
 }
 
 function formatWrite(result: WriteResult): string

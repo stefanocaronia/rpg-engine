@@ -63,8 +63,8 @@ export function ActName({ verbs, item, page, facts, document, image, said = "", 
 export type SomeoneShown = Pick<ShownPerson, "role" | "image" | "icon" | "hostile" | "stranger" | "effects" | "inactive" | "down" | "downMark" | "dead">;
 
 /**
- * Someone's name that opens their card (T-503), where the page has the player's actions: who they are, what the character knows of them, and talking to
- * them from there; else the name as it is. `name`, as the page shows them, a stranger's by what is seen.
+ * Someone's name that opens their card (T-503), where the page has the player's actions: who they are, what the character knows of them, and their
+ * page; else the name as it is. `name`, as the page shows them, a stranger's by what is seen.
  */
 export function SomeoneName({ name, person, children }: { name: string; person: SomeoneShown; children: ComponentChildren; })
 {

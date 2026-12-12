@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { actPeople, actSentence, actTitle, itemVerbs, saidStates, setSystemVerbs, spokenBy, talkSentence, targetMode, thingKey, thingVerbs, verbLabel, withoutFullStop } from "../src/dashboard/acts/acts.ts";
+import { actPeople, actSentence, actTitle, itemVerbs, saidStates, setSystemVerbs, spokenBy, targetMode, thingKey, thingVerbs, verbLabel, withoutFullStop } from "../src/dashboard/acts/acts.ts";
 import type { ShownPlace, ShownScene } from "../src/dashboard/data.ts";
 import { systemNameLabel } from "../src/dashboard/parts/labels.ts";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
@@ -30,7 +30,6 @@ describe("the player's sentence (D-495)", () => {
             actSentence("use", "Shield", "none"),
             actSentence("equip", "Shield", { person: "Lupa" }),
             actSentence("unequip", "Shield"),
-            talkSentence("Bruno"),
         ]).toEqual([
             "I attack Hooded Bandit 1 with Mace.",
             "I attack at G7 with Mace.",
@@ -39,7 +38,6 @@ describe("the player's sentence (D-495)", () => {
             "I use Shield.",
             "I equip Shield.",
             "I put away Shield.",
-            "I talk to Bruno: ",
         ]);
     });
 
@@ -50,14 +48,12 @@ describe("the player's sentence (D-495)", () => {
             actSentence("use", "Torce", "self"),
             actSentence("equip", "Scudo"),
             actSentence("unequip", "Scudo"),
-            talkSentence("Bruno"),
             actTitle("attack", "Mazza"),
         ]).toEqual([
             "Attacco Brigante incappucciato 1 con Mazza.",
             "Uso Torce su di me.",
             "Mi equipaggio con Scudo.",
             "Metto via Scudo.",
-            "Parlo con Bruno: ",
             "Attacca con Mazza",
         ]);
     });
@@ -120,7 +116,7 @@ describe("the player's sentence (D-495)", () => {
 
     it("puts who acts in front with more than one player character, as the master reads it, and leaves the sentence as it is for one (D-480 (8))", () => {
         expect(spokenBy("Attacco Brigante incappucciato 1 con Dagger.", "Mira")).toBe("Mira: Attacco Brigante incappucciato 1 con Dagger.");
-        expect(spokenBy("Parlo con Bruno: ", undefined)).toBe("Parlo con Bruno: ");
+        expect(spokenBy("Uso Torce.", undefined)).toBe("Uso Torce.");
     });
 
     it("asks someone for an attack, lets the player choose for a use or a system's verb that says on whom, and goes straight to the sentence for the rest", () => {

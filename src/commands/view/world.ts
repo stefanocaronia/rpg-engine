@@ -73,7 +73,7 @@ export function knownEntries(root: string, context: Context, world: World, knowl
     const opening = every ? openingOf(world)?.page : undefined;
     return [...knowledge.pages]
         .filter((page) => (every || !isPlayerCharacter(page)) && page.system === undefined && page.type !== "quest")
-        .filter((page) => page.type !== "item" || (documentOf(page) === undefined && (every || writesKnownText(knowledge, page))))
+        .filter((page) => page.type !== "item" || (documentOf(page) === undefined && (every || writesKnownText(world, knowledge, page))))
         .map((page) => {
             const kind = page.type === "place" ? placeKind(page) : undefined;
             const within = page.type === "place" ? locate(world, page).chain.filter(known).map((holder) => holder.name) : [];

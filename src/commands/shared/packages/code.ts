@@ -23,6 +23,8 @@ import {
     carriesNamed,
     concernsPlayer,
     environmentAt,
+    hidesSections,
+    introductionText,
     isInParty,
     isPartyMember,
     isPlayerCharacter,
@@ -803,7 +805,7 @@ function gamePage(root: string, world: World, page: Page, words: Record<string, 
 
             return formulaValue(world, fields, formula);
         },
-        text: () => publicText(page),
+        text: () => publicText(world, page),
         inside: () => (copyIn === undefined ? locate(world, page).chain : copyHolders(world, copyIn, page.name)).map((holder) => holder.name),
         known: () => {
             const knowledge = playerKnowledgeOn(root, world);
@@ -841,10 +843,15 @@ function copyHolders(world: World, scene: Scene, copy: string): Page[]
     return place === undefined ? [] : [place, ...locate(world, place).chain];
 }
 
-/** A page's own text as anyone reading it sees it (D-542, LNK-2): translated where the system has it, without secrets, comments, or links but as their words. */
-function publicText(page: Page): string
+/**
+ * A page's own text as anyone reading it sees it (D-542, LNK-2): translated where the system has it, without secrets, comments, or links but as their words; of
+ * someone not of the party, the introduction alone (VIEW-3).
+ */
+function publicText(world: World, page: Page): string
 {
-    return withLinksAsWords(withoutComments(withoutUnreadSecrets(withoutSecretBlocks(page.translated ?? page.body))), () => false).trim();
+    const text = page.translated ?? page.body;
+    const shown = hidesSections(world, page) ? introductionText(text) : withoutSecretBlocks(text);
+    return withLinksAsWords(withoutComments(withoutUnreadSecrets(shown)), () => false).trim();
 }
 
 /** The copy in the open scene a name gives, as a page that derives from its creature (INH-14); undefined for none, and for a copy a page shares its name with. */

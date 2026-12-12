@@ -78,12 +78,6 @@ export function actSentence(verb: ActVerb, item: string, target: ActTarget = "no
     }
 }
 
-/** The start of what the player says to someone, the cursor after it. */
-export function talkSentence(name: string): string
-{
-    return `${t("I talk to {target}:", { target: name })} `;
-}
-
 /** The sentence with who says it in front, "Mira: …", as the master reads who acts with more than one player character (D-480 (8)); as it is for one. */
 export function spokenBy(sentence: string, who: string | undefined): string
 {
@@ -196,7 +190,7 @@ export function withoutFullStop(sentence: string): string
     return sentence.trimEnd().replace(/[.。]$/u, "");
 }
 
-/** Someone the player may act on or talk to, as the page shows them: their name, side, where they stand and how far, how many copies. */
+/** Someone the player may act on, as the page shows them: their name, side, where they stand and how far, how many copies. */
 export interface ActPerson
 {
     name: string;

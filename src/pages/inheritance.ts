@@ -4,7 +4,7 @@ import { introductionText, secretNames, sectionTitles, textParts } from "./markd
 import { isEmptyField, isStandardField, misspelledStandardField } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage } from "./system-pages.ts";
 import type { PageType } from "./types.ts";
-import { linksIn, type Page, pagesWithName, systemPageNamed, type World } from "./world.ts";
+import { isPartyMember, linksIn, type Page, pagesWithName, systemPageNamed, type World } from "./world.ts";
 
 // The field in which a page of a type names what it derives from, named after the type of its base: for a character or a creature, the creature it is a kind of;
 // for an item, the item (INH-1, D-164). On other types a field with that name means something else, such as the wolf of a trophy, and passes nothing on.
@@ -99,6 +99,19 @@ export function keepersOf(world: World, page: Page, field: string): Page[]
         const chain = baseChain(world, derived);
         return holdsField(derived, field) && !chain.slice(0, chain.indexOf(page)).some((between) => holdsField(between, field));
     });
+}
+
+/**
+ * Whether a page's sections are the master's until revealed, as its secrets (VIEW-3, REV-1): one of a character or a creature not of the party, nor the creature
+ * one of the party derives from.
+ */
+export function hidesSections(world: World, page: Page): boolean
+{
+    if ((page.type !== "character" && page.type !== "creature") || isPartyMember(page)) {
+        return false;
+    }
+
+    return page.type === "character" || !world.pages.some((member) => member.type === "character" && isPartyMember(member) && baseChain(world, member).includes(page));
 }
 
 /** The section or secret `name` that a page shows, its own or the nearest base's (INH-13): where it is written, its title there, and whether it is a secret (REV-1). */

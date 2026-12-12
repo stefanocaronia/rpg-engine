@@ -20,7 +20,7 @@ import { blockingMode, campaignMode, modes } from "../shared/campaign/mode.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
 import { campaignProblems } from "../shared/campaign/problems.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "../shared/campaign/world.ts";
-import { type Knowledge, knowledgeOf, knownPart, knowsPage, pageKnownBy, playerKnowledge, secretKnownBy, withPagesKnown } from "../shared/characters/knowledge.ts";
+import { type Knowledge, knowledgeOf, knownPart, knowsPage, playerKnowledge, secretKnownBy, sectionKnownBy, withPagesKnown } from "../shared/characters/knowledge.ts";
 import { lastMoment, livingMood, masterMood } from "../shared/characters/moods.ts";
 import { thoughtsIn, thoughtsType } from "../shared/characters/thoughts.ts";
 import { measuresOf, readJourney } from "../shared/places/index.ts";
@@ -50,7 +50,7 @@ export const view = defineCommand({
     name: "view",
     description: "What the player may see, without spoilers: use it, not show, when the player asks what their character knows, remembers or carries. "
         + "Alone, it gives the player character and the companions, where they are and their numbers, the open quests, the open scene and the diary, without your reasons. "
-        + "With a page, the page as the player character knows it: its introduction and public sections, only the secrets they discovered, and the whole sheet of the character or a companion; "
+        + "With a page, the page as the player character knows it: its introduction and public sections, of someone not of the party only those revealed, only the secrets they discovered, and the whole sheet of the character or a companion; "
         + "a page they do not know reads as one that does not exist. "
         + "With as, the same for another character, for the character agent voicing them: alone, their page, now, the pages they know in a line, the secrets they discovered and the scenes they lived. "
         + "Example: page Varro; or diary 30.",
@@ -254,7 +254,7 @@ export const view = defineCommand({
 
                 // Who knows the secret, or the page, when not all the player characters do (VIEW-12).
                 const secret = secretNames(page.body).find((name) => comparableText(name) === comparableText(reference.section ?? ""));
-                const knownBy = part === undefined ? undefined : secret === undefined ? pageKnownBy(readable, page) : secretKnownBy(readable, page, secret);
+                const knownBy = part === undefined ? undefined : secret === undefined ? sectionKnownBy(world, readable, page, reference.section) : secretKnownBy(readable, page, secret);
                 return { kind: "section", title: `${page.name}#${group?.name ?? reference.section}`, lines: group?.lines ?? [], text: part ?? "", ...(knownBy === undefined ? {} : { knownBy }) };
             }
 
