@@ -355,6 +355,19 @@ export interface Widget
     /** A note at the end of a card's head. */
     note?: WidgetText;
     parts?: WidgetPart[];
+    /** Marks on the map of the open scene's place, which the dashboard draws in its own style: rings on squares, areas around one. */
+    map?: WidgetMap;
+}
+
+/**
+ * What a widget marks on the map of the open scene's place, each with its label in the map's legend: a ring on a square, written as the engine writes it,
+ * as D4, solid or dashed, good or bad; an area, the squares within `reach` metres of one, as the game counts a move on the map, walls aside. A square off the
+ * map, an area in a game that does not count on maps, and all of them while the scene's place has no map, are left out.
+ */
+export interface WidgetMap
+{
+    marks?: { square: string; label: WidgetText; line?: "solid" | "dashed"; tone?: DieTone; }[];
+    areas?: { around: string; reach: number; label: WidgetText; }[];
 }
 
 /**

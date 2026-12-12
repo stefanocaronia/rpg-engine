@@ -1122,6 +1122,89 @@
         stroke-dashoffset: 3;
     }
 
+    /* What a package marks (API 21): a ring on a square in the map's accent, or its tone, on a halo of paper; dashed is the package's to say. */
+    .lm-marked {
+        --mark: var(--l-accent);
+        pointer-events: none;
+    }
+
+    .lm-marked.good {
+        --mark: var(--map-good);
+    }
+
+    .lm-marked.bad {
+        --mark: var(--l-foe-ring);
+    }
+
+    .lm-marked rect.lm-marked-halo {
+        fill: none;
+        stroke: var(--l-paper);
+        stroke-width: 8;
+        stroke-opacity: 0.85;
+    }
+
+    .lm-marked rect.lm-marked-ring {
+        fill: none;
+        stroke: var(--mark);
+        stroke-width: 3.4;
+    }
+
+    .lm-marked.dashed rect.lm-marked-ring {
+        stroke-dasharray: 7 4.5;
+    }
+
+    .lm-marked circle.lm-marked-badge {
+        fill: var(--mark);
+        stroke: var(--l-paper);
+        stroke-width: 1.5;
+    }
+
+    .lm-marked-number {
+        fill: var(--l-paper);
+        font-family: system-ui, sans-serif;
+        font-weight: 700;
+    }
+
+    .lm-marked-number.in-key {
+        fill: var(--mark);
+    }
+
+    /* An area: dots on its squares, a dotted edge where it ends on the floor, in the accent, under all that stands there. */
+    .lm-area-fill {
+        fill: url(#lm-area-dots);
+    }
+
+    .lm-area-dot {
+        fill: var(--l-accent);
+        opacity: 0.5;
+    }
+
+    .lm-area path.lm-area-edge,
+    .lm-swatch path.lm-area-edge {
+        fill: none;
+        stroke: var(--l-accent);
+        stroke-width: 2.6;
+        stroke-dasharray: 0.1 6;
+        stroke-linecap: round;
+    }
+
+    .lm-swatch rect.lm-area-fill {
+        stroke: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .lm-marks .lm-marked,
+        .lm-area {
+            animation: lm-marked-in 220ms var(--ease);
+        }
+
+        @keyframes lm-marked-in {
+            from {
+                opacity: 0;
+            }
+        }
+    }
+
     .lm-number {
         fill: var(--on-disc);
         font: 700 19px system-ui, sans-serif;

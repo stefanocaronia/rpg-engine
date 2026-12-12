@@ -26,6 +26,7 @@ export type {
     TimePassage,
     Track,
     Widget,
+    WidgetMap,
     WidgetPart,
     WidgetText,
     WidgetValue,

@@ -18,6 +18,7 @@ import type { GameSystem } from "../../../systems/index.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { campaignPackages, gameViewOf, packageCode } from "./code.ts";
 import { campaignExtensions, packageWords, pageAddress, runsCode } from "./extensions.ts";
+import { type MarksMap, sceneMap, type ShownMap, shownMap } from "./marks.ts";
 
 /** Where a widget stands: a place of the dashboard, with its page for a card in one, and its order among the cards there; or off. */
 export interface WidgetSpot
@@ -74,6 +75,8 @@ export interface ShownContent
     says?: WidgetText;
     note?: WidgetText;
     parts?: ShownPart[];
+    /** Its marks on the map of the open scene's place, its squares as the map names them, each area as its squares (API 21). */
+    map?: ShownMap;
 }
 
 /** A part of a widget's card as the page draws it: a lead's icon as its path, a picture as the file of its extension the dashboard serves. */
@@ -247,7 +250,7 @@ async function widgetNow(
             return { ...base, problem: `it gave nothing in ${hookTime / 1000} seconds` };
         }
 
-        const shows = answer === undefined ? undefined : shownContent(extension, words, answer, looks);
+        const shows = answer === undefined ? undefined : shownContent(extension, words, answer, looks, () => sceneMap(root, context));
         return { ...base, ...(shows === undefined ? {} : { shows }) };
     } catch (error) {
         return { ...base, problem: messageOf(error) };
@@ -279,7 +282,7 @@ async function peopleNow(
                 return { problem: `it gave nothing in ${hookTime / 1000} seconds` };
             }
 
-            return answer === undefined ? {} : { shows: [who, shownContent(extension, words, answer, looks)] };
+            return answer === undefined ? {} : { shows: [who, shownContent(extension, words, answer, looks, () => sceneMap(root, context))] };
         } catch (error) {
             return { problem: messageOf(error) };
         }
@@ -447,6 +450,15 @@ const partSchema = z.union([
     z.object({ image: z.string().regex(/^[\w .-]+\.(png|jpe?g|webp|svg)$/i), alt: textSchema }).strict(),
 ]);
 
+// A square as the engine writes it on a map (GRD-3): a column's letters, a row's number.
+const squareSchema = z.string().regex(/^[A-Za-z]{1,3}[1-9]\d{0,3}$/, { error: "a square is written as the map names it, its column's letters and its row's number, such as D4" });
+
+const mapSchema = z.object({
+    marks: z.array(z.object({ square: squareSchema, label: textSchema, line: z.enum(["solid", "dashed"]).optional(), tone: toneSchema.optional() }).strict()).max(12).optional(),
+    // In metres, as the game counts a move on the map.
+    areas: z.array(z.object({ around: squareSchema, reach: z.number().positive().max(300), label: textSchema }).strict()).max(4).optional(),
+}).strict();
+
 const widgetSchema = z.object({
     // JSON for the page code alone, its size held by the most a widget gives.
     data: z.json().optional(),
@@ -458,13 +470,14 @@ const widgetSchema = z.object({
     says: textSchema.optional(),
     note: textSchema.optional(),
     parts: z.array(partSchema).max(12).optional(),
+    map: mapSchema.optional(),
 }).strict();
 
 /**
- * What a hook gave, checked, translated, its icons and pictures found, a count of a counter as the system draws it (`looks`, by counter); it throws what the
- * dashboard cannot show, for whoever made the package.
+ * What a hook gave, checked, translated, its icons and pictures found, a count of a counter as the system draws it (`looks`, by counter), its marks on the map
+ * `map` gives, read only when it marks; it throws what the dashboard cannot show, for whoever made the package.
  */
-function shownContent(extension: CodePackage, words: ExtensionWords | undefined, given: unknown, looks: CounterLooks): ShownContent
+function shownContent(extension: CodePackage, words: ExtensionWords | undefined, given: unknown, looks: CounterLooks, map: () => MarksMap | undefined): ShownContent
 {
     const parsed = widgetSchema.safeParse(given);
 
@@ -500,9 +513,13 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
 
     const figure = (name: string | undefined): { figure?: string; } => (name === undefined ? {} : { figure: declared(name) });
 
-    const { icon: ownIcon, chip, dead, tint, says, note, parts, data, body } = parsed.data;
+    const { icon: ownIcon, chip, dead, tint, says, note, parts, data, body, map: marked } = parsed.data;
     const shownIcon = icon(ownIcon);
     const inside = body === undefined ? {} : { body: declared(body) };
+    const onMap = marked === undefined ? undefined : shownMap({
+        ...(marked.marks === undefined ? {} : { marks: marked.marks.map((mark) => ({ ...mark, label: said(mark.label) })) }),
+        ...(marked.areas === undefined ? {} : { areas: marked.areas.map((area) => ({ ...area, label: said(area.label) })) }),
+    }, map());
     return {
         ...(data === undefined ? {} : { data }),
         ...inside,
@@ -564,6 +581,7 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
                 return { image: pictureOf(extension, part.image), alt: said(part.alt) };
             }),
         }),
+        ...(onMap === undefined ? {} : { map: onMap }),
     };
 }
 
@@ -600,7 +618,8 @@ async function widgetFor(root: string, context: Context, extension: CodePackage,
         });
         // Its own call for its key or who, never one at work for the column or another card.
         const answer = await Promise.race([hookCall(root, extension, `${name}#${asked.key ?? ""}#${asked.who ?? ""}`, () => hook(gameViewOf(root, context, extension), asked)), late]).finally(() => clearTimeout(timer));
-        return answer === "late" || answer === undefined ? undefined : shownContent(extension, wordsOf(extension, readTextSetting(root, "language")).read, answer, campaignSystem(root, context)?.counterLooks ?? {});
+        const words = wordsOf(extension, readTextSetting(root, "language")).read;
+        return answer === "late" || answer === undefined ? undefined : shownContent(extension, words, answer, campaignSystem(root, context)?.counterLooks ?? {}, () => sceneMap(root, context));
     } catch {
         return undefined;
     }

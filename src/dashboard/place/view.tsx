@@ -1,7 +1,7 @@
 // The map of the place where the party is (GRD-6, D-323, D-325), in ink and washes on light paper in both themes: walls hatched in bundles with a
 // shade along them, the floor's outline rounded where it meets rock, the ground by the place's look and its kinds, the things of the legend drawn by kind, by
 // square or by piece, doors and where squares lead, the squares' names; who stands where as coins, the one acting raised off the paper, a foe the master marked glowing (D-415); then the key, and who
-// is where in words, the map's twin.
+// is where in words, the map's twin; what packages mark on it, rings and areas (place/marks.tsx), named in its key.
 import { type ComponentChildren, Fragment } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { TalkName, usePlayerActs } from "../acts/names.tsx";
@@ -16,6 +16,7 @@ import { personState } from "../parts/status.tsx";
 import { t } from "../text.ts";
 import { type Feature, featureName, MapKey } from "./key.tsx";
 import { columnName, exitSide, floorLoops, groundKinds, isOpenAtEdge, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, reachEdge, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
+import { MarkAreas, MarkRings, usePlaceMarks } from "./marks.tsx";
 import { Corner, Door, Exit, Ground, Patterns, size } from "./paper.tsx";
 import { Thing } from "./things.tsx";
 import { standingOf, Token } from "./tokens.tsx";
@@ -101,6 +102,9 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
             : Array.from({ length: (self.side ?? 1) ** 2 }, (_, index) => ({ column: self.at.column + (index % (self.side ?? 1)), row: self.at.row + Math.floor(index / (self.side ?? 1)) }))),
     ];
     const letters = Math.max(11, 11 / scale);
+    // What packages mark on this map (API 21), with their lines in its key: none on a bare map, which has no key to name them.
+    const marked = usePlaceMarks(place, map);
+    const { marks, areas } = bare ? { marks: [], areas: [] } : marked;
     const frame = useRef<HTMLDivElement>(null);
     // Where the map scrolls aside, as on a phone, it draws no bar: it fades at the side where there is more of it.
     const shades = useSideShades(frame, `${map.columns} ${map.rows} ${picking === undefined && choosing === undefined}`);
@@ -167,6 +171,10 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                     <clipPath id="lm-open">
                         <path d={floor} clip-rule="evenodd" />
                     </clipPath>
+                    {/* An area's dots, four to a square's side; the key's swatch of an area reads them too. */}
+                    <pattern id="lm-area-dots" width={size / 4} height={size / 4} patternUnits="userSpaceOnUse">
+                        <circle class="lm-area-dot" cx={size / 8} cy={size / 8} r={1.6} />
+                    </pattern>
                     {fades && (
                         // An open map has no outline: its ground fades into the paper at its edges, as the world goes on.
                         <mask id="lm-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
@@ -189,6 +197,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                     ))}
                 </g>
                 {fades ? <g mask="url(#lm-fade)">{drawn}</g> : drawn}
+                {areas.length > 0 && <MarkAreas areas={areas} map={map} X={X} Y={Y} />}
                 {/* On the player's turn, the squares of the floor their character can no longer reach veiled, the others left as they are (D-328, D-340). */}
                 {reach.length > 0 && (
                     <g class="lm-out" aria-hidden="true" clip-path="url(#lm-open)">
@@ -210,6 +219,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                     {Array.from({ length: map.columns }, (_, column) => <text key={`c${column}`} x={X(column) + size / 2} y={top - 10} text-anchor="middle">{columnName(column)}</text>)}
                     {Array.from({ length: map.rows }, (_, row) => <text key={`r${row}`} x={left - 10} y={Y(row) + size / 2} text-anchor="end" dominant-baseline="middle">{row + 1}</text>)}
                 </g>
+                {marks.length > 0 && <MarkRings marks={marks} X={X} Y={Y} />}
                 <g class="lm-tokens">
                     {standing.map((one, index) => {
                         // Talking needs someone else, never one of the player characters; choosing for an action takes the one acting too, as themselves, and
@@ -265,7 +275,7 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
                     {paper}
                 </div>
             )}
-            {!bare && <MapKey map={map} reach={reach.length > 0} self={selfName} />}
+            {!bare && <MapKey map={map} reach={reach.length > 0} self={selfName} marks={marks} areas={areas} />}
             {!bare && standing.length > 0 && (
                 <ul ref={where} class="lm-where" aria-label={t("Who is where")}>
                     {/* The player's character first, the one measured from on top with more (D-480 (7)), then the companions, then the others, as the map lists them. */}

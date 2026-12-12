@@ -3,7 +3,7 @@
 import { type ComponentChildren, createContext, type VNode } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
-import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, WidgetSpot, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
+import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, WidgetShows, WidgetSpot, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { CardHead } from "../parts/card.tsx";
 import { iconPath } from "../parts/icons.tsx";
 import { fewMarks, mostMarks } from "../parts/layout.ts";
@@ -43,7 +43,7 @@ export function WidgetChips({ where }: { where: "row" | "top"; })
     const widgets = useContext(WidgetsContext);
     return (
         <>
-            {inPlace(widgets, "top").filter((widget) => widget.shows !== undefined && (widget.where ?? "row") === where).map((widget) => <WidgetChip key={widget.id} widget={widget} card={cardOf(widgets, widget)} />)}
+            {inPlace(widgets, "top").filter((widget) => chipped(widget.shows) && (widget.where ?? "row") === where).map((widget) => <WidgetChip key={widget.id} widget={widget} card={cardOf(widgets, widget)} />)}
         </>
     );
 }
@@ -144,6 +144,12 @@ export function widgetSaid(widget: ShownWidget): string
 export function textOf(text: WidgetText): string
 {
     return typeof text === "string" ? text : text.text.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(text.values, name) ? isolated(valueOf(text.values[name])) : whole));
+}
+
+/** Whether a widget gives its chip something: anything but its marks on a map alone, which the map draws (API 21). */
+function chipped(shows: WidgetShows | undefined): boolean
+{
+    return shows !== undefined && (shows.map === undefined || Object.keys(shows).length > 1);
 }
 
 /** The widgets of a place, of a page for a card in one, in their order; one turned off is in none. */

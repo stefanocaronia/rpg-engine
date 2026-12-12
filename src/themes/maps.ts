@@ -9,7 +9,7 @@ export const mapColourNames = ["paper", "ink", "floor", "things", "water", "land
 export type MapColours = { paper: string; ink: string; } & Partial<Record<(typeof mapColourNames)[number], string>>;
 
 /** The colours of the mode itself the maps take: what marks a foe, a danger, what is chosen and the focus. */
-type ModeOwn = Record<"low" | "on-low" | "warn" | "gold" | "gold-ink" | "accent", string>;
+type ModeOwn = Record<"low" | "on-low" | "warn" | "gold" | "gold-ink" | "accent" | "ally", string>;
 
 // The page's own colours of the biomes, whose hue a theme's land keeps a little of, so that a forest still tells from a moor.
 const biomes = { forest: "#bcd3a8", swamp: "#b3c9b4", moor: "#d9c4d7", hills: "#e3d7a8", mountains: "#cdc5ba", plains: "#e6ebc2", desert: "#f0dfb0", snow: "#f2f5f8", water: "#b5d1ea" };
@@ -27,9 +27,10 @@ const fabrics = {
 };
 const tree = "#7d9a68";
 
-// The blue the water has where a theme names none, into its floor; the reds and golds of the page's own maps, for a mark that the mode's does not let read.
+// The blue the water has where a theme names none, into its floor; the reds, greens and golds of the page's own maps, for a mark that the mode's does not let read.
 const blue = "#5b9bd5";
 const reds = ["#b8321f", "#ff9580"];
+const greens = ["#1b6b45", "#7cc99a"];
 const golds = ["#8a5a00", "#f5c63e"];
 
 /**
@@ -101,6 +102,8 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
         "map-foe": foe,
         "map-on-foe": reading(foe, ["#ffffff", own["on-low"], ink, paper]),
         "map-foe-ring": foe,
+        // A package's good mark on a square (API 21), as the mode's friends where it reads on the floor.
+        "map-good": reading(floor, [own.ally, ...greens], 3),
         "map-gold": own.gold,
         "map-gold-edge": reading(floor, [own["gold-ink"], ...golds], 3),
         "map-accent": reading(floor, [own.accent, ink], 3),

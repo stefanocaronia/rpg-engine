@@ -650,6 +650,52 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(await ward()).toEqual({ parts: [{ track: { label: "Ward", value: 6, max: 10 } }] });
     });
 
+    it("mark the map of the open scene's place, each square as the map names it, an area as the squares within its reach; nothing off the map or without one (API 21)", async () => {
+        await warded();
+        const state = join(folder, "extensions", "wards");
+
+        // JSON is YAML: the widget gives the marks its state holds.
+        const marking = (map: unknown): void => {
+            mkdirSync(state, { recursive: true });
+            writeFileSync(join(state, "state.yaml"), JSON.stringify({ map }));
+        };
+
+        const ward = async () => (await campaignWidgets(folder, context)).find((widget) => widget.extension === "wards");
+        marking({
+            marks: [
+                { square: "D2", label: "Access point", tone: "good" },
+                { square: "b4", label: "Camera", line: "dashed", tone: "bad" },
+                // Past its columns and rows, and outside its walls.
+                { square: "Z9", label: "Beyond" },
+                { square: "A3", label: "Outside" },
+            ],
+            areas: [{ around: "C3", reach: 4, label: "Link" }, { around: "Z9", reach: 4, label: "Nowhere" }],
+        });
+
+        // No scene, then a scene in a place with no map: nothing to mark.
+        expect((await ward())?.shows).toEqual({});
+        await rpg("write", "Corridoio", "--type", "place");
+        expect((await rpg("scene", "open", "--title", "Attesa", "--type", "other", "--place", "Corridoio", "--with", "Kira")).exitCode).toBe(0);
+        expect((await ward())?.shows).toEqual({});
+        expect((await rpg("scene", "close", "--summary", "They wait.")).exitCode).toBe(0);
+
+        await rpg("write", "Sala", "--type", "place", "--text", "```map\n######\n#....#\n ....#\n#....#\n######\n```");
+        expect((await rpg("scene", "open", "--title", "Intrusione", "--type", "challenge", "--place", "Sala", "--with", "Kira")).exitCode).toBe(0);
+        // A square of 2 m, a diagonal step of 1.5 squares: 4 m are 2 squares straight, 1 across, walls in, the space outside them out.
+        expect((await ward())?.shows).toEqual({
+            map: {
+                place: "Sala",
+                marks: [{ square: "D2", label: "Access point", tone: "good" }, { square: "B4", label: "Camera", line: "dashed", tone: "bad" }],
+                areas: [{ around: "C3", label: "Link", squares: ["C1", "B2", "C2", "D2", "B3", "C3", "D3", "E3", "B4", "C4", "D4", "C5"] }],
+            },
+        });
+
+        marking({ marks: [{ square: "4D", label: "Access point" }] });
+        expect(await ward()).toMatchObject({
+            problem: "it gave what the dashboard does not show, at map.marks.0.square: a square is written as the map names it, its column's letters and its row's number, such as D4",
+        });
+    });
+
     it("roll for who, in view in the party and behind the screen outside it as master-rolls says; the player's physical dice in view (D-287)", async () => {
         await warded();
         const roll = async (...args: string[]): Promise<any> => JSON.parse((await rpg("wards-roll", "--notation", "1d6", ...args)).output);
@@ -758,9 +804,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 20, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 21, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -786,9 +833,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((api) => readsApi(api, "system"))).toEqual([
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].map((api) => readsApi(api, "system"))).toEqual([
             false,
             false,
+            true,
             true,
             true,
             true,
@@ -813,9 +861,9 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 21 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 22 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 21, and this rpg-engine reads the API 1 to 20 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 22, and this rpg-engine reads the API 1 to 21 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat.",
         );
     });
 });

@@ -1346,6 +1346,19 @@ export interface WidgetShows
     data?: unknown;
     /** The figure of its page code that draws the whole inside of its card of a roll (D-510), the page keeping the question and the field for words. */
     body?: string;
+    /** Its marks on the map of the open scene's place, to draw on that map only (API 21). */
+    map?: WidgetMapShows;
+}
+
+/**
+ * A widget's marks on the map of a place, by its name (API 21), each with its label for the map's legend, its squares as the map names them, all on the map:
+ * a ring on a square, solid unless dashed, good or bad; an area, the squares within its reach of the square around which it is, worked out by the server.
+ */
+export interface WidgetMapShows
+{
+    place: string;
+    marks?: { square: string; label: WidgetText; line?: "solid" | "dashed"; tone?: Tone; }[];
+    areas?: { around: string; label: WidgetText; squares: string[]; }[];
 }
 
 /** Words of an extension, or a phrase whose {names} are values the page writes in its language. */

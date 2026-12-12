@@ -167,6 +167,7 @@ widgets: {
 | `tint` | `low`, `ally`, `gold`, `muted`: a question card's frame |
 | `dead` | in `person`, drawn as dead |
 | `data`, `body` | for page code |
+| `map` | `{marks?: {square, label, line?, tone?}[], areas?: {around, reach, label}[]}` on the scene's map |
 
 | Part | Shape |
 |---|---|
@@ -180,6 +181,7 @@ widgets: {
 
 - `track`: pips to ten, else a bar; `look` `pips` (to twenty), `bar` or `steps`; `field` names the counter. In a question card, `stage` places it and `held`, `marked`, `coming` light pips.
 - `person`: read per member. A chip given only while down says their state; others are small cards of boxes.
+- `map`: a mark rings a square (`D4`); an area becomes the `squares` within `reach` metres, walls aside. What is off the map is dropped.
 
 ### Code in the dashboard's page
 

@@ -16,9 +16,10 @@ export type { CardPage, FigureSize };
  * a turn its marks show (turn-uses shown), 16 a counter of item-columns a system's figure draws (counters' figure, the figure's place sheet), 17 a figure
  * alone as a part of a widget's card ({figure, says}), 18 the words of a page, and the system's pages by name (text, page), 19 a card of a widget drawn
  * only with its data, and the cards of the sheet's rail (rail), 20 who is in the scene, takes turns and attacks (scene's with, order, hostile), what holds a
- * page (inside), whether the player knows it (known), and a card of the Scene before its map (order below 0).
+ * page (inside), whether the player knows it (known), and a card of the Scene before its map (order below 0), 21 a widget's marks on the map of the scene's
+ * place (map's marks and areas).
  */
-export const packageApi = 20;
+export const packageApi = 21;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

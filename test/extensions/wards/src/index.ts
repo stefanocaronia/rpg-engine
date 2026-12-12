@@ -1,6 +1,7 @@
-// A test extension's code for the API 3 (D-505), 18 and 20: it reads a page, its own words, what holds it and whether the player knows it too, the party and
-// the scene, sets the fields its extension.yaml adds, rolls for someone and asks the player, each command giving back what the engine gave it.
-import type { GameView, PackageEntry } from "rpg-engine";
+// A test extension's code for the API 3 (D-505), 18, 20 and 21: it reads a page, its own words, what holds it and whether the player knows it too, the party
+// and the scene, sets the fields its extension.yaml adds, rolls for someone and asks the player, each command giving back what the engine gave it; its widget
+// marks the scene's map.
+import type { GameView, PackageEntry, Widget } from "rpg-engine";
 
 const wards: PackageEntry = ({ z }) => ({
     commands: [
@@ -80,7 +81,10 @@ const wards: PackageEntry = ({ z }) => ({
         ward: (game) => {
             const pc = game.party()?.members.find((member) => member.pc)?.name;
             const strength = pc === undefined ? undefined : game.page(pc)?.value("ward-strength");
-            return typeof strength !== "number" ? undefined : { parts: [{ track: { label: "Ward", value: strength, max: 10 } }] };
+            // The marks on the scene's map its state holds, as a test writes them (API 21).
+            const map = (game.state.read() as { map?: Widget["map"]; } | null)?.map;
+            const track = typeof strength !== "number" ? {} : { parts: [{ track: { label: "Ward", value: strength, max: 10 } }] };
+            return typeof strength !== "number" && map === undefined ? undefined : { ...track, ...(map === undefined ? {} : { map }) };
         },
     },
 });

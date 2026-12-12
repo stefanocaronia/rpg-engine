@@ -1,17 +1,19 @@
-// The place map's key: the veil of the player's turn, the things of the legend drawn small with their names, where the squares lead.
+// The place map's key: what packages mark on it, the veil of the player's turn, the things of the legend drawn small with their names, where the squares lead.
 import type { ShownGrid } from "../data.ts";
 import { pageDirection, t } from "../text.ts";
 import { groundKinds } from "./map.ts";
+import { MarksKey, type PlaceArea, type PlaceMark } from "./marks.tsx";
 import { Corner, Ground } from "./paper.tsx";
 import { Thing } from "./things.tsx";
 
 export type Feature = ShownGrid["legend"][number];
 
-/** The map's key: the veil of the player's turn, named with more than one player character, the things of the legend, where the squares lead. */
-export function MapKey({ map, reach, self }: { map: ShownGrid; reach: boolean; self?: string | undefined; })
+/** The map's key: what packages mark on it, first, as what changes; the veil of the player's turn, named with more than one player character, the things of the legend, where the squares lead. */
+export function MapKey({ map, reach, self, marks = [], areas = [] }: { map: ShownGrid; reach: boolean; self?: string | undefined; marks?: PlaceMark[]; areas?: PlaceArea[]; })
 {
     return (
         <ul class="lm-key" aria-label={t("Legend")}>
+            <MarksKey marks={marks} areas={areas} ground={map.ground} />
             {/* What the veil on the player's turn is (D-335, D-340). */}
             {reach && (
                 <li>
