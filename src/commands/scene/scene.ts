@@ -143,14 +143,13 @@ export const scene = defineCommand({
                 const members = result.members.length === 0 ? "No one in it yet: add who is there with scene add." : `In it: ${membersText(result.members)}.`;
                 const around = result.around === "" ? undefined : `Here: ${result.around}.`;
                 const part = result.part === "" ? undefined : result.part;
-                return `Scene opened${when}: ${result.title} (${result.type})${where}. ${members}${broughtText(result, result.place)}${lineOf(around)}${lineOf(part)}`;
+                return `Scene opened${when}: ${result.title} (${result.type})${where}. ${members}${broughtText(result, result.place)}${lineOf(seenText(result.seen))}${lineOf(around)}${lineOf(part)}`;
             }
 
             case "add": {
                 const last = result.ordered ? " They take their turns last: change the order with scene order if needed." : "";
                 const added = result.members.length === 0 ? "" : `Added to ${result.title}: ${membersText(result.members)}.${last}`;
-                const seen = result.seen === undefined ? "" : `Seen: ${Object.entries(result.seen).map(([name, said]) => `${name} as ${said}`).join(", ")}.`;
-                return `${[added, seen, seenAsText(result.seenAs)].filter((line) => line !== "").join(" ")}${broughtText(result, result.place)}`;
+                return `${[added, seenText(result.seen) ?? "", seenAsText(result.seenAs)].filter((line) => line !== "").join(" ")}${broughtText(result, result.place)}`;
             }
 
             case "leave": {
@@ -397,6 +396,14 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
 
     context.page?.turnTold?.(told ?? "");
     return pass();
+}
+
+/** Who the player knows only by what the character sees of them, as the page shows them (D-416): the story calls them so too, until they are revealed (D-657). */
+function seenText(seen: Record<string, string> | undefined): string | undefined
+{
+    return seen === undefined
+        ? undefined
+        : `Seen: ${Object.entries(seen).map(([name, said]) => `${name} as ${said}`).join(", ")}. The story calls them so, never by name, until the character learns it and you reveal them.`;
 }
 
 /** A note on a line of its own, or nothing. */

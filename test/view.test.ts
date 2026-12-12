@@ -617,7 +617,7 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         // Being in the scene does not make her known, not even once it closes.
         expect(JSON.stringify(JSON.parse(await ok("view", "--json")))).not.toContain("Brunilde");
         // A copy's own name gives words to it alone, as a master wrote it in the dashboard's playtest (VIEW-4).
-        expect(await ok("scene", "add", "--seen", "Lupo nero 1=lupo grigio")).toBe("Seen: Lupo nero 1 as lupo grigio.");
+        expect(await ok("scene", "add", "--seen", "Lupo nero 1=lupo grigio")).toBe("Seen: Lupo nero 1 as lupo grigio. The story calls them so, never by name, until the character learns it and you reveal them.");
         expect(await names()).toEqual(["Kira", "donna incappucciata", "lupo grigio", "lupo dagli occhi gialli 2"]);
         // Their rolls, in view, are named as the scene named them, and stay so once it closes (D-421).
         await ok("config", "master-rolls", "in view");
@@ -660,7 +660,7 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         await ok("scene", "close", "--summary", "Un incappucciato passa.");
         await ok("scene", "open", "--title", "Due", "--type", "social", "--place", "Guado", "--with", "Kira", "--with", "Varro");
         expect(JSON.parse(await ok("view", "Varro", "--json")).kind).toBe("unknown");
-        expect(await ok("scene", "add", "--seen", "Varro=uomo incappucciato")).toBe("Seen: Varro as uomo incappucciato.");
+        expect(await ok("scene", "add", "--seen", "Varro=uomo incappucciato")).toBe("Seen: Varro as uomo incappucciato. The story calls them so, never by name, until the character learns it and you reveal them.");
         expect((await rpg("scene", "add", "--seen", "Kira=una cacciatrice")).output).toBe(
             "seen Kira: Kira is of the party, whom the character knows by name. Give seen only for those it does not know, such as a stranger or a creature.",
         );

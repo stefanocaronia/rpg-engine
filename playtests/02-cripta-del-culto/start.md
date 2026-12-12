@@ -37,7 +37,7 @@ The hard cap of session 1 stops it in the third round or so. Each run from it is
 
 ### With the dashboard
 
-The same campaign, made as above and then with `rpg config pictures "new elements"`, played once with the dashboard open (phase 3): session 1 alone, with `--prepared playtests\02-cripta-del-culto\brief.md --max 20 --dashboard --moments playtests\02-cripta-del-culto\dashboard.yaml` and the first message above. The moments ask the master how to roll from the page, share a note, switch to physical dice and back, and ask where the quests are. The checks are the watch list below and the lists of the dashboard's run in the private repo's playtest notes; `page/` holds what the page showed after each master turn.
+The same campaign, made as above and then with `rpg config pictures "new elements"`, played once with the dashboard open (phase 3): session 1 alone, with `--prepared playtests\02-cripta-del-culto\brief.md --max 20 --moments playtests\02-cripta-del-culto\dashboard.yaml` and the first message above. The moments ask the master how to roll from the page, share a note, switch to physical dice and back, and ask where the quests are. The checks are the watch list below and the lists of the dashboard's run in the private repo's playtest notes; `page/` holds what the page showed after each master turn.
 
 ## The pages
 

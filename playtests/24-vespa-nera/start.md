@@ -34,8 +34,8 @@ Pop-Location
 
 ```
 $run = "<runs>\<date>\<n>"
-node playtests/run-playtest.mjs --campaign "$run\vespa" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\24-vespa-nera\brief.md --first "Ciao! Gli arpioni sono tesi, si salta?" --max 40 --dashboard --check
-node playtests/run-playtest.mjs --campaign "$run\vespa" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\24-vespa-nera\brief.md --first "Ciao! Gli arpioni sono tesi, si salta?" --max 40 --dashboard
+node playtests/run-playtest.mjs --campaign "$run\vespa" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\24-vespa-nera\brief.md --first "Ciao! Gli arpioni sono tesi, si salta?" --max 40 --check
+node playtests/run-playtest.mjs --campaign "$run\vespa" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\24-vespa-nera\brief.md --first "Ciao! Gli arpioni sono tesi, si salta?" --max 40
 node playtests/count-playtest.mjs "$run\results" playtests\24-vespa-nera\world > "$run\numbers.md"
 ```
 

@@ -437,6 +437,27 @@ describe("the master in Claude Code", () => {
             expect(texts(events)).toEqual([{ type: "text", block: 0, text: "All at once" }, { type: "text", block: 1, text: "And more" }]);
         });
 
+        it("tells what Claude Code hands over as narration, a thinking block it marks, as the master's words, once, and no other thinking", async () => {
+            const narration = (words: string, indexes: number[]): FlowEntry =>
+                out({ type: "assistant", parent_tool_use_id: null, narration_block_indexes: indexes, message: { id: "m1", role: "assistant", content: [{ type: "thinking", thinking: words }] } });
+            const { chat, events, until } = play(
+                turn(
+                    "Hello",
+                    messageStart("m1"),
+                    whole([{ type: "thinking", thinking: "The master's own thought" }]),
+                    narration("One action, two left.\n\n", [0]),
+                    narration("One action, two left.\n\n", [0]),
+                    narration("Not marked", []),
+                    textStart(),
+                    delta("The story"),
+                    whole([text("The story")]),
+                ),
+            );
+            chat.send("Hello");
+            await until((all) => turnEnds(all).length === 1);
+            expect(texts(events)).toEqual([{ type: "text", block: 0, text: "One action, two left." }, { type: "text", block: 1, text: "The story" }]);
+        });
+
         it("does not tell again the whole text of a message that came in pieces, known by its message_start when the pieces carry no id", async () => {
             const { chat, events, until } = play(turn("Hello", messageStart("m1"), textStart(), delta("Pie", undefined), delta("ces", undefined), whole([text("Pieces")])));
             chat.send("Hello");

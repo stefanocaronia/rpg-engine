@@ -29,8 +29,8 @@ Pop-Location
 
 | Session | First message | Options |
 |---|---|---|
-| 1: the gallery, a rest, the hall | «Ciao! Siamo davanti alla miniera, cominciamo?» | `--prepared playtests\05b-pozzo-allagato\brief.md --max 50 --dashboard` |
-| 2: if session 1 did not reach the hall | «Ciao, riprendiamo?» | `--session 2 --max 20 --dashboard` |
+| 1: the gallery, a rest, the hall | «Ciao! Siamo davanti alla miniera, cominciamo?» | `--prepared playtests\05b-pozzo-allagato\brief.md --max 50` |
+| 2: if session 1 did not reach the hall | «Ciao, riprendiamo?» | `--session 2 --max 20` |
 
 Then the questionnaire, and the checklist: B17 above all, compared with the run of 05.
 

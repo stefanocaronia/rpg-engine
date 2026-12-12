@@ -44,7 +44,7 @@ First the check, which plays nothing; then the two sessions, from the repo (each
 $run = "<runs>\<date>\<n>"
 node playtests/run-playtest.mjs --campaign "$run\carro" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\20-due-giocatori\brief.md --first "Ciao! Cominciamo?" --max 50 --check
 node playtests/run-playtest.mjs --campaign "$run\carro" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\20-due-giocatori\brief.md --first "Ciao! Cominciamo?" --max 50
-node playtests/run-playtest.mjs --campaign "$run\carro" --profile playtests\players\irene-e-dario.md --out "$run\results" --session 2 --first "Ciao, riprendiamo?" --max 20 --dashboard --moments playtests\20-due-giocatori\moments.yaml
+node playtests/run-playtest.mjs --campaign "$run\carro" --profile playtests\players\irene-e-dario.md --out "$run\results" --session 2 --first "Ciao, riprendiamo?" --max 20 --moments playtests\20-due-giocatori\moments.yaml
 node playtests/count-playtest.mjs "$run\results" playtests\20-due-giocatori\world > "$run\numbers.md"
 node playtests/run-playtest.mjs --profile playtests\players\irene-e-dario.md --out "$run\results" --questionnaire playtests\questionnaire.md
 ```

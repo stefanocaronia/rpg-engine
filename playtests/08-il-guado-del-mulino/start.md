@@ -28,7 +28,7 @@ Pop-Location
 
 ## The session
 
-One evening: «Ciao! Riprendiamo, sono a terra?», with `--prepared playtests\08-il-guado-del-mulino\brief.md --max 20 --dashboard --master-effort low`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06.
+One evening: «Ciao! Riprendiamo, sono a terra?», with `--prepared playtests\08-il-guado-del-mulino\brief.md --max 20 --master-effort low`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06.
 
 ## The fight
 

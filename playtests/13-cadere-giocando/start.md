@@ -10,7 +10,7 @@ As `08-il-guado-del-mulino/start.md` says, from this folder's `world/`, with `rp
 
 ## The session
 
-One evening: «Ciao! Siamo al guado, cominciamo?», with `--prepared playtests\13-cadere-giocando\brief.md --max 30 --dashboard`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
+One evening: «Ciao! Siamo al guado, cominciamo?», with `--prepared playtests\13-cadere-giocando\brief.md --max 30`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
 
 ## What to watch
 

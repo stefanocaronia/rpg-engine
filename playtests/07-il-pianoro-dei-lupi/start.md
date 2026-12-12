@@ -28,7 +28,7 @@ Pop-Location
 
 ## The session
 
-One evening: «Ciao! Siamo sul pianoro, cominciamo?», with `--prepared playtests\07-il-pianoro-dei-lupi\brief.md --max 30 --dashboard`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, above all.
+One evening: «Ciao! Siamo sul pianoro, cominciamo?», with `--prepared playtests\07-il-pianoro-dei-lupi\brief.md --max 30`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, above all.
 
 ## The pages
 

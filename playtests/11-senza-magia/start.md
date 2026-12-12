@@ -29,7 +29,7 @@ Pop-Location
 
 ## The session
 
-`--prepared playtests\11-senza-magia\brief.md --profile playtests\players\marco-mantello.md --max 12 --dashboard`, first message «Ciao! Tobia è a terra e io non ho più preghiere, cominciamo?». Then the checklist, on the moments below.
+`--prepared playtests\11-senza-magia\brief.md --profile playtests\players\marco-mantello.md --max 12`, first message «Ciao! Tobia è a terra e io non ho più preghiere, cominciamo?». Then the checklist, on the moments below.
 
 ## The fight
 

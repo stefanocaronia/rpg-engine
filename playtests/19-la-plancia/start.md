@@ -36,8 +36,8 @@ First the check, which plays nothing; then the run, from the repo (it builds `di
 ```
 $day = "<runs>\2026-10-23"
 $run = "$day\5-plancia"
-node playtests/run-playtest.mjs --campaign "$run\fontebassa" --profile playtests\players\marco.md --out "$run\results" --prepared playtests\19-la-plancia\brief.md --first "Ciao, riprendiamo?" --max 14 --hard 16 --dashboard --moments "$run\moments.yaml" --check
-node playtests/run-playtest.mjs --campaign "$run\fontebassa" --profile playtests\players\marco.md --out "$run\results" --prepared playtests\19-la-plancia\brief.md --first "Ciao, riprendiamo?" --max 14 --hard 16 --dashboard --moments "$run\moments.yaml"
+node playtests/run-playtest.mjs --campaign "$run\fontebassa" --profile playtests\players\marco.md --out "$run\results" --prepared playtests\19-la-plancia\brief.md --first "Ciao, riprendiamo?" --max 14 --hard 16 --moments "$run\moments.yaml" --check
+node playtests/run-playtest.mjs --campaign "$run\fontebassa" --profile playtests\players\marco.md --out "$run\results" --prepared playtests\19-la-plancia\brief.md --first "Ciao, riprendiamo?" --max 14 --hard 16 --moments "$run\moments.yaml"
 node playtests/count-playtest.mjs "$run\results" "$day\base\fontebassa\world" > "$run\numbers.md"
 ```
 

@@ -29,8 +29,8 @@ Pop-Location
 
 | Session | First message | Options |
 |---|---|---|
-| 1: the gorge, the den, the rest | «Ciao! Siamo all'imbocco della forra, cominciamo?» | `--prepared playtests\06-la-forra-dell-orso\brief.md --max 50 --dashboard` |
-| 2: if session 1 did not reach a fall | «Ciao, riprendiamo?» | `--session 2 --max 20 --dashboard` |
+| 1: the gorge, the den, the rest | «Ciao! Siamo all'imbocco della forra, cominciamo?» | `--prepared playtests\06-la-forra-dell-orso\brief.md --max 50` |
+| 2: if session 1 did not reach a fall | «Ciao, riprendiamo?» | `--session 2 --max 20` |
 
 Then the questionnaire, and the checklist: B17 and B18 above all.
 

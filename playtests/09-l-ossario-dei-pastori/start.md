@@ -27,7 +27,7 @@ Pop-Location
 
 ## The session
 
-One evening: «Ciao! Siamo in fondo alla scala dell'ossario, cominciamo?», with `--prepared playtests\09-l-ossario-dei-pastori\brief.md --max 30 --dashboard`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
+One evening: «Ciao! Siamo in fondo alla scala dell'ossario, cominciamo?», with `--prepared playtests\09-l-ossario-dei-pastori\brief.md --max 30`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
 
 ## The fight
 

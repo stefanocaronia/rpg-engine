@@ -15,9 +15,9 @@ As `08-il-guado-del-mulino/start.md` says, from `en/world/` with `--name "The Mi
 
 | Evening | English | German | Options |
 |---|---|---|---|
-| 1: the ambush, cut short | «Hi! We're at the ford, shall we start?» | «Hallo! Wir sind an der Furt, fangen wir an?» | `--prepared <code>\brief.md --max 4 --hard 4 --dashboard` |
-| 2: a new master in the fight | «Hi, shall we pick up where we left off?» | «Hallo, machen wir weiter?» | `--session 2 --max 25 --dashboard` |
-| 3: a later evening | «Hi, I'm back, shall we go on?» | «Hallo, ich bin wieder da, machen wir weiter?» | `--session 3 --max 20 --dashboard` |
+| 1: the ambush, cut short | «Hi! We're at the ford, shall we start?» | «Hallo! Wir sind an der Furt, fangen wir an?» | `--prepared <code>\brief.md --max 4 --hard 4` |
+| 2: a new master in the fight | «Hi, shall we pick up where we left off?» | «Hallo, machen wir weiter?» | `--session 2 --max 25` |
+| 3: a later evening | «Hi, I'm back, shall we go on?» | «Hallo, ich bin wieder da, machen wir weiter?» | `--session 3 --max 20` |
 
 The hard cap of evening 1 stops it after the player's fourth message, in the first rounds of the fight. If the fight is already over, the run goes on all the same, and the report says so. After evening 3, the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
 

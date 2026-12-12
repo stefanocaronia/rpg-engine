@@ -1,23 +1,23 @@
-// Plays one session of a playtest: an AI master in Claude Code that knows only the campaign, and an AI player that sees only the master's text.
-// How to prepare and run it: README.md in this folder.
+// Plays one session of a playtest: an AI master that knows only the campaign, played in Claude Code by the campaign's table, and an AI player that plays
+// from the dashboard's chat as a person does and reads only what the page shows (D-658). How to prepare and run it: README.md in this folder.
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { codexHome, codexTurn, codexVersion } from "./codex-master.mjs";
 import { notYetRead, turnBegins } from "./one-answer.mjs";
 import { pagePlayer, readMoments } from "./page-player.mjs";
+import { tableChat } from "./table-chat.mjs";
 
 const usage = [
     "Usage, from the repo (see playtests/README.md):",
     '  node playtests/run-playtest.mjs --campaign <folder> --profile <player.md> --out <folder> --session 1 --first "<the player\'s first message>" [--prepared <brief.md>] [--max 50] [--hard 60] [--budget 15]',
     '  node playtests/run-playtest.mjs --from <an earlier run\'s session-N folder> --campaign <new folder> --profile <player.md> --out <new folder> --first "<the player\'s first message>" [--prepared <brief.md>] [--max 50]',
     "  node playtests/run-playtest.mjs --profile <player.md> --out <folder> --questionnaire <questionnaire.md>",
-    "  Either of the first two may add --dashboard [--moments <moments.yaml>], to play with the dashboard open; --uncommitted, to test the working tree as it is; --master-effort low|medium|high|xhigh|max, the master's effort; and --master-host codex, Codex as the master instead of Claude Code, with --master-oss <model> for a local model of Ollama (CODEX_OSS_BASE_URL for another server).",
+    "  Either of the first two may add --moments <moments.yaml>, the scenario's moments on the page; --uncommitted, to test the working tree as it is; --master-model and --master-effort low|medium|high|xhigh|max, chosen on the page; and --master-host codex, Codex as the master instead of Claude Code, with no page, with --master-oss <model> for a local model of Ollama (CODEX_OSS_BASE_URL for another server).",
     "  The first may add --check: the checks before the first turn, /context included, and nothing played.",
 ].join("\n");
 const options = readOptions();
@@ -31,8 +31,6 @@ const environment = Object.fromEntries(Object.entries(process.env).filter(([name
 const codexHost = options["master-host"] === "codex";
 // The character agent, which a campaign with voices: master lacks (D-490).
 const characterAgent = join(".claude", "agents", "rpg-character.md");
-// How long a sentence said on the dashboard is given to wake the master through Claude Code's doorbell (D-495), in milliseconds.
-const doorbellWait = 60_000;
 // What an AI host reads in a campaign, as rpg init writes it: the master must find exactly these.
 const hostFileNames = ["AGENTS.md", "CLAUDE.md", join(".claude", "settings.json"), characterAgent];
 const playerSchema = JSON.stringify({
@@ -59,12 +57,14 @@ try {
 async function playSession()
 {
     const tested = testedCode();
-    const moments = options.dashboard ? readMoments(options.moments) : [];
+    const moments = codexHost ? [] : readMoments(options.moments);
     const campaign = resolve(options.campaign);
     const folder = join(out, `session-${Number(options.session)}`);
     checkFolders(campaign);
     const memory = [options.prepared ? readFileSync(options.prepared, "utf8").trim() : "", options.from ? earlierEvenings() : ""].filter(Boolean).join("\n\n");
     const rpg = checkBuild();
+    // How the table starts Claude Code, from the build just made, so that /context is asked as the master will start.
+    const program = await import(pathToFileURL(join(repo, "dist", "master", "claude-code", "program.js")).href);
     const hostFiles = initHostFiles(rpg);
 
     if (options.from) {
@@ -76,7 +76,7 @@ async function playSession()
 
     if (options.check) {
         mkdirSync(out, { recursive: true });
-        checkIsolation(campaign, join(out, "check-context.md"));
+        checkIsolation(campaign, join(out, "check-context.md"), program);
         console.log(`Checked: ${campaign} is ready for session ${options.session}, the master isolated (${join(out, "check-context.md")}). Nothing was played.`);
         return;
     }
@@ -92,10 +92,19 @@ async function playSession()
     const claudeVersion = claude(["--version"], out, "").stdout.trim();
     const host = codexHost ? { codex: codexVersion(environment), home: codexHome(out, campaign) } : undefined;
     const code = { commit: tested.commit, ...(tested.tree === undefined ? {} : { tree: tested.tree, uncommitted: "the working tree, as tested.diff shows it against the commit" }) };
-    writeJson(join(folder, "meta.json"), { started: new Date().toISOString(), ...code, rpg, claude: claudeVersion, node: process.version, campaign, masterSession: masterSession.id, ...(host === undefined ? {} : { codex: host.codex }), options });
+    writeJson(join(folder, "meta.json"), {
+        started: new Date().toISOString(),
+        ...code,
+        rpg,
+        claude: claudeVersion,
+        node: process.version,
+        campaign,
+        ...(host === undefined ? {} : { masterSession: masterSession.id, codex: host.codex }),
+        options,
+    });
 
     if (host === undefined) {
-        checkIsolation(campaign, join(folder, "context.md"));
+        checkIsolation(campaign, join(folder, "context.md"), program);
     } else {
         writeFileSync(join(folder, "context.md"), `Codex ${host.codex}, with CODEX_HOME ${host.home}: the login and the campaign trusted, so it reads the campaign's AGENTS.md and .codex/config.toml (the rpg server) and nothing of the user's.\n`);
     }
@@ -103,7 +112,7 @@ async function playSession()
     const progress = { stop: "error", count: 0, masterCost: 0, playerRunCost: 0 };
 
     try {
-        await playTurns(campaign, folder, masterSession, progress, memory, moments, host);
+        await playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host });
 
         if (progress.stop === "isolation" || progress.stop === "error") {
             throw new Error(`Master turn M${progress.count}: ${progress.detail}. ${progress.stop === "isolation" ? "The run is void: fix the setup and start a new run." : "See the turn in turns/."}`);
@@ -157,21 +166,24 @@ function lastSessionFolder()
 
 /**
  * Master and player take turns until the player ends the evening or a limit stops the session; `progress` says how far it got and why it stopped. A new player of a
- * run from a save gets `memory` with its first turn. With the dashboard, the master's chat and its page live for the whole session.
+ * run from a save gets `memory` with its first turn. With Claude Code the table and its page live for the whole session, and the player plays from the page's chat.
  */
-async function playTurns(campaign, folder, masterSession, progress, memory, moments, host)
+async function playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host })
 {
     const max = Number(options.max);
     const hard = Number(options.hard ?? max + 10);
     const lateNote = "(Organizer: it is getting late. End the evening at the next good point, in your own words.)";
     const earlyNote = "(Organizer: it is still early, and the evening goes on. Write your last message again, without ending the evening: the master has not read it.)";
-    const dashboardNote = "(Organizer: tonight the game's dashboard is open in the browser beside the chat. When the master asks you a roll or a choice there, you get its buttons here, and press one. With the master's messages you see images of the dashboard, its parts that changed: glance at them as a player does, and say in page what matters to you, disagrees with the master or confuses you.)";
-    let note = [`(Organizer: a new evening begins. You open it by writing «${options.first}»; the master's answer follows.)`, options.dashboard ? dashboardNote : ""].filter(Boolean).join("\n");
+    const dashboardNote =
+        "(Organizer: tonight you play from the game's dashboard, in the browser: your messages go in its chat, and the master's come to you as its chat shows them. When the master asks you a roll or a choice there, you get its buttons here, and press one. With the master's messages you see images of the dashboard, its parts that changed: glance at them as a player does, and say in page what matters to you, disagrees with the master or confuses you.)";
+    let note = [`(Organizer: a new evening begins. You open it by writing «${options.first}»; the master's answer follows.)`, host === undefined ? dashboardNote : ""].filter(Boolean).join("\n");
     let player = { message: options.first, endSession: false };
-    const page = options.dashboard ? pagePlayer({ folder, askPlayer: async (prompt, schema) => (await askPlayer(prompt, schema)).answer, moments }) : undefined;
-    const chat = host === undefined ? masterChat(campaign, masterSession, folder, page) : undefined;
+    const page = host === undefined ? pagePlayer({ folder, askPlayer: async (prompt, schema) => (await askPlayer(prompt, schema)).answer, moments }) : undefined;
+    let chat;
 
     try {
+        chat = page === undefined ? undefined : await tableChat({ cli: rpg, campaign, environment, folder, page, model: options["master-model"], effort: options["master-effort"] });
+
         for (let count = 1;; count++) {
             progress.count = count;
             record(folder, `P${count}`, player.message);
@@ -199,10 +211,10 @@ async function playTurns(campaign, folder, masterSession, progress, memory, mome
 
             // The rest of the master's message: what a question in this turn already showed the player is not sent again.
             const rest = notYetRead(folder, master.text);
-            const woken = said && chat ? await wokenTurn(chat, page, folder, `${count}-bell`) : undefined;
+            const woken = said && chat ? await pageTurn(chat, page, folder, `${count}-bell`) : undefined;
             progress.masterCost = woken?.cost ?? progress.masterCost;
             const unread = [rest, woken === undefined ? "" : notYetRead(folder, woken.text)].filter(Boolean).join("\n\n") || "(The master's message ends there.)";
-            // The page as it is after the turn the page woke, if any.
+            // The page as it is after the turn the page started, if any.
             const seen = page?.takeSeen() ?? [];
             player = await playerTurn([count === 1 ? memory : "", note, unread].filter(Boolean).join("\n\n"), true, seen);
 
@@ -228,16 +240,16 @@ async function playTurns(campaign, folder, masterSession, progress, memory, mome
 }
 
 /**
- * The master's turn a sentence said on the page wakes through Claude Code's doorbell (D-495), its page watched as any turn's; undefined, and said, when none
- * begins within `doorbellWait`, as the sentence then waits for the master's next call.
+ * The master's turn a sentence said on the page starts, as the table gives it to the master by itself, its page watched as any turn's; undefined, and said,
+ * when none begins.
  */
-async function wokenTurn(chat, page, folder, label)
+async function pageTurn(chat, page, folder, label)
 {
     turnBegins(folder);
-    page?.turnBegins(label);
-    const woken = await chat.woken(doorbellWait, join(folder, "turns", `M${label}.jsonl`));
-    await page?.turnEnds(label);
-    record(folder, `M${label}, woken by the dashboard`, woken?.text ?? `(No turn woke within ${doorbellWait / 1000} s: the sentence waits for the master's next call.)`);
+    page.turnBegins(label);
+    const woken = await chat.pageTurn(join(folder, "turns", `M${label}.jsonl`));
+    await page.turnEnds(label);
+    record(folder, `M${label}, started from the dashboard`, woken?.text ?? "(No turn began: the sentence did not reach the master.)");
     return woken;
 }
 
@@ -263,21 +275,6 @@ function stopReason(master, playerEnded, atHardCap)
     return atHardCap ? "hard cap" : "";
 }
 
-/**
- * Claude Code as a new user would have it, with only the campaign: no personal settings, instructions, plugins or connectors; the campaign's own settings turn auto memory off.
- * The rpg server's forms go to the AI player through the Elicitation hook, so that the buttons are played as in a chat that shows them (D-148, D-246).
- */
-function masterArgs(folder)
-{
-    const isolation = "--setting-sources project,local --strict-mcp-config --mcp-config .mcp.json --permission-mode dontAsk --allowedTools mcp__rpg Agent(rpg-character) WebSearch WebFetch";
-    const path = (file) => `"${resolve(file).replaceAll("\\", "/")}"`;
-    const command = ["node", path(join(repo, "playtests", "answer-form.mjs")), path(out), path(folder), path(options.profile), options["player-model"], ...(options.dashboard ? ["page"] : [])].join(" ");
-    const hooks = { hooks: { Elicitation: [{ matcher: "rpg", hooks: [{ type: "command", command, timeout: 300 }] }] } };
-    // The master's effort, when the run asks for one; left out, Claude Code's own.
-    const effort = options["master-effort"] === undefined ? {} : { effortLevel: options["master-effort"] };
-    return ["--model", options["master-model"], "--settings", JSON.stringify({ ...hooks, ...effort }), ...isolation.split(" ")];
-}
-
 /** One master turn by Codex: its own events beside the turn, and in the turn's file the same in Claude Code's shape, for the counts. */
 function hostTurn(campaign, host, session, prompt, streamFile)
 {
@@ -286,168 +283,6 @@ function hostTurn(campaign, host, session, prompt, streamFile)
     writeFileSync(streamFile.replace(/\.jsonl$/, ".codex.jsonl"), lines(turn.raw));
     writeFileSync(streamFile, lines(turn.events));
     return turn;
-}
-
-/**
- * The master's chat as one Claude Code process for the whole session, as in an app: its rpg server, and the dashboard that server serves, live from one turn
- * to the next, so that a question on the page finds it open. Each turn streams its events to `page`, when there is one, as they come. A process for each turn
- * would never end: claude -p waits for the doorbell's Stop hook (D-495) before its result.
- */
-function masterChat(campaign, session, folder, page)
-{
-    const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", ...masterArgs(folder), "--session-id", session.id];
-    const child = spawn("claude", args, { cwd: campaign, env: environment, stdio: ["pipe", "pipe", "pipe"] });
-    session.started = true;
-    let stderr = "";
-    let current;
-    const early = [];
-    child.stderr.on("data", (data) => stderr += data);
-    // A chat that ended on its own is told by its exit; a write after it would only fail.
-    child.stdin.on("error", () => undefined);
-    child.on("error", (error) => current?.end(true, `Could not start claude (${error.message}): install Claude Code and log in.`));
-    child.on("exit", (code) => current?.end(true, `the master's chat ended (exit ${code}): ${stderr.trim()}`));
-
-    createInterface({ input: child.stdout }).on("line", (line) => {
-        const event = parseJson(line);
-
-        if (current === undefined) {
-            early.push(line);
-            return;
-        }
-
-        current.lines.push(line);
-
-        if (event) {
-            current.events.push(event);
-            current.opened ||= opensTurn(event);
-            page?.heard(event);
-        }
-
-        // A turn that ends with another the doorbell woke late, still running when it began, ends at the second result.
-        if (event?.type === "result" && --current.results === 0) {
-            current.end(false, "");
-        }
-    });
-
-    return {
-        /**
-         * A turn the chat starts by itself, as Claude Code's doorbell wakes it (D-495): its events from now, or those that came already, until its result;
-         * undefined when none begins within `wait` milliseconds, or the chat has ended.
-         */
-        woken(wait, streamFile)
-        {
-            return new Promise((done) => {
-                if (child.exitCode !== null) {
-                    done(undefined);
-                    return;
-                }
-
-                const lines = early.splice(0);
-                const events = lines.map(parseJson).filter(Boolean);
-
-                const end = (failed, problem) => {
-                    clearTimeout(timer);
-                    current = undefined;
-                    writeFileSync(streamFile, lines.join("\n") + "\n");
-                    done(turnResult(events, failed, problem));
-                };
-
-                // Lines with no turn begun, as a hook's, wait for the next turn; a turn begun is waited for to its end.
-                const timer = setTimeout(() => {
-                    if (!current.opened) {
-                        current = undefined;
-                        early.unshift(...lines);
-                        done(undefined);
-                    }
-                }, wait);
-                current = { lines, events, end, results: 1, opened: events.some(opensTurn) };
-                events.forEach((event) => page?.heard(event));
-
-                if (events.some((event) => event.type === "result")) {
-                    end(false, "");
-                }
-            });
-        },
-        turn(prompt, streamFile)
-        {
-            return new Promise((done) => {
-                const lines = early.splice(0);
-                const events = lines.map(parseJson).filter(Boolean);
-
-                const end = (failed, problem) => {
-                    current = undefined;
-                    writeFileSync(streamFile, lines.join("\n") + "\n");
-                    done(turnResult(events, failed, problem));
-                };
-
-                current = { lines, events, end, results: unfinishedTurn(events) ? 2 : 1 };
-
-                if (child.exitCode !== null) {
-                    end(true, `the master's chat had ended (exit ${child.exitCode}): ${stderr.trim()}`);
-                    return;
-                }
-
-                child.stdin.write(JSON.stringify({ type: "user", message: { role: "user", content: prompt } }) + "\n");
-            });
-        },
-        close()
-        {
-            return new Promise((done) => {
-                if (child.exitCode !== null) {
-                    done();
-                    return;
-                }
-
-                child.once("exit", () => done());
-                child.stdin.end();
-            });
-        },
-    };
-}
-
-/** Whether an event of the chat's stream begins a turn of the master's: its start, or its first words. */
-function opensTurn(event)
-{
-    return event.type === "assistant" || (event.type === "system" && event.subtype === "init");
-}
-
-/** Whether the events end inside a turn begun and not finished, as one the doorbell woke after the run stopped waiting for it. */
-function unfinishedTurn(events)
-{
-    return events.reduce((open, event) => (event.type === "result" ? false : open || opensTurn(event)), false);
-}
-
-/** What a master turn's events give: the text the player sees, the session's cost so far, and what went wrong, if anything. */
-function turnResult(events, failed, stderr)
-{
-    // The last: a turn the doorbell woke late may end just before it, in the same events.
-    const result = events.findLast((event) => event.type === "result");
-    const blocks = events.filter((event) => event.type === "assistant" && !event.parent_tool_use_id).flatMap((event) => event.message.content);
-    const text = blocks.filter((block) => block.type === "text").map((block) => block.text.trim()).join("\n\n");
-    const error = failed || !result || result.is_error ? (stderr || result?.result || "no result").trim() : "";
-    return { text, cost: result?.total_cost_usd ?? 0, isolation: turnIsolationProblem(events), error };
-}
-
-/** What breaks the master's isolation in this turn, from Claude Code's first event: rpg not connected, another server, another model or permission mode. */
-function turnIsolationProblem(events)
-{
-    const start = events.find((event) => event.type === "system" && event.subtype === "init");
-    const servers = (start?.mcp_servers ?? []).map((server) => `${server.name} ${server.status}`);
-    const problems = [];
-
-    if (servers.join(", ") !== "rpg connected") {
-        problems.push(`MCP servers: ${servers.join(", ") || "none"}`);
-    }
-
-    if (start?.model !== options["master-model"]) {
-        problems.push(`model ${start?.model}`);
-    }
-
-    if (start?.permissionMode !== "dontAsk") {
-        problems.push(`permission mode ${start?.permissionMode}`);
-    }
-
-    return problems.join("; ");
 }
 
 /**
@@ -764,10 +599,14 @@ function voicedByMaster(campaign)
     return /^voices:\s*master\s*$/m.test(readFileSync(join(campaign, "campaign.yaml"), "utf8"));
 }
 
-/** Stops unless the master would load exactly the campaign's CLAUDE.md and AGENTS.md and only the rpg server; /context costs nothing. */
-function checkIsolation(campaign, contextFile)
+/**
+ * Stops unless the master would load exactly the campaign's CLAUDE.md and AGENTS.md and only the rpg server, with the settings and the servers the table
+ * starts Claude Code with (`program`, its module in the build); /context costs nothing.
+ */
+function checkIsolation(campaign, contextFile, program)
 {
-    const run = claude(["-p", "/context", "--output-format", "json", "--no-session-persistence", ...masterArgs(dirname(contextFile))], campaign, "");
+    const table = ["--model", options["master-model"], ...program.settingArguments, "--mcp-config", program.serverConfig(campaign)];
+    const run = claude(["-p", "/context", "--output-format", "json", "--no-session-persistence", ...table], campaign, "");
     const context = parseJson(run.stdout)?.result;
 
     if (typeof context !== "string") {
@@ -851,7 +690,6 @@ function readOptions()
                 budget: { type: "string", default: "15" },
                 questionnaire: { type: "string" },
                 prepared: { type: "string" },
-                dashboard: { type: "boolean" },
                 moments: { type: "string" },
                 uncommitted: { type: "boolean" },
                 check: { type: "boolean" },
@@ -879,16 +717,12 @@ function readOptions()
             throw new Error("--master-oss names a local model for Codex: add --master-host codex.");
         }
 
-        if (values["master-host"] === "codex" && values.dashboard) {
-            throw new Error("With --master-host codex each turn starts a new rpg server, so the dashboard would not live from one turn to the next: leave --dashboard out.");
+        if (values["master-host"] === "codex" && values.moments) {
+            throw new Error("With --master-host codex each turn starts a new rpg server, with no page to do the moments on: leave --moments out.");
         }
 
         if (values.check && (values.from || values.questionnaire || values["master-host"] === "codex")) {
             throw new Error("--check looks at a campaign made by hand, for Claude Code: leave out --from, --questionnaire and --master-host codex.");
-        }
-
-        if (values.moments && !values.dashboard) {
-            throw new Error("--moments are done on the dashboard's page: add --dashboard.");
         }
 
         if (missing.length > 0) {

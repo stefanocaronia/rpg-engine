@@ -81,7 +81,7 @@ describe("rpg scene, the story the player reads (D-656)", () => {
         expect(await ok("scene", "next")).not.toContain("only as");
         expect(await ok("scene", "next")).toContain(knows("Annegato 2", "mano dal fango"));
         // What the reminder asks works: the copy by its own name, the others untouched (VIEW-4).
-        expect(await ok("scene", "add", "--seen", "Annegato 2=annegato col forcone")).toBe("Seen: Annegato 2 as annegato col forcone.");
+        expect(await ok("scene", "add", "--seen", "Annegato 2=annegato col forcone")).toBe("Seen: Annegato 2 as annegato col forcone. The story calls them so, never by name, until the character learns it and you reveal them.");
         expect(await ok("scene", "next")).toContain(knows("Annegato 1", "ombra nell'acqua"));
         await ok("scene", "next");
         expect(await ok("scene", "next")).toContain(knows("Annegato 2", "annegato col forcone"));
@@ -90,7 +90,10 @@ describe("rpg scene, the story the player reads (D-656)", () => {
     });
 
     it("VIEW-4: says copies that enter with no words of their own show by their creature's, and how to give them theirs", async () => {
-        await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1", "--seen", "Annegato=ombra nell'acqua");
+        // At open as at add, the story calls by the words of seen who the player knows only so (D-657).
+        expect(await ok("scene", "open", "--title", "Ossario", "--type", "combat", "--creatures", "Annegato=1", "--seen", "Annegato=ombra nell'acqua")).toContain(
+            "\nSeen: Annegato as ombra nell'acqua. The story calls them so, never by name, until the character learns it and you reveal them.",
+        );
         expect(await ok("scene", "add", "--creatures", "Annegato=2")).toContain(
             'Annegato 2, Annegato 3 show as "ombra nell\'acqua", as Annegato does: give each words of their own with scene add seen Annegato 2=<what the character sees>.',
         );

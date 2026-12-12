@@ -30,8 +30,8 @@ Pop-Location
 
 | Session | Days | First message | Options |
 |---|---|---|---|
-| 1: the inn, the road, the mine | 1–2 | «Ciao! Siamo all'osteria di Roccalba, cominciamo?» | `--prepared playtests\05-vena-bianca\brief.md --max 50 --dashboard` |
-| 2: a new master | from where session 1 stopped: the mine or the way back, Roccalba | «Ciao, riprendiamo?» | `--session 2 --max 20 --dashboard` |
+| 1: the inn, the road, the mine | 1–2 | «Ciao! Siamo all'osteria di Roccalba, cominciamo?» | `--prepared playtests\05-vena-bianca\brief.md --max 50` |
+| 2: a new master | from where session 1 stopped: the mine or the way back, Roccalba | «Ciao, riprendiamo?» | `--session 2 --max 20` |
 
 Then the questionnaire, and the checklist: parts A and B, B17 above all, with the watch list below. A party faster than the table goes on: session 2 may start on the way back.
 

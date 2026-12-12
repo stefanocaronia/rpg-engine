@@ -33,8 +33,8 @@ Pop-Location
 
 ```
 $run = "<runs>\<date>\<n>"
-node playtests/run-playtest.mjs --campaign "$run\pozzo" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\23-il-pozzo-dei-salici\brief.md --first "Ciao! Siamo alla vera del pozzo, cominciamo?" --max 45 --dashboard --check
-node playtests/run-playtest.mjs --campaign "$run\pozzo" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\23-il-pozzo-dei-salici\brief.md --first "Ciao! Siamo alla vera del pozzo, cominciamo?" --max 45 --dashboard
+node playtests/run-playtest.mjs --campaign "$run\pozzo" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\23-il-pozzo-dei-salici\brief.md --first "Ciao! Siamo alla vera del pozzo, cominciamo?" --max 45 --check
+node playtests/run-playtest.mjs --campaign "$run\pozzo" --profile playtests\players\irene-e-dario.md --out "$run\results" --prepared playtests\23-il-pozzo-dei-salici\brief.md --first "Ciao! Siamo alla vera del pozzo, cominciamo?" --max 45
 node playtests/count-playtest.mjs "$run\results" playtests\23-il-pozzo-dei-salici\world > "$run\numbers.md"
 ```
 

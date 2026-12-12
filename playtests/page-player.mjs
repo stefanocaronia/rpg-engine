@@ -1,18 +1,28 @@
-// The player's dashboard in a playtest with the page open (--dashboard): the page the rpg server serves, in the Chrome installed, as the player keeps it beside
-// the chat. What the master asks there the AI player answers, and the answer is clicked on the real page; the scenario's moments are done on it; after each
-// master turn, what the page showed is kept. How to run it: README.md in this folder.
+// The player's dashboard in a playtest (D-658): the page the campaign's table serves, in the Chrome installed, where the AI player opens the chat with the
+// master and writes in it as a person does. What the player reads of each turn is the chat as the page shows it; what the master asks there the player
+// answers, and the answer is clicked on the real page; the scenario's moments are done on it; after each master turn, what the page showed is kept. How to
+// run it: README.md in this folder.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
-import { notYetRead, oneAnswer } from "./one-answer.mjs";
+import { notYetRead } from "./one-answer.mjs";
 
-// How often the question the master asks is looked for, while the master plays its turn, in milliseconds.
+// How often the question the master asks is looked for, and the chat's state, while the master plays its turn, in milliseconds.
 const askedPoll = 250;
+const statePoll = 500;
 // How long a question may take to show on the page before the run answers it through the page's own request and says so.
 const bannerWait = 10_000;
 // How long the page is given to draw a section after its address changes.
 const drawWait = 1200;
+// How long the page's controls may take to show, a chat to open, and the table to take the player's words.
+const controlWait = 30_000;
+const openWait = 120_000;
+const sayWait = 10_000;
+// How long the turns of a fight the page holds back are let through at their own pace before the player shows them all.
+const heldWait = 60_000;
+// The attribute the run leaves on the chat's last message before the player's words (chatText reads it by name, in the page).
+const chatMark = "data-playtest-mark";
 // How many screenshots the player sees in an evening: a chat holds at most 100 images, and the dialogue's own turns need room.
 const sightLimit = 60;
 
@@ -32,26 +42,42 @@ export function readMoments(file)
 }
 
 /**
- * The page and its player for one session: `heard` takes each event of the master's turn, which gives the dashboard's link and the master's words so far;
- * `askPlayer(prompt, schema)` is a turn of the player's chat, answered as `schema` says. Everything it does goes to the session's dialogue and to page/.
+ * The page and its player for one session: `askPlayer(prompt, schema)` is a turn of the player's chat, answered as `schema` says. Everything it does goes to
+ * the session's dialogue and to page/.
  */
 export function pagePlayer({ folder, askPlayer, moments })
 {
     const pageFolder = join(folder, "page");
     mkdirSync(pageFolder, { recursive: true });
-    // seen: the screenshots of the last master turn not yet shown to the player; shown: each section's last accessibility tree the player saw, to send only what changed.
-    const state = { link: undefined, browser: undefined, page: undefined, opening: undefined, said: [], answered: new Set(), busy: false, timer: undefined, turn: 0, seen: [], shown: new Map(), sent: 0, rang: false };
+    // seen: the screenshots of the last master turn not yet shown to the player;
+    // shown: each section's last accessibility tree the player saw, to send only what changed.
+    const state = { link: undefined, browser: undefined, page: undefined, answered: new Set(), busy: false, timer: undefined, turn: 0, seen: [], shown: new Map(), sent: 0, said: false };
 
     const note = (line) => appendFileSync(join(pageFolder, "console.txt"), `M${state.turn} ${line}\n`);
 
-    const open = async (link) => {
-        state.browser = await chromium.launch({ channel: "chrome" });
-        state.page = await state.browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
-        state.page.on("console", (message) => ["error", "warning"].includes(message.type()) && note(`${message.type()}: ${message.text()}`));
-        state.page.on("pageerror", (error) => note(`pageerror: ${error.message}`));
-        await state.page.goto(link);
-        record(folder, "Page", `The dashboard is open at ${link}.`);
+    const chatNow = async () => (await getJson(`${state.link}api/master`).catch(() => undefined))?.chat ?? { state: "none" };
+
+    // The chat in sight: beside the page where the window has room for it, else its own section.
+    const chatInSight = async () => {
+        const chat = state.page.locator(".chat-page").first();
+
+        if (!(await chat.waitFor({ state: "visible", timeout: drawWait * 4 }).then(() => true, () => false))) {
+            await show("chat");
+            await chat.waitFor({ state: "visible", timeout: controlWait });
+        }
     };
+
+    // The chat's messages since the player's last words, as text, as the player reads them: the master's, the rolls, the table's lines, the questions; what
+    // the page says only to a screen reader left out. `waiting` keeps a question that waits, which the run gives the player apart.
+    const chatSince = (waiting) => state.page.evaluate(chatText, { waiting });
+
+    // Marks the chat's last message on the page, before the player's words: what comes after it is the turn's. A count would not do, as the chat keeps only
+    // its last messages and stops growing.
+    const markChat = () =>
+        state.page.evaluate((mark) => {
+            document.querySelectorAll(`.chat-log .chat-message[${mark}]`).forEach((item) => item.removeAttribute(mark));
+            [...document.querySelectorAll(".chat-log .chat-message")].at(-1)?.setAttribute(mark, "");
+        }, chatMark);
 
     const poll = async () => {
         if (state.busy || state.page === undefined) {
@@ -77,8 +103,10 @@ export function pagePlayer({ folder, askPlayer, moments })
     // A question the run cannot play as the player would is still answered, through the page's request and said, so that the master's turn never waits half
     // an hour: with the player's reply, or the first button when the player gave none.
     const answer = async (asked, seen) => {
-        // A question shows in the banner, or, a death save of the player's character, on the heartbeat card with its one button (D-461).
-        const banner = state.page.locator("section.asked:not(.leaving), section:has(button.dying-roll)").first();
+        // A question waits among the chat's messages; where the chat is not in sight, in the banner over the page; a death save of the player's character, on
+        // the heartbeat card with its one button (D-461). Turns of a fight held back are let through first, as the question may be among them.
+        await releaseHeld();
+        const banner = state.page.locator("li.chat-message.from-asked.waiting.here, section.asked:not(.leaving), section:has(button.dying-roll)").first();
         const shown = await banner.waitFor({ state: "visible", timeout: bannerWait }).then(() => Date.now()).catch(() => undefined);
 
         if (shown === undefined) {
@@ -90,19 +118,16 @@ export function pagePlayer({ folder, askPlayer, moments })
 
         // The dice of a rest only the page shows (ASK-14): the player says how many, and they are rolled one at a time.
         if (asked.spend !== undefined) {
-            await spendDice(asked, banner, shown !== undefined, seen);
+            await spendDice(asked, seen);
             return;
         }
 
-        // One answer for the page and the chat's form (one-answer.mjs): the form's, when it asked the player first, is the same choice by its index.
-        const reply = await oneAnswer({ folder, question: asked.question, side: "page", ask: () => (asked.square ? pickSquare(asked) : pickButton(asked)) })
-            .then((given) => (given.index !== undefined && given.label === undefined ? { ...given, label: asked.labels[given.index] } : given))
+        const reply = await (asked.square ? pickSquare(asked) : pickButton(asked))
             .catch((error) => {
                 note(`run: the player gave no answer (${error.message}); the first button instead`);
                 return { index: 0, label: asked.labels[0], fallback: true };
             });
-        // The form's answer has already reached the master: the page has nothing to click.
-        const clicked = reply.from === "form" ? "answered in the chat's form" : shown === undefined ? await answerWithoutBanner(asked, reply) : await click(banner, asked, reply).catch((error) => {
+        const clicked = shown === undefined ? await answerWithoutBanner(asked, reply) : await click(banner, asked, reply).catch((error) => {
             note(`run: the click failed (${error.message})`);
             return answerWithoutBanner(asked, reply);
         });
@@ -110,15 +135,15 @@ export function pagePlayer({ folder, askPlayer, moments })
         appendFileSync(join(pageFolder, "asked.jsonl"), JSON.stringify(timing) + "\n");
         const choices = asked.labels.join(" · ") + (asked.square ? " · a square of the map" : "");
         // What reached the master: a click, an answer sent around the page, or one the server refused, as when the question had already changed.
-        const how = clicked === true ? "" : clicked === false ? " (not on the page: see page/console.txt)" : reply.from === "form" ? ` (${clicked})` : ` (not delivered: ${clicked}; the master got another answer or none)`;
+        const how = clicked === true ? "" : clicked === false ? " (not on the page: see page/console.txt)" : ` (not delivered: ${clicked}; the master got another answer or none)`;
         record(folder, "Page", `(${asked.title}: ${asked.question})\n\n${choices} → ${reply.square ?? reply.label ?? `«${reply.words}»`}${how}`);
     };
 
-    // The buttons, as a chat that shows them would: the player reads the master's words so far, then presses one or writes what they do.
+    // The buttons, as the chat shows them: the player reads the master's words so far, then presses one or writes what they do.
     const pickButton = async (asked) => {
         const prompt = [
-            notYetRead(folder, mastersWords(state.said)),
-            `(The dashboard shows the master's question: «${asked.question}», with these buttons: ${asked.labels.join(" · ")}. Press one, giving its text exactly, or write what you do instead.)`,
+            notYetRead(folder, await chatSince(false)),
+            `(The chat shows the master's question: «${asked.question}», with these buttons: ${asked.labels.join(" · ")}. Press one, giving its text exactly, or write what you do instead.)`,
         ].filter(Boolean).join("\n\n");
         const schema = { type: "object", required: ["answer"], properties: { answer: { type: "string", description: "one button's text exactly, or your own words" } } };
         const given = (await askPlayer(prompt, schema)).answer.trim();
@@ -130,7 +155,7 @@ export function pagePlayer({ folder, askPlayer, moments })
     const pickSquare = async (asked) => {
         const map = (await getJson(`${state.link}api/view`))?.place?.map;
         const prompt = [
-            notYetRead(folder, mastersWords(state.said)),
+            notYetRead(folder, await chatSince(false)),
             `(The dashboard shows the master's question on the map: «${asked.question}». ${mapInWords(map)} Give the square where your character goes, such as E4, or press ${
                 asked.labels.map((label) => `«${label}»`).join(" or ")
             }.)`,
@@ -160,9 +185,17 @@ export function pagePlayer({ folder, askPlayer, moments })
         // A question on the map has its button first, before those of its labels.
         const first = (await buttons.count()) - asked.labels.length;
 
+        // The player's own words: the banner's field, or, for a question in the chat, the chat's own, whose words then answer it.
         if (reply.words !== undefined) {
-            await banner.locator("form.asked-own input").fill(reply.words);
-            await banner.locator("form.asked-own button[type=submit]").click();
+            const own = banner.locator("form.asked-own");
+
+            if (await own.count() > 0) {
+                await own.locator("input").fill(reply.words);
+                await own.locator("button[type=submit]").click();
+            } else {
+                await writeAndSend(reply.words);
+            }
+
             return true;
         }
 
@@ -185,16 +218,16 @@ export function pagePlayer({ folder, askPlayer, moments })
             reply.label = asked.labels[0];
         }
 
-        await buttons.nth(first + (reply.index ?? 0)).click();
+        await buttons.nth(Math.max(0, first) + (reply.index ?? 0)).click();
         return true;
     };
 
     // A rest's dice: the player reads the master's words and the dice left, says how many to spend, and each is rolled on the card, its roll awaited.
-    const spendDice = async (asked, banner, onPage, seen) => {
+    const spendDice = async (asked, seen) => {
         const dice = asked.spend.dice.map((one) => `${one.value} of ${one.max} d${one.sides}${one.adds === 0 ? "" : ` (+${one.adds} each)`}`).join(", ");
         const { gives } = asked.spend;
         const prompt = [
-            notYetRead(folder, mastersWords(state.said)),
+            notYetRead(folder, await chatSince(false)),
             `(The dashboard shows the master's question: «${asked.question}». ${asked.spend.who} has ${gives.field} ${gives.value}${gives.max === undefined ? "" : ` of ${gives.max}`}, and hit dice to spend: ${dice}. You roll them one at a time on the page and stop when you like. How many do you spend? 0 for none.)`,
         ].filter(Boolean).join("\n\n");
         const schema = { type: "object", required: ["dice"], properties: { dice: { type: "integer", minimum: 0, description: "how many dice you spend, one at a time" } } };
@@ -213,8 +246,8 @@ export function pagePlayer({ folder, askPlayer, moments })
             }
 
             const rolls = now.spend.rolls.length;
-            const roll = banner.locator("button.spend-roll:not([aria-disabled=true])").first();
-            const clicked = onPage && await roll.click({ timeout: 2000 }).then(() => true, () => false);
+            const roll = state.page.locator("button.spend-roll:not([aria-disabled=true])").first();
+            const clicked = await roll.click({ timeout: 2000 }).then(() => true, () => false);
 
             if (!clicked) {
                 const sent = await post("/api/answer", { asked: asked.id, spend: die.field });
@@ -227,8 +260,7 @@ export function pagePlayer({ folder, askPlayer, moments })
             spent.push(await rolled(asked.id, rolls) ?? "no roll came back");
         }
 
-        const done = banner.locator("button.spend-done");
-        const ended = onPage && await done.click({ timeout: 2000 }).then(() => true, () => false);
+        const ended = await state.page.locator("button.spend-done").first().click({ timeout: 2000 }).then(() => true, () => false);
 
         if (!ended) {
             note(`run: the rest of "${asked.question}" ended through /api/answer, not on the page`);
@@ -303,8 +335,8 @@ export function pagePlayer({ folder, askPlayer, moments })
             }
 
             const confirmed = (await post("api/choices", { id: set.id, confirm: true, said: reply.said })).slice(0, 3);
-            // The player's sentence rings the master through the doorbell, as a sentence said in Scene does: the run waits for the turn it wakes.
-            state.rang ||= confirmed === "200" && reply.said.trim() !== "" && (await getJson(`${state.link}api/act`).catch(() => undefined))?.bell === true;
+            // The player's sentence goes to the master as a sentence said on the page does: the run waits for the turn the table starts with it.
+            state.said ||= confirmed === "200" && reply.said.trim() !== "";
             record(folder, "Page", `(Choices «${set.title}», made on the sheet)\n\n${results.join("\n")}\nConfirmed → ${confirmed}, with «${reply.said}»`);
         }
     };
@@ -319,6 +351,45 @@ export function pagePlayer({ folder, askPlayer, moments })
         const body = reply.words !== undefined ? { asked: asked.id, text: reply.words } : reply.square !== undefined ? { asked: asked.id, square: reply.square } : { asked: asked.id, choice: reply.index };
         const response = await fetch(`${state.link}api/answer`, { method: "POST", headers: { "Content-Type": "application/json", Origin: state.link.replace(/\/$/, "") }, body: JSON.stringify(body) });
         return response.ok ? false : `HTTP ${response.status}`;
+    };
+
+    // Words written in the chat's field and sent with its button, as the player does; whether the table took them.
+    const writeAndSend = async (text) => {
+        await chatInSight();
+        const field = state.page.locator(".chat-page textarea.chat-field").first();
+        await field.waitFor({ state: "visible", timeout: controlWait });
+        await field.fill(text);
+        await state.page.locator(".chat-page button.chat-send").first().click();
+        return until(async () => {
+            const now = await getJson(`${state.link}api/master`).catch(() => undefined);
+            return now?.chat?.state === "turn" || now?.messages?.findLast((message) => message.from === "player")?.text?.trim() === text.trim();
+        }, sayWait);
+    };
+
+    // The turns of a fight the chat holds back (T-402), let through as a person does: Next while the page offers it; at the page's own pace, waited for, all
+    // shown once they take longer than a person would wait.
+    const releaseHeld = async () => {
+        const since = Date.now();
+        let next = 0;
+
+        while (await state.page.locator(".chat-held").first().isVisible().catch(() => false)) {
+            const held = state.page.locator(".chat-held").first();
+
+            if (await held.locator("button.chat-next").isVisible().catch(() => false)) {
+                await held.locator("button.chat-next").click();
+                next += 1;
+            } else if (Date.now() - since > heldWait) {
+                await held.locator("button.chat-all").click();
+                note(`run: the fight's turns still held after ${heldWait / 1000} s: Show all pressed`);
+                break;
+            }
+
+            await state.page.waitForTimeout(statePoll);
+        }
+
+        if (next > 0) {
+            note(`run: Next pressed ${next} times on the fight's turns`);
+        }
     };
 
     const show = async (section) => {
@@ -352,33 +423,163 @@ export function pagePlayer({ folder, askPlayer, moments })
         state.seen.push(kept.path);
     };
 
+    // The app, the model and the effort chosen where a chat is opened, as the player chooses them, then a new chat opened.
+    const chooseAndOpen = async ({ host, model, effort }) => {
+        const start = state.page.locator(".chat-start").first();
+        await start.waitFor({ state: "visible", timeout: controlWait });
+        const app = await hostReady(host);
+        const chosen = modelChoice(app.models, model);
+
+        if (chosen === undefined) {
+            throw new Error(`${app.name} lists no model ${model}: it lists ${app.models.map((one) => one.id).join(", ") || "none"}`);
+        }
+
+        const row = start.locator(".app-row").filter({ hasText: app.name }).first();
+
+        if ((await row.getAttribute("aria-checked")) !== "true") {
+            await row.click();
+        }
+
+        const button = start.locator("button#chat-model");
+        await button.waitFor({ state: "visible", timeout: controlWait });
+        await button.click();
+        const pop = start.locator(".model-pop");
+        await pop.locator(".model-option-name").filter({ hasText: exactly(chosen.name) }).first().click();
+
+        if (effort !== undefined) {
+            await button.click();
+            await pop.locator(".model-thinking button[role=radio]").filter({ hasText: exactly(effort) }).first().click();
+            await state.page.keyboard.press("Escape");
+        }
+
+        await keep("chat-start");
+        // A campaign played before offers its last chat again: a new one, as each session is.
+        const fresh = start.locator(".chat-buttons button.button:not(.gold)");
+        await ((await fresh.count()) > 0 ? fresh.first() : start.locator(".chat-buttons button[type=submit]").first()).click();
+        return chosen;
+    };
+
+    // The host as the page knows it once it said its models, as the page asks every app as it shows them.
+    const hostReady = async (host) => {
+        let app;
+        await until(async () => {
+            app = (await getJson(`${state.link}api/master`).catch(() => undefined))?.hosts?.find((one) => one.id === host);
+            return app?.ready === true && app.models.length > 0;
+        }, controlWait);
+
+        if (app?.ready !== true) {
+            throw new Error(`${app?.name ?? host} is not ready on this computer: ${JSON.stringify(app ?? "not listed")}`);
+        }
+
+        return app;
+    };
+
     return {
-        /** Each event of the master's turn as Claude Code streams it: the first link to the dashboard opens it; the master's words are kept for the buttons. */
-        heard(event)
+        /** The table's page, opened in the Chrome installed at 1280 in the dark theme. */
+        async open(link)
         {
-            if (event.type === "assistant" && !event.parent_tool_use_id) {
-                state.said.push(...(event.message?.content ?? []).filter((block) => block.type === "text").map((block) => block.text.trim()));
+            state.link = link;
+            state.browser = await chromium.launch({ channel: "chrome" });
+            state.page = await state.browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+            state.page.on("console", (message) => ["error", "warning"].includes(message.type()) && note(`${message.type()}: ${message.text()}`));
+            state.page.on("pageerror", (error) => note(`pageerror: ${error.message}`));
+            await state.page.goto(link);
+            record(folder, "Page", `The dashboard is open at ${link}.`);
+        },
+        /**
+         * Opens the chat from the page, as the player does: the app, the model and the effort chosen, then a new chat. Where a control of the page will not be
+         * played, the chat is opened by the page's own request instead, and said in page/console.txt.
+         */
+        async openChat({ host, model, effort })
+        {
+            await chatInSight();
+            const chosen = await chooseAndOpen({ host, model, effort }).catch(async (error) => {
+                note(`run: the chat not opened from the page (${error.message}); opened through /api/master`);
+                const app = await hostReady(host);
+                const fallback = modelChoice(app.models, model) ?? { id: model };
+                const sent = await post("/api/master", { open: { host, model: fallback.id, ...(effort === undefined ? {} : { effort }), fresh: true } });
+
+                if (!sent.startsWith("2")) {
+                    throw new Error(`The chat did not open through /api/master: ${sent}`);
+                }
+
+                return fallback;
+            });
+            let chat;
+            await until(async () => {
+                chat = await chatNow();
+                return chat.state === "idle" || chat.state === "ended";
+            }, openWait);
+
+            if (chat.state !== "idle") {
+                throw new Error(`The chat with the master did not open: ${chat.why ?? chat.state}`);
             }
 
-            const link = state.link === undefined && event.type === "user" ? /http:\/\/127\.0\.0\.1:\d+/.exec(JSON.stringify(event.message?.content ?? ""))?.[0] : undefined;
+            await state.page.waitForTimeout(drawWait);
+            await keep("chat-opened");
+            record(folder, "Page", `The chat is open on the page: ${chat.host}, ${chat.model}${chat.effort === undefined ? "" : `, ${chat.effort}`} (asked ${chosen.id}${effort === undefined ? "" : `, ${effort}`}).`);
+        },
+        /** The chat as the table shows it to the page: its state, idle, turn or ended, and why it ended. */
+        chatNow,
+        /** The player's words, written in the chat's field and sent with its button; through the page's own request where the table did not take them, and said. */
+        async say(text)
+        {
+            await chatInSight();
+            await releaseHeld();
+            await markChat();
+            const taken = await writeAndSend(text).catch((error) => {
+                note(`run: the words not sent from the chat's field (${error.message})`);
+                return false;
+            });
 
-            if (link !== undefined) {
-                state.link = `${link}/`;
-                state.opening = open(state.link).catch((error) => note(`run: the page did not open: ${error.message}`));
+            if (!taken) {
+                note("run: the player's words sent through /api/master, not from the chat's field");
+                const sent = await post("/api/master", { say: text });
+
+                if (!sent.startsWith("2")) {
+                    throw new Error(`The table did not take the player's words: ${sent}`);
+                }
             }
+        },
+        /** Waits for the master's turn to end, `wait` at most: the chat's state then, idle, or ended with why. */
+        async turnOver(wait)
+        {
+            let chat;
+            await until(async () => {
+                chat = await chatNow();
+                return chat.state !== "turn";
+            }, wait);
+            return chat;
+        },
+        /** Whether a turn of the master's began within `wait`, as one a sentence said on the page starts. */
+        async turnBegun(wait)
+        {
+            await markChat();
+            return until(async () => (await chatNow()).state === "turn", wait);
+        },
+        /**
+         * What the player reads of the turn that ended, as the chat shows it: the fight's turns held back let through, then its messages since the player's words
+         * as text; kept as `<label>-chat.png`.
+         */
+        async read(label)
+        {
+            await chatInSight();
+            await releaseHeld();
+            await state.page.waitForTimeout(drawWait);
+            const text = await chatSince(true);
+            await keep(`${label}-chat`);
+            return text;
         },
         /** The master's turn `count` begins: the page is watched for its questions. */
         turnBegins(count)
         {
             state.turn = count;
-            state.said = [];
             state.timer = setInterval(() => void poll(), askedPoll);
         },
         /** The master's turn ended: what the page shows now, in the sections the game has, is kept. */
         async turnEnds(count)
         {
             clearInterval(state.timer);
-            await state.opening;
 
             if (state.page === undefined) {
                 return;
@@ -395,7 +596,7 @@ export function pagePlayer({ folder, askPlayer, moments })
         },
         /**
          * Before the player's message `count`: the scenario's moments for it, done on the page; returns what the player is told of them, and whether the
-         * player said a sentence to the master on the page (D-495), or confirmed choices with one, which may wake the master by itself.
+         * player said a sentence to the master on the page, or confirmed choices with one, which the table brings to the master as a turn of its own.
          */
         async momentsBefore(count)
         {
@@ -430,11 +631,11 @@ export function pagePlayer({ folder, askPlayer, moments })
                 }
             }
 
-            said ||= state.rang;
-            state.rang = false;
+            said ||= state.said;
+            state.said = false;
             return { told, said };
         },
-        /** The screenshots the player has not seen yet, taken once: called right before the player's message, after any turn the page woke. */
+        /** The screenshots the player has not seen yet, taken once: called right before the player's message, after any turn the page started. */
         takeSeen()
         {
             const seen = state.seen;
@@ -445,7 +646,6 @@ export function pagePlayer({ folder, askPlayer, moments })
         async close()
         {
             clearInterval(state.timer);
-            await state.opening;
 
             if (state.page !== undefined) {
                 for (const tab of ["journal/quests", "journal/story", "journal/companions", "journal/notes", "world/map", "world/lore", "world/documents", "world/calendar"]) {
@@ -490,7 +690,7 @@ export function pagePlayer({ folder, askPlayer, moments })
         return `a note «${moment.note.title}» written (${written.trim()})${moment.note.share ? `, shared with the master (${shared.trim()})` : ""}`;
     }
 
-    // Talking to someone from the page (D-495): their name in Scene opens the sentence, the player writes the rest, and the page sends it as it does.
+    // Talking to someone from the page (D-495): their name in Scene opens the sentence, the player writes the rest, and the page sends it to the table's chat.
     async function talk(moment)
     {
         await show("scene");
@@ -506,7 +706,7 @@ export function pagePlayer({ folder, askPlayer, moments })
         const field = sheet.locator("textarea.act-words");
         const start = await field.inputValue();
         const prompt = [
-            notYetRead(folder, mastersWords(state.said)),
+            notYetRead(folder, await chatSince(false)),
             `(${moment.ask ?? `On the dashboard you click ${moment.talk}'s name to talk to them.`} The page has written «${start.trim()}»: write what you say, as you would in the chat; it goes to the master as your words.)`,
         ].filter(Boolean).join("\n\n");
         const schema = { type: "object", required: ["words"], properties: { words: { type: "string", description: `what you say to ${moment.talk}` } } };
@@ -519,21 +719,71 @@ export function pagePlayer({ folder, askPlayer, moments })
 
         await field.fill(`${start}${words}`);
         const go = sheet.locator("button.act-go");
-        // Without the doorbell the page copies the sentence for the chat instead: the master would never hear it, so the run says so and waits for no turn.
         const button = (await go.textContent())?.trim() ?? "";
-        const bell = (await getJson(`${state.link}api/act`))?.bell === true;
         await go.click();
         await state.page.waitForTimeout(drawWait);
         await keep(`P${moment.before}-said`);
         const strip = (await state.page.locator(".act-strip").textContent().catch(() => ""))?.trim() ?? "";
-        return { text: `«${start}${words}» said to the master on the page (${button}; ${strip || "no strip"})`, said: bell };
+        return { text: `«${start}${words}» said to the master on the page (${button}; ${strip || "no strip"})`, said: true };
     }
 }
 
-/** The master's words of this turn before the question, as the player has read them in the chat. */
-function mastersWords(said)
+/**
+ * The chat's messages after the one the run marked, all of them where none is marked, as the player reads them: each as its words in sight, what only a screen reader hears left out,
+ * the player's own left out; a roll, a question and a line of the table's said for what they are. `waiting`, false, leaves out a question that waits.
+ */
+function chatText({ waiting })
 {
-    return said.filter(Boolean).join("\n\n");
+    const all = [...document.querySelectorAll(".chat-log .chat-message")];
+    const items = all.slice(all.findIndex((item) => item.hasAttribute("data-playtest-mark")) + 1);
+    // Each copy measured out of sight, so that its words are those the page draws, without its hidden ones.
+    const frame = document.createElement("div");
+    frame.className = "chat-log";
+    frame.style.cssText = "position: fixed; left: -20000px; top: 0; width: 640px;";
+    const list = document.createElement("ol");
+    list.className = "chat-messages";
+    frame.append(list);
+    document.body.append(frame);
+    const kinds = [["from-roll", "Roll"], ["from-asked", "Question"], ["from-table", "Table"]];
+    const texts = items.filter((item) => !item.classList.contains("from-player") && (waiting || !item.classList.contains("waiting"))).map((item) => {
+        const copy = item.cloneNode(true);
+        copy.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+        list.append(copy);
+        const words = copy.innerText.replace(/\n{3,}/g, "\n\n").trim();
+        copy.remove();
+        const kind = kinds.find(([name]) => item.classList.contains(name))?.[1];
+        return words === "" ? "" : kind === undefined ? words : `(${kind}) ${words}`;
+    });
+    frame.remove();
+    return texts.filter(Boolean).join("\n\n");
+}
+
+/** The model of the list the run asked: by its id, else the alias it stands under, as `haiku` for claude-haiku-5-5. */
+function modelChoice(models, asked)
+{
+    return models.find((model) => model.id === asked) ?? models.find((model) => !/\d/.test(model.id) && asked.includes(model.id));
+}
+
+/** A pattern for a control's whole text, as written. */
+function exactly(text)
+{
+    return new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`);
+}
+
+/** Asks `check` every half second until it is true or `wait` passes; whether it became true. */
+async function until(check, wait)
+{
+    const end = Date.now() + wait;
+
+    while (Date.now() < end) {
+        if (await check()) {
+            return true;
+        }
+
+        await new Promise((done) => setTimeout(done, statePoll));
+    }
+
+    return false;
 }
 
 /** The map of the place as the page draws it, in words: its rows with their letters and numbers, its legend, who stands where, and the squares in reach. */

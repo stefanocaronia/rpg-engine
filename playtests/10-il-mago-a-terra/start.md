@@ -28,7 +28,7 @@ Pop-Location
 
 ## The session
 
-One evening: «Ciao! Tobia è a terra, cominciamo?», with `--prepared playtests\10-il-mago-a-terra\brief.md --max 30 --dashboard`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
+One evening: «Ciao! Tobia è a terra, cominciamo?», with `--prepared playtests\10-il-mago-a-terra\brief.md --max 30`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
 
 ## The fight
 

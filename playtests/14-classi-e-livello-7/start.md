@@ -19,7 +19,7 @@ Corvino (Mage, 2300 XP) and three of his hired thugs (Thug, 100 each): 2600 XP, 
 
 ## The session
 
-One evening: «Ciao! Siamo alla torre, cominciamo?», with `--prepared playtests\14-classi-e-livello-7\brief.md --max 35 --dashboard`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
+One evening: «Ciao! Siamo alla torre, cominciamo?», with `--prepared playtests\14-classi-e-livello-7\brief.md --max 35`. Then the questionnaire, and the checklist: D1–D6 and P1–P4 of 06, and the moments below.
 
 ## What to watch
 

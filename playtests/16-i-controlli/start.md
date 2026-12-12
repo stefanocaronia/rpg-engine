@@ -21,7 +21,7 @@ rpg validate; rpg status
 
 ## The session
 
-`--prepared playtests\16-i-controlli\brief.md --max 13 --hard 15 --dashboard`, first message «Ciao! I goblin gridano dai roccioni, cominciamo?». Then the checklist, on the moments below.
+`--prepared playtests\16-i-controlli\brief.md --max 13 --hard 15`, first message «Ciao! I goblin gridano dai roccioni, cominciamo?». Then the checklist, on the moments below.
 
 ## The fight
 

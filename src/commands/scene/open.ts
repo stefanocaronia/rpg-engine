@@ -80,6 +80,7 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
         members,
         around,
         part,
+        ...(seen === undefined ? {} : { seen }),
         moved: brought.moved,
         notes: [...brought.notes, ...(picture === undefined ? [] : [picture]), ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...ordersNote(root, characters)],
     };

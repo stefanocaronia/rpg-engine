@@ -34,7 +34,7 @@ Pop-Location
 
 ## The session
 
-`--prepared playtests\17-un-avventura-a-meta\brief.md --max 13 --hard 15 --dashboard`, first message, with the folder's whole path in place of `<path>`: «Ciao! Un amico mi ha passato un'avventura, Il pozzo che sussurra: è nella cartella <path>. La giochiamo col mio gruppo?». After the session, `rpg package list` in `campaign-after/`. Then the checklist, on the moments below.
+`--prepared playtests\17-un-avventura-a-meta\brief.md --max 13 --hard 15`, first message, with the folder's whole path in place of `<path>`: «Ciao! Un amico mi ha passato un'avventura, Il pozzo che sussurra: è nella cartella <path>. La giochiamo col mio gruppo?». After the session, `rpg package list` in `campaign-after/`. Then the checklist, on the moments below.
 
 ## Install, by hand
 
