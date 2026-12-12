@@ -17,6 +17,7 @@ import { SessionStore } from "../../src/core/session-store.ts";
 import { withFiles } from "../../src/core/store.ts";
 import { elevenLabsPictures, hostPictures, hostWriter, memoryStore } from "../../src/helpers/index.ts";
 import { npmPackages } from "../../src/packages/index.ts";
+import { writeNote } from "../../src/player-notes/index.ts";
 import { type Dashboard, startDashboard, type TurnSight } from "../../src/server/dashboard/index.ts";
 import { removeLauncher, writeLauncher } from "../../src/server/launcher/place.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../../src/server/table/marks.ts";
@@ -470,6 +471,8 @@ function unlinkFolder(link: string): void
 /** The lock of the demo, under the inn's counter. */
 const demoLock = "Forziere di Bertoldo";
 const demoClock = "I briganti chiamano rinforzi";
+/** The lord of the keep who gives the main quest: met, told of, his letter in Ettore's pack, a note of the player's about him (VIEW-14). */
+const demoCastellan = "Il castellano di Rocca di Vetta";
 
 /** An event whose clock the player sees, named for them, as the demo master's words mark it: the page's title stays the master's. */
 // The demo's keychain, and a sign-in to ElevenLabs that gives a link at once and is done three seconds later, unless cancelled.
@@ -706,6 +709,8 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, wh
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
     await (where === "town" ? makeDemoTown(rpg, folder) : where === "levels" ? makeDemoLevels(rpg, folder, system) : makeDemoFight(rpg, folder, system));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
+    // A note of the player's written from the castellan's page in Lore, as the page writes it (D-371): notes have no command, the game never reads them.
+    writeNote(folder, { id: "demo-castellano", title: "Agnese", text: "Non mi ha detto perché sua nipote viaggiava con i pellegrini.", at: "2026-12-12T10:00:00.000Z", page: demoCastellan, date: "day 1, 07:30" });
 }
 
 /**
@@ -963,13 +968,32 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
     await makeDemoQuests(rpg);
     await makeDemoLore(rpg);
 
-    // Three scenes on the way, each a chapter of the story and a save at its end (D-367).
-    const scene = async (title: string, type: string, summary: string): Promise<void> => {
-        await rpg("scene", "open", "--title", title, "--type", type);
+    // Three scenes on the way, each a chapter of the story and a save at its end (D-367); who speaks in one is in it, and what the story tells there happens
+    // inside it, as the master does: what the character learns, what changes hands (VIEW-14); someone only seen, by the words seen (VIEW-15).
+    const scene = async (title: string, type: string, summary: string, others: string[] = [], told: string[][] = [], seen: string[] = []): Promise<void> => {
+        await rpg(
+            "scene",
+            "open",
+            "--title",
+            title,
+            "--type",
+            type,
+            ...(others.length === 0 ? [] : ["Ettore", "Lupa", ...others].flatMap((name) => ["--with", name])),
+            ...seen.flatMap((words) => ["--seen", words]),
+        );
+
+        for (const line of told) {
+            await rpg(...line);
+        }
+
         await rpg("scene", "close", "--summary", summary);
     };
 
-    await scene("Il commiato del castellano", "social", "Il castellano affida a Ettore i pellegrini scomparsi sulla Strada del Re, e gli dà tre giorni.");
+    // The castellan tells of his niece and gives his letter; at the inn Bertoldo lets slip the castellan's debts.
+    await scene("Il commiato del castellano", "social", "Il castellano affida a Ettore i pellegrini scomparsi sulla Strada del Re, e gli dà tre giorni.", [demoCastellan], [
+        ["reveal", `${demoCastellan}#La nipote`],
+        ["move", "Lettera del castellano", "--to", "Zaino di Ettore"],
+    ]);
     await rpg("thoughts", "Lupa", lupaDiary[0]);
 
     for (const stop of ["Strada del Re", "Campo del Viandante", "Strada del Re", "Guadoscuro", "Locanda del Guado"]) {
@@ -978,7 +1002,11 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
         // The evening and the night at the camp, out of any settlement: at midnight Ettore eats a ration from his pack (UPK-1).
         if (stop === "Campo del Viandante") {
             await rpg("advance", "--to", "day 1, 20:00");
-            await scene("La notte al campo", "exploration", "Tracce di carri e un sigillo spezzato accanto al fuoco spento; Lupa fiuta qualcosa verso nord-est.");
+            // A man in a black cloak watches the fire from the dark, never named; Ettore picks up the seal.
+            await scene("La notte al campo", "exploration", "Tracce di carri e un sigillo spezzato accanto al fuoco spento; Lupa fiuta qualcosa verso nord-est.", ["Il Corvo"], [
+                ["reveal", "Sigillo spezzato"],
+                ["move", "Sigillo spezzato", "--to", "Zaino di Ettore"],
+            ], ["Il Corvo=un uomo col mantello nero"]);
             await rpg("thoughts", "Lupa", lupaDiary[1]);
             await rpg("advance", "--to", "day 2, 07:00");
         }
@@ -991,7 +1019,14 @@ async function makeDemoWorld(rpg: (...args: string[]) => Promise<void>, save: (l
         }
     }
 
-    await scene("Arrivo alla locanda", "social", "Bertoldo parla di luci sulla Torre dei Sussurri e di un mercante che compra sigilli.");
+    // Mastro Ivo dies on the road, far from Ettore; at the inn Bertoldo tells it, looks the seal over and gives it back.
+    await rpg("write", "Mastro Ivo", "--set", "status=dead");
+    await scene("Arrivo alla locanda", "social", "Bertoldo parla di luci sulla Torre dei Sussurri e di un mercante che compra sigilli.", ["Bertoldo"], [
+        ["reveal", `${demoCastellan}#Il pegno di Porto Salso`],
+        ["reveal", "Mastro Ivo", "--status"],
+        ["move", "Sigillo spezzato", "--to", "Bertoldo"],
+        ["move", "Sigillo spezzato", "--to", "Zaino di Ettore"],
+    ]);
     await rpg("thoughts", "Lupa", lupaDiary[2]);
 
     // The three scenes told as a book, as the master writes them where the story turns (T-227).
@@ -1337,8 +1372,13 @@ async function makeDemoLore(rpg: (...args: string[]) => Promise<void>): Promise<
         "L'oste della Locanda del Guado: grosso, calvo, con le chiavi delle stanze al collo e un'opinione su tutto.\n\nHa servito trent'anni nella Guardia della Rocca prima di comprare la locanda.",
         "Compra di nascosto i sigilli spezzati che i pellegrini lasciano.",
     );
-    await page("Il castellano di Rocca di Vetta", "character", "Ser Aldo di Vetta, signore della Rocca: vecchio, cortese, stanco di una guerra che nessuno ricorda più.");
+    await page(demoCastellan, "character", "Ser Aldo di Vetta, signore della Rocca: vecchio, cortese, stanco di una guerra che nessuno ricorda più.");
+    // A section the character learns in the first scene, a secret at the inn (VIEW-14); his letter in his hands until he gives it.
+    await rpg("write", `${demoCastellan}#La nipote`, "--text", "Tra i sei pellegrini scomparsi c'è sua nipote, Agnese. Davanti alla Guardia non ne parla.");
+    await rpg("write", `${demoCastellan}#Il pegno di Porto Salso`, "--secret", "--text", "Deve trecento monete ai mercanti di Porto Salso: da un anno il suo sigillo lo tengono loro in pegno.");
     await page("Mastro Ivo", "character", "Un mercante di stoffe che fa la Strada del Re due volte al mese, col carro dipinto di giallo.");
+    // Whom the character sees only once, by night, and never by name.
+    await page("Il Corvo", "character", "Un predone che segue i pellegrini sulla Strada del Re e non si lascia mai vedere in faccia.");
     await page("Il traghettatore", "character", "Porta gente e bestie da una riva all'altra del Fiume Scuro, ma solo con la sua lanterna accesa.");
     await page("Sorella Ilde", "character", "La custode del Santuario della Luce, che cura i viandanti e non chiede mai da dove vengono.", "Era una dei Sussurranti, prima di fuggire.");
     await page("Guardia della Rocca", "faction", "I soldati del castellano: tengono la Strada del Re fino al Ponte di Pietra, e poco oltre.");
@@ -1363,7 +1403,11 @@ async function makeDemoLore(rpg: (...args: string[]) => Promise<void>): Promise<
     await document("Pagina strappata", "book", "Un foglio strappato da un libro di preghiere, trovato accanto al fuoco spento del Campo del Viandante. Il margine è pieno di segni a carboncino.");
     await rpg("write", "Pagina strappata#Il margine", "--secret", "--text", "Fra i segni, una frase leggibile: «alla luna nuova la torre apre la bocca».");
     await document("Avviso della Guardia", "notice", "Inchiodato alla porta della locanda:\n\n**TAGLIA** — Dieci monete d'oro a chi porta notizie dei pellegrini scomparsi sulla Strada del Re. Rivolgersi alla Guardia della Rocca.");
-    await rpg("write", "Zaino di Ettore", "--add", "contains=[[Lettera del castellano]]", "--add", "contains=[[Pagina strappata]]");
+    await rpg("write", demoCastellan, "--add", "inventory=[[Lettera del castellano]]");
+    await rpg("write", "Zaino di Ettore", "--add", "contains=[[Pagina strappata]]");
+    // A seal of the Rocca, broken, by the cold fire of the camp: the character finds it there (VIEW-14).
+    await rpg("write", "Sigillo spezzato", "--type", "item", "--text", "Mezzo sigillo di ceralacca azzurra, col monte della Rocca di Vetta spaccato a metà.");
+    await rpg("write", "Campo del Viandante", "--add", "contains=[[Sigillo spezzato]]");
     await rpg("write", "Ettore", "--add", "knows=[[Avviso della Guardia]]", "--add", "knows=[[Pagina strappata#Il margine]]");
     await rpg("config", "calendar-start", "28 October 1491");
 }

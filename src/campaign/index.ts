@@ -7,6 +7,7 @@ export { codexChatFenced, codexChatStarts, type CodexPlaces, codexPlaces, hasCha
 export { lastChoices, rememberChoice, rememberedSettings } from "./last-choices.ts";
 export { type CountedByGame, customLevel, customLevels, customSettings, difficulties, difficultyItems, itemMeaning, leveled, type LeveledSetting, rigorItems, rigors, startingLevels } from "./levels.ts";
 export { portFileName, savedPort, savePort } from "./port.ts";
+export { placeServerAddress, realServers } from "./servers.ts";
 export {
     campaignKind,
     type CampaignSettings,
@@ -48,7 +49,6 @@ export {
     readSettings,
     readStreetMaps,
     readTextSetting,
-    realServers,
     saveModes,
     settingDescription,
     settingMeaning,

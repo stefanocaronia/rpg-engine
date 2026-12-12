@@ -1,15 +1,21 @@
 // The player's notes (D-371), a tab of the Journal: free notes, a title and a text each, saved by themselves as the player writes, kept outside the game; one may
-// be shared with the master, who hears it at their next call, and taken back until then (D-381).
+// be shared with the master, who hears it at their next call, and taken back until then (D-381). A page of Lore shows those about it, and writes them (T-505).
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type Note, readNotes, sendNote, unshareNote } from "../api.ts";
+import { gameDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
-import { realTimeLabel } from "../parts/labels.ts";
+import { phraseLabel, realTimeLabel } from "../parts/labels.ts";
 import { t } from "../text.ts";
 
 // How long the page waits after the last key before it saves a note, in milliseconds.
 const savePause = 800;
 
-export function Notes({ version }: { version: number; })
+/**
+ * The player's notes, all of them in the Journal; with `about`, only those about a page, a new one written about it, under `heading` once there is one, and
+ * New note after them; `also`, the other addresses the page had, as a stranger's ids before their name, whose notes are theirs too.
+ */
+export function Notes({ version, about }: { version: number; about?: { page: string; also?: string[]; heading: ComponentChildren; }; })
 {
     const [notes, setNotes] = useState<Note[]>();
     // The notes shared that the master has not heard yet, as the game says them: read again whenever the campaign changes.
@@ -40,7 +46,7 @@ export function Notes({ version }: { version: number; })
             return;
         }
 
-        const note = { id: newNoteId(), title: "", text: "", at: new Date().toISOString() };
+        const note: Note = { id: newNoteId(), title: "", text: "", at: new Date().toISOString(), ...(about === undefined ? {} : { page: about.page }) };
         empty.current.add(note.id);
         setNotes((all) => [note, ...(all ?? [])]);
         setFocus({ id: note.id });
@@ -68,6 +74,36 @@ export function Notes({ version }: { version: number; })
         return <p class="journal-problem" role="alert">{problem}</p>;
     }
 
+    const cards = (shown: Note[]) => (
+        <div class="note-cards">
+            {shown.map((note) => (
+                <NoteCard
+                    key={note.id}
+                    note={note}
+                    pending={pending.has(note.id)}
+                    focus={focus?.id === note.id ? focus : undefined}
+                    onWritten={() => empty.current.delete(note.id)}
+                    onPending={(still) => waiting(note.id, still)}
+                    onRemoved={() => removed(note.id)}
+                    gameDate={about !== undefined}
+                />
+            ))}
+        </div>
+    );
+
+    if (about !== undefined) {
+        const own = notes?.filter((note) => note.page !== undefined && (note.page === about.page || about.also?.includes(note.page) === true)) ?? [];
+        return (
+            <div class="player-notes about-page">
+                {own.length > 0 && about.heading}
+                {own.length > 0 && cards(own)}
+                <button ref={newNote} type="button" class="button quiet notes-new" onClick={add} disabled={notes === undefined}>
+                    <Icon name="plus" /> {t("New note")}
+                </button>
+            </div>
+        );
+    }
+
     return (
         <div class="player-notes">
             <div class="player-notes-head">
@@ -77,36 +113,24 @@ export function Notes({ version }: { version: number; })
                 </button>
             </div>
             {notes?.length === 0 && <p class="journal-none">{t("No notes yet.")}</p>}
-            {notes !== undefined && notes.length > 0 && (
-                <div class="note-cards">
-                    {notes.map((note) => (
-                        <NoteCard
-                            key={note.id}
-                            note={note}
-                            pending={pending.has(note.id)}
-                            focus={focus?.id === note.id ? focus : undefined}
-                            onWritten={() => empty.current.delete(note.id)}
-                            onPending={(still) => waiting(note.id, still)}
-                            onRemoved={() => removed(note.id)}
-                        />
-                    ))}
-                </div>
-            )}
+            {notes !== undefined && notes.length > 0 && cards(notes)}
         </div>
     );
 }
 
 /**
  * A note as its card shows it, to write in: its title and text saved a moment after the last key, when the card is left, before it is shared, and when the page
- * is hidden or closed; when it was written; Share, then Shared with Undo until the master hears it, then Read.
+ * is hidden or closed; when it was written, by the game's date on a page it is about (`gameDate`); Share, then Shared with Undo until the master hears it,
+ * then Read.
  */
-function NoteCard({ note, pending, focus, onWritten, onPending, onRemoved }: {
+function NoteCard({ note, pending, focus, onWritten, onPending, onRemoved, gameDate = false }: {
     note: Note;
     pending: boolean;
     focus?: { id: string; };
     onWritten(): void;
     onPending(still: boolean): void;
     onRemoved(): void;
+    gameDate?: boolean;
 })
 {
     const [title, setTitle] = useState(note.title);
@@ -126,7 +150,7 @@ function NoteCard({ note, pending, focus, onWritten, onPending, onRemoved }: {
     const timer = useRef<number | undefined>(undefined);
 
     // What is waiting to be saved, as it goes; undefined when nothing needs to go.
-    const take = (): { id: string; title: string; text: string; } | undefined => {
+    const take = (): { id: string; title: string; text: string; page?: string; } | undefined => {
         window.clearTimeout(timer.current);
         const written = unsaved.current;
         unsaved.current = undefined;
@@ -136,7 +160,7 @@ function NoteCard({ note, pending, focus, onWritten, onPending, onRemoved }: {
         }
 
         sent.current = true;
-        return { id: note.id, ...written };
+        return { id: note.id, ...written, ...(note.page === undefined ? {} : { page: note.page }) };
     };
 
     const save = async (): Promise<boolean> => {
@@ -282,7 +306,7 @@ function NoteCard({ note, pending, focus, onWritten, onPending, onRemoved }: {
             <p class="note-said" role="alert">{said}</p>
             <footer class="note-foot">
                 <span class="note-when">
-                    {written !== undefined && sent.current ? written.short : ""}
+                    {gameDate && note.date !== undefined && sent.current ? phraseLabel(gameDateLabel(note.date)) : written !== undefined && sent.current ? written.short : ""}
                     {saved && <span aria-hidden="true">{`· ${t("Saved")}`}</span>}
                 </span>
                 {removing

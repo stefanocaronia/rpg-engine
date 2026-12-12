@@ -1,9 +1,10 @@
 // The World section's lore, documents and calendar (D-276, TIM-8): which day of the calendar a game day is, the months around today, what a day holds, the
 // story's days without a calendar; the lore's groups and search, the links of a text, and the look of each kind of document.
 import { describe, expect, it } from "vitest";
-import type { KnownEntry, ShownCalendar } from "../src/dashboard/data.ts";
+import type { KnownEntry, ShownCalendar, Stranger } from "../src/dashboard/data.ts";
+import { factLabel } from "../src/dashboard/parts/game-words.ts";
 import { calendarDateOf, dayMarks, monthAt, monthOffsetOf, storyDays } from "../src/dashboard/world/days.ts";
-import { documentLook, foundLore, groupedLore, knownTo, linkedName, loreGroupOf } from "../src/dashboard/world/known.ts";
+import { documentLook, foundLore, groupedLore, knownTo, linkedName, loreGroupOf, strangerEntries, strangerWords } from "../src/dashboard/world/known.ts";
 
 // Three months, the last with no season, as a story's own calendar: today is game day 5, the 3rd of Mud, year 12.
 const calendar: ShownCalendar = {
@@ -101,5 +102,39 @@ describe("what the character knows and its documents (D-276)", () => {
             "note",
             "plain",
         ]);
+    });
+});
+
+describe("whom the character knows only by sight, among the people of the lore (T-505)", () => {
+    const stranger = (id: string, words: string, first: number): Stranger => ({ id, words, scenes: [{ number: first, title: `Scene ${first}` }] });
+    const rows = strangerEntries([
+        stranger("seen-2-1", "un uomo col mantello nero", 2),
+        stranger("seen-4-1", "brigante", 4),
+        stranger("seen-4-2", "brigante", 4),
+        stranger("seen-6-1", "brigante", 6),
+        stranger("seen-7-1", "McKay col cappello", 7),
+    ]);
+
+    it("lists each among the people under its id, the words seen then for a name: a capital where it holds, a number for twins first seen in one scene", () => {
+        expect(rows.map((row) => [row.name, loreGroupOf(row), row.stranger?.label])).toEqual([
+            ["seen-2-1", "people", "Un uomo col mantello nero"],
+            ["seen-4-1", "people", "Brigante 1"],
+            ["seen-4-2", "people", "Brigante 2"],
+            ["seen-6-1", "people", "Brigante"],
+            ["seen-7-1", "people", "McKay col cappello"],
+        ]);
+        expect(strangerWords("l'uomo alla porta")).toBe("L'uomo alla porta");
+    });
+
+    it("finds them by the words seen, never by their id", () => {
+        expect(foundLore(rows, "MANTELLO").map((row) => row.name)).toEqual(["seen-2-1"]);
+        expect(foundLore(rows, "seen")).toEqual([]);
+    });
+});
+
+describe("a fact of the story that says how someone stands now (T-505)", () => {
+    it("says a death in words and any other status as written, after what else was learned", () => {
+        expect(factLabel({ kind: "learned", who: "Ettore", what: [], status: [{ who: "Corvo", status: "dead" }] })).toBe("Ettore learned that Corvo is dead");
+        expect(factLabel({ kind: "learned", who: "Ettore", what: ["Rocca#Pegno"], status: [{ who: "Corvo", status: "missing" }] })).toBe("Ettore learned: Rocca › Pegno · Ettore learned how Corvo stands: missing");
     });
 });

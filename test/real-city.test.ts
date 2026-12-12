@@ -892,13 +892,17 @@ describe("what write tells the master in a real city (CIT-11)", () => {
         await ok("config", "place-server", "off");
         const town = await borgo();
         expect(town).toContain(
-            "campaign.yaml turns the search of places off (place-server: off); config place-server https://nominatim.openstreetmap.org/search turns it on. Meanwhile the engine cannot find where Borgo, Città Finta is: Borgo stays an invented town.",
+            "campaign.yaml turns the search of places off (place-server: off); config place-server none turns it on, with the engine's own. Meanwhile the engine cannot find where Borgo, Città Finta is: Borgo stays an invented town.",
         );
         const place = await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
         expect(place).toContain("Borgo has no centre from OpenStreetMap, so Taverna del Molo was not searched: Taverna del Molo is placed as in an invented town.");
-        expect(place).toContain("turns it on, then write Borgo again.");
+        expect(place).toContain("turns it on, with the engine's own, then write Borgo again.");
         expect(place).not.toContain("looks for it");
         expect(web.asked).toEqual([]);
+        await ok("config", "place-server", "none");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).not.toContain("place-server");
+        expect(await ok("write", "Borgo", "--set", "description=Di nuovo.")).toContain("Borgo takes its streets from OpenStreetMap:");
+        expect(web.asked.filter((request) => request.url.startsWith("https://nominatim.openstreetmap.org/search?"))).toHaveLength(1);
     });
 
     it("CIT-11: outside a real city, none of these words", async () => {
@@ -970,7 +974,7 @@ describe("a place that comes into a real city after it was written (CIT-11)", ()
         const before = web.asked.length;
         const said = await ok("move", "Taverna del Molo", "--to", "Borgo");
         expect(said).toContain(
-            `campaign.yaml turns the search of places off (place-server: off); config place-server https://nominatim.openstreetmap.org/search turns it on, so Taverna del Molo was not searched in Borgo and has no point there. ${
+            `campaign.yaml turns the search of places off (place-server: off); config place-server none turns it on, with the engine's own, so Taverna del Molo was not searched in Borgo and has no point there. ${
                 remedy("Taverna del Molo")
             }`,
         );
@@ -1181,5 +1185,87 @@ describe("the trail in a real city (CIT-12)", () => {
         await ok("move", "Ettore", "--to", "Bottega");
         await ok("move", "Ettore", "--to", "Taverna del Molo");
         expect(await trail()).toEqual([{ x: 4.9, y: 0 }, { x: 4.9, y: 0.2 }, { x: 0.06, y: 0.02 }]);
+    });
+});
+
+describe("the geocoder the project's site names (CIT-13)", () => {
+    const siteFile = "https://stefanocaronia.github.io/rpg-engine/place-server.json";
+    let home: string;
+    let site: string | Error;
+
+    beforeEach(async () => {
+        home = makeTempFolder();
+        site = JSON.stringify({ server: "https://geo.example.org/search" });
+        const download = web.download;
+        context = {
+            ...context,
+            home,
+            download: async (url, most, signal, headers) => {
+                if (url !== siteFile) {
+                    return download(url, most, signal, headers);
+                }
+
+                web.asked.push({ url, ...(headers?.["User-Agent"] === undefined ? {} : { agent: headers["User-Agent"] }) });
+
+                if (site instanceof Error) {
+                    throw site;
+                }
+
+                return new TextEncoder().encode(site);
+            },
+        };
+        await campaign();
+    });
+
+    afterEach(() => removeFolder(home));
+
+    function searchHosts(): string[]
+    {
+        return web.asked.filter((request) => new URL(request.url).searchParams.has("q")).map((request) => new URL(request.url).host);
+    }
+
+    it("a search asks the geocoder the site names; the site is asked once a day, with nothing but its address and the engine's name", async () => {
+        await borgo();
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        expect(searchHosts()).toEqual(["geo.example.org", "geo.example.org"]);
+        expect(web.asked.filter((request) => request.url === siteFile)).toEqual([{ url: siteFile, agent: expect.stringMatching(/^rpg-engine\/\S+ \(\+https:\/\/github\.com\/stefanocaronia\/rpg-engine\)$/) as string }]);
+        expect(JSON.parse(readFileSync(join(home, "place-server.json"), "utf8"))).toEqual({ checked: "2026-10-02T10:00:00.000Z", server: "https://geo.example.org/search" });
+        context.now = () => new Date("2026-10-03T10:00:01Z");
+        site = JSON.stringify({ server: "https://other.example.org/search" });
+        await ok("write", "Bottega Inventata", "--type", "place", "--in", "Borgo");
+        expect(asked(siteFile)).toBe(2);
+        expect(searchHosts().at(-1)).toBe("other.example.org");
+    });
+
+    it("while the site does not answer, or says nothing readable, the last it named, else OpenStreetMap's; asked again only a day later", async () => {
+        site = new Error(`${siteFile} did not answer`);
+        await borgo();
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        expect(searchHosts()).toEqual(["nominatim.openstreetmap.org", "nominatim.openstreetmap.org"]);
+        expect(asked(siteFile)).toBe(1);
+        writeFileSync(join(home, "place-server.json"), JSON.stringify({ checked: "2026-10-01T09:00:00.000Z", server: "https://kept.example.org/search" }));
+        site = '{ "server": "http://plain.example.org/search" }';
+        await ok("write", "Bottega Inventata", "--type", "place", "--in", "Borgo");
+        expect(asked(siteFile)).toBe(2);
+        expect(searchHosts().at(-1)).toBe("kept.example.org");
+        expect(JSON.parse(readFileSync(join(home, "place-server.json"), "utf8"))).toEqual({ checked: "2026-10-02T10:00:00.000Z", server: "https://kept.example.org/search" });
+    });
+
+    it("the player's place-server wins: the site is never asked", async () => {
+        await ok("config", "place-server", "https://mine.example.org/search");
+        await borgo();
+        expect(searchHosts()).toEqual(["mine.example.org"]);
+        expect(asked(siteFile)).toBe(0);
+        await ok("config", "place-server", "none");
+        await ok("write", "Taverna del Molo", "--type", "place", "--in", "Borgo");
+        expect(searchHosts()).toEqual(["mine.example.org", "geo.example.org"]);
+        expect(asked(siteFile)).toBe(1);
+    });
+
+    it("a search another process sent 400 ms before makes this one wait the rest of the second, by the file they share", async () => {
+        writeFileSync(join(home, "last-place-search"), String(context.now().getTime() - 400));
+        await borgo();
+        expect(pauses).toEqual([600]);
+        expect(Number(readFileSync(join(home, "last-place-search"), "utf8"))).toBe(context.now().getTime() + 600);
     });
 });

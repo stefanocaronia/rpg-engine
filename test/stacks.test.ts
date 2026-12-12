@@ -204,6 +204,41 @@ describe("STK-10: after the game of T-392", () => {
     });
 });
 
+describe("STK-10, STK-13: stacks outside a container's list, after T-443", () => {
+    it("refuses stacks in a field the container does not use, with the calls that put them in its list, and leaves links alone, text and declared fields free (STK-10)", async () => {
+        expect(await refused("write", "Ettore", "--add", "contents=[[Rushlight]] 2", "--add", "contents=[[Coil of Rope]] 1")).toBe(
+            'Ettore is a character: what it holds goes in inventory, where a stack counts; in contents, "[[Rushlight]] 2", "[[Coil of Rope]] 1" would count nothing. '
+                + 'Write them in inventory: write Ettore, add inventory="[[Coil of Rope]] 1"; change Ettore, Rushlight, by +2. Nothing changed.',
+        );
+        expect(file("characters/Ettore.md")).not.toContain("contents");
+        await ok("write", "Ettore", "--add", "inventory=[[Coil of Rope]] 1");
+        await ok("change", "Ettore", "Rushlight", "--by=+2");
+        expect(file("characters/Ettore.md")).toContain('"[[Rushlight]] 9"');
+        // The form counts, not the field's name: a link alone, text, a field the system declares, a page that holds nothing.
+        await ok("write", "Ettore", "--add", "contents=[[Rushlight]]", "--set", "note=Rushlight 2", "--set", "calling=[[Rushlight]] 2");
+        await ok("write", "Cerca", "--type", "quest", "--add", "reward=[[Rushlight]] 3");
+    });
+
+    it("tells validate of stacks kept in another field, with the calls that move them, which work (STK-13)", async () => {
+        writeFileSync(join(folder, "world", "characters", "Lena.md"), '---\nrole: companion\ncontents: ["[[Rushlight]] 3", "[[Rushlight]] 2", "[[Rushlight]] 7"]\n---\n');
+        expect(await ok("validate")).toBe(
+            "1 problem:\n- world/characters/Lena.md: Lena counts Rushlight in contents, where a stack counts nothing: what a character holds goes in inventory. "
+                + 'Fix: write Lena, unset contents, add inventory="[[Rushlight]] 12".',
+        );
+        await ok("write", "Lena", "--unset", "contents", "--add", "inventory=[[Rushlight]] 12");
+        expect(await ok("validate")).toBe("No problems.");
+    });
+
+    it("gives change for a name of a kind the holder has already, never a second stack (STK-10)", async () => {
+        await ok("write", "Lena", "--add", "inventory=[[Reed Darts]] 10");
+        expect(await refused("write", "Lena", "--add", "inventory=[[Reed Darts (10)]] 1")).toBe(
+            "There is no page named Reed Darts (10), but it is a name of Reed Darts, counted in pieces, 10 for each bought: change Lena, Reed Darts, by +10. Nothing changed.",
+        );
+        await ok("change", "Lena", "Reed Darts", "--by=+10");
+        expect(file("characters/Lena.md")).toContain('"[[Reed Darts]] 20"');
+    });
+});
+
 describe("STK-3, STK-4: one stack of a kind in a container, and which one a holder means", () => {
     it("reads two entries of a kind as one, which validate reports and change writes as one", async () => {
         writeFileSync(join(folder, "world", "characters", "Lena.md"), '---\nrole: companion\ninventory: ["[[Rushlight]] 3", "[[Rushlight|torce]] 4"]\n---\n');

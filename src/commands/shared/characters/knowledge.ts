@@ -18,6 +18,7 @@ import {
     partContent,
     playerCharacters,
     readSection,
+    secretBlocks,
     secretNames,
     sectionInLanguage,
     sectionsAbove,
@@ -181,12 +182,21 @@ export function knowsPage(knowledge: Knowledge, page: Page): boolean
  */
 export function knownText(world: World, knowledge: Knowledge, page: Page): string
 {
-    const kept = keptFrom(world, knowledge, page);
-    const parts = [
-        ...readableParts(page),
-        ...inheritedByBase(world, page).flatMap((group) => readableInherited(group).map((part) => ({ ...part, holder: group.base }))),
-    ].filter((part) => isShown(knowledge, page, part, kept));
+    const parts = shownParts(world, knowledge, page);
     return inKnownWords(world, knowledge, commentsShown(knowledge, [knownIntroduction(world, knowledge, page), ...parts.map((part) => part.text)].filter((text) => text !== "").join("\n\n")));
+}
+
+/**
+ * The sections and secrets of a page the character reads, as knownText shows them (VIEW-3), in the same order: each by its name, whether it is a secret, the
+ * page that writes it, and its own words as the character reads them, without the heading or the secret's marks.
+ */
+export function knownTextParts(world: World, knowledge: Knowledge, page: Page): { name: string; secret: boolean; holder: Page; text: string; }[]
+{
+    return shownParts(world, knowledge, page).map((part) => {
+        const secret = isSecretText(part.text);
+        const own = secret ? (secretBlocks(part.text)[0]?.text ?? "") : part.text.split("\n").slice(1).join("\n");
+        return { name: part.name, secret, holder: part.holder, text: inKnownWords(world, knowledge, commentsShown(knowledge, own)).trim() };
+    });
 }
 
 /**
@@ -411,6 +421,16 @@ function keptFrom(world: World, knowledge: Knowledge, page: Page): boolean
 function revealedSection(knowledge: Knowledge, holder: Page, name: string): boolean
 {
     return [name, ...sectionsAbove(holder.body, name)].some((title) => knowledge.secrets.has(secretKey(holder.name, title)));
+}
+
+/** The parts of a page's text, its own and those it shows from its bases (INH-13), that show to the character (VIEW-3), in the order knownText writes them. */
+function shownParts(world: World, knowledge: Knowledge, page: Page): { name: string; text: string; holder: Page; }[]
+{
+    const kept = keptFrom(world, knowledge, page);
+    return [
+        ...readableParts(page),
+        ...inheritedByBase(world, page).flatMap((group) => readableInherited(group).map((part) => ({ ...part, holder: group.base }))),
+    ].filter((part) => isShown(knowledge, page, part, kept));
 }
 
 /** The sections and secrets of a page's own text, each with the page. */

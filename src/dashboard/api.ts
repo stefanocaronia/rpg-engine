@@ -135,10 +135,13 @@ export interface Note
     text: string;
     at: string;
     shared?: string;
+    /** The page the note is about, written from it (T-505), and the game's date it was last written, which the server gives. */
+    page?: string;
+    date?: string;
 }
 
-/** A note written, new or changed, by its id; one taken away; one shared with the master. */
-export type NoteChange = { id: string; title: string; text: string; } | { remove: string; } | { share: string; };
+/** A note written, new or changed, by its id, with the page it is about; one taken away; one shared with the master. */
+export type NoteChange = { id: string; title: string; text: string; page?: string; } | { remove: string; } | { share: string; };
 
 /** The player's notes, the last written first (D-371), and those shared that the master has not heard yet, which may be taken back (D-381). */
 export async function readNotes(): Promise<{ notes: Note[]; pending: string[]; }>

@@ -148,8 +148,12 @@ export function storyFact(world: World, entry: LogEntry, named: (name: unknown) 
                 return { kind: "time", ...(data.from === undefined ? {} : { from: text(data.from) }), to: text(data.to) };
             case "moved":
                 return pages.every((name) => name === "someone") && named(data.to) === undefined ? undefined : { kind: "moved", who: pages, ...(data.to === null ? {} : { to: named(data.to) ?? "somewhere" }) };
-            case "learned":
-                return { kind: "learned", who: text(data.page), what: textsIn(data.knows).map(learnedText) };
+
+            case "learned": {
+                const stood = typeof data.status === "object" && data.status !== null ? Object.entries(data.status).map(([name, value]) => ({ who: named(name) ?? "someone", status: String(value) })) : [];
+                return { kind: "learned", who: text(data.page), what: textsIn(data.knows).map(learnedText), ...(stood.length === 0 ? {} : { status: stood }) };
+            }
+
             case "effect-added":
                 return { kind: "effect", who: who(data.page), ...seenEffectOf(world, text(data.effect), named) };
             case "effect-ended":
@@ -189,7 +193,7 @@ function factText(fact: StoryFact): string
             case "moved":
                 return `${fact.who.join(", ")} to ${fact.to ?? "the open"}`;
             case "learned":
-                return `${fact.who} learned: ${fact.what.join(", ")}`;
+                return `${fact.who} learned: ${[...fact.what, ...(fact.status ?? []).map((one) => `${nameText(one.who)} is ${one.status}`)].join(", ")}`;
             case "effect":
                 return `${nameText(fact.who, true)}: ${fact.text}`;
             case "effect-ended":

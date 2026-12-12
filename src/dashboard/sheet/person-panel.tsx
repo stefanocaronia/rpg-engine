@@ -164,7 +164,7 @@ function Marks({ kind, label, value, most }: { kind: "successes" | "failures"; l
 }
 
 /** The red skull of the dead, as on their token (D-461), before the word. */
-function Skull()
+export function Skull()
 {
     return (
         <svg class="person-skull" viewBox="0 0 24 24" aria-hidden="true">

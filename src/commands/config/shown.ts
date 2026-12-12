@@ -56,8 +56,8 @@ export function shownValue(root: string, context: Context, settings: CampaignSet
         git: "off (unset: the player's to choose where the campaign's folder is a git repository)",
         "git-saves": "out (unset)",
         "git-sessions": "out (unset)",
-        // OpenStreetMap's server for a real city's places, unset: the public one in Europe (CIT-13).
-        "place-server": `${realServers.places} (unset)`,
+        // OpenStreetMap's server for a real city's places, unset: the one the project's site names, else the public one in Europe (CIT-13).
+        "place-server": `${realServers.places} (unset: unless the project's site names another)`,
     };
 
     if (settings[name] === undefined && Object.hasOwn(own, name)) {

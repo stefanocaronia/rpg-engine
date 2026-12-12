@@ -33,6 +33,7 @@ import { fuelLeft } from "../shared/time/upkeep.ts";
 import { adventureText } from "./adventure.ts";
 import { authorSetup, authorView } from "./author.ts";
 import { questText, type ShownDiarist, shownJournal, thoughtStory } from "./journal.ts";
+import { pageKnown, strangersKnown } from "./known/index.ts";
 import { shownLayers } from "./layers.ts";
 import { knownLevel } from "./levels.ts";
 import { mapText, shownMap } from "./map.ts";
@@ -173,11 +174,14 @@ export const view = defineCommand({
 
             const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
             const journal = shownJournal(root, world, knowledge, readPresent(root).date, () => undefined, known, () => ({}));
+            // Whom they know only by sight, the player's alone (VIEW-15).
+            const strangers = input.as === undefined ? strangersKnown(root, context, world, knowledge) : [];
             return {
                 kind: "world",
                 known: knownEntries(root, context, world, knowledge),
                 documents: knownDocuments(root, context, world, knowledge),
                 calendar: shownCalendar(root, context, journal),
+                ...(strangers.length === 0 ? {} : { strangers }),
             };
         }
 
@@ -260,7 +264,9 @@ export const view = defineCommand({
 
             // The system's pages it shows, in the campaign's language where the system has no translation (D-539).
             wantTexts(root, context, world, [page]);
-            return shownPage(root, context, world, readable, page, party);
+            const shown = shownPage(root, context, world, readable, page, party);
+            // Of a person, a place or a thing, what the player characters know and lived of it (VIEW-14): the dashboard's alone, never the chat's text.
+            return input.as === undefined ? { ...shown, ...pageKnown(root, context, world, readable, page) } : shown;
         }
 
         const { coins } = campaignCoins(root, context);

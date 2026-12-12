@@ -1,13 +1,15 @@
 // What write may do to the stacks of a container's list (STK-10): count only kinds, one stack of each, whose counts change only with change, or with write where
 // nothing is played (AUT-5).
-import { comparableText } from "../../core/text.ts";
+import { comparableText, withArticle } from "../../core/text.ts";
 import { bundleOf } from "../load.ts";
-import { containerFieldOf } from "../standard-fields.ts";
+import { containerFieldOf, containerFields, isCoreField, isStandardField } from "../standard-fields.ts";
+import { declaredKind } from "../system-pages.ts";
 import { newThingCall, strayThing, strayThingsMessage } from "../things.ts";
+import type { PageType } from "../types.ts";
 import { type Page, pageNamed, pagesWithName, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
 import type { PageChange } from "../write-page.ts";
 import { countedText, countOf, entryOfKind, readEntry, stackEntry } from "./entry.ts";
-import { canCount, entryKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, stacksOf } from "./kinds.ts";
+import { canCount, entryKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, ownStack, type Stack, stacksOf } from "./kinds.ts";
 
 /**
  * A stack's count changes with change, never with write (STK-10), or with set where nothing is played (AUT-5): adding a kind the container counts already is refused, and so is taking away a stack by another count
@@ -112,6 +114,89 @@ export function checkStacks(
     }
 }
 
+/**
+ * Stacks a write adds to a field of a container that is not its list, as contents: [[Torch]] 3 on an item, are refused: they would count nothing (STK-10). Only fields
+ * the type does not use and the system does not declare; a link alone or text stays free.
+ */
+export function checkStrayStacks(world: World, existing: Page | undefined, page: { name: string; type?: PageType; }, fields: Record<string, unknown>, changedFields: string[]): void
+{
+    const own = containerFieldOf(page.type);
+    const holder = existing ?? { ...page, path: "", fields: {}, body: "" };
+
+    for (const field of changedFields) {
+        const written = new Set(textsIn(existing?.fields[field]).map((entry) => entry.trim()));
+        const strays = strayStacks(world, page.type, field, fields[field]).filter((stray) => !written.has(stray.entry.trim()));
+
+        if (own !== undefined && strays.length > 0) {
+            const entries = strays.map((stray) => `"${stray.entry.trim()}"`).join(", ");
+            throw new Error(
+                `${page.name} is ${withArticle(page.type ?? "page")}: what it holds goes in ${own}, where a stack counts; in ${field}, ${entries} would count nothing. Write ${strays.length === 1 ? "it" : "them"} in ${own}: ${
+                    listedStacksCalls(world, holder, own, strays).join("; ")
+                }. Nothing changed.`,
+            );
+        }
+    }
+}
+
+/** The stacks a container keeps in a field that is not its list, as validate says them (STK-13): each field with the calls that move them there. */
+export function strayStackProblems(world: World, holder: Page): { message: string; fix: string; }[]
+{
+    const own = containerFieldOf(holder.type);
+
+    return own === undefined ? [] : Object.entries(holder.fields).flatMap(([field, value]) => {
+        const strays = strayStacks(world, holder.type, field, value);
+
+        if (strays.length === 0) {
+            return [];
+        }
+
+        // The field goes whole when it holds only these stacks; else only their entries.
+        const others = textsIn(value).length > strays.length;
+        const out = others ? strays.map((stray) => `remove ${field}="${stray.entry.trim()}"`).join(", ") : `unset ${field}`;
+        const calls = listedStacks(world, holder, own, strays);
+        const fix = [`write ${holder.name}, ${[out, ...calls.adds].join(", ")}`, ...calls.changes].join("; ");
+        const kinds = [...new Set(strays.map((stray) => stray.kind.name))].join(", ");
+        return [{ message: `${holder.name} counts ${kinds} in ${field}, where a stack counts nothing: what ${withArticle(holder.type ?? "page")} holds goes in ${own}.`, fix }];
+    });
+}
+
+/** The stacks of kinds a field of a page of this type lists outside its container's list (STK-10): none in its own list, a field the type uses, or one the system declares. */
+function strayStacks(world: World, type: PageType | undefined, field: string, value: unknown): (Stack & { entry: string; })[]
+{
+    if (containerFieldOf(type) === undefined || containerFields.includes(field) || isStandardField(type, field) || isCoreField(field) || declaredKind(world, field) !== undefined) {
+        return [];
+    }
+
+    return textsIn(value).flatMap((entry) => {
+        const read = readEntry(entry);
+        const page = read.shape === "stack" ? entryPage(world, read.page) ?? goodsNamed(world, read.page) : undefined;
+        return read.shape === "stack" && page !== undefined && page.type === "item" && (isKind(world, page) || canCount(world, page)) ? [{ kind: page, count: read.count, entry }] : [];
+    });
+}
+
+/** The calls that put stacks in a holder's list, one count for each kind: a write that adds those it lacks, a change for each it has (STK-5, STK-10). */
+function listedStacksCalls(world: World, holder: Page, field: string, stacks: Stack[]): string[]
+{
+    const calls = listedStacks(world, holder, field, stacks);
+    return [...(calls.adds.length === 0 ? [] : [`write ${holder.name}, ${calls.adds.join(", ")}`]), ...calls.changes];
+}
+
+/** The adds of a write for the kinds a holder lacks and the changes for those it has, one count for each kind. */
+function listedStacks(world: World, holder: Page, field: string, stacks: Stack[]): { adds: string[]; changes: string[]; }
+{
+    const totals = new Map<Page, number>();
+
+    for (const stack of stacks) {
+        totals.set(stack.kind, (totals.get(stack.kind) ?? 0) + stack.count);
+    }
+
+    const held = stacksOf(world, holder);
+    const kinds = [...totals.keys()];
+    const adds = kinds.filter((kind) => !held.some((stack) => stack.kind === kind)).map((kind) => `add ${field}="${stackEntry(kind.name, totals.get(kind) ?? 0)}"`);
+    const changes = kinds.filter((kind) => held.some((stack) => stack.kind === kind)).map((kind) => `change ${holder.name}, ${kind.name}, by +${totals.get(kind) ?? 0}`);
+    return { adds, changes };
+}
+
 /** 'set inventory=["[[Frecce]] 25", "[[Corda]]"]': a holder's list with the stack of a kind at a count, or without it at none, as write sets it (AUT-5). */
 function countSetExample(holder: Page, field: string, kind: string, count: number): string
 {
@@ -144,20 +229,22 @@ export function isKindNamed(world: World, name: string): boolean
 function namedKindMessage(world: World, holder: Page, field: string, read: { page: string; count: number; }): string | undefined
 {
     const named = goodsNamed(world, read.page);
+    // A kind the holder has already grows with change, never with a second stack (STK-5, STK-10).
+    const call = (kind: Page, count: number, label?: string): string =>
+        ownStack(world, holder, kind) === undefined ? `write ${holder.name}, add ${field}="${stackEntry(kind.name, count, label)}"` : `change ${holder.name}, ${kind.name}, by +${count}`;
 
     if (named !== undefined) {
         const bundle = bundleOf(world.system?.load?.bundle, named);
         const pieces = read.count * bundle;
         const unit = bundle > 1 ? `counted in pieces, ${bundle} for each bought` : "counted in the units the system sells it in";
-        return `There is no page named ${read.page}, but it is a name of ${named.name}, ${unit}: write ${holder.name}, add ${field}="[[${named.name}]] ${pieces}".`;
+        return `There is no page named ${read.page}, but it is a name of ${named.name}, ${unit}: ${call(named, pieces)}.`;
     }
 
     // A link takes a page's own name, never its name in the campaign's language (SYS-13).
     const titled = systemPagesTitled(world, read.page).filter((page) => isKind(world, page));
 
     return titled.length === 1
-        ? `There is no page named ${read.page}, but it is the name in the campaign's language of ${titled[0].name}, and a link takes a page's own name: `
-            + `write ${holder.name}, add ${field}="${stackEntry(titled[0].name, read.count, read.page)}".`
+        ? `There is no page named ${read.page}, but it is the name in the campaign's language of ${titled[0].name}, and a link takes a page's own name: ${call(titled[0], read.count, read.page)}.`
         : undefined;
 }
 

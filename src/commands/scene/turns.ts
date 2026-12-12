@@ -404,7 +404,9 @@ function sinceLastTurn(root: string, scene: Scene, pc: string): string
 
     const happened = log.slice(from + 1, now);
     const texts = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => String(item).replace(/^\[\[|\]\]$/g, "")) : []);
-    const learned = happened.filter((entry) => entry.type === "learned" && sameName([pc], String(entry.data.page)) !== undefined).map((entry) => `${pc} learned ${texts(entry.data.knows).join(", ")}`);
+    // With reveal's status, how a page stands too (REV-2).
+    const stood = (value: unknown): string[] => (typeof value === "object" && value !== null ? Object.entries(value).map(([name, status]) => `${name} is ${String(status)}`) : []);
+    const learned = happened.filter((entry) => entry.type === "learned" && sameName([pc], String(entry.data.page)) !== undefined).map((entry) => `${pc} learned ${[...texts(entry.data.knows), ...stood(entry.data.status)].join(", ")}`);
     const left = happened.filter((entry) => ofScene(entry) && Array.isArray(entry.data.left)).map((entry) => `${texts(entry.data.left).join(", ")} left the scene`);
     // An effect as the log writes it, its values and end after its name.
     const effects = happened.filter((entry) => entry.type === "effect-added").map((entry) => `${String(entry.data.page)}: ${String(entry.data.effect).split(/ \(| until /)[0]}`);
@@ -493,8 +495,12 @@ export function turnText(result: Turns, passed = false, atTable = false): string
 {
     const then = result.order.length > 1 ? nextTurn(result.order, result.turn, 1).turn : undefined;
     const now = !result.player ? result.turn : result.several === true ? `${result.turn}, a player character` : `${result.turn}, the player's character`;
-    // With more than one, a message that already said what this one does goes on (D-480 (5)).
-    const stop = !result.player ? "." : result.several === true ? `: stop here and hand ${result.turn} the turn, by name, unless the player already said what ${result.turn} does.` : ": stop here and hand them the turn.";
+    // With more than one, a message that already said what this one does goes on (D-480 (5)); with one, the rest told in one go at their word (D-586 (2)).
+    const stop = !result.player
+        ? "."
+        : result.several === true
+        ? `: stop here and hand ${result.turn} the turn, by name, unless the player already said what ${result.turn} does.`
+        : ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
     // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461); a turn
     // went by in a line, and the player was handed the turn without where things stood (T-502, D-656).
     // At the table each turn was told in its told (SCN-12): the message tells where things stand.

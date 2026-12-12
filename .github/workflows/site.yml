@@ -10,6 +10,7 @@ on:
       - docs/**
       - src/dashboard/guide/en.md
       - src/helpers/elevenlabs/client.ts
+      - src/campaign/servers.ts
       - test/site/**
       - .github/workflows/site.yml
   workflow_dispatch:

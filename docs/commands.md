@@ -174,6 +174,7 @@ Read-only: no. Positional parameters: `page`.
 - `page` (`string | string[]`, required): what they learn: Page#Secret, or a whole Page; one or a list
 - `to` (`string | string[]`, optional): who learns it: one or more characters, companions too when they learn it; the player's character alone if left out
 - `map` (`boolean`, optional): they find a map of these places: they learn each place and the regions, ways and places with a point it holds, never a secret
+- `status` (`boolean`, optional): they also learn how these whole pages of characters or creatures stand now, their status as written, such as dead
 
 ### image
 

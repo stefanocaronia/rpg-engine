@@ -2064,7 +2064,12 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
 
         const logged = readLogFile(folder).length;
         expect(await notes("GET")).toEqual([]);
-        expect(await notes("POST", { id: "varro", title: " Varro ", text: "Mente sul vino." })).toEqual([{ id: "varro", title: "Varro", text: "Mente sul vino.", at: expect.any(String) }]);
+        // With the game's date as it is written (VIEW-14).
+        expect(await notes("POST", { id: "varro", title: " Varro ", text: "Mente sul vino." })).toEqual([{ id: "varro", title: "Varro", text: "Mente sul vino.", at: expect.any(String), date: "day 1, 18:00" }]);
+        // Written from a person's page, it keeps the page it is about; written again without it, it keeps none.
+        expect((await notes("POST", { id: "varro", title: "Varro", text: "Mente sul vino.", page: " Varro " })).find((note) => note.id === "varro")).toMatchObject({ page: "Varro" });
+        expect((await notes("POST", { id: "varro", title: "Varro", text: "Mente sul vino." })).find((note) => note.id === "varro")).not.toHaveProperty("page");
+        expect((await send("POST", "/api/notes", { title: "", text: "Di nessuno", page: "" })).status).toBe(400);
         const two = await notes("POST", { title: "", text: "La cripta sotto il mulino?" });
         expect(two.map((note) => note.text)).toEqual(["La cripta sotto il mulino?", "Mente sul vino."]);
         expect((await notes("POST", { id: "varro", title: "Varro", text: "Mente sul vino e sul carro." })).find((note) => note.id === "varro")?.text).toBe("Mente sul vino e sul carro.");

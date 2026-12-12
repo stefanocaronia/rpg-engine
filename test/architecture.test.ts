@@ -122,6 +122,8 @@ describe("architecture", () => {
             "trial/report.ts",
             // The mark of the one process that reads the books or runs an import, beside their folders (LIB-3).
             "core/process-mark.ts",
+            // The time of the last search of a real city's geocoder, in the player's data folder, shared by the processes of the computer (CIT-13).
+            "core/pace.ts",
             // The chats the AI hosts keep in their own folders, outside the campaign (T-225).
             "chats/read.ts",
             // The .git above a campaign, and the index of its own each commit is made on, in the temporary folder (D-576).

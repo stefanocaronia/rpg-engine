@@ -18,6 +18,10 @@ export interface Note
     at: string;
     /** When it was last shared with the master, if it was since it was written. */
     shared?: string;
+    /** The page it is about, by its name, when the player wrote it from that page (VIEW-14). */
+    page?: string;
+    /** When it was last written, in the game: day 4, 13:05; none before the game has a date. */
+    date?: string;
 }
 
 /**
@@ -76,5 +80,5 @@ function isNote(value: unknown): value is Note
 {
     const note = value as Partial<Note> | null;
     return note !== null && typeof note === "object" && typeof note.id === "string" && typeof note.title === "string" && typeof note.text === "string" && typeof note.at === "string"
-        && (note.shared === undefined || typeof note.shared === "string");
+        && [note.shared, note.page, note.date].every((value) => value === undefined || typeof value === "string");
 }

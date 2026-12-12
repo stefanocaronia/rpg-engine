@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
-import { appendLogEntry, readLog } from "../core/log.ts";
+import { appendLogEntry, type LogEntry, readLog } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, withArticle } from "../core/text.ts";
 import {
@@ -60,6 +60,7 @@ export const reveal = defineCommand({
         + "It adds the links to their knows and answers without the text: read a secret with show before you tell it. "
         + "A whole page the player's character learns that the open scene gives by seen goes by its name again, known before or not. "
         + "With map, they find a map of the place: they learn what it shows, its regions, ways and places with a point, never a secret. "
+        + "With status, they also learn how each whole page of a character or creature stands now, as its status is written, such as news of a death far away: page Varro, status. "
         + "Example: page [Coppa#Veleno, Varro], to [Ettore, Bruna].",
     group: "game",
     playOnly: true,
@@ -68,6 +69,7 @@ export const reveal = defineCommand({
         page: textList.describe("what they learn: Page#Secret, or a whole Page; one or a list"),
         to: textList.optional().describe("who learns it: one or more characters, companions too when they learn it; the player's character alone if left out"),
         map: z.boolean().optional().describe("they find a map of these places: they learn each place and the regions, ways and places with a point it holds, never a secret"),
+        status: z.boolean().optional().describe("they also learn how these whole pages of characters or creatures stand now, their status as written, such as dead"),
     }),
 
     run(input, context): RevealResult
@@ -84,21 +86,31 @@ export const reveal = defineCommand({
         // An empty to, as an MCP client may send it, is left out.
         const to = textsOf(input.to);
         const learners = to.length === 0 ? [playerCharacter(world)] : [...new Set(to.map((name) => learnerOf(world, scene, name)))];
+        // How the pages stand now, as their status is written (REV-2): checked whole before anything is recorded.
+        const statuses = input.status === true ? asked.map((item) => statusOf(world, item, input.map === true)) : [];
         const found = input.map === true ? asked.flatMap((item) => mapLearnables(world, learnableOf(root, world, item), item)) : asked.map((item) => learnableOf(root, world, item));
         const known = found.filter((item) => item.kind === "known").filter((item, index, all) => all.findIndex((other) => sameLink(other.link, item.link)) === index);
+        const log = statuses.length === 0 ? [] : readLog(root);
         learners.forEach(checkKnows);
         const result: RevealResult = { learned: [], known: [], notSecret: found.filter((item) => item.kind === "public").map((item) => ({ what: item.shown, page: item.page })) };
-        const lines: { learner: Page; links: string[]; }[] = [];
+        const lines: LearnedLine[] = [];
 
         for (const learner of learners) {
             const already = known.filter((item) => knowsLink(world, learner, item.link));
             const learned = known.filter((item) => !already.includes(item));
+            const stood = statuses.filter((one) => knowsStatus(world, log, learner, one));
+            const news = statuses.filter((one) => !stood.includes(one));
 
-            if (already.length > 0) {
-                result.known.push({ who: learner.name, what: already.map((item) => item.shown) });
+            if (already.length + stood.length > 0) {
+                result.known.push({ who: learner.name, what: [...already.map((item) => item.shown), ...stood.map(statusText)] });
             }
 
             if (learned.length === 0) {
+                if (news.length > 0) {
+                    lines.push({ learner, links: [], status: news });
+                    result.learned.push({ who: learner.name, what: news.map(statusText) });
+                }
+
                 continue;
             }
 
@@ -115,8 +127,8 @@ export const reveal = defineCommand({
             }
 
             world = withPage(world, learner, written.page);
-            lines.push({ learner, links: learned.map((item) => item.link) });
-            result.learned.push({ who: learner.name, what: learned.map((item) => (item.asked === undefined ? item.shown : `${item.shown} (as ${item.asked} shows it)`)) });
+            lines.push({ learner, links: learned.map((item) => item.link), status: news });
+            result.learned.push({ who: learner.name, what: [...learned.map((item) => (item.asked === undefined ? item.shown : `${item.shown} (as ${item.asked} shows it)`)), ...news.map(statusText)] });
         }
 
         logLearned(root, context, world, lines);
@@ -181,15 +193,91 @@ function namedInScene(root: string, context: Context, scene: Scene | undefined, 
  * One line in the log for each who learned something (REV-3, D-158): public only for what the player's character knows, theirs and a companion's who learned it
  * with them; what someone else learned alone stays hidden, since a secret's name may tell too much.
  */
-function logLearned(root: string, context: Context, world: World, lines: { learner: Page; links: string[]; }[]): void
+function logLearned(root: string, context: Context, world: World, lines: LearnedLine[]): void
 {
     const players = playerCharacters(world);
     const playerKnows = (link: string): boolean => players.some((player) => knowsLink(world, player, link));
+    // How a page stands, known to a player character before this call or in it.
+    const log = lines.some((line) => line.status.length > 0) ? readLog(root) : [];
+    const playerStood = (one: PageStatus): boolean => players.some((player) => knowsStatus(world, log, player, one) || lines.some((line) => line.learner.path === player.path && line.status.includes(one)));
 
-    for (const { learner, links: learned } of lines) {
-        const visible = isPlayerCharacter(learner) || (isPartyMember(learner) && learned.every(playerKnows));
-        appendLogEntry(root, newDatedLogEntry(root, context, "learned", visible ? "public" : "hidden", { page: learner.name, knows: learned }));
+    for (const { learner, links: learned, status } of lines) {
+        const visible = isPlayerCharacter(learner) || (isPartyMember(learner) && learned.every(playerKnows) && status.every(playerStood));
+        const stood = status.length === 0 ? {} : { status: Object.fromEntries(status.map((one) => [one.page.name, one.value])) };
+        appendLogEntry(root, newDatedLogEntry(root, context, "learned", visible ? "public" : "hidden", { page: learner.name, ...(learned.length === 0 ? {} : { knows: learned }), ...stood }));
     }
+}
+
+/** A line of the log for one who learned: the links added to their knows, and how pages stand now (REV-2, REV-3). */
+interface LearnedLine
+{
+    learner: Page;
+    links: string[];
+    status: PageStatus[];
+}
+
+/** How a page stands now, its status as written (REV-2). */
+interface PageStatus
+{
+    page: Page;
+    value: string;
+}
+
+/**
+ * How a whole page asked with status stands (REV-2): only a character's or a creature's, with a status; a secret or a section, a map, or a page without a
+ * status stops the command, saying what to do.
+ */
+function statusOf(world: World, item: string, map: boolean): PageStatus
+{
+    const reference = parsePageReference(item);
+
+    if (map) {
+        throw new Error(`Give status or map, not both: map is what a map of a place shows, status how a character or a creature stands. Nothing recorded.`);
+    }
+
+    if (reference.section !== undefined) {
+        throw new Error(`status teaches how a whole page stands: give ${reference.name} without #${reference.section}, and reveal the secret apart. Nothing recorded.`);
+    }
+
+    const page = pageNamed(world, reference.name);
+
+    if (page === undefined) {
+        throw new Error(`There is no page named ${reference.name}. Nothing recorded.`);
+    }
+
+    if (page.type !== "character" && page.type !== "creature") {
+        throw new Error(`${page.name} is ${withArticle(page.type ?? "free page")}: status teaches how a character or a creature stands, as dead. Reveal it without status. Nothing recorded.`);
+    }
+
+    const value = page.fields.status;
+
+    if (typeof value !== "string" || value.trim() === "") {
+        throw new Error(`${page.name} has no status: write it first, such as write ${page.name}, set status=dead, then reveal it with status. Nothing recorded.`);
+    }
+
+    return { page, value: value.trim() };
+}
+
+/** Whether one learned how a page stands, as it stands, since its status was last written (REV-2). */
+function knowsStatus(world: World, log: LogEntry[], learner: Page, one: PageStatus): boolean
+{
+    const same = (name: unknown, page: Page): boolean => typeof name === "string" && pageNamed(world, parsePageReference(name).name)?.path === page.path;
+    const written = log.findLastIndex((entry) => ["page-created", "page-updated"].includes(entry.type) && same(entry.data.page, one.page) && fieldsOf(entry.data.set).status !== undefined);
+    return log.some((entry, index) =>
+        index > written && entry.type === "learned" && same(entry.data.page, learner)
+        && Object.entries(fieldsOf(entry.data.status)).some(([name, value]) => same(name, one.page) && value === one.value)
+    );
+}
+
+/** "how Varro stands: dead": what one learns with status, in reveal's words. */
+function statusText(one: PageStatus): string
+{
+    return `how ${one.page.name} stands: ${one.value}`;
+}
+
+function fieldsOf(value: unknown): Record<string, unknown>
+{
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
 /**

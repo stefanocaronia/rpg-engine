@@ -914,6 +914,11 @@ export type View =
         text: string;
         story?: string;
         knownBy?: { secret: string; who: string[]; }[];
+        /** Of someone outside the party, what the character knows of them (T-505); none for the author, or from a server older than the page. */
+        person?: PersonKnown;
+        /** Of a place, the same; of a thing, the same. */
+        place?: PlaceKnown;
+        thing?: ThingKnown;
     }
     | { kind: "section"; title: string; lines: string[]; text: string; }
     | ({ kind: "map"; } & WorldMap)
@@ -924,7 +929,8 @@ export type View =
     | { kind: "saves"; mode: string; rule: string; saves: ShownSave[]; make: boolean; reset: ResetPoint[]; wentBack?: string; }
     // thoughts may be missing from a server older than the page, as a chat started before an update (D-497).
     | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts?: ShownThought[]; diarists?: ShownDiarist[]; book?: BookChapter[]; }
-    | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
+    // strangers: whom the character knows only by sight (T-505), left out when none.
+    | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; strangers?: Stranger[]; }
     | { kind: "setup"; mode?: string; name: string; folderName: boolean; missing: string[]; questions: PlayerSetting[]; left?: string[]; }
     | ({ kind: "adventure"; } & AdventureDocument)
     | { kind: "unknown"; text: string; };
@@ -1092,7 +1098,8 @@ export type JournalFact =
         | { kind: "counter"; who: string; field: string; before: string; after: string; stack?: boolean; upkeep?: true; }
         | { kind: "time"; from?: string; to: string; }
         | { kind: "moved"; who: string[]; to?: string; }
-        | { kind: "learned"; who: string; what: string[]; }
+        // status: how pages stand now, learned with reveal's status: the Raven, dead.
+        | { kind: "learned"; who: string; what: string[]; status?: { who: string; status: string; }[]; }
         | ({ kind: "effect"; who: string; } & SeenEffect)
         | { kind: "effect-ended"; who: string; effect: string; }
         | { kind: "back"; save: string; }
@@ -1131,6 +1138,103 @@ export interface PlayerSetting
     most?: number;
     /** The parts of a custom difficulty or rigor, each with its level, one of the choices (T-132). */
     entries?: { name: string; value: string; }[];
+}
+
+/** When the character learned something: a game date, or before the story began. */
+export type Learned = { date: string; } | { before: true; };
+
+/**
+ * What the character knows of someone outside the party (T-505), as their page in Lore shows it: when it came to know them or they joined, their death if the
+ * character lived it, what it knows of them (the opening first, without a name, then the sections and the secrets found out), the quests they gave or are in,
+ * the scenes they shared, the oldest first, and the things of theirs the party has. Never where they are now, nor what they think of the character.
+ */
+export interface PersonKnown
+{
+    since?: Learned;
+    joined?: Learned;
+    death?: KnownDeath;
+    parts: KnownPart[];
+    quests: (KnownQuest & { gave: boolean; })[];
+    /** seenAs: in that scene they were only seen, the words the player had for them then. */
+    scenes: (KnownScene & { seenAs?: string; })[];
+    fromThem: { name: string; date?: string; }[];
+    /** The ids they had as strangers before a scene gave their name (VIEW-15), for the notes written then. */
+    strangers?: string[];
+}
+
+/** A part of a page's text as the character reads it: the opening has no name; when it learned it, where the game knows. */
+export interface KnownPart
+{
+    name?: string;
+    secret: boolean;
+    text: string;
+    learned?: Learned;
+}
+
+/** A quest the character knows that names a page: its goals done, and when it closed. */
+export interface KnownQuest
+{
+    name: string;
+    status: "open" | "done" | "failed";
+    goals: { done: number; all: number; };
+    closed?: Learned;
+}
+
+/** A scene as the Timeline numbers it, with the Story's chapter that tells it once written; open while it lasts. */
+export interface KnownScene
+{
+    number: number;
+    title: string;
+    type?: string;
+    date?: string;
+    place?: string;
+    summary?: string;
+    chapter?: { number: number; title: string; };
+    open?: true;
+}
+
+/** A death as the character knows it: lived in a scene, with its date and place; or learned later (`told`), with when it learned it and no place. */
+export interface KnownDeath
+{
+    date?: string;
+    place?: string;
+    told?: true;
+}
+
+/**
+ * What the character knows and lived of a place (T-505): since when, its parts, the quests about it, the scenes there, `inside` the place within it where one
+ * was held, and whom it met there, each with the last such scene. Never who is there now.
+ */
+export interface PlaceKnown
+{
+    since?: Learned;
+    parts: KnownPart[];
+    quests: KnownQuest[];
+    scenes: (KnownScene & { inside?: string; })[];
+    met: { name: string; scene: number; }[];
+}
+
+/**
+ * What the character knows of a thing (T-505): since when, its parts and quests, who of the party holds it and since when, and its moves the oldest first,
+ * `from` or `to` left out where the character does not know them. Without `held`, nothing says where it is.
+ */
+export interface ThingKnown
+{
+    since?: Learned;
+    parts: KnownPart[];
+    quests: KnownQuest[];
+    held?: { by: string; since?: Learned; };
+    moves: { date?: string; from?: string; to?: string; }[];
+}
+
+/** Someone the character knows only by sight (T-505): an id that never comes from their name, the words seen then, the picture of their rolls, the scenes, a death lived. */
+export interface Stranger
+{
+    id: string;
+    words: string;
+    picture?: { file: string; version: number; };
+    scenes: KnownScene[];
+    death?: KnownDeath;
 }
 
 /** A page the character knows, as World lists it (VIEW-11): its type, a place's kind and the places that hold it, the opening of its text, its picture. */

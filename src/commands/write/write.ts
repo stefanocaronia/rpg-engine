@@ -55,6 +55,7 @@ import { adventureUnderWay, logQuestChange, newQuestNotes, tickedQuestNotes } fr
 import { deathNotes, isPlayerDead, partyDeathNotes } from "../shared/campaign/saves.ts";
 import { clockMarkNote, clockOnTable, isClockField } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld, leftOutNote, missingSystemHint, systemProblems, systemSearchHint } from "../shared/campaign/world.ts";
+import { knowsPage, playerKnowledge } from "../shared/characters/knowledge.ts";
 import { diaryDueLine } from "../shared/characters/thoughts.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
@@ -506,6 +507,8 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     // The death of the last living player character: what the saves allow, said at once (SAV-7).
     const died = changed && existing !== undefined && isPlayerCharacter(page) && page.fields.status === "dead" && existing.fields.status !== "dead";
     const death = changed && isPlayerDead(now) && !isPlayerDead(world) ? deathNotes(root, page.name) : died ? partyDeathNotes(root, page.name) : [];
+    // Someone the player characters know, dead where none of them saw it: the player does not know it until reveal with status (REV-2).
+    const unseenDeath = changed && existing !== undefined && existing.fields.status !== "dead" && page.fields.status === "dead" && !isPartyMember(page) ? unseenDeathNotes(root, now, page, open.scene) : [];
     // A second living player character: how to run the table for them, once in a chat (D-480).
     // Or one back from the dead (Elena, 24 October).
     const risen = changed && existing?.fields.status === "dead" && page.fields.status !== "dead";
@@ -537,6 +540,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...real,
             ...sheet,
             ...death,
+            ...unseenDeath,
             // A thing linked by its name is said only when the write changed the page: one already listed is no news.
             ...moneyNotes.filter((note) => changed || !things.notes.includes(note)),
             ...(partyInstructions === "" ? [] : [partyInstructions]),
@@ -544,6 +548,28 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
         ],
         problems: world.problems,
     };
+}
+
+/**
+ * What write says of a character or a creature the player characters know, written dead out of a scene where it is with one of them: the player does not know
+ * it, and how the character learns it (REV-2).
+ */
+function unseenDeathNotes(root: string, world: World, page: Page, scene: Scene | undefined): string[]
+{
+    const knowledge = page.type === "character" || page.type === "creature" ? playerKnowledge(root, world) : undefined;
+
+    if (knowledge === undefined || !knowsPage(knowledge, page)) {
+        return [];
+    }
+
+    const players = (knowledge.each ?? [knowledge]).map((one) => one.pc);
+    const there = [...(scene?.with ?? []), ...(scene?.left ?? [])].map((name) => findPage(world, parsePageReference(name).name));
+
+    if (there.includes(page) && there.some((one) => one !== undefined && players.includes(one))) {
+        return [];
+    }
+
+    return [`${page.name} died where ${players.map((one) => one.name).join(" and ")} did not see it: the player does not know it. When the character learns it, reveal ${page.name}, status.`];
 }
 
 /** What write says of a section of someone not of the party: the player does not read it until it is revealed, and how (VIEW-3, REV-2). */

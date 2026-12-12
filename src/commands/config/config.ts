@@ -352,8 +352,9 @@ const ordersKept = "Kept until the player lifts it; the lines and veils still co
 // The settings a campaign for writing lists even unset: what its adventure is (D-627).
 const writingSettingNames: SettingName[] = ["name", "kind", "language", "system", "premise", "adventure"];
 
-// The settings of free words the player may leave unset again, with the value none, and all those of how the master writes (D-395).
-const freeSettingNames: SettingName[] = ["author", "style", "calendar"];
+// The settings of free words the player may leave unset again, with the value none, and all those of how the master writes (D-395); place-server so too, back
+// to the geocoder the project's site names (CIT-13).
+const freeSettingNames: SettingName[] = ["author", "style", "calendar", "place-server"];
 
 /** A setting the game system adds, shown, or changed to one of its values (DAT-10); refused with them for any other. */
 function systemSettingResult(

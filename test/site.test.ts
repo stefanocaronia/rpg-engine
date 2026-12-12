@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { placeServerAddress } from "../src/campaign/servers.ts";
 import { clientDocumentAddress } from "../src/helpers/elevenlabs/client.ts";
 import { buildSite, headingSlug, siteAddress, sitePages } from "./site/build.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
@@ -18,6 +19,13 @@ describe("the site", () => {
         const document = JSON.parse(readFileSync(join(folder, "oauth", "client.json"), "utf8")) as Record<string, unknown>;
         expect(clientDocumentAddress).toBe(`${siteAddress}oauth/client.json`);
         expect(document).toMatchObject({ client_id: clientDocumentAddress, token_endpoint_auth_method: "none", redirect_uris: ["http://127.0.0.1:47395/elevenlabs/callback"] });
+    });
+
+    it("publishes the geocoder the engine asks by default at the address the engine reads (CIT-13)", () => {
+        buildSite(folder);
+        const document = JSON.parse(readFileSync(join(folder, "place-server.json"), "utf8")) as Record<string, unknown>;
+        expect(placeServerAddress).toBe(`${siteAddress}place-server.json`);
+        expect(document).toEqual({ server: "https://nominatim.openstreetmap.org/search" });
     });
 
     it("has every page, and no link that leads nowhere", () => {

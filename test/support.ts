@@ -103,12 +103,13 @@ export const fightGuidance = "As the fight starts, give the place two or three t
     + "Set the fight's turns with `scene order` as it starts, rolling for them first if the game does. Everyone in the scene with a will at stake takes a turn, "
     + "companions and allies too, and whoever hides an intent plays it there; only who just watches or shelters stays out, until they choose to act. Tell every turn in order as a great game master tells it, "
     + "the player's character's too once their dice have spoken, each where `scene next` asks for it; where nothing shows whose turn it is, show the order in brackets once the threat is in sight. "
-    + "Stop wherever the player can decide: their character's turn, a reaction they can take, a choice; there, first say where things stand in a few lines of story, never a list: "
+    + "Stop wherever the player can decide: their character's turn and what is left of it after a move, a reaction they can take, a choice; there, first say where things stand in a few lines of story, never a list: "
     + "what threatens them nearest, what just changed, who calls on them, never a roll call of everyone. The foes' numbers are yours: the player hears how hurt "
     + "and how strong they look, never as a number, in brackets or in a question either, unless the table agreed otherwise. A fall or a death is a moment of its own, told in the story, never a line in brackets. "
     + "Each turn is as long as it needs: a plain blow in a sentence, a cry, a betrayal or a fall in full. "
     + "When the outcome is no longer in doubt and the player's choice repeats, "
-    + "offer to tell the rest in one go, each turn still told on its own, stopping before a blow that could fell their character or cross a limit they set.\n\n"
+    + "offer to tell the rest in one go, each turn still told on its own, stopping before a blow that could fell their character or cross a limit they set; "
+    + "once they say yes, their character's dice are yours, with `roll`, never one `ask` after another.\n\n"
     + "Whoever attacks the party turns hostile the moment they do, never before: mark them with `scene hostile`, and with `scene calm` the one who surrenders, "
     + "flees or parleys. Mark it, never announce it: the story shows it. Once no one is hostile, the turns end by themselves.\n\n"
     + "In a turn of a foe or a companion, send its calls together: its rolls in one message; in the next, what they change, with `change`, then `scene next` with the turn told, "
@@ -127,7 +128,7 @@ export const travelGuidance = "On the road, each leg brings at most one event, f
 
 /** What a turn of the player's character says after its name (D-139). */
 export const playerTurn = ", the player's character";
-export const playerStop = ": stop here and hand them the turn.";
+export const playerStop = ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
 /** What scene next adds when it hands the player's character `pc` the turn: the turns since the player wrote, all told, then where things stand (T-461, T-502). */
 export const playerTold = (pc: string): string =>
     ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list: what threatens ${pc} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`;

@@ -9,6 +9,7 @@ import { comparableText } from "../core/text.ts";
 import { readYamlFile, readYamlValues, writeYamlFile } from "../core/yaml-file.ts";
 import { campaignFileName, findCampaign } from "./find-campaign.ts";
 import { type CountedByGame, customLevel, difficulties, difficultyItems, levelMeaning, rigorItems, rigors } from "./levels.ts";
+import { realServers } from "./servers.ts";
 
 const settingsHold = 'settings, such as "name: ..."';
 
@@ -465,16 +466,6 @@ export const proseWays = ["plain", "literary", "pulp", "wry"] as const;
 /** How the master builds what they invent (D-395): situations, the core's own, arcs, episodes or a mystery; a written adventure keeps its own. */
 export const storyWays = ["situations", "arcs", "episodes", "mystery"] as const;
 
-/**
- * Where a real city's map comes from by default (CIT-13, D-623): its streets from the latest build of Protomaps Basemap, whose list is first, its files
- * beside, else from the copy on Source Cooperative, the same schema, older; its places from OpenStreetMap's geocoder.
- */
-export const realServers = {
-    streets: ["https://build-metadata.protomaps.dev/builds.json", "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"],
-    builds: "https://build.protomaps.com/",
-    places: "https://nominatim.openstreetmap.org/search",
-} as const;
-
 /** The settings with a closed list of values, each with them: those a game system may offer only some of (DAT-16). */
 export const closedSettings: Partial<Record<SettingName, readonly string[]>> = {
     difficulty: [...difficulties, customLevel],
@@ -619,8 +610,8 @@ export const settingsSchema = z.object({
         "where a real city's streets come from (CIT-13), tried in order, once each: the https address of a .pmtiles file, a .pmtiles file of this computer by its full path, "
             + `or a list of Protomaps's builds, of which the latest; unset or empty, ${realServers.streets.join(", ")}; none, never asked`,
     ),
-    "place-server": z.string().regex(/^(https:\/\/\S+|off)$/, "give the https address of a Nominatim server, or off").optional().describe(
-        `the Nominatim server that finds a real city and its places (CIT-13): unset, ${realServers.places}; off, never asked`,
+    "place-server": z.string().regex(/^(https:\/\/\S+|off)$/, "give the https address of a Nominatim server, off, or none for the engine's own").optional().describe(
+        `the Nominatim server that finds a real city and its places (CIT-13): unset, the one the project's site names, else ${realServers.places}; none unsets it; off, never asked`,
     ),
     // Checked by the money module (MON-1): coins written wrongly by hand must not stop the other settings from being read.
     coins: z.unknown().optional().describe("the coins, for a game with money: each with its value in the smallest coin, such as gp 100, sp 10, cp 1"),

@@ -796,7 +796,7 @@ describe("rpg config", () => {
                 + "prose: plain (as your instructions write)\nstory: situations (as your instructions write)\nauthor: (none)\nstyle: (none)\ndifficulty: (missing)\nlethality: (missing)\n"
                 + "saves: (missing)\nrigor: (missing)\ndice: (missing)\nmaster-rolls: behind the screen (unset: roll hides your rolls for foes and NPCs)\nunits: (missing)\nvoices: auto (a subagent at key moments, as you choose, where the app has them)\ncharacter: (missing)\ncompanions: (missing)\ncalendar-start: (missing)\nbetween-sessions: stops (unset: no game time passes between sessions)\npictures: (missing)\npictures-by: (missing)\nmemory: normal (200K tokens: the player's to choose)\nlines: (missing)\nveils: (missing)\norders: (none)\ntable: (none)\nprecedents: (none)\nlearned: (none)\nlibrary: (none)\n"
                 + "git: off (unset: the player's to choose where the campaign's folder is a git repository)\ngit-saves: out (unset)\ngit-sessions: out (unset)\n"
-                + "street-maps: https://build-metadata.protomaps.dev/builds.json, https://data.source.coop/protomaps/openstreetmap/v4.pmtiles (unset)\nplace-server: https://nominatim.openstreetmap.org/search (unset)\n"
+                + "street-maps: https://build-metadata.protomaps.dev/builds.json, https://data.source.coop/protomaps/openstreetmap/v4.pmtiles (unset)\nplace-server: https://nominatim.openstreetmap.org/search (unset: unless the project's site names another)\n"
                 + `coins: (none: neither the campaign nor its game system gives coins)\n\nStill to agree with the player: system (installed: free, fake), language (a code, such as it), ${askedBrief}; ${onward}`,
         );
     });

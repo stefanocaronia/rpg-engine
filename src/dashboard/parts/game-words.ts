@@ -212,7 +212,7 @@ export function factLabel(fact: JournalFact): string
                 ? t("{who} to the open", { who: listText(fact.who.map((name, index) => (index === 0 ? subjectLabel(name) : nameLabel(name)))) })
                 : t("{who} to {place}", { who: listText(fact.who.map((name, index) => (index === 0 ? subjectLabel(name) : nameLabel(name)))), place: nameLabel(fact.to) });
         case "learned":
-            return t("{who} learned: {what}", { who: fact.who, what: listText(fact.what.map((link) => link.replace("#", " › "))) });
+            return learnedLabel(fact);
         case "effect":
             return t("{who}: {effect}", { who: subjectLabel(fact.who), effect: effectLabel(fact) });
         case "effect-ended":
@@ -222,6 +222,19 @@ export function factLabel(fact: JournalFact): string
         case "quest":
             return fact.status === "open" ? t("Quest taken: {quest}", { quest: fact.quest }) : fact.status === "done" ? t("Quest completed: {quest}", { quest: fact.quest }) : t("Quest failed: {quest}", { quest: fact.quest });
     }
+}
+
+/** What someone learned, as a sentence: the pages and secrets, then how pages stand now, one sentence each: Ettore learned that the Raven is dead. */
+function learnedLabel(fact: Extract<JournalFact, { kind: "learned"; }>): string
+{
+    const what = fact.what.length === 0 ? [] : [t("{who} learned: {what}", { who: fact.who, what: listText(fact.what.map((link) => link.replace("#", " › "))) })];
+    // A status the game writes as dead says so in words; any other, as the page writes it.
+    const stood = (fact.status ?? []).map((one) =>
+        one.status === "dead"
+            ? t("{who} learned that {name} is dead", { who: fact.who, name: nameLabel(one.who) })
+            : t("{who} learned how {name} stands: {status}", { who: fact.who, name: nameLabel(one.who), status: one.status })
+    );
+    return [...what, ...stood].join(" · ");
 }
 
 /** When the story starts: on day 1, 18:00. */

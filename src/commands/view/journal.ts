@@ -119,7 +119,7 @@ export type StoryFact =
         | { kind: "counter"; who: string; field: string; before: string; after: string; stack?: boolean; upkeep?: true; }
         | { kind: "time"; from?: string; to: string; }
         | { kind: "moved"; who: string[]; to?: string; }
-        | { kind: "learned"; who: string; what: string[]; }
+        | { kind: "learned"; who: string; what: string[]; /** How pages stand now, learned with reveal's status (REV-2): Varro, dead. */ status?: { who: string; status: string; }[]; }
         | ({ kind: "effect"; who: string; } & SeenEffect)
         | { kind: "effect-ended"; who: string; effect: string; }
         | { kind: "saved"; save: string; label?: string; }

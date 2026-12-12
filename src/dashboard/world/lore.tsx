@@ -5,7 +5,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress, readView, type WorldView } from "../api.ts";
-import type { KnownEntry, Member, SheetGroup, ShownDocument } from "../data.ts";
+import type { KnownEntry, Member, PersonKnown, PlaceKnown, SheetGroup, ShownDocument, ThingKnown } from "../data.ts";
 import { writing } from "../kind.ts";
 import { useMedia } from "../parts/card.tsx";
 import { ChangedLine } from "../parts/changed.tsx";
@@ -16,7 +16,11 @@ import { PictureButton, PicturePlace, PictureSpot, useDrawn } from "../parts/pic
 import { Token } from "../sheet/party.tsx";
 import { SheetToRead } from "../sheet/sheet.tsx";
 import { arrowStep, capitalized, foldedText, t } from "../text.ts";
-import { documentLook, foundLore, groupedLore, knownTo, type LoreGroup, loreGroupOf } from "./known.ts";
+import { documentLook, foundLore, groupedLore, knownTo, type LoreEntry, type LoreGroup, loreGroupOf, strangerEntries } from "./known.ts";
+import { PersonPage } from "./reader/person.tsx";
+import { PlacePage } from "./reader/place.tsx";
+import { StrangerPage, StrangerToken } from "./reader/stranger.tsx";
+import { ThingPage } from "./reader/thing.tsx";
 
 // From this width the reader stands beside the list.
 const wide = "(min-width: 900px)";
@@ -40,21 +44,23 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
     // A kind of page, or a player character's name after "@".
     const [filter, setFilter] = useState<string>();
     const besides = useMedia(wide);
-    const found = foundLore(world.known, search);
+    // Those known only by sight after the people the character knows, each under its id (T-505).
+    const rows: LoreEntry[] = [...world.known, ...strangerEntries(world.strangers ?? [])];
+    const found = foundLore(rows, search);
     const kept = (entry: KnownEntry, key: string | undefined): boolean => key === undefined || (key.startsWith("@") ? knownTo(entry, key.slice(1)) : loreGroupOf(entry) === key);
     const shownFilter = filter !== undefined && found.some((entry) => kept(entry, filter)) ? filter : undefined;
     const listed = found.filter((entry) => kept(entry, shownFilter));
     const groups = groupedLore(listed);
     const each = players.length > 1 ? players : [];
     // A name the address gives that the character does not know: said so over the list.
-    const asked = world.known.find((one) => one.name === open);
+    const asked = rows.find((one) => one.name === open);
     const entry = asked ?? (besides ? groups[0]?.entries[0] : undefined);
     const link = linksOf(world);
 
     // The author knows every page (AUT-6): the words speak of the pages, never of a character.
     const author = writing();
 
-    if (world.known.length === 0) {
+    if (rows.length === 0) {
         return (
             <p class="browse-none">
                 {author
@@ -80,7 +86,7 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
                         />
                     </span>
                 </div>
-                {(groupedLore(world.known).length > 1 || each.length > 0) && (
+                {(groupedLore(rows).length > 1 || each.length > 0) && (
                     <FilterChips
                         label={t("Kinds")}
                         chosen={shownFilter}
@@ -108,29 +114,33 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
                             {part.entries.map((one, index) => (
                                 <li key={one.name} class="picture-host">
                                     <a
-                                        class="browse-row list-row"
+                                        class={one.stranger === undefined ? "browse-row list-row" : "browse-row list-row by-sight"}
                                         href={sectionAddress("world", "lore", one.name)}
                                         aria-current={one.name === entry?.name ? "true" : undefined}
                                         aria-labelledby={`lore-name-${part.group}-${index}`}
                                         aria-describedby={`lore-${part.group}-${index}`}
                                         data-name={one.name}
                                     >
-                                        <LoreThumb entry={one} />
+                                        {one.stranger === undefined ? <LoreThumb entry={one} /> : <StrangerToken stranger={one.stranger} />}
                                         <span class="browse-words">
-                                            <span class="browse-name" id={`lore-name-${part.group}-${index}`}>{one.name}</span>
+                                            <span class="browse-name" id={`lore-name-${part.group}-${index}`}>{one.stranger?.label ?? one.name}</span>
                                             <span class="browse-meta" id={`lore-${part.group}-${index}`}>
-                                                <MetaLine kind={entryKind(one, kinds)} text={plainLine(one.summary) ?? one.within?.[0]} />
+                                                {one.stranger === undefined
+                                                    ? <MetaLine kind={entryKind(one, kinds)} text={plainLine(one.summary) ?? one.within?.[0]} />
+                                                    // Where they were first seen tells two with the same words apart.
+                                                    : <MetaLine kind={t("Only by sight")} text={one.stranger.scenes[0]?.title} />}
                                             </span>
                                         </span>
                                     </a>
-                                    <PictureButton page={one.name} has={one.picture !== undefined} icon row />
+                                    {one.stranger === undefined && <PictureButton page={one.name} has={one.picture !== undefined} icon row />}
                                 </li>
                             ))}
                         </ul>
                     </section>
                 ))}
             </div>
-            {entry !== undefined && (
+            {entry?.stranger !== undefined && <StrangerReader key={entry.name} stranger={entry.stranger} version={version} focus={asked !== undefined} />}
+            {entry !== undefined && entry.stranger === undefined && (
                 <LoreReader
                     key={entry.name}
                     entry={entry}
@@ -140,6 +150,7 @@ export function LoreTab({ world, version, open, onMap, players = [], kinds = new
                     kinds={kinds}
                     onMap={entry.type === "place" ? onMap([entry.name, ...entry.within ?? []]) : undefined}
                     focus={asked !== undefined}
+                    entryOf={(name) => world.known.find((one) => one.name === name)}
                 />
             )}
         </Browse>
@@ -289,8 +300,11 @@ export function Browse({ open, explicit, back, backLabel, children }: { open?: s
     );
 }
 
-/** A page the character knows, read whole as it knows it: its picture, what it is and where, its text with its links, and where it leads on the page. */
-function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
+/**
+ * A page the character knows, read whole as it knows it: its picture, what it is and where, its text with its links, and where it leads on the page; someone
+ * outside the party as what the character knows of them (T-505).
+ */
+function LoreReader({ entry, version, link, onMap, focus, several, kinds, entryOf }: {
     entry: KnownEntry;
     version: number;
     link: LinkTo;
@@ -298,6 +312,7 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
     focus: boolean;
     several: boolean;
     kinds: ReadonlyMap<string, string>;
+    entryOf: (name: string) => KnownEntry | undefined;
 })
 {
     const [text, setText] = useState<string>();
@@ -308,6 +323,10 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
     const [problem, setProblem] = useState(false);
     // A character's or a creature's numbers, which the author reads with the page (AUT-6).
     const [sheet, setSheet] = useState<SheetGroup[]>([]);
+    // Of someone outside the party, what the character knows of them (T-505): their page drawn as that.
+    const [known, setKnown] = useState<PersonKnown>();
+    const [place, setPlace] = useState<PlaceKnown>();
+    const [thing, setThing] = useState<ThingKnown>();
     const reads = useRef(0);
     const title = useRef<HTMLHeadingElement>(null);
 
@@ -321,6 +340,9 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
                     setKnowers(page.kind === "page" ? page.knownBy ?? [] : []);
                     setChanged(page.kind === "page" && page.layered === true);
                     setSheet(page.kind === "page" && writing() ? page.sheet : []);
+                    setKnown(page.kind === "page" && !writing() ? page.person : undefined);
+                    setPlace(page.kind === "page" && !writing() ? page.place : undefined);
+                    setThing(page.kind === "page" && !writing() ? page.thing : undefined);
                     setProblem(false);
                 }
             },
@@ -332,55 +354,102 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
     const drawn = useDrawn(entry.name);
     const person = entry.type === "character" || entry.type === "creature";
     // While the master draws a page with none, the banner's place shows it coming, which the picture then takes.
-    const banner = (entry.picture !== undefined || drawn) && !person;
+    const banner = (entry.picture !== undefined || drawn) && !person && (
+        <div class="picture-host">
+            {entry.picture === undefined ? <PicturePlace class="reader-banner" /> : <img class="reader-banner" src={pictureAddress(entry.picture)} alt="" />}
+            <PictureButton page={entry.name} has={entry.picture !== undefined} icon />
+        </div>
+    );
+    const where = entry.within !== undefined && (
+        <p class="reader-where">
+            <Icon name="place" />
+            <span class="reader-path">
+                {entry.within.toReversed().map((place, index) => (
+                    <span key={place}>
+                        {index > 0 && <span class="reader-step" aria-hidden="true" />}
+                        <a class="md-link" href={sectionAddress("world", "lore", place)}>{place}</a>
+                    </span>
+                ))}
+            </span>
+        </p>
+    );
+    const actions = (
+        <p class="reader-actions">
+            {onMap !== undefined && (
+                <a class="button package-button" href={onMap}>
+                    <Icon name="world" />
+                    {t("Show on the map")}
+                </a>
+            )}
+            {entry.companion && (
+                <a class="button package-button" href={`#/party/${encodeURIComponent(entry.name)}`}>
+                    <Icon name="party" />
+                    {t("Open the sheet")}
+                </a>
+            )}
+            <PictureButton page={entry.name} has={entry.picture !== undefined} />
+        </p>
+    );
+    const token = person && (
+        <PictureSpot page={entry.name} has={entry.picture !== undefined}>
+            <Token
+                member={{ name: entry.name, image: entry.picture, role: entry.companion ? "companion" : "other", ...(known?.death === undefined ? {} : { dead: true }) }}
+                large
+                {...(entry.companion ? { side: "ally" as const } : {})}
+            />
+        </PictureSpot>
+    );
+
+    const pageOf = { kind: entryKind(entry, kinds), link, knowers: several ? knowersOf(knowers) : undefined, version, changed: changed && <ChangedLine />, title };
+
+    if (place !== undefined) {
+        return (
+            <article class="browse-reader known-page" aria-labelledby="reader-title">
+                <PlacePage name={entry.name} place={place} banner={banner} where={where} actions={actions} entryOf={entryOf} {...pageOf} />
+            </article>
+        );
+    }
+
+    if (thing !== undefined) {
+        return (
+            <article class="browse-reader known-page" aria-labelledby="reader-title">
+                <ThingPage name={entry.name} thing={thing} banner={banner} actions={actions} {...pageOf} />
+            </article>
+        );
+    }
+
+    if (known !== undefined) {
+        return (
+            <article class="browse-reader known-page" aria-labelledby="reader-title">
+                <PersonPage
+                    name={entry.name}
+                    kind={entryKind(entry, kinds)}
+                    token={token}
+                    person={known}
+                    link={link}
+                    knowers={several ? knowersOf(knowers) : undefined}
+                    version={version}
+                    companion={entry.companion === true}
+                    changed={changed && <ChangedLine />}
+                    title={title}
+                />
+            </article>
+        );
+    }
+
     return (
         <article class="browse-reader" aria-labelledby="reader-title">
-            {banner && (
-                <div class="picture-host">
-                    {entry.picture === undefined ? <PicturePlace class="reader-banner" /> : <img class="reader-banner" src={pictureAddress(entry.picture)} alt="" />}
-                    <PictureButton page={entry.name} has={entry.picture !== undefined} icon />
-                </div>
-            )}
+            {banner}
             <header class="reader-head">
-                {person && (
-                    <PictureSpot page={entry.name} has={entry.picture !== undefined}>
-                        <Token member={{ name: entry.name, image: entry.picture, role: entry.companion ? "companion" : "other" }} large {...(entry.companion ? { side: "ally" as const } : {})} />
-                    </PictureSpot>
-                )}
+                {token}
                 <div>
                     <p class="eyebrow">{entryKind(entry, kinds)}</p>
                     <h3 id="reader-title" tabIndex={-1} ref={title}>{entry.name}</h3>
-                    {entry.within !== undefined && (
-                        <p class="reader-where">
-                            <Icon name="place" />
-                            <span class="reader-path">
-                                {entry.within.toReversed().map((place, index) => (
-                                    <span key={place}>
-                                        {index > 0 && <span class="reader-step" aria-hidden="true" />}
-                                        <a class="md-link" href={sectionAddress("world", "lore", place)}>{place}</a>
-                                    </span>
-                                ))}
-                            </span>
-                        </p>
-                    )}
+                    {where}
                     {changed && <ChangedLine />}
                 </div>
             </header>
-            <p class="reader-actions">
-                {onMap !== undefined && (
-                    <a class="button package-button" href={onMap}>
-                        <Icon name="world" />
-                        {t("Show on the map")}
-                    </a>
-                )}
-                {entry.companion && (
-                    <a class="button package-button" href={`#/party/${encodeURIComponent(entry.name)}`}>
-                        <Icon name="party" />
-                        {t("Open the sheet")}
-                    </a>
-                )}
-                <PictureButton page={entry.name} has={entry.picture !== undefined} />
-            </p>
+            {actions}
             {sheet.length > 0 && <SheetToRead name={entry.name} sheet={sheet} version={version} place="world" />}
             <div class="reader-text">
                 {text === undefined && !problem && entry.summary !== "" && <Markdown text={entry.summary} link={link} />}
@@ -390,6 +459,18 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds }: {
                 )}
                 {problem && <p class="browse-none">{t("This page could not be read now: try again in a moment.")}</p>}
             </div>
+        </article>
+    );
+}
+
+/** Someone the character knows only by sight (T-505): all their page shows came with the list, so nothing more to read. */
+function StrangerReader({ stranger, version, focus }: { stranger: NonNullable<LoreEntry["stranger"]>; version: number; focus: boolean; })
+{
+    const title = useRef<HTMLHeadingElement>(null);
+    useOpened(title, focus);
+    return (
+        <article class="browse-reader known-page" aria-labelledby="reader-title">
+            <StrangerPage stranger={stranger} version={version} title={title} />
         </article>
     );
 }

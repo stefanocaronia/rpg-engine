@@ -13,6 +13,7 @@ import type { SeenEffect } from "../shared/scene/effects.ts";
 import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
 import type { AdventureDocument } from "./adventure.ts";
 import type { ShownChapter, ShownDiarist, ShownQuest, ShownThought } from "./journal.ts";
+import type { PersonKnown, PlaceKnown, Stranger, ThingKnown } from "./known/index.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
 import type { PartyPlace, ShownPlace, ShownScene } from "./place.ts";
@@ -93,6 +94,12 @@ export type ViewResult =
         unaware?: string[];
         /** The player character's opening text, which the player may propose on the dashboard (D-373, D-386); left out on other pages. */
         story?: string;
+        /** Of someone outside the player characters, what they know and lived of them, for the dashboard (VIEW-14); never in the chat's text. */
+        person?: PersonKnown;
+        /** Of a place, the same (VIEW-14). */
+        place?: PlaceKnown;
+        /** Of a thing, documents too, the same (VIEW-14). */
+        thing?: ThingKnown;
     }
     | {
         kind: "section";
@@ -143,7 +150,14 @@ export type ViewResult =
     /** The journal (D-367): the quests the player character knows, and the story by scenes. */
     | { kind: "journal"; now?: string; quests: ShownQuest[]; chapters: ShownChapter[]; thoughts: ShownThought[]; diarists: ShownDiarist[]; book: BookChapter[]; }
     /** The World section but the map (VIEW-11): the pages the character knows, each as it knows it, the documents it has or read, and the calendar. */
-    | { kind: "world"; known: KnownEntry[]; documents: ShownDocument[]; calendar: ShownCalendar; }
+    | {
+        kind: "world";
+        known: KnownEntry[];
+        documents: ShownDocument[];
+        calendar: ShownCalendar;
+        /** Whom the player characters know only by sight, for the dashboard (VIEW-15); left out when none. */
+        strangers?: Stranger[];
+    }
     /** The adventure's document of a campaign for writing (D-630): by chapters, every page whole, with what each part still lacks. */
     | ({ kind: "adventure"; } & AdventureDocument)
     /** The saves and what the mode allows (D-359): make one, go back to some, start over from the first. */

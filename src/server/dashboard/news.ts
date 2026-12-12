@@ -7,6 +7,7 @@ import { type PlayerSetting, playerSettings, setupQuestions, setupSettingNamed }
 import { playerChangeNews } from "../../commands/config/news.ts";
 import { campaignWorld } from "../../commands/shared/campaign/world.ts";
 import { knownText, playerKnowledge, playerStory } from "../../commands/shared/characters/knowledge.ts";
+import { readPresent } from "../../commands/shared/time/time.ts";
 import { knownNamedPage } from "../../commands/view/page.ts";
 import { hosts } from "../../core/hosts.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
@@ -14,6 +15,7 @@ import { withFiles } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
 import { playerCharacters } from "../../pages/index.ts";
 import { type Note, readNotes, removeNote, writeNote } from "../../player-notes/index.ts";
+import { formatGameDate } from "../../time/index.ts";
 import { readBody, securityHeaders, sendJson } from "../page/index.ts";
 import { type Acts, actText, giveBackAct, giveBackHeld, hearHeld, holdActs, markHeard, markRung, takeActs, takeHeld, withdrawAct } from "../player-acts.ts";
 import { mostSaid } from "./files.ts";
@@ -82,14 +84,14 @@ export async function notes(request: IncomingMessage, response: ServerResponse, 
     const parsed = request.method === "GET"
         ? { success: true as const, data: undefined }
         : z.union([
-            z.object({ id: z.string().min(1).max(64).optional(), title: z.string().max(200), text: z.string().max(20_000) }).strict(),
+            z.object({ id: z.string().min(1).max(64).optional(), title: z.string().max(200), text: z.string().max(20_000), page: z.string().trim().min(1).max(200).optional() }).strict(),
             z.object({ remove: z.string().min(1).max(64) }).strict(),
             z.object({ share: z.string().min(1).max(64) }).strict(),
             z.object({ unshare: z.string().min(1).max(64) }).strict(),
         ]).safeParse(body);
 
     if (!parsed.success) {
-        sendJson(response, 400, { error: "Send a note as { title, text }, with its id to change one, or { remove }, { share } or { unshare } with its id." });
+        sendJson(response, 400, { error: "Send a note as { title, text }, with its id to change one and page for the page it is about, or { remove }, { share } or { unshare } with its id." });
         return;
     }
 
@@ -109,7 +111,10 @@ export async function notes(request: IncomingMessage, response: ServerResponse, 
                 served.shared.delete(id ?? "");
 
                 if ("title" in change) {
-                    writeNote(root, { id: id ?? served.context.newId(), title: change.title.trim(), text: change.text, at: served.context.now().toISOString() });
+                    // The page it is about, and the game's date as it is written, which the page of that person shows beside it (VIEW-14).
+                    const present = readPresent(root).date;
+                    const about = { ...(change.page === undefined ? {} : { page: change.page }), ...(present === undefined ? {} : { date: formatGameDate(present) }) };
+                    writeNote(root, { id: id ?? served.context.newId(), title: change.title.trim(), text: change.text, at: served.context.now().toISOString(), ...about });
                 } else {
                     removeNote(root, change.remove);
                 }

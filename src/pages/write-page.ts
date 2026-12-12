@@ -7,7 +7,7 @@ import { baseChain, baseFieldOf, baseValue, derivedPages, ownFieldChange, sameAs
 import { introductionText, partContent, readSection, repeatedNames, secretNames, sectionTitles, type TextMode, trimBlankLines, writeText } from "./markdown.ts";
 import { type ListHolder, pageListType, strayEntry, strayListedMessage } from "./page-lists.ts";
 import { isKind, notKindReason } from "./stacks/kinds.ts";
-import { checkStackEdits, checkStacks, isKindNamed } from "./stacks/writes.ts";
+import { checkStackEdits, checkStacks, checkStrayStacks, isKindNamed } from "./stacks/writes.ts";
 import { canHold, checkStandardFields, containerFieldOf, containerFields, isFieldName, isStandardField, misspelledStandardField, newPageFields } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage, heldSystemPageMessage, hidingMessage, readOnlyMessage, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { strayThing, strayThingsMessage } from "./things.ts";
@@ -83,6 +83,7 @@ export function writePage(world: World, name: string, type: PageType | undefined
         const fields = readFields(frontmatter, path);
         checkStandardFields(pageType, fields, changedFields);
         checkContainers(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields, { opened: requested.opened ?? {}, setsCounts: requested.setsCounts === true });
+        checkStrayStacks(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields);
         checkEquipped(world, existing, existing?.name ?? name, fields, changedFields);
         checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body, fields }, fields, changedFields);
     }

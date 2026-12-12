@@ -1,33 +1,49 @@
 // What a real city asks of the web (CIT-10, CIT-11, CIT-13), only as the master writes: the maps of streets campaign.yaml names, else the latest build of
-// Protomaps Basemap, each tried once; the geocoder, OpenStreetMap's by default; the engine's name and the repository's link with each request, and a search
-// a second at least after the one before. The streets come through one function, so that nothing else knows where from.
-import { basename, isAbsolute } from "node:path";
-import { readOneSetting, readStreetMaps, realServers } from "../../../../campaign/index.ts";
+// Protomaps Basemap, each tried once; the geocoder campaign.yaml names, else the one the project's site names, else OpenStreetMap's; the engine's name and the
+// repository's link with each request, and a search a second at least after the one before. The streets come through one function, so that nothing else
+// knows where from.
+import { basename, isAbsolute, join } from "node:path";
+import { placeServerAddress, readOneSetting, readStreetMaps, realServers } from "../../../../campaign/index.ts";
 import type { Context } from "../../../../core/context.ts";
+import { readDataFile, writeDataFile } from "../../../../core/data-file.ts";
 import { fileRange } from "../../../../core/files.ts";
+import { keepPace } from "../../../../core/pace.ts";
 import { getVersion } from "../../../../core/version.ts";
 import { pauseFor } from "../../../../core/wait.ts";
 import { type Bounds, type Detail, type Extract, type Found, latestBuild, type LatLon, type Point, type RangeReader, readExtract, readSearch, searchAddress, type Source } from "../../../../map/index.ts";
 
 /** What write says while campaign.yaml turns the search of places off: that it is off, and how to turn it on (CIT-13). */
-export const searchOffText = `campaign.yaml turns the search of places off (place-server: off); config place-server ${realServers.places} turns it on`;
+export const searchOffText = "campaign.yaml turns the search of places off (place-server: off); config place-server none turns it on, with the engine's own";
 
 /** Where a campaign's real cities come from: the maps of streets, tried in order, none when turned off; the geocoder, none when off. */
 export interface RealSources
 {
     streets: string[];
-    places?: string;
+    places?: PlaceServer;
 }
 
-// The most a list of builds and an answer of the geocoder may weigh.
+/** The geocoder a campaign asks: the one the player chose in campaign.yaml, else the engine's (CIT-13). */
+export interface PlaceServer
+{
+    chosen?: string;
+}
+
+// The most a list of builds, an answer of the geocoder and the site's file of the geocoder may weigh.
 const largestList = 4 * 1024 * 1024;
 const largestSearch = 1024 * 1024;
+const largestServerFile = 16 * 1024;
 
-// The least time between two searches of the geocoder, as its policy asks.
+// The least time between two searches of the geocoder, as its policy asks, for every process of this computer: the time of the last in the player's data folder.
 const searchGap = 1000;
+const searchTimeFile = "last-place-search";
 
-// When the last search went, in the clock of the context that sent it: one process, one gap.
+// When the last search of this process went, where there is no data folder to share it: one process, one gap.
 let lastSearch: number | undefined;
+
+// The geocoder the project's site names, kept in the player's data folder and asked again a day later, for at most a few seconds.
+const serverFile = "place-server.json";
+const serverHolds = 24 * 60 * 60 * 1000;
+const serverWait = 5000;
 
 // How long the requests of one command may take in all, in ms.
 const networkTime = 40_000;
@@ -42,8 +58,8 @@ export function networkSignal(context: Context): AbortSignal
 export function sourcesOf(root: string): RealSources
 {
     const places = readOneSetting(root, "place-server");
-    const place = typeof places === "string" && /^https:\/\/\S+$/.test(places) ? places : places === "off" ? undefined : realServers.places;
-    return { streets: readStreetMaps(root), ...(place === undefined ? {} : { places: place }) };
+    const chosen = typeof places === "string" && isServer(places) ? places : undefined;
+    return { streets: readStreetMaps(root), ...(places === "off" ? {} : { places: chosen === undefined ? {} : { chosen } }) };
 }
 
 /** The User-Agent of the engine's requests for a real city: its name, its version and the repository's link. */
@@ -52,8 +68,11 @@ export function userAgent(): string
     return `rpg-engine/${getVersion()} (+https://github.com/stefanocaronia/rpg-engine)`;
 }
 
-/** The places the geocoder finds for a text, at most `limit`, within a box when given; a second at least after the search before. Throws, saying why, on failure. */
-export async function searchPlaces(context: Context, server: string, text: string, limit: number, signal: AbortSignal, bounds?: Bounds): Promise<Found[]>
+/**
+ * The places the geocoder finds for a text, at most `limit`, within a box when given; a second at least after the search before, of any process of this
+ * computer. Throws, saying why, on failure.
+ */
+export async function searchPlaces(context: Context, server: PlaceServer, text: string, limit: number, signal: AbortSignal, bounds?: Bounds): Promise<Found[]>
 {
     const download = context.download;
 
@@ -61,14 +80,9 @@ export async function searchPlaces(context: Context, server: string, text: strin
         throw new Error("here the engine does not reach the web");
     }
 
-    const wait = lastSearch === undefined ? 0 : searchGap - (context.now().getTime() - lastSearch);
-
-    if (wait > 0) {
-        await (context.pause ?? pauseFor)(Math.min(wait, searchGap));
-    }
-
-    lastSearch = context.now().getTime();
-    const bytes = await download(searchAddress(server, text, limit, bounds), largestSearch, signal, { "User-Agent": userAgent() }).catch((error: unknown) => {
+    const address = server.chosen ?? await engineServer(context, download, signal);
+    await searchTurn(context);
+    const bytes = await download(searchAddress(address, text, limit, bounds), largestSearch, signal, { "User-Agent": userAgent() }).catch((error: unknown) => {
         throw new Error(reasonOf(error));
     });
     return readSearch(new TextDecoder().decode(bytes));
@@ -108,6 +122,85 @@ export function reasonOf(error: unknown): string
 {
     const text = error instanceof Error ? error.message : String(error);
     return text.replace(/^https:\/\/\S+ /, "").replace(/: check the address.*$/, "").replace(/\.$/, "");
+}
+
+/**
+ * The geocoder the project's site names (CIT-13), so that it changes without an update, as Nominatim's policy asks: asked only for a search, once a day at
+ * most and for a few seconds; while the site does not answer or says nothing readable, the last it named, else the engine's own. With no data folder to keep
+ * it in, the site would be asked at every search: the engine's own.
+ */
+async function engineServer(context: Context, download: NonNullable<Context["download"]>, signal: AbortSignal): Promise<string>
+{
+    if (context.home === undefined) {
+        return realServers.places;
+    }
+
+    const file = join(context.home, serverFile);
+    const kept = keptServer(readDataFile(file));
+    const now = context.now().getTime();
+
+    if (kept.checked !== undefined && now - kept.checked >= 0 && now - kept.checked < serverHolds) {
+        return kept.server ?? realServers.places;
+    }
+
+    // Only the file's own address and the engine's name: nothing of the player or of the campaign goes with this request.
+    const read = await download(placeServerAddress, largestServerFile, AbortSignal.any([signal, AbortSignal.timeout(serverWait)]), { "User-Agent": userAgent() })
+        .then((bytes) => serverOf(bytes), () => undefined);
+    const server = read ?? kept.server;
+
+    try {
+        // A failed ask is kept too: the site is asked again a day later, never at each search while it does not answer.
+        writeDataFile(file, { checked: new Date(now).toISOString(), ...(server === undefined ? {} : { server }) });
+    } catch {
+        // A folder that cannot be written only means the site is asked again at the next search.
+    }
+
+    return server ?? realServers.places;
+}
+
+/** What the kept file says: when the site was last asked and the last geocoder it named, each missing where it does not read. */
+function keptServer(kept: unknown): { checked?: number; server?: string; }
+{
+    const read = (typeof kept === "object" && kept !== null ? kept : {}) as Record<string, unknown>;
+    const checked = typeof read.checked === "string" ? Date.parse(read.checked) : Number.NaN;
+    return { ...(Number.isNaN(checked) ? {} : { checked }), ...(typeof read.server === "string" && isServer(read.server) ? { server: read.server } : {}) };
+}
+
+/** The geocoder the site's file names; undefined where it is not JSON or names no https address. */
+function serverOf(bytes: Uint8Array): string | undefined
+{
+    try {
+        const read = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+        const server = typeof read === "object" && read !== null ? (read as Record<string, unknown>).server : undefined;
+        return typeof server === "string" && isServer(server) ? server : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Whether a text is the https address of a geocoder's search, of a reasonable length. */
+function isServer(text: string): boolean
+{
+    return text.length <= 2000 && /^https:\/\/\S+$/.test(text);
+}
+
+/** Waits for this search's turn, a second at least after the one before: of any process of this computer, by the file in the player's data folder. */
+async function searchTurn(context: Context): Promise<void>
+{
+    const pause = context.pause ?? pauseFor;
+
+    if (context.home !== undefined) {
+        await keepPace(join(context.home, searchTimeFile), searchGap, { now: () => context.now().getTime(), pause });
+        return;
+    }
+
+    const wait = lastSearch === undefined ? 0 : searchGap - (context.now().getTime() - lastSearch);
+
+    if (wait > 0) {
+        await pause(Math.min(wait, searchGap));
+    }
+
+    lastSearch = context.now().getTime();
 }
 
 /** How a map of streets is read, by ranges, and what its extract says it came from: a list of Protomaps's builds, its latest; an https file; a file of this computer. */

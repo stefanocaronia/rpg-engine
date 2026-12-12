@@ -9,7 +9,7 @@ import { readStops } from "./roads.ts";
 import { entryOfKind, readEntry, stackEntry } from "./stacks/entry.ts";
 import { carriesKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, stacksOf } from "./stacks/kinds.ts";
 import { packOf } from "./stacks/packs.ts";
-import { missingKindMessage } from "./stacks/writes.ts";
+import { missingKindMessage, strayStackProblems } from "./stacks/writes.ts";
 import { canHold, containerFieldOf, containerFields, heldTypesText, isEmptyField, isStandardField, misspelledStandardField, standardFieldProblem } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { candidatesText } from "./things.ts";
@@ -516,7 +516,7 @@ function thingProblems(world: World, holder: Page): Problem[]
 
 /**
  * The stacks a container lists, as validate checks them (STK-13): a count inside a text, an entry beside a kind that is no stack, a count beside what is no kind, a kind of the
- * campaign without its count, a kind listed twice, and a number named as goods, as torches: 7, that should be a stack.
+ * campaign without its count, a kind listed twice, a number named as goods, as torches: 7, and stacks in another field, as contents, that should be in the list.
  */
 function stackProblems(world: World, holder: Page): Problem[]
 {
@@ -573,6 +573,7 @@ function stackProblems(world: World, holder: Page): Problem[]
             fix: `${remove(`[[${stack.kind.name}]]`)}, which takes every entry of it, then write ${holder.name}, add ${field}="${stackEntry(stack.kind.name, stack.count, stack.label)}"`,
         })),
         ...goodsFieldProblems(world, holder),
+        ...strayStackProblems(world, holder).map((problem) => ({ path: holder.path, ...problem })),
     ];
 }
 
