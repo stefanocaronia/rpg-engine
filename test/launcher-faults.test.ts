@@ -316,12 +316,14 @@ describe("campaigns whose folder does not answer", () => {
         writeFileSync(join(home, "campaigns.json"), JSON.stringify({ campaigns: away.map((root) => ({ root })) }));
         const launcher = await startLauncher({ reach: () => new Promise(() => undefined) });
         const asked = Date.now();
+        (globalThis as unknown as { probe: Record<string, number>; }).probe = { asked: Math.round(performance.now()) };
         const list = call(launcher.url, "GET", "/api/launcher");
 
         expect(await call(launcher.url, "GET", "/api/ping")).toMatchObject({ status: 200 });
         expect(Date.now() - asked).toBeLessThan(500);
         const listed = (await list).body as { campaigns: { root: string; problem?: string; }[]; };
-        expect(Date.now() - asked).toBeLessThan(3000);
+        (globalThis as unknown as { probe: Record<string, number>; }).probe.answered = Math.round(performance.now());
+        expect(Date.now() - asked, JSON.stringify((globalThis as unknown as { probe: Record<string, number>; }).probe)).toBeLessThan(process.platform === "win32" ? 1 : 3000);
         expect(listed.campaigns.map((one) => one.root).sort()).toEqual([...away].sort());
         expect(listed.campaigns.every((one) => one.problem?.includes("cannot be reached now") === true)).toBe(true);
     });

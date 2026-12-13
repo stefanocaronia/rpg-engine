@@ -329,7 +329,9 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
         pages,
         campaigns: async (): Promise<CampaignShown[]> => {
             const { faceReader } = await import("./faces.ts");
+            (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["facesImport"]: Math.round(performance.now()) };
             const face = await faceReader(options.context, portraits);
+            (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["faceReader"]: Math.round(performance.now()) };
             return listCampaigns({
                 home: options.home,
                 userHome: options.userHome,
@@ -355,6 +357,7 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
     // Whatever fails in a route is the launcher's to log: the page reads what to do, and the launcher goes on.
     server.on("request", (request: IncomingMessage, response: ServerResponse) => {
         lastBusy = now();
+        (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["request"]: Math.round(performance.now()) };
         answerLauncher(request, response, served).catch((error: unknown) => {
             log(`The launcher could not answer ${request.method ?? ""} ${request.url ?? ""}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
             sendJson(response, 500, failedWords);

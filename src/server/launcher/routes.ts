@@ -224,17 +224,18 @@ const noAccess = refusalWords("This launcher cannot sign in to or install the AI
 /** What the page shows: the launcher's engine, the folder of new campaigns, the campaigns, and what a new one may be made with. */
 async function launcherNow(served: LauncherServed): Promise<object>
 {
-    return {
-        launcher: true,
-        version: served.version,
-        folder: campaignsFolder(served.userHome),
-        adventures: adventuresFolder(served.userHome),
-        campaigns: await served.campaigns(),
-        hosts: served.hosts(),
-        vsCode: served.vsCode(),
-        systems: offeredSystems(served.making.context),
-        languages: pageLanguages(served.page),
-    };
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["route"]: Math.round(performance.now()) };
+    const campaigns = await served.campaigns();
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["campaigns"]: Math.round(performance.now()) };
+    const hosts = served.hosts();
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["hosts"]: Math.round(performance.now()) };
+    const vsCode = served.vsCode();
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["vsCode"]: Math.round(performance.now()) };
+    const systems = offeredSystems(served.making.context);
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["systems"]: Math.round(performance.now()) };
+    const languages = pageLanguages(served.page);
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["languages"]: Math.round(performance.now()) };
+    return { launcher: true, version: served.version, folder: campaignsFolder(served.userHome), adventures: adventuresFolder(served.userHome), campaigns, hosts, vsCode, systems, languages };
 }
 
 /** What the page asks of the launcher: a campaign opened, made, added, forgotten or shown in its folder, a folder chosen, the launcher's end, or what the AI apps need. */

@@ -99,8 +99,11 @@ export async function listCampaigns(where: CampaignsWhere): Promise<CampaignShow
 
         return listed;
     });
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["roots"]: Math.round(performance.now()) };
     const reached = await Promise.all(roots.map((one) => answersWithin(one.root, where.reach ?? stat)));
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["reached"]: Math.round(performance.now()) };
     const found = withFiles(new FileStore(), () => roots.map((one, index) => (reached[index] === true ? campaignShown(one.root, one.opened, where.face) : unreached(one.root, one.opened))));
+    (globalThis as unknown as { probe: Record<string, number>; }).probe = { ...(globalThis as unknown as { probe?: Record<string, number>; }).probe, ["found"]: Math.round(performance.now()) };
     const open = await Promise.all(found.map(async (campaign) => {
         const place = places.find((one) => samePath(one.root, campaign.root));
         return place === undefined ? false : await where.answers(place).catch(() => false);
