@@ -1,6 +1,7 @@
 /* The frame out of a phone (D-654): the bar on top, the sections at the side, where the party is, the section's tabs and pane, the column's pane with its
    handle; each pane scrolling by itself, the window never. */
 @layer parts {
+
     /* The window never scrolls: the page is as tall as it, its panes scroll each by itself, with no bar drawn. */
     html:has(.page.framed) {
         height: 100%;
@@ -49,17 +50,17 @@
         grid-template-areas: "top top side" "head column side" "pane column side";
     }
 
-    .page.framed > .top {
+    .page.framed>.top {
         grid-area: top;
     }
 
     /* Over the chat's panel too on the side away from the side bar, which starts under it, unless the panel is as tall as the window; on the side bar's
        side the panel is as tall as the window (chat.css). */
-    .page.framed:not(.side-end):has(.chat-panel:not(.tall)) > .top {
+    .page.framed:not(.side-end):has(.chat-panel:not(.tall))>.top {
         margin-inline-end: calc(-1 * var(--dock-end, 0px));
     }
 
-    .page.framed.side-end:has(.chat-panel:not(.tall)) > .top {
+    .page.framed.side-end:has(.chat-panel:not(.tall))>.top {
         margin-inline-start: calc(-1 * var(--dock-start, 0px));
     }
 
@@ -71,7 +72,7 @@
         container: pane / inline-size;
     }
 
-    .page.framed > .main-pane {
+    .page.framed>.main-pane {
         position: relative;
         grid-area: pane;
         min-width: 0;
@@ -83,7 +84,7 @@
     }
 
     /* The chat in its tab: the pane whole, on the chat's ground, as its panel beside the page (chat.css). */
-    .page.framed > .main-pane.chat-pane {
+    .page.framed>.main-pane.chat-pane {
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -93,20 +94,20 @@
     }
 
     /* Its head stands over the pane: the chat's box from the pane's top to its foot. */
-    .main-pane.chat-pane > .chat-main {
+    .main-pane.chat-pane>.chat-main {
         display: flex;
         flex: 1 1 0;
         flex-direction: column;
         min-height: 0;
     }
 
-    .chat-main > .chat-page {
+    .chat-main>.chat-page {
         flex: 1 1 0;
         min-height: 0;
         height: auto;
     }
 
-    .main-pane.chat-pane > .notices {
+    .main-pane.chat-pane>.notices {
         padding-inline: 10px;
     }
 
@@ -178,7 +179,7 @@
     }
 
     /* The chat in its tab: its head as the panel's, on the chat's own ground with its title, the messages fading under it with no line. */
-    .page.framed:has(> .main-pane.chat-pane) > .pane-head {
+    .page.framed:has(> .main-pane.chat-pane)>.pane-head {
         height: 54px;
         padding-inline: 16px 10px;
         border-bottom: 0;
@@ -349,7 +350,7 @@
 
     /* The side bar (D-654): the button that narrows it at its top, the game's sections under it, the other pages at its foot; on the bar's ground. Narrowed,
        the icons alone, their names in their tips; the button stays where it was. */
-    .page.framed > .side-nav {
+    .page.framed>.side-nav {
         grid-area: side;
         anchor-name: --side-bar;
         display: flex;
@@ -371,12 +372,12 @@
     }
 
     /* Narrowed, its links and the dice's button squares as tall as a link, 8 pixels from each edge, as from the foot. */
-    .page.framed > .side-nav.rail {
+    .page.framed>.side-nav.rail {
         width: var(--live-rail-width, 59px);
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .page.framed > .side-nav {
+        .page.framed>.side-nav {
             transition: width var(--medium) var(--ease);
         }
     }
@@ -482,33 +483,33 @@
         left: auto;
     }
 
-    .side-dice .dice-fab > button {
+    .side-dice .dice-fab>button {
         flex: none;
         height: 42px;
     }
 
-    .side-dice .dice-fab > .dice-button {
+    .side-dice .dice-fab>.dice-button {
         border-radius: var(--tab-radius, var(--radius-m));
         corner-shape: var(--tab-corner);
     }
 
-    .side-dice .dice-fab > [aria-expanded] {
+    .side-dice .dice-fab>[aria-expanded] {
         justify-content: start;
         width: 42px;
         min-width: 0;
         padding-inline: 9px;
     }
 
-    .side-dice .dice-fab > .icon-button {
+    .side-dice .dice-fab>.icon-button {
         width: 42px;
     }
 
     /* At the start the floating button's row and tray as in a mirror, the die first; at the end as they were, in the page's own way (sidebar.tsx). */
-    .page.framed:not(.side-end) .side-dice .dice-fab > [aria-expanded] {
+    .page.framed:not(.side-end) .side-dice .dice-fab>[aria-expanded] {
         order: -1;
     }
 
-    .page.framed:not(.side-end) .side-dice .dice-fab > .icon-button {
+    .page.framed:not(.side-end) .side-dice .dice-fab>.icon-button {
         order: 1;
     }
 
@@ -556,9 +557,10 @@
         border-radius: var(--tab-radius, var(--radius-m));
         corner-shape: var(--tab-corner);
         color: var(--muted);
-        font-weight: 600;
+        font-weight: 200;
         text-decoration: none;
         white-space: nowrap;
+        font: 0.9rem / 1.4 var(--font);
     }
 
     .side-nav .section-name {
