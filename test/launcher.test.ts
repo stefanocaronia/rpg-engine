@@ -384,6 +384,8 @@ function launcherOptions(options: Partial<LauncherOptions> = {}): LauncherOption
         answers: (place) => Promise.resolve(place.token === "made"),
         pick: () => Promise.resolve(join(userHome, "Chosen")),
         hosts: () => hosts,
+        // Never the VS Code of the test's computer: its PATH, read as the platform given, may name a network folder that holds every list for seconds.
+        vsCode: () => false,
         openWindow: () => Promise.resolve(false),
         ...options,
     };

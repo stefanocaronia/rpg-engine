@@ -646,6 +646,8 @@ function launcherOptions(options: Partial<LauncherOptions> = {}): LauncherOption
         answers: () => Promise.resolve(false),
         pick: () => Promise.resolve(undefined),
         hosts: () => [],
+        // Never the VS Code of the test's computer: its PATH, read as the platform given, may name a network folder that holds every list for seconds.
+        vsCode: () => false,
         log: () => undefined,
         // No window of the system is opened in a test: the page goes to the campaign itself.
         openWindow: () => Promise.resolve(false),
