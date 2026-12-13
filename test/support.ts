@@ -139,7 +139,7 @@ export const quietTurn = (who: string, pc: string): string =>
 
 /** The same at the campaign's table, where the turn is told in scene next's told (SCN-12). */
 export const toldTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
+    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
 
 /**
  * Puts a campaign that init made in play, as after its setup and session zero (MOD-1): the settings the master follows in play that are not yet there take

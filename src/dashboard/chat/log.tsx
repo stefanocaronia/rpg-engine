@@ -6,7 +6,7 @@
 // stands at the list's end. In a past chat, what a load undid stands apart, greyed, under a word that says so.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { ChatMessage, ChatSaid, Member, ShownRoll } from "../data.ts";
+import type { ChatMessage, ChatSaid, Member, SheetRoll, ShownRoll } from "../data.ts";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { InlineText, type LinkTo, Markdown, type OwnParts } from "../parts/markdown.tsx";
@@ -29,6 +29,8 @@ export interface ChatGame
     party: Member[];
     several: boolean;
     links?: ChatLinks | undefined;
+    /** Throws dice for fun as the tray does, for the chat's /roll (T-421): none where the page has no dice. */
+    roll?: ((roll: SheetRoll, label: string) => void) | undefined;
 }
 
 // How near its top or its end, in pixels, the list still counts as there: no shade for a pixel or two left.
@@ -205,7 +207,7 @@ function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undef
  * or a word of the table's with its icon, quiet and in the page's words where it only says what became of the master's model; what is out of the game apart
  * in each. A roll's pill only where the chat tells it first, `firstTold`; no line of the turns where it names whom the one before named, `turnsAgain`.
  */
-function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
+export function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
     message: ChatSaid;
     rolls: ReadonlyMap<string, ShownRoll>;
     firstTold: ReadonlyMap<string, number>;
@@ -223,6 +225,19 @@ function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
         const marks = marksDrawer(rolls, message.marks, (mark) => mark.kind !== "roll" || firstTold.get(mark.id) === message.id);
         // The pages the co-author names, each a link to its entry in the document.
         const linked = (text: string): string => (links === undefined ? text : namesLinked(text, links.names));
+
+        // What the master wrote with a call after it (T-511): their work, a quiet line in the text's face that stays and reads, neither story nor aside.
+        if (message.work === true) {
+            return (
+                <li class="chat-message from-master work">
+                    <span class="visually-hidden">{writing() ? t("The co-author at work") : t("The master at work")}</span>
+                    <div class="chat-work" dir="auto">
+                        <Markdown text={linked(message.text)} link={links?.to} lines own={marks} />
+                    </div>
+                </li>
+            );
+        }
+
         return (
             <li class="chat-message from-master">
                 <span class="visually-hidden">{speaker("master")}</span>
@@ -232,10 +247,10 @@ function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
                             ? <Markdown key={index} text={linked(block.text)} link={links?.to} lines own={marks} />
                             : block.kind === "ooc"
                             ? (
-                                <p key={index} class="chat-ooc" dir="auto">
+                                <div key={index} class="chat-ooc" dir="auto">
                                     <OffGameMark />
-                                    <OffGame text={block.text} />
-                                </p>
+                                    <OffGame text={block.text} marks={marks} block />
+                                </div>
                             )
                             : (
                                 <div key={index} class="markdown">
@@ -259,7 +274,7 @@ function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
             {said.whole && <OffGameMark />}
             {message.text !== "" && (
                 <p class="chat-text" dir="auto">
-                    {said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} markdown={false} /> : <Runs runs={said.runs} />}
+                    {said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} plain /> : <Runs runs={said.runs} />}
                 </p>
             )}
             {message.from === "player" && message.files !== undefined && <SaidFiles files={message.files} />}
@@ -280,7 +295,7 @@ function Runs({ runs, marks, link }: { runs: ChatRun[]; marks?: OwnParts; link?:
                 run.ooc
                     ? (
                         <span key={index} class="chat-ooc">
-                            <OffGame text={run.text} markdown={markdown} />
+                            <OffGame text={run.text} marks={marks} plain={!markdown} />
                         </span>
                     )
                     : markdown
@@ -293,14 +308,15 @@ function Runs({ runs, marks, link }: { runs: ChatRun[]; marks?: OwnParts; link?:
 
 /**
  * Words out of the game, without their brackets: the look says so, and a screen reader hears it said before them. What it hears has a direction of its own,
- * so that it never gives one to the words it stands before.
+ * so that it never gives one to the words it stands before. The master's, with their bold and italics and the engine's marks drawn, as a roll told in an
+ * aside (T-499), and a `block` of theirs as markdown, its paragraphs and lists as written; the player's, `plain`, as written.
  */
-function OffGame({ text, markdown = true }: { text: string; markdown?: boolean; })
+function OffGame({ text, marks, plain = false, block = false }: { text: string; marks?: OwnParts | undefined; plain?: boolean; block?: boolean; })
 {
     return (
         <>
             <span class="visually-hidden" dir="auto">{`${t("Out of the game")}: `}</span>
-            {markdown ? <InlineText text={text} /> : text}
+            {plain ? text : block ? <Markdown text={text} lines own={marks} /> : <InlineText text={text} own={marks} />}
         </>
     );
 }

@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: de complete handleiding
 
 **RPG Engine** laat je een tafelrollenspel spelen met een **AI als spelleider**. Je speelt in het **dashboard**, een venster op je computer met je karakterblad, de dobbelstenen, de kaarten, je dagboek en de **chat** met de spelleider.
@@ -151,11 +151,7 @@ RPG Engine slaat de campagne op aan het einde van elke scène. De instelling **O
 
 In elke modus kun je opnieuw beginnen, in de chat of bij **Opgeslagen spellen**.
 
-Open na het teruggaan een nieuwe chat, want de oude chat onthoudt wat ongedaan is gemaakt:
-
-1. Druk op **Claude Code loskoppelen** (of je eigen app) en dan op **Nieuwe chat**. Open in de eigen chat van je AI-app een nieuw gesprek (`/clear` in Claude Code).
-2. Schrijf *Doorgaan*.
-3. Druk bij Opgeslagen spellen op **Ik heb een nieuwe chat geopend**. Tot dan wacht de spelleider.
+Na het teruggaan opent de chat van het dashboard vanzelf een nieuwe, want de oude chat onthoudt wat ongedaan is gemaakt, en de spelleider gaat verder vanaf het opgeslagen spel. Is er geen chat open? Dan begint de volgende chat die je opent op dat punt.
 
 ### 3.5 Stoppen en hervatten
 
@@ -174,6 +170,20 @@ Schrijf op elk moment *[stop]*: de spelleider laat die inhoud vallen en voegt he
 De spelleider kan afbeeldingen laten maken van plaatsen, missies en mensen, zoals de instelling **Afbeeldingen** bepaalt, en een portret van je personage als je erom vraagt. Je AI-app maakt ze, op jouw abonnement. Kies je onder **Wie maakt ze** een andere, zoals ElevenLabs? Dan maakt die ze, op jouw abonnement daar. Verschijnt er niets? Dan laat **Instellingen** zien of deze computer ze kan maken.
 
 Je kunt ook je personage, of een pagina van de wereld, een eigen afbeelding geven, vanaf de pagina zelf.
+
+### 3.8 Commando's in de chat
+
+Typ `/` aan het begin van het veld: de chat toont een lijst met zijn commando's. Kies er een met de pijltjestoetsen en Enter of Tab, of typ gewoon verder.
+
+- `/roll 2d6+3`: gooi dobbelstenen voor de lol; de worp telt nergens voor mee.
+- `/ooc woorden`: zeg iets buiten het spel. `/ooc` alleen drukt op de gestippelde tekstballon.
+- `/save naam`: sla het spel nu op; de naam is optioneel.
+- `/load`: open de opgeslagen spellen, om naar een ervan terug te gaan.
+- `/new`: begin een nieuwe chat, nadat de spelleider heeft opgeschreven wat er openstaat.
+- `/sheet`, `/map`, `/journal`, `/notes`: open die pagina.
+- `/help`: open dit deel van de handleiding.
+
+`/me` voor je woorden verandert niets: wat je schrijft is al van je personage. De commando's bereiken de spelleider nooit; een woord met `/` dat de chat niet kent, wordt ook niet verstuurd.
 
 ---
 

@@ -17,12 +17,15 @@ export const tableLines: Phrases = {
     "check-asked": (values) => t("You asked the co-author to check {page}.", values),
     "picture-ready": (values) => t("The picture of {page} is ready.", values),
     "picture-refused": (values) => t("The picture of {page} could not be made: {why}", values),
+    // The game went back to a save: the table opened a new chat itself, where the master goes on from there (T-512).
+    "went-back": (values) => t("The game went back to save {save}: the story goes on from there in a new chat.", values),
 };
 
 export const chatRefusals: Phrases = {
     // The player's words.
     "no-table": () => t("The chat with the master is here only when the campaign is opened from RPG Engine: open it from there."),
     "master-answering": () => t("The master is still answering: wait, or stop the turn."),
+    "host-command": (values) => t("/{name} is not a command of the chat: type / to see them.", values),
     "question-waits": () => t("The master's question has its own buttons: answer it there."),
     "no-chat": () => t("No chat with the master is open: open one first."),
     // The files attached to them.

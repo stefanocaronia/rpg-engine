@@ -52,12 +52,12 @@ export function packageStops(root: string, context: Context): PackageStop[]
     return found.filter((stop, index) => found.findIndex((other) => other.package === stop.package) === index);
 }
 
-/** The game's words for the packages that stop it, for the master: each with what is wrong and how to fix it, and who fixes it where. */
-export function stopsText(stops: PackageStop[]): string
+/** The game's words for the packages that stop it, for the master: each with what is wrong and how to fix it, and who fixes it where, `atTable` at the dashboard's chat. */
+export function stopsText(stops: PackageStop[], atTable: boolean): string
 {
     return [
         "The game stops: these packages of the campaign cannot be used as they are, and no command of the game runs until they are fixed.",
-        ...stops.map((stop) => `- ${stop.problem} To fix: ${remedyText(stop)}.`),
+        ...stops.map((stop) => `- ${stop.problem} To fix: ${remedyText(stop, atTable)}.`),
         "Tell the player, and ask them to fix it on the Packages page of their dashboard, or with the package command once they want it. "
         + "status, instructions, validate and chats still work; status says when the game can go on.",
     ].join("\n");
@@ -95,7 +95,7 @@ export function refuseWhileStopped(context: Context): void
     }
 
     if (stops.length > 0) {
-        throw new Refusal(stopsText(stops), "packages-incompatible", { packages: stops.map((stop) => stop.package).join(", ") });
+        throw new Refusal(stopsText(stops, context.chat?.atTable === true), "packages-incompatible", { packages: stops.map((stop) => stop.package).join(", ") });
     }
 }
 
@@ -137,8 +137,8 @@ function systemStop(root: string, context: Context): PackageStop | undefined
     return code !== undefined && "problem" in code ? stop(`The code of the game system ${found.name} cannot load: ${code.problem}.`, "reinstall") : undefined;
 }
 
-/** What fixes a package that stops the game, in the master's words. */
-function remedyText(stop: PackageStop): string
+/** What fixes a package that stops the game, in the master's words; at the dashboard's chat, by the page's own controls alone (D-658). */
+function remedyText(stop: PackageStop, atTable: boolean): string
 {
     if (stop.byHand === true) {
         return "fix it by hand in its folder, as said";
@@ -146,7 +146,9 @@ function remedyText(stop: PackageStop): string
 
     switch (stop.remedy) {
         case "update-engine":
-            return "RPG Engine must be updated first: the player updates it on the Packages page, or as they installed it, then opens a new chat";
+            return atTable
+                ? "RPG Engine must be updated first: the player updates it on the Packages page, which then says how to play on with it"
+                : "RPG Engine must be updated first: the player updates it on the Packages page, or as they installed it, then opens a new chat";
         case "update-package":
             return `install a newer version of it, made for this RPG Engine: package install ${stop.package}`;
         case "install":

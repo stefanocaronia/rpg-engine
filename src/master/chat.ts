@@ -77,8 +77,11 @@ export type MasterEvent =
     | { type: "changeTaken"; model: string; }
     /** A turn the host began by itself, with no words of the player's, as OpenCode tells a subagent's answer once its turn ended; a turnEnd ends it. */
     | { type: "turnStart"; by: "host"; }
-    /** A piece of the master's prose; `block` grows with each new block of text in a turn. */
-    | { type: "text"; block: number; text: string; }
+    /**
+     * A piece of the master's prose; `block` grows with each new block of text in a turn. `work`, where the host knows a call comes after it, as Claude
+     * Code's narration: the master's work, at once (T-511).
+     */
+    | { type: "text"; block: number; text: string; work?: true; }
     /** A tool the master uses: for a tool of the rpg server, `name` is the command's name alone, `action` the one it is called with, as scene's open. */
     | { type: "tool"; id: string; name: string; kind: ToolKind; action?: string; state: "started" | "done" | "failed"; }
     /** A permission the host asked and the chat answered by its `allowed` kinds. */

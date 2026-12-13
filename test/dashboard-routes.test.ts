@@ -230,6 +230,7 @@ describe("the chat with the master in the page", () => {
         expect((await json("POST", masterPort, { say: "I open the door." })).status).toBe(202);
         masters[0].emit({ type: "session", session: "session-1", model: "claude-sonnet-5" });
         masters[0].emit({ type: "text", block: 0, text: "The door creaks open." });
+        // Words with a call after them are the master's work, on the wire too (T-511).
         masters[0].emit({ type: "tool", id: "t1", name: "roll", kind: "rpg", state: "started" });
         expect(await json("GET", masterPort)).toEqual({
             status: 200,
@@ -238,7 +239,7 @@ describe("the chat with the master in the page", () => {
                 hosts: hostsShown,
                 last: { host: "claudeCode", model: "sonnet", effort: "high", resumable: true },
                 chat: { host: "claudeCode", model: "sonnet", effort: "high", runs: "claude-sonnet-5", state: "turn", tool: "roll", toolKind: "rpg", writes: true },
-                messages: [{ id: 1, from: "player", text: "I open the door." }, { id: 2, from: "master", text: "The door creaks open." }],
+                messages: [{ id: 1, from: "player", text: "I open the door." }, { id: 2, from: "master", text: "The door creaks open.", work: true }],
                 elsewhere: false,
             },
         });
@@ -256,7 +257,7 @@ describe("the chat with the master in the page", () => {
                 chat: { host: "claudeCode", model: "sonnet", effort: "high", runs: "claude-sonnet-5", state: "ended", ...ended },
                 messages: [
                     { id: 1, from: "player", text: "I open the door." },
-                    { id: 2, from: "master", text: "The door creaks open." },
+                    { id: 2, from: "master", text: "The door creaks open.", work: true },
                     { id: 3, from: "table", text: ended.why, code: "program-ended", values: ended.values },
                 ],
                 elsewhere: false,
@@ -271,6 +272,9 @@ describe("the chat with the master in the page", () => {
         // The refusal on the wire: the words, their code, and the chat as it stands beside them.
         expect(again).toMatchObject({ status: 409, body: { error: "A chat with the master is open already: close it first.", code: "chat-open", table: true } });
 
+        // A slash word is a command of the master's app, never sent (T-421); a slash that is no word goes as the player's.
+        expect(await json("POST", masterPort, { say: " /compact now" })).toMatchObject({ status: 409, body: { code: "host-command", values: { name: "compact" }, table: true } });
+        expect(masters[0].sent).toEqual([]);
         expect(await json("POST", masterPort, { say: "  Hello  " })).toMatchObject({ status: 202, body: { chat: { state: "turn" }, messages: [{ id: 1, from: "player", text: "Hello" }] } });
         expect(masters[0].sent).toEqual(["Hello"]);
         expect(await json("POST", masterPort, { say: "Again" })).toMatchObject({ status: 409, body: { error: "The master is still answering: wait, or stop the turn.", code: "master-answering", table: true } });

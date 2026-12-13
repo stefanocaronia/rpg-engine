@@ -807,12 +807,12 @@ export function expiredHost(shown: Pick<MasterShown, "hosts" | "chat">): string 
 }
 
 /**
- * Whether the master is in the first turn of a chat with nothing of theirs said yet: the app is still starting and setting the scene, which can take a
- * couple of minutes, and the page says that it is normal.
+ * Whether the master is in the first turn of a chat with nothing of theirs said yet, their work aside: the app is still starting and setting the scene,
+ * which can take a couple of minutes, and the page says that it is normal.
  */
 export function firstAnswerDue(shown: Pick<MasterShown, "chat" | "messages">): boolean
 {
-    return shown.chat?.state === "turn" && !shown.messages.some((message) => message.from === "master");
+    return shown.chat?.state === "turn" && !shown.messages.some((message) => message.from === "master" && message.work !== true);
 }
 
 /**

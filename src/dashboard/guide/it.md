@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: la guida completa
 
 **RPG Engine** ti permette di giocare a un gioco di ruolo da tavolo con una **IA come master**. Giochi nella **dashboard**, una finestra sul tuo computer con la tua scheda, i dadi, le mappe, il tuo diario e la **chat** con il master.
@@ -151,11 +151,7 @@ RPG Engine salva la campagna alla fine di ogni scena. L'impostazione **Salvatagg
 
 In ogni modalità puoi ricominciare da capo, nella chat o in **Salvataggi**.
 
-Dopo essere tornato indietro, apri una nuova chat, perché la vecchia ricorda ciò che è stato annullato:
-
-1. Premi **Disconnect Claude Code** (o la tua app), poi **Nuova chat**. Nella chat della tua app AI, apri una nuova conversazione (`/clear` in Claude Code).
-2. Scrivi *Continua*.
-3. Premi **Ho aperto una chat nuova** in Salvataggi. Fino ad allora il master aspetta.
+Dopo essere tornato indietro, la chat della dashboard ne apre una nuova da sola, perché la vecchia ricorda ciò che è stato annullato, e il master riprende dal salvataggio. Se non c'è nessuna chat aperta, la prossima che apri comincia da lì.
 
 ### 3.5 Fermarsi e riprendere
 
@@ -174,6 +170,20 @@ In qualsiasi momento scrivi *[stop]*: il master lascia quel contenuto e lo aggiu
 Il master può far creare immagini di luoghi, missioni e persone, come dice l'impostazione **Immagini**, e un ritratto del tuo personaggio quando lo chiedi. Le crea la tua app di IA, con il tuo piano; oppure, se sotto **Chi le fa** ne scegli un altro, come ElevenLabs, le crea quello, con il tuo piano lì. Se non ne compare nessuna, **Impostazioni** dice se questo computer può crearle.
 
 Puoi anche dare al tuo personaggio, o a una pagina del mondo, un'immagine tua, dalla pagina stessa.
+
+### 3.8 Comandi nella chat
+
+Scrivi `/` all'inizio del campo: la chat elenca i suoi comandi. Scegline uno con le frecce e Invio o Tab, oppure continua a scrivere.
+
+- `/roll 2d6+3`: tira i dadi per gioco; non contano.
+- `/ooc parole`: di' qualcosa fuori gioco. `/ooc` da solo preme il fumetto tratteggiato.
+- `/save nome`: salva la partita adesso; il nome è facoltativo.
+- `/load`: apre i salvataggi, per tornare a uno.
+- `/new`: apre una chat nuova, dopo che il master ha scritto ciò che è in sospeso.
+- `/sheet`, `/map`, `/journal`, `/notes`: aprono quella pagina.
+- `/help`: apre questa parte della guida.
+
+`/me` prima delle tue parole non cambia nulla: ciò che scrivi è già del tuo personaggio. I comandi non arrivano mai al master; una parola con `/` che la chat non conosce non viene spedita.
 
 ---
 

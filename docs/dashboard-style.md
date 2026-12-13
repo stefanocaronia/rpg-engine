@@ -82,11 +82,11 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks are circles in `--ally`, bad ones squares in `--low`.
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. The master's words never go in a notice.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
-- **The chat**: never a card; its own restful ground, no shadow. The master's words in the serif, without bubbles; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
+- **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross, never colour alone.
 - **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
 - **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
-- **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`, so taken: other marks use `::before` or an element.
+- **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`: other marks use `::before` or an element.
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
 - **Pictures beside words**: at their top, never centred.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.

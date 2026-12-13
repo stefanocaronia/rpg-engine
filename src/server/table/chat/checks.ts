@@ -33,7 +33,7 @@ export function unseen(state: ChatState): boolean
     return state.chat?.renewing === true;
 }
 
-/** Whether the master's words since the player's last tell some story: false while they tell none, a few times at most. */
+/** Whether the master's words since the player's last tell some story, their work aside (T-511): false while they tell none, a few times at most. */
 export function storyTold(state: ChatState): boolean
 {
     const from = state.turnFrom;
@@ -42,7 +42,7 @@ export function storyTold(state: ChatState): boolean
         return true;
     }
 
-    const told = state.messages.filter((message) => message.id > from && message.from === "master").map((message) => message.text).join("\n");
+    const told = state.messages.filter((message) => message.id > from && message.from === "master" && message.work !== true).map((message) => message.text).join("\n");
 
     if (storyWords(told) < leastStoryWords && state.unstoried < mostUntold) {
         state.unstoried += 1;

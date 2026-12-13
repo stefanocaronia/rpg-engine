@@ -44,7 +44,9 @@ export function nextPackCard(before: PackCard | undefined, now: AskedNow, gone: 
 
     if (asked !== undefined) {
         const card = asked.card;
-        const kept = before?.key === card?.key ? before : undefined;
+        // A card whose call ended starts anew at a later call's question with its key, as a death save once the counts went back to none: never with the
+        // roll of the call before, which would stand for this question's own.
+        const kept = before?.key === card?.key && before?.ended !== true ? before : undefined;
 
         // Let go by the player at this very question, which the master has not taken back yet.
         if (card === undefined || card.shows === undefined || (gone.has(card.key) && gone.get(card.key) === asked.id)) {

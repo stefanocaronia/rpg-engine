@@ -109,9 +109,16 @@ export function focusEngine(): void
 
 /**
  * RPG Engine itself (D-515 (3)), first among the installed: its version and npm's newer one, with Update when npm installed it globally; installed another way,
- * why the page does not update it; once updated, how a new chat, or the app opened again, brings it, as the chat and this page go on with this one.
+ * why the page does not update it; once updated, how the campaign opened again (`table`), or a new chat, brings it, as the chat and this page go on with this one.
  */
-export function EngineCard({ engine, updated, newer, state, onUpdate }: { engine: EngineView | undefined; updated: EngineUpdated | undefined; newer: string | undefined; state: RowState; onUpdate(): void; })
+export function EngineCard({ engine, updated, newer, state, table, onUpdate }: {
+    engine: EngineView | undefined;
+    updated: EngineUpdated | undefined;
+    newer: string | undefined;
+    state: RowState;
+    table: boolean;
+    onUpdate(): void;
+})
 {
     const folder = engine?.folder ?? "";
     const why = engine === undefined
@@ -147,7 +154,7 @@ export function EngineCard({ engine, updated, newer, state, onUpdate }: { engine
                     >
                         <WorkNote work={state.work} />
                         <SaidNote said={state.said} />
-                        {updated !== undefined && <RestartNote updated={updated} />}
+                        {updated !== undefined && <RestartNote updated={updated} table={table} />}
                     </PackageRow>
                 </ul>
             </div>
@@ -176,10 +183,12 @@ export function NeedsEngine({ newer, canUpdate, onGo }: { newer: { version: stri
 }
 
 /**
- * The engine installed, and how the master comes to use it, in the player's words: this chat goes on with the one it started with; a new chat, or the app
- * opened again, takes the new one, and this page is read again after it, never by itself, as the running game would serve it the new one's files.
+ * The engine installed, and how the master comes to use it, in the player's words. At the dashboard's chat (`table`) this page and its chat go on with the
+ * one their game started with, until the window closes and the game ends: the campaign opened again from RPG Engine takes the new one (D-658). A chat opened
+ * by hand, for development, goes on with the one it started with; a new chat, or the app opened again, takes the new one, and this page is read again after
+ * it, never by itself, as the running game would serve it the new one's files.
  */
-function RestartNote({ updated }: { updated: EngineUpdated; })
+function RestartNote({ updated, table }: { updated: EngineUpdated; table: boolean; })
 {
     const note = useRef<HTMLDivElement>(null);
 
@@ -191,7 +200,12 @@ function RestartNote({ updated }: { updated: EngineUpdated; })
         }
     }, []);
 
-    const steps = updated.restart === "app"
+    const steps = table
+        ? [
+            t("Close the dashboard's window."),
+            writing() ? t("After a few seconds, open RPG Engine from its icon and click the adventure.") : t("After a few seconds, open RPG Engine from its icon and click the campaign."),
+        ]
+        : updated.restart === "app"
         ? [
             t("Quit the app you play in completely, not just its window, then open it again."),
             writing() ? t("Start a new chat in the adventure, as you always do.") : t("Start a new chat in the campaign, as you always do."),
@@ -201,7 +215,11 @@ function RestartNote({ updated }: { updated: EngineUpdated; })
     return (
         <div ref={note} class="package-said package-restart" role="status" tabIndex={-1}>
             <p>{`✓ ${t("RPG Engine {version} is installed.", { version: updated.to })}`}</p>
-            <p>{t("The master goes on with {version} in this chat. To play with {next}:", { version: updated.from, next: updated.to })}</p>
+            <p>
+                {table
+                    ? t("This page and its chat go on with {version}. To play with {next}:", { version: updated.from, next: updated.to })
+                    : t("The master goes on with {version} in this chat. To play with {next}:", { version: updated.from, next: updated.to })}
+            </p>
             <ol>
                 {steps.map((step) => <li key={step}>{step}</li>)}
             </ol>

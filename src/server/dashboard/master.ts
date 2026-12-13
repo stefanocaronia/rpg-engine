@@ -65,6 +65,10 @@ export interface PageMaster
     /** A fight's turn told in the scene next that ends it (SCN-12): shown as the master's words of that turn, what they write next beginning the next. */
     turnTold?(told: string): void;
     askTold?(told: string): void;
+    /** Whether the master's turn runs. */
+    inTurn?(): boolean;
+    /** The game went back to `save` (T-512): whether the table opens the new chat itself, as the turn ends or at once between turns. */
+    wentBack?(save: string): boolean;
 }
 
 /** A question of the master's as the page's bar shows it: its text and title, and its buttons. */
@@ -129,12 +133,12 @@ export interface PageChat
 
 /**
  * A message of the chat: words of the player's, the master's or the table's, a line of the table marked with what it says; a question of the master's and
- * how it ended; a roll the player may see. `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
+ * how it ended; a roll the player may see. `work`, the master's words with a call after them, their work and no story (T-511). `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
  * `sight`, beside it, the player's view as that one passed, which the page shows while it holds this one back (T-408).
  */
 export type PageMessage =
     & (
-        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; } & LineMark)
+        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; work?: true; } & LineMark)
         | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
         | { id: number; from: "roll"; text: string; roll: ShownRoll; }
     )
@@ -179,6 +183,10 @@ const noChat = refusalWords("No chat with the master is open.", "no-chat");
 const answering = refusalWords("The master is still answering: wait, or stop the turn.", "master-answering");
 const noRenew = refusalWords("This page cannot start a new chat with the master: close the chat, then open a new one.", "no-renew");
 // A question waits that the player's own words do not answer, as the dice of a rest.
+// Words that begin with a slash and a letter are a command to the master's app, which would run it, as /compact or /model (T-421): never sent. The page
+// does its own commands, and says what it does not know; this keeps any other way of saying words from reaching the app with one.
+const slashWord = (words: string): string | undefined => /^\/([a-z][\w-]*)/i.exec(words.trimStart())?.[1]?.slice(0, 40);
+const hostCommand = (name: string): RefusalBody => refusalWords(`/${name} is not a command of the chat: type / to see them.`, "host-command", { name });
 const questionWaits = refusalWords("The master asks a question its buttons answer: answer it there.", "question-waits");
 
 // What the page's quiet words ask, which the chat keeps as a line of the table's, by a code the page says in its language: a picture of a page (T-328), or
@@ -264,6 +272,13 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
 
         if (!Array.isArray(attached)) {
             sendJson(response, 409, { ...attached, ...shown(master) });
+            return;
+        }
+
+        const slash = wish.quiet === true ? undefined : slashWord(wish.say);
+
+        if (slash !== undefined) {
+            sendJson(response, 409, { ...hostCommand(slash), ...shown(master) });
             return;
         }
 

@@ -12,6 +12,7 @@ export const gameRefusals: Phrases = {
     "start-over-name": (values) => t("Write the campaign's name, {name}, to start it over. Nothing changed.", values),
     "go-back-question": () => t("The master is asking you something: answer it first, then go back."),
     "go-back-working": () => t("The master is working on the game now: go back once they have answered."),
+    "go-back-answering": () => t("The master is answering: go back to a save once they have finished."),
     // A page its author writes by hand while the co-author wrote on it (D-642).
     "page-changed": (values) => t("{page} changed after you opened it, as the co-author wrote on it: its text now is below. Your words stay in the box: save to write them over it.", values),
     // The player's notes and their character's story.

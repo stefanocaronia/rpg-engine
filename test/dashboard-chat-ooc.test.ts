@@ -79,7 +79,9 @@ describe("the words out of the game in the chat", () => {
     it("takes marked brackets that never close as out of the game to their paragraph's end, so that the master's mark never shows while they write", () => {
         expect(masterBlocks("An open [OOC: bracket and no end.")).toEqual([{ kind: "mixed", runs: [story("An open "), off("bracket and no end.")] }]);
         expect(masterBlocks("*[OOC: still being")).toEqual([{ kind: "ooc", text: "still being" }]);
-        expect(masterBlocks("[OOC: one\n\ntwo]")).toEqual([{ kind: "ooc", text: "one" }, { kind: "text", text: "two]" }]);
+        // Over a blank line only where they open a paragraph of the master's, as an aside in several.
+        expect(masterBlocks("[OOC: one\n\ntwo]")).toEqual([{ kind: "ooc", text: "one\n\ntwo" }]);
+        expect(masterBlocks("So [OOC: one\n\ntwo]")).toEqual([{ kind: "mixed", runs: [story("So "), off("one")] }, { kind: "text", text: "two]" }]);
         expect(masterBlocks("[OOC: the roll [2d6] is\nyours\n")).toEqual([{ kind: "ooc", text: "the roll [2d6] is\nyours" }]);
         expect(playerRuns("[OOC: sorry, I have to go")).toEqual({ runs: [off("sorry, I have to go")], whole: true });
         // The mark alone, with no word yet, is not.
@@ -102,6 +104,55 @@ describe("the words out of the game in the chat", () => {
             { kind: "ooc", text: "shall I roll for them?" },
             { kind: "mixed", runs: [story("The innkeeper "), off("a check comes"), story(" turns away.")] },
         ]);
+    });
+
+    it("takes an aside of the master's in several paragraphs as one block, each paragraph without its italics, as it is written too (T-499)", () => {
+        // As a master wrote it in a playtest, each paragraph in its italics.
+        const aside = [
+            "*[OOC: Fatto: la partita è tornata all'ultimo salvataggio. Spillo è viva e la morte non è più avvenuta.*",
+            "*Sul Tiro della Morte: valeva il 9 fallito.*",
+            "*Prima dell'iniziativa: i tuoi Punti Ferita li vedi sulla scheda.*",
+            "*Per riprendere apri una nuova chat e scrivi «continua», prima di qualsiasi tiro.]*",
+        ].join("\n\n");
+        const words = [
+            "Fatto: la partita è tornata all'ultimo salvataggio. Spillo è viva e la morte non è più avvenuta.",
+            "Sul Tiro della Morte: valeva il 9 fallito.",
+            "Prima dell'iniziativa: i tuoi Punti Ferita li vedi sulla scheda.",
+            "Per riprendere apri una nuova chat e scrivi «continua», prima di qualsiasi tiro.",
+        ].join("\n\n");
+        expect(masterBlocks(aside)).toEqual([{ kind: "ooc", text: words }]);
+        // Among the story's paragraphs, and with the story going on in its last paragraph.
+        expect(masterBlocks(`The rain.\n\n${aside}\n\nThe door opens.`)).toEqual([
+            { kind: "text", text: "The rain." },
+            { kind: "ooc", text: words },
+            { kind: "text", text: "The door opens." },
+        ]);
+        expect(masterBlocks("*[OOC: one.*\n\n*two.]* The door opens.")).toEqual([{ kind: "ooc", text: "one.\n\ntwo." }, { kind: "text", text: "The door opens." }]);
+        // Bold inside a paragraph is not the italics that wrap it.
+        expect(masterBlocks("*[OOC: one.*\n\n**two** words.]*")).toEqual([{ kind: "ooc", text: "one.\n\n**two** words." }]);
+        // Italics of its own within a paragraph that has none around it stay.
+        expect(masterBlocks("*[OOC: one.*\n\n*a* and *b*.]*")).toEqual([{ kind: "ooc", text: "one.\n\n*a* and *b*." }]);
+        // A list in it, each item in its italics, stays a list for markdown to read, as it is written too.
+        const list = "*[OOC: one.*\n\n*Your questions:*\n- *the door is at the end.*\n- *the crates cover you.]*";
+        const listed = "one.\n\nYour questions:\n- the door is at the end.\n- the crates cover you.";
+        expect(masterBlocks(list)).toEqual([{ kind: "ooc", text: listed }]);
+
+        for (let length = "*[OOC: o".length; length <= list.length; length++) {
+            const blocks = masterBlocks(list.slice(0, length));
+            expect(blocks.length === 1 && blocks[0].kind === "ooc" && listed.startsWith(blocks[0].text), list.slice(0, length)).toBe(true);
+        }
+
+        // As the master writes it, piece by piece: one block from its first word to its end, never a paragraph out of it, never a bracket, a mark or italics.
+        for (let length = "*[OOC: F".length; length <= aside.length; length++) {
+            const blocks = masterBlocks(aside.slice(0, length));
+            expect(blocks.map((block) => block.kind), aside.slice(0, length)).toEqual(["ooc"]);
+            expect(blocks[0].kind === "ooc" && blocks[0].text, aside.slice(0, length)).not.toMatch(/[[\]*]|OOC/);
+            expect(words.startsWith(blocks[0].kind === "ooc" ? blocks[0].text : ""), aside.slice(0, length)).toBe(true);
+        }
+
+        // One that never closes, finished: the paragraphs after it that are not in its italics are the story's.
+        expect(masterBlocks("*[OOC: a note.*\n\nThe door opens.")).toEqual([{ kind: "ooc", text: "a note." }, { kind: "text", text: "The door opens." }]);
+        expect(masterBlocks("[OOC: a note.\n\nThe door opens.")).toEqual([{ kind: "ooc", text: "a note." }, { kind: "text", text: "The door opens." }]);
     });
 
     it("never takes the brackets of a link, of a picture, of a page's name or of code for words out of the game", () => {

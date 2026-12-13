@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: o guia completo
 
 **RPG Engine** permite que você jogue um jogo de RPG de mesa com uma **IA como mestre**. Você joga no **Painel**, uma janela no seu computador com sua ficha, os dados, os mapas, seu diário e o **chat** com o mestre.
@@ -151,11 +151,7 @@ O RPG Engine salva a campanha no fim de cada cena. A configuração **Jogos salv
 
 Em todos os modos você pode recomeçar, no chat ou em **Jogos salvos**.
 
-Depois de voltar atrás, abra um novo chat, porque o antigo se lembra do que foi desfeito:
-
-1. Clique em **Desconectar Claude Code** (ou o seu app) e depois em **Novo chat**. No chat do próprio app de IA, abra uma nova conversa (`/clear` no Claude Code).
-2. Escreva *Continuar*.
-3. Clique em **Abri um novo chat** em Jogos salvos. Até lá, o mestre espera.
+Depois de voltar atrás, o chat do painel abre um novo sozinho, porque o antigo se lembra do que foi desfeito, e o mestre segue a partir do jogo salvo. Se nenhum chat estiver aberto, o próximo que você abrir começa ali.
 
 ### 3.5 Parar e retomar
 
@@ -174,6 +170,20 @@ A qualquer momento, escreva *[parar]*: o mestre abandona esse conteúdo e o acre
 O mestre pode pedir imagens de locais, missões e pessoas, conforme a configuração **Imagens**, e um retrato do seu personagem quando você pedir. Seu app de IA as faz, no seu plano. Se você escolher outro em **Quem faz**, como o ElevenLabs, é ele que as faz, no seu plano lá. Se nenhuma aparecer, **Configurações** diz se este computador pode gerá-las.
 
 Você também pode dar ao seu personagem, ou a uma página do mundo, uma imagem sua, pela própria página.
+
+### 3.8 Comandos no chat
+
+Digite `/` no início do campo: o chat lista seus comandos. Escolha um com as setas e Enter ou Tab, ou continue digitando.
+
+- `/roll 2d6+3`: rola dados por diversão; eles não contam para nada.
+- `/ooc palavras`: diz algo fora do jogo. `/ooc` sozinho clica no balão tracejado.
+- `/save nome`: salva o jogo agora; o nome é opcional.
+- `/load`: abre os jogos salvos, para voltar a um deles.
+- `/new`: inicia um novo chat, depois que o mestre anotar o que está em aberto.
+- `/sheet`, `/map`, `/journal`, `/notes`: abre essa página.
+- `/help`: abre esta parte do guia.
+
+`/me` antes das suas palavras não muda nada: o que você escreve já é do seu personagem. Os comandos nunca chegam ao mestre; uma palavra com `/` que o chat não conhece também não é enviada.
 
 ---
 

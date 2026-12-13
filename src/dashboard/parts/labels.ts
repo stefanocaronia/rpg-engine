@@ -121,11 +121,11 @@ export function signed(value: number): string
     return value < 0 ? `−${-value}` : `+${value}`;
 }
 
-/** The number added at the end of a notation, as the 5 of 2d20kh1+5; none, 0. */
+/** The numbers a notation adds to its dice, summed with their signs: 5 for 2d20kh1+5, 6 for 1d10!oio+4+2, 2 for 1d10+4-2; none, 0. */
 export function notationModifier(notation: string): number
 {
-    const match = /([+-]\d+)$/.exec(notation.replace(/\s+/g, ""));
-    return match === null ? 0 : Number(match[1]);
+    const terms = notation.replace(/\s+/g, "").replaceAll("−", "-").match(/[+-]?[^+-]+/g) ?? [];
+    return terms.filter((term) => /^[+-]?\d+$/.test(term)).reduce((sum, term) => sum + Number(term), 0);
 }
 
 /**

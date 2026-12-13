@@ -80,22 +80,24 @@ export const status = defineCommand({
         // The packages that stop the game come first; with a game system that does not read, alone (D-613).
         await loadCampaignCode(context);
         const stops = packageStops(root, context);
+        // Where the packages are fixed from, at the dashboard's chat: the page alone (D-658).
+        const atTable = context.chat?.atTable === true;
 
         try {
             // A campaign for writing has a short status of its own, with no game in it (D-627).
-            return campaignKind(root) === "writing" ? { stops, work: await writingStatus(root, context) } : { stops, ...(await campaignStatus(root, context)) };
+            return campaignKind(root) === "writing" ? { stops, atTable, work: await writingStatus(root, context) } : { stops, ...(await campaignStatus(root, context)), atTable };
         } catch (error) {
             if (stops.length === 0) {
                 throw error;
             }
 
-            return { stops };
+            return { stops, atTable };
         }
     },
 
     format(result)
     {
-        const stopped = result.stops.length === 0 ? "" : stopsText(result.stops);
+        const stopped = result.stops.length === 0 ? "" : stopsText(result.stops, result.atTable);
 
         if ("work" in result) {
             return [stopped, result.work.join("\n")].filter((block) => block !== "").join("\n\n");
@@ -169,7 +171,7 @@ export const status = defineCommand({
 });
 
 /** What status finds: the packages that stop the game, then where a game stands, or where an adventure being written stands (D-627). */
-type StatusResult = { stops: PackageStop[]; } | ({ stops: PackageStop[]; } & Awaited<ReturnType<typeof campaignStatus>>) | { stops: PackageStop[]; work: string[]; };
+type StatusResult = { stops: PackageStop[]; atTable: boolean; } | ({ stops: PackageStop[]; } & Awaited<ReturnType<typeof campaignStatus>>) | { stops: PackageStop[]; atTable: boolean; work: string[]; };
 
 /** Where the game stands, for status: it throws when the campaign or its game system does not read. */
 async function campaignStatus(root: string, context: Context)

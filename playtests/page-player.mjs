@@ -182,6 +182,14 @@ export function pagePlayer({ folder, askPlayer, moments })
         }
 
         const buttons = banner.locator(".asked-buttons > button");
+        // A package's card that draws its own roll, as a death save of a game system: its button, wherever the question shows too, as a player presses it.
+        const own = state.page.locator("section.ask-card:not(.leaving) .ext-card button:not([aria-disabled=true])");
+
+        if (await buttons.count() === 0 && await own.count() > 0) {
+            await own.first().click();
+            return true;
+        }
+
         // A question on the map has its button first, before those of its labels.
         const first = (await buttons.count()) - asked.labels.length;
 
@@ -589,6 +597,12 @@ export function pagePlayer({ folder, askPlayer, moments })
 
             for (const section of ["party", "scene", ...(fight ? ["combat"] : [])]) {
                 await show(section);
+
+                if (section === "scene") {
+                    // A player scrolls to the map: its last rows and who is where, below the fold beside the chat, are in the picture too.
+                    await state.page.evaluate(() => document.querySelector(".lm-where")?.scrollIntoView({ block: "end" }));
+                }
+
                 sight(section, await keep(`M${count}-${section}`));
             }
 

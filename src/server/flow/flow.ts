@@ -197,7 +197,8 @@ function flowMessage(line: string): PageMessage | undefined
 
     if (from === "master") {
         const marks = keptMarks(parsed.marks);
-        return marks === undefined ? { id, from, text } : { id, from, text, marks };
+        // The master's work between calls (T-511).
+        return { id, from, text, ...(marks === undefined ? {} : { marks }), ...(parsed.work === true ? { work: true as const } : {}) };
     }
 
     if (from === "player") {

@@ -72,6 +72,16 @@ export function renewed(state: ChatState, opened: OpenChat, end: Extract<MasterE
         options.log?.(`The master's last turn before a new chat failed in ${hosts[opened.host].name}: ${end.why ?? "the host did not say why."}`);
     }
 
+    reopen(state, opened);
+}
+
+/**
+ * The chat `opened` closes and a new one opens in the same host, model and effort, a change asked and not taken yet included; where it cannot, the old one is
+ * never taken up again and the page reads why. `back`, the save the game went back to, which the new chat begins from (T-512).
+ */
+export function reopen(state: ChatState, opened: OpenChat, back?: string): void
+{
+    const options = state.options;
     const wanted = opened.pending ?? opened;
     const choice = { host: opened.host, model: wanted.model, ...(wanted.effort === undefined ? {} : { effort: wanted.effort }), fresh: true };
 
@@ -80,7 +90,7 @@ export function renewed(state: ChatState, opened: OpenChat, end: Extract<MasterE
         closeChat(state, false);
     }
 
-    const refused = openChat(state, choice);
+    const refused = openChat(state, choice, back);
 
     // The old chat is never taken up again, as one the player closed, and the page reads why no new one opened.
     if (refused !== undefined) {

@@ -47,7 +47,6 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
     const layout = cardLayout(card.shows);
     const asked = card.ended === true ? undefined : card.asked;
     const ruled = card.asked?.rule;
-    const check = card.asked === undefined ? undefined : checkOf(card.asked.labels[0] ?? "", card.asked.title);
     // The dice of a rest are asked in it one at a time, the same question until its end (ASK-14).
     const rest = card.asked?.spend;
     const question = card.title ?? asked?.question;
@@ -211,7 +210,7 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
                         <Icon name="close" />
                     </button>
                 )}
-                <p class="eyebrow asked-turn">{rest !== undefined ? card.asked?.title : check === undefined ? widget?.title ?? turnWords(name) : `${turnWords(name)} · ${check.check}`}</p>
+                <p class="eyebrow asked-turn">{cardTurnLine(card, widget?.title, name)}</p>
                 <p id={`ask-${id}`} class="asked-question" role={asked !== undefined && prompt === undefined ? "alert" : undefined}>{question ?? widget?.title}</p>
                 {/* What the roll must reach (ASK-16), unless the package's own drawing of the inside says it. */}
                 {(body === undefined || widget === undefined) && asked?.target !== undefined && <AskedTargetLine target={asked.target} />}
@@ -263,6 +262,26 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
             </div>
         </section>
     );
+}
+
+/**
+ * The line over a card's question: a rest's own title; while it asks, whose turn it is and the roll's name, or the widget's title; once its call ended,
+ * the roll's name alone, or the widget's title, as the story may have gone on since (playtest t508: «Your turn» over a death save long after the fight).
+ */
+export function cardTurnLine(card: PackCard, widgetTitle: string | undefined, name: string | undefined): string | undefined
+{
+    const asked = card.asked;
+    const check = asked === undefined ? undefined : checkOf(asked.labels[0] ?? "", asked.title);
+
+    if (asked?.spend !== undefined) {
+        return asked.title;
+    }
+
+    if (card.ended === true) {
+        return check?.check ?? widgetTitle ?? asked?.title;
+    }
+
+    return check === undefined ? widgetTitle ?? turnWords(name) : `${turnWords(name)} · ${check.check}`;
 }
 
 /**

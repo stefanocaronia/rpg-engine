@@ -346,15 +346,16 @@ export function withActing(root: string, context: Context, before: Scene, result
 /** How the turn that begins is told: at the table in scene next's told, the player's character's too once their action ended; elsewhere in the message. */
 function turnLine(turn: string, pc: boolean, player: string, atTable: boolean): string
 {
-    const reaches = "What you write reaches the player: story only, no notes on your work; your thinking never reaches them.";
+    const reaches = "What you write reaches the player: story only, no notes on your work;";
 
+    // At the table what the master writes between calls shows as their work (T-511).
     if (atTable) {
         return pc
             ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
-            : `${reaches} Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+            : `${reaches} what you write between calls reaches them as your work, never as the story. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
     }
 
-    return pc ? "" : `${reaches} Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+    return pc ? "" : `${reaches} your thinking never reaches them. Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it.`;
 }
 
 /** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */

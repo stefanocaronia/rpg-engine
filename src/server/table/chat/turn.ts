@@ -2,13 +2,15 @@
 import { hosts } from "../../../core/hosts.ts";
 import type { EndCode, MasterEvent } from "../../../master/index.ts";
 import { markedUnseen, turnEnded } from "../../flow/index.ts";
+import { backAtEnd } from "./back.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
 import { forgetLostSession, remember } from "./open.ts";
 import { pictureAsked } from "./pictures.ts";
 import { add, keep, mostText, save, tableLine, turnKey, turnsMark, withoutTurnsMarks, write } from "./record.ts";
-import { renewed } from "./renew.ts";
+import { renewed, reopen } from "./renew.ts";
 import { type ChatState, shownTurn } from "./state.ts";
 import type { Line, OpenChat, TableChat, Words } from "./types.ts";
+import { isWork } from "./work.ts";
 
 // What the page says of a turn the master ended without a word, alone or with the tool it was refused in it; and of a turn that failed with no word of why.
 const silentTurn = "The master ended its turn without writing anything. Write to it again.";
@@ -158,12 +160,21 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
             remember(state, { window: event.tokens });
         }
     } else if (event.type === "text") {
-        // The last turn before a new chat writes into the campaign: the page reads none of it.
-        if (opened.renewing !== true) {
+        // The last turn before a new chat writes into the campaign: the page reads none of it. Words the host knows a call comes after are work at once.
+        if (opened.renewing !== true && event.work === true) {
+            callBegins(state, opened);
+            prose(state, opened, event.block, event.text);
+            callBegins(state, opened);
+        } else if (opened.renewing !== true) {
             prose(state, opened, event.block, event.text);
         }
     } else if (event.type === "tool") {
         const started = event.state === "started";
+
+        if (started && opened.renewing !== true) {
+            callBegins(state, opened, event.name);
+        }
+
         Object.assign(opened, { tool: started ? event.name : undefined, toolKind: started ? event.kind : undefined, toolAction: started ? event.action : undefined });
     } else if (event.type === "permission") {
         if (!event.allowed) {
@@ -220,7 +231,7 @@ export function replyDone(state: ChatState, opened: OpenChat): void
         save(state, reply);
     }
 
-    Object.assign(opened, { reply: undefined, block: undefined });
+    Object.assign(opened, { reply: undefined, block: undefined, storyAt: undefined });
 }
 
 /** What the engine tells comes between the master's words: their reply in course closes, and what they write after it starts a new message. */
@@ -250,7 +261,7 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
     // A turn the host began by itself answers no words of the player's: it is never followed, nor said empty.
     const byHost = opened.byHost === true;
 
-    if (!byHost && goOn(state, opened, event)) {
+    if (!byHost && opened.back === undefined && goOn(state, opened, event)) {
         return;
     }
 
@@ -279,6 +290,15 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
         write(state, [turnEnded]);
     } else {
         state.sending.ended = true;
+    }
+
+    // The game went back in this turn, or elsewhere meanwhile: the chat gives way to a new one, which begins from the save (T-512). Never while the player's
+    // words are being sent, as a turn that fails at once: the next turn's end sees to it.
+    const back = state.sending === undefined ? backAtEnd(state, opened) : undefined;
+
+    if (back !== undefined) {
+        reopen(state, opened, back);
+        return;
     }
 
     options.changed();
@@ -348,12 +368,52 @@ function prose(state: ChatState, opened: OpenChat, block: number, text: string):
 
     if (opened.reply === undefined) {
         opened.reply = add(state, "master", text, false);
+        opened.storyAt = 0;
     } else {
         const joined = opened.block === block ? text : `\n\n${text}`;
         opened.reply.text = `${opened.reply.text}${joined}`.slice(0, mostText);
     }
 
     opened.block = block;
+}
+
+/**
+ * A call of the master's begins, `tool` where named: the words of their message in course since the last call are their work, unless they are story (T-511).
+ * Where the whole message is, it becomes their work, and gives back the first place of a fight's turn it held; else those words leave it, a message apart.
+ */
+function callBegins(state: ChatState, opened: OpenChat, tool?: string): void
+{
+    const reply = opened.reply;
+    const at = opened.storyAt ?? 0;
+
+    if (reply === undefined || !isWork(reply.text.slice(at), tool, () => state.options.writing?.() === true)) {
+        opened.storyAt = reply?.text.length;
+        return;
+    }
+
+    const words = reply.text.slice(at).trim();
+
+    if (reply.text.slice(0, at).trim() === "") {
+        reply.text = words;
+        reply.work = true;
+        notFirstOfTurn(state, reply);
+        replyDone(state, opened);
+        return;
+    }
+
+    reply.text = reply.text.slice(0, at).trimEnd();
+    replyDone(state, opened);
+    keep(state, { id: ++state.lastId, from: "master", text: words, work: true });
+}
+
+// Work never opens a fight's turn: the place goes back to the story the master tells next, with the player's view kept for it.
+function notFirstOfTurn(state: ChatState, message: Words): void
+{
+    if (message.fightTurn === true) {
+        Object.assign(state.fightTurn, { next: true, sight: message.sight });
+        delete message.fightTurn;
+        delete message.sight;
+    }
 }
 
 // Whether text holds a word: a letter or a digit of any script.

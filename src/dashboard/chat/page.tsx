@@ -40,6 +40,7 @@ import {
     turnWords,
     waitingQuestion,
 } from "./chat.ts";
+import { runCommand } from "./commands/run.ts";
 import { MasterDie } from "./die/die.tsx";
 import { type ChatGame, ChatLog } from "./log.tsx";
 import { MemoryFigure, memoryOf, renewDue } from "./memory.tsx";
@@ -83,6 +84,9 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     // the sheet, as what became of the change is a line among the messages.
     const phone = useMedia(tableSection);
     const [sheet, setSheet] = useState(false);
+    // What the last of the chat's commands said, until the player writes again (T-421); and whether /new waits for the player's yes.
+    const [commandSaid, setCommandSaid] = useState<{ text: string; problem: boolean; }>();
+    const [askingNew, setAskingNew] = useState(false);
     useRoom(root, view === "open" && place !== "dock", place);
     // Files dragged over the open chat, which a drop attaches to the player's words (D-589 (4)).
     const [dropping, setDropping] = useState(false);
@@ -264,6 +268,16 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {!some && view === "open" && <div class="chat-empty">{offering}</div>}
                 {holding !== undefined && <HeldTurnsLine held={holding} />}
                 {renews && memory !== undefined && <RenewLine share={memory.share} sending={chat.sending} onRenew={() => void chat.renew()} />}
+                {askingNew && view === "open" && !renews && (
+                    <AskNewLine
+                        sending={chat.sending}
+                        onNew={() => {
+                            setAskingNew(false);
+                            void chat.renew();
+                        }}
+                        onCancel={() => setAskingNew(false)}
+                    />
+                )}
                 {holding === undefined && !renews && turn !== undefined && (
                     <p class={waits ? "chat-turn waits" : "chat-turn"}>
                         {/* The master's die, moving by what they do; waiting for the player it hops, and rests while they write. */}
@@ -286,6 +300,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                     </p>
                 )}
                 {chat.problem !== undefined && <p class="chat-problem" role="alert" dir="auto">{chat.problem}</p>}
+                {commandSaid !== undefined && <p class={commandSaid.problem ? "chat-problem" : "chat-problem done"} role={commandSaid.problem ? "alert" : "status"} dir="auto">{commandSaid.text}</p>}
                 {view === "open" && shown.chat !== undefined && (
                     <ChatWords
                         text={chat.draft}
@@ -301,7 +316,14 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         sheet={phone ? sheet : undefined}
                         attached={chat.attached}
                         onSheet={setSheet}
-                        onText={chat.setDraft}
+                        onText={(text) => {
+                            // Writing again lets go of what a command said; the field emptied by a command done keeps it.
+                            if (text !== "") {
+                                setCommandSaid(undefined);
+                            }
+
+                            chat.setDraft(text);
+                        }}
                         onAttach={(files) => void chat.attach(files)}
                         onAttachFolders={(folders) => chat.attachFolders(folders)}
                         onDetach={chat.detach}
@@ -321,6 +343,11 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                             }
 
                             return went;
+                        }}
+                        onCommand={async (typed) => {
+                            const ran = await runCommand(typed, { roll: game.roll, askNew: () => setAskingNew(true) });
+                            setCommandSaid(ran.said);
+                            return ran.done;
                         }}
                         onStop={() => void chat.stop()}
                         onClose={() => void chat.close()}
@@ -360,6 +387,24 @@ function RenewLine({ share, sending, onRenew }: { share: number; sending: boolea
             </span>
             <span class="chat-held-buttons">
                 <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onRenew()}>{t("New chat")}</button>
+            </span>
+        </div>
+    );
+}
+
+/** /new asks first (T-421): the chat goes on in a new one, where the master starts again from the campaign, once they wrote down what is open. */
+function AskNewLine({ sending, onNew, onCancel }: { sending: boolean; onNew(): void; onCancel(): void; })
+{
+    return (
+        <div class="chat-turn chat-renew">
+            <span class="chat-turn-words">
+                {writing()
+                    ? t("Start a new chat? The co-author first writes into the adventure what is open, then starts again from it.")
+                    : t("Start a new chat? The master first writes into the campaign what is open, then starts again from it.")}
+            </span>
+            <span class="chat-held-buttons">
+                <button type="button" class="button" onClick={onCancel}>{t("Cancel")}</button>
+                <button type="button" class="button gold chat-renew-button" aria-disabled={sending} onClick={() => !sending && onNew()}>{t("New chat")}</button>
             </span>
         </div>
     );

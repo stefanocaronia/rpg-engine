@@ -150,11 +150,7 @@ RPG Engine saves the campaign at the end of every scene. The **Saves** setting d
 
 In every mode you can start over, in the chat or in **Saves**.
 
-After going back, open a new chat, because the old one remembers what was undone:
-
-1. Press **Disconnect Claude Code** (or your app), then **New chat**. In your AI app's own chat, open a new conversation (`/clear` in Claude Code).
-2. Write *continue*.
-3. Press **I opened a new chat** in Saves. Until then the master waits.
+After going back, the dashboard's chat opens a new one by itself, because the old one remembers what was undone, and the master goes on from the save. If no chat is open, the next one you open begins there.
 
 ### 3.5 Stopping and resuming
 
@@ -173,6 +169,20 @@ At any moment write *[stop]*: the master drops that content and adds it to your 
 The master can have pictures made of places, quests and people, as the **Pictures** setting says, and a portrait of your character when you ask. Your AI app makes them, on your plan; or, if you choose another under **Who makes them**, such as ElevenLabs, that one does, on your plan there. If none appear, **Settings** says whether this computer can make them.
 
 You can also give your character, or a page of the world, a picture of your own, from the page itself.
+
+### 3.8 Commands in the chat
+
+Type `/` at the start of the field: the chat lists its commands. Choose one with the arrows and Enter or Tab, or keep typing.
+
+- `/roll 2d6+3`: roll dice for fun; they count for nothing.
+- `/ooc words`: say something out of the game. `/ooc` alone presses the dashed bubble.
+- `/save name`: save the game now; the name is optional.
+- `/load`: open the saves, to go back to one.
+- `/new`: start a new chat, after the master writes down what is open.
+- `/sheet`, `/map`, `/journal`, `/notes`: open that page.
+- `/help`: open this part of the guide.
+
+`/me` before your words changes nothing: what you write is already your character's. The commands never reach the master; a `/` word the chat does not know is not sent either.
 
 ---
 

@@ -36,7 +36,7 @@ languages:
   - Common
   - Elvish
 fighting-styles:
-  - Dueling
+  - "[[Paladin#Dueling]]"
 spells:
   - "[[Bless]]"
   - "[[Cure Wounds]]"

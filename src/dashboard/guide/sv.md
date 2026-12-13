@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: den kompletta guiden
 
 **RPG Engine** låter dig spela ett bordsrollspel med en **AI som spelledare**. Du spelar i **översikten**, ett fönster på din dator med ditt rollformulär, tärningarna, kartorna, din dagbok och **chatten** med spelledaren.
@@ -151,11 +151,7 @@ RPG Engine sparar kampanjen i slutet av varje scen. Inställningen **Sparade spe
 
 I alla lägen kan du börja om, i chatten eller i **Sparade spel**.
 
-När du har gått tillbaka ska du öppna en ny chatt, eftersom den gamla kommer ihåg det som ogjorts:
-
-1. Tryck på **Koppla från Claude Code** (eller din app) och sedan på **Ny chatt**. I din AI-apps egen chatt öppnar du en ny konversation (`/clear` i Claude Code).
-2. Skriv *fortsätt*.
-3. Tryck på **Jag har öppnat en ny chatt** under Sparade spel. Tills dess väntar spelledaren.
+När du har gått tillbaka öppnar översiktens chatt en ny av sig själv, eftersom den gamla kommer ihåg det som ogjorts, och spelledaren fortsätter från det sparade spelet. Om ingen chatt är öppen börjar nästa chatt du öppnar därifrån.
 
 ### 3.5 Att sluta och komma tillbaka
 
@@ -174,6 +170,20 @@ Skriv *[stopp]* när som helst: spelledaren släpper det innehållet och lägger
 Spelledaren kan låta skapa bilder av platser, uppdrag och personer, så som inställningen **Bilder** säger, och ett porträtt av din rollperson när du ber om det. Din AI-app skapar dem, på ditt abonnemang. Väljer du en annan under **Vem gör dem**, till exempel ElevenLabs, är det den som skapar dem, på ditt abonnemang där. Om inga bilder dyker upp visar **Inställningar** om den här datorn kan skapa dem.
 
 Du kan också ge din rollperson, eller en sida i världen, en egen bild, från själva sidan.
+
+### 3.8 Kommandon i chatten
+
+Skriv `/` i början av fältet: chatten visar sina kommandon. Välj ett med piltangenterna och Enter eller Tab, eller skriv vidare.
+
+- `/roll 2d6+3`: slå tärningar på skoj; de räknas aldrig.
+- `/ooc ord`: säg något utanför spelet. Bara `/ooc` trycker på den streckade bubblan.
+- `/save namn`: spara spelet nu; namnet är valfritt.
+- `/load`: öppna sparade spel, för att gå tillbaka till ett.
+- `/new`: starta en ny chatt, sedan spelledaren har skrivit ner det som är öppet.
+- `/sheet`, `/map`, `/journal`, `/notes`: öppna den sidan.
+- `/help`: öppna den här delen av guiden.
+
+`/me` före dina ord ändrar ingenting: det du skriver är redan din rollpersons. Kommandona når aldrig spelledaren. Ett ord med `/` som chatten inte känner till skickas inte heller.
 
 ---
 

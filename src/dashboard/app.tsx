@@ -833,7 +833,7 @@ function App()
         : undefined;
     // In a campaign for writing the pages the co-author names lead to their entries in the document (AUT-6).
     const chatLinks = useEntryLinks(shown.version, author);
-    const chatGame: ChatGame = { party: shown.party, several, links: chatLinks };
+    const chatGame: ChatGame = { party: shown.party, several, links: chatLinks, roll: throwFromSheet };
 
     // The chat's place as the player picks it: back in its tab, the page shows its section; the focus stays on the button picked, wherever the chat went.
     const placeChat = (side: ChatSide): void => {
@@ -1245,6 +1245,7 @@ function App()
                                                                     item={address.name}
                                                                     layers={shown.layers}
                                                                     sceneOpen={shown.openScene !== undefined}
+                                                                    table={master.table === true}
                                                                     onChanged={() => void read()}
                                                                 />
                                                             )}

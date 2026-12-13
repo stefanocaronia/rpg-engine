@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: eksiksiz kılavuz
 
 **RPG Engine**, masa başı rol yapma oyununu **yapay zekâ oyun yöneticisiyle** oynamanı sağlar. Oyunu **gösterge panelinde** oynarsın: bilgisayarındaki bu pencerede karakter kağıdın, zarlar, haritalar, günlüğün ve oyun yöneticisiyle **sohbetin** bulunur.
@@ -151,11 +151,7 @@ RPG Engine, her sahnenin sonunda kampanyayı kaydeder. Ne zaman geri dönebilece
 
 Her kipte sohbette ya da **Kayıtlar**'da baştan başlayabilirsin.
 
-Geri döndükten sonra yeni bir sohbet aç, çünkü eski sohbet geri alınanı hâlâ hatırlar:
-
-1. **Claude Code bağlantısını kes** (ya da kendi uygulamanınki) düğmesine, sonra **Yeni sohbet**'e bas. Yapay zekâ uygulamanın kendi sohbetinde yeni bir konuşma aç (Claude Code'da `/clear`).
-2. *devam et* yaz.
-3. Kayıtlar'da **Yeni sohbet açtım**'a bas. O zamana kadar oyun yöneticisi bekler.
+Geri döndükten sonra gösterge panelindeki sohbet kendiliğinden yeni bir sohbet açar, çünkü eski sohbet geri alınanı hâlâ hatırlar. Oyun yöneticisi de kayıttan devam eder. Açık bir sohbet yoksa bir sonraki açtığın sohbet oradan başlar.
 
 ### 3.5 Durmak ve devam etmek
 
@@ -174,6 +170,20 @@ Geri dönmek için RPG Engine'i simgesinden aç ve kampanyana tıkla. **Sohbete 
 Oyun yöneticisi, **Görseller** ayarının belirlediği şekilde yerlerin, görevlerin ve kişilerin görsellerini, istersen karakterinin portresini de yaptırabilir. Görselleri yapay zekâ uygulaman, senin planınla yapar. **Kim yapıyor** bölümünden ElevenLabs gibi başka bir seçenek seçersen görselleri o yapar, yine oradaki planınla. Hiçbiri çıkmazsa **Ayarlar** bu bilgisayarın görsel yapıp yapamadığını söyler.
 
 Karakterine ya da dünyanın bir sayfasına, sayfanın kendisinden, kendi görselini de verebilirsin.
+
+### 3.8 Sohbetteki komutlar
+
+Alanın başına `/` yaz: sohbet komutlarını listeler. Ok tuşlarıyla ve Enter ya da Tab ile birini seç ya da yazmaya devam et.
+
+- `/roll 2d6+3`: eğlence için zar at; hiçbir şeyi etkilemez.
+- `/ooc words`: oyunun dışından bir şey söyle. Tek başına `/ooc`, kesik çizgili balona basar.
+- `/save name`: oyunu şimdi kaydet; ad yazmak isteğe bağlıdır.
+- `/load`: kayıtları aç, birine geri dönmek için.
+- `/new`: yeni bir sohbet başlat; önce oyun yöneticisi açık olanları not eder.
+- `/sheet`, `/map`, `/journal`, `/notes`: o sayfayı aç.
+- `/help`: kılavuzun bu bölümünü aç.
+
+`/me` yazmak hiçbir şeyi değiştirmez: yazdığın her şey zaten karakterinin sözüdür. Komutlar oyun yöneticisine asla ulaşmaz; sohbetin tanımadığı bir `/` sözcüğü de gönderilmez.
 
 ---
 

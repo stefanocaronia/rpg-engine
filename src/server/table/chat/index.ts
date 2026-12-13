@@ -1,6 +1,7 @@
 // The table's own chat with the master: opened from the page in the host the player chose, its messages kept for the page in this process's memory and in
 // the campaign, its last choice in the player's data folder, so that the next chat takes it up, by itself as the next table's first page comes.
 import { askBegins, askEnds } from "./ask.ts";
+import { wentBack } from "./back.ts";
 import { owed, storyTold, unseen, untold } from "./checks.ts";
 import { changeModel } from "./model.ts";
 import { closeChat, hostWish, openChat, takeUpLast } from "./open.ts";
@@ -44,5 +45,6 @@ export function tableChat(options: TableChatOptions): TableChat
         owed: (id) => owed(state, id),
         turnTold: (told) => turnTold(state, told),
         askTold: (told) => askTold(state, told),
+        wentBack: (save) => wentBack(state, save),
     };
 }

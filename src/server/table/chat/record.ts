@@ -43,7 +43,8 @@ export function keep<Kept extends ChatMessage>(state: ChatState, message: Kept, 
 {
     const fightTurn = state.fightTurn;
 
-    if (fightTurn.next && message.from !== "player" && message.from !== "table") {
+    // The master's work never opens a fight's turn (T-511).
+    if (fightTurn.next && message.from !== "player" && message.from !== "table" && !("work" in message && message.work === true)) {
         message.fightTurn = true;
 
         if (fightTurn.sight !== undefined) {

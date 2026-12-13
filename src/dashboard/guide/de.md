@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: der komplette Leitfaden
 
 **RPG Engine** lässt dich ein Pen-&-Paper-Rollenspiel mit einer **KI als Spielleitung** spielen. Du spielst im **Dashboard**, einem Fenster auf deinem Computer mit deinem Charakterbogen, den Würfeln, den Karten, deinem Tagebuch und dem **Chat** mit der Spielleitung.
@@ -151,11 +151,7 @@ RPG Engine speichert die Kampagne am Ende jeder Szene. Die Einstellung **Spielst
 
 In jedem Modus kannst du neu anfangen, im Chat oder unter **Spielstände**.
 
-Öffne nach dem Zurückgehen einen neuen Chat, denn der alte erinnert sich an das, was rückgängig gemacht wurde:
-
-1. Drücke auf **Claude Code trennen** (oder deine App), dann auf **Neuer Chat**. Öffne im eigenen Chat deiner KI-App eine neue Unterhaltung (`/clear` in Claude Code).
-2. Schreibe *Weiter*.
-3. Drücke unter Spielstände auf **Ich habe einen neuen Chat geöffnet**. Bis dahin wartet die Spielleitung.
+Nach dem Zurückgehen öffnet der Chat des Dashboards von selbst einen neuen, weil der alte sich an das erinnert, was rückgängig gemacht wurde, und die Spielleitung macht beim Spielstand weiter. Ist kein Chat geöffnet, beginnt der nächste, den du öffnest, dort.
 
 ### 3.5 Aufhören und weitermachen
 
@@ -174,6 +170,20 @@ Schreibe jederzeit *[stopp]*: Die Spielleitung lässt diesen Inhalt fallen und f
 Die Spielleitung kann Bilder von Orten, Quests und Personen erstellen lassen, so wie es die Einstellung **Bilder** festlegt, und auf Wunsch ein Porträt deines Charakters. Deine KI-App erstellt sie, in deinem Tarif. Oder, wenn du unter **Wer sie erstellt** eine andere wählst, zum Beispiel ElevenLabs, erstellt diese sie, in deinem Tarif dort. Erscheint keines, sagen die **Einstellungen**, ob dieser Computer sie erstellen kann.
 
 Du kannst deinem Charakter oder einer Seite der Welt auch ein eigenes Bild geben, von der Seite selbst aus.
+
+### 3.8 Befehle im Chat
+
+Tippe `/` an den Anfang des Feldes: Der Chat listet seine Befehle auf. Wähle einen mit den Pfeiltasten und Enter oder Tab, oder tippe einfach weiter.
+
+- `/roll 2d6+3`: zum Spaß würfeln; die Würfe zählen nicht.
+- `/ooc Wörter`: etwas außerhalb des Spiels sagen. `/ooc` allein drückt die gestrichelte Sprechblase.
+- `/save Name`: das Spiel jetzt speichern; der Name ist optional.
+- `/load`: die Spielstände öffnen, um zu einem zurückzugehen.
+- `/new`: einen neuen Chat beginnen, nachdem die Spielleitung aufgeschrieben hat, was noch offen ist.
+- `/sheet`, `/map`, `/journal`, `/notes`: die jeweilige Seite öffnen.
+- `/help`: diesen Teil der Anleitung öffnen.
+
+`/me` vor deinen Worten ändert nichts: Was du schreibst, gehört schon zu deinem Charakter. Die Befehle erreichen die Spielleitung nie; ein mit `/` beginnendes Wort, das der Chat nicht kennt, wird ebenfalls nicht gesendet.
 
 ---
 

@@ -140,6 +140,11 @@ export interface TableChatOptions
     marks?: (text: string) => ResolvedMarks;
     /** The player's view now, from the campaign as it is, kept as a turn of a fight passes (T-408); none where not given. */
     sight?: () => TurnSight | undefined;
+    /** The save the game went back to, until a chat begun after it is confirmed, and that confirmation (D-361, T-512); none where not given. */
+    wentBackTo?: () => string | undefined;
+    newChatBegun?: () => void;
+    /** Whether the campaign is an adventure being written, where the co-author writes their proposals before the ask that offers them (T-511). */
+    writing?: () => boolean;
 }
 
 /** The open chat: the choice, the token its server says hello with, and how its turn stands. */
@@ -165,6 +170,8 @@ export interface OpenChat
     /** The master's message of this turn, and the block of text it ends with. */
     reply?: Words;
     block?: number;
+    /** Where the words the master wrote in that message since their last call begin: what comes before it is the story (T-511). */
+    storyAt?: number;
     /** Whether it takes up a chat of the host's, and whether the host said its session yet. */
     resumed: boolean;
     sessionTold: boolean;
@@ -194,6 +201,8 @@ export interface OpenChat
     renewing?: true;
     /** The line of a change taken in that turn, the new chat's: written in this chat's file only where the player stops the turn and the chat stays. */
     renewLine?: Line;
+    /** The save the game went back to in the turn that runs: the chat gives way to a new one as it ends (T-512). */
+    back?: string;
 }
 
 /** A line of the table in the chat: its words, and beside them what it says for a page that says it in its own language. */

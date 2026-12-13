@@ -516,6 +516,8 @@ export interface Player
     turnTold?(told: string): void;
     /** What leads to a question, told in ask, where the surface shows it, as the table's chat does (ASK-17): right before the question. */
     askTold?(told: string): void;
+    /** The game went back to `save`: whether the surface opens the new chat itself, as the table's chat does (T-512); the master then asks the player nothing. */
+    wentBack?(save: string): boolean;
 }
 
 export function defaultContext(folder = process.cwd()): Context

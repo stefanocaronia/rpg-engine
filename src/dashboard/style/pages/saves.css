@@ -46,7 +46,7 @@
         background: color-mix(in srgb, var(--low) 10%, var(--panel));
     }
 
-    /* After going back, until the player confirms a new chat with the master (D-362). */
+    /* After going back, until a chat begins from the save (T-512). */
     .saves-chat {
         display: grid;
         justify-items: start;

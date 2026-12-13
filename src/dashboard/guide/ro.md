@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,fa2e4d86,32881352,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: ghidul complet
 
 **RPG Engine** îți permite să joci un joc de rol de masă cu o **IA în rolul de maestru de joc**. Joci în **tabloul de bord**, o fereastră pe calculatorul tău cu fișa ta, zarurile, hărțile, jurnalul și **chatul** cu maestrul de joc.
@@ -151,11 +151,7 @@ RPG Engine salvează campania la sfârșitul fiecărei scene. Setarea **Salvări
 
 În toate modurile poți începe de la capăt, în chat sau în **Salvări**.
 
-După ce te-ai întors, deschide un chat nou, pentru că cel vechi își amintește ce a fost anulat:
-
-1. Apasă **Deconectează Claude Code** (sau aplicația ta), apoi **Chat nou**. În chatul propriu al aplicației tale de AI, deschide o conversație nouă (`/clear` în Claude Code).
-2. Scrie *continuă*.
-3. Apasă **Am deschis un chat nou** în Salvări. Până atunci, maestrul de joc așteaptă.
+După ce te-ai întors, chatul din tabloul de bord deschide singur unul nou, pentru că cel vechi își amintește ce a fost anulat, iar maestrul de joc o ia de la salvare. Dacă niciun chat nu este deschis, următorul pe care îl deschizi pornește de acolo.
 
 ### 3.5 Oprirea și reluarea
 
@@ -174,6 +170,20 @@ Ca să revii, deschide RPG Engine din pictogramă și dă clic pe campania ta. A
 Maestrul de joc poate cere imagini cu locuri, misiuni și persoane, după cum hotărăște setarea **Imagini**, plus un portret al personajului tău când îl ceri. Aplicația ta de AI le creează, în abonamentul tău. Sau, dacă alegi altă variantă la **Cine le creează**, de exemplu ElevenLabs, atunci aceasta le creează, în abonamentul tău de acolo. Dacă nu apare nicio imagine, **Setări** arată dacă acest calculator le poate genera.
 
 Poți oricând să dai personajului tău sau unei pagini din lume o imagine a ta, chiar din pagină.
+
+### 3.8 Comenzi în chat
+
+Scrie `/` la începutul câmpului de text: chatul listează comenzile lui. Alege una cu săgețile și Enter sau Tab, ori continuă să scrii.
+
+- `/roll 2d6+3`: aruncă zaruri de plăcere; nu contează deloc.
+- `/ooc cuvinte`: spune ceva în afara jocului. `/ooc` singur apasă bula punctată.
+- `/save nume`: salvează jocul acum; numele este opțional.
+- `/load`: deschide salvările, ca să te întorci la una.
+- `/new`: începe un chat nou, după ce maestrul de joc notează ce a rămas deschis.
+- `/sheet`, `/map`, `/journal`, `/notes`: deschide pagina respectivă.
+- `/help`: deschide această parte a ghidului.
+
+`/me` înaintea cuvintelor tale nu schimbă nimic: ce scrii este deja al personajului tău. Comenzile nu ajung niciodată la maestrul de joc; un cuvânt cu `/` pe care chatul nu îl cunoaște nu este trimis nici el.
 
 ---
 

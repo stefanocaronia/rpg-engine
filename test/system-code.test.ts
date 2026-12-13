@@ -86,7 +86,7 @@ describe("the code of a game system (D-448)", () => {
         const loaded = await loadSystemCode([systems]);
         expect(loaded.newer).toEqual({
             refused:
-                "is made for the API 22, and this rpg-engine reads the API 5 to 21 for a game system: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat",
+                "is made for the API 22, and this rpg-engine reads the API 5 to 21 for a game system: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it",
             version: "1.0.0",
         });
         expect(loaded.older).toEqual({ refused: "is made for the API 1, and this rpg-engine reads the API 5 to 21 for a game system: install a newer version of it", version: "1.0.0" });
@@ -94,7 +94,7 @@ describe("the code of a game system (D-448)", () => {
         expect(loaded.now).toHaveProperty("code");
         expect(systemApiProblem(now)).toBeUndefined();
         // Its system.yaml with a key this engine does not know says to update it, beside what zod says.
-        expect(() => findSystem([systems], "newer")).toThrow(/unknown key "shiny"\. Besides, it is made for the API 22, .*: rpg-engine must be updated first: .*, then open a new chat\.$/);
+        expect(() => findSystem([systems], "newer")).toThrow(/unknown key "shiny"\. Besides, it is made for the API 22, .*: rpg-engine must be updated first: .*, which then says how to play on with it\.$/);
         // A folder without a package.json is data alone, read whatever API: free.
         expect(systemApiProblem(findSystem(testSystemFolders, "free")?.folder ?? "")).toBeUndefined();
     });

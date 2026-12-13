@@ -8,6 +8,7 @@ import { effortFailure, hostProgram, type MasterChat, type MasterDriver, masterH
 import type { HostWish } from "../../dashboard/index.ts";
 import { newFlowName, readFlow } from "../../flow/index.ts";
 import { type LastChat, writeLastChat } from "../last-chat.ts";
+import { beginAfterBack, goneBack } from "./back.ts";
 import { modelUnnamed, refusalOf } from "./model.ts";
 import { mostMessages } from "./record.ts";
 import type { ChatState } from "./state.ts";
@@ -22,8 +23,11 @@ const noAccess = refusalWords("This table cannot sign in to the AI apps or insta
 const chatOpen = refusalWords("A chat with the master is open already: close it first.", "chat-open");
 const chatByHand = refusalWords("A chat opened by hand plays this campaign: close it, then open the chat here.", "chat-by-hand");
 
-/** Opens a chat with a host, as `TableChat.open` says. */
-export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | undefined
+/**
+ * Opens a chat with a host, as `TableChat.open` says. Once the game went back to a save, `back`, never confirmed since, the chat is a new one, taken up
+ * from nothing, and begins from that save (T-512).
+ */
+export function openChat(state: ChatState, choice: ChatChoice, back = goneBack(state)): RefusalBody | undefined
 {
     const ready = startable(state, choice);
 
@@ -32,7 +36,7 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
     }
 
     const host = choice.host;
-    const again = choice.fresh !== true && state.last?.host === host;
+    const again = choice.fresh !== true && back === undefined && state.last?.host === host;
     const session = again ? state.last?.session : undefined;
     // A session taken up shows its context as the host last said it, until it says it again.
     const used = session === undefined ? undefined : state.last?.used;
@@ -75,6 +79,11 @@ export function openChat(state: ChatState, choice: ChatChoice): RefusalBody | un
     };
     state.chat = opened;
     master.onEvent((event) => heard(state, opened, event));
+
+    if (back !== undefined) {
+        beginAfterBack(state, back);
+    }
+
     state.options.changed();
     state.options.switched?.();
     return undefined;

@@ -13,7 +13,7 @@ import { installCampaignSystem } from "../commands/package/install.ts";
 import { pagePhrase } from "../commands/shared/books/words.ts";
 import { commitSessionStart } from "../commands/shared/campaign/git.ts";
 import { outsideNews, whileClosedNews } from "../commands/shared/campaign/outside.ts";
-import { newChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
+import { newChatText, tableNewChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
 import { campaignWorld } from "../commands/shared/campaign/world.ts";
 import { campaignExamples } from "../commands/shared/examples.ts";
 import { packageCommands } from "../commands/shared/packages/code.ts";
@@ -769,7 +769,8 @@ function watchOutside(context: Context, session: SessionStore): Told
 
 /**
  * The chat after a load (SAV-5, D-361, D-362): one going on when the game went back remembers what is gone, so every call is refused but instructions, which
- * begins a chat, and save new chat, once the player confirms the chat began after it; or until the player confirms it on the dashboard.
+ * begins a chat, and save new chat, once the player confirms the chat began after it; or until the player confirms it on the dashboard. At the dashboard's
+ * chat the table confirms the new chat it opens itself, so the master is only told that it comes (T-512).
  */
 function chatAfterLoad(context: Context, command: string, input: unknown): { refused?: string; begun: string[]; }
 {
@@ -784,17 +785,22 @@ function chatAfterLoad(context: Context, command: string, input: unknown): { ref
 
         const confirmed = command === "save" && (input as { action?: unknown; } | undefined)?.action === "new chat";
 
+        if (context.chat?.atTable === true && !confirmed) {
+            const coming = `The game went back to save ${save}. ${tableNewChatText}`;
+            return command === "instructions" ? { begun: [coming] } : { refused: coming, begun: [] };
+        }
+
         if (command !== "instructions" && !confirmed) {
             return {
                 refused: `The game went back to save ${save}. If this chat went on before that: ${newChatText} If it began after: ask the player to confirm it, `
-                    + "here or on the dashboard, then call save with action new chat.",
+                    + "then call save with action new chat.",
                 begun: [],
             };
         }
 
         return {
             begun: confirmed ? [] : [
-                `The game went back to save ${save}. Before going on, ask the player to confirm this chat began after it, here or on the dashboard (Saves), then call save `
+                `The game went back to save ${save}. Before going on, ask the player to confirm this chat began after it, then call save `
                 + `with action new chat; if it went on before, ${newChatText.charAt(0).toLowerCase()}${newChatText.slice(1)}`,
             ],
         };

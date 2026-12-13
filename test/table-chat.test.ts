@@ -529,10 +529,8 @@ describe("the table's chat with the master", () => {
     it("joins the master's prose of a turn in one message, a new block a new paragraph, and shows the tool in use until it is done or failed", () => {
         const { chat, master } = opened();
         chat.say("Look around");
-        master.emit({ type: "text", block: 0, text: "The hall " });
-        master.emit({ type: "text", block: 0, text: "is dark." });
         master.emit({ type: "tool", id: "t1", name: "view", kind: "rpg", state: "started" });
-        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view", toolKind: "rpg", writes: true });
+        expect(chat.shown().chat).toEqual({ host: "claudeCode", model: "sonnet", state: "turn", tool: "view", toolKind: "rpg", writes: false });
         master.emit({ type: "tool", id: "t1", name: "view", kind: "rpg", state: "done" });
         expect(chat.shown().chat?.tool).toBeUndefined();
         master.emit({ type: "tool", id: "t2", name: "roll", kind: "rpg", state: "started" });
@@ -542,6 +540,8 @@ describe("the table's chat with the master", () => {
         expect(chat.shown().chat).toMatchObject({ tool: "scene", toolKind: "rpg", action: "open" });
         master.emit({ type: "tool", id: "t3", name: "scene", kind: "rpg", state: "done" });
         expect([chat.shown().chat?.toolKind, chat.shown().chat?.action]).toEqual([undefined, undefined]);
+        master.emit({ type: "text", block: 0, text: "The hall " });
+        master.emit({ type: "text", block: 0, text: "is dark." });
         master.emit({ type: "text", block: 1, text: "A door creaks." });
         master.emit({ type: "turnEnd", reason: "done" });
         chat.say("Go in");
@@ -1618,6 +1618,105 @@ describe("a question of the master's after some story of theirs (T-417)", () => 
     });
 });
 
+describe("the master's work between calls (T-511)", () => {
+    const tool = (id: string, name: string): MasterEvent => ({ type: "tool", id, name, kind: "rpg", state: "started" });
+    const saidOf = (chat: TableChat) => chat.shown().messages.map((message) => [message.from, message.text, "work" in message ? message.work : undefined]);
+
+    it("keeps the words a call comes after as the master's work, a message of its own in the chat and its flow; the words after the last call are the story", () => {
+        const { chat, master } = opened();
+        chat.say("I climb down to the yard.");
+        master.emit({ type: "text", block: 0, text: "One moment, " });
+        master.emit({ type: "text", block: 0, text: "I set up the dock." });
+        // While the master writes them, the words are the message in course, as ever.
+        expect(saidOf(chat).at(-1)).toEqual(["master", "One moment, I set up the dock.", undefined]);
+        master.emit(tool("t1", "show"));
+        master.emit({ type: "text", block: 1, text: "Now Spillo descends and Identifies." });
+        master.emit(tool("t2", "rules"));
+        master.emit({ type: "text", block: 2, text: "The ladder is cold under your hands." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(saidOf(chat)).toEqual([
+            ["player", "I climb down to the yard.", undefined],
+            ["master", "One moment, I set up the dock.", true],
+            ["master", "Now Spillo descends and Identifies.", true],
+            ["master", "The ladder is cold under your hands.", undefined],
+        ]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages).toEqual(chat.shown().messages);
+    });
+
+    it("keeps as the story words before a call that tell a roll or speak out of the game, and takes out of a message only the work after its story", () => {
+        const { chat, master } = opened();
+        chat.say("I shoot.");
+        master.emit({ type: "text", block: 0, text: "The shot goes off [roll 745a16b9]: Desi flinches." });
+        master.emit(tool("t1", "ask"));
+        master.emit({ type: "text", block: 1, text: "*[OOC: Yes, the roll is yours.]*" });
+        master.emit(tool("t2", "scene"));
+        master.emit({ type: "text", block: 2, text: "Checking the rules of the Net." });
+        master.emit(tool("t3", "rules"));
+        master.emit({ type: "text", block: 3, text: "Desi ducks behind the crates." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(saidOf(chat).slice(1)).toEqual([
+            ["master", "The shot goes off [roll 745a16b9]: Desi flinches.\n\n*[OOC: Yes, the roll is yours.]*", undefined],
+            ["master", "Checking the rules of the Net.", true],
+            ["master", "Desi ducks behind the crates.", undefined],
+        ]);
+    });
+
+    it("shows at once as work what the host says a call comes after, as Claude Code's narration, and the words before it", () => {
+        const { chat, master } = opened();
+        chat.say("I watch the yard.");
+        master.emit({ type: "text", block: 0, text: "Let me see." });
+        master.emit({ type: "text", block: 1, text: "I described the yard; for the blind spots I need a Perception roll.", work: true });
+        expect(saidOf(chat).slice(1)).toEqual([
+            ["master", "Let me see.", true],
+            ["master", "I described the yard; for the blind spots I need a Perception roll.", true],
+        ]);
+        expect(chat.shown().chat?.writes).toBe(true);
+        master.emit(tool("t1", "ask"));
+        master.emit({ type: "text", block: 2, text: "You lie in the wet grass for an hour." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(saidOf(chat).at(-1)).toEqual(["master", "You lie in the wet grass for an hour.", undefined]);
+    });
+
+    it("counts no work as story before a question, and keeps the co-author's proposals before an ask in an adventure being written", () => {
+        const { chat, master } = opened();
+        chat.say("I watch the yard.");
+        master.emit({ type: "text", block: 0, text: "I am going down slowly along the blind strip, away from the east camera, while a small car comes in." });
+        master.emit(tool("t1", "ask"));
+        expect(chat.storyTold()).toBe(false);
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.close();
+        const writing = opened({ writing: () => true });
+        writing.chat.say("Give me three names for the inn.");
+        writing.master.emit({ type: "text", block: 0, text: "Three names: The Drowned Lamp, The Salt Door, The Last Ferry." });
+        writing.master.emit(tool("t1", "ask"));
+        writing.master.emit(tool("t2", "write"));
+        expect(saidOf(writing.chat).at(-1)).toEqual(["master", "Three names: The Drowned Lamp, The Salt Door, The Last Ferry.", undefined]);
+        expect(writing.chat.storyTold()).toBe(true);
+    });
+
+    it("never opens a fight's turn with work: the turn's line and the view kept go to the story the master tells next", () => {
+        const passed: TurnSight = { master: { mood: "neutral" }, party: [], openScene: { title: "Ambush", type: "combat", who: [], turn: "Brigand", fighters: [] } };
+        const sights = [passed];
+        const marks = (text: string) => (text.includes("[turns]") ? { marks: { turns: { order: ["Ettore", "Brigand"], turn: "Brigand", round: 1 } }, unresolved: [] } : { unresolved: [] });
+        const { chat, master } = opened({ marks, sight: () => sights.shift() });
+        chat.say("I swing.");
+        chat.turnTold("Your mace lands hard on his shoulder and he drops to one knee.");
+        master.emit({ type: "text", block: 0, text: "Now the brigand." });
+        expect(chat.shown().passed).toBeUndefined();
+        master.emit(tool("t1", "scene"));
+        // The words became work: the page holds the view as the turn passed again, until the story of the next.
+        expect(chat.shown().passed).toEqual(passed);
+        master.emit({ type: "text", block: 1, text: "He spits blood and comes on." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.text, message.fightTurn, message.sight, "work" in message ? message.work : undefined])).toEqual([
+            ["[turns]\n\nYour mace lands hard on his shoulder and he drops to one knee.", undefined, undefined, undefined],
+            ["Now the brigand.", undefined, undefined, true],
+            ["[turns]\n\nHe spits blood and comes on.", true, passed, undefined],
+        ]);
+    });
+});
+
 describe("the fight's turns as the master tells them in scene next's told (T-402, SCN-12)", () => {
     const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", check: "Mace", notation: "1d6", total: 4, text: "1d6 = 4", dice: [] };
     const turnOf = (turn: string) => ({ order: ["Ettore", "Brigand"], turn, round: 1 });
@@ -1753,10 +1852,36 @@ describe("the fight's turns as the master tells them in scene next's told (T-402
         master.emit({ type: "turnEnd", reason: "done" });
         expect(chat.shown().messages.slice(1).map((message) => [message.from, message.text, message.fightTurn, message.sight])).toEqual([
             ["roll", "Ettore, Mace: 1d6 = 4", undefined, undefined],
-            ["master", "The fog parts over the bank. A man crouches in the roots, his crossbow aimed at the wagon [roll aaaa0001].", undefined, undefined],
-            ["master", "[turns]\n\nYour bolt pins his hand to the stock, and the crossbow tumbles into the ferns.", undefined, undefined],
+            // The first words of Ettore's turn the page shows open it with its line, and the turn told after them has none (T-499).
+            ["master", "[turns]\n\nThe fog parts over the bank. A man crouches in the roots, his crossbow aimed at the wagon [roll aaaa0001].", undefined, undefined],
+            ["master", "Your bolt pins his hand to the stock, and the crossbow tumbles into the ferns.", undefined, undefined],
             ["master", "[turns]\n\nThe second brigand drops from the bank onto the wagon, an axe raised over the Raven's chains.", true, sightOf("Brigand", 4)],
         ]);
+    });
+
+    it("opens a foe's turn with its line at its first words, a question's told as the attack the player dodges, not at the turn told after it (T-499)", () => {
+        const { chat, master } = opened({ marks });
+        // As in the gunfight of 13 December: the order just given, the foe first, his attack told in the question of the dodge.
+        chat.say("I hit him with the pistol's grip.");
+        acting = "Brigand";
+        chat.askTold("He opens his hand, five short blades snap out of his fingertips, and he lunges at your side.");
+        chat.rolled("Ettore, Dodge: 1d6 = 4", roll);
+        chat.turnTold("You turn on your heel and the blades whistle a palm from your side [roll aaaa0001].");
+        acting = "Ettore";
+        master.emit({ type: "text", block: 0, text: "His back is to the kiosk, the blades open like a fan." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.filter((message) => message.from === "master").map((message) => [message.text.slice(0, 20), "marks" in message ? message.marks?.turns?.turn : undefined])).toEqual([
+            ["[turns]\n\nHe opens hi", "Brigand"],
+            ["You turn on your hee", undefined],
+            ["[turns]\n\nHis back is", "Ettore"],
+        ]);
+    });
+
+    it("draws no line above what leads to a question where no turns run", () => {
+        const { chat } = opened({ marks: () => ({ unresolved: ["[turns]"] }) });
+        chat.say("I watch the bank.");
+        chat.askTold("The fog parts over the bank, and a man crouches in the roots.");
+        expect(chat.shown().messages.at(-1)?.text).toBe("The fog parts over the bank, and a man crouches in the roots.");
     });
 
     it("shows nothing of what leads to a question with no turn of the master's running", () => {

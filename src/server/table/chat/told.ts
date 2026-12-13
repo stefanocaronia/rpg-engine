@@ -17,7 +17,7 @@ export function turnTold(state: ChatState, told: string): void
 {
     const from = Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0);
 
-    if (shownTold(state, told, from, true)) {
+    if (shownTold(state, told, from)) {
         Object.assign(state.fightTurn, { from: state.lastId, next: true, sight: sightNow(state), lined: undefined });
         state.options.changed();
     }
@@ -29,14 +29,14 @@ export function turnTold(state: ChatState, told: string): void
  */
 export function askTold(state: ChatState, told: string): void
 {
-    if (shownTold(state, told, Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0), false)) {
+    if (shownTold(state, told, Math.max(state.fightTurn.from ?? 0, state.turnFrom ?? 0))) {
         state.options.changed();
     }
 }
 
-// The words told as a message of the master's after the one in course, which closes first without them; above a turn's, the line of whose turn it was,
-// unless a message of that turn already opened with it, as the hand-back to the player before their character's action.
-function shownTold(state: ChatState, told: string, from: number, turn: boolean): boolean
+// The words told as a message of the master's after the one in course, which closes first without them; in a fight, above the first words of each turn,
+// the line of whose turn it was: a turn told, or a question's told before it, as a foe's attack the player dodges before the turn ends (T-499).
+function shownTold(state: ChatState, told: string, from: number): boolean
 {
     const opened = state.chat;
     const words = withoutTurnsMarks(told);
@@ -47,25 +47,23 @@ function shownTold(state: ChatState, told: string, from: number, turn: boolean):
 
     unsaid(state, from, words);
     between(state);
-    // A turn told, or the first words of the turn that runs, as a question asked in it, open with the line of the turn (SCN-12).
-    const opens = turn || state.fightTurn.next;
-    const message = add(state, "master", opens ? `${turnsMark}\n\n${words}` : words, false);
+    // Each opens with the line of the turn (SCN-12), which lineOnce takes off where no turns run or a message of that turn already had it.
+    const message = add(state, "master", `${turnsMark}\n\n${words}`, false);
     resolveMarks(state, message);
     lineOnce(state, message, words);
     save(state, message);
     return true;
 }
 
-/** The line of the turns once a turn: not again on a message of a turn another opened, as the hand-back to the player before their character's action. */
+/**
+ * The line of the turns once a turn: not again on a message of a turn another opened, as the hand-back to the player before their character's action; none
+ * where no turns run.
+ */
 function lineOnce(state: ChatState, message: Words, words: string): void
 {
     const turns = message.marks?.turns;
 
-    if (turns === undefined) {
-        return;
-    }
-
-    if (turnKey(turns) !== state.fightTurn.lined) {
+    if (turns !== undefined && turnKey(turns) !== state.fightTurn.lined) {
         state.fightTurn.lined = turnKey(turns);
         return;
     }

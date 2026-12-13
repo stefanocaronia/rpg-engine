@@ -39,7 +39,7 @@ languages:
   - Orc
   - Goblin
 fighting-styles:
-  - Archery
+  - "[[Ranger#Archery]]"
 spells:
   - "[[Hunter's Mark]]"
   - "[[Cure Wounds]]"

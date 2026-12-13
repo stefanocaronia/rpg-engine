@@ -35,6 +35,10 @@ export type ResetPoint = (typeof resetPoints)[number];
 /** What the master does once the game went back: this chat remembers what is gone, so a new one goes on (D-361). */
 export const newChatText = "This chat remembers what is gone: ask the player to open a new chat (/clear in Claude Code, a new conversation elsewhere) and to write continua "
     + "there. Nothing goes on in this one.";
+
+/** The same in the dashboard's chat, which opens the new chat by itself as the turn ends (T-512). */
+export const tableNewChatText = "The dashboard's chat opens a new chat by itself when this turn ends, and the game goes on there from that save: end this turn with one line "
+    + "out of the game that says so. Ask the player nothing, and name no command.";
 const hostNames = new Set(hostFileNames.map((name) => name.toLowerCase()));
 
 /** The campaign's mode of saves (SAV-1); checkpoint until the setup asks it. A campaign.yaml that cannot be read stops the command, with how to fix it. */

@@ -20,7 +20,7 @@ hp-base: 22
 hp: 34/34
 hit-dice-d10: 3/3
 fighting-styles:
-  - Defense
+  - "[[Fighter#Defense]]"
 save-proficiencies:
   - str
   - con

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
+import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
 import type { Save } from "../saves/index.ts";
 import {
@@ -19,18 +20,19 @@ import {
     saveMode,
     savesWhy,
     saveText,
+    tableNewChatText,
     wentBackTo,
 } from "./shared/campaign/saves.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 
 const actions = ["list", "make", "load", "reset", "new chat"] as const;
 
-/** What save did: the list, a save made, or the game gone back to a save or to its start. */
+/** What save did: the list, a save made, or the game gone back to a save or to its start, `renews` where the dashboard's chat opens the new chat itself (T-512). */
 export type SaveResult =
     | { action: "list"; mode: SaveMode; saves: Save[]; }
     | { action: "make"; save: Save; }
-    | { action: "load"; save: Save; removed: Save[]; copy?: string; finished: boolean; }
-    | { action: "reset"; to: ResetPoint; save: Save; removed: Save[]; copy?: string; finished: boolean; }
+    | { action: "load"; save: Save; removed: Save[]; copy?: string; finished: boolean; renews?: true; }
+    | { action: "reset"; to: ResetPoint; save: Save; removed: Save[]; copy?: string; finished: boolean; renews?: true; }
     | { action: "new chat"; save: string; };
 
 export const save = defineCommand({
@@ -91,7 +93,7 @@ export const save = defineCommand({
         }
 
         if (interrupted !== undefined) {
-            return { action: "load", save: interrupted, ...loadSave(root, context, interrupted), finished: true };
+            return { action: "load", save: interrupted, ...loadSave(root, context, interrupted), finished: true, ...renewed(context, interrupted) };
         }
 
         // The campaign starting over, from the start of play or from before session zero (SAV-5, D-359, D-361).
@@ -107,7 +109,7 @@ export const save = defineCommand({
                 );
             }
 
-            return { action: "reset", to, save: start, ...loadSave(root, context, start), finished: false };
+            return { action: "reset", to, save: start, ...loadSave(root, context, start), finished: false, ...renewed(context, start) };
         }
 
         const chosen = chosenSave(saves, input.save);
@@ -117,7 +119,7 @@ export const save = defineCommand({
             throw new Error(`${refusal} Nothing changed.`);
         }
 
-        return { action: "load", save: chosen, ...loadSave(root, context, chosen), finished: false };
+        return { action: "load", save: chosen, ...loadSave(root, context, chosen), finished: false, ...renewed(context, chosen) };
     },
 
     format(result)
@@ -132,14 +134,14 @@ export const save = defineCommand({
 
         if (result.action === "reset") {
             const copy = result.copy === undefined ? "" : ` What the reset replaced is in .saves/${result.copy}, to undo it by hand.`;
-            return `${resetText(result.to, result.save)}, what happened since gone from the game, every later save too.${copy} ${newChatText}`;
+            return `${resetText(result.to, result.save)}, what happened since gone from the game, every later save too.${copy} ${result.renews === true ? tableNewChatText : newChatText}`;
         }
 
         if (result.action === "load") {
             const removed = result.removed.length === 0 ? "" : ` The later saves are gone: ${result.removed.map((removed) => removed.number).join(", ")}.`;
             const finished = result.finished ? "The load that had stopped halfway is finished. " : "";
             const copy = result.copy === undefined ? "" : ` What the load replaced is in .saves/${result.copy}, to undo it by hand.`;
-            return `${finished}Back to ${saveText(result.save)}: the campaign's files are as they were then, and what happened since is gone from the game.${removed}${copy} ${newChatText}`;
+            return `${finished}Back to ${saveText(result.save)}: the campaign's files are as they were then, and what happened since is gone from the game.${removed}${copy} ${result.renews === true ? tableNewChatText : newChatText}`;
         }
 
         const listed = result.saves.length === 0 ? "No saves yet: one is made at the end of each scene." : `Saves: ${result.saves.map(saveText).join(" · ")}.`;
@@ -155,14 +157,26 @@ export function playerSaveNews(result: SaveResult): string
             return `The player saved on the dashboard: ${saveText(result.save)}.`;
         case "load":
             return `The player went back on the dashboard to save ${saveText(result.save)}: the campaign's files are as they were then, and what happened since is gone from the game, `
-                + `the later saves too. ${newChatText}`;
+                + `the later saves too. ${newChatAfter(result)}`;
         case "reset":
-            return `The player started the campaign over on the dashboard. ${resetText(result.to, result.save)}, what happened since gone from the game, every later save too. ${newChatText}`;
+            return `The player started the campaign over on the dashboard. ${resetText(result.to, result.save)}, what happened since gone from the game, every later save too. ${newChatAfter(result)}`;
         case "new chat":
             return `The player opened a new chat after going back to save ${result.save}, and confirmed it on the dashboard: the game goes on in it, from that save.`;
         default:
             return "";
     }
+}
+
+/** Where the game went back at the dashboard's chat, which then opens the new chat itself (T-512); nothing elsewhere. */
+function renewed(context: Context, save: Save): { renews?: true; }
+{
+    return context.page?.wentBack?.(saveText(save)) === true ? { renews: true } : {};
+}
+
+/** What the master hears of the chat after the player went back: begun after it at the dashboard's chat, which opened it itself (T-512); else to open one. */
+function newChatAfter(result: { renews?: true; }): string
+{
+    return result.renews === true ? "This chat began after it, as the dashboard's chat opened it: the game goes on in it from that save, as status gives it." : newChatText;
 }
 
 /** The save asked for, by its number or last. */

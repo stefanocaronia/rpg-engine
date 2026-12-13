@@ -158,6 +158,7 @@ export function pagePlayer(served: Served): Player
         owed: (id) => served.master?.owed?.(id),
         turnTold: (told) => served.master?.turnTold?.(told),
         askTold: (told) => served.master?.askTold?.(told),
+        wentBack: (save) => served.master?.wentBack?.(save) === true,
     };
 }
 

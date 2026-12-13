@@ -192,6 +192,12 @@ export async function changeSaves(request: IncomingMessage, response: ServerResp
         return;
     }
 
+    // While the table's master answers, as a new chat is refused then: the turn would go on in the game loaded, or its last turn write back what it undid.
+    if ((parsed.data.action === "load" || parsed.data.action === "reset") && served.master?.inTurn?.() === true) {
+        sendJson(response, 409, refusalWords("The master is answering: go back to a save once they have finished.", "go-back-answering"));
+        return;
+    }
+
     if ((parsed.data.action === "load" || parsed.data.action === "reset") && (served.context.chat?.calls ?? 0) > 0) {
         sendJson(response, 409, refusalWords("The master is working on the game now: go back once they have answered.", "go-back-working"));
         return;

@@ -58,14 +58,16 @@ type Asking =
 
 /**
  * The page as the game last changed (`version`), at the tab the address names and what it names in it (`item`); with the pages of the game system the
- * campaign changed, as the overview gives them (D-564), whether a scene is being played, when none is put back, and what reads the game again once one is.
+ * campaign changed, as the overview gives them (D-564), whether a scene is being played, when none is put back, and what reads the game again once one is;
+ * `table` at the dashboard's chat, where an engine installed comes with the campaign opened again.
  */
-export function PackagesPage({ version, tab, item, layers = [], sceneOpen = false, onChanged }: {
+export function PackagesPage({ version, tab, item, layers = [], sceneOpen = false, table = false, onChanged }: {
     version: number;
     tab?: string | undefined;
     item?: string | undefined;
     layers?: ShownLayer[] | undefined;
     sceneOpen?: boolean;
+    table?: boolean;
     onChanged(): void;
 })
 {
@@ -399,7 +401,7 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
                     )}
                     {shownTab === "installed" && (
                         <>
-                            {!engine.hidden && <EngineCard engine={engine.read} updated={updated} newer={engineNew} state={rowState("engine")} onUpdate={() => void updateTheEngine()} />}
+                            {!engine.hidden && <EngineCard engine={engine.read} updated={updated} newer={engineNew} state={rowState("engine")} table={table} onUpdate={() => void updateTheEngine()} />}
                             <section class="card" aria-labelledby="packages-systems">
                                 <CardHead icon={iconPath("dice")} title={<h3 id="packages-systems" tabIndex={-1}>{t("Game system")}</h3>} />
                                 <div class="card-body package-body">

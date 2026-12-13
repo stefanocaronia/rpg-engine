@@ -9,8 +9,8 @@ export interface ChatRun
 }
 
 /**
- * A block of the master's message: the story's text, as markdown reads it; a paragraph that is out of the game whole; or a paragraph with words out of the
- * game among the story's, as its runs.
+ * A block of the master's message: the story's text, as markdown reads it; a paragraph that is out of the game whole, or a few, a blank line between them;
+ * or a paragraph with words out of the game among the story's, as its runs.
  */
 export type MasterBlock = { kind: "text"; text: string; } | { kind: "ooc"; text: string; } | { kind: "mixed"; runs: ChatRun[]; };
 
@@ -39,7 +39,7 @@ export function masterBlocks(text: string): MasterBlock[]
 
     const blocks: MasterBlock[] = [];
 
-    for (const [start, end] of paragraphs(text)) {
+    for (const [start, end] of joinedBy(paragraphs(text), found)) {
         const inside = found.filter((one) => one.start >= start && one.end <= end);
         const paragraph = text.slice(start, end);
         const last = blocks.at(-1);
@@ -92,6 +92,24 @@ function paragraphBlocks(text: string, start: number, end: number, inside: Found
     return blocks;
 }
 
+/** Paragraphs that words out of the game run across, as an aside of several paragraphs of the master's, as one. */
+function joinedBy(ranges: [number, number][], found: Found[]): [number, number][]
+{
+    const joined: [number, number][] = [];
+
+    for (const [start, end] of ranges) {
+        const last = joined.at(-1);
+
+        if (last !== undefined && found.some((one) => one.start < last[1] && one.end > last[1])) {
+            last[1] = end;
+        } else {
+            joined.push([start, end]);
+        }
+    }
+
+    return joined;
+}
+
 /** A stretch of a text as runs: the words between those out of the game, as written, and those out of the game; a run of nothing but space between two is left out. */
 function runsOf(text: string, start: number, end: number, found: Found[]): ChatRun[]
 {
@@ -110,7 +128,8 @@ function runsOf(text: string, start: number, end: number, found: Found[]): ChatR
 /**
  * The words out of the game of a text. They stand in square brackets that close, others inside them counted; the master's begin with OOC:, the player's
  * may be plain. Never brackets of a link, [words](address) or [[Page]], of a picture, in code, inline or fenced, or after a backslash; nor across a blank
- * line. The emphasis right around them, as the master's italics, goes with them. Those marked OOC: that never close run to their paragraph's end.
+ * line, but the master's marked ones that open a paragraph. The emphasis right around them, as the master's italics, goes with them. Those marked OOC:
+ * that never close run to their paragraph's end.
  */
 function offGame(text: string, by: "master" | "player"): Found[]
 {
@@ -163,7 +182,7 @@ function bracketsAt(text: string, open: number, by: "master" | "player"): { foun
     const close = closingOf(text, open);
 
     if (close === undefined) {
-        return neverClosed(text, open);
+        return by === "master" && opensParagraph(text, open) ? overParagraphs(text, open) : neverClosed(text, open);
     }
 
     // A link, [words](address), and a picture, ![words](address): read past its address.
@@ -179,15 +198,123 @@ function bracketsAt(text: string, open: number, by: "master" | "player"): { foun
         return { next: close + 1 };
     }
 
-    // The same emphasis right before and right after, as the master's italics: not words. At the text's end, what closes it may not be written yet.
+    const around = emphasisAround(text, open, close);
+    const end = Math.min(text.length, close + around + 1);
+    return { found: { start: open - around, end, text: words }, next: end };
+}
+
+/**
+ * Marked brackets that open a paragraph of the master's and close a few paragraphs on, as an aside in several: one block out of the game, its paragraphs
+ * each without the emphasis that wraps it. While the master still writes it, it runs to the last paragraph that opens with its emphasis, so that a paragraph
+ * never shows as the story's and then jumps into it; with no emphasis, to its first paragraph's end.
+ */
+function overParagraphs(text: string, open: number): { found?: Found; next: number; }
+{
+    const before = emphasisBefore(text, open);
+    const emphasis = text.slice(open - before, open);
+    const close = closingOf(text, open, true);
+    const around = close === undefined ? before : emphasisAround(text, open, close);
+    const end = close === undefined ? asideEnd(text, open, emphasis) : Math.min(text.length, close + around + 1);
+    const inside = text.slice(open + 1, close ?? end);
+
+    if (!mark.test(inside)) {
+        return neverClosed(text, open);
+    }
+
+    // Wrapped as the master wrapped it: the emphasis that closes it, with the one that opens it, is that of its last paragraph or item.
+    const wrap = close === undefined ? emphasis : emphasis.slice(0, around);
+    const words = asideWords(`${wrap}${inside.replace(mark, "").trim()}${close === undefined ? "" : wrap}`, wrap);
+    return words === "" ? { next: open + 1 } : { found: { start: open - around, end, text: words }, next: end };
+}
+
+/** Where an aside of the master's still being written ends: its paragraph's end, or the last of those after it that open with its emphasis. */
+function asideEnd(text: string, open: number, emphasis: string): number
+{
+    let end = open;
+
+    for (const [start, stop] of paragraphs(text)) {
+        if (stop < open) {
+            continue;
+        }
+
+        if (start > open && !opensWith(text.slice(start, stop), emphasis)) {
+            break;
+        }
+
+        end = start + text.slice(start, stop).trimEnd().length;
+    }
+
+    return end;
+}
+
+/**
+ * The words of an aside of several paragraphs as markdown, one blank line between them, each paragraph and each item of a list without the emphasis that
+ * wraps it.
+ */
+function asideWords(words: string, emphasis: string): string
+{
+    const paragraphs = words.split(/\n[ \t]*\n/).map((paragraph) => paragraph.trim());
+    // An item of a list begins with its sign and a space, or with a dash alone at the text's end, as it is being written.
+    const units = paragraphs.map((paragraph) => paragraph.split(/\n(?=[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]|-$))/));
+
+    return units
+        .map((paragraph) => paragraph.map((unit) => unwrapped(unit, emphasis)).filter((unit) => unit !== "").join("\n"))
+        .filter((paragraph) => paragraph !== "")
+        .join("\n\n");
+}
+
+/**
+ * A paragraph, or an item of a list, without the emphasis that wraps it: at both ends where it holds no other of that emphasis, as `*a* and *b*` does;
+ * at one end where that one is left alone: the end's first, as the brackets' italics after a paragraph that has none of its own; else the start's, as in the
+ * last while what closes it is still to come.
+ */
+function unwrapped(unit: string, emphasis: string): string
+{
+    const [, item = "", body = ""] = /^((?:[-*+]|\d+[.)])[ \t]+|-$)?([\s\S]*)$/.exec(unit.trim()) ?? [];
+    const alone = emphasis === "" ? 0 : (body.match(new RegExp(`[${emphasis[0]}]+`, "g")) ?? []).filter((run) => run.length === emphasis.length).length;
+    const opens = opensWith(body, emphasis);
+    const closes = closesWith(body, emphasis);
+    let words = body;
+
+    if (opens && closes && alone === 2) {
+        words = body.slice(emphasis.length, -emphasis.length);
+    } else if (alone % 2 === 1 && closes) {
+        words = body.slice(0, -emphasis.length);
+    } else if (alone % 2 === 1 && opens) {
+        words = body.slice(emphasis.length);
+    }
+
+    return words.trim() === "" ? "" : `${item}${words.trim()}`;
+}
+
+/** Whether a stretch opens with the emphasis, and not with a stronger one of the same sign. */
+function opensWith(part: string, emphasis: string): boolean
+{
+    return emphasis !== "" && part.startsWith(emphasis) && part[emphasis.length] !== emphasis[0];
+}
+
+/** Whether a stretch closes with the emphasis, and not with a stronger one of the same sign. */
+function closesWith(part: string, emphasis: string): boolean
+{
+    return emphasis !== "" && part.endsWith(emphasis) && part[part.length - emphasis.length - 1] !== emphasis[0];
+}
+
+/** Whether brackets that open at `open`, the emphasis before them aside, open a paragraph. */
+function opensParagraph(text: string, open: number): boolean
+{
+    return /(?:^\s*|\n[ \t]*\n[ \t]*)$/.test(text.slice(0, open - emphasisBefore(text, open)));
+}
+
+/** How many marks of the emphasis right before the brackets stand right after them too, as the master's italics. At the text's end, what closes it may not be written yet. */
+function emphasisAround(text: string, open: number, close: number): number
+{
     let around = 0;
 
     while (around < emphasisBefore(text, open) && (text[close + around + 1] === text[open - 1] || close + around + 1 >= text.length)) {
         around++;
     }
 
-    const end = Math.min(text.length, close + around + 1);
-    return { found: { start: open - around, end, text: words }, next: end };
+    return around;
 }
 
 /**
@@ -222,8 +349,8 @@ function emphasisBefore(text: string, open: number): number
     return count;
 }
 
-/** Where the brackets that open at `open` close, those opened inside them counted; nowhere when they never do, or not before a blank line. */
-function closingOf(text: string, open: number): number | undefined
+/** Where the brackets that open at `open` close, those opened inside them counted; nowhere when they never do, or not before a blank line unless `overBlankLines`. */
+function closingOf(text: string, open: number, overBlankLines = false): number | undefined
 {
     let depth = 0;
 
@@ -238,7 +365,7 @@ function closingOf(text: string, open: number): number | undefined
             if (depth === 0) {
                 return at;
             }
-        } else if (text[at] === "\n" && /^[ \t]*\n/.test(text.slice(at + 1))) {
+        } else if (!overBlankLines && text[at] === "\n" && /^[ \t]*\n/.test(text.slice(at + 1))) {
             return undefined;
         }
     }

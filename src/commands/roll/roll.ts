@@ -428,7 +428,10 @@ function answerRoll(
     const entry = newDatedLogEntry(root, context, "roll", hidden ? "hidden" : "public", data);
     const shownFingerprint = hidden ? sealHiddenRoll(entry, answer.text, context) : undefined;
     appendLogEntry(root, entry);
-    const shown = { kind: "roll" as const, id: entry.id, text: answer.text, total: answer.total, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint };
+    // The oracle says whether something comes, never how it ends: a yes the rules decide, as an attack, is rolled next (T-499).
+    const yes = input.oracle !== undefined && String(answer.data.answer).endsWith("yes");
+    const note = yes ? "If what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands." : undefined;
+    const shown = { kind: "roll" as const, id: entry.id, text: answer.text, total: answer.total, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint, note };
     return withRealNote(context, screened ? { ...shown, screened: true } : shown);
 }
 

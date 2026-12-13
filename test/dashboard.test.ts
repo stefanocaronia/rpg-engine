@@ -19,7 +19,7 @@ import { explanations } from "../src/dashboard/api.ts";
 import type { Asked, ChoicesNow, JournalFact, PlayerSetting, SheetGroup, SheetValue, ShownRoll, View } from "../src/dashboard/data.ts";
 import { setWriting } from "../src/dashboard/kind.ts";
 import { effectLabel, factLabel, levelNeedLabel, memberPlaceLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
-import { checkOf, customLabel, diceIn, drawnDiceOf, drawnDie, fieldLabel, groupLabels, initials, itemLabel, leveledItemLabel, phraseLabel, rollModifier, shownText, valueLabel } from "../src/dashboard/parts/labels.ts";
+import { checkOf, customLabel, diceIn, drawnDiceOf, drawnDie, fieldLabel, groupLabels, initials, itemLabel, leveledItemLabel, notationModifier, phraseLabel, rollModifier, shownText, valueLabel } from "../src/dashboard/parts/labels.ts";
 import {
     arrangedGroups,
     columnsByHeight,
@@ -1277,6 +1277,19 @@ describe("the page's reading of a sheet (D-273)", () => {
         expect(rollModifier({ notation: "d%", total: 42, dice: [{ sides: 100, value: 42 }] })).toBe(0);
         // A pool that counts its successes adds nothing of its own.
         expect(rollModifier({ notation: "4d10>=8+wits", total: 2, dice: [{ sides: 10, value: 9, success: true }, { sides: 10, value: 3, success: false }] })).toBe(0);
+    });
+
+    it("sums every number a notation adds to its dice, with their signs, wherever they stand (T-499)", () => {
+        expect(notationModifier("1d10!oio+4+2")).toBe(6);
+        expect(notationModifier("1d10!oio+4-2")).toBe(2);
+        expect(notationModifier("1d10!oio")).toBe(0);
+        expect(notationModifier("2d20kh1 + 5")).toBe(5);
+        expect(notationModifier("1d20−3")).toBe(-3);
+        expect(notationModifier("3+1d6+1d4-1")).toBe(2);
+        expect(notationModifier("2d6ro<=2+1-4")).toBe(-3);
+        expect(notationModifier("6d10>=8")).toBe(0);
+        expect(notationModifier("1d20+dex-save+2")).toBe(2);
+        expect(rollModifier({ notation: "1d10!oio+4+2", total: 13, dice: [{ sides: 10, value: 7 }] })).toBe(6);
     });
 
     it("draws the dice of a notation (D-284): one kind once or twice, or once with how many; of more kinds the first two; a d3 or a dF as the d6 they are thrown with", () => {

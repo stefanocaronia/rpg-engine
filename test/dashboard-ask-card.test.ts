@@ -52,6 +52,31 @@ describe("a package's card from one reading to the next (D-507)", () => {
         expect(nextPackCard(ended, { asked: asked("q9", "Which way?") }, none)).toEqual({});
     });
 
+    it("ended, starts anew at a question of a later call with the same key, as a death save after the counts went back to none: no roll of the one before", () => {
+        // Playtest t508 (13 Dec): the second death save showed the first one's 16, without its button.
+        const save = (more: Partial<AskedCard> = {}): AskedCard => ({ widget: "5e.death-save", key: "Corrado 3 0/0", shows: shows(pins()), ...more });
+        const pressed: PackCard = { ...nextPackCard(undefined, { asked: asked("q1", "Death save", save()) }, none).card!, sent: 0, rolled: { total: 16, faces: [16] } };
+        const ended = nextPackCard(pressed, { asked: null, card: save({ ended: true }) }, none).card!;
+        expect(ended).toMatchObject({ ended: true, rolled: { total: 16 } });
+        const again = nextPackCard(ended, { asked: asked("q2", "Death save, again", save()) }, none).card;
+        expect(again).toMatchObject({ key: "Corrado 3 0/0", title: "Death save, again", asked: { id: "q2" } });
+        expect([again?.rolled, again?.ended, again?.sent]).toEqual([undefined, undefined, undefined]);
+        // Its widget not read yet: no card of the call before in its place.
+        expect(nextPackCard(ended, { asked: asked("q2", "Death save, again", save({ shows: undefined, coming: true })) }, none)).toEqual({});
+    });
+
+    it("says whose turn it is over its question only while it asks; ended, the roll's name alone, the turn long gone", async () => {
+        const { cardTurnLine } = await import(new URL("../src/dashboard/packages/ask-card.tsx", import.meta.url).href) as {
+            cardTurnLine: (card: PackCard, widgetTitle: string | undefined, name: string | undefined) => string | undefined;
+        };
+        const card = nextPackCard(undefined, { asked: asked("q1", "Pick the lock", attempt()) }, none).card!;
+        expect(cardTurnLine(card, "Lock", undefined)).toBe("Your turn · Lockpicking");
+        expect(cardTurnLine({ ...card, ended: true }, "Lock", undefined)).toBe("Lockpicking");
+        const plain = { ...card, asked: { ...card.asked!, labels: ["Pick", "Leave it"] } };
+        expect(cardTurnLine(plain, "Lock", "Lupa")).toBe("Lock");
+        expect(cardTurnLine({ ...plain, ended: true }, undefined, "Lupa")).toBe("Roll");
+    });
+
     it("goes when its question goes with no button of it pressed, and what the call leaves of it stays away until the attempt is asked again", () => {
         const card = nextPackCard(undefined, { asked: asked("q1", "Pick the lock", attempt()) }, none).card;
         expect(nextPackCard(card, { asked: null }, none)).toEqual({ let: "attempt-1" });

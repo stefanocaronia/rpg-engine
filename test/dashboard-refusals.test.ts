@@ -84,7 +84,7 @@ const installCodes: Record<InstallCode, string> = {
 };
 
 /** The lines the table writes among the chat's messages, besides why a turn failed. */
-const tableLineCodes: Record<string, string> = { "turn-silent": "", "turn-silent-tool": "tool", "turn-failed": "" };
+const tableLineCodes: Record<string, string> = { "turn-silent": "", "turn-silent-tool": "tool", "turn-failed": "", "went-back": "save" };
 
 /** Why a listed campaign does not read. */
 const campaignCodes: Record<string, string> = {
@@ -102,6 +102,7 @@ const refusalCodes: Record<string, string> = {
     "no-table": "",
     "master-answering": "",
     "question-waits": "",
+    "host-command": "name",
     "no-chat": "",
     "attach-big": "name size",
     "attach-kind": "name",
@@ -179,6 +180,7 @@ const refusalCodes: Record<string, string> = {
     // The campaign's own page: the saves, the settings, the notes, the story, the phone.
     "go-back-question": "",
     "go-back-working": "",
+    "go-back-answering": "",
     "masters-setting": "setting",
     "no-setting": "setting settings",
     "start-over-name": "name",

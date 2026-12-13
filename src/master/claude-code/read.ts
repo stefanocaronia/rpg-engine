@@ -174,7 +174,7 @@ function readStreamEvent(state: State, message: Message): void
 }
 
 /**
- * A whole message of the master: its tools start; its text is told only when none of it came in pieces, its narration always, as the master's words.
+ * A whole message of the master: its tools start; its text is told only when none of it came in pieces, its narration always, as the master's work.
  * A thinking block that is no narration is the master's own, never told. A message the host writes itself as the player is
  * not signed in is never the master's words: the chat ends, saying so.
  */
@@ -212,8 +212,8 @@ function readAssistant(state: State, message: Message): void
         }
 
         if (block.type === "thinking" && typeof block.thinking === "string" && narrated.includes(index)) {
-            // What the master writes to the player before a tool, which Claude Code hands over as narration: a thinking block it marks, never in pieces.
-            tellWholeText(state, turn, undefined, block.thinking.trim());
+            // What the master writes before a tool, which Claude Code hands over as narration: a thinking block it marks, never in pieces; their work (T-511).
+            tellWholeText(state, turn, undefined, block.thinking.trim(), true);
         } else if (block.type === "tool_use" && typeof block.id === "string" && typeof block.name === "string" && !turn.tools.has(block.id)) {
             const tool = toolOf(block.name, block.input);
             const refused = refusal(state, block.name, tool.kind, block.input);
@@ -302,7 +302,7 @@ function tellContext(state: State, usage: unknown): void
     }
 }
 
-function tellWholeText(state: State, turn: Turn, id: string | undefined, text: string): void
+function tellWholeText(state: State, turn: Turn, id: string | undefined, text: string, work = false): void
 {
     const key = `${id ?? ""}\n${text}`;
 
@@ -313,7 +313,7 @@ function tellWholeText(state: State, turn: Turn, id: string | undefined, text: s
     turn.told.add(key);
     nextBlock(turn);
     turn.filled = true;
-    tell(state, { type: "text", block: turn.block, text });
+    tell(state, { type: "text", block: turn.block, text, ...(work ? { work: true as const } : {}) });
 }
 
 /** The turn a message of the master belongs to: none between turns, for a turn failing, or for a subagent's message. */

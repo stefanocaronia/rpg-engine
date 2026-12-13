@@ -41,8 +41,8 @@ export function readsApi(api: number | undefined, kind: ApiKind): boolean
     return api !== undefined && Number.isInteger(api) && api >= oldestApi[kind] && api <= packageApi;
 }
 
-/** What a package made for a newer API asks of the player, said where it is refused. */
-export const updateEngine = "rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, or as they installed it, then open a new chat";
+/** What a package made for a newer API asks of the player, said where it is refused: the Packages page says what then, at the dashboard's chat or in one opened by hand. */
+export const updateEngine = "rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it";
 
 /** What a package made for an API this rpg-engine does not read asks: the engine updated, for a newer API; the package, for an older one or none. */
 export function apiRemedy(api: number | undefined): "update-engine" | "update-package"

@@ -1,6 +1,6 @@
 // The Saves section (D-359): the campaign's saves as a video game shows them, newest first, each with the picture of the place the party was in, the place and
 // when it was made; saving now, going back to a save and starting the campaign over, from the start of play or from before session zero (D-361), as the mode
-// of saves allows, each confirmed; then a new chat with the master, since the one going on remembers what is gone.
+// of saves allows, each confirmed; then the dashboard's chat begins a new one from the save, since the one going on remembers what is gone (T-512).
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { changeSaves, readSaves, type SavesChange, type SavesView as Saves } from "../api.ts";
@@ -69,13 +69,7 @@ export function SavesView({ version, campaign, several = false }: { version: num
             )}
             {problem !== undefined && <p class="saves-said problem" role="alert">{problem}</p>}
             {said !== undefined && <p ref={saying} tabIndex={-1} class={said.problem ? "saves-said problem" : "saves-said"} role="status">{said.text}</p>}
-            {saves?.wentBack !== undefined && (
-                <NewChat
-                    back={wentBackTitle(saves.wentBack, saves.saves)}
-                    busy={busy}
-                    onConfirm={() => void send({ action: "new chat" }, `✓ ${t("The game goes on in the new chat: write «continue» there.")}`)}
-                />
-            )}
+            {saves?.wentBack !== undefined && <NewChat back={wentBackTitle(saves.wentBack, saves.saves)} />}
             {saves?.make === true && <SaveNow busy={busy} onSave={(label) => void send({ action: "make", ...(label === "" ? {} : { label }) }, `✓ ${t("Saved.")}`)} />}
             {saves !== undefined && saves.saves.length === 0 && <p class="saves-none">{t("No saves yet: the game saves its start when play begins, then at the end of each scene.")}</p>}
             {saves !== undefined && saves.saves.length > 0 && (
@@ -165,20 +159,16 @@ function SaveFace({ save }: { save: ShownSave; })
 }
 
 /**
- * After going back, until the player confirms it (D-361, D-362): the chat they played in remembers what is gone, so the master goes on only in a new one, which
- * the player opens and confirms here, or tells the master there.
+ * After going back, until a chat begins after it (D-361, T-512): the chat played in remembers what is gone, so the dashboard's chat begins the next one from
+ * the save by itself, and confirms it; nothing for the player to do.
  */
-function NewChat({ back, busy, onConfirm }: { back: string; busy: boolean; onConfirm(): void; })
+function NewChat({ back }: { back: string; })
 {
     return (
         <div class="saves-chat">
             <p>
-                <strong>{t("Open a new chat with the master.")}</strong> {t(
-                    "The game went back to {save}, and the chat you were playing in remembers what is gone: the master goes on only in a new one (/clear in Claude Code, a new conversation elsewhere). Once it is open, press here, or tell the master there.",
-                    { save: back },
-                )}
+                <strong>{t("The story goes on from the save: {save}.", { save: back })}</strong> {t("The next chat begins there by itself, never where the old one stopped.")}
             </p>
-            <button type="button" class="button gold" disabled={busy} onClick={onConfirm}>{t("I opened a new chat")}</button>
         </div>
     );
 }

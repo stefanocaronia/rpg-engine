@@ -175,6 +175,23 @@
         margin-bottom: 0;
     }
 
+    /* The master's work between calls (T-511): no story, so not in its serif; a quieter line in the text's face, the size and colour of the line that
+       says what the master does, which stays in the chat and reads. */
+    .chat-message.from-master.work {
+        color: var(--muted);
+        font-family: var(--font);
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+
+    .chat-work .markdown > * {
+        margin-block: 0;
+    }
+
+    .chat-work .markdown > * + * {
+        margin-block-start: 4px;
+    }
+
     /* The master's lists are lists of their own, not lists inside the list of messages. */
     .chat-prose ul {
         list-style: disc;
@@ -255,7 +272,7 @@
 
     /* While an adventure is written there is no story told in the chat (D-624): the co-author's words are a chat app's, in the text's face, in a bubble at
        the start side with its tail there, facing the author's. */
-    .chat-messages.writing .chat-message.from-master {
+    .chat-messages.writing .chat-message.from-master:not(.work) {
         --bubble: color-mix(in srgb, var(--ink) 6%, var(--panel));
         position: relative;
         justify-self: start;
@@ -269,8 +286,8 @@
         font-size: 1rem;
     }
 
-    .chat-messages.writing .chat-message.from-master::before,
-    .chat-messages.writing .chat-message.from-master::after {
+    .chat-messages.writing .chat-message.from-master:not(.work)::before,
+    .chat-messages.writing .chat-message.from-master:not(.work)::after {
         content: "";
         position: absolute;
         bottom: -1px;
@@ -281,7 +298,7 @@
         clip-path: var(--tail-start-edge);
     }
 
-    .chat-messages.writing .chat-message.from-master::after {
+    .chat-messages.writing .chat-message.from-master:not(.work)::after {
         bottom: 0;
         width: 11px;
         height: 11px;
@@ -650,7 +667,7 @@
 
     /* Written from right to left the tails point the other way: by the bubble's own way, as a paragraph of the master's goes the way its words do. */
     .chat-message.from-player.off-game:dir(rtl),
-    .chat-prose > p.chat-ooc:dir(rtl) {
+    .chat-prose > div.chat-ooc:dir(rtl) {
         --ooc-end-clip: polygon(calc(100% - 1px) 0, 100% 0, 100% 100%, 0 100%);
         --ooc-start-clip: polygon(1px 0, 100% 100%, 0 100%, 0 0);
         --ooc-end-dashes: url("/assets/chat/tail-start.svg");
@@ -666,7 +683,7 @@
         font-weight: 400;
     }
 
-    p.chat-ooc {
+    div.chat-ooc {
         position: relative;
         width: fit-content;
         min-width: 4.5rem;
@@ -675,6 +692,11 @@
         padding: 9px 10px 6px;
         border-radius: var(--radius-m);
         line-height: 1.45;
+    }
+
+    /* Its paragraphs and lists, as the master wrote them, in its own lines. */
+    div.chat-ooc .markdown :is(p, ul, ol) {
+        line-height: inherit;
     }
 
     /* A whole block out of the game has its mark on its dashed edge, at the start corner, as a fieldset's legend: OOC in small capitals, upright, in
@@ -702,7 +724,7 @@
     }
 
     /* After the story's words the mark keeps clear of them. */
-    .chat-prose > p.chat-ooc:not(:first-child) {
+    .chat-prose > div.chat-ooc:not(:first-child) {
         margin-top: 12px;
     }
 
@@ -721,7 +743,7 @@
     }
 
     /* A paragraph of the master's out of the game: its bubble at the start, clear of its tail's room. */
-    .chat-prose > p.chat-ooc {
+    .chat-prose > div.chat-ooc {
         margin-inline-start: 10px;
         border-end-start-radius: 0;
         background: var(--ooc-ground);
@@ -731,8 +753,8 @@
        their two outer sides dashed as the edge (::after), a mask of dashes in the edge's colour. */
     .chat-message.from-player.off-game::before,
     .chat-message.from-player.off-game::after,
-    .chat-prose > p.chat-ooc::before,
-    .chat-prose > p.chat-ooc::after {
+    .chat-prose > div.chat-ooc::before,
+    .chat-prose > div.chat-ooc::after {
         content: "";
         position: absolute;
         bottom: -1px;
@@ -745,18 +767,18 @@
         inset-inline-end: -10px;
     }
 
-    .chat-prose > p.chat-ooc::before,
-    .chat-prose > p.chat-ooc::after {
+    .chat-prose > div.chat-ooc::before,
+    .chat-prose > div.chat-ooc::after {
         inset-inline-start: -10px;
     }
 
     .chat-message.from-player.off-game::before,
-    .chat-prose > p.chat-ooc::before {
+    .chat-prose > div.chat-ooc::before {
         background: var(--ooc-ground);
     }
 
     .chat-message.from-player.off-game::after,
-    .chat-prose > p.chat-ooc::after {
+    .chat-prose > div.chat-ooc::after {
         background: var(--ooc-edge);
     }
 
@@ -768,11 +790,11 @@
         mask: var(--ooc-end-dashes) no-repeat center / 100% 100%;
     }
 
-    .chat-prose > p.chat-ooc::before {
+    .chat-prose > div.chat-ooc::before {
         clip-path: var(--ooc-start-clip);
     }
 
-    .chat-prose > p.chat-ooc::after {
+    .chat-prose > div.chat-ooc::after {
         mask: var(--ooc-start-dashes) no-repeat center / 100% 100%;
     }
 
@@ -969,6 +991,67 @@
         color: var(--low);
         font-size: 0.85rem;
         font-weight: 600;
+    }
+
+    /* What one of the chat's commands did, as Saved: quiet, never a problem's colour (T-421). */
+    .chat-problem.done {
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    /* The chat's commands as a slash is typed: a list floating over the box, as wide as it, the command lit in the chosen ground (T-421). */
+    .chat-words:has(> .chat-commands) {
+        position: relative;
+    }
+
+    .chat-commands {
+        position: absolute;
+        bottom: calc(100% - 6px);
+        inset-inline: 12px;
+        z-index: 20;
+        max-height: 320px;
+        margin: 0;
+        padding: 4px;
+        overflow-y: auto;
+        scrollbar-width: none;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-m);
+        background: var(--float);
+        box-shadow: var(--lift), var(--raise);
+        list-style: none;
+    }
+
+    .chat-command {
+        display: grid;
+        grid-template-columns: minmax(9em, auto) minmax(0, 1fr);
+        align-items: baseline;
+        column-gap: 12px;
+        padding: 6px 8px;
+        border-radius: var(--radius-s);
+        cursor: pointer;
+    }
+
+    .chat-command[aria-selected="true"] {
+        background: var(--chosen-ground);
+    }
+
+    .chat-command-name {
+        font-weight: 700;
+        text-align: start;
+    }
+
+    .chat-command-words {
+        margin-inline-start: 0.3em;
+    }
+
+    .chat-command-words,
+    .chat-command-about {
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    .chat-command-about {
+        font-size: 0.85rem;
     }
 
     /* Under why the chat ended, from where its words start: the file to attach to a report. */

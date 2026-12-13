@@ -11,6 +11,8 @@
 // Beside the model, how much of the chat the master keeps in mind; on a phone in the sheet, a dot on its button once almost full (D-618).
 // After what attaches, a dashed bubble: pressed, the words go out of the game, in [OOC: …], and the box says so with the dashed edge of such words; once
 // they go it lets go (T-420). On a phone what attaches is in the chat's sheet, to leave the bar to the words.
+// A slash and a letter at the start are one of the chat's commands, which the page does and never sends (T-421): as they are typed, the commands that
+// match stand over the box, arrows choose one, Enter or Tab takes it, Escape puts them away. /ooc and /me are words to the master, sent from here.
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { writing } from "../kind.ts";
@@ -19,6 +21,8 @@ import { t, tParts } from "../text.ts";
 import { type Attached, attachedAccept, chosenFolders, droppedFiles, type FolderFile } from "./attach.ts";
 import { offGameWords, sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
 import type { TypedSign } from "./chat.ts";
+import { type ChatCommand, commandsMatching, type TypedCommand, typedCommand } from "./commands/list.ts";
+import { CommandMenu, commandMenuId, commandOptionId } from "./commands/menu.tsx";
 import { AttachedFiles } from "./files.tsx";
 import { MemoryRing, type MemoryShown } from "./memory.tsx";
 import { useShades } from "./shades.ts";
@@ -30,7 +34,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -59,6 +63,8 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     onDetach(id: number): void;
     /** Sends the words: whether they went. */
     onSend(words: string): Promise<boolean>;
+    /** Does one of the chat's commands, or says why not, as a slash word it does not know: whether it was done, and the field empties. */
+    onCommand(typed: TypedCommand): Promise<boolean>;
     onStop(): void;
     onClose(): void;
 })
@@ -78,6 +84,12 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     const what = writing() ? t("Write to the co-author…") : offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Write what you want to say or do…");
     // The sign that last took the place of two keys typed, while Backspace still gives them back.
     const sign = useRef<TypedSign | undefined>(undefined);
+    // The commands that match the words, unless Escape put them away at these words; the one lit, which Enter or Tab takes.
+    const [shut, setShut] = useState<string>();
+    const [lit, setLit] = useState(0);
+    const matching = shut === text ? undefined : commandsMatching(text, writing());
+    const menu = matching === undefined || matching.length === 0 ? undefined : matching;
+    const litCommand = menu?.[Math.min(lit, menu.length - 1)];
 
     // The second key of a sign's two leaves the sign in their place. Putting it is an input of its own, which comes here first and forgets the sign: it is
     // kept after.
@@ -90,6 +102,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         }
 
         sign.current = typed;
+        setLit(0);
         onText(box.value);
     };
 
@@ -108,10 +121,69 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
 
     const send = (event: Event): void => {
         event.preventDefault();
+        const typed = typedCommand(text, writing());
 
-        if (words !== undefined) {
+        if (typed !== undefined) {
+            command(typed);
+        } else if (words !== undefined) {
             void onSend(offGame ? offGameWords(words) : words).then((went) => went && setOffGame(false));
         }
+    };
+
+    // Words to the master that a command gives, sent as the player's own when they may be: in the game, or out of it.
+    const say = (said: string, outOfGame: boolean): void => {
+        const ready = sending || holds ? undefined : wordsToSend(said, state, answers, attached.length);
+
+        if (ready !== undefined) {
+            void onSend(outOfGame ? offGameWords(ready) : ready).then((went) => went && setOffGame(false));
+        }
+    };
+
+    // /ooc and /me are words to the master; /ooc alone presses the bubble, for the words that follow. The page does every other command.
+    const command = (typed: TypedCommand): void => {
+        const name = typed.kind === "command" ? typed.command.name : undefined;
+
+        if (typed.kind === "command" && name === "ooc" && typed.words === "") {
+            setOffGame(true);
+            onText("");
+            field.current?.focus();
+        } else if (typed.kind === "command" && (name === "ooc" || name === "me")) {
+            say(typed.words, name === "ooc");
+        } else {
+            void onCommand(typed).then((done) => done && onText(""));
+        }
+    };
+
+    // A command taken from the menu: one that takes words waits for them in the field; one alone is done at once.
+    const pick = (chosen: ChatCommand): void => {
+        if (chosen.words === undefined) {
+            command({ kind: "command", command: chosen, words: "" });
+        } else {
+            onText(`/${chosen.name} `);
+            field.current?.focus();
+        }
+    };
+
+    // While the menu stands, the arrows choose among its commands, Enter or Tab takes one, Escape puts it away; whether the key was the menu's.
+    const menuKey = (event: KeyboardEvent): boolean => {
+        if (menu === undefined || litCommand === undefined) {
+            return false;
+        }
+
+        const index = menu.indexOf(litCommand);
+
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            setLit((index + (event.key === "ArrowDown" ? 1 : menu.length - 1)) % menu.length);
+        } else if ((event.key === "Tab" && !event.shiftKey) || sendsWords(event)) {
+            pick(litCommand);
+        } else if (event.key === "Escape") {
+            setShut(text);
+        } else {
+            return false;
+        }
+
+        event.preventDefault();
+        return true;
     };
 
     // Pressed, OOC leaves the caret in the field, to write at once.
@@ -131,6 +203,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         <form class="chat-words" onSubmit={send}>
             <label for="chat-words" class="visually-hidden">{writing() ? t("Your words to the co-author") : t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
+            {menu !== undefined && <CommandMenu commands={menu} lit={litCommand === undefined ? 0 : menu.indexOf(litCommand)} onPick={pick} />}
             <div class={`chat-field-box retone ${shades}${offGame ? " off-game" : ""}`}>
                 {phone && (
                     <button
@@ -225,8 +298,11 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                             onAttach(pasted);
                         }
                     }}
+                    aria-autocomplete="list"
+                    aria-controls={menu === undefined ? undefined : commandMenuId}
+                    aria-activedescendant={litCommand === undefined ? undefined : commandOptionId(litCommand)}
                     onKeyDown={(event) => {
-                        if (sendsWords(event, matchMedia(touchPhone).matches)) {
+                        if (!menuKey(event) && sendsWords(event, matchMedia(touchPhone).matches)) {
                             send(event);
                         }
                     }}

@@ -672,6 +672,8 @@ describe("the first access to an app, and the model for who does not know them (
         expect(chatNews(shown({ hosts: [codex], chat: { host: "codex", model: "gpt", state: "idle" } }), ended)).toBe("Your access to Codex has expired: sign in again to continue.");
         const turn = { host: "claudeCode", model: "sonnet", state: "turn" as const };
         expect(firstAnswerDue(shown({ chat: turn, messages: [{ id: 1, from: "player", text: "Begin." }] }))).toBe(true);
+        // The master's work is no answer yet (T-511).
+        expect(firstAnswerDue(shown({ chat: turn, messages: [{ id: 1, from: "player", text: "Begin." }, { id: 2, from: "master", text: "One moment.", work: true }] }))).toBe(true);
         expect(firstAnswerDue(shown({ chat: turn, messages: [{ id: 1, from: "player", text: "Begin." }, { id: 2, from: "master", text: "The rain…" }] }))).toBe(false);
         expect(firstAnswerDue(shown({ chat: { ...turn, state: "idle" } }))).toBe(false);
     });
