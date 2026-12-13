@@ -179,6 +179,20 @@ describe("a theme as a package of its own", () => {
         expect(themesThere()).toEqual([]);
     });
 
+    it("refuses with what it may a theme's .zip whose list says a file unpacks to more than the unpacker believes", async () => {
+        const said = zipSync({ "theme.yaml": new TextEncoder().encode("name: Big\n"), "fonts/huge.woff2": new Uint8Array(10) });
+        const view = new DataView(said.buffer, said.byteOffset, said.byteLength);
+        // The size its list at the end gives the font, at 24 past the mark of its entry: 60 MB from 10 bytes, which fflate calls invalid zip data.
+        const entry = said.findLastIndex((_, at) => at + 4 <= said.length && view.getUint32(at, true) === 0x02014b50);
+        view.setUint32(entry + 24, 60 * 1024 * 1024, true);
+        writeFileSync(join(folder, "said.zip"), said);
+        await expect(packageCommand.run({ action: "install", name: join(folder, "said.zip") }, context)).rejects.toMatchObject({
+            code: "theme-refused",
+            values: { why: "its .zip unpacks to 61 MB, more than the 50 MB a theme may" },
+        });
+        expect(themesThere()).toEqual([]);
+    });
+
     it("is told from an npm package of the same name on uninstall: the player says which", async () => {
         await rpg("package", "install", zipOf(themeFiles((yaml) => yaml.replace("name: Ledger\n", "name: Skies\n"))));
         await expect(packageCommand.run({ action: "uninstall", name: "skies" }, context)).rejects.toMatchObject({
