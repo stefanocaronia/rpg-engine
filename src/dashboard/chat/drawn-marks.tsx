@@ -17,10 +17,13 @@ import { drawnMarks, type EngineMark, samePage } from "./marks.ts";
 type Clock = NonNullable<StoryMarks["clocks"]>[number];
 type Turns = NonNullable<StoryMarks["turns"]>;
 
-/** What draws the engine's marks within a line of the master's words, from the chat's rolls by their id and what the message's marks stood for. */
-export function marksDrawer(rolls: ReadonlyMap<string, ShownRoll>, marks: StoryMarks | undefined): OwnParts
+/**
+ * What draws the engine's marks within a line of the master's words, from the chat's rolls by their id and what the message's marks stood for; only the
+ * marks `shown` lets through, as a roll's first mark in the chat.
+ */
+export function marksDrawer(rolls: ReadonlyMap<string, ShownRoll>, marks: StoryMarks | undefined, shown: (mark: EngineMark) => boolean = () => true): OwnParts
 {
-    return (words) => drawnMarks(words, (mark) => drawnMark(mark, rolls, marks));
+    return (words) => drawnMarks(words, (mark) => (shown(mark) ? drawnMark(mark, rolls, marks) : undefined));
 }
 
 /** A mark drawn, or nothing where the engine gave no data for it. */

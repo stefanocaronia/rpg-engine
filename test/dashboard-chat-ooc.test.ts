@@ -39,10 +39,27 @@ describe("the words out of the game in the chat", () => {
         expect(masterBlocks("One [OOC: first] two [OOC: second] three.")).toEqual([
             { kind: "mixed", runs: [story("One "), off("first"), story(" two "), off("second"), story(" three.")] },
         ]);
-        // Two of them with only space between: no run of nothing.
-        expect(masterBlocks("[OOC: first] [OOC: second]")).toEqual([{ kind: "mixed", runs: [off("first"), off("second")] }]);
+        // At a sentence's end they stay in it: while the master writes, words out of the game in a sentence are at its end for a moment.
+        expect(masterBlocks("The innkeeper looks at you *[OOC: a check comes]*")).toEqual([{ kind: "mixed", runs: [story("The innkeeper looks at you "), off("a check comes")] }]);
         // Emphasis on one side alone is the story's.
         expect(masterBlocks("So *[OOC: half] it goes.")).toEqual([{ kind: "mixed", runs: [story("So *"), off("half"), story(" it goes.")] }]);
+    });
+
+    it("takes the words out of the game that open a paragraph apart from the story after them, as a turn told in one line (T-499)", () => {
+        expect(masterBlocks("*[OOC: the -3 is the room's.]* You flatten on the steel.\n\nThe door opens.")).toEqual([
+            { kind: "ooc", text: "the -3 is the room's." },
+            { kind: "text", text: "You flatten on the steel.\n\nThe door opens." },
+        ]);
+        // Two of them, then words out of the game among the story's, which stay in its runs.
+        expect(masterBlocks("[OOC: first] [OOC: second] Then *[OOC: an aside]* she waits.")).toEqual([
+            { kind: "ooc", text: "first" },
+            { kind: "ooc", text: "second" },
+            { kind: "mixed", runs: [story(" Then "), off("an aside"), story(" she waits.")] },
+        ]);
+        expect(masterBlocks("[OOC: first] [OOC: second]")).toEqual([{ kind: "ooc", text: "first" }, { kind: "ooc", text: "second" }]);
+        // As the master writes it: a block of its own from its first word, never in the story's line and then out of it.
+        expect(masterBlocks("*[OOC: the -3 is")).toEqual([{ kind: "ooc", text: "the -3 is" }]);
+        expect(masterBlocks("*[OOC: the -3 is the room's.]* You")).toEqual([{ kind: "ooc", text: "the -3 is the room's." }, { kind: "text", text: "You" }]);
     });
 
     it("counts the brackets opened inside those out of the game, and leaves those that never close as they are", () => {

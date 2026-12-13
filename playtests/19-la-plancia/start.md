@@ -1,6 +1,6 @@
 # 19 La plancia: the evening of the well, played from the dashboard
 
-The world of 17b on the same evening, played with the dashboard open (`--dashboard`) and the player using it: the house rules turned on in Packages › Library (D-491 (13)), a sentence said to Gisella from her name in Scene, which rings the master through Claude Code's doorbell (D-495), and a short rest whose hit dice the player spends one at a time on the page (D-492, ASK-14). Corrado starts hurt, so that a rest makes sense. `voices` stays unset (auto). Davide judges the page as a player who does not program, Giulia the master's use of what the page brings, Tommaso the narration around it.
+The world of 17b on the same evening, played with the player using the page too, beyond its chat: the house rules turned on in Packages › Library (D-491 (13)), a sentence said to Gisella from her name in Scene, which rings the master through Claude Code's doorbell (D-495), and a short rest whose hit dice the player spends one at a time on the page (D-492, ASK-14). Corrado starts hurt, so that a rest makes sense. `voices` stays unset (auto). Davide judges the page as a player who does not program, Giulia the master's use of what the page brings, Tommaso the narration around it.
 
 Player: `players/marco.md`, with [brief.md](brief.md). The page's moments: [moments.yaml](moments.yaml). This file never goes into the campaign.
 

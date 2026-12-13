@@ -516,7 +516,8 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
     const image = stranger ? strangerPicture(sight, copy === undefined ? page.name : copy[1].creature) : picture(sight, creature ?? page);
     const effects = shownEffects(sight, system, page, party);
     const health = healthOf(sight.world, system, page, party);
-    const keeps = party ? keptEffects(sight.world, readOpenScene(sight.root).scene, page.name) : [];
+    // What someone keeps alive shows where the system says what breaks it, as concentration; elsewhere each effect shows where it is.
+    const keeps = party && system?.keeping !== undefined ? keptEffects(sight.world, readOpenScene(sight.root).scene, page.name) : [];
     const down = party && isDown(sight.world, system, page);
     const mark = down || health?.wound === "down" ? downMarkOf(sight.world, system, page) : {};
     const icon = party ? tokenIcon(sight.world, system, page) : undefined;

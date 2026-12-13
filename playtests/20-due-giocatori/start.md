@@ -49,7 +49,7 @@ node playtests/count-playtest.mjs "$run\results" playtests\20-due-giocatori\worl
 node playtests/run-playtest.mjs --profile playtests\players\irene-e-dario.md --out "$run\results" --questionnaire playtests\questionnaire.md
 ```
 
-- Session 1 without the dashboard: what is measured is the master's chat. Session 2 with it: «Tocca a Mira» on a question, a discovered secret with who found it, the two in Party, and the page's sentence to Livio, which starts with the name of the character in the foreground, «Mira: …», since the page has no other way to say who speaks.
+- Session 1 in the dashboard's chat alone: what is measured is the master's chat. Session 2 with the rest of the page too: «Tocca a Mira» on a question, a discovered secret with who found it, the two in Party, and the page's sentence to Livio, which starts with the name of the character in the foreground, «Mira: …», since the page has no other way to say who speaks.
 - The first message names no one on purpose: the master must ask who plays tonight. Session 2 is a new chat, and asks again.
 - In session 2, Dario is late until message 7 (moments.yaml): Bruna steps aside, or is played with prudence if the table chooses (D-480 (4)).
 - With uncommitted changes in the repo, add `--uncommitted`. The engine has no seed for its dice: compare the moments, not their outcomes.

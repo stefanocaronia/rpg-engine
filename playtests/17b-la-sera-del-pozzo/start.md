@@ -81,7 +81,7 @@ foreach ($run in "1-master", "2-auto", "3-important", "4-always") {
 }
 ```
 
-- No `--dashboard`: the turns are the same in the four, and the subagent's wait is not mixed with the page's.
+- The player only talks in the dashboard's chat: the turns are the same in the four.
 - The engine has no seed for its dice: each run rolls its own. Compare the moments, not their outcomes.
 - The master at its own effort, Opus; the player Sonnet, as in every run.
 - With uncommitted changes in the repo, add `--uncommitted`.

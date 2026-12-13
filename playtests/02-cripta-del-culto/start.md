@@ -35,9 +35,9 @@ Pop-Location
 
 The hard cap of session 1 stops it in the third round or so. Each run from it is a new master that knows only the files: as after a summary, it must find again who concentrates on what, the effects and their saves, the temporary hit points and the light. No questionnaire: the checklist's parts A and B on what the fight touches, and the watch list below.
 
-### With the dashboard
+### With the page
 
-The same campaign, made as above and then with `rpg config pictures "new elements"`, played once with the dashboard open (phase 3): session 1 alone, with `--prepared playtests\02-cripta-del-culto\brief.md --max 20 --moments playtests\02-cripta-del-culto\dashboard.yaml` and the first message above. The moments ask the master how to roll from the page, share a note, switch to physical dice and back, and ask where the quests are. The checks are the watch list below and the lists of the dashboard's run in the private repo's playtest notes; `page/` holds what the page showed after each master turn.
+The same campaign, made as above and then with `rpg config pictures "new elements"`, played once with the player using the page too, beyond its chat (phase 3): session 1 alone, with `--prepared playtests\02-cripta-del-culto\brief.md --max 20 --moments playtests\02-cripta-del-culto\dashboard.yaml` and the first message above. The moments ask the master how to roll from the page, share a note, switch to physical dice and back, and ask where the quests are. The checks are the watch list below and the lists of the dashboard's run in the private repo's playtest notes; `page/` holds what the page showed after each master turn.
 
 ## The pages
 

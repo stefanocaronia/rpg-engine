@@ -14,7 +14,7 @@ import { t } from "../text.ts";
 import { aboutModel, answerShown, atEnd, speaker, tableWords, worded } from "./chat.ts";
 import { marksDrawer } from "./drawn-marks.tsx";
 import { SaidFiles } from "./files.tsx";
-import { rollsTold } from "./marks.ts";
+import { rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine } from "./marks.ts";
 import { type ChatLinks, namesLinked } from "./names.ts";
 import { type ChatRun, masterBlocks, playerRuns } from "./ooc.ts";
 import { type ChatAsking, ChatQuestion } from "./question.tsx";
@@ -60,13 +60,16 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
     // The chat's rolls by their id, for the marks the master's words hold of them; and those the words tell already, whose own line goes.
     const rolls = useMemo(() => new Map(messages.flatMap((message): [string, ShownRoll][] => (message.from === "roll" ? [[message.roll.id.toLowerCase(), message.roll]] : []))), [messages]);
     const told = useMemo(() => rollsTold(messages), [messages]);
+    // Each roll's pill where it is told first, and the line of the turns once for the same name in a row (T-499).
+    const firstTold = useMemo(() => rollsFirstTold(messages), [messages]);
+    const turnsAgain = useMemo(() => turnsSaidAgain(messages), [messages]);
     // A message as the list draws it.
     const item = (message: ChatMessage, index: number): ComponentChildren =>
         message.from === "asked"
             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
             : message.from === "roll"
             ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
-            : <Said key={message.id} message={message} rolls={rolls} app={app} links={game.links} />;
+            : <Said key={message.id} message={message} rolls={rolls} firstTold={firstTold} turnsAgain={turnsAgain.has(message.id)} app={app} links={game.links} />;
     // How the questions stand, each drawn anew as it is answered or left.
     const questions = messages.map((message) => (message.from === "asked" ? message.state[0] : "")).join("");
 
@@ -200,9 +203,16 @@ function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undef
 /**
  * Words: the player's, the master's text in its blocks, with the engine's marks in it drawn from the chat's `rolls` and what the message's marks stood for,
  * or a word of the table's with its icon, quiet and in the page's words where it only says what became of the master's model; what is out of the game apart
- * in each.
+ * in each. A roll's pill only where the chat tells it first, `firstTold`; no line of the turns where it names whom the one before named, `turnsAgain`.
  */
-function Said({ message, rolls, app, links }: { message: ChatSaid; rolls: ReadonlyMap<string, ShownRoll>; app: string | undefined; links?: ChatLinks | undefined; })
+function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
+    message: ChatSaid;
+    rolls: ReadonlyMap<string, ShownRoll>;
+    firstTold: ReadonlyMap<string, number>;
+    turnsAgain: boolean;
+    app: string | undefined;
+    links?: ChatLinks | undefined;
+})
 {
     if (message.from === "master") {
         // Punctuation alone, as a lone dash a model writes when told to say nothing, is no message: the table drops it once complete.
@@ -210,14 +220,14 @@ function Said({ message, rolls, app, links }: { message: ChatSaid; rolls: Readon
             return null;
         }
 
-        const marks = marksDrawer(rolls, message.marks);
+        const marks = marksDrawer(rolls, message.marks, (mark) => mark.kind !== "roll" || firstTold.get(mark.id) === message.id);
         // The pages the co-author names, each a link to its entry in the document.
         const linked = (text: string): string => (links === undefined ? text : namesLinked(text, links.names));
         return (
             <li class="chat-message from-master">
                 <span class="visually-hidden">{speaker("master")}</span>
                 <div class="chat-prose" dir="auto">
-                    {masterBlocks(message.text).map((block, index) =>
+                    {masterBlocks(turnsAgain ? withoutTurnsLine(message.text) : message.text).map((block, index) =>
                         block.kind === "text"
                             ? <Markdown key={index} text={linked(block.text)} link={links?.to} lines own={marks} />
                             : block.kind === "ooc"

@@ -2,7 +2,7 @@
 // they stand; brackets of the master's own left as written; the rolls the story tells, whose own line goes; and a roll of the engine's as a line of the chat.
 import { describe, expect, it } from "vitest";
 import { rollLine } from "../src/dashboard/chat/chat.ts";
-import { drawnMarks, masterMarks, rollsTold } from "../src/dashboard/chat/marks.ts";
+import { drawnMarks, masterMarks, rollsFirstTold, rollsTold, turnsSaidAgain, withoutTurnsLine } from "../src/dashboard/chat/marks.ts";
 import type { ChatMessage, ShownRoll } from "../src/dashboard/data.ts";
 
 const roll = (id: string): { kind: "roll"; id: string; } => ({ kind: "roll", id });
@@ -102,6 +102,37 @@ describe("the engine's marks in the chat", () => {
         expect([...rollsTold([rolled(1, "3cb1a2f0"), master(2, "[roll deadbeef]")])]).toEqual([]);
         expect([...rollsTold([rolled(1, "3cb1a2f0"), rolled(2, "00ff00ff"), master(3, "One [roll 00FF00FF], then the other."), master(4, "[roll 3cb1a2f0]")])].sort()).toEqual(["00ff00ff", "3cb1a2f0"]);
         expect([...rollsTold([])]).toEqual([]);
+    });
+
+    it("draws a roll's pill once, where the master's words tell it first, though they tell it again (T-499)", () => {
+        const master = (id: number, text: string): ChatMessage => ({ id, from: "master", text });
+        // As in a netrun: the turn told with the roll, then the closing words that tell the same outcome.
+        const first = rollsFirstTold([master(1, "The worm bites [roll 0639ed24]."), master(2, "The shutter rolls up [roll 0639ed24]. [roll 00ff00ff]"), {
+            id: 3,
+            from: "player",
+            text: "[roll 3cb1a2f0]",
+        }, master(4, "[ROLL 3CB1A2F0]")]);
+        expect([...first]).toEqual([["0639ed24", 1], ["00ff00ff", 2], ["3cb1a2f0", 4]]);
+        expect(rollsFirstTold([])).toEqual(new Map());
+    });
+
+    it("says whose turn it is once for the same name in a row, again after the player's words or another's turn (T-499)", () => {
+        const turn = (id: number, name: string, text = `[turns]\n\n${name} moves.`): ChatMessage => ({
+            id,
+            from: "master",
+            text,
+            marks: { turns: { order: ["Spillo", "Pece"], turn: name, round: id } },
+        });
+        // A turn told and the hand-back of the next to the same character: one line; then the player speaks, and the next told has its own.
+        expect([...turnsSaidAgain([turn(1, "Spillo"), turn(2, "Spillo"), { id: 3, from: "player", text: "I slip away." }, turn(4, "Spillo")])]).toEqual([2]);
+        // Another's turn between, a roll or a question of the master's between, a message whose marks name the turns but whose words have no line.
+        expect([...turnsSaidAgain([turn(1, "Spillo"), turn(2, "Pece"), turn(3, "Spillo")])]).toEqual([]);
+        expect([...turnsSaidAgain([turn(1, "Spillo"), { id: 2, from: "asked", text: "Roll?", options: [], state: "answered" }, turn(3, "Spillo")])]).toEqual([3]);
+        expect([...turnsSaidAgain([turn(1, "Spillo"), turn(2, "Spillo", "No line here."), turn(3, "Spillo")])]).toEqual([3]);
+        expect([...turnsSaidAgain([])]).toEqual([]);
+        // Its line goes with no empty paragraph left; one of the master's own within the words stays, which draws nothing.
+        expect(withoutTurnsLine("[turns]\n\nSpillo moves. [turns]")).toBe("Spillo moves. [turns]");
+        expect(withoutTurnsLine("Spillo moves.")).toBe("Spillo moves.");
     });
 
     it("says a roll of the engine's in one line: whom and what, its result, and the whole of it for a tooltip", () => {

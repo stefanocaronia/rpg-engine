@@ -18,12 +18,13 @@
     /* The plate (D-284): whose roll and which, the dice one by one, the total large on the right; a rare face's words in a band below. */
     .dice-result {
         /* A drawer of the table (D-366): it slides out of the window's foot, cut where it comes from, as from under a table's edge. Where it stands across,
-           centred on a wide screen, which its beat and shudder keep, and how much of it is still in the drawer. */
-        --plate-x: -50%;
+           which its beat and shudder move, and how much of it is still in the drawer. It is centred in the page's room, never over the chat's panel beside
+           it, whose last lines the player reads as the roll lands (T-499); in the frame, off the side bar too. */
+        --plate-x: 0px;
         --plate-in: 0%;
         --plate-shadow: 0 -12px 30px -14px light-dark(rgb(24 44 76 / 0.4), rgb(0 0 0 / 0.7));
         position: fixed;
-        left: 50%;
+        inset-inline: calc(var(--dock-start, 0px) + 12px) calc(var(--dock-end, 0px) + 12px);
         bottom: 0;
         z-index: 23;
         display: grid;
@@ -31,8 +32,9 @@
         grid-template-areas: "head total" "dice total" "rare rare";
         align-items: center;
         gap: 10px 20px;
-        width: min(460px, calc(100vw - 24px));
-        margin: 0;
+        width: auto;
+        max-width: 460px;
+        margin: 0 auto;
         padding: 16px 20px;
         /* A roll that counts is drawn full, on its three sides out of the drawer: more than a free one, less than a rare face (D-366). */
         border: 2px solid var(--accent);
@@ -44,6 +46,15 @@
         transform: translate(var(--plate-x), var(--plate-in));
         clip-path: inset(-48px -48px var(--plate-in) -48px);
         pointer-events: none;
+    }
+
+    /* The side bar is at the page's start, or at its end as the player moves it, past the chat's panel on its side. */
+    .page.framed:not(.side-end) .dice-result {
+        inset-inline-start: calc(anchor(--side-bar outside, var(--dock-start, 0px)) + 12px);
+    }
+
+    .page.framed.side-end .dice-result {
+        inset-inline-end: calc(anchor(--side-bar outside, var(--dock-end, 0px)) + 12px);
     }
 
     /* It comes out quickly, with a little spring. */
@@ -903,12 +914,10 @@
     @media (max-width: 600px) {
         /* The plate over the button, the whole width; the title in two lines rather than cut. */
         .dice-result {
-            --plate-x: 0px;
-            inset-inline-start: 12px;
-            inset-inline-end: 12px;
+            inset-inline: 12px;
             /* Out of the top of the bar of the sections, over the dice button while it is out. */
             bottom: calc(68px + var(--safe-bottom));
-            width: auto;
+            max-width: none;
             column-gap: 14px;
             padding: 14px 16px;
         }

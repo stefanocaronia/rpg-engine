@@ -51,10 +51,8 @@ export function masterBlocks(text: string): MasterBlock[]
             } else {
                 blocks.push({ kind: "text", text: paragraph });
             }
-        } else if (inside.length === 1 && text.slice(start, inside[0].start).trim() === "" && text.slice(inside[0].end, end).trim() === "") {
-            blocks.push({ kind: "ooc", text: inside[0].text });
         } else {
-            blocks.push({ kind: "mixed", runs: runsOf(text, start, end, inside) });
+            blocks.push(...paragraphBlocks(text, start, end, inside));
         }
     }
 
@@ -66,6 +64,32 @@ export function playerRuns(text: string): { runs: ChatRun[]; whole: boolean; }
 {
     const runs = runsOf(text, 0, text.length, offGame(text, "player"));
     return { runs, whole: runs.length > 0 && runs.every((run) => run.ooc) };
+}
+
+/**
+ * A paragraph with words out of the game as blocks: those that open it stand apart, each a block of its own, as the master's aside before the story told in
+ * the same line (T-499); the rest is the story's text, or its runs with the words out of the game among them. Those that close it stay in the runs: while
+ * the master writes, words out of the game in a sentence are at its end for a moment, and would jump out of it and back.
+ */
+function paragraphBlocks(text: string, start: number, end: number, inside: Found[]): MasterBlock[]
+{
+    const blocks: MasterBlock[] = [];
+    let from = start;
+    let first = 0;
+
+    while (first < inside.length && text.slice(from, inside[first].start).trim() === "") {
+        blocks.push({ kind: "ooc", text: inside[first].text });
+        from = inside[first].end;
+        first++;
+    }
+
+    const among = inside.slice(first);
+
+    if (text.slice(from, end).trim() !== "") {
+        blocks.push(among.length === 0 ? { kind: "text", text: text.slice(from, end).trim() } : { kind: "mixed", runs: runsOf(text, from, end, among) });
+    }
+
+    return blocks;
 }
 
 /** A stretch of a text as runs: the words between those out of the game, as written, and those out of the game; a run of nothing but space between two is left out. */

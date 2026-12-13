@@ -134,6 +134,55 @@ export function rollsTold(messages: readonly ChatMessage[]): Set<string>
     return told;
 }
 
+/**
+ * Where each roll is told first: by its id, the master's first message that marks it. A roll is one, and so is its pill: the same mark in a later message,
+ * as the master tells in their closing words an outcome the turn told already, draws nothing there.
+ */
+export function rollsFirstTold(messages: readonly ChatMessage[]): Map<string, number>
+{
+    const first = new Map<string, number>();
+
+    for (const message of messages.filter((one) => one.from === "master")) {
+        for (const part of masterMarks(message.text)) {
+            if (typeof part !== "string" && part.kind === "roll" && !first.has(part.id)) {
+                first.set(part.id, message.id);
+            }
+        }
+    }
+
+    return first;
+}
+
+/**
+ * The master's messages whose line of the turns names again whom the line before named, with no words of the player's between them: as a turn told and
+ * the hand-back of the next to the same character, one line says it (T-499).
+ */
+export function turnsSaidAgain(messages: readonly ChatMessage[]): Set<number>
+{
+    const again = new Set<number>();
+    let named: string | undefined;
+
+    for (const message of messages) {
+        if (message.from === "player") {
+            named = undefined;
+        } else if (message.from === "master" && message.marks?.turns !== undefined && masterMarks(message.text).some((part) => typeof part !== "string" && part.kind === "turns")) {
+            if (message.marks.turns.turn === named) {
+                again.add(message.id);
+            }
+
+            named = message.marks.turns.turn;
+        }
+    }
+
+    return again;
+}
+
+/** The master's words without the line of the turns the table opens them with, for a message whose line says nothing new: no empty paragraph left. */
+export function withoutTurnsLine(words: string): string
+{
+    return words.replace(/^\s*\\?\[\s*turns\s*:?\s*\\?\]\s*/i, "");
+}
+
 // A mark not closed yet at the end of the words: an open bracket, then as much of a mark's word, and of what it names, as has come.
 const beingWritten = new RegExp(`\\\\?\\[\\s*(?:${Object.keys(readers).map(startOf).join("|")})?\\s*$`, "i");
 
