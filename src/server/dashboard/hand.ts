@@ -82,7 +82,8 @@ export function handWrittenOf(served: Pick<Served, "handWritten">): HandWritten
 async function answer(response: ServerResponse, served: Served, work: () => unknown, changes: boolean): Promise<void>
 {
     try {
-        await served.session.ready();
+        // The whole check: a watcher may not have told yet of what the co-author wrote from another process (macOS's comes late), and the version must be the disk's.
+        await served.session.ready(true);
         const result = await withFiles(served.session, work);
 
         if (changes) {

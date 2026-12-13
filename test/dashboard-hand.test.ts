@@ -37,7 +37,8 @@ async function made(kind: "writing" | "game"): Promise<void>
 /** The page's address of the text by hand, on a server of the test's own, with what the master would hear. */
 async function pageFor(given: Context): Promise<{ read(page: string): Promise<Response>; send(body: unknown): Promise<Response>; events: string[]; handWritten: HandWritten; close(): Promise<void>; }>
 {
-    const session = new SessionStore({ systemFolders: given.systemFolders });
+    // A watcher that never tells, as macOS's tells late: what the co-author writes from another process must be seen all the same.
+    const session = new SessionStore({ systemFolders: given.systemFolders, watchFolder: () => ({ close: () => undefined }) });
     const events: string[] = [];
     const served = { context: { ...given, files: session }, session, events, handWritten: new Set<string>(), notify: () => undefined } as unknown as Served;
     const server = createServer((request, response) => void handPage(request, response, served, new URL(request.url ?? "/", "http://localhost")));
