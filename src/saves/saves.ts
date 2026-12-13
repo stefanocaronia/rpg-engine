@@ -1,4 +1,5 @@
-import { unzipSync, zipSync } from "fflate";
+import { zipSync } from "fflate";
+import { unzipUpTo } from "../core/zip.ts";
 
 /** A save of the campaign: its number, from 1, and what names it, as its file says it, such as "day 2, 06.10 - Scontro all'ossario". */
 export interface Save
@@ -26,18 +27,7 @@ export function packFiles(files: Record<string, Uint8Array>): Uint8Array
 /** The files a zip holds, by their paths inside it; folders are left out. It throws before unpacking a zip that would weigh more than `most` bytes. */
 export function unpackFiles(zip: Uint8Array, most = largestSave): Record<string, Uint8Array>
 {
-    let declared = 0;
-    const read = unzipSync(zip, {
-        filter: (file) => {
-            declared += file.originalSize;
-
-            if (declared > most) {
-                throw new Error(`it unpacks to more than ${Math.round(most / 1024 / 1024)} MB, more than a save may`);
-            }
-
-            return true;
-        },
-    });
+    const read = unzipUpTo(zip, most, () => new Error(`it unpacks to more than ${Math.round(most / 1024 / 1024)} MB, more than a save may`));
     return Object.fromEntries(Object.entries(read).filter(([path]) => !path.endsWith("/")));
 }
 

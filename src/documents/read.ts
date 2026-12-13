@@ -1,8 +1,8 @@
-import { unzipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, posix, relative, resolve } from "node:path";
 import { textSize } from "../core/text.ts";
+import { unzipUpTo } from "../core/zip.ts";
 import { htmlText, openDocumentText, pictureMark, rtfText, wordText } from "./markup.ts";
 import type { PageReader } from "./ocr.ts";
 import { pngOf } from "./png.ts";
@@ -343,7 +343,7 @@ function lockOf(kind: string, bytes: Uint8Array): string | undefined
     let zip: Record<string, Uint8Array>;
 
     try {
-        zip = unzipSync(bytes, { filter: (file) => file.name.startsWith("META-INF/") });
+        zip = unzipUpTo(bytes, largestUnpacked, () => new Error("too big"), (name) => name.startsWith("META-INF/"));
     } catch {
         return undefined;
     }
@@ -493,22 +493,8 @@ function fromEpub(bytes: Uint8Array): Unpacked
 /** A packed document's files that the reader uses, unpacked up to a size; it throws, saying what to do, past it. */
 function unpacked(bytes: Uint8Array): Record<string, Uint8Array>
 {
-    let declared = 0;
-    return unzipSync(bytes, {
-        filter: (file) => {
-            if (!unpackedKinds.test(file.name)) {
-                return false;
-            }
-
-            declared += file.originalSize;
-
-            if (declared > largestUnpacked) {
-                throw new Error(`This document unpacks to more than ${largestUnpacked / 1024 / 1024} MB of text and pictures: save it again without its largest pictures, or as a PDF.`);
-            }
-
-            return true;
-        },
-    });
+    const tooBig = (): Error => new Error(`This document unpacks to more than ${largestUnpacked / 1024 / 1024} MB of text and pictures: save it again without its largest pictures, or as a PDF.`);
+    return unzipUpTo(bytes, largestUnpacked, tooBig, (name) => unpackedKinds.test(name));
 }
 
 // A path an EPUB writes encoded, as it is when it is not: a % in a file's name.

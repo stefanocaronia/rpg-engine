@@ -1,8 +1,8 @@
 // A package of data someone else made, read whole into memory (ADV-1): a .zip unpacked with its size capped and its names read as UTF-8, then each path
 // checked, what a computer leaves beside files dropped, and the one folder GitHub zips a repository in taken away.
-import { unzipSync } from "fflate";
 import { archivePathParts } from "./archive-paths.ts";
 import { Refusal } from "./refusal.ts";
+import { unzipUpTo, zipSizes } from "./zip.ts";
 
 /** A file of a package: its path in parts, from the package's top, and its bytes. */
 export type PackageEntry = [string[], Uint8Array];
@@ -13,21 +13,10 @@ const litter = /^(\..*|__macosx|thumbs\.db|desktop\.ini)$/i;
 /** The files a .zip holds, by their names as written, unpacking to at most `most` bytes; it throws, saying why, when it does not read. `what` names the package: an adventure. */
 export function unzipFiles(bytes: Uint8Array, label: string, most: number, what: string): [string, Uint8Array][]
 {
-    let declared = 0;
     let read: Record<string, Uint8Array>;
 
     try {
-        read = unzipSync(bytes, {
-            filter: (file) => {
-                declared += file.originalSize;
-
-                if (declared > most) {
-                    throw new Error(`it unpacks to more than ${most / 1024 / 1024} MB, more than ${what} may`);
-                }
-
-                return true;
-            },
-        });
+        read = unzipUpTo(bytes, most, () => new Error(`it unpacks to more than ${most / 1024 / 1024} MB, more than ${what} may`));
     } catch (error) {
         throw new Refusal(`${label} is not a .zip that reads: ${error instanceof Error ? error.message : String(error)}. Nothing changed.`, "archive-unread", { name: label });
     }
@@ -38,17 +27,10 @@ export function unzipFiles(bytes: Uint8Array, label: string, most: number, what:
 /** The files a .zip holds, by their names as written, with what each unpacks to, none of them unpacked: to tell what it is before reading it. */
 export function zipListing(bytes: Uint8Array, label: string): [string, number][]
 {
-    const listed: [string, number][] = [];
+    const listed = zipSizes(bytes);
 
-    try {
-        unzipSync(bytes, {
-            filter: (file) => {
-                listed.push([file.name, file.originalSize]);
-                return false;
-            },
-        });
-    } catch (error) {
-        throw new Refusal(`${label} is not a .zip that reads: ${error instanceof Error ? error.message : String(error)}. Nothing changed.`, "archive-unread", { name: label });
+    if (listed === undefined) {
+        throw new Refusal(`${label} is not a .zip that reads: it has no list of its files at its end. Nothing changed.`, "archive-unread", { name: label });
     }
 
     return listed.filter(([name]) => !/[\\/]$/.test(name)).map(([name, size]): [string, number] => [utf8Name(label, name), size]);
