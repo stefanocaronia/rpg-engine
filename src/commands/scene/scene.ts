@@ -5,7 +5,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { leastStoryWords, sameName, storyWords } from "../../core/text.ts";
-import { isEmptyField, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
+import { findPage, isEmptyField, isInParty, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
 import { toldNowhereNote, turnsMarkNote } from "../shared/campaign/table-marks.ts";
@@ -126,7 +126,7 @@ export const scene = defineCommand({
             case "calm":
                 return markHostile(root, input.who ?? [], input.action === "hostile", context, current);
             case "order":
-                return atTable(context, withActing(root, context, current, setOrder(root, world, input.order ?? [], context, current)));
+                return atTable(context, withActing(root, context, current, withUnmarked(world, current, setOrder(root, world, input.order ?? [], context, current))));
             case "use":
                 return useOfTurn(root, world, input, context, current);
             default:
@@ -166,7 +166,9 @@ export const scene = defineCommand({
             case "order": {
                 // Who is left out, and who takes a turn: in a playtest the innkeeper with a betrayal of his own was left out, and could not even try it (T-502).
                 const fightEnd = result.started === true ? `\n${fightEndText}${result.noMap === undefined ? "" : `\n${result.noMap}`}` : "";
-                return `Order: ${result.order.join(" · ")}.${noTurnText(result.noTurn)}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${lineOf(result.part)}`;
+                return `Order: ${result.order.join(" · ")}.${noTurnText(result.noTurn)}${unmarkedText(result.unmarked)}\n${turnText(result)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${fightEnd}${
+                    lineOf(result.part)
+                }`;
             }
 
             case "order-ended":
@@ -290,7 +292,9 @@ function markHostile(root: string, who: string[], hostile: boolean, context: Con
 
     // The last foe calmed with turns on, as by surrender, flight or a parley: the fight is over, and its turns end as when the last foe leaves (SCN-6).
     if (!hostile && turns && before.length > 0 && now.length === 0) {
-        return { ...result, fightOver: true, ended: endFight(root, campaignWorld(root, context), context) };
+        const world = campaignWorld(root, context);
+        const unmarked = unmarkedFighters(world, current, current.order ?? [], before);
+        return { ...result, fightOver: true, ended: endFight(root, world, context), ...(unmarked.length === 0 ? {} : { unmarked }) };
     }
 
     return { ...result, ...(turns ? { turns: true as const } : {}) };
@@ -316,6 +320,41 @@ function noTurnText(noTurn: string[]): string
 
 const whoTakesTurns = "Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.";
 
+/**
+ * Who of an order is outside the party and not marked hostile while someone is: the turns end by themselves once the last hostile is calmed or gone, and in
+ * a playtest the guards with their guns up were never marked, so the fight ended under them (T-515).
+ */
+function unmarkedFighters(world: World, current: Scene, order: string[], hostile: string[]): string[]
+{
+    if (hostile.length === 0) {
+        return [];
+    }
+
+    return order.filter((name) => {
+        const page = name in current.copies ? undefined : findPage(world, name);
+        return sameName(hostile, name) === undefined && (page === undefined || !isInParty(page));
+    });
+}
+
+/** An order with those outside the party it leaves unmarked, as hostile ones remain to end the fight by. */
+function withUnmarked(world: World, current: Scene, result: SceneResult): SceneResult
+{
+    if (result.action !== "order") {
+        return result;
+    }
+
+    const unmarked = unmarkedFighters(world, current, result.order, current.hostile ?? []);
+    return unmarked.length === 0 ? result : { ...result, unmarked };
+}
+
+/** " Not marked hostile: Desi, Mirko. …": the turns end once no one is hostile. */
+function unmarkedText(unmarked: string[] | undefined): string
+{
+    return unmarked === undefined
+        ? ""
+        : ` Not marked hostile: ${unmarked.join(", ")}. The turns end by themselves once no one is hostile: mark with scene hostile whoever of them attacks the party.`;
+}
+
 // The last foe gone or calmed, the turns ended by themselves: what the scene is now (SCN-5, SCN-6, T-502).
 const fightOverText = "No one is hostile now: the fight is over, and its turns ended. Close the scene once its question is settled, "
     + "or go on with it as another kind, with scene now and type, such as type social.";
@@ -324,9 +363,13 @@ const fightOverText = "No one is hostile now: the fight is over, and its turns e
 const restartText = " If the fight breaks out again, mark who attacks with scene hostile and set the turns with scene order.";
 
 /** "Marked hostile: Annegato 1. Hostile now: Annegato 1, Annegato 2." (D-415); the last calmed with turns on, the fight over and its turns ended (SCN-6). */
-function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; }): string
+function markedText(result: { action: "hostile" | "calm"; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; unmarked?: string[]; }): string
 {
-    const now = result.fightOver === true ? `${fightOverText}${restartText}` : result.hostile.length === 0 ? "No one is hostile now." : `Hostile now: ${result.hostile.join(", ")}.`;
+    const restart = result.unmarked === undefined
+        ? restartText
+        : ` ${result.unmarked.join(", ")} had turns and ${result.unmarked.length === 1 ? "was" : "were"} never marked hostile: `
+            + "if they still fight, mark them with scene hostile and set the turns again with scene order.";
+    const now = result.fightOver === true ? `${fightOverText}${restart}` : result.hostile.length === 0 ? "No one is hostile now." : `Hostile now: ${result.hostile.join(", ")}.`;
     const map = result.map === undefined ? "" : ` ${result.map}`;
     return `${result.action === "hostile" ? "Marked hostile" : "Calm"}: ${result.marked.join(", ")}. ${now}${map}${endedText(result.ended ?? [])}`;
 }

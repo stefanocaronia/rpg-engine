@@ -488,6 +488,21 @@ describe("a fight that breaks out in a scene of another type (D-593)", () => {
         );
     });
 
+    it("names who takes turns outside the party unmarked while someone is hostile, at the order and when the fight ends by itself (T-515)", async () => {
+        await ok("scene", "open", "--title", "Banchina", "--type", "combat", "--creatures", "Lupo=2");
+        await ok("scene", "hostile", "--who", "Lupo 1");
+        const order = await ok("scene", "order", "--order", "Lupo 1", "--order", "Lupo 2", "--order", "Ennio");
+        expect(order).toContain("Not marked hostile: Lupo 2. The turns end by themselves once no one is hostile: mark with scene hostile whoever of them attacks the party.");
+        expect(order).not.toContain("Not marked hostile: Lupo 2, Ennio");
+        // Lupo 2 still has his gun up when the last one marked is calmed: the master is told whom to mark before setting the turns again.
+        expect(await ok("scene", "calm", "--who", "Lupo 1")).toBe(
+            `Calm: Lupo 1. ${fightOver} Lupo 2 had turns and was never marked hostile: if they still fight, mark them with scene hostile and set the turns again with scene order.`,
+        );
+        // Marked, nothing to say.
+        await ok("scene", "hostile", "--who", "Lupo 1", "--who", "Lupo 2");
+        expect(await ok("scene", "order", "--order", "Lupo 1", "--order", "Lupo 2", "--order", "Ennio")).not.toContain("Not marked hostile");
+    });
+
     it("gives the combat part once in a chat that keeps what it told, and never again at the first order of a combat scene", async () => {
         const chat: Context = { ...context, told: new Set() };
         const run = async (input: Record<string, unknown>): Promise<string> => scene.format(await scene.run(scene.input.parse(input), chat));

@@ -26,13 +26,13 @@ export type SceneResult =
     | ({ action: "open"; title: string; type: string; opened?: string; place?: string; members: Member[]; around: string; part: string; seen?: Record<string, string>; } & Brought)
     | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; seenAs?: SeenAs; } & Brought)
     | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; }
-    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; toldNowhere?: true; } & Turns)
+    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; toldNowhere?: true; unmarked?: string[]; } & Turns)
     | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; }
     | { action: "no-turns"; title: string; inScene: string; }
     | { action: "told-after"; title: string; }
     | { action: "now"; title: string; now?: string; type?: string; members: string[]; }
     | { action: "use"; line: string; }
-    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; }
+    | { action: "hostile" | "calm"; title: string; marked: string[]; hostile: string[]; turns?: true; map?: string; fightOver?: true; ended?: string[]; unmarked?: string[]; }
     | ({
         action: "close";
         title?: string;
