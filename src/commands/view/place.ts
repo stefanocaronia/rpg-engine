@@ -592,7 +592,8 @@ function keepsFromActing(system: GameSystem | undefined, effects: SeenEffect[], 
 function healthOf(world: World, system: GameSystem | undefined, page: Page, party: boolean): { word: string; wound?: "low" | "down"; } | undefined
 {
     const track = system?.combat === undefined ? undefined : readCounter(pageCounters(world, page)[system.combat.track]);
-    const words = party ? [] : combatWords(world, system, page).words;
+    const heard = combatWords(world, system, page);
+    const words = party ? [] : heard.words;
 
     if (track === undefined) {
         return undefined;
@@ -602,34 +603,41 @@ function healthOf(world: World, system: GameSystem | undefined, page: Page, part
         return { word: `${track.value}${track.max === undefined ? "" : `/${track.max}`}` };
     }
 
-    return healthInWords(words, track.value, track.max);
+    return healthInWords(words, track.value, track.max, heard.below === true);
 }
 
 /**
  * The words someone's counter in a fight is heard in: those of the first of the system's `in-words-for` whose formula gives more than 0 on their page, as a
  * construct's, with the drawing of their down mark; else its `in-words`, `kind` none.
  */
-export function combatWords(world: World, system: GameSystem | undefined, page: Page): { words: string[]; kind?: { down: string; icon?: string; }; }
+export function combatWords(world: World, system: GameSystem | undefined, page: Page): { words: string[]; below?: true; kind?: { down: string; icon?: string; }; }
 {
     const combat = system?.combat;
     const kinds = combat?.inWordsFor ?? [];
     const fields = kinds.length === 0 ? {} : effectiveFields(world, page);
     const kind = kinds.find((one) => (formulaValue(world, fields, one.when) ?? 0) > 0);
+    const below = combat?.inWordsBelow === true ? { below: true as const } : {};
     return kind === undefined
-        ? { words: combat?.inWords ?? [] }
-        : { words: kind.words, kind: { down: kind.words[kind.words.length - 1], ...(kind.downIcon === undefined ? {} : { icon: kind.downIcon }) } };
+        ? { words: combat?.inWords ?? [], ...below }
+        : { words: kind.words, ...below, kind: { down: kind.words[kind.words.length - 1], ...(kind.downIcon === undefined ? {} : { icon: kind.downIcon }) } };
 }
 
-/** A counter in a fight heard in the system's words (combat in-words): its word, low in the lower half of them, down at the last. */
-export function healthInWords(words: string[], value: number, most: number | undefined): { word: string; wound?: "low" | "down"; }
+/**
+ * A counter in a fight heard in the system's words (combat in-words): its word, low in the lower half of them, down at the last; with `below`, a word starts
+ * only below its share, as less than half.
+ */
+export function healthInWords(words: string[], value: number, most: number | undefined, below = false): { word: string; wound?: "low" | "down"; }
 {
-    const index = healthIndex(words.length, value, most);
+    const index = healthIndex(words.length, value, most, below);
     const wound = index === words.length - 1 ? "down" : index > 0 && index >= words.length / 2 ? "low" : undefined;
     return { word: words[index], ...(wound === undefined ? {} : { wound }) };
 }
 
-/** Which of so many words a counter is heard in: the first full, the last at 0 or less, those between at equal shares of what is lost, as half or less the third of four. */
-function healthIndex(count: number, value: number, most: number | undefined): number
+/**
+ * Which of so many words a counter is heard in: the first full, the last at 0 or less, those between at equal shares of what is lost, as half or less the
+ * third of four; with `below`, less than half.
+ */
+function healthIndex(count: number, value: number, most: number | undefined, below: boolean): number
 {
     if (value <= 0) {
         return count - 1;
@@ -641,7 +649,10 @@ function healthIndex(count: number, value: number, most: number | undefined): nu
         return 0;
     }
 
-    return 1 + Math.min(between - 1, Math.floor(((most - value) * between) / most));
+    const shares = ((most - value) * between) / most;
+    // At a share's exact mark the word before it still holds, when the rule says below.
+    const passed = below ? Math.max(0, Math.ceil(shares) - 1) : Math.floor(shares);
+    return 1 + Math.min(between - 1, passed);
 }
 
 /** The mark of one the master says attacks the party (D-415), in a scene of any type (D-593); nothing for anyone else. */

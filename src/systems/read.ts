@@ -383,6 +383,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
                     words: kind["in-words"],
                     ...(kind["down-icon"] === undefined ? {} : { downIcon: kind["down-icon"] }),
                 })),
+                ...(data.combat["in-words-below"] === true ? { inWordsBelow: true as const } : {}),
                 inactive: data.combat.inactive ?? [],
             },
         }),

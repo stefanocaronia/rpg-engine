@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { type Knowledge, knownText } from "../src/commands/shared/characters/knowledge.ts";
+import { healthInWords } from "../src/commands/view/place.ts";
 import type { Context } from "../src/core/context.ts";
 import type { Page, World } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, noMapText, removeFolder, testContext } from "./support.ts";
@@ -848,5 +849,26 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
             { name: "creature", role: "other", stranger: true, count: 2 },
         ]);
         expect(JSON.stringify(scene)).not.toContain("Lupo nero");
+    });
+});
+
+describe("a counter in a fight heard in words (combat in-words, in-words-below)", () => {
+    const words = ["unhurt", "hurt", "badly hurt", "down"];
+
+    it.each([
+        [40, false, "unhurt"],
+        [21, false, "hurt"],
+        [20, false, "badly hurt"],
+        [20, true, "hurt"],
+        [19, true, "badly hurt"],
+        [1, true, "badly hurt"],
+        [0, true, "down"],
+    ])("at %i of 40, below %s, is %s", (value, below, word) => {
+        expect(healthInWords(words, value, 40, below).word).toBe(word);
+    });
+
+    it("keeps the odd most's half below its mark: 20 of 41 is less than half", () => {
+        expect(healthInWords(words, 21, 41, true).word).toBe("hurt");
+        expect(healthInWords(words, 20, 41, true).word).toBe("badly hurt");
     });
 });

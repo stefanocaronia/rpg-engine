@@ -227,11 +227,11 @@ export function fightMarks(world: World, system: GameSystem | undefined, page: P
         const at = thresholdValue(threshold, { world, fields });
         return at === undefined ? [] : [{ value: at, rule: threshold.rule }];
     });
-    const words = combatWords(world, system, page).words;
+    const { words, below } = combatWords(world, system, page);
     return {
         ...value,
         ...(thresholds.length === 0 ? {} : { thresholds }),
-        ...(words.length === 0 ? {} : { state: healthInWords(words, value.counter.value, value.counter.max) }),
+        ...(words.length === 0 ? {} : { state: healthInWords(words, value.counter.value, value.counter.max, below === true) }),
     };
 }
 

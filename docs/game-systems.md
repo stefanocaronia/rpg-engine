@@ -133,7 +133,7 @@ status-line: [level, hp, temp-hp?]
 | `damage` | `{counter, halves, ignores, doubles, rules}`: resistance lists `change` reads |
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |
 | `keeping` | `{counter, conditions, rules}`: what breaks what someone keeps alive, as concentration |
-| `combat` | `{track, in-words, in-words-for, inactive}`: the counter Combat follows and how it is said |
+| `combat` | `{track, in-words, in-words-for, in-words-below, inactive}`: the counter Combat follows and how it is said |
 | `down` | `{at: hp 0}`: when one of the party is down |
 | `immune` | the list whose conditions `effect add` refuses |
 | `checks` | `[{when, needs, say}]`: what cannot be true together, reported, never changed |

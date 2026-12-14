@@ -120,6 +120,8 @@ export interface CombatData
     inWords: string[];
     /** Other words for those a formula picks, as a construct or a program, the first that holds; each with the drawing of their down mark, if any. */
     inWordsFor: CombatWords[];
+    /** Whether a word starts only below its share of the counter, as «less than half», where the rule is not «half or less». */
+    inWordsBelow?: true;
     inactive: string[];
 }
 

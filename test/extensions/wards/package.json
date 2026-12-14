@@ -5,6 +5,6 @@
   "main": "dist/index.js",
   "rpg-engine": {
     "kind": "extension",
-    "api": 21
+    "api": 22
   }
 }

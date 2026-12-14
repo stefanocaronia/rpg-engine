@@ -292,10 +292,16 @@ export const systemSchema = z.object({
     keeping: z.object({ counter: z.string().min(1), conditions: z.array(z.string().min(1)).optional(), rules: z.string().min(1) }, {
         error: "write it as what can break what someone keeps alive, such as {counter: hp, conditions: [Unconscious], rules: Concentration}",
     }).strict().optional(),
-    combat: z.object({ track: z.string().min(1), "in-words": inWordsSchema.optional(), "in-words-for": inWordsForSchema.optional(), inactive: z.array(z.string().min(1)).optional() }, {
+    combat: z.object({
+        track: z.string().min(1),
+        "in-words": inWordsSchema.optional(),
+        "in-words-for": inWordsForSchema.optional(),
+        "in-words-below": z.boolean().optional(),
+        inactive: z.array(z.string().min(1)).optional(),
+    }, {
         error: "write it as the counter a fight follows, the words the player hears a foe's in, from full to 0, other words for some kinds, and the conditions that "
             + 'keep from acting, such as {track: hp, in-words: [unhurt, hurt, badly hurt, down], in-words-for: [{when: "has(tags, Construct)", in-words: [intact, dented, '
-            + "cracked, broken]}], inactive: [Stunned]}",
+            + "cracked, broken]}], inactive: [Stunned]}; in-words-below: true where a word starts only below its share, as less than half in place of half or less",
     }).strict().optional(),
     down: z.object({ at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"') }, {
         error: "write it as when one of the party is down, such as {at: hp 0}; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
