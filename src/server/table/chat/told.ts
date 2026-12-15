@@ -4,6 +4,7 @@
 import { leastStoryWords, storyWords } from "../../../core/text.ts";
 import type { TurnSight } from "../../dashboard/index.ts";
 import { add, save, turnKey, turnsMark, withoutTurnsMarks } from "./record.ts";
+import { firstGoesOn, normalized, withoutTold } from "./repeated.ts";
 import type { ChatState } from "./state.ts";
 import { between } from "./turn.ts";
 import type { Words } from "./types.ts";
@@ -106,31 +107,14 @@ function unsaid(state: ChatState, from: number, told: string): void
 function drop(state: ChatState, message: Words, inCourse: boolean): void
 {
     state.messages.splice(state.messages.indexOf(message), 1);
-
     // The first words of a turn the page holds go with it: the turn told begins it instead.
-    if (message.fightTurn === true) {
-        Object.assign(state.fightTurn, { next: true, sight: message.sight, lined: undefined });
-    }
+    firstGoesOn(state, message);
 
     if (inCourse && state.chat !== undefined) {
         Object.assign(state.chat, { reply: undefined, block: undefined });
     } else if (!inCourse) {
         save(state, { ...message, text: "" });
     }
-}
-
-// The text without the told passage: its words in any case, with any spaces between them; the line of the turns the table opened it with stays.
-function withoutTold(text: string, told: string): string
-{
-    const words = normalized(told).split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    const rest = withoutTurnsMarks(text).replace(new RegExp(words.join("\\s+"), "i"), " ").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-    return text.startsWith(turnsMark) ? `${turnsMark}\n\n${rest}` : rest;
-}
-
-/** A text as two of them are compared: the marks of the turns out, any case, the spaces between words one. */
-function normalized(text: string): string
-{
-    return withoutTurnsMarks(text).replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 // The marks of the words told, as the page draws them: a turn's line, whose turn it was from the campaign before the pass; the clocks as they stand.

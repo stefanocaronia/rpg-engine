@@ -352,10 +352,12 @@ function turnLine(turn: string, pc: boolean, player: string, atTable: boolean): 
     if (atTable) {
         return pc
             ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
-            : `${reaches} what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+            : `${reaches} what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
     }
 
-    return pc ? "" : `${reaches} your thinking never reaches them. Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+    return pc
+        ? ""
+        : `${reaches} your thinking never reaches them. Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 }
 
 /** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */

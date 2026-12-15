@@ -1896,6 +1896,73 @@ describe("the fight's turns as the master tells them in scene next's told (T-402
         ]);
     });
 
+    it("shows once a turn told that the master's message after it says again: a message that goes on keeps the rest (T-518)", () => {
+        const { chat, master } = opened({ marks });
+        // As in the playtest of 15 December: the turn told in scene next, then the closing message that opens with it, roll mark and all.
+        chat.say("I swing at the brigand.");
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.turnTold("Your mace cracks against his shoulder [roll aaaa0001] and he reels back into the mud.");
+        acting = "Brigand";
+        master.emit({ type: "text", block: 0, text: "Your mace cracks against his shoulder [roll aaaa0001] and he reels back into the mud." });
+        master.emit({ type: "text", block: 1, text: "He spits blood and looks for the road behind him." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.filter((message) => message.from === "master").map((message) => [message.text, message.fightTurn])).toEqual([
+            ["[turns]\n\nYour mace cracks against his shoulder [roll aaaa0001] and he reels back into the mud.", undefined],
+            ["[turns]\n\nHe spits blood and looks for the road behind him.", true],
+        ]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages.map((message) => message.text)).toEqual(chat.shown().messages.map((message) => message.text));
+    });
+
+    it("drops a message that only says again a turn told, the turn's first place going to the master's next words (T-518)", () => {
+        const sights = [sightOf("Ettore", 7)];
+        const { chat, master } = opened({ marks, sight: () => sights.shift() });
+        chat.say("I swing.");
+        chat.turnTold("Your mace lands hard on his shoulder and he drops to one knee.");
+        master.emit({ type: "text", block: 0, text: "Your mace lands hard on his shoulder\nand he drops to one knee." });
+        chat.askTold("He snarls, grabs the blade of your mace and pulls you towards him.");
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.slice(1).map((message) => [message.text, message.fightTurn, message.sight])).toEqual([
+            ["[turns]\n\nYour mace lands hard on his shoulder and he drops to one knee.", undefined, undefined],
+            ["[turns]\n\nHe snarls, grabs the blade of your mace and pulls you towards him.", true, sightOf("Ettore", 7)],
+        ]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages.filter((message) => message.text !== "").map((message) => message.text)).toEqual(chat.shown().messages.map((message) => message.text));
+    });
+
+    it("shows once each paragraph of a turn told that the master's message after it says again, the ones they changed kept (T-518)", () => {
+        const { chat, master } = opened({ marks: () => ({ unresolved: [] }) });
+        chat.say("I open the gate.");
+        chat.turnTold("The lock gives way one digit at a time and the gate swings open.\n\nA boy with two sacks steps out of the back door. He sees you: crouched behind the bins.");
+        master.emit({ type: "text", block: 0, text: "The lock gives way one digit at a time and the gate swings open." });
+        master.emit({ type: "text", block: 1, text: "A boy with two sacks steps out of the back door. He sees you: you are crouched behind the bins." });
+        master.emit({ type: "text", block: 2, text: "He drops the sacks and runs back in." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.filter((message) => message.from === "master").map((message) => message.text)).toEqual([
+            "The lock gives way one digit at a time and the gate swings open.\n\nA boy with two sacks steps out of the back door. He sees you: crouched behind the bins.",
+            "A boy with two sacks steps out of the back door. He sees you: you are crouched behind the bins.\n\nHe drops the sacks and runs back in.",
+        ]);
+    });
+
+    it("keeps what the master says again by chance in a line or two, and never takes their work as said (T-518)", () => {
+        const { chat, master } = opened({ marks: () => ({ unresolved: [] }) });
+        chat.say("I wait by the cart.");
+        master.emit({ type: "text", block: 0, text: "All quiet." });
+        chat.turnTold("The brigand circles the cart, slowly, and he drops to one knee by the wheel.");
+        master.emit({ type: "text", block: 0, text: "He drops to one knee." });
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        master.emit({ type: "text", block: 0, text: "I check whose turn it is now and what the brigand still holds.", work: true });
+        master.emit({ type: "text", block: 1, text: "All quiet. I check whose turn it is now and what the brigand still holds." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(chat.shown().messages.filter((message) => message.from === "master").map((message) => [message.text, "work" in message ? message.work : undefined])).toEqual([
+            ["All quiet.", undefined],
+            ["The brigand circles the cart, slowly, and he drops to one knee by the wheel.", undefined],
+            ["He drops to one knee.", undefined],
+            ["I check whose turn it is now and what the brigand still holds.", true],
+            ["All quiet. I check whose turn it is now and what the brigand still holds.", undefined],
+        ]);
+    });
+
     it("opens each turn with its line once: the foes' told, the hand-back to the player, never the question nor the told of the player's action after it (T-502)", () => {
         const { chat, master } = opened({ marks });
         const shownTurns = (): [string, string | undefined][] =>

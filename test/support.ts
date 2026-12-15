@@ -104,7 +104,7 @@ export const fightGuidance = "As the fight starts, give the place two or three t
     + "companions and allies too, and whoever hides an intent plays it there; only who just watches or shelters stays out, until they choose to act. Tell every turn in order as a great game master tells it, "
     + "the player's character's too once their dice have spoken, each where `scene next` asks for it; where nothing shows whose turn it is, show the order in brackets once the threat is in sight. "
     + "Stop wherever the player can decide: their character's turn and what is left of it after a move, a reaction they can take, a choice; there, say in a few lines of story only what the turns above have not: "
-    + "what threatens them nearest, who calls on them; never a list or a roll call. The foes' numbers are yours: the player hears how hurt "
+    + "what threatens them nearest, who calls on them; never a list or a roll call, nor what someone else does that a roll decides, not even as color: it happens in their turn, with their roll. The foes' numbers are yours: the player hears how hurt "
     + "and how strong they look, never as a number, in brackets or in a question either, unless the table agreed otherwise. A fall or a death is a moment of its own, told in the story, never a line in brackets. "
     + "Each turn is as long as it needs: a plain blow in a sentence, a cry, a betrayal or a fall in full. "
     + "When the outcome is no longer in doubt and the player's choice repeats, "
@@ -135,11 +135,11 @@ export const playerTold = (pc: string): string =>
 
 /** What another's turn, `who`'s, reminds at its end: told as the player's character `pc` lives it (T-502). */
 export const quietTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Before scene next, write this turn in your message: what ${who} does and how it ends, as ${pc} sees and hears it.`;
+    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Before scene next, write this turn in your message: what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 
 /** The same at the campaign's table, where the turn is told in scene next's told (SCN-12). */
 export const toldTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
+    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 
 /**
  * Puts a campaign that init made in play, as after its setup and session zero (MOD-1): the settings the master follows in play that are not yet there take

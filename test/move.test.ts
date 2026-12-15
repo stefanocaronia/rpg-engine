@@ -171,6 +171,28 @@ describe("rpg move (CON-4)", () => {
         expect(await ok("move", "Varro", "--to", "Ossario")).not.toContain("scene");
     });
 
+    it("CON-6: a fight whose turns go on follows the party, and who has not acted this round still acts, never told to close it (T-518)", async () => {
+        await ok("write", "Annegato", "--type", "creature", "--set", "hp=22/22");
+        await ok("scene", "open", "--title", "Scontro all'ossario", "--type", "combat", "--creatures", "Annegato=1");
+        await ok("scene", "hostile", "--who", "Annegato 1");
+        await ok("scene", "order", "--order", "Lena", "--order", "Ennio", "--order", "Annegato 1");
+        writeByHand("places/Ossario.md", '---\ncontains: ["[[Ennio]]", "[[Lena]]", "[[Zaino]]"]\n---\n\n```map\n#####\n#...#\n#...#\n#####\n```\n');
+        await ok("move", "Annegato 1", "--at", "B2");
+        const output = await ok("move", "Ennio", "Lena", "--to", "Laboratorio");
+        expect(output).toContain(
+            "The open scene, Scontro all'ossario, goes with them: now at Laboratorio. The fight goes on and no one loses a turn: Annegato 1 still acts in round 1, from where they stand, to follow, act on whom they still see, or stay. Once it is over, scene leave who stayed behind in Ossario, or end the turns with scene order naming no one.",
+        );
+        expect(output).toContain("Laboratorio has no map");
+        expect(output).not.toContain("Close it");
+        // The copy stays on its square in the place the fight went out of, which the scene keeps (CON-3).
+        const state = readFileSync(join(folder, "state.yaml"), "utf8");
+        expect(state).toContain('Annegato 1: "[[Ossario]]"');
+        expect(state).toMatch(/behind:\n\s+- "\[\[Ossario\]\]"/);
+        expect(page("places/Ossario.md")).toContain("Annegato 1 B2");
+        expect(await ok("validate")).not.toContain("Annegato 1");
+        expect(await ok("move", "Annegato 1", "--to", "Laboratorio")).toContain("Laboratorio");
+    });
+
     it("CON-6: the scene follows the living party only when it moved, all of it, out of the scene's place", async () => {
         await ok("write", "Annegato", "--type", "creature", "--set", "hp=22/22");
         await ok("scene", "open", "--title", "Nella cripta", "--type", "exploration", "--place", "Cripta", "--creatures", "Annegato=2");

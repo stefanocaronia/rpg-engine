@@ -8,6 +8,7 @@ import { forgetLostSession, remember } from "./open.ts";
 import { pictureAsked, turnPicturesBegin, turnPicturesEnd } from "./pictures.ts";
 import { add, keep, mostText, save, tableLine, turnKey, turnsMark, withoutTurnsMarks, write } from "./record.ts";
 import { renewed, reopen } from "./renew.ts";
+import { firstGoesOn, saidBefore } from "./repeated.ts";
 import { type ChatState, shownTurn } from "./state.ts";
 import type { Line, OpenChat, TableChat, Words } from "./types.ts";
 import { isWork } from "./work.ts";
@@ -224,12 +225,18 @@ export function replyDone(state: ChatState, opened: OpenChat): void
 {
     const reply = opened.reply;
 
+    // What the master already said in this turn, as the turn told in a call, they say once (T-518).
+    if (reply !== undefined) {
+        saidBefore(state, reply);
+    }
+
     if (reply !== undefined && !worded(reply.text)) {
         // A message with no word, as a lone dash a model writes when told to say nothing: neither the page nor the campaign keeps it.
         const at = state.messages.indexOf(reply);
 
         if (at >= 0) {
             state.messages.splice(at, 1);
+            firstGoesOn(state, reply);
         }
     } else if (reply !== undefined) {
         resolveMarks(state, reply);

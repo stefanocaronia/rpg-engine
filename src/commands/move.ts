@@ -31,6 +31,7 @@ import {
     minutesText,
     moveFacts,
     networkSignal,
+    noMapNote,
     offMapNote,
     passageOf,
     placeArrivals,
@@ -57,7 +58,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
-import { copyName, copyPlace, inSceneReach, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
+import { copyName, copyPlace, inReachOf, inSceneReach, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
@@ -606,15 +607,25 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
         const copies = Object.keys(scene.copies);
         const standsIn = (copy: string): Page | undefined => copyPlace(world, scene, copy);
         const inside = (place: Page | undefined): boolean => place !== undefined && (place === spot || locate(world, place).chain.includes(spot));
-        const staying = copies.filter((copy) => inside(standsIn(copy)));
+        // In a fight whose turns go on, every copy stays on its square and the scene keeps the place it went out of (CON-3, CON-6, T-518).
+        const fight = scene.order !== undefined && (scene.hostile ?? []).length > 0;
+        const staying = copies.filter((copy) => fight || inside(standsIn(copy)));
         const going = copies.filter((copy) => !staying.includes(copy));
         const within = staying.flatMap((copy) => (standsIn(copy) === spot ? [] : [[copy, `[[${standsIn(copy)?.name ?? ""}]]`]]));
-        const moved = { ...scene, place: `[[${spot.name}]]`, within: within.length === 0 ? undefined : Object.fromEntries(within) };
+        const behind = fight ? leftBehind(world, scene, place, spot) : undefined;
+        const moved = { ...scene, place: `[[${spot.name}]]`, within: within.length === 0 ? undefined : Object.fromEntries(within), behind };
         clearCopies(world, scene, going);
-        updateScene(root, [[["place"], moved.place], [["within"], moved.within]]);
+        updateScene(root, [[["place"], moved.place], [["within"], moved.within], [["behind"], behind]]);
         appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: scene.title, place: `[[${spot.name}]]` }));
-        const copiesToo = copies.length === 0 ? "" : `, with ${copies.join(", ")}`;
         const onTheMap = offMapNote(world, spot, moved, going);
+
+        // Who has not yet acted was told to close the scene and lost their turn (T-518): the fight goes on where the party went.
+        if (fight) {
+            const notes = [fightGoesOn(scene, went, place), onTheMap ?? noMapNote(world, spot)].filter((note) => note !== undefined).join(" ");
+            return `The open scene, ${scene.title}, goes with them: now at ${spot.name}. ${notes}`;
+        }
+
+        const copiesToo = copies.length === 0 ? "" : `, with ${copies.join(", ")}`;
         const ended = `Close it if it ended${place === undefined ? "" : ` in ${place.name}`}; scene leave whoever stays behind.`;
         return `The open scene, ${scene.title}, goes with them: now at ${spot.name}${copiesToo}. ${ended}${onTheMap === undefined ? "" : ` ${onTheMap}`}`;
     }
@@ -626,6 +637,27 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
     const left = gone.filter(outside).map((page) => page.name);
     const who = left.length === 1 ? left[0] : `[${left.join(", ")}]`;
     return left.length === 0 ? undefined : `${left.join(", ")} left ${place.name}, where the open scene is: if they left the scene, scene leave, who ${who}.`;
+}
+
+/** The places a fight keeps after going out to `spot` (CON-3): those it kept, and the one it left, unless the new place already reaches them; none when empty. */
+function leftBehind(world: World, scene: Scene, place: Page | undefined, spot: Page): string[] | undefined
+{
+    const kept = (scene.behind ?? []).flatMap((link) => pagesWithName(world, parsePageReference(link).name).slice(0, 1));
+    const places = [...kept, ...(place === undefined ? [] : [place])].filter((one, index, all) => all.indexOf(one) === index && !inReachOf(world, spot, one));
+    return places.length === 0 ? undefined : places.map((one) => `[[${one.name}]]`);
+}
+
+/** The fight that went with the party goes on (T-518): who has not acted this round acts from where they stand, and who stayed behind leaves only once it is over. */
+function fightGoesOn(scene: Scene, went: Page[], place: Page | undefined): string
+{
+    const order = scene.order ?? [];
+    const now = scene.turn === undefined ? -1 : order.findIndex((name) => comparableText(name) === comparableText(scene.turn ?? ""));
+    const moved = new Set(went.map((page) => comparableText(page.name)));
+    const after = order.slice(now + 1).filter((name) => !moved.has(comparableText(name)));
+    const round = scene.round === undefined ? "this round" : `round ${scene.round}`;
+    const still = after.length === 0 ? "whoever is still in it acts on their turn" : after.length === 1 ? `${after[0]} still acts in ${round},` : `${after.join(", ")} still act in ${round}, each`;
+    const behind = place === undefined ? "who stayed behind" : `who stayed behind in ${place.name}`;
+    return `The fight goes on and no one loses a turn: ${still} from where they stand, to follow, act on whom they still see, or stay. Once it is over, scene leave ${behind}, or end the turns with scene order naming no one.`;
 }
 
 /**
