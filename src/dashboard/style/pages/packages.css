@@ -297,6 +297,20 @@
         height: 14px;
     }
 
+    /* npm's newer version in words, before Update and on its line, as an app store says it: the version installed stays alone in the meta. */
+    .package-updating {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px 10px;
+    }
+
+    .package-offer {
+        font-size: 0.8rem;
+        font-weight: 650;
+    }
+
     /* Where a package's problems are reported: a link out of words in its meta (`.out-link`), never broken in two. */
     .package-report {
         font-weight: 600;
@@ -844,9 +858,13 @@
             height: 18px;
         }
 
+        .package-actions,
+        .package-updating {
+            justify-content: flex-start;
+        }
+
         .package-actions {
             grid-column: 2;
-            justify-content: flex-start;
             gap: 6px;
         }
 

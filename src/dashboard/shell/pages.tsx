@@ -2,7 +2,9 @@
 // pane's head, the section's name and its tabs; and About: the product with its links, the game system, then small the licences, the credits and how it was
 // made, and the copyright, which the page has no foot for (D-654).
 import type { ComponentChildren } from "preact";
+import { useEffect, useState } from "preact/hooks";
 import { type Section, sectionLabel } from "../address.ts";
+import { readEngine } from "../api.ts";
 import { CardHeader } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { systemNameLabel, systemTitleLabel } from "../parts/labels.ts";
@@ -53,10 +55,17 @@ export function PageHead({ section, id, title, shown = false }: { section: Exclu
 
 /**
  * What the page is (D-409): a card of the product, with the robot and its links; a card of the game system the campaign plays; a card of how it was made, with
- * Stefano's motto, as in the READMEs; a card of the licences and the system's credits; then, out of the cards and small, the copyright.
+ * Stefano's motto, as in the READMEs; a card of the licences and the system's credits; then, out of the cards and small, the copyright. The version that
+ * runs is the Packages card's, said under the name as every app's About says it; its line is kept while it comes, so that nothing moves.
  */
 export function About({ product, system }: { product: string; system?: { name: string; title: string; attribution?: string; }; })
 {
+    const [version, setVersion] = useState<string>();
+
+    useEffect(() => {
+        void readEngine().then((read) => setVersion(read?.version), () => undefined);
+    }, []);
+
     return (
         <section class="page-stack about" aria-labelledby="about-title">
             <PageHead section="about" id="about-title" />
@@ -64,6 +73,7 @@ export function About({ product, system }: { product: string; system?: { name: s
                 <img src="/assets/icon-180.png" alt="" />
                 <div>
                     <h3>{product}</h3>
+                    <p class="about-version">{version === undefined ? "" : t("Version {version}", { version })}</p>
                     <p>{t("Play a role-playing game with an AI as your game master")}</p>
                     <p class="about-links">
                         <OutLink class="about-link" href={footLinks.github}>

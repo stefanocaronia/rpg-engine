@@ -61,7 +61,7 @@ type Asking =
  * campaign changed, as the overview gives them (D-564), whether a scene is being played, when none is put back, and what reads the game again once one is;
  * `table` at the dashboard's chat, where an engine installed comes with the campaign opened again.
  */
-export function PackagesPage({ version, tab, item, layers = [], sceneOpen = false, table = false, onChanged }: {
+export function PackagesPage({ version, tab, item, layers = [], sceneOpen = false, table = false, onChanged, onUpdates }: {
     version: number;
     tab?: string | undefined;
     item?: string | undefined;
@@ -69,6 +69,8 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     sceneOpen?: boolean;
     table?: boolean;
     onChanged(): void;
+    /** How many updates the Installed tab counts, once it knows: for the dot on Packages in the side bar. */
+    onUpdates?(count: number): void;
 })
 {
     const [view, setView] = useState<PackagesView>();
@@ -349,6 +351,13 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     // The engine npm has that this page may install: one more update on the Installed tab, and the way for a package that needs it.
     const engineNew = engine.read?.update === true && engine.read.install === "global" && updated === undefined ? engine.read.latest : undefined;
     const updates = (view === undefined ? 0 : updateCount(view, catalog.read)) + (engineNew === undefined ? 0 : 1);
+    const counted = view !== undefined && !catalog.asking && !engine.asking;
+
+    useEffect(() => {
+        if (counted) {
+            onUpdates?.(updates);
+        }
+    }, [counted, updates]);
     const needs = (newer: CatalogEntry["newer"]) => newer === undefined ? null : <NeedsEngine newer={newer} canUpdate={engineNew !== undefined} onGo={goEngine} />;
     const missing = view?.missing.length ?? 0;
     const away = library?.entries.filter((entry) => !entry.onComputer).length ?? 0;

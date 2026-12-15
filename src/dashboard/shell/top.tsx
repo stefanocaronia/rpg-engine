@@ -37,6 +37,8 @@ interface TopOf
     /** The packages' pages that are no tabs, in the phone's menu (D-512), and the one shown, as package/name. */
     ownPages?: NavPage[];
     ownShown?: string | undefined;
+    /** The updates of what is installed, in words: a dot on the phone's menu and on its Packages. */
+    packages?: string | undefined;
     /** Where the party is, from the largest place that holds it to its own (D-333), out of a phone. */
     path?: string[] | undefined;
     /** The robot's face when it or the campaign's name leads back home, and what leads there (useHome). */
@@ -116,7 +118,7 @@ function PhoneTop({ top, poke, onHome, name }: { top: TopOf; poke?: Moment | und
                 <div class="titles">
                     {name}
                 </div>
-                <Menu current={top.section} ownMenu={(top.ownPages ?? []).filter((page) => page.nav === "menu")} ownShown={top.ownShown} />
+                <Menu current={top.section} ownMenu={(top.ownPages ?? []).filter((page) => page.nav === "menu")} ownShown={top.ownShown} updates={top.packages} />
             </header>
         </>
     );
@@ -179,33 +181,46 @@ function useTopRoom(room: RefObject<HTMLDivElement | null>, header: RefObject<HT
 
 /**
  * The phone's menu (D-309, D-333): the pages that are no sections, the packages' pages that are no tabs after Packages (D-512), and the theme, which has no
- * switch of its own there; a sheet from the window's foot, in the thumb's reach.
+ * switch of its own there; a sheet from the window's foot, in the thumb's reach. A dot on it and on Packages while something installed has an update.
  */
-function Menu({ current, ownMenu, ownShown }: { current: Section; ownMenu: NavPage[]; ownShown?: string | undefined; })
+function Menu({ current, ownMenu, ownShown, updates }: { current: Section; ownMenu: NavPage[]; ownShown?: string | undefined; updates?: string | undefined; })
 {
     const [open, setOpen] = useState(false);
     const [theme, flip] = useTheme();
     const pages: readonly (typeof menuPages)[number][] = shownMenuPages();
     const names = listText(pages.map(sectionLabel));
+    const updating = updates !== undefined && pages.includes("packages");
+    const menuName = updating ? `${t("Menu: {pages}", { pages: names })}, ${updates}` : t("Menu: {pages}", { pages: names });
     return (
         <div class="menu">
             <button
                 type="button"
                 class="icon-button tonal menu-button tip-left"
-                aria-label={t("Menu: {pages}", { pages: names })}
-                data-tip={t("Menu: {pages}", { pages: names })}
+                aria-label={menuName}
+                data-tip={menuName}
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
             >
-                <Icon name="menu" />
+                <span class="section-mark">
+                    <Icon name="menu" />
+                    {updating && <span class="news-dot" aria-hidden="true" />}
+                </span>
             </button>
             {open && (
                 <PhoneSheet title={t("Menu")} kind="menu-sheet" onClose={() => setOpen(false)}>
                     <div class="menu-pop">
                         {pages.map((page) => (
                             <Fragment key={page}>
-                                <a href={sectionAddress(page)} aria-current={page === current ? "page" : undefined} onClick={() => setOpen(false)}>
-                                    <Icon name={page} />
+                                <a
+                                    href={sectionAddress(page)}
+                                    aria-current={page === current ? "page" : undefined}
+                                    aria-label={page === "packages" && updating ? `${sectionLabel(page)}, ${updates}` : undefined}
+                                    onClick={() => setOpen(false)}
+                                >
+                                    <span class="section-mark">
+                                        <Icon name={page} />
+                                        {page === "packages" && updating && <span class="news-dot" aria-hidden="true" />}
+                                    </span>
                                     {sectionLabel(page)}
                                 </a>
                                 {page === "packages" && ownMenu.length > 0 && (

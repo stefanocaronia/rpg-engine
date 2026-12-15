@@ -27,7 +27,7 @@ import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { changeTrial, trialNow } from "./trial.ts";
-import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, runForPlayer, takeLayerOff } from "./writes.ts";
+import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
 export async function answer(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
@@ -130,6 +130,7 @@ const routes: Record<string, Route> = {
     "/api/engine": { get: ({ request, response, served }) => engineNow(request, response, served), post: ({ request, response, served }) => engineNow(request, response, served) },
     "/api/asked": { get: ({ response, served }) => askedNow(response, served) },
     "/api/packages": { get: ({ response, served, url }) => packagesNow(response, served, url.searchParams.get("npm") === "true") },
+    "/api/package-updates": { get: ({ response, served }) => packageUpdatesNow(response, served) },
     "/api/theme": { get: ({ response, served }) => themeNow(response, served) },
     // The player's preferences of the page, the same on every device of theirs, the phone too (D-605).
     "/api/prefs": { get: ({ response, served }) => sendJson(response, 200, sharedPrefs(served)), post: ({ request, response, served }) => changePref(request, response, served) },

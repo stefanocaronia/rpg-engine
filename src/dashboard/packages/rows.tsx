@@ -108,21 +108,16 @@ export function Trust({ verified, code, author }: { verified: boolean; code: boo
     );
 }
 
-/** A version here, and npm's newer one. */
-export function VersionMeta({ version, newer }: { version: string | undefined; newer: string | undefined; })
+/** The version here, said as one; npm's newer one is said beside Update (`UpdateOffer`), never in the meta, where it would read as the one installed. */
+export function VersionMeta({ version }: { version: string | undefined; })
 {
-    return (
-        <>
-            {version}
-            {version !== undefined && newer !== undefined && " · "}
-            {newer !== undefined && (
-                <span class="package-update">
-                    <Icon name="update" />
-                    {t("new {version}", { version: newer })}
-                </span>
-            )}
-        </>
-    );
+    return version === undefined ? null : <>{t("Version {version}", { version })}</>;
+}
+
+/** npm's newer version in words, as an app store says it: beside Update, or alone where the page cannot install it. */
+export function UpdateOffer({ version }: { version: string; })
+{
+    return <span class="package-offer">{t("Version {version} is available", { version })}</span>;
 }
 
 /** Where the package's problems are reported, as its package.json says: after what its meta says before it, on a line of its own on a phone; nothing when it says nowhere. */
@@ -142,14 +137,17 @@ export function ReportLink({ issues, name, after }: { issues: string | undefined
     );
 }
 
-/** Update, for a row npm has a newer version of. */
+/** Update, for a row npm has a newer version of, after the words that say which. */
 export function UpdateButton({ id, name, version, busy, onClick }: { id?: string; name: string; version: string; busy: boolean; onClick(): void; })
 {
     return (
-        <button type="button" id={id} class="button package-button accent" aria-label={t("Update {name} to {version}", { name, version })} aria-disabled={busy} onClick={() => !busy && onClick()}>
-            <Icon name="update" />
-            {t("Update")}
-        </button>
+        <span class="package-updating">
+            <UpdateOffer version={version} />
+            <button type="button" id={id} class="button package-button accent" aria-label={t("Update {name} to {version}", { name, version })} aria-disabled={busy} onClick={() => !busy && onClick()}>
+                <Icon name="update" />
+                {t("Update")}
+            </button>
+        </span>
     );
 }
 

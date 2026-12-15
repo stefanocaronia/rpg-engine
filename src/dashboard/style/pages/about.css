@@ -28,6 +28,15 @@
         margin: 0;
     }
 
+    /* The version that runs, under the name; its line kept while it comes. */
+    .about-hero .about-version {
+        min-height: 1lh;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+    }
+
     .about-hero .about-links {
         display: flex;
         flex-wrap: wrap;

@@ -1,4 +1,4 @@
-// Newer versions of the campaign's packages on npm (D-569): asked at most once a day and with a short wait, told to the master, never installed by themselves
+// Newer versions of the campaign's packages on npm (D-569): asked at most once a day and with a short wait, told to the master and counted on the dashboard, never installed by themselves
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readTextSetting } from "../../../campaign/index.ts";
@@ -17,11 +17,17 @@ const fileName = "package-updates.json";
 const checkHolds = 24 * 60 * 60 * 1000;
 
 /** A package of the campaign installed from npm: its npm name, its version here, and the name package install takes. */
-interface CampaignPackage
+export interface CampaignPackage
 {
     name: string;
     version: string;
     install: string;
+}
+
+/** A package of the campaign npm has a newer version of: that version too. */
+export interface NewerPackage extends CampaignPackage
+{
+    newer: string;
 }
 
 /**
@@ -30,18 +36,7 @@ interface CampaignPackage
  */
 export async function packageUpdates(root: string, context: Context): Promise<string | undefined>
 {
-    const newest = context.packages?.newest;
-    const packages = campaignPackages(root, context);
-
-    if (newest === undefined || packages.length === 0) {
-        return undefined;
-    }
-
-    const known = await newestVersions(context, packages.map((one) => one.name), newest);
-    const newer = packages.flatMap((one) => {
-        const version = known[one.name];
-        return version !== undefined && isNewerVersion(version, one.version) ? [{ ...one, newer: version }] : [];
-    });
+    const newer = await newerPackages(root, context);
 
     if (newer.length === 0) {
         return undefined;
@@ -50,6 +45,26 @@ export async function packageUpdates(root: string, context: Context): Promise<st
     const listed = newer.map((one) => `${one.install} ${one.newer} (here ${one.version})`).join(", ");
     const commands = newer.map((one) => `package install ${one.install}`).join(", ");
     return `Newer on npm: ${listed}. Tell the player; update only if they want it, with ${commands}.`;
+}
+
+/**
+ * The campaign's game system and extensions installed from npm that npm has a newer version of, one this engine reads: the versions here read now, npm's
+ * from the check of the day; none without npm or offline.
+ */
+export async function newerPackages(root: string, context: Context): Promise<NewerPackage[]>
+{
+    const newest = context.packages?.newest;
+    const packages = campaignPackages(root, context);
+
+    if (newest === undefined || packages.length === 0) {
+        return [];
+    }
+
+    const known = await newestVersions(context, packages.map((one) => one.name), newest);
+    return packages.flatMap((one) => {
+        const version = known[one.name];
+        return version !== undefined && isNewerVersion(version, one.version) ? [{ ...one, newer: version }] : [];
+    });
 }
 
 /** The newest versions of these packages npm has, by name: those kept from today, else asked now and kept; none for one npm did not answer. */

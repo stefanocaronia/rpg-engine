@@ -37,6 +37,7 @@ import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, 
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
 import { StopScreen } from "./packages/stops.tsx";
+import { updatesText, usePackageUpdates } from "./packages/updates.ts";
 import { Drawn, WidgetCards, WidgetsContext } from "./packages/widgets.tsx";
 import { useMedia } from "./parts/card.tsx";
 import { setChangedPages } from "./parts/changed.tsx";
@@ -926,7 +927,9 @@ function App()
             ledToChat.current = false;
         }
     }, [address.section]);
-    const engineNotice = useEngineNotice(address.section);
+    const packageUpdates = usePackageUpdates();
+    const engineNotice = useEngineNotice(address.section, packageUpdates.engine);
+    const updatesSaid = packageUpdates.count > 0 ? updatesText(packageUpdates.count) : undefined;
 
     // The table's section is a phone's: a window that grows past it has the table beside the page, or under it, and the address leads to the party.
     useEffect(() => {
@@ -1005,6 +1008,7 @@ function App()
             ownShown={ownShown}
             choices={(shown.choices?.sets ?? []).some(waits)}
             journal={diaryNews > 0 && !author ? newPagesText(diaryNews) : undefined}
+            packages={updatesSaid}
             chat={master.table !== true || dockSide !== undefined ? undefined : chatNews ? "new" : "there"}
             table={phone && !author}
             rail={!sideOpen}
@@ -1056,6 +1060,7 @@ function App()
                                         section={address.section === "choices" ? "party" : address.section}
                                         ownPages={ownPages}
                                         ownShown={ownShown}
+                                        packages={updatesSaid}
                                         path={shown.place === undefined ? undefined : [...shown.place.within, shown.place.name]}
                                         poke={poke}
                                         onHome={home}
@@ -1247,6 +1252,7 @@ function App()
                                                                     sceneOpen={shown.openScene !== undefined}
                                                                     table={master.table === true}
                                                                     onChanged={() => void read()}
+                                                                    onUpdates={packageUpdates.onCount}
                                                                 />
                                                             )}
                                                             {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}

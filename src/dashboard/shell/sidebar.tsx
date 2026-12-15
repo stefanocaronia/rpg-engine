@@ -28,6 +28,8 @@ export interface SidebarOf
     ownShown?: string | undefined;
     /** What is new in the Journal, in words, as pages of the companions' diaries not opened yet (T-491): a dot on it. */
     journal?: string | undefined;
+    /** The updates of what is installed, in words, as RPG Engine and the packages' cards count them: a dot on Packages. */
+    packages?: string | undefined;
     /** Choices wait for the player (D-556): a dot on the Party. */
     choices?: boolean | undefined;
     /** The chat in its tab: its section after the party's, with a dot while the master said something the player has not seen (D-582). */
@@ -107,7 +109,7 @@ export function Sidebar(side: SidebarOf)
                 <div class="sections side-pages">
                     {pages.map((page) =>
                         typeof page === "string"
-                            ? <SectionLink key={page} section={page} current={side.current} kinds={tip} tip={narrow ? sectionLabel(page) : undefined} />
+                            ? <PageLink key={page} page={page} current={side.current} tip={tip} narrow={narrow} updates={side.packages} />
                             : <OwnLink key={ownKey(page)} page={page} shown={side.ownShown} tip={tip} />
                     )}
                 </div>
@@ -116,6 +118,17 @@ export function Sidebar(side: SidebarOf)
             {/* The dice in the page's own way, never in the mirror: their buttons read as everywhere else. */}
             {!phone && <div class="side-dice" id="side-dice" dir={mirrored ? direction : undefined} />}
         </nav>
+    );
+}
+
+/** A page that is no section, in the bar: Packages with a dot while something installed has an update, its words for a screen reader. */
+function PageLink({ page, current, tip, narrow, updates }: { page: (typeof menuPages)[number]; current: Section; tip: string | undefined; narrow: boolean; updates: string | undefined; })
+{
+    const named = page === "packages" && updates !== undefined ? `${sectionLabel(page)}, ${updates}` : undefined;
+    return (
+        <SectionLink section={page} current={current} kinds={tip} label={named} tip={narrow ? named ?? sectionLabel(page) : undefined}>
+            {named !== undefined && <span class="news-dot" aria-hidden="true" />}
+        </SectionLink>
     );
 }
 

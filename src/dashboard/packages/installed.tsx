@@ -40,8 +40,8 @@ export function SystemRow(
             about={systemTitleLabel(system.title)}
             meta={
                 <>
-                    <VersionMeta version={system.version} newer={newer} />
-                    <ReportLink issues={system.issues} name={system.name} after={system.version !== undefined || newer !== undefined} />
+                    <VersionMeta version={system.version} />
+                    <ReportLink issues={system.issues} name={system.name} after={system.version !== undefined} />
                     <OwnPageLinks name={system.package} />
                 </>
             }
@@ -165,7 +165,7 @@ export function ExtensionRow(
             about={`${phraseLabel(extension.about.replace(/\.$/, ""))}.`}
             meta={
                 <>
-                    <VersionMeta version={extension.version} newer={newer} />
+                    <VersionMeta version={extension.version} />
                     <ReportLink issues={extension.issues} name={name} after />
                     <OwnPageLinks name={extension.package} />
                 </>
@@ -278,10 +278,10 @@ export function ThemeRow(
             tile="theme"
             picture={theme.preview !== undefined || sample !== undefined ? <ThemePicture preview={theme.preview} sample={sample} /> : undefined}
             name={name}
-            meta={(theme.version !== undefined || newer !== undefined || shown) && (
+            meta={(theme.version !== undefined || shown) && (
                 <>
-                    <VersionMeta version={theme.version} newer={newer} />
-                    {shown && `${theme.version !== undefined || newer !== undefined ? " · " : ""}${t("the style of this page")}`}
+                    <VersionMeta version={theme.version} />
+                    {shown && `${theme.version !== undefined ? " · " : ""}${t("the style of this page")}`}
                 </>
             )}
             needs={needs}
@@ -322,7 +322,7 @@ export function LanguageRow(
             badges={<Trust verified={language.verified} code={false} />}
             meta={
                 <>
-                    <VersionMeta version={language.version} newer={newer} />
+                    <VersionMeta version={language.version} />
                     {page && ` · ${t("the language of this page")}`}
                     <ReportLink issues={language.issues} name={name} after />
                 </>

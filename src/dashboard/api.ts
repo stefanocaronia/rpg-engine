@@ -411,6 +411,12 @@ export async function readPackages(): Promise<PackagesView>
     return await readJson<PackagesView>("/api/packages");
 }
 
+/** The campaign's game system and extensions npm has a newer version of, by their npm names: npm asked at most once a day. */
+export async function readPackageUpdates(): Promise<string[]>
+{
+    return (await readJson<{ newer: string[]; }>("/api/package-updates")).newer;
+}
+
 /** The widgets of the campaign's extensions (D-502), each where it stands and with what it shows now. */
 export async function readWidgets(): Promise<ShownWidget[]>
 {

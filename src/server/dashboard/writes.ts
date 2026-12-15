@@ -18,6 +18,7 @@ import { campaignSystem, campaignWorld } from "../../commands/shared/campaign/wo
 import { catalog } from "../../commands/shared/packages/catalog.ts";
 import { packageCommands } from "../../commands/shared/packages/code.ts";
 import { gated } from "../../commands/shared/packages/stops.ts";
+import { newerPackages } from "../../commands/shared/packages/updates.ts";
 import { readOpenScene } from "../../commands/shared/scene/scene.ts";
 import { listedLayer } from "../../commands/view/layers.ts";
 import { write } from "../../commands/write/write.ts";
@@ -565,6 +566,18 @@ export async function catalogNow(response: ServerResponse, served: Served, fresh
         const read = await withFiles(served.session, () => catalog(requireCampaign(served.context.folder), served.context, kept?.github));
         served.catalog = { at: served.context.now().getTime(), ...read };
         sendJson(response, 200, read.catalog);
+    } catch (error) {
+        sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
+    }
+}
+
+/** The campaign's packages npm has a newer version of, for the dot on Packages: npm asked at most once a day, as for the master (D-569), the versions here read now. */
+export async function packageUpdatesNow(response: ServerResponse, served: Served): Promise<void>
+{
+    try {
+        await served.session.ready();
+        const newer = await withFiles(served.session, () => newerPackages(requireCampaign(served.context.folder), served.context));
+        sendJson(response, 200, { newer: newer.map((one) => one.name) });
     } catch (error) {
         sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
     }

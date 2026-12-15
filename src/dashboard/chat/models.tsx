@@ -248,8 +248,7 @@ function Thinking({ id, efforts, effort, author, onEffort }: { id: string; effor
     return (
         <div class="model-thinking">
             <span id={`${id}-thinking`} class="chat-label">{author ? t("Co-author's thinking") : t("Master's thinking")}</span>
-            <Segmented label={`${id}-thinking`} described={`${id}-thinking-is`} options={efforts.map((one) => ({ value: one, label: one }))} value={effort} onPick={onEffort} />
-            <p id={`${id}-thinking-is`} class="chat-hint">{t("More is slower and uses more of your plan.")}</p>
+            <Segmented label={`${id}-thinking`} options={efforts.map((one) => ({ value: one, label: one }))} value={effort} onPick={onEffort} />
         </div>
     );
 }

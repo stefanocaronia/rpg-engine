@@ -1,15 +1,15 @@
 // RPG Engine itself on the Packages page: its card, how a new chat takes the version installed, and what a package's latest needs of it; and the page's
 // notice of a newer one (T-219).
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
-import { type EngineView, readEngine } from "../api.ts";
+import type { EngineView } from "../api.ts";
 import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import type { Notice } from "../shell/notices.tsx";
 import { useKeptText } from "../shell/prefs.ts";
 import { t } from "../text.ts";
-import { PackageRow, type RowState, SaidNote, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
+import { PackageRow, type RowState, SaidNote, UpdateButton, UpdateOffer, VersionMeta, WorkNote } from "./rows.tsx";
 
 /** RPG Engine installed from the page, and how the chat comes to use it; `now` when it was installed since this page was drawn. */
 export interface EngineUpdated
@@ -28,20 +28,13 @@ const updatedKey = "rpg-engine-updated";
 const hiddenKey = "rpg-engine-newer-hidden";
 
 /**
- * The page's notice of a newer RPG Engine on npm (T-219), as the server knows it today, read once as the page opens and never waited for; with the way to
+ * The page's notice of a newer RPG Engine on npm (T-219), as the server knows it today, read once as the page opens (`usePackageUpdates`); with the way to
  * the Packages page, where its card updates it, and a cross that hides it until a newer one. None on that page, for a development link, or once installed.
  */
-export function useEngineNotice(section: Section): Notice[]
+export function useEngineNotice(section: Section, engine: EngineView | undefined): Notice[]
 {
-    const [newer, setNewer] = useState<string>();
     const [hidden, setHidden] = useKeptText(hiddenKey);
-
-    useEffect(() => {
-        void readEngine().then(
-            (read) => setNewer(read?.update === true && read.install !== "link" ? read.latest : undefined),
-            () => undefined,
-        );
-    }, []);
+    const newer = engine?.update === true && engine.install !== "link" ? engine.latest : undefined;
 
     if (newer === undefined || newer === hidden || newer === keptUpdate()?.to || section === "packages") {
         return [];
@@ -122,16 +115,16 @@ export function EngineCard({ engine, updated, newer, state, table, onUpdate }: {
 {
     const folder = engine?.folder ?? "";
     const why = engine === undefined
-        ? t("Asking npm for the newest version…")
+        ? t("Checking for a newer version…")
         : engine.install === "link"
-        ? t("Installed with npm link from {folder}, for its development: update it there, with git pull and npm run build.", { folder })
+        ? t("A development copy, linked with npm link from {folder}: to update it, run git pull and then npm run build in that folder.", { folder })
         : engine.install === "other"
-        ? t("Installed another way, in {folder}: update it the way you installed it.", { folder })
+        ? t("This copy runs from the folder {folder}, not from npm, so this page cannot update it. If it is a copy of the code, run git pull and then npm run build in that folder.", { folder })
         : engine.failed !== undefined
-        ? t("npm does not answer: a newer version cannot be checked now.")
+        ? t("Cannot check for a newer version now: check your internet connection and try again later.")
         : undefined;
-    // A newer one this page does not install is still said, by its version.
-    const shownNewer = updated === undefined && engine?.update === true ? engine.latest : undefined;
+    // A newer one this page does not install is still said, in words, without Update.
+    const shownNewer = newer === undefined && updated === undefined && engine?.update === true ? engine.latest : undefined;
     return (
         <section class="card" aria-labelledby="packages-engine">
             <CardHead icon={iconPath("engine")} title={<h3 id="packages-engine" tabIndex={-1}>{t("Engine")}</h3>} />
@@ -140,11 +133,15 @@ export function EngineCard({ engine, updated, newer, state, table, onUpdate }: {
                     <PackageRow
                         tile="engine"
                         name={engineName}
-                        about={writing() ? t("What runs the engine: the co-author's tools and this page.") : t("What runs the game: the master's tools and this page.")}
-                        meta={engine !== undefined && <VersionMeta version={engine.version} newer={shownNewer} />}
+                        about={writing()
+                            ? t("The program you write the adventure with: it keeps its pages and the accounts for the co-author.")
+                            : t("The program you play with: it remembers the world, rolls the dice and keeps the accounts for the master.")}
+                        meta={engine !== undefined && <VersionMeta version={engine.version} />}
                         needs={why === undefined ? undefined : <span class="package-needs">{why}</span>}
                         actions={newer !== undefined
                             ? <UpdateButton id="engine-update" name={engineName} version={newer} busy={state.busy} onClick={onUpdate} />
+                            : shownNewer !== undefined
+                            ? <UpdateOffer version={shownNewer} />
                             : engine?.update === false && engine.install === "global" && updated === undefined && (
                                 <span class="package-here">
                                     <Icon name="check" />
