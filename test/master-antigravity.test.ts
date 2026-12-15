@@ -158,6 +158,22 @@ describe("the master in Antigravity", () => {
         expect(await asked("a-subagent", "reject")).toEqual([{ type: "permission", name: "send_message", kind: "other", allowed: false }]);
     });
 
+    // agy 1.5.27 asks, in the master's session, for the painter's generate_image and for its own search_web, of kinds other and search (T-243, t243-2).
+    it("lets the painter make a picture and the master search the web, as the table's kinds image and web", async () => {
+        const asked = async (toolCall: Message): Promise<MasterEvent[]> => {
+            const { chat, host, events, until } = play([...handshake, ...newSession(), ...turn("Show me", ...permission(toolCall, "allow-once"))], { allowed: ["rpg", "web", "fetch", "agent", "image"] });
+            chat.send("Show me");
+            await until(() => turnEnds(events).length === 1);
+            expect(host.problems).toEqual([]);
+            return events.filter((event) => event.type === "permission");
+        };
+
+        const picture = { name: "generate_image", kind: "other", title: "Run generate_image", rawInput: { AspectRatio: "1:1", ImageName: "slate", Prompt: "A slate with scratches." } };
+        const search = { name: "search_web", kind: "search", title: 'search "artesian well" on Web', rawInput: { domain: "it.wikipedia.org", query: "artesian well" } };
+        expect(await asked(picture)).toEqual([{ type: "permission", name: "generate_image", kind: "image", allowed: true }]);
+        expect(await asked(search)).toEqual([{ type: "permission", name: "search_web", kind: "web", allowed: true }]);
+    });
+
     describe("recorded turns (agy 1.5.17, gemini-3.8-flash)", () => {
         // The table's own kinds.
         const tableKinds: MasterOptions["allowed"] = ["rpg", "web", "fetch", "agent", "image"];

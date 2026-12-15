@@ -74,6 +74,26 @@ describe("Antigravity's turns in a playtest's counts", () => {
         expect(turn.events.at(-1)).toMatchObject({ type: "result", subtype: "end_turn", is_error: false, num_turns: 3, duration_ms: 3000 });
     });
 
+    // agy 1.5.27 asks in the master's session for its subagents' calls, their ids prefixed with the subagent's session (t243-2, M4 and M16).
+    it("give a subagent's calls asked in the master's session to the subagent, and its send_message to the master as the character's answer", () => {
+        const call = (toolCallId: string, name: string, rawInput: Record<string, unknown>): Entry => update({ sessionUpdate: "tool_call", toolCallId, name, status: "completed", kind: "other", rawInput });
+        const turn = acpReader(toolOf)([
+            entry("in", { id: 9, method: "session/prompt", params: { sessionId: session, prompt: [{ type: "text", text: "Fratello?" }] } }, 0),
+            call("call_1", "invoke_subagent", { TypeName: "image-generator", Prompt: "A slate." }),
+            call("painter:call_2", "generate_image", { Prompt: "A slate." }),
+            call("call_3", "invoke_subagent", { TypeName: "rpg-character", Prompt: "Fra Ilario." }),
+            call("voice:call_4", "send_message", { Message: "Says: «È finita la sete?»\nDoes: tira la corda.", Recipient: session }),
+            out({ id: 9, result: { stopReason: "end_turn" } }, 3),
+        ]);
+
+        const master = turn.events.filter((event) => event.type === "assistant" && event.parent_tool_use_id === undefined).flatMap((event) => event.message?.content ?? []);
+        expect(master.map((block) => block.name)).toEqual(["invoke_subagent", "Agent"]);
+        expect(turn.events.find((event) => event.parent_tool_use_id === "call_1")?.message?.content[0]?.name).toBe("generate_image");
+        expect(turn.events.filter((event) => event.parent_tool_use_id === "call_3").map((event) => event.message?.content[0])).toEqual([
+            { type: "text", text: "Says: «È finita la sete?»\nDoes: tira la corda." },
+        ]);
+    });
+
     it("void the run on a tool of another server, and fail the turn on the host's error or on no answer", () => {
         const read = acpReader(toolOf);
         const other = read([

@@ -17,7 +17,8 @@ const actingKinds = ["execute", "edit", "delete", "move"];
 // never allowed; the readers beside read_file are held to the folders as it is. ask_question asks the player in Antigravity's own way, and update_steps
 // keeps a plan of the turn (agy 1.5.18, Chesspal): the table shows neither. Any other is read by the protocol's kind. An MCP tool, a reading and the
 // subagents are read from their input, by the name Antigravity gives, never by a title. read_url_content, a page of the web read, is so named by its
-// fields, never seen in a recorded turn: to be confirmed.
+// fields, never seen in a recorded turn: to be confirmed. search_web comes of the protocol's kind search, held to the folder as a read, and the painter's
+// generate_image, asked in the master's session, of kind other (agy 1.5.27, T-243): by their names, a search of the web and a picture.
 const builtInKinds: Record<string, ToolKind> = {
     run_command: "shell",
     write_file: "write",
@@ -32,6 +33,8 @@ const builtInKinds: Record<string, ToolKind> = {
     find_by_name: "read",
     grep_search: "read",
     read_url_content: "fetch",
+    search_web: "web",
+    generate_image: "image",
     ask_question: "other",
     update_steps: "other",
 };

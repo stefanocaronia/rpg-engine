@@ -89,6 +89,7 @@ function turnOf(entries, state, toolOf)
         }
     }
 
+    giveToSubagents(items, state.session);
     const events = items.flatMap((item) => (item.kind === "text" ? [assistant(item.id, [{ type: "text", text: item.text }], item.parent)] : callEvents(item, state, toolOf)));
     const last = events.findLast((event) => event.type === "assistant" && event.parent_tool_use_id === undefined);
 
@@ -113,11 +114,50 @@ function turnOf(entries, state, toolOf)
     return { events: [...events, result], agent: state.agent, isolation: otherServers.length > 0 ? `tools of other servers: ${otherServers.join(", ")}` : "", error };
 }
 
-/** A call as Claude Code streams it: its use, then its result; a call with no end in the trace ends as an error saying so. */
+/**
+ * The calls agy 1.5.27 asks for in the master's session on behalf of a subagent, their ids prefixed with the subagent's session (T-243): each subagent's
+ * are given to the first subagent started before them and not yet given one, as Claude Code gives a subagent's calls to its Agent call; its send_message
+ * to the master is its answer.
+ */
+function giveToSubagents(items, session)
+{
+    const started = [];
+    const owners = new Map();
+
+    for (const item of items) {
+        if (item.kind !== "call" || item.parent !== undefined) {
+            continue;
+        }
+
+        const child = /^(.+):call_/.exec(item.call.toolCallId)?.[1];
+
+        if (child === undefined) {
+            if (item.call.name === "invoke_subagent") {
+                started.push(item);
+            }
+
+            continue;
+        }
+
+        if (!owners.has(child)) {
+            owners.set(child, started.shift()?.call.toolCallId ?? `session:${child}`);
+        }
+
+        item.parent = owners.get(child);
+        item.answer = item.call.name === "send_message" && isObject(item.call.rawInput) && item.call.rawInput.Recipient === session;
+    }
+}
+
+/** A call as Claude Code streams it: its use, then its result; a call with no end in the trace ends as an error saying so; a subagent's answer as its text. */
 function callEvents(item, state, toolOf)
 {
     const call = item.call;
     const id = call.toolCallId;
+
+    if (item.answer === true) {
+        return [assistant(id, [{ type: "text", text: String(call.rawInput.Message ?? "") }], item.parent)];
+    }
+
     const { name, input } = claudeName(call, toolOf(call, state.session));
     const ended = call.status === "completed" || call.status === "failed";
     const content = ended ? outputOf(call) : "(the call has no end in the table's trace)";
