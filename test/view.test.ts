@@ -129,7 +129,7 @@ describe("the player's view", () => {
         await ok("write", "Il segreto del conte", "--type", "quest");
         await ok("advance", "--to", "day 1, 18:00", "--why", "il conte trama");
         await ok("scene", "open", "--title", "Al mulino", "--type", "social", "--place", "Mulino", "--with", "Kira", "--with", "Varro");
-        await ok("roll", "1d20+2", "--who", "Kira", "--why", "convincere Varro del segreto");
+        await ok("roll", "1d20+2", "--who", "Kira", "--why", "convincere Varro del segreto", "--check", "Persuasione");
         await ok("roll", "1d20", "--hidden", "--why", "la strega osserva");
         await ok("write", "Kira", "--set", "grit=10/12");
         await ok("change", "Kira", "grit", "--by=-3", "--why", "colpita dalla strega nascosta");
@@ -197,7 +197,7 @@ describe("the player's view, after a review", () => {
         await ok("write", "Covo segreto", "--type", "place");
         // A scene Kira is not in: Bran with the witch, whom Kira never met.
         await ok("scene", "open", "--title", "Nel bosco", "--type", "combat", "--place", "Guado", "--with", "Bran", "--with", "Strega", "--creatures", "Lupo mannaro=2");
-        await ok("roll", "1d20+4", "--who", "Lupo mannaro 1", "--no-hidden");
+        await ok("roll", "1d20+4", "--who", "Lupo mannaro 1", "--check", "Morso", "--no-hidden");
         await ok("move", "Zaino", "--to", "Strega");
         await ok("move", "Bran", "--to", "Covo segreto");
         const view = await ok("view");
@@ -210,7 +210,7 @@ describe("the player's view, after a review", () => {
         // A name is written as it is, without a capital that is not its own (D-403).
         await ok("write", "al-Mansur", "--type", "character");
         await ok("write", "Kira", "--add", "knows=[[al-Mansur]]");
-        await ok("roll", "1d20", "--who", "al-Mansur", "--no-hidden");
+        await ok("roll", "1d20", "--who", "al-Mansur", "--check", "Furtività", "--no-hidden");
         expect(await ok("view", "--diary", "1")).toMatch(/- al-Mansur: 1d20 = /);
     });
 

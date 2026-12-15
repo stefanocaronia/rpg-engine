@@ -6,7 +6,7 @@ import type { Knowledge } from "../../shared/characters/knowledge.ts";
 import { livedLog } from "./lived.ts";
 import { type PersonKnown, personKnown } from "./person.ts";
 import { type PlaceKnown, placeKnown } from "./place.ts";
-import { shownStrangers, type Stranger } from "./strangers.ts";
+import { shownStrangers, type Stranger, strangersOf } from "./strangers.ts";
 import { type ThingKnown, thingKnown } from "./thing.ts";
 
 export type { KnownDeath, KnownPart, KnownQuest, KnownScene, Learned } from "./lived.ts";
@@ -27,6 +27,13 @@ export function pageKnown(root: string, context: Context, world: World, knowledg
     const place = placeKnown(lived, page);
     const thing = thingKnown(lived, page);
     return { ...(person === undefined ? {} : { person }), ...(place === undefined ? {} : { place }), ...(thing === undefined ? {} : { thing }) };
+}
+
+/** What the player characters saw of a page they know only by sight (VIEW-15), as its stranger's id and words, the first seen; none where they know it or never saw it. */
+export function seenAs(root: string, context: Context, world: World, knowledge: Knowledge, page: Page): { id: string; words: string; } | undefined
+{
+    const stranger = strangersOf(livedLog(root, context, world, knowledge)).find((one) => one.page.path === page.path && one.left.length > 0);
+    return stranger === undefined ? undefined : { id: stranger.id, words: stranger.words };
 }
 
 /** Whom the player characters know only by sight (VIEW-15). */

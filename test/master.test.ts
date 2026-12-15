@@ -16,6 +16,9 @@ const recorded: Record<Scenario, string> = { prose: "three-turns", refused: "den
 // The arguments every chat has: the protocol, then the campaign's own settings and rpg server.
 const protocol = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-prompt-tool", "stdio"];
 const campaign = ["--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", join(folder, ".mcp.json")];
+// The settings every chat has, and with a subagent allowed.
+const settings = ["--settings", JSON.stringify({ showThinkingSummaries: true })];
+const agentSettings = ["--settings", JSON.stringify({ showThinkingSummaries: true, permissions: { ask: ["Agent"] } })];
 
 checklist({
     host: "Claude Code",
@@ -36,7 +39,7 @@ describe("the master in Claude Code", () => {
             const { host } = open([], { allowed: [] });
             expect(host.started).toEqual({
                 command: "claude-program",
-                args: ["--first", ...protocol, "--model", "haiku", ...campaign, "--disable-slash-commands", "--tools", "ToolSearch"],
+                args: ["--first", ...protocol, "--model", "haiku", ...campaign, "--disable-slash-commands", "--tools", "ToolSearch", ...settings],
                 options: { cwd: folder, env: { HOME: "/home/player" }, errors: expect.any(Function) as unknown },
             });
         });
@@ -64,7 +67,7 @@ describe("the master in Claude Code", () => {
 
         it("gives the rpg server's tools alone no built-in tool", () => {
             const { host } = open([], { allowed: ["rpg"] });
-            expect(host.started?.args.slice(-2)).toEqual(["--tools", "ToolSearch"]);
+            expect(host.started?.args.slice(-4)).toEqual(["--tools", "ToolSearch", ...settings]);
         });
 
         it("names the effort, the built-in tools of the kinds allowed and the chat taken up", () => {
@@ -80,26 +83,33 @@ describe("the master in Claude Code", () => {
                 "--disable-slash-commands",
                 "--tools",
                 "Read,Glob,Grep,WebSearch,WebFetch,Task,Bash,PowerShell,Write,Edit,NotebookEdit,ToolSearch",
-                "--settings",
-                JSON.stringify({ permissions: { ask: ["Agent"] } }),
+                ...agentSettings,
                 "--resume",
                 "a-session",
             ]);
         });
 
+        it("asks for thinking summaries, so the API never sums up the master's words before a call in their place, a scene lost to a line about it", () => {
+            for (const allowed of [[], ["rpg"], ["rpg", "agent"]] as ToolKind[][]) {
+                const args = open([], { allowed }).host.started?.args ?? [];
+                const asked = args.flatMap((arg, index) => (arg === "--settings" ? [JSON.parse(args[index + 1] ?? "") as Message] : []));
+                expect(asked, allowed.join(",")).toEqual([expect.objectContaining({ showThinkingSummaries: true })]);
+            }
+        });
+
         it("makes the host ask before any subagent starts only where the master may start one", () => {
-            const settings = (allowed: ToolKind[]): string[] => {
+            const given = (allowed: ToolKind[]): string[] => {
                 const args = open([], { allowed }).host.started?.args ?? [];
                 return args.flatMap((arg, index) => (arg === "--settings" ? [args[index + 1] ?? ""] : []));
             };
 
-            expect(settings(["rpg", "agent"])).toEqual(['{"permissions":{"ask":["Agent"]}}']);
-            expect(settings(["rpg", "read", "shell"])).toEqual([]);
+            expect(given(["rpg", "agent"])).toEqual([agentSettings[1]]);
+            expect(given(["rpg", "read", "shell"])).toEqual([settings[1]]);
         });
 
         it("gives the subagent tool, asked before each start, where the master may read a page of the web: a newer Claude Code reads one with a subagent", () => {
             const args = open([], { allowed: ["rpg", "fetch"] }).host.started?.args ?? [];
-            expect(args.slice(args.indexOf("--tools"))).toEqual(["--tools", "WebFetch,Task,ToolSearch", "--settings", '{"permissions":{"ask":["Agent"]}}']);
+            expect(args.slice(args.indexOf("--tools"))).toEqual(["--tools", "WebFetch,Task,ToolSearch", ...agentSettings]);
         });
 
         it("gives the table's master no tool that reads, writes or runs on the computer: the web and the subagent alone, beside the rpg server", () => {
@@ -109,7 +119,7 @@ describe("the master in Claude Code", () => {
 
         it("lists only the kinds allowed: searching the web is not fetching from it", () => {
             const { host } = open([], { allowed: ["read", "web"] });
-            expect(host.started?.args.at(-1)).toBe("Read,Glob,Grep,WebSearch,ToolSearch");
+            expect(host.started?.args.at(-3)).toBe("Read,Glob,Grep,WebSearch,ToolSearch");
         });
 
         it("never starts with a model or a chat whose name could be read as an option", () => {

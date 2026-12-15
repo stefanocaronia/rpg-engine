@@ -28,7 +28,7 @@ export interface TableChat extends PageMaster
     say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: Line): "sent" | "busy" | "closed";
     /** Stops the master's turn. */
     stop(): void;
-    /** Whether a picture asked from the page is awaited; the campaign changed, the files read anew: one that came, or failed, is said in the chat. */
+    /** Whether a picture is awaited, asked from the page or of the master's turn; the campaign changed, the files read anew: one that came, or failed, is said in the chat. */
     awaitsPictures(): boolean;
     campaignChanged(): void;
     /** Closes the chat at the player's word; the campaign's last choice stays for the next, which the next table no longer takes up by itself. */
@@ -130,6 +130,10 @@ export interface TableChatOptions
     picture?: (page: string) => string | undefined;
     /** Why the making of a page's picture failed since `since`, in milliseconds, as the log keeps it; none where it did not. */
     pictureRefused?: (page: string, since: number) => string | undefined;
+    /** The pages whose picture the master set since `since`, in milliseconds, each with when, as the log keeps them (T-243). */
+    picturesSet?: (since: number) => { page: string; at: number; }[];
+    /** A page as the player sees it, for its picture to be said ready so, and lead where the page shows it: its name or what they saw, its type, its stranger's id; none where they do not see it. */
+    pictureSeen?: (page: string) => { name: string; type: string; seen?: string; } | undefined;
     /** A turn of the master's ended, done or failed: what the campaign does after each answer, as an adventure's commit while it is written (T-456). */
     answered?: () => void;
     /** What the chat does, a line at a time; `kept` is what the table's log keeps in the line's place, where the line quotes words of the story. */

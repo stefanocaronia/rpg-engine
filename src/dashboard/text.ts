@@ -221,6 +221,12 @@ export function numberText(value: number): string
     return new Intl.NumberFormat(current, { numberingSystem: "latn", useGrouping: false, maximumFractionDigits: 2 }).format(value);
 }
 
+/** A share of a hundred as the page's language writes it, in Latin digits: 50% in English, 50 % in French. */
+export function percentText(value: number): string
+{
+    return new Intl.NumberFormat(current, { numberingSystem: "latn", style: "percent", maximumFractionDigits: 0 }).format(value / 100);
+}
+
 /** A number of a unit of time as the page's language says it, in Latin digits: 3 minuti in Italian, 1 hour in English. */
 export function timeText(value: number, unit: "day" | "hour" | "minute" | "second"): string
 {

@@ -2,9 +2,9 @@
 // list follows what comes. No drawing here: the page's parts draw what these say.
 import type { ChatAsked, ChatChoice, ChatHost, ChatMessage, ChatModel, ChatSaid, MasterShown, ShownRoll } from "../data.ts";
 import { writing } from "../kind.ts";
-import { rollText } from "../parts/labels.ts";
+import { rollText, shownNotation } from "../parts/labels.ts";
 import { failureText, tableLineText } from "../parts/refusals.ts";
-import { t } from "../text.ts";
+import { numberText, percentText, t } from "../text.ts";
 import { playerRuns } from "./ooc.ts";
 
 /** What the chat's place shows: where a chat is opened, a chat opened by hand in its place, the open chat, or one whose program ended. */
@@ -588,13 +588,32 @@ export function chatOffer(shown: Pick<MasterShown, "chat" | "messages">): ChatOf
 }
 
 /**
- * A roll the player may see, in one line of the chat: for whom and what it is, as "Ettore · Athletics"; its result, the total unless its faces say
- * something else, as an extension's words or a toss's coins (`toss`, in words); and the whole of it, for a tooltip and a screen reader.
+ * A roll the player may see, in one line of the chat: for whom and what it is, as "Ettore · Athletics", an oracle's as the oracle when the master named it
+ * not; its result, the total unless its faces say something else, as an extension's words or a toss's coins (`toss`, in words); an oracle's answer, in the
+ * page's words; and the whole of it, for a tooltip and a screen reader.
  */
-export function rollLine(roll: Pick<ShownRoll, "check" | "total" | "says" | "text">, name: string, toss?: string): { what: string; result: string; detail: string; }
+export function rollLine(roll: Pick<ShownRoll, "check" | "total" | "says" | "text" | "notation" | "oracle">, name: string, toss?: string): { what: string; result: string; detail: string; answer?: string; }
 {
-    const what = [name, roll.check ?? ""].filter((part) => part !== "").join(" · ");
-    return { what, result: toss ?? roll.says ?? String(roll.total), detail: toss ?? rollText(roll.text) };
+    const what = [name, roll.check ?? (roll.oracle === undefined ? "" : t("Oracle"))].filter((part) => part !== "").join(" · ");
+    const result = toss ?? roll.says ?? String(roll.total);
+
+    if (roll.oracle === undefined || toss !== undefined) {
+        return { what, result, detail: toss ?? rollText(roll.text) };
+    }
+
+    // The engine's text of an oracle is in English: the page says it in its own words.
+    const answer = oracleAnswer(roll.oracle);
+    return { what, result, detail: [`${shownNotation(roll.notation)} = ${numberText(roll.total)}`, percentText(roll.oracle.chance), answer].join(", "), answer };
+}
+
+/** An oracle's answer in the page's words: yes or no, and more or worse when a double made it extreme. */
+function oracleAnswer(oracle: NonNullable<ShownRoll["oracle"]>): string
+{
+    if (oracle.extreme === true) {
+        return oracle.yes ? t("Yes, and more") : t("No, and worse");
+    }
+
+    return oracle.yes ? t("Yes") : t("No");
 }
 
 /** The master's question that waits in the chat: one at a time, the last asked. */

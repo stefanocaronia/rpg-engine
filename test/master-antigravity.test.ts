@@ -143,6 +143,21 @@ describe("the master in Antigravity", () => {
         expect(await asked({ title: "Bypass permissions", kind: "switch_mode", rawInput: {} })).toEqual([{ type: "permission", name: "Bypass permissions", kind: "other", allowed: false }]);
     });
 
+    // agy 1.5.27 asks, in the master's session, for the send_message by which a subagent answers its parent; refused, it cancels the subagent (T-243).
+    it("lets a subagent's answer come to the master by send_message, and refuses a message to anyone else", async () => {
+        const asked = async (recipient: string, chosen: string): Promise<MasterEvent[]> => {
+            const message = { name: "send_message", kind: "other", rawInput: { Message: "Says: «Only the lantern.»", Recipient: recipient } };
+            const { chat, host, events, until } = play([...handshake, ...newSession(), ...turn("Ask Olimpia", ...permission(message, chosen))], { allowed: ["rpg", "agent"] });
+            chat.send("Ask Olimpia");
+            await until(() => turnEnds(events).length === 1);
+            expect(host.problems).toEqual([]);
+            return events.filter((event) => event.type === "permission");
+        };
+
+        expect(await asked(session, "allow-once")).toEqual([{ type: "permission", name: "send_message", kind: "agent", allowed: true }]);
+        expect(await asked("a-subagent", "reject")).toEqual([{ type: "permission", name: "send_message", kind: "other", allowed: false }]);
+    });
+
     describe("recorded turns (agy 1.5.17, gemini-3.8-flash)", () => {
         // The table's own kinds.
         const tableKinds: MasterOptions["allowed"] = ["rpg", "web", "fetch", "agent", "image"];
@@ -355,6 +370,7 @@ describe("Antigravity's hook at the table (T-306)", () => {
         expect(refusal("schedule", { DurationSeconds: 60, Prompt: "again", Repeat: true })).toContain("wake you once");
         expect(refusal("invoke_subagent", { TypeName: "general" })).toContain("rpg-character and image-generator");
         expect(refusal("call_mcp_tool", { ServerName: "jira", ToolName: "search" })).toContain("rpg server's tools");
+        expect(refusal("send_message", { Message: "Tell me more.", Recipient: "a-subagent" })).toContain("invoke_subagent");
         // A read of the campaign's own files, as its pictures, or of anything outside it, says where to read instead.
         const picture = join(folder, "images", "Piano Terra.jpg");
         expect(refusal("read_file", { Path: picture })).toBe(
@@ -376,7 +392,7 @@ describe("Antigravity's hook at the table (T-306)", () => {
         expect(refusal("read_url_content", { Url: "https://example.com" })).toBeUndefined();
         expect(refusal("search_web", { query: "lanterns" })).toBeUndefined();
         expect(refusal("generate_image", { Prompt: "a lantern" })).toBeUndefined();
-        expect(refusal("send_message", { Message: "done" })).toBeUndefined();
+        expect(refusal("send_message", { Message: "done", Recipient: session })).toBeUndefined();
         // Where the table lets the master read, its campaign's folder.
         expect(refusalBefore("read_file", { Path: join(folder, "world", "Bruno.md") }, session, { ...limits, allowed: ["rpg", "read"] })).toBeUndefined();
         expect(refusalBefore("read_file", { Path: "/home/player/.ssh/id_rsa" }, session, { ...limits, allowed: ["rpg", "read"] })).toContain("is not for this chat to read");

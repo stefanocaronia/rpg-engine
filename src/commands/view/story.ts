@@ -39,6 +39,9 @@ export function shownRoll(
         tray?: unknown;
         dice?: unknown;
         physical?: unknown;
+        oracle?: unknown;
+        odds?: unknown;
+        answer?: unknown;
     };
     const known = data.who === undefined ? undefined : named(data.who);
     const who = data.who === undefined ? undefined : known ?? strangerOfRoll(world, data.who, named, seen);
@@ -47,6 +50,7 @@ export function shownRoll(
     const words = notationParts(String(data.notation ?? ""));
     const toss = Array.isArray(data.toss) ? data.toss.filter((side): side is CoinSide => (coinSides as readonly unknown[]).includes(side)) : undefined;
     const target = shownTarget(data.target);
+    const oracle = shownOracle(data);
     return {
         id: entry.id,
         ...(entry.date === undefined ? {} : { date: entry.date }),
@@ -64,6 +68,7 @@ export function shownRoll(
         ...(typeof data.says === "string" && data.says.trim() !== "" ? { says: data.says } : {}),
         ...(Array.isArray(data.tones) ? { tones: data.tones.map((tone) => (tone === "good" || tone === "bad" ? tone : null)) } : {}),
         ...(toss === undefined ? {} : { toss }),
+        ...(oracle === undefined ? {} : { oracle }),
         ...(typeof data.tray === "boolean" ? { tray: data.tray } : {}),
         text: String(data.result ?? ""),
         dice: toss === undefined && Array.isArray(data.dice) ? (data.dice as ThrownDie[]) : [],
@@ -299,6 +304,18 @@ function seenEffectOf(world: World, line: string, named: (name: unknown) => stri
     const seen = end !== undefined && "turn" in end ? { ...end, turn: named(end.turn) ?? (isCopyName(world, end.turn) ? "creature" : "someone") } : end;
     const told = seen !== undefined && "turn" in seen ? { ...seen, turn: nameText(seen.turn) } : seen;
     return { name: read.effect.name, ...(seen === undefined ? {} : { end: seen }), text: effectShown(world, { ...read.effect, values: [], end: told }) };
+}
+
+/** An oracle's answer as the log keeps it (D-503): the chance of a yes, yes or no, and whether a double made it extreme; none for another roll. */
+function shownOracle(data: { oracle?: unknown; odds?: unknown; answer?: unknown; }): ShownRoll["oracle"]
+{
+    const answer = typeof data.answer === "string" ? /^(extreme )?(yes|no)$/.exec(data.answer) : null;
+
+    if (typeof data.oracle !== "string" || typeof data.odds !== "number" || answer === null) {
+        return undefined;
+    }
+
+    return { chance: data.odds, yes: answer[2] === "yes", ...(answer[1] === undefined ? {} : { extreme: true as const }) };
 }
 
 /**

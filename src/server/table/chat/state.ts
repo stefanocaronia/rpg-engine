@@ -55,6 +55,10 @@ export interface ChatState
     access: AccessKeeper | undefined;
     /** The pages whose picture the page asked for, with the picture each showed then and when (T-328). */
     pictures: Map<string, { before?: string; at: number; }>;
+    /** The pictures of the master's turns, as the log tells them from `from`, in milliseconds, until `until` once the turn ended (T-243). */
+    made: { from: number; until?: number; } | undefined;
+    /** The picture each page showed when the chat said it ready: never said twice. */
+    picturesSaid: Map<string, string>;
 }
 
 // What keeps a chat from opening, or its model from changing, that names nothing.
@@ -94,6 +98,8 @@ export function chatState(options: TableChatOptions): ChatState
         models: modelKeeper({ ask: (host) => askModels(host, { ...options, folder: options.root }, driverOf), changed: () => options.changed(), now }),
         access: undefined,
         pictures: new Map(),
+        made: undefined,
+        picturesSaid: new Map(),
     };
     state.access = options.helpers === undefined ? undefined : accessKeeper({
         helpers: options.helpers,

@@ -287,7 +287,7 @@ Read-only: no. Positional parameters: `notation`.
 - `notation` (`string`, optional): dice to roll: 1d20+5, 2d20kh1 (keep the highest), 4d6dl1 (drop the lowest), 2d6ro<=2 (reroll once), 1d6! (exploding), 1d10!oio (explode and implode once), 6d10>=8 (count successes), 4dF, d%; with who, a field of their sheet stands for its value, such as 2d6+wits
 - `why` (`string`, optional): what the roll is for
 - `target` (`string`, optional): what the roll must reach to succeed: ">= 10" at least, "> 10" more than, "< 10" less than, "<= 10" at most; a field of who rolls in place of the number; after a comma, a natural face of the one die that decides alone, such as ">= 10, natural 1 fails"; the engine says whether it succeeded
-- `check` (`string`, optional): what the roll is, as the player sees it in the dashboard's rolls, such as Bite or Stealth: never what only you know
+- `check` (`string`, optional): what the roll is, as the player sees it in the dashboard's rolls, such as Bite, Bite damage or Stealth: never what only you know
 - `who` (`string`, optional): character the roll belongs to, or a copy in the open scene, the damage and heals they deal too, never who takes them; leave it out only for a roll that is no one's, such as an oracle
 - `values` (`number[]`, optional): faces rolled by the player with physical dice, separated by commas; on the command line write --values=-1,0,1 for negative faces
 - `hidden` (`boolean`, optional): only the master sees the result; its fingerprint goes to the player only if they ask for it; left out, the master-rolls setting decides for who outside the party
@@ -339,6 +339,7 @@ Read-only: no. Positional parameters: `page`, `field`.
 - `spend` (`integer | string`, optional): how much is paid or used up, or coins; refused when there is not enough
 - `to` (`integer | string`, optional): the new value, even outside the limits: a number, max, current/max such as 15/15 (the maximum changes too), or coins; on the command line write --to=-3
 - `why` (`string`, optional): what the change is for
+- `check` (`string`, optional): with dice in by the player sees, who deals them and with what, in the player's words beside the result: never what only you know
 - `damage` (`string`, optional): the type of the damage, with by negative and as rolled, never halved or doubled by you, such as by -12, damage fire: the page's resistances, immunities and vulnerabilities change it; one call per type
 - `recipe` (`string`, optional): a rest of the game system, by its name; with a page, field and spend, the pool of dice it lets one spend, such as field stamina-d6, spend 2
 - `values` (`number[]`, optional): with spend and a recipe, the faces the player rolled with physical dice, one for each die, such as 6,1

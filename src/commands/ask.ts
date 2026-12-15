@@ -10,7 +10,7 @@ import { closedSquare, readSquare } from "../grid/index.ts";
 import { findPage, loadWorld, locate, type Page, playerCharacters, type World } from "../pages/index.ts";
 import { rollName } from "../systems/index.ts";
 import { placeOnMap } from "./move.ts";
-import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
+import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
 import { toldNowhereNote } from "./shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
@@ -68,7 +68,7 @@ type InWords = { kind: "unanswered" | "unavailable" | "absent" | "physical" | "d
 export type AskResult = Asked & { toldNowhere?: true; };
 
 type Asked =
-    | { kind: "roll"; id: string; who: string; check: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
+    | { kind: "roll"; id: string; who: string; check: string; stake: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
     | { kind: "changed"; }
     | { kind: "chose"; answer: string; }
     // An author's answer while an adventure is written, already in the co-author's words (D-632).
@@ -214,7 +214,7 @@ function answered(result: AskResult): string
 {
     switch (result.kind) {
         case "roll":
-            return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player${result.target === undefined ? "" : `; ${targetLine(result.target)}`}. ${tellRoll(result)}${
+            return `${result.id} ${result.who}, ${result.check}: ${result.text}, rolled by the player${result.target === undefined ? "" : `; ${targetLine(result.target)}`}. ${stakeNote(result.stake)} ${tellRoll(result)}${
                 [result.knowledge, ...(result.notes ?? [])].filter((line) => line !== undefined).map((line) => `\n${line}`).join("")
             }`;
         case "changed":
@@ -548,6 +548,7 @@ async function rollChosen(root: string, context: Context, question: string, chec
         id: entry.id,
         who,
         check: check.label,
+        stake: question,
         text: diceRoll.text,
         total: diceRoll.total,
         faces: diceRoll.faces,
@@ -614,7 +615,7 @@ async function coinsTossed(root: string, context: Context, question: string, cou
     const data = { notation: toss.roll.notation, total: toss.heads, result: toss.text, toss: toss.sides, why: `${label}: ${question}`, check: label, who, physical: false, dice: toss.roll.dice };
     const entry = newDatedLogEntry(root, { ...context, actor: "player" }, "roll", "public", data);
     appendLogEntry(root, entry);
-    return { kind: "roll", id: entry.id, who, check: label, text: toss.text, total: toss.heads, faces: toss.roll.faces, ...atTable(context, entry.id) };
+    return { kind: "roll", id: entry.id, who, check: label, stake: question, text: toss.text, total: toss.heads, faces: toss.roll.faces, ...atTable(context, entry.id) };
 }
 
 /**

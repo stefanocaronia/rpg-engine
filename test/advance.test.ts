@@ -182,7 +182,7 @@ describe("the game date elsewhere", () => {
         writeByHand("state.yaml", "date: Day 1,18:00\n");
         await rpg("write", "Lena", "--type", "character", "--set", "hp=7/7");
         await rpg("change", "Lena", "hp", "--by=-2");
-        await rpg("roll", "1d20");
+        await rpg("roll", "1d20", "--check", "Iniziativa");
         expect(readLogFile(folder).slice(-3).map((entry) => entry.date)).toEqual(["day 1, 18:00", "day 1, 18:00", "day 1, 18:00"]);
     });
 
@@ -192,7 +192,7 @@ describe("the game date elsewhere", () => {
             expect((await rpg("config", "lines", "--add", `ragni ${broken}`)).exitCode, broken).toBe(0);
             expect(readLogFile(folder).at(-1)).toMatchObject({ type: "config-changed" });
             expect(readLogFile(folder).at(-1)?.date).toBeUndefined();
-            expect((await rpg("roll", "1d20")).exitCode, broken).toBe(0);
+            expect((await rpg("roll", "1d20", "--check", "Iniziativa")).exitCode, broken).toBe(0);
 
             const status = (await rpg("status")).output;
             expect(status, broken).toContain("1 problem in the campaign: validate lists them, with how to fix each.");

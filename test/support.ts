@@ -92,19 +92,19 @@ export function readLogFile(folder: string): LogEntry[]
 /** What scene open says about telling a fight: the core's part combat (D-139, D-121, D-238). */
 export const fightGuidance = "As the fight starts, give the place two or three things that change it, such as a lantern, a ledge, a rotten rail; foes who know the place use them too, and first.\n\n"
     + "Give the fight a question beyond who wins, such as holding the gate or saving the child, and at least one choice that changes its outcome; "
-    + "end it once the question is answered: foes flee, yield or bargain.\n\n"
+    + "end it once the question is answered: foes flee, yield or bargain when their motive or the oracle says so, never to spare the party.\n\n"
     + "- Foes act by their intelligence and motives.\n"
     + "- Keep positions as places the player can picture (on the stairs, behind the cart, in the doorway), and say each move that changes who can reach, see or flank whom.\n"
     + "- The place can fight too: a hazard with its own clock, such as rising water or spreading fire, grows each round and acts on its own turn, shown a turn ahead; give its clock a `clock-name`, as the character sees it, when the player is to watch it fill.\n"
     + "- Give a hard fight a moment that asks for the right move, shown a turn ahead, such as a beam heaved or a bridge catching fire, so that what was saved for it pays there.\n"
     + "- When the player uses what they found out, such as a scout's word, a legend or a foe's tell, let it change the fight plainly: the ambush falls on empty ground, the wounds stop closing.\n"
     + "- A lone foe against a party falls fast: give it help, ground that shields it, or a change as it is hurt, such as calling the guards or taking to the air.\n"
-    + "- When the party may lose, keep a way to lose short of death, such as retreat, surrender, capture or a deal; foes take it when their motives allow, and the loss moves the story on.\n\n"
+    + "- When the party may lose, keep a loss short of death that is the party's, such as retreat, surrender, capture, a deal or a thing taken, never foes who are winning walking away; foes take it when their motives allow, and the loss moves the story on.\n\n"
     + "Set the fight's turns with `scene order` as it starts, rolling for them first if the game does. Everyone in the scene with a will at stake takes a turn, "
     + "companions and allies too, and whoever hides an intent plays it there; only who just watches or shelters stays out, until they choose to act. Tell every turn in order as a great game master tells it, "
     + "the player's character's too once their dice have spoken, each where `scene next` asks for it; where nothing shows whose turn it is, show the order in brackets once the threat is in sight. "
-    + "Stop wherever the player can decide: their character's turn and what is left of it after a move, a reaction they can take, a choice; there, first say where things stand in a few lines of story, never a list: "
-    + "what threatens them nearest, what just changed, who calls on them, never a roll call of everyone. The foes' numbers are yours: the player hears how hurt "
+    + "Stop wherever the player can decide: their character's turn and what is left of it after a move, a reaction they can take, a choice; there, say in a few lines of story only what the turns above have not: "
+    + "what threatens them nearest, who calls on them; never a list or a roll call. The foes' numbers are yours: the player hears how hurt "
     + "and how strong they look, never as a number, in brackets or in a question either, unless the table agreed otherwise. A fall or a death is a moment of its own, told in the story, never a line in brackets. "
     + "Each turn is as long as it needs: a plain blow in a sentence, a cry, a betrayal or a fall in full. "
     + "When the outcome is no longer in doubt and the player's choice repeats, "
@@ -131,7 +131,7 @@ export const playerTurn = ", the player's character";
 export const playerStop = ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
 /** What scene next adds when it hands the player's character `pc` the turn: the turns since the player wrote, all told, then where things stand (T-461, T-502). */
 export const playerTold = (pc: string): string =>
-    ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list: what threatens ${pc} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`;
+    ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list or a roll call: what threatens ${pc} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
 
 /** What another's turn, `who`'s, reminds at its end: told as the player's character `pc` lives it (T-502). */
 export const quietTurn = (who: string, pc: string): string =>
@@ -139,7 +139,7 @@ export const quietTurn = (who: string, pc: string): string =>
 
 /** The same at the campaign's table, where the turn is told in scene next's told (SCN-12). */
 export const toldTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
+    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it.`;
 
 /**
  * Puts a campaign that init made in play, as after its setup and session zero (MOD-1): the settings the master follows in play that are not yet there take

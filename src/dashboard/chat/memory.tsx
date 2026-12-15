@@ -95,8 +95,8 @@ export function MemoryFigure({ share }: { share: number; })
     const length = 2 * Math.PI * ringRadius;
     return (
         <svg class="memory-ring" viewBox="0 0 24 24" aria-hidden="true">
-            <circle class="track" cx="12" cy="12" r={ringRadius} />
-            {share > 0 && <circle class="fill" cx="12" cy="12" r={ringRadius} stroke-dasharray={`${(length * share) / 100} ${length}`} />}
+            <circle class="memory-track" cx="12" cy="12" r={ringRadius} />
+            {share > 0 && <circle class="memory-fill" cx="12" cy="12" r={ringRadius} stroke-dasharray={`${(length * share) / 100} ${length}`} />}
         </svg>
     );
 }

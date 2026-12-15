@@ -1,15 +1,15 @@
 // The engine's marks in the master's words, drawn (marks.ts reads them): a roll's mark is a pill in the line, with the roll as the engine told it, its
-// die, what it is and its total in evidence, the dice one by one in its tooltip and for a screen reader; no token, which is its line's; success or failure only
-// for a roll against a target (ASK-16), by its mark after the total. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of whose turn it is,
+// die, what it is and its total in evidence, the dice one by one in its tooltip and for a screen reader; no token, which is its line's; against a target
+// (ASK-16), its signs after the total when the player may see them, then success or failure by its mark; an oracle's answer after its number. A clock's mark is a pill with the clock drawn, its name and how full it is; the mark of the turns a pill of whose turn it is,
 // on its own line, the name lit as the player's turn is. A mark the engine gave no data for draws nothing, nor the space before it. And the die of a roll, for whoever draws a roll in a line.
 import { Fragment } from "preact";
 import type { ShownRoll, StoryMarks } from "../data.ts";
 import { ClockFace, clockLabel } from "../parts/clock.tsx";
 import { tossWords } from "../parts/faces.tsx";
 import { DieIcon, Icon } from "../parts/icons.tsx";
-import { drawnDie } from "../parts/labels.ts";
+import { drawnDie, strangerLabel } from "../parts/labels.ts";
 import type { OwnParts } from "../parts/markdown.tsx";
-import { OutcomeMark, outcomeWords, seenTarget, targetWords } from "../parts/target.tsx";
+import { OutcomeMark, outcomeWords, seenTarget, targetSigns, targetWords } from "../parts/target.tsx";
 import { capitalized, tParts } from "../text.ts";
 import { rollLine } from "./chat.ts";
 import { drawnMarks, type EngineMark, samePage } from "./marks.ts";
@@ -63,7 +63,9 @@ function RollPill({ roll }: { roll: ShownRoll; })
             {roll.toss === undefined && <FirstDie notation={roll.notation} />}
             {line.what !== "" && <span>{line.what}</span>}
             <b class="chat-mark-total">{line.result}</b>
+            {seen !== undefined && <span class="chat-mark-target" dir="ltr" aria-hidden="true">{targetSigns(seen)}</span>}
             {roll.target !== undefined && <OutcomeMark target={roll.target} className="outcome chat-mark-outcome" />}
+            {line.answer !== undefined && <span class="chat-mark-answer" aria-hidden="true">{line.answer}</span>}
             <span class="visually-hidden">{detail}</span>
         </span>
     );
@@ -82,10 +84,13 @@ function ClockPill({ clock }: { clock: Clock; })
     );
 }
 
-/** Whose turn it is where the story tells it, on a line of its own above the turn's words, the name lit: the order is the turns column's. */
+/**
+ * Whose turn it is where the story tells it, on a line of its own above the turn's words, the name lit: the order is the turns column's, and a copy the
+ * character does not know by name reads as it does there, Creature 2 for creature 2.
+ */
 function TurnsPill({ turns }: { turns: Turns; })
 {
-    const name = <span class="chat-turns-name" dir="auto">{turns.turn}</span>;
+    const name = <span class="chat-turns-name" dir="auto">{/^creature \S+$/.test(turns.turn) ? strangerLabel(turns.turn) : turns.turn}</span>;
     return (
         <span class="chat-mark chat-turns">
             {tParts("Turn: {name}", { name }).map((part, index) => <Fragment key={index}>{typeof part === "string" ? <span>{part}</span> : part}</Fragment>)}

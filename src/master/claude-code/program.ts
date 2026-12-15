@@ -30,8 +30,14 @@ export function serverConfig(folder: string): string
     return JSON.stringify({ ...config, mcpServers: { ...servers, [serverName]: { ...rpg, alwaysLoad: true } } });
 }
 
-/** The arguments that make the program ask the table before any subagent starts, which it would start unasked: one that neither plays a character nor reads a page of the web is refused before it runs. */
-export const agentArguments = ["--settings", JSON.stringify({ permissions: { ask: ["Agent"] } })];
+/**
+ * The settings of a chat: thinking summaries asked, as without them Claude Code has the API send a summary of what the master writes before a call in place
+ * of their words; where a subagent may start, the host asks the table before each, and one that neither plays a character nor reads the web is refused.
+ */
+export function chatSettings(subagents: boolean): string[]
+{
+    return ["--settings", JSON.stringify({ showThinkingSummaries: true, ...(subagents ? { permissions: { ask: ["Agent"] } } : {}) })];
+}
 
 /** Claude Code's own program: the first found in a folder of the PATH, then in its own folder of the player's home; never a shim that needs a shell. */
 export function claudeProgram(environment: NodeJS.ProcessEnv, platform: string, home: string): { command: string; args: string[]; } | undefined

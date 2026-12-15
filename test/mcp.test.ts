@@ -80,8 +80,8 @@ describe("MCP server", () => {
         expect(created.text).toBe(`Created the campaign "Guadoscuro" in ${folder}.\n${playLine}`);
         // The first roll of a chat says once what to answer when the player asks whether a roll was real (D-530); the command line has no chat.
         const real = "Asked whether a roll was real: for a shown one, its numbers and reason; for a hidden one, its fingerprint. Never claim physical dice you did not roll.";
-        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", hidden: false })).text).toBe(`id2 Elia, notare la trappola: 1d20+2 = 6 [4] + 2\n${real}`);
-        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", hidden: false })).text).not.toContain(real);
+        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", check: "Percezione", hidden: false })).text).toBe(`id2 Elia, Percezione, notare la trappola: 1d20+2 = 6 [4] + 2\n${real}`);
+        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", check: "Percezione", hidden: false })).text).not.toContain(real);
     });
 
     it("ends every answer, a refusal too, with lines that tell the player nothing, in the campaign's language, where Codex shows its last three (T-176)", async () => {
@@ -341,7 +341,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
         });
         await asked;
         // A call beside it, meanwhile, tells the chat a note of its own the first time.
-        await plain.callTool({ name: "roll", arguments: { notation: "1d6", why: "the wind" } });
+        await plain.callTool({ name: "roll", arguments: { notation: "1d6", why: "the wind", check: "Wind" } });
         expect(served.told?.has("roll-real")).toBe(true);
         // What the player changes now goes to the call that waits, the next to end.
         news.push("The player set difficulty to hard on the dashboard. Play by it from now on.");

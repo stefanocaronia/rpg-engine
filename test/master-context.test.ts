@@ -229,8 +229,8 @@ describe("the rules that left the instructions for the outputs (D-530)", () => {
         await playing();
         const run = chat();
         expect(await run("roll", "1d6", "--why", "una porta", "--hidden")).toMatch(new RegExp(`fingerprint, only if the player asks for it: \\S+\n${real.replace(/[.]/g, "\\.")}$`));
-        expect(await run("roll", "1d6", "--why", "un'altra porta")).not.toContain(real);
-        expect(await ok("roll", "1d6", "--why", "la terza")).not.toContain(real);
+        expect(await run("roll", "1d6", "--why", "un'altra porta", "--check", "Scassinare")).not.toContain(real);
+        expect(await ok("roll", "1d6", "--why", "la terza", "--check", "Scassinare")).not.toContain(real);
     });
 
     it("a fall of the player character to the system's down value says what lethality makes of it, and only then", async () => {

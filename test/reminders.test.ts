@@ -147,7 +147,7 @@ describe("what shields a counter (DAT-14), and the counters only change changes 
 describe("the open scene's log (SCN-10) and its part (MOD-5)", () => {
     it("gives what happened in the open fight round by round, with every why, who left with their numbers, and that positions are not kept", async () => {
         await fight();
-        await ok("roll", "1d20+4", "--who", "Corrado", "--why", "mazza contro il cane");
+        await ok("roll", "1d20+4", "--who", "Corrado", "--why", "mazza contro il cane", "--check", "Mazza");
         await ok("change", "Bog Hound 1", "grit", "--by=-6", "--why", "mazza di Corrado");
         await ok("scene", "next");
         await ok("effect", "add", "Corrado", "Pinned", "--for", "1m", "--why", "denti del cane");
@@ -167,7 +167,7 @@ describe("the open scene's log (SCN-10) and its part (MOD-5)", () => {
         await ok("scene", "next");
         await ok("scene", "next");
         await ok("scene", "leave", "--who", "Bog Hound 1");
-        await ok("roll", "1d20+5", "--who", "Corrado", "--why", "attacco nel round 2");
+        await ok("roll", "1d20+5", "--who", "Corrado", "--why", "attacco nel round 2", "--check", "Attacco");
         appendFileSync(join(folder, "log.jsonl"), '{"id":"x","at":"2026-10-09T00:00:00Z","type":"roll","by":"master","visibility":"hidden","data":{}}\n');
         const log = await ok("show", "Rito");
         expect(log).toContain("- left: Bog Hound 1\nRound 2:\n- Corrado: attacco nel round 2: ");

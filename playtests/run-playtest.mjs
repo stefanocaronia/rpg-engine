@@ -7,6 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { acpReader } from "./acp-turn.mjs";
 import { codexHome, codexTurn, codexVersion } from "./codex-master.mjs";
 import { notYetRead, turnBegins } from "./one-answer.mjs";
 import { pagePlayer, readMoments } from "./page-player.mjs";
@@ -17,8 +18,8 @@ const usage = [
     '  node playtests/run-playtest.mjs --campaign <folder> --profile <player.md> --out <folder> --session 1 --first "<the player\'s first message>" [--prepared <brief.md>] [--max 50] [--hard 60] [--budget 15]',
     '  node playtests/run-playtest.mjs --from <an earlier run\'s session-N folder> --campaign <new folder> --profile <player.md> --out <new folder> --first "<the player\'s first message>" [--prepared <brief.md>] [--max 50]',
     "  node playtests/run-playtest.mjs --profile <player.md> --out <folder> --questionnaire <questionnaire.md>",
-    "  Either of the first two may add --moments <moments.yaml>, the scenario's moments on the page; --uncommitted, to test the working tree as it is; --master-model and --master-effort low|medium|high|xhigh|max, chosen on the page; and --master-host codex, Codex as the master instead of Claude Code, with no page, with --master-oss <model> for a local model of Ollama (CODEX_OSS_BASE_URL for another server).",
-    "  The first may add --check: the checks before the first turn, /context included, and nothing played.",
+    "  Either of the first two may add --moments <moments.yaml>, the scenario's moments on the page; --uncommitted, to test the working tree as it is; --master-model and --master-effort low|medium|high|xhigh|max, chosen on the page; --master-host antigravity, Antigravity as the master at the table, with a --master-model it lists, such as gemini-4-neon; and --master-host codex, Codex as the master instead of Claude Code, with no page, with --master-oss <model> for a local model of Ollama (CODEX_OSS_BASE_URL for another server).",
+    "  The first may add --check: the checks before the first turn, /context included for Claude Code, and nothing played; with Antigravity, nothing of it started.",
 ].join("\n");
 const options = readOptions();
 const repo = fileURLToPath(new URL("..", import.meta.url));
@@ -27,12 +28,15 @@ const playerFolder = join(out, "player");
 const playerChatFile = join(out, "player-session.txt");
 // Never an API key, which pays by the call: the master and the player run on the user's plan (D-493).
 const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|ANTHROPIC)/i.test(name)));
-// Codex plays the master instead of Claude Code (codex-master.mjs).
+// Codex plays the master instead of Claude Code (codex-master.mjs); Antigravity plays it at the table, as Claude Code does (acp-turn.mjs).
 const codexHost = options["master-host"] === "codex";
-// The character agent, which a campaign with voices: master lacks (D-490).
-const characterAgent = join(".claude", "agents", "rpg-character.md");
+const antigravityHost = options["master-host"] === "antigravity";
+// The character agent, which a campaign with voices: master lacks (D-490), and the files of the host's own folder, as rpg init writes them.
+const characterAgent = antigravityHost ? join(".agents", "agents", "rpg-character.md") : join(".claude", "agents", "rpg-character.md");
+const hostFolder = antigravityHost ? ".agents" : ".claude";
+const hostFolderFiles = antigravityHost ? [join(".agents", "mcp_config.json"), join(".agents", "hooks.json")] : [join(".claude", "settings.json")];
 // What an AI host reads in a campaign, as rpg init writes it: the master must find exactly these.
-const hostFileNames = ["AGENTS.md", "CLAUDE.md", join(".claude", "settings.json"), characterAgent];
+const hostFileNames = ["AGENTS.md", "CLAUDE.md", ...hostFolderFiles, characterAgent];
 const playerSchema = JSON.stringify({
     type: "object",
     required: ["message", "endSession"],
@@ -76,7 +80,7 @@ async function playSession()
 
     if (options.check) {
         mkdirSync(out, { recursive: true });
-        checkIsolation(campaign, join(out, "check-context.md"), program);
+        await checkMaster(campaign, join(out, "check-context.md"), program);
         console.log(`Checked: ${campaign} is ready for session ${options.session}, the master isolated (${join(out, "check-context.md")}). Nothing was played.`);
         return;
     }
@@ -104,15 +108,17 @@ async function playSession()
     });
 
     if (host === undefined) {
-        checkIsolation(campaign, join(folder, "context.md"), program);
+        await checkMaster(campaign, join(folder, "context.md"), program);
     } else {
         writeFileSync(join(folder, "context.md"), `Codex ${host.codex}, with CODEX_HOME ${host.home}: the login and the campaign trusted, so it reads the campaign's AGENTS.md and .codex/config.toml (the rpg server) and nothing of the user's.\n`);
     }
 
     const progress = { stop: "error", count: 0, masterCost: 0, playerRunCost: 0 };
+    // Antigravity's lines read as the table reads its calls, by the build's own reading.
+    const acp = antigravityHost ? acpReader((await import(pathToFileURL(join(repo, "dist", "master", "antigravity", "tools.js")).href)).toolOf) : undefined;
 
     try {
-        await playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host });
+        await playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host, acp });
 
         if (progress.stop === "isolation" || progress.stop === "error") {
             throw new Error(`Master turn M${progress.count}: ${progress.detail}. ${progress.stop === "isolation" ? "The run is void: fix the setup and start a new run." : "See the turn in turns/."}`);
@@ -166,9 +172,10 @@ function lastSessionFolder()
 
 /**
  * Master and player take turns until the player ends the evening or a limit stops the session; `progress` says how far it got and why it stopped. A new player of a
- * run from a save gets `memory` with its first turn. With Claude Code the table and its page live for the whole session, and the player plays from the page's chat.
+ * run from a save gets `memory` with its first turn. With Claude Code or Antigravity (`acp`, its trace's reader) the table and its page live for the whole
+ * session, and the player plays from the page's chat.
  */
-async function playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host })
+async function playTurns({ campaign, folder, rpg, masterSession, progress, memory, moments, host, acp })
 {
     const max = Number(options.max);
     const hard = Number(options.hard ?? max + 10);
@@ -182,7 +189,8 @@ async function playTurns({ campaign, folder, rpg, masterSession, progress, memor
     let chat;
 
     try {
-        chat = page === undefined ? undefined : await tableChat({ cli: rpg, campaign, environment, folder, page, model: options["master-model"], effort: options["master-effort"] });
+        const tableHost = antigravityHost ? "antigravity" : "claudeCode";
+        chat = page === undefined ? undefined : await tableChat({ cli: rpg, campaign, environment, folder, page, host: tableHost, acp, model: options["master-model"], effort: options["master-effort"] });
 
         for (let count = 1;; count++) {
             progress.count = count;
@@ -580,23 +588,65 @@ function checkCampaign(campaign, hostFiles)
         }
     }
 
-    const claudeFolder = join(campaign, ".claude");
-    // Every file under .claude, the character agent among them (D-490), not only those at its top.
-    const claudeFiles = readdirSync(claudeFolder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => relative(campaign, join(entry.parentPath, entry.name)));
+    // Every file under the host's folder, the character agent among them (D-490), not only those at its top: Antigravity's rules, workflows and skills too.
+    const ownFiles = readdirSync(join(campaign, hostFolder), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => relative(campaign, join(entry.parentPath, entry.name)));
+    const localFile = antigravityHost ? "GEMINI.md" : "CLAUDE.local.md";
     const extras = [
-        ...claudeFiles.filter((name) => !hostFileNames.includes(name)).map((name) => join(campaign, name)),
-        ...(existsSync(join(campaign, "CLAUDE.local.md")) ? [join(campaign, "CLAUDE.local.md")] : []),
+        ...ownFiles.filter((name) => !hostFileNames.includes(name)).map((name) => join(campaign, name)),
+        ...(existsSync(join(campaign, localFile)) ? [join(campaign, localFile)] : []),
     ];
 
     if (extras.length > 0) {
-        throw new Error(`The campaign holds ${extras.join(" and ")}, which Claude Code would load: remove it.`);
+        throw new Error(`The campaign holds ${extras.join(" and ")}, which ${antigravityHost ? "Antigravity" : "Claude Code"} would load: remove it.`);
     }
+}
+
+/**
+ * What Antigravity will load as the master, found without starting it: its program, the campaign's server file, and the player's own servers, which it starts
+ * beside the campaign's (D-578); a tool of one of them called in play voids the run (acp-turn.mjs). Written to `contextFile`.
+ */
+async function checkAntigravity(campaign, contextFile)
+{
+    const { antigravity } = await import(pathToFileURL(join(repo, "dist", "master", "antigravity", "index.js")).href);
+    const found = antigravity.program(environment, process.platform, homedir());
+
+    if (found === undefined) {
+        throw new Error("Antigravity's agy is not on this computer: install it, sign in once in its app, and run again.");
+    }
+
+    const lacking = antigravity.missing(campaign);
+
+    if (lacking !== undefined) {
+        throw new Error(`${campaign}: ${lacking}`);
+    }
+
+    const ownFile = join(homedir(), ".gemini", "config", "mcp_config.json");
+    const own = existsSync(ownFile) ? Object.keys(parseJson(readFileSync(ownFile, "utf8"))?.mcpServers ?? {}) : [];
+    const others = own.filter((name) => name !== "rpg");
+    writeFileSync(
+        contextFile,
+        [
+            `Antigravity: ${found.command}, by the table's own way (src/master/antigravity), its MCP servers from ${join(campaign, ".agents", "mcp_config.json")} and the player's ${ownFile}.`,
+            `The player's own servers: ${own.join(", ") || "none"}.${others.length > 0 ? ` The master sees the tools of ${others.join(", ")} too; a call of one voids the run.` : ""}`,
+            "",
+        ].join("\n"),
+    );
 }
 
 /** Whether the campaign wants the master to voice every character, with no character agent (D-490). */
 function voicedByMaster(campaign)
 {
     return /^voices:\s*master\s*$/m.test(readFileSync(join(campaign, "campaign.yaml"), "utf8"));
+}
+
+/** The checks of the master the table will start: Claude Code's /context, or what Antigravity will load. */
+async function checkMaster(campaign, contextFile, program)
+{
+    if (antigravityHost) {
+        await checkAntigravity(campaign, contextFile);
+    } else {
+        checkIsolation(campaign, contextFile, program);
+    }
 }
 
 /**
@@ -693,7 +743,7 @@ function readOptions()
                 moments: { type: "string" },
                 uncommitted: { type: "boolean" },
                 check: { type: "boolean" },
-                "master-model": { type: "string", default: "claude-opus-5-5" },
+                "master-model": { type: "string" },
                 "master-host": { type: "string", default: "claude" },
                 "player-model": { type: "string", default: "claude-sonnet-5-5" },
                 "master-effort": { type: "string" },
@@ -709,9 +759,16 @@ function readOptions()
             throw new Error(`--master-effort is low, medium, high, xhigh or max, not ${values["master-effort"]}.`);
         }
 
-        if (!["claude", "codex"].includes(values["master-host"])) {
-            throw new Error(`--master-host is claude or codex, not ${values["master-host"]}.`);
+        if (!["claude", "codex", "antigravity"].includes(values["master-host"])) {
+            throw new Error(`--master-host is claude, codex or antigravity, not ${values["master-host"]}.`);
         }
+
+        // Antigravity offers Claude's models too, from the player's Google plan: its model is always named, never the Claude Code's default.
+        if (values["master-host"] === "antigravity" && values["master-model"] === undefined) {
+            throw new Error("--master-host antigravity needs --master-model, one of the models Antigravity lists on the page, such as gemini-4-neon.");
+        }
+
+        values["master-model"] ??= "claude-opus-5-5";
 
         if (values["master-oss"] !== undefined && values["master-host"] !== "codex") {
             throw new Error("--master-oss names a local model for Codex: add --master-host codex.");

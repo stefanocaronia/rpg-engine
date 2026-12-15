@@ -74,7 +74,7 @@ describe("a condition written in the campaign's language", () => {
 
     it("is said on a roll with the values it gives, as the system's name is (DAT-6)", async () => {
         await ok("effect", "add", "Ettore", "Bloccato", "--set", "guard=10");
-        expect(await ok("roll", "2d6", "--who", "Ettore")).toContain("\nEttore has Bloccato: if they change this roll");
+        expect(await ok("roll", "2d6", "--who", "Ettore", "--check", "Forza")).toContain("\nEttore has Bloccato: if they change this roll");
     });
 
     it("is the system's to its code: has, sameName, ended and not added twice, and a check that reads it (D-514, CHK-2)", async () => {

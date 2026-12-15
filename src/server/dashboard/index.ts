@@ -25,7 +25,7 @@ import { handWrittenOf } from "./hand.ts";
 import { type PageMaster, rollTeller } from "./master.ts";
 import { callBegins, deliverActs, pageNews } from "./news.ts";
 import { closeDoor, homeAddresses, openKeptPhone, type PhoneDoor, type PhoneKeeper, phoneKeeper } from "./phone/index.ts";
-import { type Asked, pagePlayer, type ShownCard } from "./player.ts";
+import { type Asked, checkLeftCard, type LeftCard, pagePlayer } from "./player.ts";
 import { campaignPorts, type DashboardAt, dashboardAt } from "./ports.ts";
 import { admittedBy, answer } from "./routes.ts";
 import type { PackageAction, PackagePhase } from "./writes.ts";
@@ -296,8 +296,8 @@ export interface Served
     pages: Set<ServerResponse>;
     /** What the master asks the player now, waiting for a click on the page (D-279). */
     asked?: Asked;
-    /** The card of a package's question as its call left it, after the last dice, until another question comes (D-507). */
-    card?: ShownCard;
+    /** The card of a package's question as its call left it, after the last dice, until another question comes or the game shows it otherwise (D-507). */
+    card?: LeftCard;
     /** How long a question waits for a page to come back, after the last one closed. */
     pageReturn: number;
     /** Each setting the player changed on the page since the master's last call, as it was before the first of those changes (D-341). */
@@ -427,7 +427,16 @@ function serve(server: Server, served: Served): Dashboard
         }, noticeDelay).unref();
     };
 
-    const stopListening = served.session.onChange(() => served.notify());
+    let cardCheck: NodeJS.Timeout | undefined;
+
+    // What changed may end the moment of a card a call left (D-507): read once for changes that come together.
+    const stopListening = served.session.onChange(() => {
+        served.notify();
+        cardCheck ??= setTimeout(() => {
+            cardCheck = undefined;
+            checkLeftCard(served);
+        }, noticeDelay).unref();
+    });
     // A call of the master that ends leaves the player's sentences said meanwhile for the doorbell, or for Codex's queue (D-495): the chat of the context
     // now, which a table gives anew to each chat it serves (D-582).
     let chat = served.context.chat;

@@ -5,7 +5,7 @@ import { markedUnseen, turnEnded } from "../../flow/index.ts";
 import { backAtEnd } from "./back.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
 import { forgetLostSession, remember } from "./open.ts";
-import { pictureAsked } from "./pictures.ts";
+import { pictureAsked, turnPicturesBegin, turnPicturesEnd } from "./pictures.ts";
 import { add, keep, mostText, save, tableLine, turnKey, turnsMark, withoutTurnsMarks, write } from "./record.ts";
 import { renewed, reopen } from "./renew.ts";
 import { type ChatState, shownTurn } from "./state.ts";
@@ -67,6 +67,8 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
     Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined, noted: quiet && note?.mark.code === "picture-asked" ? true : undefined });
     const sent = { ended: false };
     state.sending = sent;
+    // Whatever the player asked, a picture the master makes in the turn is said in the chat when it comes (T-243); before, as a host may end the turn at once.
+    turnPicturesBegin(state);
     // Quiet words reach the master marked, so that a copy of the chat made by its app shows them as the chat did: the table's line, never their text.
     const accepted = current.master.send(quiet ? markedUnseen(text, note?.mark) : text);
     state.sending = undefined;
@@ -78,6 +80,7 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
         }
 
         Object.assign(current, { state: "idle", noted: undefined });
+        turnPicturesEnd(state);
         return "busy";
     }
 
@@ -151,6 +154,7 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
     } else if (event.type === "turnStart") {
         // The host goes on by itself, as OpenCode tells a subagent's answer: what the master writes now is a new message, as after every turn's end.
         Object.assign(opened, { state: "turn", tool: undefined, toolKind: undefined, toolAction: undefined, spoke: undefined, refused: undefined, byHost: true });
+        turnPicturesBegin(state);
     } else if (event.type === "context") {
         opened.used = event.used;
     } else if (event.type === "window") {
@@ -191,6 +195,7 @@ export function heard(state: ChatState, opened: OpenChat, event: MasterEvent): v
         return;
     } else {
         replyDone(state, opened);
+        turnPicturesEnd(state);
         const coded = event.code === undefined ? {} : { code: event.code, ...(event.values === undefined ? {} : { values: event.values }) };
         Object.assign(opened, { state: "ended", why: event.why, tool: undefined, toolKind: undefined, toolAction: undefined, ...coded });
         options.log?.(`The table's chat with ${hosts[opened.host].name} ended: ${event.why}`);
@@ -267,6 +272,7 @@ function turnEnd(state: ChatState, opened: OpenChat, event: Extract<MasterEvent,
 
     replyDone(state, opened);
     Object.assign(opened, { state: "idle", tool: undefined, toolKind: undefined, toolAction: undefined });
+    turnPicturesEnd(state);
 
     // The context at the turn's end is kept for the next table that takes the session up.
     if (opened.used !== undefined && opened.used !== state.last?.used) {

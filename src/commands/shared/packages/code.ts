@@ -462,6 +462,17 @@ export function toldOf(root: string, context: Context, code: CodePackage, wanted
     };
 }
 
+/** The name a package's code gives a roll it would ask, as the player sees it: its roll button's words, else the title of the widget whose card asks it. */
+export function askedName(root: string, code: CodePackage, wanted: Asking): string | undefined
+{
+    if (wanted.roll !== undefined) {
+        return packageText(root, code, typeof wanted.roll === "object" && "label" in wanted.roll ? wanted.roll.label : wanted.roll);
+    }
+
+    const widget = wanted.card === undefined ? undefined : code.widgets.find((one) => one.name === wanted.card?.widget);
+    return widget === undefined ? undefined : packageText(root, code, widget.title);
+}
+
 /** The first line of what went wrong, without its last stop, for a line among others. */
 export function firstLine(error: unknown): string
 {

@@ -56,7 +56,7 @@ describe("the hooks of a system's code (D-448)", () => {
     it("keep the engine's own notes when the code is not loaded: the marks of the turn, what a roll's effects ask", async () => {
         const unloaded = { ...context, systemCode: {} };
         await ok("effect", "add", "Ettore", "Dazed");
-        expect(await ok("roll", "2d6+2", "--who", "Ettore", "--why", "Forza", unloaded)).toMatch(/Ettore has Dazed: if they change this roll[^\n]*\nThe game system fake's code is not loaded/);
+        expect(await ok("roll", "2d6+2", "--who", "Ettore", "--why", "Forza", "--check", "Forza", unloaded)).toMatch(/Ettore has Dazed: if they change this roll[^\n]*\nThe game system fake's code is not loaded/);
         await ok("scene", "open", "--title", "Al guado", "--type", "combat", "--with", "Ettore", "--creatures", "Bog Hound=1");
         await ok("scene", "order", "--order", "Bog Hound 1", "--order", "Ettore");
         const turn = await ok("scene", "next", unloaded);

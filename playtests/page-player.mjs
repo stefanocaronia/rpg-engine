@@ -2,8 +2,8 @@
 // master and writes in it as a person does. What the player reads of each turn is the chat as the page shows it; what the master asks there the player
 // answers, and the answer is clicked on the real page; the scenario's moments are done on it; after each master turn, what the page showed is kept. How to
 // run it: README.md in this folder.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { parse } from "yaml";
 import { notYetRead } from "./one-answer.mjs";
@@ -28,17 +28,25 @@ const sightLimit = 60;
 
 /**
  * The scenario's moments on the page (--moments): before the player's message `before`, a setting changed, a note written, a library folder turned on, someone
- * talked to or a tab looked at (`look`, with what `ask` asks of it), and what the player is told.
+ * talked to, a tab looked at (`look`, with what `ask` asks of it), a file attached to the player's next words with the chat's paperclip (`attach`, from the
+ * moments' folder), and what the player is told.
  */
 export function readMoments(file)
 {
     const moments = file === undefined ? [] : parse(readFileSync(file, "utf8")) ?? [];
 
     if (!Array.isArray(moments) || moments.some((moment) => !(Number.isInteger(moment?.before) && moment.before > 1))) {
-        throw new Error(`${file}: write a list of moments, each with before, the number of a player's message from 2, and a setting, a note, a library folder, talk, look or tell.`);
+        throw new Error(`${file}: write a list of moments, each with before, the number of a player's message from 2, and a setting, a note, a library folder, talk, look, attach or tell.`);
     }
 
-    return moments;
+    const attached = moments.filter((moment) => moment.attach !== undefined).map((moment) => ({ moment, path: resolve(dirname(file), String(moment.attach)) }));
+    const missing = attached.filter((one) => !existsSync(one.path)).map((one) => one.path);
+
+    if (missing.length > 0) {
+        throw new Error(`${file}: no file to attach at ${missing.join(", ")}.`);
+    }
+
+    return moments.map((moment) => (moment.attach === undefined ? moment : { ...moment, attach: attached.find((one) => one.moment === moment).path }));
 }
 
 /**
@@ -51,7 +59,8 @@ export function pagePlayer({ folder, askPlayer, moments })
     mkdirSync(pageFolder, { recursive: true });
     // seen: the screenshots of the last master turn not yet shown to the player;
     // shown: each section's last accessibility tree the player saw, to send only what changed.
-    const state = { link: undefined, browser: undefined, page: undefined, answered: new Set(), busy: false, timer: undefined, turn: 0, seen: [], shown: new Map(), sent: 0, said: false };
+    // attaching: the files a moment attaches to the player's next words.
+    const state = { link: undefined, browser: undefined, page: undefined, answered: new Set(), busy: false, timer: undefined, turn: 0, seen: [], shown: new Map(), sent: 0, said: false, attaching: [] };
 
     const note = (line) => appendFileSync(join(pageFolder, "console.txt"), `M${state.turn} ${line}\n`);
 
@@ -362,7 +371,7 @@ export function pagePlayer({ folder, askPlayer, moments })
     };
 
     // Words written in the chat's field and sent with its button, as the player does; whether the table took them.
-    const writeAndSend = async (text) => {
+    const writeAndSend = async (text, wait = sayWait) => {
         await chatInSight();
         const field = state.page.locator(".chat-page textarea.chat-field").first();
         await field.waitFor({ state: "visible", timeout: controlWait });
@@ -371,7 +380,31 @@ export function pagePlayer({ folder, askPlayer, moments })
         return until(async () => {
             const now = await getJson(`${state.link}api/master`).catch(() => undefined);
             return now?.chat?.state === "turn" || now?.messages?.findLast((message) => message.from === "player")?.text?.trim() === text.trim();
-        }, sayWait);
+        }, wait);
+    };
+
+    // The files a moment attached, put in the chat's file picker as the paperclip does, and seen over the field before the words go; said where they are not.
+    const attachFiles = async () => {
+        const files = state.attaching;
+        state.attaching = [];
+
+        if (files.length === 0) {
+            return false;
+        }
+
+        const shown = await state.page.locator(".chat-page input.chat-picker").first().setInputFiles(files)
+            .then(() => state.page.locator(".chat-page .chat-attached .chat-file").nth(files.length - 1).waitFor({ state: "visible", timeout: controlWait }))
+            .then(() => true, (error) => {
+                note(`run: ${files.map((file) => basename(file)).join(", ")} not attached (${error.message})`);
+                return false;
+            });
+
+        if (shown) {
+            await keep(`M${state.turn}-attached`);
+            record(folder, "Page", `Attached to the player's words: ${files.map((file) => basename(file)).join(", ")}`);
+        }
+
+        return shown;
     };
 
     // The turns of a fight the chat holds back (T-402), let through as a person does: Next while the page offers it; at the page's own pace, waited for, all
@@ -535,7 +568,9 @@ export function pagePlayer({ folder, askPlayer, moments })
             await chatInSight();
             await releaseHeld();
             await markChat();
-            const taken = await writeAndSend(text).catch((error) => {
+            // Words with a file wait longer to be taken, as the file goes first: sent again by the request, they would reach the master twice.
+            const attached = await attachFiles();
+            const taken = await writeAndSend(text, attached ? controlWait : sayWait).catch((error) => {
                 note(`run: the words not sent from the chat's field (${error.message})`);
                 return false;
             });
@@ -638,6 +673,13 @@ export function pagePlayer({ folder, askPlayer, moments })
                     state.seen.push(kept.path);
                     told.push(`(Organizer: you look at ${moment.look} on the dashboard, its image below. ${moment.ask ?? "Say in page what it tells you."})`);
                     record(folder, "Page", `Before P${count}: ${moment.look} shown to the player`);
+                }
+
+                // A file the player attaches: it goes with their next words, as the paperclip sends it.
+                if (state.page !== undefined && moment.attach) {
+                    state.attaching.push(moment.attach);
+                    told.push(`(Organizer: you have attached the file «${basename(moment.attach)}» to your next message with the chat's paperclip: it goes to the master with your words.)`);
+                    record(folder, "Page", `Before P${count}: ${basename(moment.attach)} to be attached to the player's words`);
                 }
 
                 if (moment.tell) {

@@ -1,5 +1,6 @@
 // The master's chat as the campaign's table drives it (D-658): `rpg table` serves the page, the AI player opens the chat there and writes in it as a person
-// does, and the table's trace gives each turn's lines in Claude Code's own shape, for the counts. How to run it: README.md in this folder.
+// does, and the table's trace gives each turn's lines in Claude Code's own shape, for the counts: Claude Code's as they are, Antigravity's written again
+// by acp-turn.mjs. How to run it: README.md in this folder.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,11 +13,12 @@ const stopWait = 90_000;
 const pageTurnWait = 60_000;
 
 /**
- * Starts the table of `campaign` with `environment`, its trace in the session's `turns/`, opens its page on `page` and there a chat with Claude Code, `model`
- * and `effort`. Gives `turn(prompt, streamFile)`, the player's words written on the page and the master's turn read back; `pageTurn(streamFile)`, the turn a
- * sentence said on the page started by itself; and `close()`, which asks the table to end. Each turn gives `{ text, cost, isolation, error }`.
+ * Starts the table of `campaign` with `environment`, its trace in the session's `turns/`, opens its page on `page` and there a chat with `host`, `model` and
+ * `effort`: Claude Code, or with `acp`, acp-turn.mjs's reader of its trace, a host the table speaks to by the Agent Client Protocol, as Antigravity. Gives
+ * `turn(prompt, streamFile)`, the player's words written on the page and the master's turn read back; `pageTurn(streamFile)`, the turn a sentence said on
+ * the page started by itself; and `close()`, which asks the table to end. Each turn gives `{ text, cost, isolation, error }`.
  */
-export async function tableChat({ cli, campaign, environment, folder, page, model, effort })
+export async function tableChat({ cli, campaign, environment, folder, page, host = "claudeCode", acp, model, effort })
 {
     const trace = join(folder, "turns", "trace.jsonl");
     mkdirSync(join(folder, "turns"), { recursive: true });
@@ -55,7 +57,7 @@ export async function tableChat({ cli, campaign, environment, folder, page, mode
 
         writeFileSync(join(folder, "table.txt"), `${url}\n`);
         await page.open(`${url}/`);
-        await page.openChat({ host: "claudeCode", model, effort });
+        await page.openChat({ host, model, effort });
     } catch (error) {
         await stop().catch((stopped) => errors.push(stopped.message));
         throw error;
@@ -64,10 +66,21 @@ export async function tableChat({ cli, campaign, environment, folder, page, mode
     // The lines of the trace already given to a turn; the chat's opening goes with the first.
     const read = { lines: 0, init: undefined };
 
-    // The lines since the last turn, in the turn's file; the turn's text as the page shows it.
+    // The lines since the last turn, in the turn's file; the turn's text as the page shows it. A host of the protocol's has its lines as they were beside the
+    // turn's, in <label>.acp.jsonl.
     const settle = async (streamFile, label, state) => {
-        const events = traceOut(trace, read);
-        writeFileSync(streamFile, events.map((event) => event.line).join("\n") + (events.length > 0 ? "\n" : ""));
+        const entries = traceSince(trace, read);
+
+        if (acp !== undefined) {
+            writeLines(streamFile.replace(/\.jsonl$/, ".acp.jsonl"), entries.map((entry) => entry.line));
+            const turn = acp(entries);
+            writeLines(streamFile, turn.events.map((event) => JSON.stringify(event)));
+            const text = await page.read(label);
+            return { text, cost: 0, isolation: turn.isolation, error: stateProblem(state) || turn.error };
+        }
+
+        const events = claudeLines(entries);
+        writeLines(streamFile, events.map((event) => event.line));
         const parsed = events.map((event) => event.event);
         read.init = parsed.findLast((event) => event.type === "system" && event.subtype === "init") ?? read.init;
         const text = await page.read(label);
@@ -123,32 +136,41 @@ function labelOf(streamFile)
     return streamFile.replace(/\\/g, "/").split("/").at(-1).replace(/\.jsonl$/, "");
 }
 
-/**
- * The lines Claude Code wrote to the table since the last call, as it wrote them: the trace's "out" lines without its own wrapping, and without the partial
- * messages, which a run of `claude -p` without --include-partial-messages never had.
- */
-function traceOut(trace, read)
+/** The trace's entries since the last call, `{ t, dir, line }` as the table wrote them, its first line of warning left out. */
+function traceSince(trace, read)
 {
     const lines = existsSync(trace) ? readFileSync(trace, "utf8").split("\n").filter((line) => line.trim() !== "") : [];
     const fresh = lines.slice(read.lines);
     read.lines = lines.length;
-    return fresh.map(parseJson).filter((entry) => entry?.dir === "out").map((entry) => ({ line: entry.line, event: parseJson(entry.line) })).filter((entry) => entry.event !== undefined && entry.event.type !== "stream_event");
+    return fresh.map(parseJson).filter((entry) => typeof entry?.line === "string");
+}
+
+/**
+ * The lines Claude Code wrote to the table, as it wrote them: the trace's "out" lines without its own wrapping, and without the partial messages, which a
+ * run of `claude -p` without --include-partial-messages never had.
+ */
+function claudeLines(entries)
+{
+    return entries.filter((entry) => entry.dir === "out").map((entry) => ({ line: entry.line, event: parseJson(entry.line) })).filter((entry) => entry.event !== undefined && entry.event.type !== "stream_event");
+}
+
+function writeLines(file, lines)
+{
+    writeFileSync(file, lines.join("\n") + (lines.length > 0 ? "\n" : ""));
 }
 
 /** What a turn gives the run: the page's text, the session's cost so far, what broke the master's isolation and what went wrong, if anything. */
 function turnResult(events, text, state, init, model)
 {
     const result = events.findLast((event) => event.type === "result");
-    const error = state.state === "ended"
-        ? `the chat ended: ${state.why ?? "no reason given"}`
-        : state.state !== "idle"
-        ? `the turn did not end (${state.state})`
-        : !result
-        ? "no result in the table's trace"
-        : result.is_error
-        ? String(result.result ?? result.subtype ?? "the turn failed")
-        : "";
+    const error = stateProblem(state) || (!result ? "no result in the table's trace" : result.is_error ? String(result.result ?? result.subtype ?? "the turn failed") : "");
     return { text, cost: result?.total_cost_usd ?? 0, isolation: isolationProblem(init, model), error };
+}
+
+/** What the chat's state says went wrong at a turn's end: the chat ended, or the turn did not; "" when it is idle. */
+function stateProblem(state)
+{
+    return state.state === "ended" ? `the chat ended: ${state.why ?? "no reason given"}` : state.state !== "idle" ? `the turn did not end (${state.state})` : "";
 }
 
 /**

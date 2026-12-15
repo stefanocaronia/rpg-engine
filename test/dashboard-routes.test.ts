@@ -700,7 +700,7 @@ describe("what the engine tells the table's chat: the master's questions on the 
         await callEnds();
         expect((await shown()).messages.map((message) => message.from)).toEqual(["player"]);
         await json("POST", masterPort, { close: true });
-        expect((await runCommandLine(["roll", "1d20", "--who", "Ettore"], table)).exitCode).toBe(0);
+        expect((await runCommandLine(["roll", "1d20", "--who", "Ettore", "--check", "Forza"], table)).exitCode).toBe(0);
         await callEnds();
         expect((await shown()).messages.map((message) => message.from)).toEqual(["player"]);
         // Taken up again, the chat hears no roll made before.
@@ -744,7 +744,7 @@ describe("what the engine tells the table's chat: the master's questions on the 
         expect((await json("POST", masterPort, { renew: true })).status).toBe(200);
         await expect(Promise.resolve(ask.run(ask.input.parse(wall), table))).rejects.toThrow("This turn is not shown to the player: write into the campaign, do not ask.");
         expect(((await json("GET", masterPort, undefined, "/api/asked")).body as { asked: unknown; }).asked).toBeNull();
-        expect((await runCommandLine(["roll", "1d20", "--who", "Ettore"], table)).exitCode).toBe(0);
+        expect((await runCommandLine(["roll", "1d20", "--who", "Ettore", "--check", "Forza"], table)).exitCode).toBe(0);
         await callEnds();
         expect((await shown()).messages.map((message) => message.from)).toEqual(["player", "master"]);
     });

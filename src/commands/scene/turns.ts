@@ -352,7 +352,7 @@ function turnLine(turn: string, pc: boolean, player: string, atTable: boolean): 
     if (atTable) {
         return pc
             ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
-            : `${reaches} what you write between calls reaches them as your work, never as the story. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
+            : `${reaches} what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it.`;
     }
 
     return pc ? "" : `${reaches} your thinking never reaches them. Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it.`;
@@ -508,8 +508,8 @@ export function turnText(result: Turns, passed = false, atTable = false): string
     const told = !result.player || !passed
         ? ""
         : atTable
-        ? ` Now hand it over in a few lines of story, never a list: what threatens ${result.turn} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`
-        : ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list: what threatens ${result.turn} nearest, what just changed, who calls on them; end on what asks them to act, never a bare question.`;
+        ? ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`
+        : ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
     return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}${told}`;
 }
 

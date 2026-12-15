@@ -4,7 +4,7 @@ import { type Failure, isHostName, type MasterChat, type MasterDriver, type Mast
 import { lackingServerFile } from "../program.ts";
 import { heldChat, startHost } from "../state.ts";
 import { claudeModels } from "./models.ts";
-import { agentArguments, claudeEnvironment, claudeProgram, serverConfig, serverFile, settingArguments, streamArguments } from "./program.ts";
+import { chatSettings, claudeEnvironment, claudeProgram, serverConfig, serverFile, settingArguments, streamArguments } from "./program.ts";
 import { builtInTools, subagentKinds, subagentTool, toolLoaders } from "./protocol.ts";
 import { readMessage } from "./read.ts";
 import { askModel, changeModel, newTurn, type State, writeStop, writeWords } from "./state.ts";
@@ -84,7 +84,7 @@ function programArguments(options: MasterOptions): string[]
         "--disable-slash-commands",
         "--tools",
         [...tools, ...toolLoaders].join(","),
-        ...(subagents ? agentArguments : []),
+        ...chatSettings(subagents),
         ...(options.session === undefined ? [] : ["--resume", options.session]),
     ];
 }

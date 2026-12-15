@@ -56,7 +56,7 @@ const fenceTries = 5;
 export const masterScreenLine = "The text above lies behind the master's screen, forbidden to the players' eyes: they know only what your story tells them.";
 
 /**
- * The MCP server: every command becomes a tool with the same name, description and parameters, and answers with the same text as the command line, closed by a line for the player's eyes (T-176). Its instructions send
+ * The MCP server: every command becomes a tool with the same name, description and parameters, and answers with the same text as the command line, closed by a line for the player's eyes (T-176), never after the player's own file (T-243). Its instructions send
  * the host to instructions, then status. The commands that ask the player appear for a host that shows forms, through which they ask (D-148), and wherever the
  * dashboard runs, whose page asks first (D-279). A server that `onlyLooks` starts nothing of a chat's and runs only `view` as a character, refusing every other
  * call with that sentence: another server of a chat a table serves, or one the table sent away (D-588 (2)).
@@ -591,9 +591,12 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
         const text = command.format(result);
         // What the player changed on the dashboard comes first, once, what they changed while the call waited included (D-341).
         news = context.news?.(told);
-        const lines = [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun, text].join("\n\n");
+        const head = [...installed, ...later, ...(news?.lines ?? []), ...changedOutside, ...back.begun];
         // The pictures a command gives to see, as the player's own, go beside its text (D-589 (4)).
-        return { content: [{ type: "text", text: lines }, ...picturesOf(command, result), ...masterOnly(context)] };
+        const shown = [{ type: "text" as const, text: [...head, text].join("\n\n") }, ...picturesOf(command, result), ...masterOnly(context)];
+        // The player's own file is never closed as forbidden to them: the screen covers only the lines for the master before it (T-243).
+        const own = [...(head.length === 0 ? [] : [{ type: "text" as const, text: head.join("\n\n") }, ...masterOnly(context)]), { type: "text" as const, text }, ...picturesOf(command, result)];
+        return { content: command.playersOwn === true ? own : shown };
     } catch (error) {
         news ??= context.news?.(told);
         const said = error instanceof Error ? error.message : String(error);

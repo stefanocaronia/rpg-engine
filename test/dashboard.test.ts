@@ -671,7 +671,7 @@ describe("the journal as the dashboard shows it (D-367, VIEW-8, VIEW-9)", () => 
         await ok("write", "Locanda", "--set", "kind=inn");
         await ok("scene", "open", "--title", "Al guado", "--type", "social");
         await ok("change", "Ettore", "grit", "--by=-2");
-        await ok("roll", "1d20", "--who", "Ettore", "--why", "guado");
+        await ok("roll", "1d20", "--who", "Ettore", "--why", "guado", "--check", "Atletica");
         // A quest taken is a fact of the story (D-369).
         await ok("write", "Il guado", "--type", "quest", "--set", "status=open");
         await ok("scene", "close", "--summary", "Ettore attraversa il guado, ferito.");
@@ -1535,11 +1535,14 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
     let dashboard: Dashboard;
     let served: Context;
     let port: number;
+    // What the session watches, for a test to say a file of the campaign changed.
+    let watchers: { changed: (name: string | undefined) => void; }[];
 
     const wall = { question: "Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono", options: ["Atletica 1d20+5", "Acrobazia 1d20-1"], who: "Ettore" };
 
     beforeEach(async () => {
-        session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
+        watchers = [];
+        session = new SessionStore({ systemFolders: context.systemFolders, watchFolder: (_folder, changed) => (watchers.push({ changed }), { close: () => undefined }) });
         served = { ...context, files: session };
         const started = await startDashboard(served, session, { ports: [0], page: folder, pageReturn: 1000, pageHidden: 300 });
 
@@ -2068,6 +2071,31 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         page.close();
     });
 
+    it("takes away a package's card its call left once the game shows it otherwise, as a death save once its character is up: its moment is over (D-507)", async () => {
+        // The first call finds the campaign, and the session watches it.
+        await send("GET", "/api/view");
+        const page = await openPage();
+        let shows: unknown = { parts: [{ lead: "Dying" }] };
+        const card = { widget: "fifth.death-save", key: "save-1", shows: async () => shows };
+        const now = async (): Promise<{ card?: { key: string; }; }> => JSON.parse((await send("GET", "/api/asked")).body) as { card?: { key: string; }; };
+        const choosing = dashboard.player.choose("Q", "Roll", ["Roll: Death save (1d20)"], undefined, { who: "Ettore", fields: [null], card });
+        expect((await send("POST", "/api/answer", { asked: (await waitAsked()).id, choice: 0 })).status).toBe(202);
+        await choosing;
+        dashboard.player.cardEnded?.(card);
+        await vi.waitFor(async () => expect((await now()).card).toMatchObject({ key: "save-1" }));
+
+        // A change that leaves it as it was keeps it.
+        watchers[0].changed("log.jsonl");
+        await new Promise((done) => setTimeout(done, 50));
+        expect((await now()).card).toMatchObject({ key: "save-1" });
+
+        // Shown otherwise, or not at all, it goes.
+        shows = { parts: [{ lead: "Up" }] };
+        watchers[0].changed("Ettore.md");
+        await vi.waitFor(async () => expect((await now()).card).toBeUndefined());
+        page.close();
+    });
+
     it("keeps the player's notes outside the game: written, changed, taken away and shared with the master, never logged nor saved (D-371)", async () => {
         const notes = async (method: string, body?: unknown): Promise<{ id: string; title: string; text: string; shared?: string; }[]> => {
             const answer = await send(method, "/api/notes", body);
@@ -2381,17 +2409,17 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         await ok("write", "Ombra", "--type", "character", "--set", "role=npc");
         await ok("config", "master-rolls", "in view");
         await ok("scene", "open", "--title", "Nel bosco", "--type", "combat", "--place", "Locanda", "--with", "Ettore", "--creatures", "Lupo mannaro=1");
-        await ok("roll", "1d20+4", "--who", "Lupo mannaro 1");
-        await ok("roll", "1d20", "--who", "Ombra");
+        await ok("roll", "1d20+4", "--who", "Lupo mannaro 1", "--check", "Iniziativa");
+        await ok("roll", "1d20", "--who", "Ombra", "--check", "Iniziativa");
         // A companion's roll carries her picture, for her token; strangers are marked so, for a question mark (D-286).
-        await ok("roll", "1d20+3", "--who", "Lupa");
+        await ok("roll", "1d20+3", "--who", "Lupa", "--check", "Iniziativa");
         const named = JSON.parse(await ok("view", "--json")).rolls;
         expect(named.map((roll: { who?: string; }) => roll.who)).toEqual(["creature", "someone", "Lupa"]);
         expect(named.map((roll: { stranger?: boolean; }) => roll.stranger)).toEqual([true, true, undefined]);
         expect(named[2].image).toEqual({ file: "hound.svg", version: expect.any(Number) });
 
         for (let count = 0; count < 21; count++) {
-            await ok("roll", "1d4", "--why", `colpo ${count}`);
+            await ok("roll", "1d4", "--why", `colpo ${count}`, "--check", "Colpo");
         }
 
         const overview = JSON.parse(await ok("view", "--json"));

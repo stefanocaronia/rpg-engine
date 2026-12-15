@@ -159,7 +159,7 @@ describe("the laws of the checks (CHK-1, CHK-4)", () => {
                     if (one.kind === "next") {
                         await ok("scene", "next", { ...context, random: () => one.face });
                     } else if (one.kind === "save") {
-                        await ok("roll", "2d6", "--who", "Ettore", "--why", "Rialzarsi", { ...context, random: () => one.face });
+                        await ok("roll", "2d6", "--who", "Ettore", "--why", "Rialzarsi", "--check", "Rialzarsi", { ...context, random: () => one.face });
                     } else if (one.kind === "time") {
                         await ok("advance", "--by", "10m");
                     } else {

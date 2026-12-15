@@ -65,6 +65,7 @@ const reasons: Record<string, string> = {
     invoke_subagent: `Here you may start only the subagents ${allowedAgents.join(" and ")}: go on without another.`,
     manage_subagents: "Here manage_subagents may only list your subagents or kill one, with Action list or kill.",
     call_mcp_tool: "Only the rpg server's tools are for this game: go on without the other servers.",
+    send_message: "Here a subagent's answer comes to you by itself, and you send it nothing: for another answer, start a new one with invoke_subagent.",
 };
 const writing = "No file is written by hand here: the campaign changes only through the rpg tools, as write. Go on with those.";
 

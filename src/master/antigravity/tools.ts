@@ -35,7 +35,7 @@ const builtInKinds: Record<string, ToolKind> = {
     ask_question: "other",
     update_steps: "other",
 };
-const inputTools = ["call_mcp_tool", "invoke_subagent", "manage_subagents", "manage_task", "schedule", "read_file"];
+const inputTools = ["call_mcp_tool", "invoke_subagent", "manage_subagents", "manage_task", "schedule", "read_file", "send_message"];
 
 // What the master may do with its subagents.
 const agentActions = ["list", "kill"];
@@ -100,7 +100,8 @@ export function namedTool(call: Record<string, unknown>, session: string | undef
 /**
  * A call of Antigravity's own read from its input, by the fields agy 1.5.17 gives: a tool of the rpg server is rpg's, any other server's of kind other;
  * reading a tool's description, or what a tool of this chat answered, which Antigravity keeps in its own folder, is rpg's; the subagents the table
- * allows, listing or stopping them, a timer that wakes the master once, a look at a subagent's task and the end of a task of its own chat, are the agent's.
+ * allows, listing or stopping them, a timer that wakes the master once, a look at a subagent's task, the end of a task of its own chat and a subagent's
+ * answer sent to the chat, are the agent's.
  * Where its input names them otherwise, the call is of kind other, never allowed.
  */
 function toolOfInput(name: string, call: Record<string, unknown>, session: string | undefined): { name: string; kind: ToolKind; action?: string; }
@@ -119,6 +120,11 @@ function toolOfInput(name: string, call: Record<string, unknown>, session: strin
 
     if (name === "invoke_subagent") {
         return { name, kind: typeof input.TypeName === "string" && allowedAgents.includes(input.TypeName) ? "agent" : "other" };
+    }
+
+    // How a subagent answers the master, as agy 1.5.27 asks for it in the master's session: to the chat's session alone (T-243).
+    if (name === "send_message") {
+        return { name, kind: session !== undefined && input.Recipient === session ? "agent" : "other" };
     }
 
     if (name === "schedule") {

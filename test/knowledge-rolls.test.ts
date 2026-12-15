@@ -46,16 +46,16 @@ describe("a check of what the character knows", () => {
     });
 
     it("rolled with roll for the player character, says once to tell it as knowledge, hidden too; another check does not", async () => {
-        const known = await ok("roll", "2d6+wit-bonus", "--who", "Bruna", "--why", "il sigillo");
-        expect(known).toMatch(new RegExp(`^id\\d+ Bruna, il sigillo: 2d6\\+wit-bonus = .+\\n${note.replace(/[.]/g, "\\.")}$`));
+        const known = await ok("roll", "2d6+wit-bonus", "--who", "Bruna", "--why", "il sigillo", "--check", "Ingegno");
+        expect(known).toMatch(new RegExp(`^id\\d+ Bruna, Ingegno, il sigillo: 2d6\\+wit-bonus = .+\\n${note.replace(/[.]/g, "\\.")}$`));
         expect(known.split(note)).toHaveLength(2);
         expect(await ok("roll", "2d6+wit-bonus", "--who", "Bruna", "--why", "il sigillo", "--hidden")).toContain(`\n${note}`);
-        expect(await ok("roll", "2d6+might-bonus", "--who", "Bruna", "--why", "la porta")).not.toContain(note);
-        expect(await ok("roll", "2d6+2", "--who", "Bruna", "--why", "il sigillo")).not.toContain(note);
+        expect(await ok("roll", "2d6+might-bonus", "--who", "Bruna", "--why", "la porta", "--check", "Forza")).not.toContain(note);
+        expect(await ok("roll", "2d6+2", "--who", "Bruna", "--why", "il sigillo", "--check", "Ingegno")).not.toContain(note);
     });
 
     it("of a companion says nothing of it: the player tells only their own character's past", async () => {
-        expect(await ok("roll", "2d6+wit-bonus", "--who", "Lena", "--why", "il sigillo")).not.toContain(note);
+        expect(await ok("roll", "2d6+wit-bonus", "--who", "Lena", "--why", "il sigillo", "--check", "Ingegno")).not.toContain(note);
     });
 
     it("asked with buttons, says it right after the outcome to tell; the other check does not", async () => {
@@ -71,6 +71,6 @@ describe("a system that declares no checks of knowledge", () => {
         context = { ...context, systemFolders: [systems, ...(context.systemFolders ?? [])] };
         await ok("init", "--name", "Ferro", "--language", "it", "--system", "bare", "--difficulty", "normal", "--lethality", "dice");
         await ok("write", "Kira", "--type", "character", "--set", "role=pc", "--set", "wits=3");
-        expect(await ok("roll", "1d6+wits", "--who", "Kira", "--why", "il sigillo")).not.toContain(note);
+        expect(await ok("roll", "1d6+wits", "--who", "Kira", "--why", "il sigillo", "--check", "Ingegno")).not.toContain(note);
     });
 });

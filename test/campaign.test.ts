@@ -944,7 +944,7 @@ describe("finding the campaign", () => {
     it("works from any folder inside the campaign", async () => {
         await runCommandLine(["init"], context);
         const inner = testContext(join(folder, "world", "places"));
-        expect((await runCommandLine(["roll", "1d6"], inner)).exitCode).toBe(0);
+        expect((await runCommandLine(["roll", "1d6", "--check", "Furtività"], inner)).exitCode).toBe(0);
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "roll" });
     });
 

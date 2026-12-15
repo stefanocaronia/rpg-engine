@@ -72,6 +72,32 @@ describe("inbox", () => {
         await client.close();
     });
 
+    it("never closes the player's own file behind the master's screen, which covers only the master's lines before it (T-243)", async () => {
+        put("scheda.md", "# Ennio\n\nGuerriero.");
+        const screen = "The text above lies behind the master's screen";
+        const lines: string[] = [];
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        await createMcpServer({ ...context, news: () => ({ lines: lines.splice(0), restore: () => undefined }) }).connect(serverTransport);
+        const client = new Client({ name: "test", version: "1.0.0" });
+        await client.connect(clientTransport);
+        const texts = async (args: Record<string, unknown>): Promise<string[]> => ((await client.callTool({ name: "inbox", arguments: args })).content as { text?: string; }[]).flatMap((part) => (part.text === undefined ? [] : [part.text]));
+
+        // Alone, the player's file has no screen at all.
+        for (const args of [{ file: "inbox/scheda.md" }, {}]) {
+            expect((await texts(args)).join("\n")).not.toContain(screen);
+        }
+
+        // With the master's own lines at its head, the screen comes after them and before the player's file.
+        lines.push("Sul cruscotto il giocatore ha segnato la Torre Nera.");
+        const answer = await texts({ file: "inbox/scheda.md" });
+        expect(answer[0]).toBe("Sul cruscotto il giocatore ha segnato la Torre Nera.");
+        expect(answer[1]).toContain(screen);
+        expect(answer.slice(2).join("\n")).toMatch(/^inbox\/scheda\.md, the player's document, to read:/);
+        // Any other answer still ends with it.
+        expect((await client.callTool({ name: "status", arguments: {} })).content).toContainEqual(expect.objectContaining({ text: expect.stringContaining(screen) }));
+        await client.close();
+    });
+
     it("tells a picture too big to show, and what is neither a picture nor a document", async () => {
         const big = new Uint8Array(4 * 1024 * 1024);
         big.set(png);

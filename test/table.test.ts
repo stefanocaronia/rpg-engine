@@ -453,8 +453,8 @@ describe("the table of a campaign", () => {
         const offer = "Offer the player their dashboard's link";
         expect(await call(first, 2, "status")).toContain(offer);
         expect(await call(first, 3, "status")).not.toContain(offer);
-        expect(await call(first, 4, "roll", { notation: "1d20", why: "prova", who: "Elia", hidden: false })).toContain(real);
-        expect(await call(first, 5, "roll", { notation: "1d20", why: "prova", who: "Elia", hidden: false })).not.toContain(real);
+        expect(await call(first, 4, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).toContain(real);
+        expect(await call(first, 5, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).not.toContain(real);
         const instructions = await call(first, 6, "instructions");
 
         const second = await knock(table.place, hello(table.place));
@@ -465,7 +465,7 @@ describe("the table of a campaign", () => {
         await until(() => chats[0].host() === undefined, "the seat empty");
         const next = await sit(table.place);
         expect(await call(next, 2, "status")).toContain(offer);
-        expect(await call(next, 3, "roll", { notation: "1d20", why: "prova", who: "Elia", hidden: false })).toContain(real);
+        expect(await call(next, 3, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).toContain(real);
         expect(await call(next, 4, "instructions")).toBe(instructions);
     });
 
@@ -483,7 +483,7 @@ describe("the table of a campaign", () => {
         const chat = await sit(table.place, { CLAUDE_CODE_SESSION_ID: "chat-1", CODEX_HOME: makeTempFolder() });
         await call(chat, 2, "instructions");
         await call(chat, 3, "status");
-        chat.send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "roll", arguments: { notation: "1d20", why: "prova", who: "Elia", hidden: false }, _meta: { threadId: "thread-1" } } });
+        chat.send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "roll", arguments: { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false }, _meta: { threadId: "thread-1" } } });
         await chat.answer(4);
         expect(context.chat).toMatchObject({ thread: "thread-1", session: "chat-1", dashboardOffered: true });
         expect(pictured()).not.toEqual(before);

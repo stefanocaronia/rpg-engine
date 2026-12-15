@@ -218,7 +218,7 @@ function askedNow(response: ServerResponse, served: Served): void
     const spend = asked?.spending === undefined ? undefined : spendShown(asked.spending, served);
     sendJson(response, 200, {
         // How the card of a package's last question was left, while no other question is asked (D-507).
-        ...(asked === undefined && served.card !== undefined ? { card: served.card } : {}),
+        ...(asked === undefined && served.card !== undefined ? { card: served.card.shown } : {}),
         asked: asked === undefined
             ? null
             : {

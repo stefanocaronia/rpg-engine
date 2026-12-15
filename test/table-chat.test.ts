@@ -12,6 +12,7 @@ import { flowSessions, markedUnseen, readFlow, unseenWords } from "../src/server
 import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
 import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";
+import { pictureSeen, picturesSet } from "../src/server/table/pictures.ts";
 import { tableFile } from "../src/server/table/place.ts";
 import { drivenHelpers } from "./fake-helpers.ts";
 import { inPlay, makeTempFolder, testContext } from "./support.ts";
@@ -457,6 +458,114 @@ describe("the table's chat with the master", () => {
         chat.campaignChanged();
         expect(lines()).toHaveLength(2);
         expect(chat.awaitsPictures()).toBe(false);
+    });
+
+    it("says in the chat that a picture the master made in a turn is ready, however it was asked, once, until three minutes after the turn (T-243)", () => {
+        let time = 1_000_000;
+        const pictures = new Map<string, string>([["Scala dei frati", "scala.svg?v=1"]]);
+        const set: { page: string; at: number; }[] = [];
+        const { chat, master } = opened({ now: () => time, picture: (page) => pictures.get(page), picturesSet: (since) => set.filter((one) => one.at >= since) });
+
+        const made = (page: string, file: string): void => {
+            time += 1000;
+            pictures.set(page, file);
+            set.push({ page, at: time });
+        };
+
+        const ready = () => chat.shown().messages.flatMap((message) => (message.from === "table" && message.code === "picture-ready" ? [message.values?.page] : []));
+
+        // One made before any turn is no turn's.
+        made("Bruna", "bruna.png?v=1");
+        expect(chat.awaitsPictures()).toBe(false);
+        time += 1000;
+        // Asked in words: the master makes it while the turn runs.
+        expect(chat.say("Fammi un'immagine della Scala dei frati")).toBe("sent");
+        expect(chat.awaitsPictures()).toBe(true);
+        made("Scala dei frati", "scala.svg?v=2");
+        chat.campaignChanged();
+        master.emit({ type: "text", block: 0, text: "È pronta." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        expect(ready()).toEqual(["Scala dei frati"]);
+        // Never twice; one the maker gives after the turn's end still is the turn's.
+        chat.campaignChanged();
+        made("Anwy", "anwy.png?v=1");
+        chat.campaignChanged();
+        expect(ready()).toEqual(["Scala dei frati", "Anwy"]);
+        // Asked from the page too: said once, as ready.
+        const note = { text: "A picture of Lupa was asked for.", mark: { code: "picture-asked", values: { page: "Lupa" } } };
+        expect(chat.say("Draw Lupa.", undefined, undefined, true, note)).toBe("sent");
+        master.emit({ type: "turnEnd", reason: "done" });
+        made("Lupa", "lupa.png?v=1");
+        chat.campaignChanged();
+        chat.campaignChanged();
+        expect(ready()).toEqual(["Scala dei frati", "Anwy", "Lupa"]);
+        // Three minutes after the turn, one made is no longer the master's of it.
+        time += 3 * 60_000;
+        made("Bruna", "bruna.png?v=2");
+        chat.campaignChanged();
+        expect(ready()).toEqual(["Scala dei frati", "Anwy", "Lupa"]);
+        expect(chat.awaitsPictures()).toBe(false);
+    });
+
+    it("says a picture ready as the player sees its page: by what they saw of one known by sight alone, and never of one they do not see (T-243)", () => {
+        let time = 1_000_000;
+        const set: { page: string; at: number; }[] = [];
+        const seen = new Map([["Varro", { name: "Varro", type: "character" }], ["Strega", { name: "figura velata", type: "character", seen: "seen-1-1" }]]);
+        const { chat, master } = opened({ now: () => time, picture: (page) => `${page}.png?v=1`, picturesSet: (since) => set.filter((one) => one.at >= since), pictureSeen: (page) => seen.get(page) });
+        expect(chat.say("Draw them all.")).toBe("sent");
+
+        for (const page of ["Varro", "Strega", "Lupo"]) {
+            time += 1000;
+            set.push({ page, at: time });
+        }
+
+        chat.campaignChanged();
+        master.emit({ type: "text", block: 0, text: "Done." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.campaignChanged();
+        expect(chat.shown().messages.filter((message) => message.from === "table")).toEqual([
+            { id: expect.any(Number), from: "table", text: "The picture of Varro is ready.", code: "picture-ready", values: { page: "Varro", type: "character" } },
+            { id: expect.any(Number), from: "table", text: "The picture of figura velata is ready.", code: "picture-ready", values: { page: "figura velata", type: "character", seen: "seen-1-1" } },
+        ]);
+    });
+
+    it("reads how the player sees a page: by its name where they know it, by what they saw where they know it by sight alone, none where they never saw it (T-243)", async () => {
+        const context = testContext(root);
+
+        const run = async (...args: string[]): Promise<void> => {
+            const result = await runCommandLine(args, context);
+            expect(result.exitCode, result.output).toBe(0);
+        };
+
+        await run("init", "--name", "Prova", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        inPlay(root);
+        await run("write", "Kira", "--type", "character", "--set", "role=pc", "--text", "Una cacciatrice.");
+        await run("write", "Castello", "--type", "place", "--text", "Mura nere.", "--add", "contains=[[Kira]]");
+        await run("write", "Varro", "--type", "character", "--set", "role=npc", "--text", "Il mugnaio.");
+        await run("write", "Strega", "--type", "character", "--set", "role=npc", "--text", "Vive nel bosco.");
+        await run("write", "Lupo", "--type", "creature", "--text", "Un lupo grigio.");
+        await run("write", "Kira", "--add", "knows=[[Castello]]", "--add", "knows=[[Varro]]");
+        await run("advance", "--to", "day 1, 08:00");
+        await run("scene", "open", "--title", "Nebbia", "--type", "social", "--place", "Castello", "--with", "Kira", "--with", "Strega", "--seen", "Strega=figura velata");
+        await run("scene", "close", "--summary", "Nebbia.");
+        const seen = (name: string) => withFiles(new FileStore(context.systemFolders), () => pictureSeen(root, context, name));
+        expect(seen("Kira")).toEqual({ name: "Kira", type: "character" });
+        expect(seen("Varro")).toEqual({ name: "Varro", type: "character" });
+        expect(seen("Strega")).toEqual({ name: "figura velata", type: "character", seen: "seen-1-1" });
+        expect(seen("Lupo")).toBeUndefined();
+        expect(seen("Nessuno")).toBeUndefined();
+    });
+
+    it("reads in the log the pictures the master set since a time, never the player's (T-243)", () => {
+        const entry = (at: string, type: string, by: string, page: string): string => JSON.stringify({ id: at, at, type, by, visibility: "public", data: { page } });
+        const lines = [
+            entry("2026-12-14T22:00:00.000Z", "image-set", "master", "Bruna"),
+            entry("2026-12-14T22:58:19.422Z", "image-set", "master", "Scala dei frati"),
+            entry("2026-12-14T22:59:00.000Z", "image-set", "player", "Anwy"),
+            entry("2026-12-14T22:59:30.000Z", "image-refused", "master", "Lupa"),
+        ];
+        writeFileSync(join(root, "log.jsonl"), lines.join("\n") + "\n");
+        expect(picturesSet(root, Date.parse("2026-12-14T22:30:00.000Z"))).toEqual([{ page: "Scala dei frati", at: Date.parse("2026-12-14T22:58:19.422Z") }]);
     });
 
     it("logs what failed while it heard the master", () => {

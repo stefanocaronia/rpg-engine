@@ -110,14 +110,14 @@ describe("damage of a type", () => {
         expect((await runCommandLine(["change", "Ettore", "grit", "--by=-(2d6)+3", "--damage", "slashing"], context)).output).toBe(
             "by -(2d6)+3 does not read as a roll: put the whole roll in brackets after the sign, such as by -(2d6+3), which takes away 2d6+3. Nothing changed.",
         );
-        const hit = await ok("change", "Ettore", "grit", "--by=-(2d6+3)", "--damage", "slashing", "--why", "il morso del lupo");
+        const hit = await ok("change", "Ettore", "grit", "--by=-(2d6+3)", "--damage", "slashing", "--why", "il morso del lupo", "--check", "Morso del lupo");
         const total = Number(/^Rolled 2d6\+3 = (\d+) \[\d+, \d+\] \+ 3\.\n/.exec(hit)?.[1]);
         expect(hit).toContain(`Ettore: grit 20/20 → ${20 - Math.floor(total / 2)}/20: slashing ${total} halved, in tough-against: ${Math.floor(total / 2)}.`);
         expect(readLogFile(folder).filter((entry) => entry.type === "roll").at(-1)).toMatchObject({ visibility: "public", data: { notation: "2d6+3", total, why: "il morso del lupo", physical: false } });
-        expect(await ok("change", "Ettore", "grit", "--by", "1d4+1")).toMatch(/^Rolled 1d4\+1 = \d+ \[\d\] \+ 1\.\nEttore: grit \d+\/20 → \d+\/20(: at max)?\.$/);
+        expect(await ok("change", "Ettore", "grit", "--by", "1d4+1", "--check", "Pozione")).toMatch(/^Rolled 1d4\+1 = \d+ \[\d\] \+ 1\.\nEttore: grit \d+\/20 → \d+\/20(: at max)?\.$/);
         // A change refused rolls nothing the log keeps; coins are no dice.
         const rolls = readLogFile(folder).filter((entry) => entry.type === "roll").length;
-        expect((await runCommandLine(["change", "Ettore", "grit", "--by=-1d6", "--damage", "fuoco"], context)).exitCode).toBe(1);
+        expect((await runCommandLine(["change", "Ettore", "grit", "--by=-1d6", "--damage", "fuoco", "--check", "Fiato del drago"], context)).exitCode).toBe(1);
         expect(readLogFile(folder).filter((entry) => entry.type === "roll").length).toBe(rolls);
         await ok("write", "Ettore", "--set", "money=10 crown");
         expect(await ok("change", "Ettore", "money", "--by", "+2 crown")).toBe("Ettore: money 10 crown → 12 crown.");
@@ -157,9 +157,9 @@ describe("the dice of change behind the screen (D-287)", () => {
 
     it("show the dice of healing on the party, and of damage on a foe's copy in the scene, as the party's rolls", async () => {
         await ok("change", "Ettore", "grit", "--to", "5");
-        expect(await ok("change", "Ettore", "grit", "--by=+(2d4+2)", "--why", "pozione")).toBe("Rolled 2d4+2 = 10 [4, 4] + 2.\nEttore: grit 5/20 → 15/20.");
+        expect(await ok("change", "Ettore", "grit", "--by=+(2d4+2)", "--why", "pozione", "--check", "Pozione")).toBe("Rolled 2d4+2 = 10 [4, 4] + 2.\nEttore: grit 5/20 → 15/20.");
         await ok("scene", "open", "--title", "Al guado", "--type", "combat", "--with", "Ettore", "--creatures", "Bog Hound=1");
-        expect(await ok("change", "Bog Hound 1", "grit", "--by=-(1d8+2)")).toMatch(/^Rolled 1d8\+2 = 6 \[4\] \+ 2\.\nBog Hound 1: grit /);
+        expect(await ok("change", "Bog Hound 1", "grit", "--by=-(1d8+2)", "--check", "Spada di Ettore")).toMatch(/^Rolled 1d8\+2 = 6 \[4\] \+ 2\.\nBog Hound 1: grit /);
         expect(rolls().map((entry) => entry.visibility)).toEqual(["public", "public"]);
         expect(await shownRolls()).toHaveLength(2);
     });
@@ -177,7 +177,7 @@ describe("the dice of change behind the screen (D-287)", () => {
 
     it("show the dice on the party too in view", async () => {
         await ok("config", "master-rolls", "in view");
-        expect(await ok("change", "Ettore", "grit", "--by=-(2d6+3)")).toBe("Rolled 2d6+3 = 11 [4, 4] + 3.\nEttore: grit 20/20 → 9/20.");
+        expect(await ok("change", "Ettore", "grit", "--by=-(2d6+3)", "--check", "Morso del lupo")).toBe("Rolled 2d6+3 = 11 [4, 4] + 3.\nEttore: grit 20/20 → 9/20.");
         expect(rolls().map((entry) => [entry.visibility, entry.data.proof])).toEqual([["public", undefined]]);
         expect(await shownRolls()).toHaveLength(1);
     });

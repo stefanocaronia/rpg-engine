@@ -145,5 +145,14 @@ describe("the engine's marks in the chat", () => {
         const tossed: ShownRoll = { ...checked, toss: ["heads", "tails"] };
         expect(rollLine(tossed, "Lupa", "heads, tails")).toEqual({ what: "Lupa · Athletics", result: "heads, tails", detail: "heads, tails" });
         expect(rollLine({ ...checked, check: "" }, "").what).toBe("");
+        // An oracle's: the oracle when the master named it not, its answer in the page's words, never the engine's English sentence (T-514).
+        const oracle: ShownRoll = { id: "o", at: "2026-11-25T18:00:00.000Z", by: "master", notation: "d100", total: 51, text: "50/50 (50%): [d100 = 51] No.", dice: [{ sides: 100, value: 51 }], oracle: { chance: 50, yes: false } };
+        expect(rollLine(oracle, "")).toEqual({ what: "Oracle", result: "51", detail: "d100 = 51, 50%, No", answer: "No" });
+        expect(rollLine({ ...oracle, check: "The crane", oracle: { chance: 50, yes: true, extreme: true } }, "The master")).toEqual({
+            what: "The master · The crane",
+            result: "51",
+            detail: "d100 = 51, 50%, Yes, and more",
+            answer: "Yes, and more",
+        });
     });
 });

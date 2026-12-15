@@ -8,7 +8,7 @@ import { comparableText, valueNamed } from "../../core/text.ts";
 import { readCounter, readCounterText } from "../../counters/index.ts";
 import { readAmount } from "../../money/index.ts";
 import { declaredKind, isCounterField, kindNamed, type World } from "../../pages/index.ts";
-import { faceValues } from "../roll/roll.ts";
+import { faceValues, nonBlank } from "../roll/roll.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
 import { clockMarkNote, clockOnTable } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
@@ -48,6 +48,7 @@ export const change = defineCommand({
             "the new value, even outside the limits: a number, max, current/max such as 15/15 (the maximum changes too), or coins; on the command line write --to=-3",
         ),
         why: z.string().optional().describe("what the change is for"),
+        check: z.string().optional().describe("with dice in by the player sees, who deals them and with what, in the player's words beside the result: never what only you know"),
         damage: z.string().optional().describe(
             "the type of the damage, with by negative and as rolled, never halved or doubled by you, such as by -12, damage fire: the page's resistances, immunities and vulnerabilities change it; one call per type",
         ),
@@ -78,8 +79,13 @@ export const change = defineCommand({
         // Dice in by are rolled first and logged once the change is made (D-459): one call for a roll and its damage.
         const roll = diceBy(input.by, context);
         const hiding = roll === undefined ? undefined : diceHiding(root, world, input.page, roll.taking);
+
+        if (roll !== undefined && hiding === undefined && !nonBlank(input.check)) {
+            throw new Error("Dice the player sees in by need check: who deals them and with what, in the player's words beside the result, as their page never shows why. Nothing changed.");
+        }
+
         const { hitCounter, ...result } = changeField(root, context, world, { ...input, page: input.page, field: input.field, ...(roll === undefined ? {} : { by: roll.by }) });
-        const hiddenRoll = roll === undefined ? undefined : logDiceBy(root, context, { ...roll.data, why: input.why ?? `${input.field} of ${input.page}` }, hiding);
+        const hiddenRoll = roll === undefined ? undefined : logDiceBy(root, context, { ...roll.data, why: input.why ?? `${input.field} of ${input.page}`, ...(input.check === undefined ? {} : { check: input.check }) }, hiding);
 
         // The game system's code follows the change, after the roll that made it (D-448): as the 5e's dying point.
         const lines = hitCounter === undefined ? [] : allSaid(packagesCounterChanged(root, context, hitCounter));

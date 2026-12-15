@@ -16,7 +16,7 @@ describe("a path with an ampersand", () => {
         inPlay(folder);
         const written = await runCommandLine(["write", "Ettore", "--type", "character"], context);
         expect(written.exitCode, written.output).toBe(0);
-        expect((await runCommandLine(["roll", "1d6"], context)).exitCode).toBe(0);
+        expect((await runCommandLine(["roll", "1d6", "--check", "Furtività"], context)).exitCode).toBe(0);
         expect(readLogFile(folder).some((entry) => entry.type === "roll")).toBe(true);
     });
 

@@ -71,7 +71,7 @@ describe("the hooks of a package (D-514)", () => {
             "});",
         ]);
         await ok("effect", "add", "Tamsin", "Dazed");
-        const rolled = await ok("roll", "2d6+2", "--who", "Tamsin", "--why", "lift the gate");
+        const rolled = await ok("roll", "2d6+2", "--who", "Tamsin", "--why", "lift the gate", "--check", "Lift");
         expect(rolled).toMatch(/Tamsin has Dazed: if they change this roll[^\n]*\nTamsin's dice clatter\./);
         await ok("scene", "open", "--title", "The causeway", "--type", "combat", "--with", "Tamsin", "--creatures", "Bog Hound=1");
         await ok("scene", "order", "--order", "Bog Hound 1", "--order", "Tamsin");
@@ -104,12 +104,12 @@ describe("the hooks of a package (D-514)", () => {
 
         const rolled = await ok("roll", "1d20", "--who", "Tamsin", "--check", "Lift", "--why", "lift the gate", "--target", ">= 10, natural 1 fails");
         expect(heard(rolled, "listener")).toEqual({ check: "Lift", why: "lift the gate", target: { operator: ">=", value: 10, faces: [{ face: 1, succeeds: false }], met: false, screened: true } });
-        expect(heard(await ok("roll", "2d6", "--who", "Tamsin"), "listener")).toEqual({});
+        expect(heard(await ok("roll", "2d6", "--who", "Tamsin", "--values=3,4"), "listener")).toEqual({});
     });
 
     it("are cut at five lines and 600 characters for a package, with a line that says so", async () => {
         extension("loud", ["export default () => ({ rolled: () => Array.from({ length: 7 }, (_, index) => `Line ${index + 1}.`) });"]);
-        const rolled = await ok("roll", "2d6", "--who", "Tamsin", "--why", "noise");
+        const rolled = await ok("roll", "2d6", "--who", "Tamsin", "--why", "noise", "--check", "Noise");
         expect(rolled).toContain("Line 5.\nThe extension loud said more: cut.");
         expect(rolled).not.toContain("Line 6.");
     });

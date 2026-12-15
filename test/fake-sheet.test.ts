@@ -162,11 +162,11 @@ describe("what is written on the sheet (DAT-2, D-206, SYS-8)", () => {
 
 describe("rolls from the sheet (DAT-8)", () => {
     it("takes a field's value from the sheet of who rolls, as it reads with effects and formulas, and says it in the output and the log", async () => {
-        expect(await ok("roll", "2d6+notice", "--who", "Ettore", "--why", "scorgere")).toMatch(/^\S+ Ettore, scorgere: 2d6\+notice = 13 \[4, 4\] \+ 5 \(notice 5\)$/);
+        expect(await ok("roll", "2d6+notice", "--who", "Ettore", "--why", "scorgere", "--check", "Notare")).toMatch(/^\S+ Ettore, Notare, scorgere: 2d6\+notice = 13 \[4, 4\] \+ 5 \(notice 5\)$/);
         expect(readLogFile(folder).at(-1)?.data).toMatchObject({ notation: "2d6+notice", total: 13, sheet: { notice: 5 }, why: "scorgere", who: "Ettore" });
         await ok("effect", "add", "Ettore", "Forza del bue", "--set", "might=7");
-        expect(await ok("roll", "2d6+might-bonus", "--who", "ettore")).toContain("2d6+might-bonus = 10 [4, 4] + 2 (might-bonus +2)");
-        expect(await ok("roll", "2d6 + might-bonus - wit-bonus", "--who", "Ettore")).toContain("2d6 + might-bonus - wit-bonus = 10 [4, 4] + 2 - 0 (might-bonus +2, wit-bonus +0)");
+        expect(await ok("roll", "2d6+might-bonus", "--who", "ettore", "--check", "Forza")).toContain("2d6+might-bonus = 10 [4, 4] + 2 (might-bonus +2)");
+        expect(await ok("roll", "2d6 + might-bonus - wit-bonus", "--who", "Ettore", "--check", "Forza")).toContain("2d6 + might-bonus - wit-bonus = 10 [4, 4] + 2 - 0 (might-bonus +2, wit-bonus +0)");
     });
 
     it("keeps the values in a hidden roll's proof, and takes them from a copy in the open scene", async () => {
@@ -196,14 +196,14 @@ describe("rolls from the sheet (DAT-8)", () => {
 
     it("reminds the effects on who rolls that are not in their numbers, the conditions, and the fields of their line not at zero", async () => {
         await ok("advance", "--to", "day 1, 18:00");
-        expect(await ok("roll", "2d6", "--who", "Ettore")).not.toContain("complete it");
+        expect(await ok("roll", "2d6", "--who", "Ettore", "--check", "Forza")).not.toContain("complete it");
         await ok("effect", "add", "Ettore", "Benedizione", "--for", "1m");
         await ok("effect", "add", "Ettore", "Dazed", "--for", "1h");
         await ok("write", "Ettore", "--set", "ward=2");
         await ok("write", "Ettore", "--set", "fading=1");
         // ward shields grit: a pool, which changes no roll by being there (DAT-8).
-        expect(await ok("roll", "2d6", "--who", "Ettore")).toContain("\nEttore has Benedizione, Dazed, fading 1: if they change this roll, complete it:");
-        expect(await ok("roll", "2d6-fading", "--who", "Ettore")).toContain("\nEttore has Benedizione, Dazed: if they change this roll");
+        expect(await ok("roll", "2d6", "--who", "Ettore", "--check", "Forza")).toContain("\nEttore has Benedizione, Dazed, fading 1: if they change this roll, complete it:");
+        expect(await ok("roll", "2d6-fading", "--who", "Ettore", "--check", "Forza")).toContain("\nEttore has Benedizione, Dazed: if they change this roll");
     });
 
     it("says no field of the line that is a pool with a maximum, nor one the roll read, by name or through a formula (DAT-8)", async () => {
@@ -219,11 +219,11 @@ describe("rolls from the sheet (DAT-8)", () => {
         context = { ...context, systemFolders: [madeSystem("linea", { "system.yaml": yaml })] };
         useSystem(folder, "linea");
         await ok("write", "Kira", "--type", "character", "--set", "role=pc", "--set", "hp=10/10", "--set", "armor=3/4", "--set", "weary=1", "--set", "wound-penalty=-2", "--set", "dex=3");
-        expect(await ok("roll", "2d6", "--who", "Kira")).toContain("\nKira has weary 1, wound-penalty -2: if they change this roll");
-        expect(await ok("roll", "2d6+aim", "--who", "Kira")).toContain("\nKira has weary 1: if they change this roll");
-        expect(await ok("roll", "2d6+wound-penalty", "--who", "Kira")).toContain("\nKira has weary 1: if they change this roll");
+        expect(await ok("roll", "2d6", "--who", "Kira", "--check", "Mira")).toContain("\nKira has weary 1, wound-penalty -2: if they change this roll");
+        expect(await ok("roll", "2d6+aim", "--who", "Kira", "--check", "Mira")).toContain("\nKira has weary 1: if they change this roll");
+        expect(await ok("roll", "2d6+wound-penalty", "--who", "Kira", "--check", "Mira")).toContain("\nKira has weary 1: if they change this roll");
         await ok("change", "Kira", "weary", "--to", "0");
-        expect(await ok("roll", "2d6+aim", "--who", "Kira")).not.toContain("if they change this roll");
+        expect(await ok("roll", "2d6+aim", "--who", "Kira", "--check", "Mira")).not.toContain("if they change this roll");
     });
 });
 

@@ -117,7 +117,7 @@ describe("the fake system's down point, one side counted", () => {
         await ok("write", "Tamsin", "--set", "fading=2");
         await ok("change", "Tamsin", "grit", "--to=0");
         expect(await ok("effect", "add", "Tamsin", "Steadied")).toContain("Tamsin is steadied: fading 0.");
-        const rolled = await runCommandLine(["roll", "2d6", "--who", "Tamsin", "--why", "to rise"], { ...context, random: () => 6 });
+        const rolled = await runCommandLine(["roll", "2d6", "--who", "Tamsin", "--why", "to rise", "--check", "Rise"], { ...context, random: () => 6 });
         expect(rolled.output).toContain("Tamsin rallies: grit 1, fading 0.");
         // Its change of grit, from inside the hook, calls no hook again (D-514).
         expect(rolled.output).not.toContain("rises");

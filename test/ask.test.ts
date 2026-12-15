@@ -58,7 +58,7 @@ const wall = { question: "Scavalcare il muro prima della ronda: se fallisci, cad
 describe("a roll with buttons (ASK-3, ASK-7)", () => {
     it("shows the checks and the change of mind, rolls the chosen one with the engine's dice and logs it as the player's roll", async () => {
         expect(await asked(wall, 0)).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
         );
         expect(shown).toEqual([{ question: wall.question, title: "Tiro", labels: ["Atletica · d20 +5", "Acrobazia · d20 +3", "Cambio idea"] }]);
         expect(readLogFile(folder).at(-1)).toMatchObject({
@@ -444,6 +444,27 @@ describe("coins the player tosses (ASK-15, D-525)", () => {
     });
 });
 
+describe("the stake comes back with the player's roll", () => {
+    const holds = "Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open.";
+
+    it("gives the master the stake as the question stated it, and that it holds, before how to tell the roll", async () => {
+        const result = await asked(wall, 0);
+        expect(result).toContain(`rolled by the player. The stake you stated: «${wall.question}». ${holds} Tell the outcome`);
+        expect(await asked({ ...wall, target: ">= 9" }, 0)).toContain(`never the number). The stake you stated: «${wall.question}». ${holds} Tell`);
+    });
+
+    it("gives it with coins tossed and at the table's own chat too", async () => {
+        expect(await asked({ question: "La corda regge fino in fondo?", toss: 1 }, 0)).toContain(`The stake you stated: «La corda regge fino in fondo?». ${holds}`);
+        const told = ask.format(await ask.run(ask.input.parse(wall), { ...context, chat: { calls: 0, atTable: true }, page: { choose: async () => 0, untold: () => undefined } }));
+        expect(told).toContain(`${holds} Tell the outcome in the story now`);
+    });
+
+    it("says nothing of a stake where nothing was rolled", async () => {
+        expect(await asked(wall, 2)).not.toContain("stake");
+        expect(await asked({ question: "Apri la porta?", options: ["Sì", "No"] }, 0)).not.toContain("stake");
+    });
+});
+
 describe("at the table's own chat, the player's roll told with its mark before the next question", () => {
     const atTable = (): Context => ({ ...context, chat: { calls: 0, atTable: true } });
 
@@ -456,14 +477,14 @@ describe("at the table's own chat, the player's roll told with its mark before t
     it("has the master tell the roll now with [roll id], never its numbers; elsewhere the words stay", async () => {
         const told = ask.format(await ask.run(ask.input.parse(wall), { ...atTable(), page: pageWith(undefined) }));
         expect(told).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
         );
         expect(await asked(wall, 0)).toContain("Tell the outcome in the story, with the roll in brackets right after the moment it decides;");
     });
 
     it("gives coins tossed at the table their mark too", async () => {
         const told = ask.format(await ask.run(ask.input.parse({ question: "La corda regge?", toss: 1 }), { ...atTable(), page: pageWith(undefined) }));
-        expect(told).toMatch(/^(\S+) Bruna, Lancia la moneta: .*, rolled by the player\. Tell the outcome in the story now, before you ask anything else, with \[roll \1\] /);
+        expect(told).toMatch(/^(\S+) Bruna, Lancia la moneta: .*, rolled by the player\. The stake you stated: .*\. Tell the outcome in the story now, before you ask anything else, with \[roll \1\] /);
     });
 
     it("refuses every question while a roll of the player's is untold, and asks once it is told", async () => {
@@ -543,14 +564,14 @@ describe("a roll against a target (ASK-16)", () => {
 
     it("tells the master and the log whether the chosen check reached it, and the player only that behind the screen (D-287); a roll without one stays as it was", async () => {
         expect(await asked({ ...wall, target: ">= 9" }, 0)).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player; target >= 9: succeeded (the player sees only that it succeeded, never the number). Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player; target >= 9: succeeded (the player sees only that it succeeded, never the number). The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
         );
         expect(readLogFile(folder).at(-1)?.data.target).toEqual({ operator: ">=", value: 9, faces: [], met: true, screened: true });
         expect(await asked({ ...wall, target: "> 9, natural 4 fails" }, 1)).toContain("Acrobazia: 1d20+3 = 7 [4] + 3, rolled by the player; target > 9, natural 4 fails: failed, on a natural 4 (the player");
-        expect(await asked(wall, 0)).toContain("rolled by the player. Tell");
+        expect(await asked(wall, 0)).toContain("rolled by the player. The stake you stated");
         expect(readLogFile(folder).at(-1)?.data).not.toHaveProperty("target");
         await rpg("config", "master-rolls", "in view");
-        expect(await asked({ ...wall, target: ">= 9" }, 0)).toContain("rolled by the player; target >= 9: succeeded. Tell");
+        expect(await asked({ ...wall, target: ">= 9" }, 0)).toContain("rolled by the player; target >= 9: succeeded. The stake you stated");
         expect(await targetsSeen()).toEqual([
             { met: true, screened: true },
             { met: false, natural: 4, screened: true },
@@ -561,7 +582,7 @@ describe("a roll against a target (ASK-16)", () => {
 
     it("reads a field of who rolls in place of the number, as a roll under a trait, which the player sees behind the screen too", async () => {
         await rpg("write", "Bruna", "--set", "might=7");
-        expect(await asked({ question: "Sollevare la grata", options: "Forza 2d6", target: "<= might" }, 0)).toContain("Forza: 2d6 = 8 [4, 4], rolled by the player; target <= might (7): failed. Tell");
+        expect(await asked({ question: "Sollevare la grata", options: "Forza 2d6", target: "<= might" }, 0)).toContain("Forza: 2d6 = 8 [4, 4], rolled by the player; target <= might (7): failed. The stake you stated");
         expect(await targetsSeen()).toEqual([{ met: false, operator: "<=", value: 7, faces: [], field: "might" }]);
     });
 

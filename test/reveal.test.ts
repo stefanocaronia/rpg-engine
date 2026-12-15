@@ -157,7 +157,7 @@ describe("rpg reveal (REV-1–REV-3)", () => {
     });
 
     it("REV-2: tells a hidden roll from any other line of the log, a page without secrets, and a secret without a name only in a base", async () => {
-        await ok("roll", "1d20");
+        await ok("roll", "1d20", "--check", "Furtività");
         const shown = readLogFile(folder).at(-1)?.id ?? "";
         expect(await refused("reveal", shown)).toBe(`There is no page named ${shown}: look for it with find. Nothing recorded.`);
         const written = readLogFile(folder).find((entry) => entry.type === "page-created")?.id ?? "";

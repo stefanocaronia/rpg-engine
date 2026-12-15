@@ -6,7 +6,7 @@ import type { AskingQuestion, CounterChange, PackageCode, RolledFor } from "../.
 import type { CodePackage } from "../../../extensions/index.ts";
 import type { Told } from "../../ask.ts";
 import { campaignSystem } from "../campaign/world.ts";
-import { campaignSystemPackage, cappedLines, codeRefused, firstLine, gameOf, gameViewOf, loadedCode, packageLabel, toldOf } from "./code.ts";
+import { askedName, campaignSystemPackage, cappedLines, codeRefused, firstLine, gameOf, gameViewOf, loadedCode, packageLabel, toldOf } from "./code.ts";
 import { campaignExtensions } from "./extensions.ts";
 
 /**
@@ -74,6 +74,26 @@ export function packagesAsking(root: string, context: Context, question: AskingQ
 
         if (told !== undefined) {
             return told;
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * The name the packages' code gives a roll of the master's for who, read from the asking hook as if ask asked it: as the 5e's death save, named by its card.
+ * Nothing when none knows it.
+ */
+export function packagesRollName(root: string, context: Context, who: string, notation: string): string | undefined
+{
+    for (const { own, code } of hooked(root, context)) {
+        const name = attempt(() => {
+            const asking = code?.asking?.({ who, checks: [], notations: [notation] }, gameViewOf(root, context, own));
+            return asking === undefined || isPromise(asking) ? undefined : askedName(root, own, asking);
+        });
+
+        if (name !== undefined && name.trim() !== "") {
+            return name;
         }
     }
 

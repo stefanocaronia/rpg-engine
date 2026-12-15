@@ -26,9 +26,9 @@ async function shownRolls(): Promise<Record<string, unknown>[]>
 
 describe("VIEW-13: the roll in the tray", () => {
     it("keeps tray in the log and gives it to the page only when the master says it, for dice and coins alike", async () => {
-        await runCommandLine(["roll", "1d6", "--who", "Lena", "--tray"], context);
+        await runCommandLine(["roll", "1d6", "--who", "Lena", "--check", "Forza", "--tray"], context);
         await runCommandLine(["roll", "--toss", "1", "--who", "Lena", "--no-tray"], context);
-        await runCommandLine(["roll", "1d8", "--who", "Lena"], context);
+        await runCommandLine(["roll", "1d8", "--who", "Lena", "--check", "Forza"], context);
         expect(readLogFile(folder).filter((entry) => entry.type === "roll").map((entry) => (entry.data as { tray?: boolean; }).tray)).toEqual([true, false, undefined]);
         const rolls = await shownRolls();
         expect(rolls.map((roll) => roll.tray)).toEqual([true, false, undefined]);

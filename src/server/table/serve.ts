@@ -24,7 +24,7 @@ import { type Door, welcome } from "./door.ts";
 import { probeTable } from "./hello.ts";
 import { tableLog, tableLogFile } from "./log.ts";
 import { storyMarks, turnSight } from "./marks.ts";
-import { pagePicture, pictureRefusal } from "./pictures.ts";
+import { pagePicture, pictureRefusal, pictureSeen, picturesSet } from "./pictures.ts";
 import { knock, makeTablesFolder, newToken, readPlace, removePlace, removeRefusal, removeSocketFile, type TablePlace, type TableRefusal, tableSocket, writePlace, writeRefusal } from "./place.ts";
 import { type Seat, tableSeat } from "./seat.ts";
 import { programsWait, turnStopWait } from "./stop.ts";
@@ -273,9 +273,11 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
         newChatBegun: () => withFiles(session, () => newChatBegun(root)),
         // An adventure being written, where the co-author's proposals before an ask are no work (T-511).
         writing: () => withFiles(session, () => campaignKind(root)) === "writing",
-        // The pictures asked from the page, as they come or fail (T-328).
+        // The pictures asked from the page, as they come or fail (T-328), and those the master made in a turn (T-243).
         picture: (page) => withFiles(session, () => pagePicture(root, context, page)),
         pictureRefused: (page, since) => withFiles(session, () => pictureRefusal(root, page, since)),
+        picturesSet: (since) => withFiles(session, () => picturesSet(root, since)),
+        pictureSeen: (page) => withFiles(session, () => pictureSeen(root, context, page)),
         // An adventure being written has no saves nor scenes: its git commit comes after each answer of the co-author's (T-456). The chats of either are
         // copied into the campaign once the turn settled, where the host of the chat that sits keeps them (T-482).
         answered: () => {
@@ -310,7 +312,7 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     const launcher = options.launcher === undefined ? {} : { launcher: options.launcher };
     // The page a chat of the campaign serves is asked for, and served here.
     dashboard = await startDashboard(context, session, { ...launcher, ...options.dashboard, master: chat, takeOver: true, opensPhone: true });
-    // As the campaign changes, a picture asked from the page that came or failed is said in the chat.
+    // As the campaign changes, a picture asked from the page that came or failed, or one the master made in a turn, is said in the chat.
     session.onChange(() => {
         if (chat.awaitsPictures()) {
             void session.ready().then(() => chat.campaignChanged());

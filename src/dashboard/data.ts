@@ -630,6 +630,8 @@ export interface ShownRoll
     tones?: (Tone | null)[];
     /** The coins of a toss, each face in order, said in the page's language in place of the total; a toss has no dice to show. */
     toss?: ("heads" | "tails")[];
+    /** An oracle's answer: the chance of a yes in a hundred, yes or no, and extreme when a double made it so. */
+    oracle?: { chance: number; yes: boolean; extreme?: true; };
     /** Whether the master has it thrown in the tray too, or kept in the list alone (VIEW-13); left out, a toss flies and dice do not. */
     tray?: boolean;
     text: string;

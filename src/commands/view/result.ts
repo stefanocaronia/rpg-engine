@@ -227,6 +227,8 @@ export interface ShownRoll
     tones?: ("good" | "bad" | null)[];
     /** The coins of a toss, each face in order, which the page says in its language in place of the total; a toss shows no dice (COIN-3). */
     toss?: CoinSide[];
+    /** An oracle's answer (D-503): the chance of a yes in a hundred, yes or no, and extreme when a double made it so. */
+    oracle?: { chance: number; yes: boolean; extreme?: true; };
     /** Whether the page throws it in its tray too, or keeps it in the list alone, when the master says so (VIEW-13). */
     tray?: boolean;
     text: string;

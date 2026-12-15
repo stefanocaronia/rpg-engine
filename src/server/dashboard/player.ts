@@ -39,6 +39,13 @@ export interface ShownCard
     ended?: true;
 }
 
+/** The card a call left (D-507): as the page draws it, and its widget, read again as the game changes. */
+export interface LeftCard
+{
+    shown: ShownCard;
+    widget: CardAsked;
+}
+
 /**
  * The player through the page (D-279): the question shows on every page open, and the first click settles it; with no page open, "absent", so that ask turns to
  * the form or to words. A stop of the call takes the question away and nothing is logged (ASK-9).
@@ -124,7 +131,7 @@ export function pagePlayer(served: Served): Player
             readCard(served, card, (read) => {
                 // Only while no other question came meanwhile, answered or not.
                 if (served.asked === undefined && questions === at) {
-                    served.card = { ...read, ended: true };
+                    served.card = { shown: { ...read, ended: true }, widget: card };
                     served.notify();
                 }
             });
@@ -229,7 +236,7 @@ export async function closeCard(request: IncomingMessage, response: ServerRespon
         return;
     }
 
-    if (served.card?.key === parsed.data.close) {
+    if (served.card?.shown.key === parsed.data.close) {
         served.card = undefined;
         served.notify();
     }
@@ -308,6 +315,26 @@ function readCard(served: Served, card: CardAsked | undefined, read: (card: Show
     }
 
     void card.shows().then((shows) => read({ widget: card.widget, key: card.key, ...(shows === undefined ? {} : { shows }) }), () => read({ widget: card.widget, key: card.key }));
+}
+
+/**
+ * The game changed (D-507): the card a call left stays only while its widget shows what it showed after the last dice, the moment it is about, as a death
+ * save while its character is down; shown otherwise, or not at all, it goes, whatever the package. A widget that cannot be read leaves it.
+ */
+export function checkLeftCard(served: Served): void
+{
+    const left = served.card;
+
+    if (left === undefined) {
+        return;
+    }
+
+    void served.session.ready().then(() => withFiles(served.session, () => left.widget.shows())).then((shows) => {
+        if (served.card === left && JSON.stringify(shows) !== JSON.stringify(left.shown.shows)) {
+            served.card = undefined;
+            served.notify();
+        }
+    }, () => undefined);
 }
 
 /** A die of a rest spent from the page (ASK-14): the engine rolls it and the question stays, read again; refused for a question that asks no dice, or no longer. */

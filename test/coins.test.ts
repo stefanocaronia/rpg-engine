@@ -55,7 +55,7 @@ describe("COIN-1: the toss", () => {
 describe("COIN-2: as any roll", () => {
     it("hides the master's toss behind the screen, and takes the player's own coins as values", async () => {
         expect((await roll(faces(2), "--toss", "1", "--why", "is the gate open?")).output).toMatch(/^Hidden roll id1, only for the master: Toss: tails\. Behind the screen/);
-        expect((await roll(context, "--toss", "3", "--who", "Lena", "--values", "2,2,1")).output).toBe("id2 Lena: Toss of 3: tails, tails, heads (physical dice)");
+        expect((await roll(context, "--toss", "3", "--who", "Lena", "--values", "2,2,1")).output).toMatch(/^id2 Lena: Toss of 3: tails, tails, heads \(physical dice\)\nThe stake you stated before this roll holds/);
         expect((await roll(context, "--toss", "1", "--who", "Lena", "--values", "3")).output).toContain("Impossible value 3 on a d2");
     });
 
@@ -68,7 +68,7 @@ describe("COIN-2: as any roll", () => {
         }
 
         // A die of Lena's reminds her effects; her coins do not.
-        expect((await roll(faces(3), "1d6", "--who", "Lena")).output).toContain("Wounded");
+        expect((await roll(faces(3), "1d6", "--who", "Lena", "--check", "Agilità")).output).toContain("Wounded");
         expect((await roll(faces(1), "--toss", "1", "--who", "Lena")).output).not.toContain("Wounded");
     });
 });

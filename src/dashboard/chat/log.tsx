@@ -6,11 +6,13 @@
 // stands at the list's end. In a past chat, what a load undid stands apart, greyed, under a word that says so.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { sectionAddress } from "../address.ts";
 import type { ChatMessage, ChatSaid, Member, SheetRoll, ShownRoll } from "../data.ts";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { InlineText, type LinkTo, Markdown, type OwnParts } from "../parts/markdown.tsx";
-import { t } from "../text.ts";
+import { isolated, t, tParts } from "../text.ts";
+import { strangerWords } from "../world/known.ts";
 import { aboutModel, answerShown, atEnd, speaker, tableWords, worded } from "./chat.ts";
 import { marksDrawer } from "./drawn-marks.tsx";
 import { SaidFiles } from "./files.tsx";
@@ -65,13 +67,14 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
     // Each roll's pill where it is told first, and the line of the turns once for the same name in a row (T-499).
     const firstTold = useMemo(() => rollsFirstTold(messages), [messages]);
     const turnsAgain = useMemo(() => turnsSaidAgain(messages), [messages]);
+    const partyNames = useMemo(() => game.party.map((member) => member.name), [game.party]);
     // A message as the list draws it.
     const item = (message: ChatMessage, index: number): ComponentChildren =>
         message.from === "asked"
             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
             : message.from === "roll"
             ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
-            : <Said key={message.id} message={message} rolls={rolls} firstTold={firstTold} turnsAgain={turnsAgain.has(message.id)} app={app} links={game.links} />;
+            : <Said key={message.id} message={message} rolls={rolls} firstTold={firstTold} turnsAgain={turnsAgain.has(message.id)} app={app} links={game.links} party={partyNames} />;
     // How the questions stand, each drawn anew as it is answered or left.
     const questions = messages.map((message) => (message.from === "asked" ? message.state[0] : "")).join("");
 
@@ -207,13 +210,15 @@ function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undef
  * or a word of the table's with its icon, quiet and in the page's words where it only says what became of the master's model; what is out of the game apart
  * in each. A roll's pill only where the chat tells it first, `firstTold`; no line of the turns where it names whom the one before named, `turnsAgain`.
  */
-export function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
+export function Said({ message, rolls, firstTold, turnsAgain, app, links, party = [] }: {
     message: ChatSaid;
     rolls: ReadonlyMap<string, ShownRoll>;
     firstTold: ReadonlyMap<string, number>;
     turnsAgain: boolean;
     app: string | undefined;
     links?: ChatLinks | undefined;
+    /** The names of the party, whose pictures show on their sheets. */
+    party?: readonly string[];
 })
 {
     if (message.from === "master") {
@@ -267,6 +272,7 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
 
     const said = message.from === "player" ? playerRuns(message.text) : { runs: [{ ooc: false, text: tableWords(message, app) }], whole: false };
     const quiet = aboutModel(message);
+    const ready = pictureReady(message, party);
     return (
         <li class={said.whole ? "chat-message from-player off-game" : quiet ? "chat-message from-table about-model" : `chat-message from-${message.from}`}>
             <span class="visually-hidden">{speaker(message.from)}</span>
@@ -274,12 +280,39 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links }: {
             {said.whole && <OffGameMark />}
             {message.text !== "" && (
                 <p class="chat-text" dir="auto">
-                    {said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} plain /> : <Runs runs={said.runs} />}
+                    {ready ?? (said.whole ? <OffGame text={said.runs.map((run) => run.text).join(" ")} plain /> : <Runs runs={said.runs} />)}
                 </p>
             )}
             {message.from === "player" && message.files !== undefined && <SaidFiles files={message.files} />}
         </li>
     );
+}
+
+/**
+ * Where the line that a picture is ready leads (T-243): one of the party's to their sheet, a quest to the journal's, one known by sight alone to their page in
+ * the world's by its id there, any other page to the world's.
+ */
+export function readyAddress(page: string, values: Record<string, string>, party: readonly string[]): string
+{
+    if (values.seen !== undefined) {
+        return sectionAddress("world", "lore", values.seen);
+    }
+
+    return party.includes(page) ? sectionAddress("party", page) : values.type === "quest" ? sectionAddress("journal", "quests", page) : sectionAddress("world", "lore", page);
+}
+
+// The table's line that a picture is ready, its page's name a link to where the picture shows, as the chat's other links: one known by sight alone named as
+// World names them; none for another line.
+function pictureReady(message: ChatSaid, party: readonly string[]): ComponentChildren
+{
+    const values = message.from === "table" && message.code === "picture-ready" ? message.values : undefined;
+
+    if (values?.page === undefined) {
+        return undefined;
+    }
+
+    const name = values.seen === undefined ? values.page : strangerWords(values.page);
+    return tParts("The picture of {page} is ready.", { page: <a class="md-link" href={readyAddress(values.page, values, party)}>{isolated(name)}</a> });
 }
 
 /**

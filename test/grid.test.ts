@@ -427,8 +427,8 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await ok("scene", "order", "--order", "Kira", "--order", "Bran")).toContain("Where Kira moves this turn, move them on the map first, with move Kira --at.");
         expect(await ok("scene", "next")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
         // A roll of who has the turn says it again, as the player tells what their character does after the turn is given; another's says nothing.
-        expect(await ok("roll", "1d20", "--who", "Bran", "--why", "jumps behind the table")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
-        expect(await ok("roll", "1d20", "--who", "Kira", "--why", "dodges")).not.toContain("moves this turn");
+        expect(await ok("roll", "1d20", "--who", "Bran", "--why", "jumps behind the table", "--check", "Jump")).toContain("Where Bran moves this turn, move them on the map first, with move Bran --at.");
+        expect(await ok("roll", "1d20", "--who", "Kira", "--why", "dodges", "--check", "Dodge")).not.toContain("moves this turn");
     });
 
     it("gives the turn to one on a floor of a network, a level with no map, while the scene is in a room with one (GRD-3, LVL-6)", async () => {

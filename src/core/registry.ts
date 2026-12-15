@@ -36,6 +36,8 @@ export interface Command<Schema extends z.ZodObject = z.ZodObject, Result = unkn
     run(input: z.infer<Schema>, context: Context): Result | Promise<Result>;
     /** Plain-text rendering of the result. */
     format(result: Result): string;
+    /** Its answer is the player's own, as a file they brought: the master's screen closes only the lines for the master before it, if any (T-243). */
+    playersOwn?: true;
     /** Pictures for the AI to see beside the text, as the player's own it looks at: the MCP server sends them with it; the text names them. */
     pictures?(result: Result): CommandPicture[];
 }

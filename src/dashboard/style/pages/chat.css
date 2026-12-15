@@ -565,6 +565,13 @@
         color: inherit;
     }
 
+    /* An oracle's answer after its number, in the ink: no colour of success or failure, which a yes or a no is not. */
+    .chat-roll-answer {
+        flex: none;
+        color: var(--ink);
+        font-weight: 700;
+    }
+
     .chat-roll-result {
         flex: none;
         min-width: 1.75rem;
@@ -610,6 +617,18 @@
     .chat-mark-total {
         color: var(--accent);
         font-variant-numeric: tabular-nums;
+        font-weight: 700;
+    }
+
+    /* A target's signs right after the total, muted, as ≥ 13; an oracle's answer in the ink, no colour of success or failure, which a yes or a no is not. */
+    .chat-mark > span.chat-mark-target {
+        margin-inline-start: -2px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+    }
+
+    .chat-mark > span.chat-mark-answer {
+        color: var(--ink);
         font-weight: 700;
     }
 
@@ -1356,11 +1375,11 @@
         stroke-width: 3;
     }
 
-    .memory-ring .track {
+    .memory-ring .memory-track {
         stroke: color-mix(in srgb, currentColor 30%, transparent);
     }
 
-    .memory-ring .fill {
+    .memory-ring .memory-fill {
         stroke: currentColor;
         stroke-linecap: round;
     }

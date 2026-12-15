@@ -116,7 +116,8 @@ export default weather;
 
 - Command descriptions are at most 150 words. `player: true` lets page code run it; `needsPlayer: true` (it calls `game.ask`) tells MCP hosts it waits for the player.
 - Hooks after writes run the system's first, then extensions in order; synchronous, at most five lines and 600 characters per package. A failure is a line; the change stands.
-- `rolled`: `target` carries `met` and `natural`; `asked: {check}` only for the package that asked. `asking`: `target.screened` when the player may not see it.
+- `rolled`: `target` has `met`, `natural`; `asked: {check}` only for the asker.
+- `asking`: `target.screened` if hidden from the player; also names a `roll` without `check`.
 - An extension may not share its campaign's system's name.
 
 ### The game
@@ -145,7 +146,7 @@ export default weather;
 
 - `target` as the core's (`">= 15, natural 1 fails"`); `roll`, `decline` are button words, text or `{label, note}`; `decline: false` forces the roll; `rule` is a line under the buttons.
 - `says(faces)` replaces the total (`4 pins, no 1`); `tones(faces)` marks each die `good` or `bad`.
-- `card: {widget, key}` asks in one of its widgets, one `key` per attempt; it shows before and after the dice, so write the state first.
+- `card: {widget, key}` asks in that widget, one `key` per attempt, shown before and after the dice, until it shows otherwise: write the state first.
 - Gives `{rolled: {id, total, faces, text, met?, natural?}}`, `{declined: true}`, `{said}`, or `{inWords, physical}` where no buttons show.
 
 ### Widget hooks

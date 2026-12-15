@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireCampaign } from "../../campaign/index.ts";
+import { readTextSetting, requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { fieldsRead, numberOf } from "../../core/formula.ts";
 import { appendLogEntry, readLog } from "../../core/log.ts";
@@ -26,8 +26,8 @@ import {
 import { declaredKind, findPage, isPlayerCharacter, type Page, pagesWithName, type World, writePage } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { firstInChat } from "../shared/campaign/parts.ts";
-import { campaignSystem, campaignSystemWords, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
-import { packagesRolled } from "../shared/packages/hooks.ts";
+import { campaignSystem, campaignSystemWords, campaignWorld, missingSystemHint, systemWordsOf } from "../shared/campaign/world.ts";
+import { packagesRolled, packagesRollName } from "../shared/packages/hooks.ts";
 import { moveOnMapNote } from "../shared/places/index.ts";
 import { systemNamed } from "../shared/scene/effects.ts";
 import { behindTheScreen, namesNoOne, ofTheParty, screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
@@ -82,11 +82,11 @@ type RollOutput =
 export const roll = defineCommand({
     name: "roll",
     description: "Roll dice and log the roll. "
-        + "Give why and, if it belongs to someone, who; for a roll the player sees, check names it for them, while why stays yours. "
+        + "Give why and, if it belongs to someone, who; a roll the player sees needs check, what it is for them, while why stays yours. "
         + "With physical dice, pass the player's faces as values. hidden when the player must not see the result; left out, master-rolls decides for who is outside the party. "
         + "Instead of a notation: table, oracle or toss, in any game; keep stores dice for later, use spends one. "
         + "Give target when the roll succeeds or fails against a number: the engine says which. "
-        + 'Example: notation {{roll}}, why "notice the trap", who Lena, target ">= 10"; table "Colli di Vallerana#Incontri", why "a night on the hills"; oracle likely, why "is the ferryman awake?"; '
+        + 'Example: notation {{roll}}, why "notice the trap", who Lena, check Notice, target ">= 10"; table "Colli di Vallerana#Incontri", why "a night on the hills", check Incontri; oracle likely, why "is the ferryman awake?"; '
         + 'toss 2, why "does the rope hold?", who Lena.',
     group: "game",
     playOnly: true,
@@ -98,7 +98,7 @@ export const roll = defineCommand({
         ),
         why: z.string().optional().describe("what the roll is for"),
         target: z.string().optional().describe(targetDescription),
-        check: z.string().optional().describe("what the roll is, as the player sees it in the dashboard's rolls, such as Bite or Stealth: never what only you know"),
+        check: z.string().optional().describe("what the roll is, as the player sees it in the dashboard's rolls, such as Bite, Bite damage or Stealth: never what only you know"),
         who: z.string().optional().describe("character the roll belongs to, or a copy in the open scene, the damage and heals they deal too, never who takes them; leave it out only for a roll that is no one's, such as an oracle"),
         values: faceValues.optional().describe("faces rolled by the player with physical dice, separated by commas; on the command line write --values=-1,0,1 for negative faces"),
         hidden: z.boolean().optional().describe(
@@ -172,6 +172,7 @@ export const roll = defineCommand({
         const keeper = input.keep === undefined ? undefined : keptField(root, context, input.who, input.keep);
         const used = input.use === undefined ? undefined : keptRoll(root, context, input.from ?? input.who, input.use);
         const diceRoll = rollWith(named.notation, used, input.values ? { values: input.values } : { random: context.random });
+        const check = shownCheck(input.check, hidden || physical, () => engineCheck(root, context, system, input.who, input.notation ?? "", Object.keys(named.taken)));
         const outcome = target === undefined ? undefined : targetOutcome(target, diceRoll);
         // The notation as it was given, with the values its names took from the sheet (DAT-8).
         const taken = Object.entries(named.taken).map(([field, value]) => `${field} ${roller === undefined ? value : signedText(roller.world, field, value)}`);
@@ -179,7 +180,7 @@ export const roll = defineCommand({
         const sheet = taken.length === 0 ? {} : { sheet: named.taken };
         const keeping = keeper === undefined ? {} : { kept: { field: keeper.field, values: diceRoll.faces } };
         const using = used === undefined ? {} : { used: { from: used.page.name, field: used.field, value: used.value } };
-        const checked = input.check === undefined ? {} : { check: input.check };
+        const checked = check === undefined ? {} : { check };
         const reached = outcome === undefined ? {} : { target: loggedTarget(root, outcome) };
         const data = { notation: input.notation, total: diceRoll.total, result: text, ...reached, ...sheet, why: input.why, who: input.who, ...checked, physical, ...keeping, ...using, ...trayOf(input), dice: diceRoll.dice };
         const entry = newDatedLogEntry(root, context, "roll", hidden ? "hidden" : "public", data);
@@ -235,8 +236,10 @@ export const roll = defineCommand({
         }
 
         const label = [output.who, output.check, output.why].filter(Boolean).join(", ");
+        // The player's own dice for their character come back here, as an asked roll does through ask.
+        const stake = output.physical && output.who !== undefined ? `\n${stakeNote()}` : "";
         const mark = output.atTable === true ? `\n${rollMarkNote(output.id)}` : "";
-        return `${output.id} ${label ? label + ": " : ""}${output.text}${output.physical ? " (physical dice)" : ""}${reached}${mark}${note}`;
+        return `${output.id} ${label ? label + ": " : ""}${output.text}${output.physical ? " (physical dice)" : ""}${reached}${stake}${mark}${note}`;
     },
 });
 
@@ -250,6 +253,15 @@ function turnMoveNote(root: string, context: Context, who: string | undefined): 
     }
 
     return moveOnMapNote(campaignWorld(root, context), scene, scene.turn);
+}
+
+/** The stake stated before the player's roll, which holds whatever the master rolls after it: echoed where an asked roll comes back, said where physical dice do. */
+export function stakeNote(stake?: string): string
+{
+    const holds = "nothing you tell later undoes it, and a later roll of yours decides only what it leaves open.";
+    return stake === undefined
+        ? `The stake you stated before this roll holds once the outcome is known: ${holds}`
+        : `The stake you stated: «${stake}». Once the outcome is known it holds as stated: ${holds}`;
 }
 
 /** At the table, what the master writes for a roll the player sees: its mark, where the page draws it. */
@@ -423,7 +435,10 @@ function answerRoll(
     const masters = input.who === undefined || !ofTheParty(root, context, input.who);
     const screened = answer.secret || (input.hidden === undefined && !physical && masters && screenUp(root));
     const hidden = input.hidden === true || screened;
-    const checked = input.check === undefined ? {} : { check: input.check };
+    // The oracle and coins name themselves on the page, by its word and their faces; a table's row shows as a bare number.
+    // A table names itself by its heading, as the master wrote it.
+    const check = input.table === undefined || hidden || physical || nonBlank(input.check) ? input.check : tableHeading(input.table);
+    const checked = check === undefined ? {} : { check };
     const data = { notation: answer.notation, total: answer.total, result: answer.text, ...answer.data, why: input.why, who: input.who, ...checked, physical, ...trayOf(input), dice: answer.dice };
     const entry = newDatedLogEntry(root, context, "roll", hidden ? "hidden" : "public", data);
     const shownFingerprint = hidden ? sealHiddenRoll(entry, answer.text, context) : undefined;
@@ -745,6 +760,55 @@ function readByRoll(system: GameSystem | undefined, taken: string[]): Set<string
     }
 
     return read;
+}
+
+/**
+ * What a roll of the master's the player sees is for their page, as check: given, or the name the engine works out; refused when nothing names it, as their page
+ * never shows why, and whose alone leaves a bare number, as "Lucia 19". The player's own dice, or a hidden roll, need none.
+ */
+function shownCheck(check: string | undefined, unseen: boolean, named: () => string | undefined): string | undefined
+{
+    if (unseen || nonBlank(check)) {
+        return check;
+    }
+
+    const name = named();
+
+    if (name === undefined) {
+        throw new Error("A roll the player sees needs check, what it is in the player's words beside the result: their page never shows why, and who alone leaves them a bare number. Nothing rolled.");
+    }
+
+    return name;
+}
+
+/**
+ * The name the engine gives a roll without check: the packages' code that knows it, as the 5e's death save; else the first field of the sheet it reads, as the
+ * player's sheet names it.
+ */
+function engineCheck(root: string, context: Context, system: GameSystem | undefined, who: string | undefined, notation: string, fields: string[]): string | undefined
+{
+    const known = who === undefined ? undefined : packagesRollName(root, context, who, notation);
+
+    if (known !== undefined || fields.length === 0) {
+        return known;
+    }
+
+    const language = readTextSetting(root, "language") ?? system?.language ?? "en";
+    const words = system === undefined ? undefined : systemWordsOf(root, system, language, context)?.fields;
+    const named = words === undefined ? undefined : valueNamed(words, fields[0]);
+    return typeof named === "string" && named.trim() !== "" ? named : fields[0];
+}
+
+/** A table's heading, the section of Page#Section. */
+function tableHeading(table: string): string
+{
+    return table.slice(table.lastIndexOf("#") + 1).trim();
+}
+
+/** Whether a text was given, not blank. */
+export function nonBlank(text: string | undefined): boolean
+{
+    return text !== undefined && text.trim() !== "";
 }
 
 function revealHiddenRoll(rollId: string, root: string, context: Context): RollOutput

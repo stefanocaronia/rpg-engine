@@ -173,11 +173,11 @@ describe("rolls kept for later (KEP-1–KEP-4)", () => {
 
     it("uses a kept number in place of the die, takes it away and logs which roll it replaced", async () => {
         await ok("roll", "2d6", "--who", "Elara", "--keep", "omen", "--values=5,2");
-        const used = await ok("roll", "1d6+2", "--who", "Bog Hound", "--use", "omen=2", "--from", "Elara", "--why", "a bite");
-        expect(used).toContain("Bog Hound, a bite: 1d6+2 = 4 [2] + 2");
+        const used = await ok("roll", "1d6+2", "--who", "Bog Hound", "--use", "omen=2", "--from", "Elara", "--why", "a bite", "--check", "Bite");
+        expect(used).toContain("Bog Hound, Bite, a bite: 1d6+2 = 4 [2] + 2");
         expect(used).toContain("2 from Elara's omen took the place of the die; left: 5.");
         expect(readLogFile(folder).at(-1)?.data).toMatchObject({ total: 4, used: { from: "Elara", field: "omen", value: 2 } });
-        expect(await ok("roll", "1d6+5", "--who", "Elara", "--use", "omen=5")).toContain("none is left");
+        expect(await ok("roll", "1d6+5", "--who", "Elara", "--use", "omen=5", "--check", "Omen")).toContain("none is left");
         expect(await ok("status")).not.toContain("omen");
     });
 

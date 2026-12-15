@@ -50,8 +50,8 @@ const encounters = ["## Incontri", "", "| d8 | Incontro |", "|---|---|", "| 1–
 describe("roll --table", () => {
     it("rolls the die of the first header cell and gives the row, logged as a roll", async () => {
         place("Colli di Vallerana", ["I colli.", "", ...encounters]);
-        const result = await roll(faces(6), "--table", "Colli di Vallerana#Incontri", "--why", "a night on the hills");
-        expect(result).toEqual({ exitCode: 0, output: "id1 a night on the hills: [d8 = 6] 5–6: Un pastore" });
+        const result = await roll(faces(6), "--table", "Colli di Vallerana#Incontri", "--why", "a night on the hills", "--check", "Incontri");
+        expect(result).toEqual({ exitCode: 0, output: "id1 Incontri, a night on the hills: [d8 = 6] 5–6: Un pastore" });
         expect(logged()).toEqual([
             expect.objectContaining({
                 type: "roll",
@@ -63,6 +63,7 @@ describe("roll --table", () => {
                     table: "Colli di Vallerana#Incontri",
                     row: "5–6",
                     why: "a night on the hills",
+                    check: "Incontri",
                     physical: false,
                     dice: [{ sides: 8, value: 6 }],
                 },
@@ -72,22 +73,22 @@ describe("roll --table", () => {
 
     it("takes the die from the highest row when the header names none, and joins the row's other cells", async () => {
         place("Bosco", ["## Tesori", "", "| Tiro | Cosa | Quanto |", "| --- | --- | --- |", "| 1-3 | Monete | 2d6 |", "| 4 | Una gemma | 1 |", "| 5-6 | Niente | |"]);
-        const result = await roll(faces(4), "--table", "[[Bosco#Tesori]]");
-        expect(result.output).toBe("id1 [d6 = 4] 4: Una gemma · 1");
+        const result = await roll(faces(4), "--table", "[[Bosco#Tesori]]", "--check", "Tesori");
+        expect(result.output).toBe("id1 Tesori: [d6 = 4] 4: Una gemma · 1");
     });
 
     it("reads 00 as 100 on a d100, and ranges with an en dash or a hyphen", async () => {
         place("Palude", ["## Eventi", "", "| d100 | Evento |", "|:--|:--|", "| 01-50 | Nebbia |", "| 51–99 | Pioggia |", "| 00 | Una stella cade |"]);
-        expect((await roll(faces(100), "--table", "Palude#Eventi")).output).toBe("id1 [d100 = 100] 00: Una stella cade");
-        expect((await roll(faces(51), "--table", "Palude#Eventi")).output).toBe("id2 [d100 = 51] 51–99: Pioggia");
+        expect((await roll(faces(100), "--table", "Palude#Eventi", "--check", "Eventi")).output).toBe("id1 Eventi: [d100 = 100] 00: Una stella cade");
+        expect((await roll(faces(51), "--table", "Palude#Eventi", "--check", "Eventi")).output).toBe("id2 Eventi: [d100 = 51] 51–99: Pioggia");
     });
 
     it("reads a sum of dice and a d66 as tens and units", async () => {
         place("Strada", ["## Viandanti", "", "| 2d6 | Chi |", "|---|---|", "| 2–6 | Nessuno |", "| 7 | Un frate |", "| 8–12 | Soldati |"]);
-        expect((await roll(faces(3, 4), "--table", "Strada#Viandanti")).output).toBe("id1 [2d6 = 7] 7: Un frate");
+        expect((await roll(faces(3, 4), "--table", "Strada#Viandanti", "--check", "Viandanti")).output).toBe("id1 Viandanti: [2d6 = 7] 7: Un frate");
         const d66 = ["## Nomi", "", "| d66 | Nome |", "|---|---|", "| 11–36 | Bruno |", "| 41–66 | Ada |"];
         place("Villaggio", d66);
-        expect((await roll(faces(4, 2), "--table", "Villaggio#Nomi")).output).toBe("id2 [d66 = 42] 41–66: Ada");
+        expect((await roll(faces(4, 2), "--table", "Villaggio#Nomi", "--check", "Nomi")).output).toBe("id2 Nomi: [d66 = 42] 41–66: Ada");
     });
 
     it("refuses a table with a gap or an overlap, saying which results, and logs nothing", async () => {
@@ -122,8 +123,8 @@ describe("roll --table", () => {
         expect((await roll(faces(1), "--table", "Colli di Vallerana#Incontri", "--who", "Brigante")).output).toContain("only for the master: [d8 = 1] 1–2: Lupi. Behind the screen");
         expect((await roll(faces(1), "--table", "Colli di Vallerana#Incontri")).output).toContain("Behind the screen");
         expect((await roll(faces(1), "--oracle", "likely", "--why", "a boat?")).output).toContain("Behind the screen");
-        expect((await roll(faces(3), "--table", "Colli di Vallerana#Incontri", "--who", "Kira")).output).toBe("id5 Kira: [d8 = 3] 3–4: Mercanti");
-        expect((await roll(faces(3), "--table", "Colli di Vallerana#Incontri", "--no-hidden", "--no-double")).output).toBe("id6 [d8 = 3] 3–4: Mercanti");
+        expect((await roll(faces(3), "--table", "Colli di Vallerana#Incontri", "--who", "Kira", "--check", "Incontri")).output).toBe("id5 Kira, Incontri: [d8 = 3] 3–4: Mercanti");
+        expect((await roll(faces(3), "--table", "Colli di Vallerana#Incontri", "--no-hidden", "--no-double", "--check", "Incontri")).output).toBe("id6 Incontri: [d8 = 3] 3–4: Mercanti");
         expect(logged().map((entry) => entry.visibility)).toEqual(["hidden", "hidden", "hidden", "hidden", "public", "public"]);
     });
 
@@ -143,19 +144,19 @@ describe("roll --table", () => {
 
 describe("roll --oracle", () => {
     it("says yes up to the odds and no above them, a yes reminding that what the rules decide is rolled next (T-499)", async () => {
-        expect((await roll(faces(75), "--oracle", "likely", "--why", "is the ferryman awake?")).output).toBe(
-            "id1 is the ferryman awake?: Likely (75%): [d100 = 75] Yes.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
+        expect((await roll(faces(75), "--oracle", "likely", "--why", "is the ferryman awake?", "--check", "Oracolo")).output).toBe(
+            "id1 Oracolo, is the ferryman awake?: Likely (75%): [d100 = 75] Yes.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
         );
-        expect((await roll(faces(76), "--oracle", "Likely", "--why", "is he armed?")).output).toBe("id2 is he armed?: Likely (75%): [d100 = 76] No.");
+        expect((await roll(faces(76), "--oracle", "Likely", "--why", "is he armed?", "--check", "Oracolo")).output).toBe("id2 Oracolo, is he armed?: Likely (75%): [d100 = 76] No.");
         expect(logged()[0]).toEqual(expect.objectContaining({ visibility: "public", data: expect.objectContaining({ notation: "d100", total: 75, oracle: "likely", odds: 75, answer: "yes" }) }));
     });
 
     it("says yes above 100 less the odds where the game system reads the d100 high, the faces of the player's die too (T-146)", async () => {
         writeFileSync(join(folder, "campaign.yaml"), "name: Test\nmaster-rolls: in view\nsystem: fake\n");
-        expect((await roll(faces(26), "--oracle", "likely", "--why", "is the ferryman awake?")).output).toBe(
-            "id1 is the ferryman awake?: Likely (75%): [d100 = 26] Yes.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
+        expect((await roll(faces(26), "--oracle", "likely", "--why", "is the ferryman awake?", "--check", "Oracolo")).output).toBe(
+            "id1 Oracolo, is the ferryman awake?: Likely (75%): [d100 = 26] Yes.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
         );
-        expect((await roll(faces(25), "--oracle", "likely", "--why", "is he armed?")).output).toBe("id2 is he armed?: Likely (75%): [d100 = 25] No.");
+        expect((await roll(faces(25), "--oracle", "likely", "--why", "is he armed?", "--check", "Oracolo")).output).toBe("id2 Oracolo, is he armed?: Likely (75%): [d100 = 25] No.");
         expect((await roll(context, "--oracle", "small chance", "--why", "a boat?", "--values", "99")).output).toBe(
             "id3 a boat?: Small chance (10%): [d100 = 99] Yes, and more: something beyond what was asked. (physical dice)\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
         );
@@ -164,13 +165,25 @@ describe("roll --oracle", () => {
     });
 
     it("makes the answer extreme on a double, 100 as 00", async () => {
-        expect((await roll(faces(44), "--oracle", "50/50", "--why", "a guard?")).output).toBe(
-            "id1 a guard?: 50/50 (50%): [d100 = 44] Yes, and more: something beyond what was asked.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
+        expect((await roll(faces(44), "--oracle", "50/50", "--why", "a guard?", "--check", "Oracolo")).output).toBe(
+            "id1 Oracolo, a guard?: 50/50 (50%): [d100 = 44] Yes, and more: something beyond what was asked.\nIf what comes is an attack or a harm the rules decide, roll it next as they say: the oracle never says whether it lands.",
         );
-        expect((await roll(faces(33), "--oracle", "small-chance", "--why", "a boat?")).output).toBe("id2 a boat?: Small chance (10%): [d100 = 33] No, and worse.");
-        expect((await roll(faces(100), "--oracle", "almost certain", "--why", "a bridge?")).output).toBe("id3 a bridge?: Almost certain (90%): [d100 = 100] No, and worse.");
+        expect((await roll(faces(33), "--oracle", "small-chance", "--why", "a boat?", "--check", "Oracolo")).output).toBe("id2 Oracolo, a boat?: Small chance (10%): [d100 = 33] No, and worse.");
+        expect((await roll(faces(100), "--oracle", "almost certain", "--why", "a bridge?", "--check", "Oracolo")).output).toBe("id3 Oracolo, a bridge?: Almost certain (90%): [d100 = 100] No, and worse.");
         expect(oracleResult(90, 100)).toEqual({ yes: false, extreme: true });
         expect(oracleResult(25, 10)).toEqual({ yes: true, extreme: false });
+    });
+
+    it("gives the dashboard its answer as data, the chance of a yes and whether it is extreme, which no other roll has (T-514)", async () => {
+        await roll(faces(41), "--oracle", "likely", "--why", "is the ferryman awake?", "--check", "Oracolo");
+        await roll(faces(33), "--oracle", "small chance", "--why", "a boat?", "--check", "Oracolo");
+        await roll(faces(3), "1d6", "--why", "a bite", "--check", "Morso");
+        // The view reads the rolls as the player character knows them.
+        await runCommandLine(["write", "Kira", "--type", "character", "--set", "role=pc"], context);
+        const viewed = await runCommandLine(["view", "--json"], context);
+        expect(viewed.exitCode, viewed.output).toBe(0);
+        const rolls = JSON.parse(viewed.output).rolls as { oracle?: unknown; }[];
+        expect(rolls.map((shown) => shown.oracle)).toEqual([{ chance: 75, yes: true }, { chance: 10, yes: false, extreme: true }, undefined]);
     });
 
     it("refuses without the question, and with odds it does not know", async () => {
