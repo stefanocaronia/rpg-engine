@@ -163,7 +163,7 @@ const styleSheet = `/* This theme's own style sheet, added over the dashboard's 
    It sets on :root the hooks the page declares, each with its use, in
    https://github.com/stefanocaronia/rpg-engine/blob/main/src/dashboard/style/tokens.css, and reads them without a second default: var(--raise),
    not var(--raise, none); one declared initial keeps each part's own, as var(--button-radius, var(--radius-m)). It styles the parts by the classes the style guide names (docs/dashboard-style.md, Parts). A zone of the page that gives
-   itself its own colours has the class retone: a soft mark this theme changes, as --tinted or --chosen-ground, it sets on :root, .retone,
+   itself its own colours has the class retone: a hook tokens.css declares on :root, .retone, as --tinted or --field-ground, this theme sets there too,
    made of tokens where it can, as color-mix(in srgb, var(--accent) 14%, transparent); a zone it recolours itself sets them there too. */
 `;
 

@@ -650,8 +650,8 @@ const themeSchema = z.object({
 
 // The pairs of colours the page sets one on the other, the contrast each needs, text 4.5:1 and the focus ring 3:1 on the page, and the colour of the theme to
 // change when one does not reach it. The grounds and words the page mixes are measured as it mixes them: an effect's chip, the accent at 14% on the card's
-// second tone, its end the muted at 70% with the ink; the player's turn, its softer words on-gold at 75%; an ornament may lie under a word in a card's corner;
-// on-low, given or derived, on the danger's button.
+// second tone, its end the muted at 70% with the ink; a list's open row, the same accent on the paper, with its softer words; the player's turn, its softer words
+// on-gold at 75%; an ornament may lie under a word in a card's corner; on-low, given or derived, on the danger's button.
 const pairs: Pair[] = [
     { ink: "ink", ground: "paper", least: 4.5, change: "ink" },
     { ink: "ink", ground: "panel", least: 4.5, change: "ink" },
@@ -661,6 +661,7 @@ const pairs: Pair[] = [
     { ink: "chip-muted", ground: "chip", least: 4.5, change: "muted" },
     { ink: "accent", ground: "panel", least: 4.5, change: "accent" },
     { ink: "accent", ground: "chip", least: 4.5, change: "accent" },
+    { ink: "muted", ground: "open-row", least: 4.5, change: "muted" },
     { ink: "accent", ground: "paper", least: 3, change: "accent" },
     { ink: "on-gold", ground: "gold", least: 4.5, change: "on-gold" },
     { ink: "on-gold-soft", ground: "gold", least: 4.5, change: "on-gold" },
@@ -789,11 +790,12 @@ function paperProblems(papers: { maps?: string; documents?: string; }): string[]
 }
 
 // The colours the page mixes of the theme's: the two each mixes, and how much of the first. A chip, the accent's strongest soft ground (tokens.css's
-// --chosen-ground); the chosen tab's tint over the page; a card's texture where it is thickest, its grain at 30% over the card. The page's style sheet and
-// the theme's custom properties mix them by these numbers, which a test holds together.
+// --chosen-ground) on a card's second tone, and on the paper under a list's open row; the chosen tab's tint over the page; a card's texture where it is
+// thickest, its grain at 30% over the card. The page's style sheet and the theme's custom properties mix them by these numbers, which a test holds together.
 export const pageMixes: Record<string, [string, string, number]> = {
     cell: ["ink", "panel", 0.06],
     chip: ["accent", "panel-2", 0.14],
+    "open-row": ["accent", "paper", 0.14],
     "chip-muted": ["muted", "ink", 0.7],
     "on-gold-soft": ["on-gold", "gold", 0.75],
     tab: ["accent", "paper", 0.16],

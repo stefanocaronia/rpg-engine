@@ -1,5 +1,6 @@
-/* The tokens: every colour, corner, shadow and length of time, and every hook a theme may set, declared here once with its use and its value of today.
-   The parts read no other custom property but their own and what the page's code measures (--live-*): test/dashboard-style.test.ts holds them to it. */
+/* The tokens: every colour, corner, shadow and length of time, declared here once with its use and its value of today, in two parts: the page's own, which
+   no theme sets, and the hooks a theme sets (themes/css.ts writes only these, test/themes.test.ts holds it to it). The parts read no other custom property
+   but their own and what the page's code measures (--live-*): test/dashboard-style.test.ts holds them to it. */
 @layer tokens {
     /* The theme the player picked, else the system's (D-300). */
     :root[data-theme="light"] {
@@ -10,10 +11,52 @@
         color-scheme: dark;
     }
 
+    /* The page's own: room, sizes, the state layer, the screen's edges and motion. A theme never sets these. */
     :root {
         color-scheme: light dark;
         /* The one room around the page and between its cards and stacks, the bar and the master's question included. */
         --gap: 16px;
+        /* One state layer for whatever is clicked, and the least a finger hits. */
+        --state-hover: 0.08;
+        --state-focus: 0.1;
+        --state-press: 0.14;
+        --target: 44px;
+        /* A field's height on a computer; the width of the bar at the start of a list's open row. */
+        --field-height: 38px;
+        --chosen-bar-width: 4px;
+        /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+        /* Motion with a name. */
+        --quick: 100ms;
+        --short: 250ms;
+        --medium: 350ms;
+        --flight: 450ms;
+        --long: 600ms;
+        --linger: 900ms;
+        /* The moment a pointer rests on a control before its tooltip shows. */
+        --wait: 500ms;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+        --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+        --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+        --ease-bounce: cubic-bezier(0.3, 1.4, 0.5, 1);
+        /* The ornament in a card's lower corner at the end, where no control sits, as a layer of the card's ground; turned right to left. */
+        --card-ornament-layer: var(--card-ornament) right 4px bottom 4px / 26px 26px no-repeat;
+    }
+
+    :root,
+    .retone {
+        /* How much of a texture shows through the page's own colour, at most: the page's to say, so that its words keep their contrast. */
+        --texture-veil: color-mix(in srgb, var(--paper) 62%, transparent);
+    }
+
+    :root[dir="rtl"] {
+        --card-ornament-layer: var(--card-ornament-mirrored) left 4px bottom 4px / 26px 26px no-repeat;
+    }
+
+    /* The hooks: what a theme sets, in theme.yaml or its own style sheet; here the page's look of today until it does. */
+    :root {
         /* Two seeds from the robot, navy #192d4d and gold #f4c84c, as HCT tones by role. */
         --ink: light-dark(#182c4c, #eff0fa);
         --muted: light-dark(#586174, #a8b1c6);
@@ -22,8 +65,6 @@
         --panel-2: light-dark(#f9f3e8, #1e2a43);
         --float: light-dark(#ffffff, #29344e);
         --rule: light-dark(#dfd3bd, #36425c);
-        /* The tone of the label's cell of a line of a card (D-284). */
-        --cell: light-dark(color-mix(in srgb, var(--ink) 6%, var(--panel)), var(--panel-2));
         --accent: light-dark(#254b83, #f5c63e);
         --gold: #f5c63e;
         --on-gold: #182c4c;
@@ -86,32 +127,6 @@
         --raise-up: 0 -6px 18px -12px light-dark(rgb(24 44 76 / 0.35), rgb(0 0 0 / 0.6));
         --shade: light-dark(rgb(24 44 76 / 0.25), rgb(0 0 0 / 0.5));
         --overlay: 0 14px 32px -12px light-dark(rgb(24 44 76 / 0.45), rgb(0 0 0 / 0.75)), 0 3px 8px -3px light-dark(rgb(24 44 76 / 0.25), rgb(0 0 0 / 0.5));
-        /* One state layer for whatever is clicked, and the least a finger hits. */
-        --state-hover: 0.08;
-        --state-focus: 0.1;
-        --state-press: 0.14;
-        --target: 44px;
-        /* A field the player writes in (parts/fields.css): its height on a computer; a theme may also set --field-ground and --field-edge, by default
-           --panel-2 and --rule where the field stands. */
-        --field-height: 38px;
-        --chosen-bar-width: 4px;
-        /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
-        --safe-top: env(safe-area-inset-top, 0px);
-        --safe-bottom: env(safe-area-inset-bottom, 0px);
-        --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-        /* Motion with a name. */
-        --quick: 100ms;
-        --short: 250ms;
-        --medium: 350ms;
-        --flight: 450ms;
-        --long: 600ms;
-        --linger: 900ms;
-        /* The moment a pointer rests on a control before its tooltip shows. */
-        --wait: 500ms;
-        --ease: cubic-bezier(0.2, 0, 0, 1);
-        --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
-        --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
-        --ease-bounce: cubic-bezier(0.3, 1.4, 0.5, 1);
         /* Corners on a scale, from a tooltip to the banner: never a pill; round only the tokens and the dots. */
         --radius-xs: 4px;
         --radius-s: 6px;
@@ -150,7 +165,6 @@
         --bar-texture-size: auto;
         --bar-texture-repeat: repeat;
         --bar-edge: transparent;
-        --card-edge: var(--rule);
         --card-inner-line: none;
         --card-ornament: none;
         --card-ornament-mirrored: none;
@@ -177,13 +191,10 @@
         --portrait-frame: 0 0 0 transparent;
         --portrait-radius: 50%;
         --portrait-rim: radial-gradient(circle closest-side, transparent 78%, rgb(0 0 0 / 0.1) 84%, rgb(0 0 0 / 0.4) 90%, rgb(0 0 0 / 0.75) 95%, #000);
-        --tab-bar: var(--accent);
         --tab-chosen: initial;
         --tab-corner: round;
         --tab-radius: initial;
-        /* The head's picture, the story's size and the fields. */
-        --field-edge: var(--rule);
-        --field-ground: var(--panel-2);
+        /* The head's picture and the story's size. */
         --head-picture: none;
         --head-picture-repeat: no-repeat;
         --head-picture-shown: none;
@@ -268,17 +279,18 @@
         --map-way: var(--m-ink);
         --map-wood: #dcb47c;
         --map-wood-dark: #bb8a52;
-        /* How much of a texture shows through the page's own colour, at most: the page's to say, so that its words keep their contrast. */
-        --texture-veil: color-mix(in srgb, var(--paper) 62%, transparent);
-        /* The ornament in a card's lower corner at the end, where no control sits, as a layer of the card's ground; turned right to left. */
-        --card-ornament-layer: var(--card-ornament) right 4px bottom 4px / 26px 26px no-repeat;
+        /* The dice of the set Theme, as the theme gives them and as the page's code reads them: only a theme gives them. */
+        --dice: initial;
+        --on-dice: initial;
+        --dice-body: initial;
+        --dice-ink: initial;
     }
 
     /* The accent's soft marks, one look on every page: --tinted is the ground of what the accent marks (a chip, a badge, a notice), --tinted-edge its edge;
        --chosen-ground the ground of the one chosen or open among others, --chosen-edge its edge, --chosen-bar the bar at the start of a list's open row
        (--chosen-bar-width). Made of the accent and the rule where they are: a zone that gives itself its own (the name over a picture, the player's turn,
-       the chat) has the class retone, so that its marks are made of its colours. Only what is made of other tokens goes here, and a theme's style sheet
-       that gives these its own sets them on :root, .retone too. */
+       the chat) has the class retone, so that its marks are made of its colours. Every hook made of the colours a zone sets goes here, and a theme that
+       gives one of these its own sets it on :root, .retone too, as themes/css.ts does. */
     :root,
     .retone {
         --tinted: color-mix(in srgb, var(--accent) 10%, transparent);
@@ -286,15 +298,18 @@
         --chosen-ground: color-mix(in srgb, var(--accent) 14%, transparent);
         --chosen-edge: color-mix(in srgb, var(--accent) 55%, var(--rule));
         --chosen-bar: var(--accent);
+        /* The tone of the label's cell of a line of a card (D-284). */
+        --cell: light-dark(color-mix(in srgb, var(--ink) 6%, var(--panel)), var(--panel-2));
+        /* A card's edge; the bar under the chosen tab; a field the player writes in (parts/fields.css), its edge and its ground. */
+        --card-edge: var(--rule);
+        --tab-bar: var(--accent);
+        --field-edge: var(--rule);
+        --field-ground: var(--panel-2);
     }
 
     /* Lantern's own ground of the one open: its navy on the cream and its gold on the night grey out when mixed, so the page's root takes a tint of its own;
        a theme's sheet sets the mix back on :root (themes/css.ts), and a zone with .retone keeps it. */
     :root {
         --chosen-ground: light-dark(#dde6f2, #2a2f22);
-    }
-
-    :root[dir="rtl"] {
-        --card-ornament-layer: var(--card-ornament-mirrored) left 4px bottom 4px / 26px 26px no-repeat;
     }
 }

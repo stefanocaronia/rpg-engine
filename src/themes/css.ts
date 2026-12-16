@@ -45,18 +45,29 @@ export function themeCss(theme: Theme, address: string): string
         // The mix the page's own look trades for a tint of its own (tokens.css), back for every theme.
         `--chosen-ground: color-mix(in srgb, var(--accent) ${percent(pageMixes.chip)}%, transparent);`,
     ];
-    const modes = modeNames.map((mode) => block(root(mode), [`color-scheme: ${mode};`, ...modeValues(theme, theme.modes[mode], mode, at)]));
+    const modes = modeNames.flatMap((mode) => withZones(root(mode), [`color-scheme: ${mode};`, ...modeValues(theme, theme.modes[mode], mode, at)]));
     // Each variant, where the page names it on its root: what it changes of its mode, and nothing where it changes nothing.
     const variants = theme.variants.flatMap((variant) =>
         modeNames.flatMap((mode) => {
             const lines = overMode(modeValues(theme, theme.modes[mode], mode, at), modeValues(theme, variant.modes[mode], mode, at));
-            return lines.length === 0 ? [] : [block(root(mode, variant.id), lines)];
+            return lines.length === 0 ? [] : withZones(root(mode, variant.id), lines);
         })
     );
-    return [...faces, `@layer theme {\n${[block(":root", common), ...modes, ...variants].join("\n")}\n}`, `@layer guarantees {\n${guarded(theme).join("\n")}\n}`, ""].join("\n");
+    return [...faces, `@layer theme {\n${[...withZones(":root", common), ...modes, ...variants].join("\n")}\n}`, `@layer guarantees {\n${guarded(theme).join("\n")}\n}`, ""].join("\n");
 }
 
 const modeNames = ["light", "dark"] as const;
+
+// The hooks made of other tokens, which tokens.css works out again in each zone with the class retone: a theme that gives one gives it there too, or the
+// page's own would stand in the zone.
+const zoned = new Set(["--tinted", "--tinted-edge", "--chosen-ground", "--chosen-edge", "--chosen-bar", "--cell", "--card-edge", "--tab-bar", "--field-edge", "--field-ground"]);
+
+/** The block of a theme's values, and after it the block of those a zone with the class retone works out again, for the zones under this selector. */
+function withZones(selector: string, lines: string[]): string[]
+{
+    const again = lines.filter((line) => zoned.has(line.slice(0, line.indexOf(":"))));
+    return [block(selector, lines), ...(again.length === 0 ? [] : [block(`${selector} .retone`, again)])];
+}
 
 /** The page's root in a mode, and in a variant of the theme when the page names one, by its id. */
 function root(mode: ThemeModeName, variant?: string): string

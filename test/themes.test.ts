@@ -61,7 +61,8 @@ describe("a theme as the engine reads it", () => {
         const [faces, rest] = css.split("@layer theme {");
         const [layer, guarded] = rest.split("@layer guarantees {");
         expect(faces.trim()).toBe('@font-face { font-family: "Plain Sans"; src: url("/theme/fonts/plain.woff2"); font-weight: 100 900; font-display: swap; }');
-        expect(layer.match(/^ {4}\S.*\{$/gm)).toEqual([":root {", ':root[data-theme="light"] {', ':root[data-theme="dark"] {'].map((selector) => `    ${selector}`));
+        // Each block followed by the hooks a zone with the class retone works out anew, which it gives there too.
+        expect(layer.match(/^ {4}\S.*\{$/gm)).toEqual([":root", ':root[data-theme="light"]', ':root[data-theme="dark"]'].flatMap((selector) => [`    ${selector} {`, `    ${selector} .retone {`]));
         // Inside the blocks, custom properties alone, and the scheme of colours of each mode.
         expect(layer.split("\n").filter((line) => line.startsWith("        ")).every((line) => /^ {8}(--[a-z0-9-]+|color-scheme): [^;{}]+;$/.test(line))).toBe(true);
         expect(css).toContain('--title-font: "Plain Sans", system-ui, -apple-system, "Segoe UI", sans-serif;');
@@ -162,9 +163,13 @@ describe("a theme as the engine reads it", () => {
             [
                 "muted text that does not read on the cards",
                 (yaml) => yaml.replace('muted: "#a9b3a0"', 'muted: "#4a5245"'),
-                "dark: muted #4a5245 does not read: on panel #18201a is 2.05:1, on cell #252c26 is 1.76:1, chip-muted on chip #334035 is 2.72:1, on chat #070907 is 2.45:1, the page needs 4.5:1; ",
+                "dark: muted #4a5245 does not read: on panel #18201a is 2.05:1, on cell #252c26 is 1.76:1, chip-muted on chip #334035 is 2.72:1, on open-row #232f25 is 1.71:1, on chat #070907 is 2.45:1, the page needs 4.5:1; ",
             ],
-            ["muted text that reads on the cards but not on the chat's ground", (yaml) => yaml.replace('muted: "#55604f"', 'muted: "#666666"'), "light: muted #666666 does not read: on chat #d8dcd1 is 4.12:1"],
+            [
+                "muted text that reads on the cards but not on a list's open row nor the chat's ground",
+                (yaml) => yaml.replace('muted: "#55604f"', 'muted: "#666666"'),
+                "light: muted #666666 does not read: on open-row #d4d9ce is 3.99:1, on chat #d8dcd1 is 4.12:1",
+            ],
             ["a focus ring that does not show on the page", (yaml) => yaml.replace('accent: "#2d5a3a"', 'accent: "#c9d3c0"'), "light: accent #c9d3c0 does not read: on panel"],
             ["friends and foes alike", (yaml) => yaml.replace('low: "#ff9a80"', 'low: "#9fd3a9"'), "dark: ally #9fd3a8 and low #9fd3a9 are too alike; friends and foes must not look the same"],
         ];
@@ -426,6 +431,39 @@ describe("the hooks a theme may give beyond colours and faces (D-575)", () => {
         expect(drawnTexture(grain, "#123456")).toContain('<path d="M0 0h1v1H0Z" fill="#123456"/>');
         expect(drawnTexture('<svg viewBox="0 0 4 4"><path d="M0 0h1"/></svg>', "#123456")).toBe('<svg fill="#123456" viewBox="0 0 4 4"><path d="M0 0h1"/></svg>');
         expect(drawnTexture('<svg fill="none" viewBox="0 0 4 4"><path d="M0 0h1" stroke="currentColor"/></svg>', "#123456")).toBe('<svg fill="none" viewBox="0 0 4 4"><path d="M0 0h1" stroke="#123456"/></svg>');
+    });
+
+    it("sets only the hooks of tokens.css, never the page's own, and gives again in each zone with the class retone those the zone works out anew", () => {
+        // tokens.css in its two parts, the page's own and the hooks; and the hooks it works out again in a zone with the class retone.
+        const tokens = readFileSync(fileURLToPath(new URL("../src/dashboard/style/tokens.css", import.meta.url)), "utf8");
+        const split = tokens.indexOf("/* The hooks:");
+        const names = (text: string): string[] => [...text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1]);
+        const [own, hooks] = [names(tokens.slice(0, split)), names(tokens.slice(split))];
+        const zoned = [...tokens.slice(split).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/:root,\s*\.retone\s*\{([^}]*)\}/g)].flatMap((match) => names(match[1]));
+        expect(split).toBeGreaterThan(0);
+        expect(own.filter((name) => hooks.includes(name))).toEqual([]);
+
+        // A theme with every hook: those of the test above, the maps, the faces, slanted bars and marks, a variant of other lines.
+        const rust = '\nvariants:\n  - name: Ledger green\n  - name: Rust\n    light: {rule: "#b9a58a", accent: "#6b4410", gold: "#6b4410"}\n';
+        const { theme, problems } = readTheme(themeLike((yaml) => `${hooked(yaml)}${rust}`.replace('  title-glow: "#2d5a3a"', '  title-glow: "#2d5a3a"\n  maps: {paper: "#0a0f0b", ink: "#9fd3a8"}'), files));
+        expect(problems).toEqual([]);
+        expect(theme?.variants.map((variant) => variant.name)).toEqual(["Ledger green", "Rust"]);
+        const light = { ...theme!.modes.light, bar: "#2d5a3a", barTexture: { picture: "images/ruled.svg", fit: "tile" as const }, maps: theme!.modes.dark.maps };
+        const full = { ...theme!, textFont: "Face", titleFont: "Face", storyFont: "Face", storySize: 1.1, titleCase: "capitals" as const, barShape: "slanted" as const, pipShape: "slanted" as const, modes: { ...theme!.modes, light } };
+        const css = themeCss(full, "/theme");
+        const layer = css.slice(css.indexOf("@layer theme {"), css.indexOf("@layer guarantees"));
+        expect([...new Set(names(layer))].filter((name) => !hooks.includes(name))).toEqual([]);
+
+        // Each block of the theme is followed, for its zones, by the zoned hooks it gives, and by nothing where it gives none.
+        const blocks = [...layer.matchAll(/^ {4}(\S[^{\n]*) \{\n([^}]*)\n {4}\}/gm)].map((match) => ({ selector: match[1], names: names(match[2]) }));
+        const roots = blocks.filter((block) => !block.selector.endsWith(" .retone"));
+        expect(roots.map((block) => block.selector)).toContain(':root[data-theme="light"][data-theme-variant="rust"]');
+
+        for (const block of roots) {
+            expect(blocks.find((zone) => zone.selector === `${block.selector} .retone`)?.names ?? [], block.selector).toEqual(block.names.filter((name) => zoned.includes(name)));
+        }
+
+        expect(blocks.find((zone) => zone.selector === ':root[data-theme="light"] .retone')?.names).toEqual(expect.arrayContaining(["--cell", "--card-edge"]));
     });
 });
 
@@ -732,7 +770,7 @@ describe("the variants of a theme's colours (D-601)", () => {
         const selectors = (text: string): string[] => (text.match(/^ {4}\S.*\{$/gm) ?? []).map((line) => line.trim().replace(/ \{$/, ""));
         const amber = (mode: string): string => `:root[data-theme="${mode}"][data-theme-variant="amber-night"]`;
         // The theme as written writes nothing of its own.
-        expect(selectors(layer)).toEqual([":root", ':root[data-theme="light"]', ':root[data-theme="dark"]', amber("light"), amber("dark")]);
+        expect(selectors(layer)).toEqual([...[":root", ':root[data-theme="light"]', ':root[data-theme="dark"]'].flatMap((selector) => [selector, `${selector} .retone`]), amber("light"), amber("dark")]);
         expect(selectors(guarded)).toEqual([...["light", "dark"].map((mode) => `:root[data-theme="${mode}"], :root[data-theme="${mode}"] *`), ...["light", "dark"].map((mode) => `${amber(mode)}, ${amber(mode)} *`)]);
         const block = (text: string, selector: string): string[] => text.slice(text.indexOf(`    ${selector} {\n`)).split("\n    }")[0].split("\n").slice(1).map((line) => line.trim());
         const dark = block(layer, amber("dark"));

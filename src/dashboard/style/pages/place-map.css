@@ -20,12 +20,11 @@
         --l-canopy: var(--map-canopy);
         --l-mud: var(--map-mud);
         --l-hazard: var(--map-hazard);
-        --l-ally: #1b6b45;
         --l-foe: var(--map-foe);
         --l-foe-ring: var(--map-foe-ring, #b8321f);
         --l-foe-glow: var(--map-foe-ring, #c8321f);
         --l-gold: var(--map-gold);
-        --l-disc: #182c4c;
+        --l-disc: var(--disc);
         --l-accent: var(--map-accent);
         margin-bottom: var(--gap);
         border: 1px solid var(--rule);

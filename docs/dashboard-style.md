@@ -1,12 +1,12 @@
 # The dashboard's style
 
-How the player's dashboard looks, moves and speaks: the tokens and parts of its style sheet, [src/dashboard/style/](../src/dashboard/style/index.css). Use what is here before adding anything; a new part gets its line.
+How the player's dashboard looks, moves and speaks: the tokens and parts of its style sheet, [src/dashboard/style/](../src/dashboard/style/index.css). A new part gets its line.
 
 The dashboard is the table beside the chat where the game is played. It reads like a video game's interface, not an office app: clear first, then good to look at, then a little delight. It never names a game's concepts: a game system brings them as data.
 
 ## 1. Tokens
 
-Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use; a drawing's palette too. One written by hand in `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
+Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use, or atop the rule of the one part that draws with it (the coins' metals). One written by hand in a rule of `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
 
 ### Colour
 
@@ -33,7 +33,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 | `--season-*` | The seasons, in the calendar only, always beside their word |
 | `--state-*` | The state layer's strengths |
 
-- The accent's soft marks: `--tinted`, `--tinted-edge`; for the one chosen, `--chosen-ground`, `--chosen-edge`, `--chosen-bar`. A zone that sets its own `--accent` or `--rule` has `.retone`, so its marks follow.
+- The accent's soft marks: `--tinted`, `--tinted-edge`; for the one chosen, `--chosen-ground`, `--chosen-edge`, `--chosen-bar`. A zone with colours of its own has `.retone`: its marks, `--cell`, `--card-edge` and `--field-*` follow them.
 - Colour never speaks alone: a shape, an icon or a word goes with it.
 - Text 4.5:1 and controls 3:1 against their ground, in both themes.
 - In the dark theme the accent is the gold of "equipped" and "chosen": a mark that is neither is `--muted`.
@@ -47,7 +47,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 ### Room, corners, depth
 
-- Room in steps of 2 px up to 12, then 16 (`--gap`) and 24. Touch targets are `--target` (44 px).
+- Room in steps of 2 px up to 12, then 16 (`--gap`) and 24.
 - Corners: `--radius-xs` 4 (tooltips, thin bars), `--radius-s` 6 (chips), `--radius-m` 8 (buttons, fields), `--radius-l` 12 (cards, notices), `--radius-xl` 16 (banners, dialogs). Round only tokens and dots; a pill only for a choice among peers, a switch's track, or a small state or count label, never a button or card (a theme may).
 - Depth on the light page: cards `--lift, --raise`; what floats `--overlay`; the phone's foot bar `--raise-up`; a small edge `--shade`; light from above `--glow`. On the dark page depth is the surface's tone; only what floats casts a shadow.
 
@@ -83,7 +83,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. The master's words never go in a notice.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
 - **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
-- **Dice**: an outcome against a target says Success or Failure with a tick or cross, never colour alone.
+- **Dice**: an outcome against a target says Success or Failure with a tick or cross.
 - **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
 - **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
 - **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`: other marks use `::before` or an element.
@@ -112,7 +112,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Widths**: a phone up to 600 px (one column, sections in a bottom bar); past it the frame, its column beside while the section keeps 400 px. Check 360 and 1280 px in both themes.
 - **No widening**: at 360 nothing widens the page: grids `minmax(0, 1fr)`, long names `overflow-wrap: anywhere`, a row that cannot fit scrolls.
 - **The phone's screen**: parts keep clear of notches with `--safe-*`; heights that follow the window in `dvh`.
-- **Touch**: under `(pointer: coarse)` controls are at least `--target`; a smaller-drawn control takes room around it, never overlapping another's. Fields are 44 px and 16 px text. Hover styles inside `@media (hover: hover)`. No tap flash, double-tap zoom, pull to reload or held-control selection; the story stays selectable.
+- **Touch**: under `(pointer: coarse)` controls are at least `--target` (44 px); a smaller-drawn control takes room around it, never overlapping another's. Fields are 44 px and 16 px text. Hover styles inside `@media (hover: hover)`. No tap flash, double-tap zoom, pull to reload or held-control selection; the story stays selectable.
 - **Keyboard**: everything is reachable; a group is one Tab stop with arrows inside; Esc closes; after a change focus goes somewhere sensible, never the body nor under what stays on top. A dimmed control is `aria-disabled`, keeping its focus. Focus ring: the accent, 2 px, offset 2 px.
 - **Screen readers**: each part a landmark named by its heading; icons `aria-hidden` with the control named; what changes by itself in a polite `role="status"`, said once, short.
 - Text zoomed to 200% still fits; nothing depends on hover alone.
@@ -136,7 +136,7 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 | Layer | What | Where |
 |---|---|---|
 | `guarantees` | What no sheet may remove: every `outline`, the tooltips, no clip or mask on a control, 16 px fields on touch; all `!important` | `guarantees.css` |
-| `tokens` | The custom properties of `:root` | `tokens.css` |
+| `tokens` | The page's own values, then a theme's hooks | `tokens.css` |
 | `theme` | The theme the player picked, custom properties only | `/api/theme` |
 | `base` | Elements before any part | `base.css` |
 | `parts` | The parts of section 2, a file each | `parts/` |
@@ -153,6 +153,6 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 
 A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: every hook is declared in `tokens.css` with today's look; one left `initial` keeps each part's own. The page's own look is Lantern; Settings picks a theme per campaign, the system's default first ([game-systems.md](game-systems.md#theme)).
 
-- **Hooks**, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action. Their keys: [the theme guide](guides/theme.md#themeyaml).
+- **Hooks**, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action.
 - What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.
 - A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`.
