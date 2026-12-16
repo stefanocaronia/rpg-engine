@@ -49,6 +49,7 @@ import { ChatOffering } from "./offer.tsx";
 import type { ChatAsking } from "./question.tsx";
 import type { HeldTurns, MasterChat } from "./sending.ts";
 import { chatSheetLabel, chatSheetNote } from "./sheet.tsx";
+import { speakerNow, speakersOf } from "./speakers.ts";
 import { ChatStart } from "./start.tsx";
 import { ChatWords, touchPhone } from "./words.tsx";
 
@@ -208,6 +209,9 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
     const open = view === "open" ? shown.chat : undefined;
     const playing = open === undefined ? undefined : shown.hosts.find((one) => one.id === open.host);
     const log = endedLog(shown);
+    // Where more than one character plays, who speaks the player's words: the one they picked, or the one the page calls (T-273).
+    const voices = writing() ? [] : speakersOf(game.party);
+    const speakers = voices.length === 0 ? undefined : { list: voices, speaking: speakerNow(voices, chat.picked, game.speaks)?.name, onPick: (name: string) => chat.pick({ name, over: game.speaks }) };
     // The model of the open chat changes from under its words, where the app lets it, between two turns: its levels of thinking as the app said them once
     // it was chosen, else as its list says. Another model is asked with its level: the one chosen where that model takes it, else the one proposed for it;
     // with none where its levels are not known until it is chosen. On a phone it changes from the chat's sheet, named and described by the sheet's lines.
@@ -315,6 +319,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         memory={memory}
                         sheet={phone ? sheet : undefined}
                         attached={chat.attached}
+                        speakers={speakers}
                         onSheet={setSheet}
                         onText={(text) => {
                             // Writing again lets go of what a command said; the field emptied by a command done keeps it.
@@ -327,8 +332,8 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                         onAttach={(files) => void chat.attach(files)}
                         onAttachFolders={(folders) => chat.attachFolders(folders)}
                         onDetach={chat.detach}
-                        onSend={async (words) => {
-                            const went = await chat.say(words);
+                        onSend={async (words, speaker) => {
+                            const went = await chat.say(words, false, undefined, speaker);
 
                             if (went) {
                                 chat.setDraft("");

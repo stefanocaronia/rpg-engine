@@ -20,7 +20,7 @@ import { authorQuests } from "./journal.ts";
 import { shownLayers } from "./layers.ts";
 import { authorMap } from "./map.ts";
 import { knownPage, placeLook, shownName, shownPage } from "./page.ts";
-import type { PlaceSight } from "./place.ts";
+import type { PlaceSight } from "./place/index.ts";
 import type { ViewResult } from "./result.ts";
 import { streetsShown } from "./streets.ts";
 import { shownWords } from "./words.ts";

@@ -203,7 +203,9 @@ function flowMessage(line: string): PageMessage | undefined
 
     if (from === "player") {
         const files = parsed.files;
-        return Array.isArray(files) && files.length > 0 && files.every((file) => typeof file === "string") ? { id, from, text, files: [...files] as string[] } : { id, from, text };
+        const kept = Array.isArray(files) && files.length > 0 && files.every((file) => typeof file === "string") ? { files: [...files] as string[] } : {};
+        // Who of the player characters said them, where more than one plays (T-273).
+        return { id, from, text, ...kept, ...(typeof parsed.speaker === "string" && parsed.speaker !== "" ? { speaker: parsed.speaker } : {}) };
     }
 
     return from === "table" ? { id, from, text, ...lineMark(parsed) } : { id, from, text };

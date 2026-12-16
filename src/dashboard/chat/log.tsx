@@ -3,7 +3,8 @@
 // while it waits, and the rolls the player may see, a line each until the master's words tell them. Words out of the game, the master's and the player's, stand apart from the story's, in a quieter look, without
 // their brackets. The list scrolls with no bar in sight, a shade at its top or its foot where there is more; it follows what comes while its end is in
 // sight; farther up the player is reading, and it stays, with a pill that leads back to now. What the chat offers the player, as to take up the story,
-// stands at the list's end. In a past chat, what a load undid stands apart, greyed, under a word that says so.
+// stands at the list's end. In a past chat, what a load undid stands apart, greyed, under a word that says so. Where more than one player character plays,
+// the player's words carry the small token of the one who said them, at the bubble's top start corner (T-273).
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
@@ -11,6 +12,7 @@ import type { ChatMessage, ChatSaid, Member, SheetRoll, ShownRoll } from "../dat
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { InlineText, type LinkTo, Markdown, type OwnParts } from "../parts/markdown.tsx";
+import { Token, type Tokened } from "../sheet/party.tsx";
 import { isolated, t, tParts } from "../text.ts";
 import { strangerWords } from "../world/known.ts";
 import { aboutModel, answerShown, atEnd, speaker, tableWords, worded } from "./chat.ts";
@@ -30,6 +32,8 @@ export interface ChatGame
 {
     party: Member[];
     several: boolean;
+    /** Where more than one plays, the player character the page calls to speak: whose turn it is in a fight, else the one in the foreground (T-273). */
+    speaks?: string | undefined;
     links?: ChatLinks | undefined;
     /** Throws dice for fun as the tray does, for the chat's /roll (T-421): none where the page has no dice. */
     roll?: ((roll: SheetRoll, label: string) => void) | undefined;
@@ -74,7 +78,19 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
             ? <ChatQuestion key={message.id} message={message} asking={message.state === "waiting" ? asking : undefined} answer={answerShown(messages, index)} />
             : message.from === "roll"
             ? !told.has(message.roll.id.toLowerCase()) && <ChatRollLine key={message.id} roll={message.roll} party={game.party} several={game.several} />
-            : <Said key={message.id} message={message} rolls={rolls} firstTold={firstTold} turnsAgain={turnsAgain.has(message.id)} app={app} links={game.links} party={partyNames} />;
+            : (
+                <Said
+                    key={message.id}
+                    message={message}
+                    rolls={rolls}
+                    firstTold={firstTold}
+                    turnsAgain={turnsAgain.has(message.id)}
+                    app={app}
+                    links={game.links}
+                    party={partyNames}
+                    by={game.several ? saidBy(message, game.party) : undefined}
+                />
+            );
     // How the questions stand, each drawn anew as it is answered or left.
     const questions = messages.map((message) => (message.from === "asked" ? message.state[0] : "")).join("");
 
@@ -188,6 +204,13 @@ export function ChatLog({ messages, asking, game, app, foot, undone }: {
     );
 }
 
+/** The player character who said the player's words, as the party has them; one no longer there by their name alone. */
+function saidBy(message: ChatMessage, party: Member[]): Tokened | undefined
+{
+    const name = message.from === "player" ? message.speaker : undefined;
+    return name === undefined ? undefined : party.find((member) => member.name === name) ?? { name, role: "pc" };
+}
+
 /** The messages in runs, those a load undid apart from the rest, each with its place in the list. */
 function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undefined): { undone: boolean; items: { message: ChatMessage; index: number; }[]; }[]
 {
@@ -208,9 +231,10 @@ function undoneRuns(messages: ChatMessage[], undone: ReadonlySet<number> | undef
 /**
  * Words: the player's, the master's text in its blocks, with the engine's marks in it drawn from the chat's `rolls` and what the message's marks stood for,
  * or a word of the table's with its icon, quiet and in the page's words where it only says what became of the master's model; what is out of the game apart
- * in each. A roll's pill only where the chat tells it first, `firstTold`; no line of the turns where it names whom the one before named, `turnsAgain`.
+ * in each. A roll's pill only where the chat tells it first, `firstTold`; no line of the turns where it names whom the one before named, `turnsAgain`. The
+ * player's words said `by` a character, where more than one plays, with their token.
  */
-export function Said({ message, rolls, firstTold, turnsAgain, app, links, party = [] }: {
+export function Said({ message, rolls, firstTold, turnsAgain, app, links, party = [], by }: {
     message: ChatSaid;
     rolls: ReadonlyMap<string, ShownRoll>;
     firstTold: ReadonlyMap<string, number>;
@@ -219,6 +243,7 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links, party 
     links?: ChatLinks | undefined;
     /** The names of the party, whose pictures show on their sheets. */
     party?: readonly string[];
+    by?: Tokened | undefined;
 })
 {
     if (message.from === "master") {
@@ -274,8 +299,9 @@ export function Said({ message, rolls, firstTold, turnsAgain, app, links, party 
     const quiet = aboutModel(message);
     const ready = pictureReady(message, party);
     return (
-        <li class={said.whole ? "chat-message from-player off-game" : quiet ? "chat-message from-table about-model" : `chat-message from-${message.from}`}>
-            <span class="visually-hidden">{speaker(message.from)}</span>
+        <li class={said.whole ? "chat-message from-player off-game" : quiet ? "chat-message from-table about-model" : `chat-message from-${message.from}${by === undefined ? "" : " by-speaker"}`}>
+            <span class="visually-hidden">{by === undefined ? speaker(message.from) : `${by.name}:`}</span>
+            {by !== undefined && <Token member={by} />}
             {message.from === "table" && <Icon name={quiet ? "info" : "alert"} />}
             {said.whole && <OffGameMark />}
             {message.text !== "" && (

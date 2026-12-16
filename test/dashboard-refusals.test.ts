@@ -103,6 +103,7 @@ const refusalCodes: Record<string, string> = {
     "master-answering": "",
     "question-waits": "",
     "host-command": "name",
+    "speaker-unknown": "name names",
     "no-chat": "",
     "attach-big": "name size",
     "attach-kind": "name",

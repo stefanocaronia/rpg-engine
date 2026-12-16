@@ -7,7 +7,7 @@ import { type Level, levelOf, levelsOf, locate, type Page, pagesWithName, type W
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { kindOf, measuredStops, placeGrid, roadsOf } from "../shared/places/index.ts";
-import type { PlaceSight } from "./place.ts";
+import type { PlaceSight } from "./place/index.ts";
 
 /** The levels of the structure where the player character stands, as it knows them (LVL-4). */
 export interface ShownLevels

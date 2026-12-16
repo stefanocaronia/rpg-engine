@@ -30,7 +30,7 @@ import {
     travellingParty,
     wayPoint,
 } from "../shared/places/index.ts";
-import type { PlaceSight } from "./place.ts";
+import type { PlaceSight } from "./place/index.ts";
 import { realCitiesShown, type RealCityShown, realRoadCourses, trailWalks } from "./streets.ts";
 
 /** A point of a map, in km east and north of its centre; with the map it is on, by the place that holds it, none for the main map (POS-8). */

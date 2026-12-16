@@ -1,7 +1,7 @@
 // The geography the master paints (D-637, POS-9): the region each hex of the grid takes, 6 km wide and wider on a far map, the water as one body with its
-// shore drawn by hand, and the way round painted water. Pure, as map.ts; the shore's waves are fixed in the world, the same at every drawing.
-import type { MapPoint } from "../data.ts";
-import type { Area } from "./map.ts";
+// shore drawn by hand, and the way round painted water. Pure, as the rest of the map's working; the shore's waves are fixed in the world, the same at every drawing.
+import type { MapPoint } from "../../data.ts";
+import type { Area } from "./layout.ts";
 
 /** How wide a hex is at the nearest, in km: the grid the master paints on. */
 export const hexKm = 6;

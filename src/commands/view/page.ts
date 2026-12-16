@@ -17,7 +17,7 @@ import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGro
 import { hasSheet } from "../shared/sheet/system-fields.ts";
 import { thresholdValue } from "../shared/sheet/thresholds.ts";
 import { isLayered } from "./layers.ts";
-import { combatWords, healthInWords } from "./place.ts";
+import { combatWords, healthInWords } from "./place/index.ts";
 import type { ViewResult } from "./result.ts";
 
 /**

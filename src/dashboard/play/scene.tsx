@@ -18,7 +18,7 @@ import { PlaceMap } from "../place/view.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { Card } from "../sheet/sheet.tsx";
 import { foldedText, t } from "../text.ts";
-import { BiomeSwatch } from "../world/key.tsx";
+import { BiomeSwatch } from "../world/map/key.tsx";
 import { environmentEntry } from "./environment.ts";
 import { PartyPlaces } from "./places.tsx";
 import { CharacterCard, hasTurns, type OwnSheet, TurnBand, TurnsCard, type TurnScene } from "./turns.tsx";

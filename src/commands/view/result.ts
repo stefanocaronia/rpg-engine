@@ -16,7 +16,7 @@ import type { ShownChapter, ShownDiarist, ShownQuest, ShownThought } from "./jou
 import type { PersonKnown, PlaceKnown, Stranger, ThingKnown } from "./known/index.ts";
 import type { ShownLayer } from "./layers.ts";
 import type { ShownMap } from "./map.ts";
-import type { PartyPlace, ShownPlace, ShownScene } from "./place.ts";
+import type { PartyPlace, ShownPlace, ShownScene } from "./place/index.ts";
 import type { StreetsShown } from "./streets.ts";
 import type { KnownEntry, ShownCalendar, ShownDocument } from "./world.ts";
 

@@ -9,7 +9,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import { minutesText, placedPosition, type Region, regionsOf } from "../src/commands/shared/places/index.ts";
 import { route } from "../src/commands/travel/route.ts";
 import { travel } from "../src/commands/travel/travel.ts";
-import { spotToWrite } from "../src/commands/write/spot.ts";
+import { spotToWrite } from "../src/commands/write/spot/index.ts";
 import type { Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import { cellOf, crossesLine, distanceBetween, distanceToLine, insidePolygon, type Point, pointFrom, spacingOf } from "../src/map/index.ts";

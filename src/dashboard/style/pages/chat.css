@@ -227,6 +227,19 @@
         border-end-end-radius: var(--radius-xs);
     }
 
+    /* Where more than one character plays, who said the words (T-273): their token, small, at the bubble's top start corner, the words beside it and,
+       past its height, under it. */
+    .chat-message.from-player.by-speaker {
+        display: flow-root;
+    }
+
+    .chat-message.from-player.by-speaker > .token {
+        --size: 20px;
+        float: inline-start;
+        margin-block: 2px;
+        margin-inline: -4px 8px;
+    }
+
     /* The bubble's tail: at the foot of the last of a pile alone, at the end side, where the corner is square. Its edge, then its ground over it, in the
        same columns, from the inner side of the bubble's border: the edge's slope leaves from the border's outer side, the ground's runs 1px inside it
        (1.67px down for a slope of 12 on 9) and stops on the bubble's bottom edge. The ground reaches 1px more into the bubble, so that on a scaled
@@ -1184,7 +1197,7 @@
         stroke-dasharray: 2.2 2.4;
     }
 
-    .chat-off-game[aria-pressed="true"] {
+    .chat-off-game:is([aria-pressed="true"], [aria-checked="true"]) {
         background: color-mix(in srgb, var(--ink) 10%, transparent);
         color: var(--ink);
     }
@@ -1198,6 +1211,50 @@
     .chat-field-box.off-game {
         border-style: dashed;
         border-color: var(--ooc-edge);
+    }
+
+    /* Who speaks, where more than one character plays (T-273): the characters' tokens after what attaches, then the dashed bubble of the player out of the
+       game; the one who speaks ringed in the accent, which on the dark page is the gold of what is chosen, the others quiet until a pointer is over them. */
+    .chat-speakers {
+        display: flex;
+        flex: none;
+    }
+
+    .chat-speaker {
+        width: 32px;
+        height: 38px;
+        border-radius: var(--radius-l);
+    }
+
+    .chat-speaker.chat-off-game {
+        width: 34px;
+    }
+
+    .chat-speaker .token {
+        --size: 24px;
+        transition: opacity var(--quick) linear, filter var(--quick) linear;
+    }
+
+    .chat-speaker[aria-checked="false"] .token {
+        opacity: 0.7;
+        filter: grayscale(0.5);
+    }
+
+    .chat-speaker[aria-checked="true"] .token {
+        box-shadow: var(--coin-shadow), 0 0 0 2px var(--float), 0 0 0 3.5px var(--accent);
+    }
+
+    @media (hover: hover) {
+        .chat-speaker[aria-checked="false"]:hover .token {
+            opacity: 1;
+            filter: none;
+        }
+    }
+
+    /* The field's shades clear of the tokens too. */
+    .chat-words .chat-field-box:has(.chat-speakers)::before,
+    .chat-words .chat-field-box:has(.chat-speakers)::after {
+        inset-inline-start: calc(46px + var(--speakers, 2) * 32px);
     }
 
     /* Files dragged over the open chat: the field's edge says that a drop attaches them. */
@@ -1962,6 +2019,12 @@
             width: var(--target);
             height: var(--target);
             border-radius: var(--radius-m);
+        }
+
+        /* Who speaks, narrower than a finger each, as they stand side by side: under one, each takes a finger's room all the same. */
+        .chat-speaker,
+        .chat-speaker.chat-off-game {
+            width: 34px;
         }
 
         .chat-tune[aria-expanded="true"] {

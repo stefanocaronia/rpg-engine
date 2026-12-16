@@ -1,64 +1,32 @@
 // The world map drawn: the paper, the hexes lit and fogged, the regions' ink, the towns as they open (CIT-7), the ways by hand, the trail, the places, the party,
 // the labels, compass and scale.
-import type { VNode } from "preact";
-import type { MapPlace, MapPoint, Member, WorldMap } from "../data.ts";
-import { terrainLabel } from "../parts/game-words.ts";
-import { Glass, GlassDefs } from "../parts/glass.tsx";
-import { biomes, placeKinds, symbolRadius } from "../parts/map-symbols.ts";
-import { numberText, t } from "../text.ts";
-import { geographyOf, hexKey, hexNeighbours, hexOfPoint, ownCircle, type Region } from "./geography.ts";
-import {
-    type Area,
-    type Box,
-    coveredMarks,
-    cutLine,
-    fading,
-    freeWayNames,
-    type Hex,
-    hexCorners,
-    hexesOf,
-    hexStrength,
-    type Lifted,
-    type MapLayout,
-    type MapView,
-    marksOf,
-    namedInTowns,
-    nameRun,
-    nameShares,
-    partyTown,
-    pathOf,
-    placeAreaLabels,
-    placedBox,
-    placeLabels,
-    regionEdges,
-    riverOutline,
-    scaleBar,
-    seeded,
-    shownSpots,
-    type Spot,
-    spreadMarks,
-    streetKinds,
-    townOpen,
-    townRoomy,
-    visiblePart,
-    waterAsCircles,
-    waterWidths,
-    type WayShape,
-    worldNearest,
-} from "./map.ts";
-import { blocksFrom, streetLeast, streetWeights, type TownScene, wayWidths } from "./town/blocks.ts";
-import { TownDrawing, TownPatterns, type TownWeight } from "./town/drawing.tsx";
-import { circle, distance, inside } from "./town/polygons.ts";
-import { realTransform, type RealWayParts, realWayParts } from "./town/real-drawing.tsx";
-import { boxesAlong, placeRealNames, type RealCity, sightOf } from "./town/real.ts";
+import type { MapPoint, Member, WorldMap } from "../../data.ts";
+import { terrainLabel } from "../../parts/game-words.ts";
+import { Glass, GlassDefs } from "../../parts/glass.tsx";
+import { biomes, placeKinds } from "../../parts/map-symbols.ts";
+import { numberText, t } from "../../text.ts";
+import type { TownScene } from "../town/blocks.ts";
+import { TownDrawing, TownPatterns, type TownWeight } from "../town/drawing.tsx";
+import { circle, distance, inside } from "../town/polygons.ts";
+import { realTransform, realWayParts } from "../town/real-drawing.tsx";
+import { boxesAlong, placeRealNames, type RealCity, sightOf } from "../town/real.ts";
+import { seeded, streetKinds, type WayShape } from "./courses.ts";
+import { type Hex, hexesOf, type Lifted, marksOf, nameShares, regionEdges } from "./fog.ts";
+import { geographyOf, hexCorners, hexKey, hexNeighbours, hexOfPoint, ownCircle, type Region } from "./geography.ts";
+import { type Area, type MapLayout, partyTown, shownSpots, type Spot, townOpen, townRoomy } from "./layout.ts";
+import { type Box, coveredMarks, freeWayNames, namedInTowns, nameRun, pathOf, placeAreaLabels, placedBox, placeLabels, spreadMarks, visiblePart } from "./screen.ts";
+import { biomeLook, kindOf, PlaceSymbol, radiusOf, weightOf } from "./symbols.tsx";
+import { hexStrength, type MapView, scaleBar, waterAsCircles, worldNearest } from "./view.ts";
+import { lengthOfRun, riverWidth, WayDrawing, wayLook, wayRank, WaysJoined } from "./ways.tsx";
 
-// The ways in the order they are drawn, the rivers under the roads and a town's streets over them.
-const wayOrder = ["river", "canal", "road", "path", "avenue", "street", "stairs", "alley"];
 // How far off the screen a place is still drawn, for its name, and how far a crowded symbol may be set from its place, in pixels.
 const markMargin = 60;
+
 const markReach = 30;
+
 // From how wide a town on the screen, in pixels of radius, the water by it is drawn by its shore; how much that shore swells past its circle at most.
 const shoreFrom = 20;
+
 const shoreSwell = 0.05;
 
 /**
@@ -183,7 +151,7 @@ export function Drawing(
         { x: width - 64, y: 0, width: 64, height: 220 },
         { x: 0, y: 0, width: 80, height: 86 },
         { x: 0, y: height - 50, width: 210, height: 50 },
-        // The credit of a real city's map, at the top beside the tools, on a phone maybe on two lines (map-card.tsx).
+        // The credit of a real city's map, at the top beside the tools, on a phone maybe on two lines (card.tsx).
         ...((map.real ?? []).some((one) => layout.towns.some((town) => town.name === one.town)) ? [{ x: Math.max(80, width - 64 - 240), y: 0, width: Math.min(240, width - 144), height: narrow ? 52 : 36 }] : []),
     ];
     const markBoxes = [
@@ -504,44 +472,6 @@ export function Drawing(
     );
 }
 
-/** A place's symbol by its kind: a disc with its picture, in four sizes; a kind the page does not know, a plain dot; `tiny`, a dot in a town still small. */
-export function PlaceSymbol({ spot, x, y, chosen, tiny = false }: { spot: Spot; x: number; y: number; chosen: boolean; tiny?: boolean; })
-{
-    const kind = spot.kind === undefined ? undefined : placeKinds[spot.kind];
-    const { r } = symbolOf(spot);
-    const scale = r * 1.62 / 24;
-    return (
-        <g class={`spot size-${tiny ? "tiny" : kind?.size ?? "dot"}${chosen ? " selected" : ""}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} data-place={spot.name}>
-            {tiny ? <circle class="spot-dot" r={2.5} /> : kind === undefined ? <circle class="spot-dot" r={4} /> : (
-                // A place's symbol is a token under glass, its shadow on the paper.
-                <g filter="url(#map-drop)">
-                    <circle class="spot-disc" r={r} />
-                    <path class="spot-glyph" transform={`translate(${-12 * scale} ${-12 * scale}) scale(${scale})`} d={kind.glyph} />
-                    <Glass r={r} prefix="map" />
-                </g>
-            )}
-            <circle class="spot-hit" r={tiny ? 8 : Math.max(r, 16)} />
-        </g>
-    );
-}
-
-/** The look of a biome: its own when the page draws it, the bare land for none, another for one it does not know. */
-export function biomeLook(biome: string | undefined): string
-{
-    return biome === undefined ? "open" : biomes[biome] !== undefined ? biome : "unknown-biome";
-}
-
-export function wayLook(kind: string): string
-{
-    return wayOrder.includes(kind) ? kind : "other";
-}
-
-export function wayRank(kind: string): number
-{
-    const rank = wayOrder.indexOf(wayLook(kind));
-    return rank < 0 ? wayOrder.length : rank;
-}
-
 /** What a town's drawing needs: the town, its quarters, the places and the ways the character knows in it, the lakes and the seas. */
 function townScene(town: Area, layout: MapLayout, ways: WayShape[]): TownScene
 {
@@ -555,59 +485,6 @@ function townScene(town: Area, layout: MapLayout, ways: WayShape[]): TownScene
     };
 }
 
-/**
- * A way drawn by hand, in the map's ink: a road as two lines, a path dashed, a river in water widening toward its mouth, outlined in ink; a town's street as a
- * line by its kind, a canal in water; its tails fade into the fog, as long on the screen near as from far.
- */
-function WayDrawing({ way, look, screen, weight, s }: { way: WayShape; look: string; screen: (points: MapPoint[]) => MapPoint[]; weight: number; s: number; })
-{
-    const { under, over } = wayParts(way, look, screen, weight, s);
-    return (
-        <g class={`way-drawing ${look}`}>
-            {under}
-            {over}
-        </g>
-    );
-}
-
-/**
- * With a town open, the ways as a road map draws them: the water first, then the land, each in two passes, every edge and then every paving, so that where
- * two meet their pavings join and only their outer sides keep an edge; a street crossing a canal passes over it as a bridge.
- */
-function WaysJoined(
-    { ways, screen, weight, s, real }: {
-        ways: WayShape[];
-        screen: (points: MapPoint[]) => MapPoint[];
-        weight: number;
-        s: number;
-        /** The real cities' ways (CIT-12), each under the fading edge of its town, joined with the page's. */
-        real: ({ mask: string; } & RealWayParts)[];
-    },
-)
-{
-    const parts = ways.map((way) => ({ water: ["river", "canal"].includes(wayLook(way.kind)), ...wayParts(way, wayLook(way.kind), screen, weight, s) }));
-    const ofReal = (water: boolean, pass: "under" | "over") =>
-        real.map((city, index) => {
-            const some = city[water ? "water" : "land"][pass];
-            return some.length === 0 ? null : <g key={`real ${index}`} mask={city.mask}>{some}</g>;
-        });
-    return (
-        <g class="ways-joined">
-            {[true, false].map((water) => {
-                const some = parts.filter((part) => part.water === water);
-                return (
-                    <g key={water ? "water" : "land"}>
-                        {ofReal(water, "under")}
-                        {some.map((part) => part.under)}
-                        {ofReal(water, "over")}
-                        {some.map((part) => part.over)}
-                    </g>
-                );
-            })}
-        </g>
-    );
-}
-
 /** A town's real city as the drawing has it: none for an invented town, or a real one whose streets did not come (CIT-10); "waiting" while they come. */
 function realState(map: WorldMap, real: Map<string, RealCity> | undefined, town: string): RealCity | "waiting" | undefined
 {
@@ -617,52 +494,6 @@ function realState(map: WorldMap, real: Map<string, RealCity> | undefined, town:
 
     const city = real?.get(town);
     return city === undefined ? "waiting" : city.lines.size + city.areas.size === 0 ? undefined : city;
-}
-
-/** A way's drawing in two parts: what goes under every way met, its tails and its edges, and what goes over, its paving or its water. */
-function wayParts(way: WayShape, look: string, screen: (points: MapPoint[]) => MapPoint[], weight: number, s: number): { under: VNode[]; over: VNode[]; }
-{
-    const course = screen(way.course);
-    const d = pathOf(course);
-    const river = riverWidth(s, weight);
-    const canal = Math.max(2.5 * weight, waterWidths.canal / 1000 * s);
-    const street = ["avenue", "street", "alley", "stairs"].includes(look);
-    const wide = Math.max(streetLeast[look] ?? 0, (wayWidths[look] ?? 0.01) * s);
-    const tails = way.tails.flatMap((tail) =>
-        fading(screen(s <= worldNearest ? tail.course : cutLine(tail.course, lengthOfRun(tail.course) * worldNearest / s))).map((piece, index) => (
-            <path
-                key={`${tail.from} ${index}`}
-                class={`tail ${look}`}
-                d={pathOf(piece.points)}
-                stroke-opacity={piece.opacity.toFixed(2)}
-                stroke-width={look === "river" ? (tail.from === "before" ? river.from : Math.max(4.4 * weight, river.from)) : look === "canal" ? canal : (look === "road" ? 2.2 : 1.3) * weight}
-            />
-        ))
-    );
-    const under = [
-        ...tails,
-        ...(look === "canal" ? [<path key="edge" class="canal-edge" d={d} stroke-width={canal + 2} />] : []),
-        ...(look === "road" ? [<path key="edge" class="road-ink" d={d} stroke-width={3.8 * weight} filter="url(#map-ink)" />] : []),
-        // A street near, among the blocks: paved between edges of ink, never as thin as the blocks' lanes, which have no ink and no name.
-        ...(street && s >= blocksFrom ? [<path key="edge" class="street-edge" d={d} stroke-width={wide + Math.max(2, wide * 0.16)} />] : []),
-    ];
-    const over = [
-        ...(look === "river" ? [<path key="water" class="river-water" d={riverOutline(course, river.from, river.to)} filter="url(#map-ink)" />] : []),
-        ...(look === "canal" ? [<path key="water" class="canal-water" d={d} stroke-width={canal} />] : []),
-        ...(look === "road" ? [<path key="paper" class="road-paper" d={d} stroke-width={1.5 * weight} />] : []),
-        ...(look === "path" || look === "other" ? [<path key="ink" class={`${look}-ink`} d={d} stroke-width={1.4 * weight} filter="url(#map-ink)" />] : []),
-        ...(street && s < blocksFrom ? [<path key="ink" class={`${look}-ink`} d={d} stroke-width={streetWeights[look] * weight} />] : []),
-        ...(street && s >= blocksFrom ? [<path key="paving" class={`street-paving ${look}`} d={d} stroke-width={wide} />] : []),
-        ...(look === "stairs" && s >= blocksFrom ? [<path key="steps" class="street-steps" d={d} stroke-width={wide} />] : []),
-    ];
-    return { under, over };
-}
-
-/** How wide a river is drawn at its source and at its mouth, in pixels: by hand from far, its width in metres near (waterWidths). */
-function riverWidth(s: number, weight: number): { from: number; to: number; }
-{
-    const metres = waterWidths.river / 1000 * s;
-    return { from: Math.max(1.6 * weight, metres), to: Math.max(4.6 * weight, metres) };
 }
 
 /** The unit of the scale bar: km or miles, metres or feet below them, in the player's language as the lengths of the list write them. */
@@ -702,12 +533,6 @@ function paintedNameSpots(region: Region, hexes: Hex[]): Hex[]
     return own.sort((first, second) => Math.hypot(first.x - middle.x, first.y - middle.y) - Math.hypot(second.x - middle.x, second.y - middle.y)).slice(0, 12);
 }
 
-/** How long a line is, in the units of its points. */
-function lengthOfRun(points: MapPoint[]): number
-{
-    return points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
-}
-
 /** The middle of a cell's corners, or of a point. */
 function middleOf(points: MapPoint[]): MapPoint
 {
@@ -735,27 +560,4 @@ function onScreen(town: Area, X: (x: number) => number, Y: (y: number) => number
 {
     const r = town.radius * (X(1) - X(0));
     return X(town.x) + r > 0 && X(town.x) - r < width && Y(town.y) + r > 0 && Y(town.y) - r < height;
-}
-
-/** The kind a place is drawn with: its own; a town without one, a town's. */
-function kindOf(spot: MapPlace, layout: MapLayout): string | undefined
-{
-    return spot.kind ?? (layout.towns.includes(spot as Area) ? "town" : undefined);
-}
-
-function symbolOf(spot: MapPlace): { r: number; }
-{
-    const kind = spot.kind === undefined ? undefined : placeKinds[spot.kind];
-    return { r: kind === undefined ? 5 : symbolRadius[kind.size] };
-}
-
-function radiusOf(spot: Spot, tiny: boolean): number
-{
-    return tiny ? 3 : symbolOf(spot.kind === undefined && spot.radius !== undefined ? { ...spot, kind: "town" } : spot).r;
-}
-
-/** How much a place's name weighs for its room: the party's place, then the larger kinds, then those holding more. */
-function weightOf(spot: Spot, layout: MapLayout, isParty: boolean): number
-{
-    return (isParty ? 100 : 0) + (placeKinds[kindOf(spot, layout) ?? ""]?.size ?? -1) * 20 + layout.inside(spot.name).length * 5;
 }

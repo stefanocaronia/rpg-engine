@@ -3,7 +3,7 @@
 // so that near only the squares in sight are drawn; its areas one path a kind; each named way's pieces joined into runs, so that its name is written once.
 // Pure, so the tests read it.
 import type { MapPoint, RealStreets } from "../../data.ts";
-import { type Box, visiblePart } from "../map.ts";
+import { type Box, visiblePart } from "../map/screen.ts";
 import { blocksFrom } from "./blocks.ts";
 
 /** A real city made ready to draw. */

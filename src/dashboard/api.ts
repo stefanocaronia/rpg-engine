@@ -864,7 +864,7 @@ export type SayNote = { code: "picture-asked"; page: string; } | { code: "lack-a
  */
 export type MasterWish =
     | { open: ChatChoice & { fresh: boolean; }; }
-    | { say: string; files?: string[]; quiet?: true; note?: SayNote; }
+    | { say: string; files?: string[]; quiet?: true; note?: SayNote; speaker?: string; }
     | { stop: true; }
     | { close: true; }
     | { renew: true; }

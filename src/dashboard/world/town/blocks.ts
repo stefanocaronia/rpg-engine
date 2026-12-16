@@ -2,7 +2,8 @@
 // the same blocks at every drawing; cut where a way the character knows passes, so that a new way changes only the blocks near it; only around what the
 // character knows. The cells made are kept, so that moving the map does not make them again.
 import type { MapPoint } from "../../data.ts";
-import { type Area, seeded } from "../map.ts";
+import { seeded } from "../map/courses.ts";
+import { type Area } from "../map/layout.ts";
 import { area, centroid, circle, clip, clipTo, type Corner, distance, inset, inside, overlaps, type Polygon, toSegment } from "./polygons.ts";
 
 /** How a town is drawn at a zoom (D-619, D-622): the quarters as a scheme far, nearer its blocks. */

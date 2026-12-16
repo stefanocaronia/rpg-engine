@@ -2,7 +2,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
-import type { ShownGrid, ShownPlace } from "../../commands/view/place.ts";
+import { campaignWorld } from "../../commands/shared/campaign/world.ts";
+import type { ShownGrid, ShownPlace } from "../../commands/view/place/index.ts";
 import type { ShownRoll } from "../../commands/view/result.ts";
 import { rollLine } from "../../commands/view/story.ts";
 import { type SightNow, view } from "../../commands/view/view.ts";
@@ -10,8 +11,10 @@ import { type HostId, hostIds } from "../../core/hosts.ts";
 import { readLog } from "../../core/log.ts";
 import { type RefusalBody, refusalBody, refusalWords } from "../../core/refusal.ts";
 import { withFiles } from "../../core/store.ts";
+import { comparableText } from "../../core/text.ts";
 import type { HostAccess } from "../../helpers/index.ts";
 import { type EndCode, isHostName, type ToolKind } from "../../master/index.ts";
+import { isInParty, playerCharacters } from "../../pages/index.ts";
 import { readBody, sendJson } from "../page/index.ts";
 import { attachedFiles, mostAttached, type Sent, wordsWithFiles } from "./inbox.ts";
 import type { Served } from "./index.ts";
@@ -37,9 +40,10 @@ export interface PageMaster
     /**
      * The player's words to the master; the page keeps `shown` where given, as the sentence without what was added to it, and the names of the `files` the
      * player attached to it, in the campaign's inbox; `quiet` words, the page's own sentence as Begin sends, go to the master alone, never in the chat; with
-     * them, `note` is a line of the table's the chat keeps once the master's turn begins, as what the page asked of them.
+     * them, `note` is a line of the table's the chat keeps once the master's turn begins, as what the page asked of them. `speaker`, the player character
+     * who speaks, where more than one plays: the table puts their name in front of the words for the master, and keeps it with them (T-273).
      */
-    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: { text: string; mark: LineMark; }): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: { text: string; mark: LineMark; }, speaker?: string): "sent" | "busy" | "closed";
     stop(): void;
     close(): void;
     active(): boolean;
@@ -133,12 +137,13 @@ export interface PageChat
 
 /**
  * A message of the chat: words of the player's, the master's or the table's, a line of the table marked with what it says; a question of the master's and
- * how it ended; a roll the player may see. `work`, the master's words with a call after them, their work and no story (T-511). `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
+ * how it ended; a roll the player may see. `work`, the master's words with a call after them, their work and no story (T-511). `speaker`, the player
+ * character who said the player's words, where more than one plays (T-273). `fightTurn` marks the first message of a fight's turn the master passed to after telling the one before (T-402);
  * `sight`, beside it, the player's view as that one passed, which the page shows while it holds this one back (T-408).
  */
 export type PageMessage =
     & (
-        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; work?: true; } & LineMark)
+        | ({ id: number; from: "player" | "master" | "table"; text: string; marks?: StoryMarks; files?: string[]; work?: true; speaker?: string; } & LineMark)
         | { id: number; from: "asked"; text: string; title?: string; options: string[]; state: "waiting" | "answered" | "left"; answer?: string; }
         | { id: number; from: "roll"; text: string; roll: ShownRoll; }
     )
@@ -188,6 +193,8 @@ const noRenew = refusalWords("This page cannot start a new chat with the master:
 const slashWord = (words: string): string | undefined => /^\/([a-z][\w-]*)/i.exec(words.trimStart())?.[1]?.slice(0, 40);
 const hostCommand = (name: string): RefusalBody => refusalWords(`/${name} is not a command of the chat: type / to see them.`, "host-command", { name });
 const questionWaits = refusalWords("The master asks a question its buttons answer: answer it there.", "question-waits");
+// Who speaks, where more than one character plays: one of the living player characters, by name (T-273).
+const noSpeaker = (name: string, names: string[]): RefusalBody => refusalWords(`${name} is not a player character of this campaign: choose who speaks among ${names.join(", ")}.`, "speaker-unknown", { name, names: names.join(", ") });
 
 // What the page's quiet words ask, which the chat keeps as a line of the table's, by a code the page says in its language: a picture of a page (T-328), or
 // what the adventure lacks, of a page or of the whole, or the check of a page its author wrote by hand (D-642).
@@ -204,14 +211,16 @@ const modelAsked = z.string().min(1).max(200).refine((model) => model.trim() ===
 
 const asked = z.union([
     // The player's words, which may be none where files go with them: the files' names in the campaign's inbox, as the page sent them there; `quiet`, the
-    // page's own sentence, as Begin sends, which the chat does not show, with the note of what it asks, which the chat shows.
+    // page's own sentence, as Begin sends, which the chat does not show, with the note of what it asks, which the chat shows; `speaker`, the player
+    // character who speaks them, where more than one plays.
     z.object({
         say: z.string().transform((text) => text.trim()).pipe(z.string().max(mostWords)),
         files: z.array(z.string().min(1).max(300)).max(mostAttached).optional(),
         quiet: z.literal(true).optional(),
         note: noteAsked.optional(),
+        speaker: z.string().trim().min(1).max(200).optional(),
     }).strict()
-        .refine((wish) => (wish.say !== "" || (wish.files ?? []).length > 0) && (wish.note === undefined || wish.quiet === true)),
+        .refine((wish) => (wish.say !== "" || (wish.files ?? []).length > 0) && (wish.note === undefined || wish.quiet === true) && (wish.speaker === undefined || wish.quiet !== true)),
     z.object({ stop: z.literal(true) }).strict(),
     z.object({
         open: z.object({ host: hostAsked, model: modelAsked, effort: z.string().min(1).max(100).optional(), fresh: z.boolean().optional() }).strict(),
@@ -252,7 +261,8 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
 
     if (!parsed.success) {
         sendJson(response, 400, {
-            error: `Send { say, files? } with the player's words, up to ${mostWords} characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, `
+            error: `Send { say, files?, speaker? } with the player's words, up to ${mostWords} characters, the files they attached and the character who speaks, { stop: true }, `
+                + "{ open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
                 + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
         });
         return;
@@ -282,8 +292,15 @@ export async function changeMaster(request: IncomingMessage, response: ServerRes
             return;
         }
 
+        const speaker = wish.speaker === undefined ? undefined : await speakerOf(served, wish.speaker);
+
+        if (typeof speaker === "object") {
+            sendJson(response, 409, { ...speaker, ...shown(master) });
+            return;
+        }
+
         const note = wish.note === undefined ? undefined : noteLine(wish.note);
-        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name), wish.quiet === true, note);
+        const said = master.say(wordsWithFiles(wish.say, attached), wish.say, attached.map((file) => file.name), wish.quiet === true, note, speaker);
         const refused = { busy: served.asked === undefined ? answering : questionWaits, closed: noChat };
         sendJson(response, said === "sent" ? 202 : 409, said === "sent" ? shown(master) : { ...refused[said], ...shown(master) });
     } else if ("open" in wish) {
@@ -340,6 +357,17 @@ function attachedOf(served: Served, names: string[]): Sent[] | RefusalBody
     } catch (error) {
         return refusalBody(error);
     }
+}
+
+/** The living player character named `name`, by the name their page has; why not, where none is. */
+async function speakerOf(served: Served, name: string): Promise<string | RefusalBody>
+{
+    await served.session.ready();
+    return withFiles(served.session, () => {
+        const root = findCampaign(served.context.folder);
+        const players = root === undefined ? [] : playerCharacters(campaignWorld(root, served.context)).filter(isInParty);
+        return players.find((player) => comparableText(player.name) === comparableText(name))?.name ?? noSpeaker(name, players.map((player) => player.name));
+    });
 }
 
 /** The chat as it is after a wish, or why the table refused it: the words, with their code and values, and the chat as it stands. */

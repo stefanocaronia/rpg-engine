@@ -65,10 +65,10 @@ export function keep<Kept extends ChatMessage>(state: ChatState, message: Kept, 
     return message;
 }
 
-/** Words of the player's, the master's or the table's, kept as `keep` does. */
-export function add(state: ChatState, from: Words["from"], text: string, complete = true, files: string[] = []): Words
+/** Words of the player's, the master's or the table's, kept as `keep` does; the player's with the character who speaks them, where one is named (T-273). */
+export function add(state: ChatState, from: Words["from"], text: string, complete = true, files: string[] = [], speaker?: string): Words
 {
-    return keep(state, { id: ++state.lastId, from, text: text.slice(0, mostText), ...(files.length === 0 ? {} : { files: [...files] }) }, complete);
+    return keep(state, { id: ++state.lastId, from, text: text.slice(0, mostText), ...(files.length === 0 ? {} : { files: [...files] }), ...(speaker === undefined ? {} : { speaker }) }, complete);
 }
 
 /** A text without the marks of the turns the master wrote in it. */

@@ -1,132 +1,39 @@
+// The travel command (TRV-4, TRV-7, TRV-12): who goes, the plan they follow, and the walk along its legs, stopping at an event or at the end of the day.
 import { z } from "zod";
 import { requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
-import { readLength } from "../../core/length.ts";
 import { defineCommand } from "../../core/registry.ts";
-import { directionHelp, directionName, distanceBetween, pointAlong, pointFrom, readDirection, type Start } from "../../map/index.ts";
-import { bracketsHint, environmentAt, locate, mapKey, mapOf, type Page, pageNamed, parsePageReference, playerCharacters, type Position, type World } from "../../pages/index.ts";
-import type { GameSystem } from "../../systems/index.ts";
+import { locate, type Page, pageNamed, parsePageReference, type World } from "../../pages/index.ts";
 import { addDuration, formatGameDate, type GameDate, minutesBetween } from "../../time/index.ts";
-import { campaignSystem, campaignWorld, missingSystemHint } from "../shared/campaign/world.ts";
+import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList, textsOf } from "../shared/inputs.ts";
 import { movePages } from "../shared/moves.ts";
 import { timePassedLines } from "../shared/packages/code.ts";
 import {
-    dayHours,
-    durationText,
-    gateStarts,
-    type Going,
-    goingText,
     hoursText,
     isVehicleOnly,
     type Journey,
     journeyPoint,
     journeyStart,
-    kindOf,
-    lengthText,
-    type Measures,
     measuresOf,
-    moversMap,
     moversNamed,
     moversOf,
-    moversPosition,
-    nearPlaces,
-    noWayText,
-    type OnRoad,
-    outsidePlace,
-    paceOf,
     partyLead,
-    pointText,
-    positionOf,
     readJourney,
     regionAt,
     ridersOf,
-    type RoadEnd,
-    roadEndOf,
     type Roads,
     roadsOf,
     sameMovers,
-    sameSpot,
     saveJourney,
-    speedOf,
-    stepEnd,
-    stepWithin,
     travelledSinceRest,
     travellingParty,
-    unknownOnRoad,
-    wayFor,
-    wayText,
 } from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { aroundLead, passedLines, passTime, type TimePassed } from "../shared/time/advance.ts";
 import { presentDate } from "../shared/time/time.ts";
-import { acrossHint, crossedRoads, openLegs } from "./open.ts";
-
-/** Where a stopped journey is: on a road, at a point in the open, or at a place. */
-type Spot = { on: OnRoad; } | { at: Position; } | { place: string; };
-
-/** A leg of a journey (TRV-7, TRV-12): where the movers go first, a road, a region or the open (null), how far and how fast, where they arrive after it, and where they are along it. */
-interface Leg
-{
-    into?: Page | null;
-    length: number;
-    metresAMinute: number;
-    then?: Page;
-    /** The stop said as passed when they reach `then` before the end. */
-    passes?: string;
-    at(covered: number): Spot;
-}
-
-/** What a travel is about to do: its legs, how it is told, where it goes, the hours of its day, and for a journey off the roads where it starts. */
-interface Plan
-{
-    legs: Leg[];
-    goal: { to?: Page; heading?: string; across: boolean; };
-    way: string;
-    going: string;
-    pace?: string;
-    hours: number;
-    from?: Position;
-    /** Off the roads, the map it goes on (POS-8); undefined for the main one. */
-    map?: Page;
-    /** By road, the passages between maps on the way (ROA-8). */
-    passages?: string[];
-    /** By road, the stop they stay at on arrival, when the goal holds it, as a town its gate (ROA-5). */
-    stays?: Page;
-}
-
-/** How a travel ended (TRV-7, TRV-12): at a place, at the end of a distance in the open, at an event, at the end of the day's travel, or before it began. */
-type Ending =
-    | { kind: "arrived"; chain: string[]; }
-    | { kind: "reached"; }
-    | { kind: "event" | "day"; where: string; left: string; }
-    | { kind: "spent"; };
-
-/** What travel did, as its output tells it (TRV-10, TRV-13). */
-interface TravelResult
-{
-    who: string;
-    /** Whether one goes alone, for the verb. */
-    alone: boolean;
-    goal: string;
-    call: string;
-    way: string;
-    going: string;
-    /** The stops passed on the way, with the date. */
-    reached: string[];
-    date: string;
-    travelled: number;
-    hours: number;
-    /** What is left of the day's hours, in minutes. */
-    hoursLeft: number;
-    /** The rule that says what travelling beyond the day's hours does. */
-    beyond?: string;
-    ending: Ending;
-    /** Off the roads, what is around where they stopped (TRV-13). */
-    around: string[];
-    time?: TimePassed;
-    notes: string[];
-}
+import { openPlan, type Plan, roadPlan, type Spot } from "./plan.ts";
+import { aroundLines, type Ending, endingText, leftText, namesText, spotText, stayingNote, type TravelResult } from "./result.ts";
 
 export const travel = defineCommand({
     name: "travel",
@@ -240,19 +147,6 @@ export const travel = defineCommand({
             .join("\n");
     },
 });
-
-/** What both plans read: the hours are those given for the day, if any. */
-interface Setting
-{
-    world: World;
-    system: GameSystem | undefined;
-    roads: Roads;
-    measures: Measures;
-    movers: Page[];
-    vehicle?: Page;
-    journey?: Journey;
-    hours?: number;
-}
 
 /** What walking a plan's legs did (TRV-7): where it stopped and why, if before the end, where the movers are, how far and how long, the times passed. */
 interface Walked
@@ -382,219 +276,6 @@ function checkOtherJourney(world: World, roads: Roads, journey: Journey | undefi
     }
 }
 
-/** A journey by road (TRV-4, TRV-7): from where the journey stopped, or the nearest stop, by the quickest way, stop by stop, and into the destination at last. */
-function roadPlan(setting: Setting, input: { to?: string; pace?: string; }): Plan
-{
-    const { world, system, roads, measures, movers, vehicle, journey } = setting;
-
-    if (input.to === undefined || input.to.trim() === "") {
-        throw new Error("Give where to, a place; or, off the roads, toward with a point of the compass. Nothing changed.");
-    }
-
-    const destination = placeNamed(world, input.to);
-    const onRoad = journey === undefined ? undefined : journeyStart(world, roads, journey, movers);
-    const { starts, arrival, gates } = endsOf(world, roads, movers[0], destination, onRoad);
-    const going: Going = { pace: paceOf(system, input.pace ?? (onRoad === undefined ? undefined : journey?.pace), vehicle), vehicle };
-    const way = wayFor(world, system, roads, starts, arrival, going, gates);
-
-    if (way === undefined) {
-        throw new Error(`${noWayText(world, system, roads, starts, arrival, going, gates)}${acrossHint(world, movers[0], destination, measures)} Nothing changed.`);
-    }
-
-    const { start } = way;
-
-    // Who arrives by a stop the goal holds, as a town's gate, stays there; into a place the stop does not hold, as an inn in the town, they go on (ROA-5).
-    const stays = way.goal !== destination && locate(world, way.goal).chain.includes(destination) ? way.goal : undefined;
-    const speed = speedOf(world, system, roads, going);
-    const legs: Leg[] = way.steps.map((step, index) => {
-        const road = roads.pages.get(step.stretch.road) as Page;
-        const ends = { road: road.name, index: step.stretch.index, from: step.forward ? step.stretch.from : step.stretch.to, toward: stepEnd(step) };
-        const begin = step.stretch.length - step.length;
-        const last = index === way.steps.length - 1;
-        return {
-            into: road,
-            length: step.length,
-            metresAMinute: speed(step.stretch, step.forward) ?? 1,
-            then: last ? (stays ?? destination) : (pageNamed(world, ends.toward) as Page),
-            passes: last ? undefined : ends.toward,
-            at: (done: number): Spot => ({ on: { ...ends, done: begin + done } }),
-        };
-    });
-    const from = "stop" in start ? start.stop : `${start.stretch.road}, ${lengthText(start.done, measures)} past ${start.stretch.from}`;
-    const passages = [...new Set(legs.flatMap((leg) => (leg.into !== null && leg.into !== undefined && kindOf(system, leg.into).name === "portal" ? [leg.into.name] : [])))];
-    return {
-        legs: legs.length > 0 ? legs : [{ length: 0, metresAMinute: 1, then: destination, at: () => ({ place: destination.name }) }],
-        goal: { to: destination, across: false },
-        way: wayText(way, from, measures),
-        going: goingText(world, system, going, measures),
-        pace: going.pace?.name ?? input.pace,
-        hours: dayHours(system, roads, way, going, setting.hours),
-        passages,
-        ...(stays === undefined ? {} : { stays }),
-    };
-}
-
-/**
- * A journey off the roads (TRV-12): from where the movers are on the map, straight to a place with a position, or one way for a distance or until the day's
- * travel ends, through the regions with their terrain, at the pace, never in a vehicle that goes only by water.
- */
-function openPlan(setting: Setting, input: { to?: string; across?: boolean; toward?: string; distance?: string; pace?: string; }): Plan
-{
-    const { world, system, roads, measures, movers, vehicle, journey } = setting;
-
-    if (input.toward !== undefined && input.to !== undefined) {
-        throw new Error("Give to, a place, or toward, a way to go, not both: to Torre with across goes straight there, toward west goes that way. Nothing changed.");
-    }
-
-    if (input.toward === undefined && (input.to === undefined || input.to.trim() === "")) {
-        throw new Error("across goes straight to a place: give to, such as to Torre, across. Nothing changed.");
-    }
-
-    if (vehicle !== undefined && isVehicleOnly(world, system, vehicle)) {
-        throw new Error(`${vehicle.name} goes only on the kinds of road made for it: off the roads they go on foot, out of it. Nothing changed.`);
-    }
-
-    const from = moversPosition(world, roads, journey, movers);
-
-    if (from === undefined && locate(world, movers[0]).chain.length === 0) {
-        throw new Error(`${movers[0].name} is in no place, and no journey says where: move them to a place first, such as the one they last left. Nothing changed.`);
-    }
-
-    if (from === undefined) {
-        const place = locate(world, movers[0]).chain.find((holder) => holder.type === "place");
-        const root = mapOf(world, movers[0]).root;
-        const reference = root === undefined ? "a place with one" : `a place of the map of ${root.name}`;
-        throw new Error(`${movers[0].name} is where the map has no position: give one to the place they are in, such as write ${place?.name ?? "<place>"}, set position="12 km NE of [[<${reference}>]]". Nothing changed.`);
-    }
-
-    const pace = paceOf(system, input.pace ?? journey?.pace, undefined) as NonNullable<Going["pace"]>;
-    const hours = setting.hours ?? system?.travel?.hours ?? 8;
-    const destination = input.to === undefined ? undefined : placeNamed(world, input.to);
-    // Into a structure, as far as its point on the map outside it (LVL-6); within it, going in and changing level is a step.
-    const goal = destination === undefined ? undefined : outsidePlace(world, destination);
-    const within = destination === undefined || movers[0] === undefined ? undefined : stepWithin(world, movers[0], destination);
-
-    if (within !== undefined) {
-        throw new Error(`${movers[0].name} is already in ${within.name}: going in and changing level is a step, no journey: use move. Nothing changed.`);
-    }
-
-    // Off the roads one stays on the map one is on: to another, a passage leads (POS-8, ROA-8).
-    const map = moversMap(world, journey, movers);
-
-    if (goal !== undefined && mapKey(world, goal) !== (map?.path ?? "")) {
-        const where = (root: Page | undefined): string => (root === undefined ? "the main map" : `the map of ${root.name}`);
-        throw new Error(
-            `${goal.name} is on ${where(mapOf(world, goal).root)}, ${movers[0].name} on ${where(map)}: across country one stays on one map. Go through a passage, a road of kind portal, or move them. Nothing changed.`,
-        );
-    }
-
-    // Already there only inside the destination: a region holds places kilometres apart, so being in the region is not being at them.
-    if (goal !== undefined && movers[0] !== undefined && [movers[0], ...locate(world, movers[0]).chain].includes(goal)) {
-        throw new Error(`${movers[0].name} is already in ${goal.name}: no journey, use move for a place inside it. Nothing changed.`);
-    }
-
-    const { target, bounded } = goal === undefined ? headingTarget(from, input.toward ?? "", input.distance, journey, pace.speed) : { target: destinationPosition(world, goal), bounded: true };
-    const length = distanceBetween(from, target);
-    const legs = openLegs(world, system, from, target, pace.speed, map?.path);
-    let start = 0;
-    const steps: Leg[] = legs.map((leg, index) => {
-        const offset = start;
-        start += leg.length;
-        return {
-            into: leg.region ?? null,
-            length: leg.length,
-            metresAMinute: leg.metresAMinute,
-            then: index === legs.length - 1 ? destination : undefined,
-            at: (done: number): Spot => ({ at: pointAlong(from, target, length === 0 ? 1 : (offset + done) / length) }),
-        };
-    });
-    const through = legs.map((leg) => `${leg.region?.name ?? "the open"} (${lengthText(leg.length, measures)})`).join(", ") || "nothing";
-    const time = durationText(legs.reduce((sum, leg) => sum + leg.length / leg.metresAMinute, 0), hours);
-    const heading = input.toward === undefined ? undefined : directionName(readDirection(input.toward) ?? 0);
-    const way = destination === undefined
-        ? `${heading} from ${pointText(world, from, measures, map?.path)}, ${bounded ? `${lengthText(length, measures)} through ${through}; ${time}` : "until the day's travel ends"}`
-        : `straight from ${pointText(world, from, measures, map?.path)} to ${goal?.name}, ${lengthText(length, measures)} through ${through}${goal === destination ? "" : `, then into ${destination.name}`}; ${time}`;
-    return {
-        legs: steps.length > 0 ? steps : [{ length: 0, metresAMinute: 1, then: destination, at: () => ({ at: target }) }],
-        goal: { to: destination, heading, across: true },
-        way,
-        going: goingText(world, system, { pace }, measures),
-        pace: pace.name ?? input.pace,
-        hours,
-        from,
-        ...(map === undefined ? {} : { map }),
-    };
-}
-
-/**
- * Where a journey one way ends (TRV-12): at the distance given, at what its journey still has to go that way, or, unbounded, past where the day's travel can
- * take it.
- */
-function headingTarget(from: Position, toward: string, distance: string | undefined, journey: Journey | undefined, metresAnHour: number): { target: Position; bounded: boolean; }
-{
-    const degrees = readDirection(toward);
-
-    if (degrees === undefined) {
-        throw new Error(`"${toward}" is not a way to go: give ${directionHelp}. Nothing changed.`);
-    }
-
-    const given = distance === undefined ? undefined : readLength(distance);
-
-    if (distance !== undefined && given === undefined) {
-        throw new Error(`"${distance}" is not a distance: write it in km or m, such as 12 km. Nothing changed.`);
-    }
-
-    const sameWay = journey?.heading !== undefined && readDirection(journey.heading) === degrees ? journey.left : undefined;
-    const metres = given ?? sameWay;
-    // Without a distance, farther than a whole day's travel could go: the day's hours stop it.
-    return { target: pointFrom(from, degrees, metres ?? metresAnHour * 24), bounded: metres !== undefined };
-}
-
-/** A place's position, for a journey straight to it; refused, with how to give one, when it has none. */
-function destinationPosition(world: World, destination: Page): Position
-{
-    const position = positionOf(world, destination);
-
-    if (position === undefined) {
-        throw new Error(`${destination.name} has no position on the map: give it one, such as write ${destination.name}, set position="12 km NE of [[<a place with one>]]". Nothing changed.`);
-    }
-
-    return position;
-}
-
-/**
- * What is around a point in the open of a map (TRV-13, POS-8): the region that holds the movers and its terrain, the places near, the roads crossed on the way, and how to make the
- * spot a place.
- */
-function aroundLines(world: World, roads: Roads, from: Position, point: Position, measures: Measures, region: Page | undefined, map = ""): string[]
-{
-    const terrain = region === undefined ? undefined : environmentAt(world, region).find(({ entry }) => entry.name.toLowerCase() === "terrain")?.entry.value;
-    const crossed = crossedRoads(world, roads, from, point, measures, map);
-    return [
-        region === undefined ? "In the open, in no region." : `In ${region.name}${terrain === undefined ? "" : `, terrain ${terrain}`}.`,
-        `Near: ${nearPlaces(world, point, measures, map).join(" · ") || "no place with a position"}.`,
-        crossed.length === 0 ? "" : `Crossed: ${crossed.join(" · ")}.`,
-        "No place is written here: to make it one, such as a camp, write <name>, type place, here.",
-    ].filter((line) => line !== "");
-}
-
-/** "Corrado stays in Roccalba: …": who travels leaves out the player character where they start, which who may not have meant (playtest 05). */
-function stayingNote(world: World, travellers: Page[]): string
-{
-    const placeOf = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
-    const start = travellers[0] === undefined ? undefined : placeOf(travellers[0]);
-    // Every player character left behind where they start (VIEW-12).
-    const players = playerCharacters(world);
-    const living = players.filter((pc) => pc.fields.status !== "dead");
-    const staying = (living.length > 0 ? living : players.slice(0, 1)).filter((pc) => !travellers.includes(pc) && start !== undefined && placeOf(pc)?.path === start.path);
-
-    if (start === undefined || staying.length === 0) {
-        return "";
-    }
-
-    return `${staying.map((pc) => pc.name).join(" and ")} ${staying.length === 1 ? "stays" : "stay"} in ${start.name}: who replaces the party; to go together, leave who out, or name the party too.`;
-}
-
 /** The travellers (TRV-6): the characters named, or the party where the player character is; in the open, those of its journey. */
 function travellersOf(world: World, who: string | string[] | undefined, journey: Journey | undefined): Page[]
 {
@@ -621,56 +302,6 @@ function travellersOf(world: World, who: string | string[] | undefined, journey:
     }).filter((page, index, all) => all.indexOf(page) === index);
 }
 
-/** A place by name or alias, where a journey goes. */
-function placeNamed(world: World, name: string): Page
-{
-    const page = pageNamed(world, parsePageReference(name).name);
-
-    if (page === undefined) {
-        const given = parsePageReference(name).name;
-        throw new Error(`There is no page named ${given}.${bracketsHint(given) || " Look for it with find."}${missingSystemHint(world)} Nothing changed.`);
-    }
-
-    if (page.type !== "place") {
-        throw new Error(`${page.name} is not a place: a journey goes to a place. Nothing changed.`);
-    }
-
-    return page;
-}
-
-/**
- * Where the travel starts and ends (ROA-5, CIT-5, TRV-9): where the journey stopped on its road, else the stops of where the movers are; the stops of the
- * destination. Refused when either has none, or they are already there.
- */
-function endsOf(world: World, roads: Roads, mover: Page, destination: Page, onRoad: Start | undefined): { starts: Start[]; arrival: RoadEnd; gates: Start[]; }
-{
-    const lost = onRoad === undefined ? unknownOnRoad(world, roads, mover) : undefined;
-
-    if (lost !== undefined) {
-        throw new Error(`${lost.replace("give from,", "move them to")} Nothing changed.`);
-    }
-
-    const departure = onRoad === undefined ? roadEndOf(world, roads, mover) : undefined;
-    const arrival = roadEndOf(world, roads, destination);
-    const ends: [Page, RoadEnd | undefined][] = onRoad === undefined ? [[mover, departure], [destination, arrival]] : [[destination, arrival]];
-
-    for (const [page, stop] of ends) {
-        if (stop === undefined) {
-            const chain = [page, ...locate(world, page).chain].filter((holder) => holder.type === "place").map((holder) => holder.name);
-            const where = chain.length === 0 ? `${page.name} is in the open` : `none of ${chain.join(" › ")} is a stop of a road`;
-            throw new Error(`No road reaches ${page.name}: ${where}. Write one, a place with stops; or go off the roads, with across or toward. Nothing changed.`);
-        }
-    }
-
-    const spot = departure === undefined || arrival === undefined ? undefined : sameSpot(world, departure.spot, arrival.spot);
-
-    if (spot !== undefined) {
-        throw new Error(`${mover.name} and ${destination.name} are one spot for a journey, in ${spot.name}: no road to travel, use move. Nothing changed.`);
-    }
-
-    return { starts: onRoad === undefined ? (departure?.stops ?? []).map((stop) => ({ stop: stop.name })) : [onRoad], arrival: arrival as RoadEnd, gates: gateStarts(departure) };
-}
-
 function readHours(value: number | string | undefined): number | undefined
 {
     if (value === undefined || (typeof value === "string" && value.trim() === "")) {
@@ -690,55 +321,6 @@ function readHours(value: number | string | undefined): number | undefined
 function dayMinutes(hours: number): number
 {
     return Math.max(1, Math.round(hours * 60));
-}
-
-/** "on Sentiero dei colli, 8 km past Bivio, toward Ponte, at day 3, 13:00"; "at Bivio at day 3, 10:30"; "in Brughiera Nera, 3 km west of Torre, at day 5, 16:00". */
-function spotText(world: World, spot: Spot, date: GameDate, measures: Measures, holder: Page | undefined, map = ""): string
-{
-    if ("on" in spot) {
-        return `on ${spot.on.road}, ${lengthText(spot.on.done, measures)} past ${spot.on.from}, toward ${spot.on.toward}, at ${formatGameDate(date)}`;
-    }
-
-    if ("place" in spot) {
-        return `at ${spot.place} at ${formatGameDate(date)}`;
-    }
-
-    const point = pointText(world, spot.at, measures, map);
-    return `${holder === undefined ? "in the open" : `in ${holder.name}`}, ${point.includes(" of ") ? point : `at ${point}`}, at ${formatGameDate(date)}`;
-}
-
-/** "16 km left to Rocca, 3h 20m of travel"; "4 km left west"; nothing for a way with no end. */
-function leftText(plan: Plan, total: { metres: number; minutes: number; }, covered: { metres: number; minutes: number; }, headingLeft: number | undefined, measures: Measures): string
-{
-    const metres = Math.max(0, total.metres - covered.metres);
-
-    if (plan.goal.to === undefined) {
-        return headingLeft === undefined ? "" : `${lengthText(Math.max(0, headingLeft), measures)} left ${plan.goal.heading}`;
-    }
-
-    return `${lengthText(metres, measures)} left to ${plan.goal.to.name}, ${durationText(Math.max(0, total.minutes - covered.minutes), plan.hours)}`;
-}
-
-/** How the travel ended (TRV-10), with what is left and how to go on. */
-function endingText(result: TravelResult): string
-{
-    const goOn = `To go on: ${result.call}.`;
-    const beyond = result.beyond === undefined ? "" : ` (beyond ${result.hours} h: rules ${result.beyond})`;
-    const camp = `camp for the night, or go on with hours, such as hours ${Math.min(24, result.hours + 2)}${beyond}`;
-    const left = (text: string): string => (text === "" ? "" : ` ${text}.`);
-
-    switch (result.ending.kind) {
-        case "arrived":
-            return `Arrived at ${result.date}: now in ${result.ending.chain.join(" › ")}.`;
-        case "reached":
-            return `Went as far as asked, at ${result.date}.`;
-        case "spent":
-            return `They already travelled ${hoursText(result.travelled)} today, the day's ${result.hours} h: ${camp}. Nothing changed.`;
-        case "day":
-            return `Stopped ${result.ending.where}, after ${hoursText(result.travelled)} of travel today: ${camp}.${left(result.ending.left)} ${goOn}`;
-        case "event":
-            return `Stopped ${result.ending.where}: an event came due, below.${left(result.ending.left)} ${hoursText(result.hoursLeft)} of travel left today. ${goOn}`;
-    }
 }
 
 /** The times of a travel's legs as one passing of time: from the first to the last, with every event due, every effect ended and every clock of the new days. */
@@ -766,10 +348,4 @@ function mergedTimes(times: TimePassed[]): TimePassed | undefined
         // The last dawn of the journey, as an advance through more than one says it (RST-2).
         dawn: times.map((time) => time.dawn ?? []).findLast((lines) => lines.length > 0) ?? [],
     };
-}
-
-function namesText(pages: Page[]): string
-{
-    const names = pages.map((page) => page.name);
-    return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }

@@ -2,7 +2,7 @@
 // fabric; around the places and the ways it knows the ground lit, and on it, nearer, the blocks in the same tone and hatching, edged in ink; the edge fading,
 // as a town with no walls in its data has none on the map. Drawing, never data: no names, no clicks, no houses.
 import type { MapPoint } from "../../data.ts";
-import type { MapView } from "../map.ts";
+import type { MapView } from "../map/view.ts";
 import { type Block, blocksOf, fabricLook, fabrics, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "./blocks.ts";
 import { area, centroid, circle, distance } from "./polygons.ts";
 import { RealGround } from "./real-drawing.tsx";

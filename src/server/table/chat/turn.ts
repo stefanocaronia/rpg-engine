@@ -38,7 +38,7 @@ const unreadMark = "The master wrote a mark in the story which stands for nothin
 const goOnLine = (name: string): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.`;
 
 /** The player's words to the master, as `TableChat.say` says. */
-export function say(state: ChatState, text: string, shown?: string, files?: string[], quiet = false, note?: Line): "sent" | "busy" | "closed"
+export function say(state: ChatState, words: string, shown?: string, files?: string[], quiet = false, note?: Line, speaker?: string): "sent" | "busy" | "closed"
 {
     const current = state.chat;
 
@@ -46,11 +46,14 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
         return "closed";
     }
 
+    // Where more than one character plays, the master reads who speaks as the game's instructions say, "Ettore: …", never typed by the player (T-273).
+    const text = speaker === undefined || quiet ? words : `${speaker}: ${words}`;
+    const who = quiet ? undefined : speaker;
     // A question of the master's waits that takes the player's own words: these answer it, as on the page's bar; the master's turn goes on.
     const answer = state.waiting?.answer;
 
     if (answer !== undefined) {
-        add(state, "player", shown ?? text, true, files);
+        add(state, "player", shown ?? words, true, files, who);
         answer(text);
         state.options.changed();
         return "sent";
@@ -63,7 +66,7 @@ export function say(state: ChatState, text: string, shown?: string, files?: stri
     // The player's words and the turn first: a host that fails the turn at once tells it while it is sent. They go in the campaign once said. Quiet words,
     // the page's own sentence as a click on Begin sends, are the master's alone: the turn begins after the last message, with none of the player's.
     // What quiet words ask, noted by the page, stands where the player's words would: a line of the table's, kept once the turn begins.
-    const said = quiet ? (note === undefined ? undefined : keep(state, { id: ++state.lastId, from: "table", text: note.text.slice(0, mostText), ...note.mark }, false)) : add(state, "player", shown ?? text, false, files);
+    const said = quiet ? (note === undefined ? undefined : keep(state, { id: ++state.lastId, from: "table", text: note.text.slice(0, mostText), ...note.mark }, false)) : add(state, "player", shown ?? words, false, files, who);
     const from = said?.id ?? state.lastId;
     Object.assign(current, { state: "turn", reply: undefined, block: undefined, spoke: undefined, refused: undefined, nudged: undefined, noted: quiet && note?.mark.code === "picture-asked" ? true : undefined });
     const sent = { ended: false };

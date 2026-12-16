@@ -27,6 +27,8 @@ export const chatRefusals: Phrases = {
     "master-answering": () => t("The master is still answering: wait, or stop the turn."),
     "host-command": (values) => t("/{name} is not a command of the chat: type / to see them.", values),
     "question-waits": () => t("The master's question has its own buttons: answer it there."),
+    // Who speaks, where more than one character plays (T-273): one no longer of the party.
+    "speaker-unknown": (values) => t("{name} is not among the characters who play: choose who speaks among {names}.", values),
     "no-chat": () => t("No chat with the master is open: open one first."),
     // The files attached to them.
     "attach-big": (values) => t("{name} is more than {size} MB: attach a smaller file.", values),

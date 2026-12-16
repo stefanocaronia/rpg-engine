@@ -3,7 +3,7 @@
 import { comparableText } from "../../../core/text.ts";
 import { isPartyMember, type Page } from "../../../pages/index.ts";
 import { knowsPage } from "../../shared/characters/knowledge.ts";
-import { strangerImage } from "../place.ts";
+import { strangerImage } from "../place/index.ts";
 import { deathIn, type KnownDeath, type KnownScene, type Lived, type LoggedScene, scenesWith } from "./lived.ts";
 
 /** Someone the player characters know only by what they saw of them (VIEW-15): all the page of a stranger shows. */

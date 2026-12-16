@@ -5,7 +5,7 @@ import { circlePolygon, clipLines, clipOpen, distanceBetween, lineLength, neares
 import { locate, mapKey, type Page, pagesWithName } from "../../pages/index.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
 import { type LaidReal, measuredStops, placedPosition, quarterCell, realLaid, realRoadLine, realWalk, regionsOf, roadsOf } from "../shared/places/index.ts";
-import type { PlaceSight } from "./place.ts";
+import type { PlaceSight } from "./place/index.ts";
 
 /** A real city on the map: its name, the version of what the character sees of its streets, and their credit. */
 export interface RealCityShown

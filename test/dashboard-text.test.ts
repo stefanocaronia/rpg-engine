@@ -10,7 +10,7 @@ import { itemLabel, rollText, settingLabel, shownText } from "../src/dashboard/p
 import { refusalText } from "../src/dashboard/parts/refusals.ts";
 import { environmentEntry } from "../src/dashboard/play/environment.ts";
 import { arrowStep, browserLanguage, pageDirection, pageLanguageOf, pageTranslation, setLanguage, setSystemWords, shippedLanguages, t, tParts } from "../src/dashboard/text.ts";
-import { lengthText } from "../src/dashboard/world/map.ts";
+import { lengthText } from "../src/dashboard/world/map/view.ts";
 import { pageFolder, pagePhrases, phraseNames } from "./i18n/phrases.ts";
 import { makeTempFolder, testContext } from "./support.ts";
 

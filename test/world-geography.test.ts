@@ -2,8 +2,10 @@
 // the shore's loops, the way round painted water, and what the fog lifts of a painted sea.
 import { describe, expect, it } from "vitest";
 import type { MapPlace, MapPoint, WorldMap } from "../src/dashboard/data.ts";
-import { geographyOf, type GridHex, hexCentre, hexKey, hexNeighbours, hexOfPoint, ownCircle, type Region, roundWater, shoreLoops } from "../src/dashboard/world/geography.ts";
-import { liftedOf, mapLayout, paintedFocus, waterOf, wayShapes } from "../src/dashboard/world/map.ts";
+import { waterOf, wayShapes } from "../src/dashboard/world/map/courses.ts";
+import { liftedOf, paintedFocus } from "../src/dashboard/world/map/fog.ts";
+import { geographyOf, type GridHex, hexCentre, hexKey, hexNeighbours, hexOfPoint, ownCircle, type Region, roundWater, shoreLoops } from "../src/dashboard/world/map/geography.ts";
+import { mapLayout } from "../src/dashboard/world/map/layout.ts";
 
 // A sea of the columns -6 to -1, rows -6 to 6, west of the map's centre; an island of one hex in it; a forest east, with a lake by its circle inside.
 const sea = hexesIn(-6, -1, -6, 6);

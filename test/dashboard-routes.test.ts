@@ -295,6 +295,28 @@ describe("the chat with the master in the page", () => {
         expect((await json("POST", masterPort, { say: "Hello", quiet: false })).status).toBe(400);
     });
 
+    it("names to the master the character who speaks, one of the living player characters, never one the page made up (T-273)", async () => {
+        for (const [name, status] of [["Ettore", "alive"], ["Mira", "alive"], ["Bruno", "dead"]]) {
+            const made = await runCommandLine(["write", name, "--type", "character", "--set", "role=pc", "--set", `status=${status}`], { ...context, files: session });
+            expect(made.exitCode, made.output).toBe(0);
+        }
+
+        await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
+        expect(await json("POST", masterPort, { say: "Who are you?", speaker: "Bruno" })).toMatchObject({
+            status: 409,
+            body: { code: "speaker-unknown", values: { name: "Bruno", names: "Ettore, Mira" }, table: true },
+        });
+        expect(await json("POST", masterPort, { say: "Who are you?", speaker: "Lupa" })).toMatchObject({ status: 409, body: { code: "speaker-unknown" } });
+        expect(await json("POST", masterPort, { say: "[OOC: hi]", quiet: true, speaker: "Mira" })).toMatchObject({ status: 400 });
+        expect(masters[0].sent).toEqual([]);
+        // By the name of the page, whatever the case the page sent.
+        expect(await json("POST", masterPort, { say: "Who are you?", speaker: "mira" })).toMatchObject({
+            status: 202,
+            body: { messages: [{ id: 1, from: "player", text: "Who are you?", speaker: "Mira" }] },
+        });
+        expect(masters[0].sent).toEqual(["Mira: Who are you?"]);
+    });
+
     it("keeps the table's line of a picture the page asks for with quiet words, by its code alone (T-328)", async () => {
         await json("POST", masterPort, { open: { host: "claudeCode", model: "sonnet" } });
         // A note goes only with quiet words, and only a code the table knows.
@@ -389,7 +411,8 @@ describe("the chat with the master in the page", () => {
             const answer = await json("POST", masterPort, body);
             expect(answer.status, JSON.stringify(body).slice(0, 80)).toBe(400);
             expect((answer.body as { error: string; }).error).toBe(
-                "Send { say, files? } with the player's words, up to 20000 characters, and the files they attached, { stop: true }, { open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
+                "Send { say, files?, speaker? } with the player's words, up to 20000 characters, the files they attached and the character who speaks, { stop: true }, "
+                    + "{ open: { host, model, effort?, fresh? } }, { close: true }, { renew: true }, "
                     + "{ model: { model, effort? } }, { signIn: { host, cancel? } }, { install: { host } } or { hosts: true }.",
             );
         }

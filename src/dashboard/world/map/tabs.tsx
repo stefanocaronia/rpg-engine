@@ -2,10 +2,10 @@
 // structure, in one group named by it, after the structure's own map when the character knows it, the highest level first, each with its mark. A map the
 // character does not know, with something it knows on it (VIEW-7), is a dashed "? Elsewhere", never its id; a level of it after the levels known.
 import { useEffect, useRef } from "preact/hooks";
-import type { KnownMap, WorldMap } from "../data.ts";
-import { levelMark } from "../place/strip.ts";
-import { isolated, listText, t } from "../text.ts";
-import { mapKey, mapNameOf } from "./map.ts";
+import type { KnownMap, WorldMap } from "../../data.ts";
+import { levelMark } from "../../place/strip.ts";
+import { isolated, listText, t } from "../../text.ts";
+import { mapKey, mapNameOf } from "./layout.ts";
 
 /** A map of a level, with its structure and number. */
 type LevelMap = KnownMap & { level: NonNullable<KnownMap["level"]>; };

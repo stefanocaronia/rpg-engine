@@ -5,9 +5,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { hexOfPoint as pageHexOf } from "../src/dashboard/world/geography.ts";
-import { hexCentre as pageHexCentre } from "../src/dashboard/world/map.ts";
-import { type Hex, hexCentre, hexOf, hexRow, hexSteps, paintedHexes, type Point } from "../src/map/index.ts";
+import { hexCentre as pageHexCentre, hexKm, hexOfPoint as pageHexOf } from "../src/dashboard/world/map/geography.ts";
+import { type Hex, hexCentre, hexOf, hexRow, hexSteps, hexWidth, paintedHexes, type Point } from "../src/map/index.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 const km = (east: number, north: number): Point => ({ east: east * 1000, north: north * 1000 });
@@ -31,10 +30,12 @@ describe("the grid and its lines (POS-9)", () => {
         expect(hexCentre(hex(0, -1))).toEqual({ east: 0, north: -6000 });
         expect(hexCentre(hex(1, 0)).north).toBe(3000);
         expect(hexCentre(hex(-1, 0)).north).toBe(3000);
+        // The page keeps its own copy of the hex, in km: it cannot import src/map, outside the page's build.
+        expect(hexKm * 1000).toBe(hexWidth);
 
         for (let column = -4; column <= 4; column++) {
             for (let row = -3; row <= 3; row++) {
-                const [engine, page] = [hexCentre(hex(column, row)), pageHexCentre(column, row, 6)];
+                const [engine, page] = [hexCentre(hex(column, row)), pageHexCentre(column, row, hexKm)];
                 expect(engine.east / 1000).toBeCloseTo(page.x, 9);
                 expect(engine.north / 1000).toBeCloseTo(page.y, 9);
             }
@@ -287,7 +288,7 @@ describe("the page's hexes (POS-9)", () => {
                 const corners = [0, 1, 2, 3, 4, 5].map((index) => ({ east: centre.east + corner * Math.cos(Math.PI / 3 * index), north: centre.north + corner * Math.sin(Math.PI / 3 * index) }));
 
                 for (const point of [...sides, ...corners]) {
-                    expect(hexOf(point)).toEqual(pageHexOf({ x: point.east / 1000, y: point.north / 1000 }, 6));
+                    expect(hexOf(point)).toEqual(pageHexOf({ x: point.east / 1000, y: point.north / 1000 }, hexKm));
                 }
             }
         }

@@ -39,7 +39,7 @@ import { knownLevel } from "./levels.ts";
 import { mapText, shownMap } from "./map.ts";
 import { characterNamed, memoryOf, memoryText } from "./memory.ts";
 import { fightMarks, knownNamedPage, knownPage, lineValues, placeLook, shownName, shownPage, valueCoins } from "./page.ts";
-import { isDown, partyPlaces, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, standOf, strangerImage } from "./place.ts";
+import { isDown, partyPlaces, type PlaceSight, sceneLine, seenEffect, seenInScene, shownPlace, type ShownScene, shownScene, standOf, strangerImage } from "./place/index.ts";
 import type { PartyMember, ShownRoll, ViewResult } from "./result.ts";
 import { shownSaves } from "./saves.ts";
 import { diaryCount, diaryLine, diaryLines, isCopyName, rollCount, rollsShown, seenByRoll, shownRoll, storyFact } from "./story.ts";

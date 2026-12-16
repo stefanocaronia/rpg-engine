@@ -5,8 +5,9 @@ import { writing } from "../kind.ts";
 import { fromLabel, terrainLabel } from "../parts/game-words.ts";
 import { biomeLabel, biomes, fabricLabel, placeKindLabel } from "../parts/map-symbols.ts";
 import { t } from "../text.ts";
-import { BiomeSwatch, wayLabel } from "./key.tsx";
-import { type Area, lengthText, type MapLayout, type Spot, townOfName } from "./map.ts";
+import { BiomeSwatch, wayLabel } from "./map/key.tsx";
+import { type Area, type MapLayout, type Spot, townOfName } from "./map/layout.ts";
+import { lengthText } from "./map/view.ts";
 
 /**
  * The map's twin: every place the character knows, nearest the party first, with how far and which way; then the regions and the ways. With towns, each

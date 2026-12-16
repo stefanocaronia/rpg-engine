@@ -93,7 +93,7 @@ import { checkReset, writeCampaignLayer } from "./layer.ts";
 import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
 import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
 import { downloadAfterWrite, saveCentre, searchBeforeWrite } from "./real.ts";
-import { cameInto, placeHeld, spotToWrite } from "./spot.ts";
+import { cameInto, placeHeld, spotToWrite } from "./spot/index.ts";
 
 /** What a write did, on a page or on a copy in the open scene. */
 interface WriteResult

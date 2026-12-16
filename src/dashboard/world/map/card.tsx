@@ -1,43 +1,19 @@
 // The world map's card: the maps the character knows as tabs, the view that moves and zooms with the mouse, the wheel, touch and the keys, its tools.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { MapPoint, Member, WorldMap } from "../data.ts";
-import { writing } from "../kind.ts";
-import { Icon, type IconName } from "../parts/icons.tsx";
-import { OutLink } from "../parts/out-link.tsx";
-import { pageDirection, t } from "../text.ts";
+import type { MapPoint, Member, WorldMap } from "../../data.ts";
+import { writing } from "../../kind.ts";
+import { Icon, type IconName } from "../../parts/icons.tsx";
+import { OutLink } from "../../parts/out-link.tsx";
+import { pageDirection, t } from "../../text.ts";
+import { PlaceCard } from "../place-card.tsx";
+import { useRealCities } from "../town/real-streets.ts";
+import { trailCourse, waterOf, wayShapes } from "./courses.ts";
 import { Drawing } from "./drawing.tsx";
+import { type Lifted, liftedOf, paintedFocus } from "./fog.ts";
 import { Key } from "./key.tsx";
-import { MapTabs } from "./map-tabs.tsx";
-import {
-    type Area,
-    clampScale,
-    fitView,
-    heldView,
-    type Lifted,
-    liftedOf,
-    mapKey,
-    type MapLayout,
-    mapNameOf,
-    type MapPart,
-    mapTitle,
-    type MapView,
-    paintedFocus,
-    partyDrawnAt,
-    pinchedView,
-    placesKnown,
-    type Spot,
-    toolsWidth,
-    townAt,
-    townOfName,
-    townRoomy,
-    townView,
-    trailCourse,
-    waterOf,
-    wayShapes,
-    zoomedView,
-} from "./map.ts";
-import { PlaceCard } from "./place-card.tsx";
-import { useRealCities } from "./town/real-streets.ts";
+import { type Area, mapKey, type MapLayout, mapNameOf, type MapPart, mapTitle, partyDrawnAt, placesKnown, type Spot, townAt, townOfName, townRoomy } from "./layout.ts";
+import { MapTabs } from "./tabs.tsx";
+import { clampScale, fitView, heldView, type MapView, pinchedView, toolsWidth, townView, zoomedView } from "./view.ts";
 
 // How wide the map shows around the party at first on a phone, in km; how much a step of the zoom and of the keys moves.
 const phoneSpan = 46;

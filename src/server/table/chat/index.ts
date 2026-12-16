@@ -25,7 +25,7 @@ export function tableChat(options: TableChatOptions): TableChat
         hostWish: (wish) => hostWish(state, wish),
         changeModel: (model, effort) => changeModel(state, model, effort),
         renew: () => renew(state),
-        say: (text, shownText, files, quiet, note) => say(state, text, shownText, files, quiet, note),
+        say: (text, shownText, files, quiet, note, speaker) => say(state, text, shownText, files, quiet, note, speaker),
         stop: () => stop(state),
         awaitsPictures: () => awaitsPictures(state),
         campaignChanged: () => picturesChanged(state),

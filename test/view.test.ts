@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { type Knowledge, knownText } from "../src/commands/shared/characters/knowledge.ts";
-import { healthInWords } from "../src/commands/view/place.ts";
+import { healthInWords } from "../src/commands/view/place/index.ts";
 import type { Context } from "../src/core/context.ts";
 import type { Page, World } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, noMapText, removeFolder, testContext } from "./support.ts";

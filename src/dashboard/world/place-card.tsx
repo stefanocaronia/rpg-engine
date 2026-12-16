@@ -9,7 +9,8 @@ import { placeKindLabel } from "../parts/map-symbols.ts";
 import { plainLine } from "../parts/markdown.tsx";
 import { PictureButton, PicturePlace, useDrawn } from "../parts/picture.tsx";
 import { t } from "../text.ts";
-import { type Area, lengthText, type MapLayout, mapTitle, type Spot, waysOf } from "./map.ts";
+import { type Area, type MapLayout, mapTitle, type Spot, waysOf } from "./map/layout.ts";
+import { lengthText } from "./map/view.ts";
 
 /**
  * The card of a place: its picture, what it is and where, its text as the character knows it, what it holds, its ways, the scene when the party is there; a

@@ -256,8 +256,8 @@ export function demoMaster(
 
     hosts.onChange(() => changed());
 
-    const add = (from: Words["from"], text: string, files: string[] = []): Words => {
-        const message = { id: ++lastId, from, text, ...(files.length === 0 ? {} : { files }), ...(from === "master" ? turnMark() : {}) };
+    const add = (from: Words["from"], text: string, files: string[] = [], speaker?: string): Words => {
+        const message = { id: ++lastId, from, text, ...(files.length === 0 ? {} : { files }), ...(speaker === undefined ? {} : { speaker }), ...(from === "master" ? turnMark() : {}) };
         messages.push(message);
         return message;
     };
@@ -726,18 +726,20 @@ export function demoMaster(
             changed();
             return undefined;
         },
-        say: (text, shown, files, quiet, note) => {
+        say: (words, shown, files, quiet, note, speaker) => {
             const open = chat;
 
             if (open === undefined || open.state === "ended") {
                 return "closed";
             }
 
+            // Who speaks, where more than one character plays, in front of the words, as the table writes them (T-273).
+            const text = speaker === undefined ? words : `${speaker}: ${words}`;
             // A question waits that takes the player's own words: these answer it, and the master's turn goes on.
             const answer = waiting?.answer;
 
             if (answer !== undefined) {
-                add("player", shown ?? text, files);
+                add("player", shown ?? words, files, speaker);
                 answer(text);
                 changed();
                 return "sent";
@@ -749,7 +751,7 @@ export function demoMaster(
 
             // Quiet words, as Begin sends, are the master's alone, as at the table; what they ask, a line of the table's.
             if (quiet !== true) {
-                add("player", shown ?? text, files);
+                add("player", shown ?? words, files, speaker);
             } else if (note !== undefined) {
                 messages.push({ id: ++lastId, from: "table", text: note.text, ...note.mark });
             }

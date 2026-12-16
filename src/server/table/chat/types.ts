@@ -23,9 +23,10 @@ export interface TableChat extends PageMaster
     /**
      * The player's words to the master; the message kept for the page is `shown` where given, as the sentence without what was added to it, with the `files`
      * the player attached, by their names in the campaign's inbox. `quiet` words, the page's own sentence as Begin sends, go to the master and are kept nowhere;
-     * `note`, the table's line of what they ask, is kept once the turn begins, and the turn may end without a word.
+     * `note`, the table's line of what they ask, is kept once the turn begins, and the turn may end without a word. `speaker`, the player character who
+     * speaks, where more than one plays: the master reads their name in front of the words, the page keeps it with them (T-273).
      */
-    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: Line): "sent" | "busy" | "closed";
+    say(text: string, shown?: string, files?: string[], quiet?: boolean, note?: Line, speaker?: string): "sent" | "busy" | "closed";
     /** Stops the master's turn. */
     stop(): void;
     /** Whether a picture is awaited, asked from the page or of the master's turn; the campaign changed, the files read anew: one that came, or failed, is said in the chat. */

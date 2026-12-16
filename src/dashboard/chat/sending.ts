@@ -9,6 +9,7 @@ import { t } from "../text.ts";
 import { attachable, attachableFolder, type Attached, type AttachedFile, type FolderFile, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
 import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, rollsIn, sightOf, turnInSight } from "./fight-turns.ts";
+import type { PickedSpeaker } from "./speakers.ts";
 
 /** The chat as the page shows it, and what the page does with it; its functions never change what they do, for a read() that lives as long as the page. */
 export interface MasterChat
@@ -43,8 +44,12 @@ export interface MasterChat
     /**
      * The player's words, with the files attached: each sent to the campaign's inbox first, then the words that name them. `quiet`, the page's own sentence,
      * as Begin sends: to the master alone, never in the chat, and without the files; with it, `note`, what it asks, which the chat shows as the table's line.
+     * `speaker`, the player character who speaks them, where more than one plays: the table names them to the master (T-273).
      */
-    say(text: string, quiet?: boolean, note?: SayNote): Promise<boolean>;
+    say(text: string, quiet?: boolean, note?: SayNote, speaker?: string): Promise<boolean>;
+    /** Who the player picked to speak in the chat, where more than one character plays, kept while the chat changes place in the page (T-273). */
+    picked: PickedSpeaker | undefined;
+    pick(picked: PickedSpeaker): void;
     stop(): Promise<boolean>;
     close(): Promise<boolean>;
     /** A new chat in the same app, as the master's memory is almost full (D-618): the master closes this one with a last turn first. */
@@ -74,6 +79,7 @@ export function useMasterChat(): MasterChat
     const [problem, setProblem] = useState<string>();
     const [sending, setSending] = useState(false);
     const [draft, setDraft] = useState("");
+    const [picked, setPicked] = useState<PickedSpeaker>();
     const [attached, setAttached] = useState<Attached[]>([]);
     // The files as the last change left them, for what reads them between two drawings; and the id of the next one.
     const files = useRef<Attached[]>([]);
@@ -153,15 +159,18 @@ export function useMasterChat(): MasterChat
             thumbOf(files.current.find((one) => one.id === id))?.close();
             keepFiles(files.current.filter((one) => one.id !== id));
         },
-        say: async (text, quiet = false, note) => {
+        picked,
+        pick: setPicked,
+        say: async (text, quiet = false, note, speaker) => {
             const going = files.current;
+            const who = speaker === undefined ? {} : { speaker };
 
             if (quiet) {
                 return ask({ say: text, quiet: true, ...(note === undefined ? {} : { note }) });
             }
 
             if (going.length === 0) {
-                return ask({ say: text });
+                return ask({ say: text, ...who });
             }
 
             setProblem(undefined);
@@ -181,7 +190,7 @@ export function useMasterChat(): MasterChat
                 names.push(sent.file);
             }
 
-            const done = await ask({ say: text, files: names });
+            const done = await ask({ say: text, files: names, ...who });
 
             if (done) {
                 going.forEach((one) => thumbOf(one)?.close());

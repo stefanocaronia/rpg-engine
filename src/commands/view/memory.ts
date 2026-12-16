@@ -9,7 +9,7 @@ import { readOpenScene } from "../shared/scene/scene.ts";
 import { sheetText } from "../shared/sheet/sheet.ts";
 import { readPresent } from "../shared/time/time.ts";
 import { shownName, shownPage } from "./page.ts";
-import { type PlaceSight, sceneLine } from "./place.ts";
+import { type PlaceSight, sceneLine } from "./place/index.ts";
 import type { ViewResult } from "./result.ts";
 
 // How a player character is played while their player is away (D-480 (4)).

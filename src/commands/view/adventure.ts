@@ -15,7 +15,7 @@ import { readPresent } from "../shared/time/time.ts";
 import { authorQuests, type ShownQuest } from "./journal.ts";
 import { authorMap, type MapRoad } from "./map.ts";
 import { placeLook, shownName, shownPage } from "./page.ts";
-import type { PlaceSight } from "./place.ts";
+import type { PlaceSight } from "./place/index.ts";
 import type { ViewResult } from "./result.ts";
 import { knownDocuments, knownEntries, type KnownEntry, type ShownDocument } from "./world.ts";
 

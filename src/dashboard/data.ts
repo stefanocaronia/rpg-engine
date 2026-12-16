@@ -219,6 +219,8 @@ export interface ChatSaid
     marks?: StoryMarks;
     /** On the player's words, the files they attached, by their names in the campaign's inbox, as inbox/map.png (D-589 (4)). */
     files?: string[];
+    /** On the player's words, the player character who said them, where more than one plays (T-273). */
+    speaker?: string;
     /** On a master's message, words with a call after them: their work, no story (T-511). */
     work?: true;
     /** The first message of a fight's turn the master passed to after telling the one before (T-402). */

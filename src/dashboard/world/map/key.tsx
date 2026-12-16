@@ -1,13 +1,14 @@
 // The world map's key: the ways, the trail and the party, the land's biomes and the fog, the kinds of place; and the names of the kinds of way.
-import type { WorldMap } from "../data.ts";
-import { writing } from "../kind.ts";
-import { biomeLabel, biomes, fabricLabel, placeKindLabel, placeKinds } from "../parts/map-symbols.ts";
-import { t } from "../text.ts";
-import { biomeLook, PlaceSymbol, wayLook, wayRank } from "./drawing.tsx";
-import type { MapLayout } from "./map.ts";
-import { fabricLook, fabrics } from "./town/blocks.ts";
-import { TownPatterns } from "./town/drawing.tsx";
-import { isWaterKind, type RealCity } from "./town/real.ts";
+import type { WorldMap } from "../../data.ts";
+import { writing } from "../../kind.ts";
+import { biomeLabel, biomes, fabricLabel, placeKindLabel, placeKinds } from "../../parts/map-symbols.ts";
+import { t } from "../../text.ts";
+import { fabricLook, fabrics } from "../town/blocks.ts";
+import { TownPatterns } from "../town/drawing.tsx";
+import { isWaterKind, type RealCity } from "../town/real.ts";
+import type { MapLayout } from "./layout.ts";
+import { biomeLook, PlaceSymbol } from "./symbols.tsx";
+import { wayLook, wayRank } from "./ways.tsx";
 
 /**
  * The key under the map: the ways, the trail and the party; the land's biomes, difficult terrain and the fog; the towns' fabrics and what is not explored

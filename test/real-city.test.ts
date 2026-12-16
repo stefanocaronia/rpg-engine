@@ -8,7 +8,7 @@ import { realLaid } from "../src/commands/shared/places/index.ts";
 import type { Context } from "../src/core/context.ts";
 import { readLog } from "../src/core/log.ts";
 import type { WorldMap } from "../src/dashboard/data.ts";
-import { waysOf } from "../src/dashboard/world/map.ts";
+import { waysOf } from "../src/dashboard/world/map/layout.ts";
 import { distanceToLine, insideArea, isFree, type LatLon, lineLength, readRealFile, type RealLine, tileSeams, toMetres } from "../src/map/index.ts";
 import { loadWorld, mapKey, type Page } from "../src/pages/index.ts";
 import { encodeArchive, fakeWeb, geocoded, lineAt, type SyntheticFeature, tilesOf } from "./real-tiles.ts";

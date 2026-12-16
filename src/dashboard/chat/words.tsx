@@ -13,6 +13,7 @@
 // they go it lets go (T-420). On a phone what attaches is in the chat's sheet, to leave the bar to the words.
 // A slash and a letter at the start are one of the chat's commands, which the page does and never sends (T-421): as they are typed, the commands that
 // match stand over the box, arrows choose one, Enter or Tab takes it, Escape puts them away. /ooc and /me are words to the master, sent from here.
+// Where more than one player character plays, the dashed bubble is the last of who speaks: each character's token before it, the words theirs (T-273).
 import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { writing } from "../kind.ts";
@@ -25,8 +26,11 @@ import { type ChatCommand, commandsMatching, type TypedCommand, typedCommand } f
 import { CommandMenu, commandMenuId, commandOptionId } from "./commands/menu.tsx";
 import { AttachedFiles } from "./files.tsx";
 import { MemoryRing, type MemoryShown } from "./memory.tsx";
+import { playerRuns } from "./ooc.ts";
 import { useShades } from "./shades.ts";
 import { ChatSheet } from "./sheet.tsx";
+import { SpeakerChoice } from "./speaker-choice.tsx";
+import type { Speakers } from "./speakers.ts";
 
 // How many characters the player's words may have, as the table takes them.
 const mostWords = 20_000;
@@ -34,7 +38,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
+export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, speakers, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
     text: string;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -55,14 +59,16 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     sheet?: boolean | undefined;
     /** The files attached to the words, which go with them. */
     attached: Attached[];
+    /** Where more than one player character plays, those who may speak, who speaks now, by name, and what picks another (T-273); none with one. */
+    speakers?: Speakers | undefined;
     onSheet?(open: boolean): void;
     onText(text: string): void;
     onAttach(files: File[]): void;
     /** Folders chosen whole, each with its files by their path in it. */
     onAttachFolders(folders: { name: string; files: FolderFile[]; }[]): void;
     onDetach(id: number): void;
-    /** Sends the words: whether they went. */
-    onSend(words: string): Promise<boolean>;
+    /** Sends the words, with the character who speaks them where more than one plays: whether they went. */
+    onSend(words: string, speaker?: string): Promise<boolean>;
     /** Does one of the chat's commands, or says why not, as a slash word it does not know: whether it was done, and the field empties. */
     onCommand(typed: TypedCommand): Promise<boolean>;
     onStop(): void;
@@ -81,7 +87,19 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     // The words to send go out of the game.
     const [offGame, setOffGame] = useState(false);
     // What the field is, said where it is empty: the player's words, out of the game or not, or the answer in words to what the master asks.
-    const what = writing() ? t("Write to the co-author…") : offGame ? t("Out of the game, to the master…") : answers ? t("Or write what you do…") : t("Write what you want to say or do…");
+    // Where more than one character plays, who speaks is named.
+    const speaker = offGame ? undefined : speakers?.speaking;
+    const what = writing()
+        ? t("Write to the co-author…")
+        : offGame
+        ? t("Out of the game, to the master…")
+        : speaker !== undefined
+        ? t("Write what {name} says or does…", { name: speaker })
+        : answers
+        ? t("Or write what you do…")
+        : t("Write what you want to say or do…");
+    // Words out of the game are the player's own, never a character's.
+    const saidBy = (said: string, outOfGame: boolean): string | undefined => (outOfGame || playerRuns(said).whole ? undefined : speakers?.speaking);
     // The sign that last took the place of two keys typed, while Backspace still gives them back.
     const sign = useRef<TypedSign | undefined>(undefined);
     // The commands that match the words, unless Escape put them away at these words; the one lit, which Enter or Tab takes.
@@ -126,7 +144,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         if (typed !== undefined) {
             command(typed);
         } else if (words !== undefined) {
-            void onSend(offGame ? offGameWords(words) : words).then((went) => went && setOffGame(false));
+            void onSend(offGame ? offGameWords(words) : words, saidBy(words, offGame)).then((went) => went && setOffGame(false));
         }
     };
 
@@ -135,7 +153,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
         const ready = sending || holds ? undefined : wordsToSend(said, state, answers, attached.length);
 
         if (ready !== undefined) {
-            void onSend(outOfGame ? offGameWords(ready) : ready).then((went) => went && setOffGame(false));
+            void onSend(outOfGame ? offGameWords(ready) : ready, saidBy(ready, outOfGame)).then((went) => went && setOffGame(false));
         }
     };
 
@@ -204,7 +222,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
             <label for="chat-words" class="visually-hidden">{writing() ? t("Your words to the co-author") : t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
             {menu !== undefined && <CommandMenu commands={menu} lit={litCommand === undefined ? 0 : menu.indexOf(litCommand)} onPick={pick} />}
-            <div class={`chat-field-box retone ${shades}${offGame ? " off-game" : ""}`}>
+            <div class={`chat-field-box retone ${shades}${offGame ? " off-game" : ""}`} style={speakers === undefined ? undefined : { "--speakers": String(speakers.list.length + 1) }}>
                 {phone && (
                     <button
                         type="button"
@@ -229,8 +247,32 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
                         <Icon name="folder" />
                     </button>
                 )}
+                {/* Where more than one character plays, who speaks, the player out of the game last. */}
+                {!writing() && speakers !== undefined && (
+                    <SpeakerChoice
+                        speakers={speakers.list}
+                        speaking={speakers.speaking}
+                        offGame={offGame}
+                        onMouseDown={keepKeyboard}
+                        onSpeaker={(name, byKey) => {
+                            setOffGame(false);
+                            speakers.onPick(name);
+
+                            if (!byKey) {
+                                field.current?.focus();
+                            }
+                        }}
+                        onOffGame={(byKey) => {
+                            setOffGame(true);
+
+                            if (!byKey) {
+                                field.current?.focus();
+                            }
+                        }}
+                    />
+                )}
                 {/* Where nothing is played every word is out of a game: no switch for it (AUT-6). */}
-                {!writing() && (
+                {!writing() && speakers === undefined && (
                     <button
                         type="button"
                         class="icon-button chat-off-game"

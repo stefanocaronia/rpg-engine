@@ -4,68 +4,19 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { MapPoint, WorldMap } from "../src/dashboard/data.ts";
 import { biomes as pageBiomes, placeKinds as pageKinds } from "../src/dashboard/parts/map-symbols.ts";
-import {
-    clampScale,
-    coveredMarks,
-    cutLine,
-    fading,
-    farthest,
-    freeWayNames,
-    heldView,
-    hexAcross,
-    hexAt,
-    hexCentre,
-    hexesOf,
-    hexStrength,
-    isBuilt,
-    lengthText,
-    liftedOf,
-    mapKey,
-    mapLayout,
-    mapNameOf,
-    mapPart,
-    mapTitle,
-    marksOf,
-    meander,
-    namedInTowns,
-    nameRun,
-    nameShares,
-    nearest,
-    nearReach,
-    partyDrawnAt,
-    pinchedView,
-    placeAreaLabels,
-    placedBox,
-    placeLabels,
-    placesKnown,
-    regionEdges,
-    riverOutline,
-    scaleBar,
-    shownSpots,
-    spreadMarks,
-    streetKinds as pageStreetKinds,
-    townAt,
-    townOfName,
-    townOpen,
-    townOpens,
-    townView,
-    trailCourse,
-    visiblePart,
-    waterAsCircles,
-    waterWidths as pageWaterWidths,
-    wayShapes,
-    waysOf,
-    wayTown,
-    worldNearest,
-    zoomedView,
-} from "../src/dashboard/world/map.ts";
+import { cutLine, meander, streetKinds as pageStreetKinds, trailCourse, waterWidths as pageWaterWidths, wayShapes } from "../src/dashboard/world/map/courses.ts";
+import { hexAcross, hexAt, hexesOf, liftedOf, marksOf, nameShares, regionEdges } from "../src/dashboard/world/map/fog.ts";
+import { hexCentre } from "../src/dashboard/world/map/geography.ts";
+import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart, mapTitle, partyDrawnAt, placesKnown, shownSpots, townAt, townOfName, townOpen, townOpens, waysOf, wayTown } from "../src/dashboard/world/map/layout.ts";
+import { coveredMarks, fading, freeWayNames, namedInTowns, nameRun, placeAreaLabels, placedBox, placeLabels, riverOutline, spreadMarks, visiblePart } from "../src/dashboard/world/map/screen.ts";
+import { clampScale, farthest, heldView, hexStrength, lengthText, nearest, nearReach, pinchedView, scaleBar, townView, waterAsCircles, worldNearest, zoomedView } from "../src/dashboard/world/map/view.ts";
 import { fabricLook, fabrics as pageFabrics, wayWidths } from "../src/dashboard/world/town/blocks.ts";
 import { biomes, fabrics, placeKinds, streetKinds, waterWidths } from "../src/map/index.ts";
 
 type Node = { type: unknown; props: Record<string, unknown> & { children?: unknown; }; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
-const { Drawing } = await import(new URL("../src/dashboard/world/drawing.tsx", import.meta.url).href) as { Drawing: (props: Record<string, unknown>) => Node; };
+const { Drawing } = await import(new URL("../src/dashboard/world/map/drawing.tsx", import.meta.url).href) as { Drawing: (props: Record<string, unknown>) => Node; };
 
 // Guado at the centre in the Colli, a hills region; Rocca 20 km north; the road Guado –8– (a stop the character does not know) –12– Rocca, then on toward
 // another; the Locanda inside Guado; the party at Guado.

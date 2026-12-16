@@ -335,6 +335,21 @@ describe("the table's chat with the master", () => {
         expect(readFlow(root, flow, 50).messages).toEqual([{ id: 2, from: "player", text: "A." }, { id: 3, from: "player", text: "B." }]);
     });
 
+    it("puts the name of the character who speaks in front of the words for the master, keeping it beside them for the page and in the flow (T-273)", () => {
+        const { chat, master } = opened();
+        expect(chat.say("I open the chest.\n\nWhat the character knows of the chest.", "I open the chest.", undefined, false, undefined, "Mira")).toBe("sent");
+        expect(master.sent).toEqual(["Mira: I open the chest.\n\nWhat the character knows of the chest."]);
+        expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "I open the chest.", speaker: "Mira" }]);
+        const flow = readLastChat(home, root)?.flow ?? "";
+        expect(readFlow(root, flow, 50).messages).toEqual([{ id: 1, from: "player", text: "I open the chest.", speaker: "Mira" }]);
+        master.emit({ type: "text", block: 0, text: "The lid creaks." });
+        master.emit({ type: "turnEnd", reason: "done" });
+        // Without a speaker, as with one character, the words go as they are.
+        expect(chat.say("[OOC: a pause?]")).toBe("sent");
+        expect(master.sent.at(-1)).toBe("[OOC: a pause?]");
+        expect(chat.shown().messages.at(-1)).toEqual({ id: 3, from: "player", text: "[OOC: a pause?]" });
+    });
+
     it("tells the master quiet words, as Begin sends, keeping them neither for the page nor in the chat's flow", () => {
         const { chat, master } = opened();
         expect(chat.say("[OOC: let's begin]", undefined, undefined, true)).toBe("sent");

@@ -13,10 +13,10 @@ import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
 import { CalendarTab } from "./calendar.tsx";
-import { wayLabel } from "./key.tsx";
 import { DocumentsTab, LoreTab } from "./lore.tsx";
-import { MapCard } from "./map-card.tsx";
-import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart } from "./map.ts";
+import { MapCard } from "./map/card.tsx";
+import { wayLabel } from "./map/key.tsx";
+import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart } from "./map/layout.ts";
 import { areaWords, PlacesList } from "./places.tsx";
 
 // The section's tabs, the map's first: its address is the section's own.

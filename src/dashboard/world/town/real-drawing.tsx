@@ -2,8 +2,8 @@
 // streets as the town's own are drawn, ink lines far and paved between edges near, so that real and invented ways join as on a road map. Its lines stay in km
 // under one transform, made once for each version of them: moving the map changes the transform, and which squares of lines are in sight, alone.
 import type { VNode } from "preact";
-import type { MapView } from "../map.ts";
-import { waterWidths } from "../map.ts";
+import { waterWidths } from "../map/courses.ts";
+import type { MapView } from "../map/view.ts";
 import { streetLeast, streetWeights, wayWidths } from "./blocks.ts";
 import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrder, shoresIn } from "./real.ts";
 
