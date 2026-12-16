@@ -342,6 +342,19 @@ describe("the co-author's instructions (AUT-3)", () => {
         expect(text.indexOf(buttons)).toBeLessThan(text.indexOf("## The world's pages"));
     });
 
+    it("get the system's own lines of writing and of the adventure from config, once the system is chosen after them, and none of the core's again", async () => {
+        await ok("init", "--name", "Il pozzo", "--kind", "writing");
+        expect(await ok("instructions")).not.toContain("size each fight with rules Fake Encounters");
+        const chosen = await ok("config", "system", "fake");
+        expect(chosen).toContain("The game system fake adds to your instructions; follow it from now on.");
+        expect(chosen).toContain("On writing:\n\nIn the fake system, write each creature with its grit and its vocations.");
+        expect(chosen).toContain("On the adventure's rules:\n\nIn the fake system, size each fight with rules Fake Encounters.");
+        expect(chosen).not.toContain(writingCore);
+        // The same system again is no change, and free has no lines of its own.
+        expect(await ok("config", "system", "fake")).not.toContain("adds to your instructions");
+        expect(await ok("config", "system", "free")).not.toContain("adds to your instructions");
+    });
+
     it("leave a game's untouched", async () => {
         await ok("init", "--name", "Ferro");
         expect(await ok("instructions")).toMatch(/^# Game master: core instructions/);

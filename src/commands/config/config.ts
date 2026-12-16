@@ -34,7 +34,7 @@ import { comparableText } from "../../core/text.ts";
 import { hostInstructions } from "../../instructions/index.ts";
 import { coinList, readAmount, readCoins } from "../../money/index.ts";
 import { declaredKind } from "../../pages/index.ts";
-import { campaignDataNames, rulesetSetting, type SystemSetting } from "../../systems/index.ts";
+import { campaignDataNames, type GameSystem, rulesetSetting, type SystemSetting } from "../../systems/index.ts";
 import { readBetweenSessions, readCalendar, readCalendarStart } from "../../time/index.ts";
 import { checkLibraryRemovals, libraryAdditions, libraryRemovals, startLibraryReading } from "../shared/books/library.ts";
 import { gitProblem, isCampaignRepository } from "../shared/campaign/git.ts";
@@ -205,6 +205,9 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         throw new Error("memory is the player's to choose, never yours: tell them they can set it on the dashboard's Settings. Nothing changed.");
     }
 
+    // The system played before, whose lines the chat may already have read.
+    const systemBefore = readTextSetting(root, "system");
+
     if (input.setting?.trim() === "system" && input.value !== undefined) {
         checkSystemOpen(root, context, input.value);
     }
@@ -333,9 +336,11 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     const length = !sized ? "" : settings.length === "open" ? "The campaign is open now: the adventures take the size the story asks, one after another." : lengthPart(root, context);
     // An author or the player's words taken away: what holds now, as the dashboard's news says it.
     const cleared = changed !== undefined && input.value?.trim().toLowerCase() === "none" ? wordsOf(changed)?.cleared : undefined;
+    // And of a new system, its own lines of the parts the chat read without them.
+    const newSystem = changed === "system" && comparableText(settings.system ?? "") !== comparableText(systemBefore ?? "") ? newSystemLines(root, context) : "";
     const part = changed === "mentor"
         ? mentorPart(root, context, settings.mentor)
-        : [cleared === undefined ? "" : `${cleared.charAt(0).toUpperCase()}${cleared.slice(1)}.`, style, length].filter((text) => text !== "").join("\n\n");
+        : [cleared === undefined ? "" : `${cleared.charAt(0).toUpperCase()}${cleared.slice(1)}.`, style, length, newSystem].filter((text) => text !== "").join("\n\n");
     return {
         settings: {
             ...Object.fromEntries(listed.map((name) => [name, offeredShown(root, context, name, shownValue(root, context, settings, name))])),
@@ -355,6 +360,32 @@ const writingSettingNames: SettingName[] = ["name", "kind", "language", "system"
 // The settings of free words the player may leave unset again, with the value none, and all those of how the master writes (D-395); place-server so too, back
 // to the geocoder the project's site names (CIT-13).
 const freeSettingNames: SettingName[] = ["author", "style", "calendar", "place-server"];
+
+/**
+ * A system chosen in the chat brings its own lines of the parts the instructions gave without it: the co-author's writing and adventure (D-627), the master's
+ * of the mode (MOD-5); only the system's, as the core's are already read. None for none, or for a system without them.
+ */
+function newSystemLines(root: string, context: Context): string
+{
+    let system: GameSystem | undefined;
+
+    try {
+        system = campaignSystem(root, context);
+    } catch {
+        // A system that does not read is said by status.
+        return "";
+    }
+
+    const mode = campaignKind(root) === "writing" ? undefined : campaignMode(root, campaignWorld(root, context));
+    const parts = mode === undefined
+        ? [{ name: "writing", about: "writing" }, { name: "adventure", about: "the adventure's rules" }]
+        : [{ name: mode.replace(" ", "-"), about: mode === "setup" ? "the setup" : mode }];
+    const lines = parts.flatMap(({ name, about }) => {
+        const part = system?.parts[name];
+        return part === undefined ? [] : [`On ${about}${part.replace ? ", in place of what your instructions say of it" : ""}:\n\n${part.text}`];
+    });
+    return system === undefined || lines.length === 0 ? "" : [`The game system ${system.name} adds to your instructions; follow it from now on.`, ...lines].join("\n\n");
+}
 
 /** A setting the game system adds, shown, or changed to one of its values (DAT-10); refused with them for any other. */
 function systemSettingResult(

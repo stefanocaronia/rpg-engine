@@ -195,6 +195,21 @@ describe("the mode (MOD-1–MOD-7)", () => {
         expect(await ok("instructions")).not.toContain("## Setup");
     });
 
+    it("MOD-5: a system chosen after instructions brings with config its own lines of the mode's part, never the core's again", async () => {
+        context = testContext(folder);
+        await ok("init", "--name", "Ferro");
+        const setup = "In the fake system, ask the player whether the odds are told.";
+        expect(await ok("instructions")).not.toContain(setup);
+        const chosen = await ok("config", "system", "fake");
+        expect(chosen).toContain(`The game system fake adds to your instructions; follow it from now on.\n\nOn the setup:\n\n${setup}`);
+        expect(chosen).not.toContain("## Setup");
+        expect(await ok("instructions")).toContain(setup);
+        // In session zero, before the first player character, that mode's.
+        await ok("config", "system", "free");
+        writeFileSync(join(folder, "state.yaml"), file("state.yaml").replace("mode: setup", "mode: session zero"));
+        expect(await ok("config", "system", "fake")).toContain("On session zero:\n\n- Choose the vocations first");
+    });
+
     it("MOD-6: a scene opens only in play, and the refusal says what is missing and how to go on", async () => {
         await setUp(["units"]);
         expect(await refused("scene", "open", "--title", "Il guado", "--type", "exploration")).toBe(

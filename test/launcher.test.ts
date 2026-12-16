@@ -1574,7 +1574,70 @@ describe("the icon", () => {
         // The taskbar's id of the engine's windows, in the shortcut's property store: a window pinned is this shortcut, its icon kept (T-476).
         expect(readFileSync(made[1] ?? "").includes(Buffer.from("RpgEngine.RpgEngine", "utf16le"))).toBe(true);
     }, 60_000);
+
+    it.runIf(process.platform === "win32")("makes again, in their place, its shortcuts pinned to the taskbar, which still ran an older rpg, and leaves other programs' pins alone (T-523)", async () => {
+        const root = makeTempFolder();
+
+        const folder = (...path: string[]) => {
+            const made = join(root, ...path);
+            mkdirSync(made, { recursive: true });
+            return made;
+        };
+
+        const before = { desktop: folder("old desktop"), menu: folder("old menu") };
+        const older: IconCommand = { node: "C:\\old\\node.exe", args: ["F:\\repo\\dist\\cli\\cli.js", "open"], folder: root, path: "" };
+        const [olderLink = ""] = await makeIcons("win32", older, before);
+        const pinned = folder("User Pinned");
+
+        const pin = (path: string[], bytes: Buffer) => {
+            const file = join(folder(...path.slice(0, -1)), path.at(-1) ?? "");
+            writeFileSync(file, bytes);
+            return file;
+        };
+
+        // Another program's id, as long as the engine's, in the same shortcut.
+        const otherId = readFileSync(olderLink);
+        Buffer.from("Another.AnotherApps", "utf16le").copy(otherId, otherId.indexOf(Buffer.from("RpgEngine.RpgEngine", "utf16le")));
+        const ours = [
+            pin(["User Pinned", "TaskBar", "RPG Engine.lnk"], readFileSync(olderLink)),
+            pin(["User Pinned", "ImplicitAppShortcuts", "1a2b", "Il mio motore.lnk"], readFileSync(olderLink)),
+            // One made before the engine's shortcuts carried its id: known by its name.
+            pin(["User Pinned", "TaskBar", "Old", "RPG Engine.lnk"], emptyShellLink()),
+        ];
+        const others = [
+            pin(["User Pinned", "ImplicitAppShortcuts", "3c4d", "RPG Engine.lnk"], otherId),
+            pin(["User Pinned", "TaskBar", "Notepad.lnk"], emptyShellLink()),
+            pin(["User Pinned", "TaskBar", "Broken.lnk"], Buffer.from("not a shortcut")),
+        ];
+        const kept = others.map((file) => readFileSync(file));
+        const where = { desktop: folder("Desktop"), menu: folder("Start Menu"), pinned };
+        const now: IconCommand = { node: "C:\\Program Files\\nodejs\\node.exe", args: ["C:\\Users\\ann\\AppData\\Roaming\\npm\\node_modules\\rpg-engine\\dist\\cli\\cli.js", "open"], folder: root, path: "" };
+
+        expect(await makeIcons("win32", now, where)).toEqual([join(where.desktop, "RPG Engine.lnk"), join(where.menu, "RPG Engine.lnk")]);
+
+        for (const file of ours) {
+            const link = shellLink(readFileSync(file));
+            expect(link.target, file).toMatch(/system32\\conhost\.exe$/i);
+            expect(link.arguments, file).toBe(`--headless "${now.node}" ${now.args[0]} open`);
+            expect(readFileSync(file).includes(Buffer.from("RpgEngine.RpgEngine", "utf16le")), file).toBe(true);
+        }
+
+        expect(others.map((file) => readFileSync(file))).toEqual(kept);
+        // No pins at all, or none of the engine's, is no failure.
+        expect(await makeIcons("win32", now, { ...where, pinned: join(root, "missing") })).toHaveLength(2);
+    }, 120_000);
 });
+
+/** A Windows shortcut with nothing in it, not even an id: the smallest the shell reads. */
+function emptyShellLink(): Buffer
+{
+    const bytes = Buffer.alloc(0x4c + 4);
+    bytes.writeUInt32LE(0x4c, 0);
+    Buffer.from("0114020000000000c000000000000046", "hex").copy(bytes, 4);
+    bytes.writeUInt32LE(0x80, 0x14);
+    bytes.writeUInt32LE(1, 0x3c);
+    return bytes;
+}
 
 /**
  * A Windows shortcut as its own format holds it, read without Windows' help: its name, its folder, its arguments and its icon, and the target's path from its

@@ -17,7 +17,10 @@ export function shortcutCommand(command: IconCommand, systemRoot: string): { tar
     return { target: win32.join(systemRoot, "System32", "conhost.exe"), arguments: ["--headless", command.node, ...command.args].map(quoted).join(" ") };
 }
 
-/** Makes the shortcuts, on the desktop and in the Start menu as Windows names them for this user, or in `places`: their paths. */
+/**
+ * Makes the shortcuts, on the desktop and in the Start menu as Windows names them for this user, or in `places`: their paths. A shortcut of the engine's
+ * pinned to the taskbar is made again in its place, so it opens this `rpg` too; Windows lets no program pin one, and other programs' pins stay as they are.
+ */
 export function windowsIcons(command: IconCommand, image: string, places?: IconPlaces): Promise<string[]>
 {
     const systemRoot = process.env.SystemRoot ?? "C:\\Windows";
@@ -26,6 +29,7 @@ export function windowsIcons(command: IconCommand, image: string, places?: IconP
         ...process.env,
         RPG_ICON_DESKTOP: places?.desktop ?? "",
         RPG_ICON_MENU: places?.menu ?? "",
+        RPG_ICON_PINNED: places?.pinned ?? "",
         RPG_ICON_TARGET: runs.target,
         RPG_ICON_ARGUMENTS: runs.arguments,
         RPG_ICON_FOLDER: command.folder,
@@ -137,12 +141,54 @@ namespace RpgEngine
             }
         }
 
+        // A shortcut of the engine's: one with its id, or one with no id under the name the engine gives its shortcuts. One that cannot be read is not.
+        public static bool Ours(string file, string appId)
+        {
+            string id;
+
+            try
+            {
+                IShellLinkW link = (IShellLinkW)new ShellLink();
+                ((IPersistFile)link).Load(file, 0);
+                id = AppId((IPropertyStore)link);
+            }
+            catch
+            {
+                return false;
+            }
+
+            return String.IsNullOrEmpty(id) ? String.Equals(Path.GetFileName(file), "RPG Engine.lnk", StringComparison.OrdinalIgnoreCase) : id == appId;
+        }
+
         // System.AppUserModel.ID, the taskbar's id, as the engine's windows carry it.
-        static void SetAppId(IPropertyStore store, string appId)
+        static PropertyKey AppIdKey()
         {
             PropertyKey key = new PropertyKey();
             key.Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
             key.Id = 5;
+            return key;
+        }
+
+        // The id a shortcut carries, when it is text; none otherwise.
+        static string AppId(IPropertyStore store)
+        {
+            PropertyKey key = AppIdKey();
+            PropVariant value;
+            store.GetValue(ref key, out value);
+
+            try
+            {
+                return value.Type == 31 ? Marshal.PtrToStringUni(value.Pointer) : null;
+            }
+            finally
+            {
+                PropVariantClear(ref value);
+            }
+        }
+
+        static void SetAppId(IPropertyStore store, string appId)
+        {
+            PropertyKey key = AppIdKey();
             PropVariant value = new PropVariant();
             value.Type = 31;
             value.Pointer = Marshal.StringToCoTaskMemUni(appId);
@@ -162,7 +208,7 @@ namespace RpgEngine
 `;
 
 // The values come in the environment, never in the script: a path may hold any character PowerShell reads. Its output in UTF-8, and an error as its
-// message alone, not in the system's language and code page around it.
+// message alone, not in the system's language and code page around it. The taskbar keeps its pins under User Pinned, in TaskBar and ImplicitAppShortcuts.
 const shortcuts = `
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 trap { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
@@ -175,6 +221,15 @@ foreach ($folder in $folders) {
     $file = [IO.Path]::Combine($folder, 'RPG Engine.lnk')
     [RpgEngine.Shortcut]::Make($file, $env:RPG_ICON_TARGET, $env:RPG_ICON_ARGUMENTS, $env:RPG_ICON_FOLDER, $env:RPG_ICON_IMAGE, $env:RPG_ICON_APP_ID)
     $file
+}
+$pinned = if ($env:RPG_ICON_DESKTOP) { $env:RPG_ICON_PINNED } else { [IO.Path]::Combine([Environment]::GetFolderPath('ApplicationData'), 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned') }
+if ($pinned -and (Test-Path -LiteralPath $pinned)) {
+    foreach ($pin in Get-ChildItem -LiteralPath $pinned -Filter '*.lnk' -Recurse -File -ErrorAction SilentlyContinue) {
+        # A pin that cannot be made again never costs the icons just made.
+        if ([RpgEngine.Shortcut]::Ours($pin.FullName, $env:RPG_ICON_APP_ID)) {
+            try { [RpgEngine.Shortcut]::Make($pin.FullName, $env:RPG_ICON_TARGET, $env:RPG_ICON_ARGUMENTS, $env:RPG_ICON_FOLDER, $env:RPG_ICON_IMAGE, $env:RPG_ICON_APP_ID) } catch { }
+        }
+    }
 }
 `;
 

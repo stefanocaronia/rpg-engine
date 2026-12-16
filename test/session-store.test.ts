@@ -471,9 +471,11 @@ describe("the store of a session, with Node's watchers", () => {
         return (await runCommandLine(args, { ...context, files: real })).output;
     };
 
-    /** Whether a call answers with `text` within a second and a half, as the watchers tell the store. */
+    /** Whether a call answers with `text` within ten seconds, as the watchers tell the store: macOS's fsevents may take over a second on CI (T-524). */
     const answers = async (args: string[], text: string): Promise<boolean> => {
-        for (let attempt = 0; attempt < 60; attempt++) {
+        const deadline = Date.now() + 10000;
+
+        while (Date.now() < deadline) {
             if ((await call(...args)).includes(text)) {
                 return true;
             }

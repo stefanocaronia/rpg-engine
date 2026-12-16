@@ -1,6 +1,6 @@
 // A game system's text in the campaign's language (D-542): the pages and the rules a system translates, read in their place where the campaign plays in that
 // language; their fields, and the names they are found by, stay the system's.
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -106,6 +106,29 @@ describe("a system's text in the campaign's language (D-542)", () => {
         // A precedent written by the rule's English name goes with it in the campaign's language too.
         await ok("config", "precedents", "--add", "Pinned: one pinned may still shout");
         expect(await ok("rules", "bloccato")).toContain("Pinned: one pinned may still shout");
+    });
+
+    it("finds a translated section by its English title though the translation orders it otherwise among its siblings, and by order the rest (D-542)", async () => {
+        const wordsFile = join(systems, "fake", "words", "it.yaml");
+        writeFileSync(wordsFile, readFileSync(wordsFile, "utf8").replace(/^words:\r?\n/m, "words:\n  Stealth: Furtività\n  Sleight of Hand: Rapidità di mano\n  Tumbling: Acrobazia\n"));
+        writeFileSync(
+            join(systems, "fake", "rules", "Skills.md"),
+            "# Skills\n\n## Deftness\n\nWhat hands do.\n\n### Sleight of Hand\n\nA coin is gone.\n\n### Stealth\n\nNo one hears.\n\n### Tumbling\n\nOne rolls away.\n\n## Lore\n\nWhat one knows.\n\n## Wounds\n\n### Bruises\n\nThey ache.\n\n### Burns\n\nThey sting.\n\n### Cuts\n\nThey bleed.\n",
+        );
+        // The skills sorted by their Italian names; the wounds too, which no word names; Tumbling named otherwise than its word.
+        translate(
+            systems,
+            "rules/Skills.md",
+            "# Abilità\n\n## Destrezza\n\nCiò che fanno le mani.\n\n### Furtività\n\nNessuno sente.\n\n### Rapidità di mano\n\nUna moneta sparisce.\n\n### Capriole\n\nCi si rotola via.\n\n## Sapere\n\nCiò che si sa.\n\n## Ferite\n\n### Bruciature\n\nBruciano.\n\n### Contusioni\n\nFanno male.\n\n### Tagli\n\nSanguinano.\n",
+        );
+        await ok("init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        expect(await ok("rules", "Skills › Deftness › Stealth")).toMatch(/^Nessuno sente\./m);
+        expect(await ok("rules", "Skills › Deftness › Sleight of Hand")).toMatch(/^Una moneta sparisce\./m);
+        expect(await ok("rules", "Skills › Lore")).toContain("Ciò che si sa.");
+        expect(await ok("rules", "Skills › Deftness")).toContain("Ciò che fanno le mani.");
+        // A section its word names otherwise, and a list sorted by name in both languages, are found only by their words.
+        expect(await ok("rules", "Skills › Deftness › Tumbling")).not.toContain("Ci si rotola via.");
+        expect(await ok("rules", "Skills › Wounds › Bruises")).not.toContain("Bruciano.");
     });
 
     it("keeps the system's own text for a campaign in another language", async () => {

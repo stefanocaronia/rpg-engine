@@ -84,8 +84,8 @@ function systemWordsIn(system: GameSystem, language: string): Record<string, str
 }
 
 /**
- * A book with its chapters in a language in place of its own; a chapter whose sections match its own one by one, at the same levels and with the titles the
- * system's words give, gives each the path it has there, so that the system's own titles, as its outputs name them, still find it (D-542).
+ * A book with its chapters in a language in place of its own; each translated section that matches one of its own gets the path it has there, so that the
+ * system's own titles, as its outputs name them, still find it (D-542).
  */
 function translatedBook(book: RuleSection[], translations: string | undefined, system: string, words: Record<string, string> | undefined): RuleSection[]
 {
@@ -99,23 +99,74 @@ function translatedBook(book: RuleSection[], translations: string | undefined, s
     const aliased = files.flatMap((file) => {
         const own = book.filter((section) => section.file === file);
         const other = translated.filter((section) => section.file === file);
-
-        if (isParallel(own, other, words)) {
-            return other.map((section, index) => ({ ...section, alias: own[index].path }));
-        }
-
+        const aliases = aliasesOf(own, other, words);
         // A chapter whose sections do not match still has its own title: the system's outputs name it so.
-        return other.map((section, index) => (index === 0 && own.length > 0 && section.level === own[0].level ? { ...section, alias: own[0].path } : section));
+        aliases[0] ??= own.length > 0 && other[0].level === own[0].level ? own[0].path : undefined;
+        return other.map((section, index) => (aliases[index] === undefined ? section : { ...section, alias: aliases[index] }));
     });
     return [...book.filter((section) => !files.includes(section.file)), ...aliased].sort((first, second) => (first.file < second.file ? -1 : first.file > second.file ? 1 : 0));
 }
 
-/** Whether a chapter's translation has its sections in the same order: as many, at the same levels, none named otherwise than the system's words name it. */
-function isParallel(own: RuleSection[], other: RuleSection[], words: Record<string, string> | undefined): boolean
+/**
+ * The path in its own chapter of each section of a translated one, matched under matched parents: first by the title the system's words give, in whatever
+ * order, then the rest by order where as many are left; none for a section that does not match, or whose word names it otherwise.
+ */
+function aliasesOf(own: RuleSection[], other: RuleSection[], words: Record<string, string> | undefined): (string[] | undefined)[]
 {
-    return own.length === other.length && own.every((section, index) => {
-        const word = words?.[section.path.at(-1) ?? ""];
-        return section.level === other[index].level && (word === undefined || comparableText(word) === comparableText(other[index].path.at(-1) ?? ""));
+    const aliases: (string[] | undefined)[] = other.map(() => undefined);
+    const ownParents = parentsOf(own);
+    const otherParents = parentsOf(other);
+    const wordOf = (section: RuleSection): string | undefined => words?.[section.path.at(-1) ?? ""];
+    const titleOf = (section: RuleSection): string => comparableText(section.path.at(-1) ?? "");
+
+    const match = (ownParent: number | undefined, otherParent: number | undefined): void => {
+        const ownLeft = own.flatMap((_, index) => (ownParents[index] === ownParent ? [index] : []));
+        const otherLeft = other.flatMap((_, index) => (otherParents[index] === otherParent ? [index] : []));
+        const pairs: [number, number][] = [];
+
+        for (const ownIndex of [...ownLeft]) {
+            const word = wordOf(own[ownIndex]);
+            const otherIndex = otherLeft.find((index) => word !== undefined && other[index].level === own[ownIndex].level && titleOf(other[index]) === comparableText(word));
+
+            if (otherIndex !== undefined) {
+                pairs.push([ownIndex, otherIndex]);
+                ownLeft.splice(ownLeft.indexOf(ownIndex), 1);
+                otherLeft.splice(otherLeft.indexOf(otherIndex), 1);
+            }
+        }
+
+        if (ownLeft.length === otherLeft.length && !(sortedByName(own, ownLeft) && sortedByName(other, otherLeft))) {
+            pairs.push(...ownLeft.map((ownIndex, index): [number, number] => [ownIndex, otherLeft[index]]).filter(([ownIndex, otherIndex]) => own[ownIndex].level === other[otherIndex].level));
+        }
+
+        for (const [ownIndex, otherIndex] of pairs) {
+            // A section its word names otherwise has no alias, but its parts may still match.
+            const word = wordOf(own[ownIndex]);
+            aliases[otherIndex] = word === undefined || comparableText(word) === titleOf(other[otherIndex]) ? own[ownIndex].path : undefined;
+            match(ownIndex, otherIndex);
+        }
+    };
+
+    match(undefined, undefined);
+    return aliases;
+}
+
+/**
+ * Whether three or more sections are in the order of their titles: a list so in both languages is sorted by name, each by its own alphabet, as damage types
+ * are, and its order does not tell which is which.
+ */
+function sortedByName(sections: RuleSection[], indexes: number[]): boolean
+{
+    return indexes.length > 2 && indexes.every((index, position) => position === 0 || (sections[indexes[position - 1]].path.at(-1) ?? "").localeCompare(sections[index].path.at(-1) ?? "", "en") <= 0);
+}
+
+/** The index of each section's parent in its chapter: the last section before it one title shorter. */
+function parentsOf(sections: RuleSection[]): (number | undefined)[]
+{
+    const lastByDepth: number[] = [];
+    return sections.map((section, index) => {
+        lastByDepth[section.path.length] = index;
+        return lastByDepth[section.path.length - 1];
     });
 }
 

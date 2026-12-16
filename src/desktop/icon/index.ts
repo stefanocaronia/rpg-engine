@@ -25,6 +25,8 @@ export interface IconPlaces
 {
     readonly desktop: string;
     readonly menu: string;
+    /** On Windows, the folder searched for the engine's shortcuts pinned to the taskbar, made again with the others: none when places are given without it. */
+    readonly pinned?: string;
 }
 
 /**
