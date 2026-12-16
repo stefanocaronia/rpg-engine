@@ -152,12 +152,15 @@ function aliasesOf(own: RuleSection[], other: RuleSection[], words: Record<strin
 }
 
 /**
- * Whether three or more sections are in the order of their titles: a list so in both languages is sorted by name, each by its own alphabet, as damage types
- * are, and its order does not tell which is which.
+ * Whether three or more sections are in the order of their titles, all of them or, past five, all but one step in five: a list so in both languages, as
+ * damage types or a table's rows with a heading or two after them, is sorted by name, each by its own alphabet, and its order does not tell which is which.
  */
 function sortedByName(sections: RuleSection[], indexes: number[]): boolean
 {
-    return indexes.length > 2 && indexes.every((index, position) => position === 0 || (sections[indexes[position - 1]].path.at(-1) ?? "").localeCompare(sections[index].path.at(-1) ?? "", "en") <= 0);
+    const titles = indexes.map((index) => sections[index].path.at(-1) ?? "");
+    const steps = titles.length - 1;
+    const ascending = titles.filter((title, position) => position > 0 && titles[position - 1].localeCompare(title, "en") <= 0).length;
+    return steps > 1 && (ascending === steps || (steps > 4 && ascending >= steps * 0.8));
 }
 
 /** The index of each section's parent in its chapter: the last section before it one title shorter. */

@@ -113,13 +113,13 @@ describe("a system's text in the campaign's language (D-542)", () => {
         writeFileSync(wordsFile, readFileSync(wordsFile, "utf8").replace(/^words:\r?\n/m, "words:\n  Stealth: Furtività\n  Sleight of Hand: Rapidità di mano\n  Tumbling: Acrobazia\n"));
         writeFileSync(
             join(systems, "fake", "rules", "Skills.md"),
-            "# Skills\n\n## Deftness\n\nWhat hands do.\n\n### Sleight of Hand\n\nA coin is gone.\n\n### Stealth\n\nNo one hears.\n\n### Tumbling\n\nOne rolls away.\n\n## Lore\n\nWhat one knows.\n\n## Wounds\n\n### Bruises\n\nThey ache.\n\n### Burns\n\nThey sting.\n\n### Cuts\n\nThey bleed.\n",
+            "# Skills\n\n## Deftness\n\nWhat hands do.\n\n### Sleight of Hand\n\nA coin is gone.\n\n### Stealth\n\nNo one hears.\n\n### Tumbling\n\nOne rolls away.\n\n## Lore\n\nWhat one knows.\n\n## Wounds\n\n### Bruises\n\nThey ache.\n\n### Burns\n\nThey sting.\n\n### Cuts\n\nThey bleed.\n\n## Arms\n\n### Axe\n\nIt cleaves.\n\n### Bow\n\nIt shoots.\n\n### Club\n\nIt thumps.\n\n### Dagger\n\nIt pricks.\n\n### Spear\n\nIt thrusts.\n\n### Mending\n\nArms are mended at a forge.\n",
         );
-        // The skills sorted by their Italian names; the wounds too, which no word names; Tumbling named otherwise than its word.
+        // The skills sorted by their Italian names; the wounds and the arms too, which no word names; Tumbling named otherwise than its word.
         translate(
             systems,
             "rules/Skills.md",
-            "# Abilità\n\n## Destrezza\n\nCiò che fanno le mani.\n\n### Furtività\n\nNessuno sente.\n\n### Rapidità di mano\n\nUna moneta sparisce.\n\n### Capriole\n\nCi si rotola via.\n\n## Sapere\n\nCiò che si sa.\n\n## Ferite\n\n### Bruciature\n\nBruciano.\n\n### Contusioni\n\nFanno male.\n\n### Tagli\n\nSanguinano.\n",
+            "# Abilità\n\n## Destrezza\n\nCiò che fanno le mani.\n\n### Furtività\n\nNessuno sente.\n\n### Rapidità di mano\n\nUna moneta sparisce.\n\n### Capriole\n\nCi si rotola via.\n\n## Sapere\n\nCiò che si sa.\n\n## Ferite\n\n### Bruciature\n\nBruciano.\n\n### Contusioni\n\nFanno male.\n\n### Tagli\n\nSanguinano.\n\n## Armi\n\n### Arco\n\nScocca.\n\n### Ascia\n\nFende.\n\n### Clava\n\nPercuote.\n\n### Lancia\n\nAffonda.\n\n### Pugnale\n\nPunge.\n\n### Riparare\n\nLe armi si riparano alla forgia.\n",
         );
         await ok("init", "--name", "Guadoscuro", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
         expect(await ok("rules", "Skills › Deftness › Stealth")).toMatch(/^Nessuno sente\./m);
@@ -129,6 +129,8 @@ describe("a system's text in the campaign's language (D-542)", () => {
         // A section its word names otherwise, and a list sorted by name in both languages, are found only by their words.
         expect(await ok("rules", "Skills › Deftness › Tumbling")).not.toContain("Ci si rotola via.");
         expect(await ok("rules", "Skills › Wounds › Bruises")).not.toContain("Bruciano.");
+        // So too a list sorted by name in both languages but for a heading after it, as a table's rows and the rule that follows them.
+        expect(await ok("rules", "Skills › Arms › Axe")).not.toContain("Scocca.");
     });
 
     it("keeps the system's own text for a campaign in another language", async () => {
