@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { addCampaign, createCampaign, forgetCampaign, type ListedCampaign, openCampaign, pickFolder, readLauncher, windowTitle } from "../src/dashboard/launcher/api.ts";
-import { campaignChips, campaignGroups, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
+import { campaignGroups, campaignState, firstForm, folderName, inUsualFolder, listedAt, openedLabel, opens, wishOf } from "../src/dashboard/launcher/campaigns.ts";
 import { readHome, reopenAddress } from "../src/dashboard/shell/home.ts";
 import { addressAsks, braveSize, markedAddress, windowPlace } from "../src/dashboard/shell/window.ts";
 import { setLanguage } from "../src/dashboard/text.ts";
@@ -86,12 +86,7 @@ describe("the campaigns as the launcher's page lists them (D-582)", () => {
         expect([openedLabel(undefined, now, "en"), openedLabel("soon", now, "en"), openedLabel(at(2026, 10, 27), now, "en")]).toEqual([undefined, undefined, "today"]);
     });
 
-    it("gives a campaign's card its game system and its language as chips, whichever it has; and a folder's own name from either system's path", () => {
-        expect(campaignChips(listed({ system: "free", language: "it" }), "en")).toEqual(["free", "Italian"]);
-        expect(campaignChips(listed({ system: "5e", language: "de" }), "it")).toEqual(["5e", "Tedesco"]);
-        expect([campaignChips(listed({ system: "5e" }), "en"), campaignChips(listed({ language: "xx-zz" }), "en"), campaignChips(listed(), "en")]).toEqual([["5e"], [expect.any(String)], []]);
-        // An adventure being written has the same chips: its group says what it is (D-632).
-        expect(campaignChips(listed({ system: "free", language: "it", kind: "writing" }), "en")).toEqual(["free", "Italian"]);
+    it("gives a folder's own name from either system's path", () => {
         expect([folderName("C:\\Users\\ada\\RPG Engine\\Guadoscuro"), folderName("/home/ada/RPG Engine/Guado/"), folderName("Guado")]).toEqual(["Guadoscuro", "Guado", "Guado"]);
     });
 

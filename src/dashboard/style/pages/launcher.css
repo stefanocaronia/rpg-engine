@@ -184,6 +184,36 @@
         cursor: progress;
     }
 
+    /* The one being opened: a veil over the whole card, its tools too, with the master's die turning in its middle, as over a picture being drawn. */
+    .launcher-opening {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-l);
+        background: color-mix(in srgb, var(--panel) 62%, transparent);
+        backdrop-filter: blur(1.5px);
+        pointer-events: none;
+    }
+
+    .launcher-opening .master-die {
+        width: 40px;
+        height: 40px;
+        overflow: visible;
+        stroke-linejoin: round;
+    }
+
+    .launcher-opening .master-die .shade {
+        fill: var(--die-shade);
+    }
+
+    .launcher-opening .master-die .face {
+        fill: var(--gold);
+        stroke: var(--panel);
+        stroke-width: 0.6;
+    }
+
     /* One whose folder is gone, or that does not read: no button, its name quiet, its die grey. */
     .launcher-row.unusable {
         cursor: default;

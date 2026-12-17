@@ -28,8 +28,13 @@ export function hostInstructions(kind: CampaignKind = "game"): { start: string; 
     return { start: startInstructions(kind), character: readInstructions("character.md"), compact: readInstructions(kind === "writing" ? "compact-writing.md" : "compact.md") };
 }
 
-// The host's own lines on calling the agent, after voices.md; Claude Code needs none.
-const hostVoices: Partial<Record<HostId, string>> = { openCode: "voices-opencode.md", codex: "voices-codex.md", antigravity: "voices-antigravity.md" };
+// The host's own lines on calling the agent, after voices.md. Claude Code's names its tool: among the table's rpg tools alone, the master called it as one of theirs (T-518).
+const hostVoices: Partial<Record<HostId, string>> = {
+    claudeCode: "voices-claude-code.md",
+    openCode: "voices-opencode.md",
+    codex: "voices-codex.md",
+    antigravity: "voices-antigravity.md",
+};
 
 /** When and how the master calls the character agent, in play, where the host has it (D-490), with the host's own way of calling it (D-580). */
 export function voicesInstructions(way: string, host: HostId): string

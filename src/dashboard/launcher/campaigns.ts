@@ -1,6 +1,5 @@
 // The launcher's campaigns as its page reads them: how each stands, when it was last opened in the reader's words, and the new campaign as its form holds it.
 // No drawing here: the page's parts draw what these say.
-import { languageName } from "../settings/languages.ts";
 import type { CampaignWish, LauncherNow, ListedCampaign } from "./api.ts";
 
 /** How a listed campaign stands: its folder gone, its file unreadable, its table answering, or ready to open. */
@@ -44,14 +43,6 @@ export function openedLabel(opened: string | undefined, now: Date, locale: strin
     }
 
     return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date);
-}
-
-/** The chips of a campaign's card: its game system, then its language, named in the reader's language with a capital, else by its code. */
-export function campaignChips(campaign: ListedCampaign, locale: string): string[]
-{
-    const language = campaign.language === undefined ? undefined : languageName(campaign.language, locale) ?? campaign.language;
-    const named = language === undefined ? undefined : language.charAt(0).toLocaleUpperCase(locale) + language.slice(1);
-    return [campaign.system, named].filter((chip): chip is string => chip !== undefined && chip !== "");
 }
 
 /** The list in its two groups, each in the launcher's order: the campaigns to play, and the adventures being written, which are no game (D-632). */

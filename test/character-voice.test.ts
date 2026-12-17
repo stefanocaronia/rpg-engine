@@ -56,7 +56,9 @@ describe("the character agent (D-490)", () => {
         expect(await voices("claude-code")).not.toContain("## Voices");
         inPlay(folder);
         expect(await voices("claude-code")).toContain("## Voices");
-        expect(await voices("claude-code")).not.toContain("subagent");
+        // Claude Code's own tool by its name: among the rpg tools alone, the master took it for one of theirs (T-518); never OpenCode's subagent tool.
+        expect(await voices("claude-code")).toContain("start it with the Agent tool, Claude Code's own and none of the rpg tools, with subagent_type rpg-character");
+        expect(await voices("claude-code")).not.toContain("the subagent tool");
         expect(await voices("codex-mcp-client")).not.toContain("## Voices");
         expect(await voices(undefined)).not.toContain("## Voices");
         // Claude Code's agent is not OpenCode's.

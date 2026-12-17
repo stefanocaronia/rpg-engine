@@ -134,6 +134,7 @@ export function Launcher({ asked }: { asked?: string | undefined; })
 
     /** Opens a campaign, then leaves for its page. */
     const open = async (root: string, name: string, sized = true): Promise<void> => {
+        // Words for a screen reader alone: on the page the row's die turns.
         start({ what: "opening", root, words: t("Opening {name}: it can take a few seconds…", { name }) });
         const opened = await openCampaign(root);
 
@@ -259,7 +260,7 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     // What both groups' rows share: what the page is doing with one, and what they do.
     const rows = {
         standing: {
-            opening: doing?.what === "opening" && doing.root !== undefined ? { root: doing.root, words: doing.words } : undefined,
+            opening: doing?.what === "opening" ? doing.root : undefined,
             busy,
             problem: problem?.root === undefined ? undefined : { ...problem, root: problem.root },
         },
@@ -283,7 +284,6 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                         reveal={shows(games)}
                         focus={heading}
                     >
-                        {doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
                         {away !== undefined && launcher === undefined && <p class="launcher-problem" role="alert">{away}</p>}
                         {launcher !== undefined && campaigns.length === 0 && <p class="launcher-empty">{t("No campaigns yet: create your first one.")}</p>}
                         {games.length > 0 && <CampaignList group="launcher-campaign" campaigns={games} {...rows} />}
@@ -299,7 +299,6 @@ export function Launcher({ asked }: { asked?: string | undefined; })
                         reveal={shows(adventures)}
                         focus={adventuresHeading}
                     >
-                        {games.length === 0 && doing?.what === "opening" && !listed(doing.root) && <p class="launcher-busy">{doing.words}</p>}
                         <CampaignList group="launcher-adventure" campaigns={adventures} {...rows} />
                     </LauncherGroup>
                 )}

@@ -1,0 +1,1 @@
+Here the agent is the agent type rpg-character: start it with the Agent tool, Claude Code's own and none of the rpg tools, with subagent_type rpg-character and your words to the character as the prompt.
