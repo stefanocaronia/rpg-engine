@@ -74,7 +74,6 @@ export function About({ product, system }: { product: string; system?: { name: s
                 <div>
                     <h3>{product}</h3>
                     <p class="about-version">{version === undefined ? "" : t("Version {version}", { version })}</p>
-                    <p>{t("Play a role-playing game with an AI as your game master")}</p>
                     <p class="about-links">
                         <OutLink class="about-link" href={footLinks.github}>
                             <Icon name="github" />
@@ -102,7 +101,8 @@ export function About({ product, system }: { product: string; system?: { name: s
             )}
             <details class="group about-card" open>
                 <CardHeader icon={iconPath("pencil")} title={<h3>{t("Development notes")}</h3>} open onToggle={() => undefined} fixed />
-                <p>{t("Developed with the help of AI coding agents. Everything is designed, reviewed and tested by the project's human maintainer.")}</p>
+                <p>{t("Developed with the help of AI coding agents.")}</p>
+                <p>{t("Everything is designed, reviewed and tested by the project's human maintainer.")}</p>
                 {/* Stefano's motto, as in his READMEs. */}
                 <p class="about-motto">
                     <strong>{t("We encourage everyone to use AI for their own purposes.")}</strong>

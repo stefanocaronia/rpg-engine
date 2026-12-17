@@ -7,7 +7,7 @@ import { biomes as pageBiomes, placeKinds as pageKinds } from "../src/dashboard/
 import { cutLine, meander, streetKinds as pageStreetKinds, trailCourse, waterWidths as pageWaterWidths, wayShapes } from "../src/dashboard/world/map/courses.ts";
 import { hexAcross, hexAt, hexesOf, liftedOf, marksOf, nameShares, regionEdges } from "../src/dashboard/world/map/fog.ts";
 import { hexCentre } from "../src/dashboard/world/map/geography.ts";
-import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart, mapTitle, partyDrawnAt, placesKnown, shownSpots, townAt, townOfName, townOpen, townOpens, waysOf, wayTown } from "../src/dashboard/world/map/layout.ts";
+import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart, mapShown, mapTitle, partyDrawnAt, placesKnown, shownSpots, townAt, townOfName, townOpen, townOpens, waysOf, wayTown } from "../src/dashboard/world/map/layout.ts";
 import { coveredMarks, fading, freeWayNames, namedInTowns, nameRun, placeAreaLabels, placedBox, placeLabels, riverOutline, spreadMarks, visiblePart } from "../src/dashboard/world/map/screen.ts";
 import { clampScale, farthest, heldView, hexStrength, lengthText, nearest, nearReach, pinchedView, scaleBar, townView, waterAsCircles, worldNearest, zoomedView } from "../src/dashboard/world/map/view.ts";
 import { fabricLook, fabrics as pageFabrics, wayWidths } from "../src/dashboard/world/town/blocks.ts";
@@ -221,6 +221,20 @@ describe("the maps on the page (D-320)", () => {
         expect(mapPart(unknown, "?1").ghost?.places.map((place) => place.name)).toEqual(["Guado"]);
         expect(mapNameOf(unknown, { map: "?1" })).toBe("?1");
         expect([mapTitle(unknown, "?1"), mapTitle(unknown, "?2"), mapTitle(unknown, "Valle")]).toEqual([undefined, undefined, "Valle"]);
+    });
+
+    it("keeps the maps' tabs on a map with nothing known drawn on it, as a ship's own above its decks, for the way back (T-529)", () => {
+        const ship: WorldMap = {
+            ...worlds,
+            maps: [{ name: "Valle", main: true }, { name: "Nave" }, { name: "Coperta", under: "Nave", level: { structure: "Nave", number: 1 } }],
+            places: [worlds.places[0], { name: "Cassero", x: 0, y: 0, map: "Coperta", within: ["Coperta", "Nave"] }],
+            roads: [],
+        };
+        const shown = (name: string): string => mapShown(ship, mapLayout({ ...ship, ...mapPart(ship, name) }));
+        expect([shown("Valle"), shown("Nave"), shown("Coperta")]).toEqual(["card", "tabs", "card"]);
+        // The only map the character knows, empty: nothing to go back to.
+        const alone: WorldMap = { ...ship, maps: [{ name: "Valle", main: true }], places: [] };
+        expect(mapShown(alone, mapLayout(alone))).toBe("none");
     });
 
     it("lights the same hexes near the known ways however many segments they have, found by their cells rather than one by one", () => {

@@ -104,6 +104,19 @@ export function placesKnown(map: WorldMap): number
     return map.places.filter((place) => (place.x !== undefined && place.y !== undefined) || (place.hexes?.length ?? 0) > 0).length;
 }
 
+/**
+ * What the World shows of a map laid out as `layout`, of the world map `full`: its card; where nothing the character knows is drawn on it, as a ship's own map
+ * above its decks, the maps' tabs alone, the way back to the others, or nothing when it is the only map.
+ */
+export function mapShown(full: WorldMap, layout: MapLayout): "card" | "tabs" | "none"
+{
+    if (layout.spots.length > 0 || layout.regions.length > 0) {
+        return "card";
+    }
+
+    return full.maps.length > 1 ? "tabs" : "none";
+}
+
 /** Whether a region is built (CIT-1): a fabric is what says it. */
 export function isBuilt(place: MapPlace): boolean
 {

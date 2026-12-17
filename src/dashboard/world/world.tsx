@@ -16,7 +16,8 @@ import { CalendarTab } from "./calendar.tsx";
 import { DocumentsTab, LoreTab } from "./lore.tsx";
 import { MapCard } from "./map/card.tsx";
 import { wayLabel } from "./map/key.tsx";
-import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart } from "./map/layout.ts";
+import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart, mapShown } from "./map/layout.ts";
+import { MapTabs } from "./map/tabs.tsx";
 import { areaWords, PlacesList } from "./places.tsx";
 
 // The section's tabs, the map's first: its address is the section's own.
@@ -131,9 +132,17 @@ function MapTab(
         }
     }, [place, ready]);
 
-    if (map === undefined || drawn === undefined || part === undefined || layout === undefined || (layout.spots.length === 0 && layout.regions.length === 0)) {
+    const shown = map === undefined || layout === undefined ? "none" : mapShown(map, layout);
+
+    if (map === undefined || drawn === undefined || part === undefined || layout === undefined || shown !== "card") {
         const empty = writing() ? t("No place is on the map yet: it grows as you and the co-author write where places are.") : t("Your character knows no place on the map yet: it grows as the master writes where places are.");
-        return <p class="browse-none">{problem ?? (map === undefined ? t("Reading the map…") : empty)}</p>;
+        const none = <p class="browse-none">{problem ?? (map === undefined ? t("Reading the map…") : empty)}</p>;
+        return map === undefined || current === undefined || shown === "none" ? none : (
+            <div class="world-map">
+                <MapTabs map={map} current={current} partyMap={map.party === undefined ? undefined : mapNameOf(map, map.party)} onGo={goTo} />
+                {none}
+            </div>
+        );
     }
 
     // A card closed leaves the place the address named: the map's own address again.
