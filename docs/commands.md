@@ -314,7 +314,7 @@ Read-only: no.
 - `recipe` (`string`, optional): the rest's recipe that change named
 - `toss` (`integer`, optional): how many coins the player tosses, 1 to 20, each heads or tails; the question says what is at stake
 - `target` (`string`, optional): for a roll, what the roll must reach to succeed: ">= 10" at least, "> 10" more than, "< 10" less than, "<= 10" at most; a field of who rolls in place of the number; after a comma, a natural face of the one die that decides alone, such as ">= 10, natural 1 fails"; the engine says whether it succeeded
-- `told` (`string`, optional): what the player's character sees and hears that leads to the question, told as a great game master tells it, briefly: of a party member what they see, think and do; of a foe or an ally what they do, as the character sees and hears it; never the stakes. The player reads this and nothing of your thinking: at the campaign's table it shows right before the question, and a question with no story since the player's words, here or in your message, is refused
+- `told` (`string`, optional): what the player's character sees and hears that leads to the question, told as a great game master tells it, briefly: of a party member what they see, think and do; of a foe or an ally what they do, as the character sees and hears it; never the stakes. The player reads this and nothing of your thinking: it shows right before the question, and a question with no story since the player's words, here or in your message, is refused
 
 ### choices
 
@@ -432,7 +432,7 @@ Read-only: no. Positional parameters: `action`.
 - `now` (`string`, optional): open, now: what is happening now, in one line as the player sees it, such as "The bandits overturn the tables"; never what they cannot see
 - `summary` (`string`, optional): close: what happened, in one or two sentences, as the player saw it
 - `seen` (`string | string[] | { [key]: string }`, optional): open, add: what the character sees of someone in the scene, by its page or creature, in two or three words, never its kind when that is a secret; the player sees it instead of the name: Bandito=brigante incappucciato, or through MCP an object such as {"Varro": "il mugnaio"}; at add, a copy in the scene by its own name too, such as Bandito 2=ragazzo col cappuccio
-- `told` (`string`, optional): next: the turn that ends, told to the player as a great game master tells it: of a party member what they see, think and do, with their words; of a foe or an ally what they do, as the player's character sees and hears it; and how it ends. The player reads this and nothing of your thinking. At the campaign's table every next needs it, the player's character's turn too: there, what their action did, after any dice, as they live it, never their words again. Such as "The bandit vaults the table, blade low; Lena takes it on her shield and shoves him back into the hearth, and he comes up roaring."
+- `told` (`string`, optional): next: the turn that ends, told to the player as a great game master tells it: of a party member what they see, think and do, with their words; of a foe or an ally what they do, as the player's character sees and hears it; and how it ends. The player reads this and nothing of your thinking. Every next needs it, the player's character's turn too: what their action did, after any dice, as they live it, never their words again. Such as "The bandit vaults the table, blade low; Lena takes it on her shield and shoves him back into the hearth, and he comes up roaring."
 
 ### save
 

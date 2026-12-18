@@ -382,7 +382,8 @@ async function atWork(options: TableOptions, parts: Parts): Promise<Opened>
         return ending;
     };
 
-    const door: Door = { place, version: options.version, seat, chat, helloWait: options.helloWait ?? helloWait, log, end, ending: () => ending !== undefined };
+    const game = (): boolean => withFiles(session, () => campaignKind(root)) === "game";
+    const door: Door = { place, version: options.version, seat, chat, helloWait: options.helloWait ?? helloWait, log, end, ending: () => ending !== undefined, game };
     const listener = createServer((knocked) => {
         knocking.add(knocked);
         knocked.once("close", () => knocking.delete(knocked));

@@ -23,7 +23,7 @@ import { findExtension, installedExtensions, packageFingerprint, readExtension }
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { type GameSystem, loadSystemCode, systemPageModule } from "../src/systems/index.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, testExtensionFolders, testSystemFolders } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext, testExtensionFolders, testSystemFolders } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -1122,7 +1122,7 @@ describe("a campaign's extensions through MCP", () => {
     it("are tools beside the core's, there from the first list, and gone when the campaign no longer lists them", async () => {
         await campaign("free", { "@rpgengine/omens": "1.2.0" });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        const server = createMcpServer(context);
+        const server = createMcpServer(context, tableChat);
         await server.connect(serverTransport);
         const client = new Client({ name: "test", version: "1.0.0" });
         await client.connect(clientTransport);
@@ -1151,7 +1151,7 @@ describe("a campaign's extensions through MCP", () => {
         const asked = new Promise<void>((done) => (shown = done));
         context = { ...context, page: { choose: () => new Promise((done) => ((click = done), shown())) } };
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(context).connect(serverTransport);
+        await createMcpServer(context, tableChat).connect(serverTransport);
         const client = new Client({ name: "test", version: "1.0.0" });
         await client.connect(clientTransport);
         vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });

@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: kompletní průvodce
 
 **RPG Engine** ti umožní hrát stolní hru na hrdiny s **AI jako Pánem jeskyně**. Hraješ v **Přehledu**, v okně na počítači s deníkem postavy, kostkami, mapami, kronikou a **chatem** s Pánem jeskyně.
@@ -87,23 +87,6 @@ Stiskni **Otevřít chat**, pak **Začít**. První odpověď může trvat i pá
 1. **Nastavení**: Pán jeskyně se zeptá, jak chceš hrát, vždy na několik otázek najednou: jak těžký je svět, jestli můžeš zemřít, kdy se můžeš vrátit k uložené hře. Napiš *Rozhoduješ ty* a Pán jeskyně vybere. Vše se dá později změnit.
 2. **Nulté sezení**: postavu vytváříš s Pánem jeskyně, jako u stolu. RPG Engine spočítá čísla v deníku postavy. Pokud už postavu máš, připoj její deník do chatu sponkou, nebo ho vlož.
 3. **Hra**: Pán jeskyně připraví první scénu.
-
-### 2.6 Hraní ve své AI aplikaci
-
-Můžeš hrát i v chatu své AI aplikace, v terminálu nebo v její desktopové aplikaci, s Přehledem vedle.
-
-1. Otevři terminál ve složce, kam ukládáš své hry: klikni na složku pravým tlačítkem a zvol **Otevřít v Terminálu** (Windows) nebo **Služby > Nový terminál ve složce** (macOS).
-2. Napiš `rpg init "The Salt Isles"`: vytvoří složku `The Salt Isles` s novou kampaní.
-3. Spusť svou aplikaci v té složce: `claude`, `codex`, `agy` pro Antigravity, nebo `opencode`. Když se zeptá, jestli složce důvěřuješ, potvrď: v Claude Code je předvolená odpověď *No, exit*.
-4. Napiš *Ahoj! Pojďme začít.* Pán jeskyně ti dá odkaz na tvůj Přehled: otevři ho vedle chatu.
-
-Dobré vědět:
-
-- Neotvírej podrobnosti nástrojů, které tvá aplikace používá (v Claude Code ctrl+o): mohou odhalit tajemství.
-- V desktopové aplikaci Codex vypni paměti pro chaty hry.
-- Pokud Pán jeskyně hru nezná, napiš ve složce kampaně `rpg init` a otevři nový chat.
-- Pokud Windows nenajde `claude`, přidej do PATH složku, kterou uvedl jeho instalátor, a otevři nový terminál.
-- Kampaň hraje vždy jen jeden chat: dokud je otevřený tvůj, chat v Přehledu čeká.
 
 ---
 
@@ -230,7 +213,7 @@ Pokud je stránka kvůli motivu špatně čitelná, připiš na konec její adre
 
 Když nemáš napsaný svět, Pán jeskyně ho postaví z tvé předlohy a zapamatuje si ho.
 
-Chceš-li hrát dobrodružství nebo knihu, kterou vlastníš, připoj její soubor do chatu sponkou a napiš: *[OOC: Importuj toto dobrodružství jako naši kampaň. Nic z toho, co v něm je, mi neprozrazuj.]* V chatu své AI aplikace místo toho uveď cestu k souboru, třeba `D:\Books\adventure.pdf`: soubor mimo kampaň se přečte až po tvém souhlasu. Nejlépe se čte jako text, EPUB, Word nebo PDF, ve kterém lze vybrat text.
+Chceš-li hrát dobrodružství nebo knihu, kterou vlastníš, připoj její soubor do chatu sponkou a požádej: *[Importuj toto dobrodružství jako naši kampaň. Nic z toho, co v něm je, mi neprozrazuj.]* Nebo napiš cestu k souboru, třeba `D:\Books\adventure.pdf`: soubor mimo kampaň se přečte až po tvém souhlasu. Nejlépe se čte jako text, EPUB, Word nebo PDF, ve kterém lze vybrat text.
 
 Celý dokument jde společnosti, která provozuje AI, jež ho čte. Kampaň se hraje jen jednou: chceš-li hrát stejné dobrodružství znovu, vytvoř novou kampaň.
 

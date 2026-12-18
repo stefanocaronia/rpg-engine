@@ -15,6 +15,29 @@ const model = "gpt-6-luna";
 const thread = "thr_1";
 // The kinds of tools the table allows.
 const tableKinds: MasterOptions["allowed"] = ["rpg", "web", "fetch", "agent", "image"];
+// What of the player's own Codex settings the table leaves out, each key checked on codex-cli 0.172.0 (T-531): as written here, a change shows in the test.
+const playersOwnSettings = [
+    "-c",
+    "features.apps=false",
+    "-c",
+    "features.plugins=false",
+    "-c",
+    "skills.include_instructions=false",
+    "-c",
+    "skills.bundled.enabled=false",
+    "-c",
+    "features.skill_search=false",
+    "-c",
+    'personality="pragmatic"',
+    "-c",
+    "notify=[]",
+    "-c",
+    'developer_instructions=""',
+    "-c",
+    "features.memories=false",
+    "-c",
+    'history.persistence="none"',
+];
 // The flows of codex-cli 0.171.0 (24 Nov): a new chat of two turns that runs rpg's commands without asking, as the campaign's configuration lets them.
 // Codex asked no approval and took no thread up in those runs: the refused flow is the first turn with each command asking its approval as an MCP form of
 // the shape guessed, and the resumed one the same turn on thread/resume.
@@ -45,12 +68,11 @@ describe("the master in Codex", () => {
                 `projects.${folder}.trust_level="trusted"`,
                 "-c",
                 "check_for_update_on_startup=false",
-                "-c",
-                "features.apps=false",
-                "-c",
-                "features.plugins=false",
+                ...playersOwnSettings,
                 "-c",
                 "features.shell_tool=false",
+                "-c",
+                "include_permissions_instructions=false",
                 "-c",
                 "features.view_image=false",
                 "-c",
@@ -70,12 +92,11 @@ describe("the master in Codex", () => {
                 'projects={"C:\\\\Users\\\\mario.rossi\\\\\\"x\\""={trust_level="trusted"}}',
                 "-c",
                 "check_for_update_on_startup=false",
-                "-c",
-                "features.apps=false",
-                "-c",
-                "features.plugins=false",
+                ...playersOwnSettings,
                 "-c",
                 "features.shell_tool=false",
+                "-c",
+                "include_permissions_instructions=false",
                 "-c",
                 "features.view_image=false",
                 "-c",
@@ -94,6 +115,21 @@ describe("the master in Codex", () => {
             expect(started(["rpg", "shell"])).toEqual(["features.view_image=false", "agents.enabled=false"]);
             expect(started(["rpg", "read"])).toEqual(["features.shell_tool=false", "agents.enabled=false"]);
             expect(started(["rpg"])).toEqual(["features.shell_tool=false", "features.view_image=false", "agents.enabled=false"]);
+        });
+
+        it("leaves the player's own settings out whatever the kinds allowed, and the rules of their commands with the shell, which they would go with (T-531)", () => {
+            const started = (allowed: MasterOptions["allowed"]): string[] => {
+                const host = fakeCodex([]);
+                codex.open({ ...options(host), allowed });
+                return host.started?.args ?? [];
+            };
+
+            for (const allowed of [tableKinds, ["rpg", "shell"], ["rpg"]] as MasterOptions["allowed"][]) {
+                expect(started(allowed).join(" ")).toContain(playersOwnSettings.join(" "));
+            }
+
+            expect(started(tableKinds)).toContain("include_permissions_instructions=false");
+            expect(started(["rpg", "shell"])).not.toContain("include_permissions_instructions=false");
         });
 
         it("begins the protocol as the table, reads its configuration and the account, then opens a thread with the model, the effort, its approvals, its sandbox and no web search", async () => {

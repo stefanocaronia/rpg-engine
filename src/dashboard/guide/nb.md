@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: den komplette veiledningen
 
 **RPG Engine** lar deg spille et bordrollespill med en **KI som spilleder**. Du spiller i **dashbordet**, et vindu på datamaskinen din med karakterarket, terningene, kartene, dagboken og **chatten** med spillederen.
@@ -87,23 +87,6 @@ Trykk **Åpne chatten**, og deretter **Begynn**. Det første svaret kan ta et pa
 1. **Innstillinger**: spillederen spør hvordan du vil spille, noen få spørsmål om gangen: hvor hard verden er, om du kan dø, når du kan gå tilbake til et lagret spill. Skriv *Du bestemmer* for å la spillederen velge. Alt kan endres senere.
 2. **Sesjon null**: du lager karakteren din sammen med spillederen, som ved et bord. RPG Engine gjør regnestykkene på karakterarket. Hvis du allerede har en karakter, legger du ved karakterarket i chatten med binderspennet, eller limer det inn.
 3. **Spill**: spillederen setter den første scenen.
-
-### 2.6 Å spille i KI-appen din
-
-Du kan også spille i KI-appens egen chat, i en terminal eller i skrivebordsappen, med dashbordet ved siden av.
-
-1. Åpne en terminal i mappen der du har spillene dine: høyreklikk mappen og velg **Åpne i Terminal** (Windows) eller **Tjenester > Ny terminal i mappen** (macOS).
-2. Skriv `rpg init "The Salt Isles"`: den lager mappen `The Salt Isles` med en ny kampanje i.
-3. Start appen din i den mappen: `claude`, `codex`, `agy` for Antigravity, eller `opencode`. Svar ja når den spør om du stoler på mappen: i Claude Code er svaret som er valgt på forhånd, *No, exit*.
-4. Skriv *Hei! La oss begynne.* Spillederen gir deg lenken til dashbordet ditt: åpne den ved siden av chatten.
-
-Greit å vite:
-
-- Ikke åpne detaljene om verktøyene appen din bruker (i Claude Code ctrl+o): de kan vise hemmeligheter.
-- I skrivebordsappen til Codex slår du av minner for chattene til spillet.
-- Hvis spillederen ikke kjenner spillet, skriver du `rpg init` i kampanjemappen og åpner en ny chat.
-- Hvis Windows ikke finner `claude`, legger du til mappen installasjonsprogrammet nevnte i PATH, og åpner deretter en ny terminal.
-- Bare én chat om gangen spiller en kampanje: mens din er åpen, venter chatten på dashbordet.
 
 ---
 
@@ -230,7 +213,7 @@ Et **spillsystem** er dataene til ett spill: karakterarket, skapninger, gjenstan
 
 Uten en skrevet verden bygger spilleder en ut fra premisset ditt, og husker den.
 
-Vil du spille et eventyr eller en bok du eier, legger du ved filen i chatten med binderspennet og spør: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* I chatten i KI-appen din oppgir du i stedet stien, for eksempel `D:\Books\adventure.pdf`: en fil utenfor kampanjen leses først etter at du har sagt ja. Den leses best som tekst, EPUB, Word eller en PDF der teksten kan markeres.
+Vil du spille et eventyr eller en bok du eier, legger du ved filen i chatten med binderspennet og spør: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Du kan også skrive stien, for eksempel `D:\Books\adventure.pdf`: en fil utenfor kampanjen leses først etter at du har sagt ja. Den leses best som tekst, EPUB, Word eller en PDF der teksten kan markeres.
 
 Hele dokumentet går til selskapet bak AI-en som leser det. En kampanje spilles bare én gang: vil du spille det samme eventyret igjen, oppretter du en ny kampanje.
 

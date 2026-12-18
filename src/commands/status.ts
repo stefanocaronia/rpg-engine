@@ -80,24 +80,22 @@ export const status = defineCommand({
         // The packages that stop the game come first; with a game system that does not read, alone (D-613).
         await loadCampaignCode(context);
         const stops = packageStops(root, context);
-        // Where the packages are fixed from, at the dashboard's chat: the page alone (D-658).
-        const atTable = context.chat?.atTable === true;
 
         try {
             // A campaign for writing has a short status of its own, with no game in it (D-627).
-            return campaignKind(root) === "writing" ? { stops, atTable, work: await writingStatus(root, context) } : { stops, ...(await campaignStatus(root, context)), atTable };
+            return campaignKind(root) === "writing" ? { stops, work: await writingStatus(root, context) } : { stops, ...(await campaignStatus(root, context)) };
         } catch (error) {
             if (stops.length === 0) {
                 throw error;
             }
 
-            return { stops, atTable };
+            return { stops };
         }
     },
 
     format(result)
     {
-        const stopped = result.stops.length === 0 ? "" : stopsText(result.stops, result.atTable);
+        const stopped = result.stops.length === 0 ? "" : stopsText(result.stops);
 
         if ("work" in result) {
             return [stopped, result.work.join("\n")].filter((block) => block !== "").join("\n\n");
@@ -110,13 +108,6 @@ export const status = defineCommand({
         const companion = (member: Member): string => `${member.name}${member.with === undefined ? whereabouts(member) : `, with ${member.with}`}${memberCounters(member)}`;
         const state = [
             stopped,
-            result.dashboardHeld
-                ? `The dashboard at ${
-                    result.dashboard ?? ""
-                } is served by another chat of this campaign that is still open: what the player does on it reaches that chat, not you. Ask the player to close that chat; this one takes the page over within seconds.`
-                : result.offerDashboard && result.dashboard !== undefined
-                ? `Offer the player their dashboard's link in your first answer: ${result.dashboard}.`
-                : "",
             result.campaign.join(" Â· "),
             ...result.meanings,
             result.note,
@@ -137,7 +128,6 @@ export const status = defineCommand({
             result.orders.length === 0
                 ? ""
                 : `Standing orders, the player's to the companions (they follow them as their pages allow, and break one only in the open): ${quotedOrders(result.orders)}.`,
-            result.dashboard === undefined || result.offerDashboard || result.dashboardHeld || result.atTable ? "" : `Dashboard: ${result.dashboard}.`,
             result.pictures ?? "",
             result.importing,
             result.inbox ?? "",
@@ -171,7 +161,7 @@ export const status = defineCommand({
 });
 
 /** What status finds: the packages that stop the game, then where a game stands, or where an adventure being written stands (D-627). */
-type StatusResult = { stops: PackageStop[]; atTable: boolean; } | ({ stops: PackageStop[]; } & Awaited<ReturnType<typeof campaignStatus>>) | { stops: PackageStop[]; atTable: boolean; work: string[]; };
+type StatusResult = { stops: PackageStop[]; } | ({ stops: PackageStop[]; } & Awaited<ReturnType<typeof campaignStatus>>) | { stops: PackageStop[]; work: string[]; };
 
 /** Where the game stands, for status: it throws when the campaign or its game system does not read. */
 async function campaignStatus(root: string, context: Context)
@@ -285,13 +275,6 @@ async function campaignStatus(root: string, context: Context)
         companions: characters.filter((page) => page.fields.role === "companion").map(member),
         // The player's standing orders to the companions, in play, for those who come later too (D-563).
         orders: mode === "play" ? settings.orders ?? [] : [],
-        dashboard: context.dashboard,
-        // What the player does on a page another chat serves reaches that chat, not this one (D-577).
-        dashboardHeld: context.dashboardHeld === true,
-        // The chat's first status opens with the dashboard, for the master to offer it in their first answer (D-353).
-        offerDashboard: offerDashboard(context),
-        // The table's own chat is part of the dashboard's page: the player needs no link to it.
-        atTable: context.chat?.atTable === true,
         // Whether to ask for the places' pictures, or to have this one made (D-308).
         pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(followed[0])),
         // The player's document being made an adventure, or ready to install (D-489).
@@ -501,17 +484,4 @@ function namesLine(label: string, names: string[], more: string, separator = " Â
 
     const shown = names.slice(0, shownNames).join(separator);
     return names.length > shownNames ? `${label}: ${shown}, and ${names.length - shownNames} more: ${more}` : `${label}: ${shown}`;
-}
-
-/** Whether this status is the chat's first with a dashboard, which has the master offer it; the next ones only give its link (D-353). Never at the table. */
-function offerDashboard(context: Context): boolean
-{
-    const first = context.dashboard !== undefined && context.chat?.dashboardOffered !== true && context.chat?.atTable !== true;
-
-    // In the chat's own state, which each call's copy of the context shares.
-    if (first && context.chat !== undefined) {
-        context.chat.dashboardOffered = true;
-    }
-
-    return first;
 }

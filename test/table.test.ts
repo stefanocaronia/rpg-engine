@@ -16,13 +16,14 @@ import { type MasterChat, type MasterDriver, masterDriver, type MasterEvent, ope
 import { type ChatSide, importEnvironment } from "../src/server/context.ts";
 import { type Served, startDashboard } from "../src/server/dashboard/index.ts";
 import { dashboardOpener } from "../src/server/dashboard/opener.ts";
+import { handChatStop } from "../src/server/mcp.ts";
 import { subagentRefusal } from "../src/server/subagent.ts";
 import { chatEnvironmentNames } from "../src/server/table/hello.ts";
 import { openTable, pipeHere, pipeToTable, readPlace, readRefusal, runTable, runTableStop, stopTable, type Table, tableBusy, tableEnded, tableLogFile, type TableOptions, type TablePlace } from "../src/server/table/index.ts";
 import { tableSocket, writePlace } from "../src/server/table/place.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { type FakeHost, fakeHost, loadFlow, manualClock } from "./master/fake-host.ts";
-import { inPlay, makeTempFolder, testContext, testSystemCode, testSystemFolders } from "./support.ts";
+import { inPlay, makeTempFolder, tableChat, testContext, testSystemCode, testSystemFolders } from "./support.ts";
 
 // The table of a campaign (D-582): `rpg table` serves its page with no chat open, and the chats of the campaign run their commands in it, one at a time.
 
@@ -149,6 +150,13 @@ function knock(place: TablePlace, first: string): Promise<RawChat>
     });
 }
 
+/** The test's campaign made again for writing, where a chat opened by hand still sits at the table (D-627); in one to play only the table's own chat sits (D-658). */
+async function asWriting(): Promise<void>
+{
+    folder = makeTempFolder();
+    await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "fake", "--kind", "writing"], testContext(folder));
+}
+
 function hello(place: TablePlace, environment: Record<string, string> = {}, given: { token?: string; version?: string; } = {}): string
 {
     return `${JSON.stringify({ token: given.token ?? place.token, version: given.version ?? version, environment })}\n`;
@@ -174,10 +182,10 @@ function stopIt(table: Table, options: { within?: number; wait?: number; } = {})
 
 const initialize = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "test-host", version: "1" } } };
 
-/** A chat that sat and said initialize as a host does: its answer to the hello and to initialize read. */
+/** A chat that sat and said initialize as a host does, with a token as the table's own chat has (D-658): its answer to the hello and to initialize read. */
 async function sit(place: TablePlace, environment: Record<string, string> = {}): Promise<RawChat>
 {
-    const chat = await knock(place, hello(place, environment));
+    const chat = await knock(place, hello(place, { ...tableChat, ...environment }));
     expect(JSON.parse(await chat.line("{"))).toEqual({ ok: true });
     chat.send(initialize);
     await chat.answer(1);
@@ -426,18 +434,18 @@ describe("the table of a campaign", () => {
         expect(readRefusal(home, folder)).toBeUndefined();
     }, 20_000);
 
-    it("runs a chat's commands, its host the chat's and what it reads of its environment, with the page's link in its status and the asking tools there (D-279)", async () => {
+    it("runs a chat's commands, its host the chat's and what it reads of its environment, with the asking tools there (D-279)", async () => {
         const table = await open();
         const chat = await sit(table.place, { CLAUDE_CODE_SESSION_ID: "chat-1", RPG_TEST: "yes" });
         chat.send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
         expect(await chat.answer(2)).toContain('"name":"status"');
 
-        expect(await call(chat, 3, "status")).toContain(`Offer the player their dashboard's link in your first answer: ${table.url}.`);
+        expect(await call(chat, 3, "status")).toContain("Rocca");
         chat.send({ jsonrpc: "2.0", id: 4, method: "tools/list" });
         expect(await chat.answer(4)).toContain('"name":"ask"');
         expect(chats[0].host()).toBe("test-host");
         // Only the names the table reads, whatever a hello carries.
-        expect(chats[0].environment()).toEqual({ CLAUDE_CODE_SESSION_ID: "chat-1" });
+        expect(chats[0].environment()).toEqual({ CLAUDE_CODE_SESSION_ID: "chat-1", ...tableChat });
         expect(JSON.parse((await get(table.url, "/api/bell?probe")).body)).toMatchObject({ session: "chat-1" });
 
         await chat.leave();
@@ -450,21 +458,19 @@ describe("the table of a campaign", () => {
         const table = await open();
         const first = await sit(table.place);
         const real = "Asked whether a roll was real";
-        const offer = "Offer the player their dashboard's link";
-        expect(await call(first, 2, "status")).toContain(offer);
-        expect(await call(first, 3, "status")).not.toContain(offer);
+        expect(await call(first, 2, "status")).toContain("Rocca");
         expect(await call(first, 4, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).toContain(real);
         expect(await call(first, 5, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).not.toContain(real);
         const instructions = await call(first, 6, "instructions");
 
-        const second = await knock(table.place, hello(table.place));
+        const second = await knock(table.place, hello(table.place, tableChat));
         expect(JSON.parse(await second.line("{"))).toEqual({ refused: "busy" });
         await until(second.closed, "the busy chat sent away");
 
         await first.leave();
         await until(() => chats[0].host() === undefined, "the seat empty");
         const next = await sit(table.place);
-        expect(await call(next, 2, "status")).toContain(offer);
+        expect(await call(next, 2, "status")).toContain("Rocca");
         expect(await call(next, 3, "roll", { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false })).toContain(real);
         expect(await call(next, 4, "instructions")).toBe(instructions);
     });
@@ -485,7 +491,7 @@ describe("the table of a campaign", () => {
         await call(chat, 3, "status");
         chat.send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "roll", arguments: { notation: "1d20", why: "prova", who: "Elia", check: "Prova", hidden: false }, _meta: { threadId: "thread-1" } } });
         await chat.answer(4);
-        expect(context.chat).toMatchObject({ thread: "thread-1", session: "chat-1", dashboardOffered: true });
+        expect(context.chat).toMatchObject({ thread: "thread-1", session: "chat-1" });
         expect(pictured()).not.toEqual(before);
 
         await chat.leave();
@@ -558,14 +564,14 @@ describe("the table of a campaign", () => {
 
     it("refuses a chat of another engine, and ends for a newer one while no chat sits", async () => {
         const table = await open();
-        const older = await knock(table.place, hello(table.place, {}, { version: "1.2.2" }));
+        const older = await knock(table.place, hello(table.place, tableChat, { version: "1.2.2" }));
         expect(JSON.parse(await older.line("{"))).toEqual({ refused: "version" });
         const ended = settled(table.ended);
         const there = await knock(table.place, probe(table.place));
         expect(JSON.parse(await there.line("{"))).toMatchObject({ table: { version } });
         expect(ended()).toBe(false);
 
-        const newer = await knock(table.place, hello(table.place, {}, { version: "1.3.0" }));
+        const newer = await knock(table.place, hello(table.place, tableChat, { version: "1.3.0" }));
         expect(JSON.parse(await newer.line("{"))).toEqual({ refused: "version" });
         await until(ended, "the table ended", 5000);
         expect(readPlace(home, table.place.root)).toBeUndefined();
@@ -672,7 +678,7 @@ describe("what the table keeps from going wrong", () => {
         contexts[0].systemCode = { fake: { ...testSystemCode.fake, version: "0.9.0" } } as Context["systemCode"];
 
         const told = await call(chat, 4, "change", { page: "Ettore", field: "grit", by: -1 });
-        expect(told).toContain("is loaded at version 0.9.0, and 1.0.0 is installed now: the campaign's table ends by itself once no call is running: start it again (rpg table in the campaign's folder), then open a new chat");
+        expect(told).toContain("is loaded at version 0.9.0, and 1.0.0 is installed now: the campaign's table ends by itself once no call is running, and its page then offers the player to open the campaign again");
         await ticks(10);
         expect(ended()).toBe(false);
 
@@ -755,7 +761,7 @@ describe("what the table keeps from going wrong", () => {
         const late = await knock(table.place, "");
         time.pass(2000);
         await table.ended;
-        late.socket.write(hello(table.place));
+        late.socket.write(hello(table.place, tableChat));
         await until(late.closed, "the late knock closed");
         expect(late.lines).toEqual([]);
     });
@@ -775,7 +781,7 @@ describe("what the table keeps from going wrong", () => {
         };
 
         const table = await open({ chatFolders, log: (line) => said.push(line) });
-        const failing = await knock(table.place, hello(table.place));
+        const failing = await knock(table.place, hello(table.place, tableChat));
         await until(failing.closed, "the failing chat sent away");
         await until(() => said.some((line) => line.includes("boom as the chat sits")), "the failure said");
 
@@ -995,11 +1001,11 @@ describe("the table's own chat with the master", () => {
         return await get(table.url, "/api/master", "POST", { open: { host: "claudeCode", model: "sonnet" } });
     }
 
-    it("seats only its own server while it is open: a chat opened by hand is refused busy", async () => {
+    it("seats only its own server while it is open: a chat opened by hand is refused, another table chat's is busy", async () => {
         const table = await open(withMaster());
         expect((await openChat(table)).status).toBe(200);
         const byHand = await knock(table.place, hello(table.place));
-        expect(JSON.parse(await byHand.line("{"))).toEqual({ refused: "busy" });
+        expect(JSON.parse(await byHand.line("{"))).toEqual({ refused: "hand" });
         const stale = await knock(table.place, hello(table.place, { RPG_TABLE_MASTER: "token-0" }));
         expect(JSON.parse(await stale.line("{"))).toEqual({ refused: "busy" });
 
@@ -1022,7 +1028,7 @@ describe("the table's own chat with the master", () => {
 
         // Any other is still refused while the two sit: another token, or none.
         expect(JSON.parse(await (await knock(table.place, hello(table.place, { RPG_TABLE_MASTER: "token-2" }))).line("{"))).toEqual({ refused: "busy" });
-        expect(JSON.parse(await (await knock(table.place, hello(table.place))).line("{"))).toEqual({ refused: "busy" });
+        expect(JSON.parse(await (await knock(table.place, hello(table.place))).line("{"))).toEqual({ refused: "hand" });
 
         await subagent.leave();
         await until(() => said.includes("Another server of the chat left the table."), "the subagent's server gone");
@@ -1051,12 +1057,21 @@ describe("the table's own chat with the master", () => {
         const said: string[] = [];
         const input = new PassThrough();
         input.write("waiting\n");
-        expect(await pipeToTable(table.place.root, input, new PassThrough(), { home, version, environment: {}, log: (line) => said.push(line) })).toBe("busy");
+        expect(await pipeToTable(table.place.root, input, new PassThrough(), { home, version, environment: tableChat, log: (line) => said.push(line) })).toBe("busy");
         expect(said).toEqual([`rpg mcp: ${tableBusy}`]);
         expect(String(input.read())).toBe("waiting\n");
     });
 
-    it("does not open while a chat opened by hand sits", async () => {
+    it("opens in a campaign to play though a chat opened by hand knocked first: it took no seat, so it never keeps the page's chat away (D-658)", async () => {
+        const table = await open(withMaster());
+        const byHand = await knock(table.place, hello(table.place));
+        expect(JSON.parse(await byHand.line("{"))).toEqual({ refused: "hand" });
+        expect((await openChat(table)).status).toBe(200);
+        expect(masters).toHaveLength(1);
+    });
+
+    it("does not open while a chat opened by hand sits, in a campaign for writing", async () => {
+        await asWriting();
         const table = await open(withMaster());
         const byHand = await sit(table.place);
         const refused = await openChat(table);
@@ -1388,7 +1403,7 @@ describe("rpg mcp at its campaign's table", () => {
         const heard: string[] = [];
         output.setEncoding("utf8");
         output.on("data", (chunk: string) => heard.push(chunk));
-        const piping = pipeToTable(table.place.root, input, output, { home, version, environment: { CODEX_HOME: "/piped" }, wait: 2000 });
+        const piping = pipeToTable(table.place.root, input, output, { home, version, environment: { CODEX_HOME: "/piped", ...tableChat }, wait: 2000 });
 
         const send = (message: object): boolean => input.write(`${JSON.stringify(message)}\n`);
         send({ ...initialize, params: { ...initialize.params, clientInfo: { name: "piped-host", version: "1" } } });
@@ -1396,8 +1411,8 @@ describe("rpg mcp at its campaign's table", () => {
         send({ jsonrpc: "2.0", method: "notifications/initialized" });
         send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "status", arguments: {} } });
         await until(() => heard.join("").includes('"id":2}'), "status answered");
-        expect(heard.join("")).toContain(table.url);
-        expect(chats[0].environment()).toEqual({ CODEX_HOME: "/piped" });
+        expect(heard.join("")).toContain("Rocca");
+        expect(chats[0].environment()).toEqual({ CODEX_HOME: "/piped", ...tableChat });
 
         input.end();
         expect(await piping).toBe(0);
@@ -1415,12 +1430,20 @@ describe("rpg mcp at its campaign's table", () => {
         const output = new PassThrough();
         const heard: string[] = [];
         output.setEncoding("utf8").on("data", (chunk: string) => heard.push(chunk));
-        const piping = withEnvironment(dataFolderEnvironment(base), () => pipeHere(input, output, folder));
-        input.write(`${JSON.stringify(initialize)}\n`);
-        await until(() => heard.join("").includes('"id":1'), "initialize answered");
-        expect(chats[0].host()).toBe("test-host");
-        input.end();
-        expect(await piping).toBe(0);
+        // The table's chat's token, read from the process's environment as the hello is written, after the knock.
+        vi.stubEnv("RPG_TABLE_MASTER", tableChat.RPG_TABLE_MASTER);
+
+        try {
+            const piping = withEnvironment(dataFolderEnvironment(base), () => pipeHere(input, output, folder));
+            input.write(`${JSON.stringify(initialize)}\n`);
+            await until(() => heard.join("").includes('"id":1'), "initialize answered");
+            expect(chats[0].host()).toBe("test-host");
+            input.end();
+            expect(await piping).toBe(0);
+        } finally {
+            vi.unstubAllEnvs();
+        }
+
         expect(readPlace(data, folder)).toEqual(table.place);
     });
 
@@ -1434,7 +1457,7 @@ describe("rpg mcp at its campaign's table", () => {
         const hook = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){const r=n(s,c);if(r.url.endsWith('/server/mcp.ts'))process.stderr.write('loaded the server\\n');return r;}});";
 
         const rpgMcp = async (): Promise<{ code: number | null; out: string; err: string; }> => {
-            const child = spawn(process.execPath, ["--no-warnings", "--import", hook, cli, "mcp"], { cwd: folder, env: { ...process.env, ...dataFolderEnvironment(base), CLAUDE_CODE_ENTRYPOINT: "" } });
+            const child = spawn(process.execPath, ["--no-warnings", "--import", hook, cli, "mcp"], { cwd: folder, env: { ...process.env, ...dataFolderEnvironment(base), ...tableChat, CLAUDE_CODE_ENTRYPOINT: "" } });
             let out = "";
             let err = "";
             child.stdout.setEncoding("utf8").on("data", (chunk: string) => (out += chunk));
@@ -1459,13 +1482,14 @@ describe("rpg mcp at its campaign's table", () => {
         expect(alone.out).toContain('"name":"rpg"');
     }, 60_000);
 
-    it("the command line: rpg mcp refused as another chat sits serves only looking, and says why (D-588 (2))", async () => {
+    it("the command line: rpg mcp opened by hand in a campaign to play takes no seat at its table, plays nothing and says where the game is played (D-658)", async () => {
         const base = makeTempFolder();
         const data = withEnvironment(dataFolderEnvironment(base), () => userDataFolder());
         const said: string[] = [];
         const table = await open({ home: data, version: getVersion(), log: (line) => said.push(line) });
         const byHand = await knock(table.place, hello(table.place, {}, { version: getVersion() }));
-        expect(JSON.parse(await byHand.line("{"))).toEqual({ ok: true });
+        expect(JSON.parse(await byHand.line("{"))).toEqual({ refused: "hand" });
+        expect(chats[0].host()).toBeUndefined();
         const cli = fileURLToPath(new URL("../src/cli/cli.ts", import.meta.url));
         const child = spawn(process.execPath, ["--no-warnings", cli, "mcp"], { cwd: folder, env: { ...process.env, ...dataFolderEnvironment(base), CLAUDE_CODE_ENTRYPOINT: "" } });
         let out = "";
@@ -1481,9 +1505,20 @@ describe("rpg mcp at its campaign's table", () => {
         await until(() => out.includes('"id":2'), "status answered", 30_000);
         child.stdin.end();
         expect(await exited).toBe(0);
-        expect(said).toContain("A chat was refused (busy).");
-        expect(err).toContain(tableBusy);
-        expect(out).toContain(JSON.stringify(tableBusy).slice(1, -1));
+        expect(said.filter((line) => line === "A chat was refused (hand).")).toHaveLength(2);
+        expect(said).not.toContain("A chat sat at the table.");
+        expect(err).not.toContain(tableBusy);
+        expect(out).toContain(JSON.stringify(handChatStop).slice(1, -1));
         expect(out).not.toContain("Rocca");
     }, 60_000);
+
+    it("seats a chat opened by hand in a campaign for writing, as ever (D-627)", async () => {
+        await asWriting();
+        const said: string[] = [];
+        const table = await open({ log: (line) => said.push(line) });
+        const byHand = await knock(table.place, hello(table.place));
+        expect(JSON.parse(await byHand.line("{"))).toEqual({ ok: true });
+        await until(() => said.includes("A chat sat at the table."), "the chat seated");
+        expect(byHand.closed()).toBe(false);
+    });
 });

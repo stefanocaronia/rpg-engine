@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Player } from "../src/core/context.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { makeTempFolder, removeFolder, tableChat, testContext } from "./support.ts";
 
 let folder: string;
 let client: Client | undefined;
@@ -29,7 +29,7 @@ async function shown(system: string | undefined): Promise<Record<string, string>
     }
 
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(context).connect(serverTransport);
+    await createMcpServer(context, tableChat).connect(serverTransport);
     client = new Client({ name: "test", version: "1.0.0" });
     await client.connect(clientTransport);
     return described(client);

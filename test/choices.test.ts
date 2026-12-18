@@ -55,7 +55,8 @@ describe("the choices command", () => {
         const result = await prepare(level);
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain("The choices of Ennio, Livello 2, wait on the player's dashboard.");
-        expect(result.output).toContain("http://127.0.0.1:5760");
+        // The dashboard's chat is part of its page: no link to give (D-658).
+        expect(result.output).not.toContain("http://127.0.0.1:5760");
         const [set] = readChoices(folder);
         expect(set).toMatchObject({ who: "Ennio", title: "Livello 2", made: "2026-10-02" });
         expect(set.items.map((item) => item.pick)).toEqual([{ least: 1, most: 1 }, { least: 1, most: 1 }, { least: 0, most: 2 }]);

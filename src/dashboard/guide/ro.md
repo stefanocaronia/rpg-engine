@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: ghidul complet
 
 **RPG Engine** îți permite să joci un joc de rol de masă cu o **IA în rolul de maestru de joc**. Joci în **tabloul de bord**, o fereastră pe calculatorul tău cu fișa ta, zarurile, hărțile, jurnalul și **chatul** cu maestrul de joc.
@@ -87,23 +87,6 @@ Apasă **Deschide chatul**, apoi **Începe**. Primul răspuns poate dura câteva
 1. **Setări**: maestrul de joc te întreabă cum vrei să joci, câteva întrebări odată: cât de grea e lumea, dacă poți muri, când te poți întoarce la o salvare. Scrie *Decizi tu* ca să aleagă el. Totul poate fi schimbat mai târziu.
 2. **Sesiunea zero**: îți creezi personajul împreună cu maestrul de joc, ca la o masă de joc. RPG Engine face socotelile fișei. Dacă ai deja un personaj, atașează fișa lui în chat cu agrafa sau lipește-o.
 3. **Joc**: maestrul de joc pune prima scenă.
-
-### 2.6 Jocul în aplicația ta de AI
-
-Poți juca și în chatul propriu al aplicației tale de AI, într-un terminal sau în aplicația ei desktop, cu tabloul de bord alături.
-
-1. Deschide un terminal în folderul în care ții jocurile tale: dă clic dreapta pe folder și alege **Deschide în Terminal** (Windows) sau **Servicii > Terminal nou la dosar** (macOS).
-2. Scrie `rpg init "The Salt Isles"`: se creează folderul `The Salt Isles` cu o campanie nouă în el.
-3. Pornește aplicația în acel folder: `claude`, `codex`, `agy` pentru Antigravity sau `opencode`. Spune da când te întreabă dacă ai încredere în folder: în Claude Code, răspunsul deja selectat este *No, exit*.
-4. Scrie *Salut! Hai să începem.* Maestrul de joc îți dă linkul către tabloul de bord: deschide-l lângă chat.
-
-Bine de știut:
-
-- Nu deschide detaliile uneltelor pe care le folosește aplicația ta (în Claude Code, ctrl+o): pot arăta secrete.
-- În aplicația desktop Codex, oprește memoriile pentru chaturile jocului.
-- Dacă maestrul de joc nu cunoaște jocul, scrie `rpg init` în folderul campaniei și deschide un chat nou.
-- Dacă Windows nu găsește `claude`, adaugă în PATH folderul numit de instalatorul lui, apoi deschide un terminal nou.
-- Un singur chat joacă o campanie la un moment dat: cât timp al tău este deschis, chatul din tabloul de bord așteaptă.
 
 ---
 
@@ -230,7 +213,7 @@ Un **Sistem de joc** reunește datele unui joc: fișa, creaturile, obiectele, vr
 
 Dacă nu ai o lume scrisă, maestrul de joc construiește una pornind de la premisa ta și o ține minte.
 
-Ca să joci o aventură sau o carte pe care o deții, atașează fișierul ei în chat cu agrafa și cere: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* În chatul aplicației tale de AI, dă în schimb calea fișierului, de exemplu `D:\Books\adventure.pdf`: un fișier din afara campaniei este citit doar după ce spui da. Se citește cel mai bine ca text, EPUB, Word sau PDF cu text selectabil.
+Ca să joci o aventură sau o carte pe care o deții, atașează fișierul ei în chat cu agrafa și cere: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Sau scrie calea fișierului, de exemplu `D:\Books\adventure.pdf`: un fișier din afara campaniei este citit doar după ce spui da. Se citește cel mai bine ca text, EPUB, Word sau PDF cu text selectabil.
 
 Întregul document ajunge la compania AI-ului care îl citește. O campanie se joacă o singură dată: ca să joci din nou aceeași aventură, creează o campanie nouă.
 

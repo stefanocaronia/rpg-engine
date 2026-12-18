@@ -1,6 +1,6 @@
 // The master's chat as the campaign's table drives it (D-658): `rpg table` serves the page, the AI player opens the chat there and writes in it as a person
 // does, and the table's trace gives each turn's lines in Claude Code's own shape, for the counts: Claude Code's as they are, Antigravity's written again
-// by acp-turn.mjs. How to run it: README.md in this folder.
+// by acp-turn.mjs, Codex's by codex-turn.mjs. How to run it: README.md in this folder.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,18 +14,19 @@ const pageTurnWait = 60_000;
 
 /**
  * Starts the table of `campaign` with `environment`, its trace in the session's `turns/`, opens its page on `page` and there a chat with `host`, `model` and
- * `effort`: Claude Code, or with `acp`, acp-turn.mjs's reader of its trace, a host the table speaks to by the Agent Client Protocol, as Antigravity. Gives
+ * `effort`: Claude Code, or with `reader`, the reader of its trace in Claude Code's shape and the name of its own lines, another host: Antigravity
+ * (acp-turn.mjs, "acp") or Codex (codex-turn.mjs, "codex"), Codex with `codexHome`, where it keeps its settings and its login. Gives
  * `turn(prompt, streamFile)`, the player's words written on the page and the master's turn read back; `pageTurn(streamFile)`, the turn a sentence said on
  * the page started by itself; and `close()`, which asks the table to end. Each turn gives `{ text, cost, isolation, error }`.
  */
-export async function tableChat({ cli, campaign, environment, folder, page, host = "claudeCode", acp, model, effort })
+export async function tableChat({ cli, campaign, environment, folder, page, host = "claudeCode", reader, model, effort, codexHome })
 {
     const trace = join(folder, "turns", "trace.jsonl");
     mkdirSync(join(folder, "turns"), { recursive: true });
     // The run's environment, without the MCP variables of a Claude Code session it may have been started from and without a key that pays by the call (D-493),
-    // and with a Codex home of its own, which the table, setting up every host, would otherwise write in.
+    // and, unless Codex is the master, with a Codex home of its own, which the table, setting up every host, would otherwise write in.
     const kept = Object.fromEntries(Object.entries(environment).filter(([name]) => !/^MCP_/i.test(name) && name.toUpperCase() !== "OPENAI_API_KEY"));
-    const tableEnvironment = { ...kept, CODEX_HOME: join(folder, "codex-home"), RPG_MASTER_TRACE: trace };
+    const tableEnvironment = { ...kept, CODEX_HOME: codexHome ?? join(folder, "codex-home"), RPG_MASTER_TRACE: trace };
     const table = spawn(process.execPath, [cli, "table"], { cwd: campaign, env: tableEnvironment, stdio: ["ignore", "pipe", "pipe"] });
     const errors = [];
     table.stderr.on("data", (data) => errors.push(String(data)));
@@ -66,14 +67,14 @@ export async function tableChat({ cli, campaign, environment, folder, page, host
     // The lines of the trace already given to a turn; the chat's opening goes with the first.
     const read = { lines: 0, init: undefined };
 
-    // The lines since the last turn, in the turn's file; the turn's text as the page shows it. A host of the protocol's has its lines as they were beside the
-    // turn's, in <label>.acp.jsonl.
+    // The lines since the last turn, in the turn's file; the turn's text as the page shows it. Another host than Claude Code has its lines as they were
+    // beside the turn's, as <label>.acp.jsonl or <label>.codex.jsonl.
     const settle = async (streamFile, label, state) => {
         const entries = traceSince(trace, read);
 
-        if (acp !== undefined) {
-            writeLines(streamFile.replace(/\.jsonl$/, ".acp.jsonl"), entries.map((entry) => entry.line));
-            const turn = acp(entries);
+        if (reader !== undefined) {
+            writeLines(streamFile.replace(/\.jsonl$/, `.${reader.name}.jsonl`), entries.map((entry) => entry.line));
+            const turn = reader.read(entries);
             writeLines(streamFile, turn.events.map((event) => JSON.stringify(event)));
             const text = await page.read(label);
             return { text, cost: 0, isolation: turn.isolation, error: stateProblem(state) || turn.error };

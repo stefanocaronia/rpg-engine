@@ -8,7 +8,7 @@ import { leastStoryWords, sameName, storyWords } from "../../core/text.ts";
 import { findPage, isEmptyField, isInParty, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
-import { toldNowhereNote, turnsMarkNote } from "../shared/campaign/table-marks.ts";
+import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
@@ -80,7 +80,7 @@ export const scene = defineCommand({
         told: z.string().optional().describe(
             "next: the turn that ends, told to the player as a great game master tells it: of a party member what they see, think and do, with their words; "
                 + "of a foe or an ally what they do, as the player's character sees and hears it; and how it ends. The player reads this and nothing of your thinking. "
-                + "At the campaign's table every next needs it, the player's character's turn too: there, what their action did, after any dice, as they live it, never their words again. "
+                + "Every next needs it, the player's character's turn too: what their action did, after any dice, as they live it, never their words again. "
                 + 'Such as "The bandit vaults the table, blade low; Lena takes it on her shield and shoves him back into the hearth, and he comes up roaring."',
         ),
     }),
@@ -176,9 +176,7 @@ export const scene = defineCommand({
             case "no-turns":
                 return `No turns run in ${result.title}: nothing to end, and the scene goes on. To start turns, give who takes them, in order. In the scene: ${result.inScene}.`;
             case "next":
-                return `${turnText(result, true, result.atTable === true)}${noTurnText(result.noTurn)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}${
-                    result.toldNowhere === true ? `\n${toldNowhereNote("the turn")}` : ""
-                }`;
+                return `${turnText(result, true)}${noTurnText(result.noTurn)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
 
             // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or time makes a new one, a fight breaking out does not (T-319).
             case "told-after":
@@ -411,7 +409,7 @@ function endedText(ended: string[]): string
 
 /**
  * The turn that ends, told in the call that ends it (SCN-12): at the table required, refused with too few words of story, then handed to the page before the
- * turn passes, so that its line names whose turn it was and the view it keeps is the one it left; elsewhere taken, with a reminder that no page shows it.
+ * turn passes, so that its line names whose turn it was and the view it keeps is the one it left; on the command line, with no page, not asked.
  */
 function toldTurn(context: Context, world: World, current: Scene, told: string | undefined, pass: () => SceneResult): SceneResult
 {
@@ -424,8 +422,7 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
     }
 
     if (!atTable || current.order === undefined || current.turn === undefined) {
-        const passed = pass();
-        return told === undefined || atTable || passed.action !== "next" ? passed : { ...passed, toldNowhere: true };
+        return pass();
     }
 
     if (storyWords(told ?? "") < leastStoryWords) {

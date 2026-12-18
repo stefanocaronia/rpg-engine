@@ -8,7 +8,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { corePart, layeredPart } from "../src/instructions/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { explorationGuidance, fightGuidance, inPlay, madeSystem, makeTempFolder, removeFolder, testContext, travelGuidance } from "./support.ts";
+import { explorationGuidance, fightGuidance, inPlay, madeSystem, makeTempFolder, removeFolder, tableChat, testContext, travelGuidance } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -120,7 +120,7 @@ describe("a part of the instructions in a chat (D-97)", () => {
         await ok("init", "--name", "Rocca", "--system", "fake");
         inPlay(folder);
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(testContext(folder)).connect(serverTransport);
+        await createMcpServer(testContext(folder), tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
         const call = async (name: string, args: Record<string, unknown>): Promise<string> => ((await host.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;

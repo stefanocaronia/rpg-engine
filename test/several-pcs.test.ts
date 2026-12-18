@@ -70,7 +70,7 @@ describe("the party of more than one player character (VIEW-12)", () => {
         await ok("scene", "order", "--order", "Varro", "--order", "Ettore", "--order", "Bruna");
         // Varro first, then Ettore's turn, handed to him by name (D-480 (5)).
         expect(await ok("scene", "next")).toContain(
-            "now Ettore, a player character (then Bruna): stop here and hand Ettore the turn, by name, unless the player already said what Ettore does. Your messages since the player last wrote tell every turn in order",
+            "now Ettore, a player character (then Bruna): stop here and hand Ettore the turn, by name, unless the player already said what Ettore does. The player has already read in the chat each turn you told",
         );
         expect((await json("view")).foreground).toBe("Ettore");
         const wrong = await runCommandLine(["view", "--focus", "Varro"], context);

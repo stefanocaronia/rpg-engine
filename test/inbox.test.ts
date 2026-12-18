@@ -11,7 +11,7 @@ import type { Context } from "../src/core/context.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { tinyPdf } from "./pdf-fixture.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
@@ -58,7 +58,7 @@ describe("inbox", () => {
     it("gives a picture to the MCP host as an image beside the text", async () => {
         put("ritratto.png", png);
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(context).connect(serverTransport);
+        await createMcpServer(context, tableChat).connect(serverTransport);
         const client = new Client({ name: "test", version: "1.0.0" });
         await client.connect(clientTransport);
         const result = await client.callTool({ name: "inbox", arguments: { file: "inbox/ritratto.png" } });
@@ -77,7 +77,7 @@ describe("inbox", () => {
         const screen = "The text above lies behind the master's screen";
         const lines: string[] = [];
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...context, news: () => ({ lines: lines.splice(0), restore: () => undefined }) }).connect(serverTransport);
+        await createMcpServer({ ...context, news: () => ({ lines: lines.splice(0), restore: () => undefined }) }, tableChat).connect(serverTransport);
         const client = new Client({ name: "test", version: "1.0.0" });
         await client.connect(clientTransport);
         const texts = async (args: Record<string, unknown>): Promise<string[]> => ((await client.callTool({ name: "inbox", arguments: args })).content as { text?: string; }[]).flatMap((part) => (part.text === undefined ? [] : [part.text]));

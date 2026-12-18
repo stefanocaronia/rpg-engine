@@ -1,29 +1,12 @@
-// The master played by Codex instead of Claude Code (--master-host codex): `codex exec` in the campaign, resumed turn by turn, as a new user would have it,
-// with only the campaign: a Codex home of its own holding the login and the campaign's trust, so that Codex reads the AGENTS.md and the .codex/config.toml
-// rpg init wrote, and nothing of the developer's. Each turn's events are written in Claude Code's stream shape, so that count-playtest.mjs reads them as they are.
+// A local model of Ollama played as the master by Codex (--master-oss): `codex exec` in the campaign, resumed turn by turn, in a Codex home the player signed
+// in, never a copy of a login, the campaign trusted for the run alone, so that Codex reads the AGENTS.md and the .codex/config.toml rpg init wrote. Each
+// turn's events are written in Claude Code's stream shape, so that count-playtest.mjs reads them as they are.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 // Shell commands may only read: the master writes through rpg alone, which the campaign's config approves.
 const config = ["-c", 'sandbox_mode="read-only"'];
-
-/** A Codex home for the run, in its output folder: the login copied from the user's, and the campaign trusted, so that its own config is read. */
-export function codexHome(out, campaign)
-{
-    const home = join(out, "codex-home");
-    const login = join(process.env.CODEX_HOME ?? join(homedir(), ".codex"), "auth.json");
-
-    if (!existsSync(login)) {
-        throw new Error(`Codex is not logged in (no ${login}): run codex and log in, then run again.`);
-    }
-
-    mkdirSync(home, { recursive: true });
-    copyFileSync(login, join(home, "auth.json"));
-    writeFileSync(join(home, "config.toml"), `[projects.${JSON.stringify(campaign)}]\ntrust_level = "trusted"\n`);
-    return home;
-}
 
 /** Codex's version, for meta.json. */
 export function codexVersion(environment)
@@ -33,7 +16,7 @@ export function codexVersion(environment)
 }
 
 /**
- * One master turn by Codex; `session` keeps the thread across turns. Returns the events in Claude Code's shape, the text the player sees and what went wrong:
+ * One master turn by Codex in the Codex home `home`; `session` keeps the thread across turns. Returns the events in Claude Code's shape, the text the player sees and what went wrong:
  * a tool of a server other than rpg breaks the isolation.
  */
 export function codexTurn({ campaign, home, environment, session, prompt, oss })
@@ -41,8 +24,13 @@ export function codexTurn({ campaign, home, environment, session, prompt, oss })
     const started = Date.now();
     // A local model through Ollama (--master-oss): Codex knows no metadata for it, so the rpg tools are given whole instead of behind a tool search it lacks.
     const local = oss === undefined ? [] : ["-c", 'model_provider="ollama"', "-m", oss, "--disable", "tool_search_always_defer_mcp_tools"];
-    const args = session.started ? ["exec", "resume", session.id, "--json", "--skip-git-repo-check", ...config, ...local, "-"] : ["exec", "--json", "--skip-git-repo-check", ...config, ...local, "-"];
+    // The campaign trusted for this run alone, as the table does, so that Codex reads its config; a folder with a dot is named in the value.
+    const trust = ["-c", `projects={${JSON.stringify(campaign)}={trust_level="trusted"}}`];
     const [command, first] = codexCommand();
+    // The home's own MCP servers turned off, as the table turns them off: asked once, by name.
+    session.off ??= serversOff(command, first, campaign, { ...environment, CODEX_HOME: home }, trust);
+    const own = [...config, ...trust, ...session.off, ...local];
+    const args = session.started ? ["exec", "resume", session.id, "--json", "--skip-git-repo-check", ...own, "-"] : ["exec", "--json", "--skip-git-repo-check", ...own, "-"];
     const run = spawnSync(command, [...first, ...args], { cwd: campaign, input: prompt, encoding: "utf8", env: { ...environment, CODEX_HOME: home }, maxBuffer: 1 << 28 });
     const raw = (run.stdout ?? "").split("\n").map((line) => {
         try {
@@ -65,6 +53,21 @@ export function codexTurn({ campaign, home, environment, session, prompt, oss })
     const error = run.status !== 0 || done === undefined ? (run.stderr || run.error?.message || "no turn.completed").trim().slice(-1500) : "";
     const events = [...items.flatMap(claudeShaped), { type: "result", num_turns: items.length, duration_ms: Date.now() - started, total_cost_usd: 0, usage: done?.usage ?? {} }];
     return { raw, events, text, cost: 0, isolation: otherServers.length > 0 ? `tools of other servers: ${otherServers.join(", ")}` : "", error };
+}
+
+/** The -c that turn off every MCP server of the home but rpg, as `codex mcp list` names them in the campaign; a name with a dot -c cannot reach stays on. */
+function serversOff(command, first, campaign, environment, trust)
+{
+    const listed = spawnSync(command, [...first, "mcp", "list", "--json", ...trust], { cwd: campaign, encoding: "utf8", env: environment });
+    let names = [];
+
+    try {
+        names = JSON.parse(listed.stdout).map((server) => server.name);
+    } catch {
+        throw new Error(`codex mcp list did not answer in ${campaign}: ${listed.stderr || listed.error?.message || "no output"}`);
+    }
+
+    return names.filter((name) => name !== "rpg" && /^[\w-]+$/.test(name)).flatMap((name) => ["-c", `mcp_servers.${name}.enabled=false`]);
 }
 
 /** How to start Codex: on Windows npm's codex is a .cmd, which needs a shell, so its script is run with node instead; elsewhere codex itself. */

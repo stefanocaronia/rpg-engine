@@ -57,13 +57,10 @@ export function buttonsWritingInstructions(): string
     return readInstructions("buttons-writing.md");
 }
 
-/**
- * The dashboard at its link, which the game is played with, and how the player uses it, for the master to offer it and help them (D-404); at the table, whose
- * chat is part of the page, without the link.
- */
-export function dashboardInstructions(link: string, atTable = false): string
+/** The dashboard's page, whose chat the game is played in (D-658), and how the player uses it, for the master to help them (D-404). */
+export function dashboardInstructions(): string
 {
-    return atTable ? readInstructions("dashboard-table.md") : readInstructions("dashboard.md").replace("{link}", link);
+    return readInstructions("dashboard.md");
 }
 
 /** The game master's full instructions, as the `instructions` command gives them. */

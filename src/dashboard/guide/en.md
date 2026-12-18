@@ -87,23 +87,6 @@ Press **Open the chat**, then **Begin**. The first answer can take a couple of m
 2. **Session zero**: you make your character with the master, as at a table. RPG Engine does the sums of the sheet. If you already have a character, attach its sheet in the chat with the paper clip, or paste it.
 3. **Play**: the master sets the first scene.
 
-### 2.6 Playing in your AI app
-
-You can also play in your AI app's own chat, in a terminal or in its desktop app, with the dashboard beside it.
-
-1. Open a terminal in the folder where you keep your games: right-click the folder and choose **Open in Terminal** (Windows) or **Services > New Terminal at Folder** (macOS).
-2. Write `rpg init "The Salt Isles"`: it makes the folder `The Salt Isles` with a new campaign in it.
-3. Start your app in that folder: `claude`, `codex`, `agy` for Antigravity, or `opencode`. Say yes when it asks whether you trust the folder: in Claude Code the answer already selected is *No, exit*.
-4. Write *Hi! Let's start.* The master gives you the link to your dashboard: open it beside the chat.
-
-Good to know:
-
-- Do not open the details of the tools your app uses (in Claude Code, ctrl+o): they can show secrets.
-- In Codex's desktop app, turn memories off for the game's chats.
-- If the master does not know the game, write `rpg init` in the campaign folder and open a new chat.
-- If Windows does not find `claude`, add the folder its installer named to the PATH, then open a new terminal.
-- One chat at a time plays a campaign: while yours is open, the dashboard's chat waits.
-
 ---
 
 ## 3. Playing <!-- icon: chat -->
@@ -229,7 +212,7 @@ A **game system** is the data of one game: the sheet, creatures, items, spells a
 
 Without a written world, the master builds one from your premise, and keeps it.
 
-To play an adventure or a book you own, attach its file in the chat with the paper clip and ask: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* In your AI app's chat, give its path instead, as `D:\Books\adventure.pdf`: a file outside the campaign is read only after your yes. It reads best as text, EPUB, Word or a PDF whose text can be selected.
+To play an adventure or a book you own, attach its file in the chat with the paper clip and ask: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Or write its path, as `D:\Books\adventure.pdf`: a file outside the campaign is read only after your yes. It reads best as text, EPUB, Word or a PDF whose text can be selected.
 
 The whole document goes to the company of the AI that reads it. A campaign is played once: to play the same adventure again, create a new campaign.
 

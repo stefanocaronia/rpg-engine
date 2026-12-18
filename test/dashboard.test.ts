@@ -45,7 +45,7 @@ import { dashboardOpener } from "../src/server/dashboard/opener.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { answers } from "../src/server/page/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext, testSystemFolders } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext, testSystemFolders } from "./support.ts";
 
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 
@@ -1092,15 +1092,8 @@ describe("the dashboard's server (D-270, D-272)", () => {
             }
         }
 
-        const dashboarded = { ...context, dashboard: "http://localhost:4747", chat: { calls: 0 } };
-        const status = await runCommandLine(["status"], dashboarded);
-        expect(status.output).toMatch(/^Offer the player their dashboard's link in your first answer: http:\/\/localhost:4747\.\n/);
-        expect((await runCommandLine(["status"], dashboarded)).output).toContain("Dashboard: http://localhost:4747.");
-        // A page another chat serves is never offered as this one's (D-577).
-        const held = (await runCommandLine(["status"], { ...context, dashboard: "http://localhost:4747", dashboardHeld: true, chat: { calls: 0 } })).output;
-        expect(held).toMatch(/^The dashboard at http:\/\/localhost:4747 is served by another chat of this campaign that is still open/);
-        expect(held).not.toContain("Offer the player");
-        expect(held).not.toContain("Dashboard: ");
+        // The game is played in the page's chat, which needs no link to it (D-658).
+        expect((await runCommandLine(["status"], { ...context, dashboard: "http://localhost:4747", chat: { calls: 0, atTable: true } })).output).not.toContain("localhost:4747");
     });
 
     it("turns down every hostile body on every write, changing nothing and staying up (T-63)", { timeout: 60_000 }, async () => {
@@ -1179,7 +1172,6 @@ describe("the session's notices (D-193, D-272)", () => {
             await runCommandLine(["init", "--name", "Nuova", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], served);
             await opener.open();
             expect(served.dashboard).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-            expect((await runCommandLine(["status"], served)).output).toContain(`Offer the player their dashboard's link in your first answer: ${served.dashboard}.`);
         } finally {
             await opener.close();
             session.close();
@@ -1193,7 +1185,7 @@ describe("the page as the chat starts (D-577)", () => {
         let opened = 0;
         const files = new SessionStore({ systemFolders: context.systemFolders });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...context, files }, {}, {
+        await createMcpServer({ ...context, files }, tableChat, {
             beforeCall: async () => {
                 opened++;
             },
@@ -2457,8 +2449,8 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         // The master knows it from the start: the buttons are for choices alone.
         expect((await runCommandLine(["instructions"], served)).output).toContain("The player rolls their own dice: ask every roll of their character in words");
         // And the dashboard, to tell the player how to use it (D-404); none without one.
-        expect((await runCommandLine(["instructions"], { ...served, dashboard: "http://127.0.0.1:4747" })).output).toContain("The game is played with the player's dashboard open beside the chat, at http://127.0.0.1:4747");
-        expect((await runCommandLine(["instructions"], { ...served, dashboard: undefined })).output).not.toContain("dashboard open");
+        expect((await runCommandLine(["instructions"], { ...served, dashboard: "http://127.0.0.1:4747" })).output).toContain("The player plays in the dashboard's page, and this chat is part of it");
+        expect((await runCommandLine(["instructions"], { ...served, dashboard: undefined })).output).not.toContain("dashboard's page");
         expect(await askedNow()).toBeNull();
         page.close();
     });

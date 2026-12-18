@@ -80,9 +80,9 @@ describe("the instructions always given (D-532)", () => {
 });
 
 describe("the dashboard's sections (D-532)", () => {
-    it("are not in the instructions, which give its link and how to read them when the player asks", async () => {
+    it("are not in the instructions, which give how to read them when the player asks, and never its link (D-658)", async () => {
         const given = await chat(link)("instructions");
-        expect(given).toContain(`at ${link}:`);
+        expect(given).not.toContain(link);
         expect(given).toContain("When they ask how to use it, call `instructions` with part dashboard");
         expect(given).not.toContain("- Party: their character's sheet");
     });

@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, tableChat, testContext } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -32,7 +32,7 @@ function extension(name: string, code: string): void
 async function packageTools(): Promise<string[]>
 {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(context).connect(serverTransport);
+    await createMcpServer(context, tableChat).connect(serverTransport);
     const client = new Client({ name: "test", version: "1.0.0" });
     await client.connect(clientTransport);
 

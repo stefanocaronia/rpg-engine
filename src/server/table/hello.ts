@@ -23,7 +23,7 @@ export interface Hello
 }
 
 /** Why a table does not let a chat sit: a wrong token, another engine, another chat sitting, or the table ending. */
-export type Refusal = "token" | "version" | "busy" | "ending";
+export type Refusal = "token" | "version" | "busy" | "ending" | "hand";
 
 /**
  * The table's answer: the chat sits, or why not; to a probe, the table's engine and whether a chat sits; to a stop, that it ends. After any but a yes the

@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine：完整指南
 
 **RPG Engine** 让你和一位 **AI 主持人**一起玩桌面角色扮演游戏。你在**仪表盘**里玩：这是电脑上的一个窗口，里面有你的角色卡、骰子、地图、日志，还有和主持人的**聊天**。
@@ -87,23 +87,6 @@ rpg open
 1. **设置**：主持人会问你想怎么玩，每次问几个问题：世界有多难，角色会不会死，什么时候可以回到某个存档。写“*你来定*”，就由主持人来选。之后一切都可以更改。
 2. **零号团**：你和主持人一起创建角色，就像在牌桌上一样。角色卡上的数字由 RPG Engine 来算。如果你已经有角色了，可以用回形针把它的角色卡附到聊天里，也可以直接粘贴。
 3. **游戏**：主持人布置第一个场景。
-
-### 2.6 在你的 AI 应用里玩
-
-你也可以在 AI 应用自带的聊天里玩，在终端里或在它的桌面应用里都行，仪表盘开在旁边。
-
-1. 在你存放游戏的文件夹里打开终端：右键点击该文件夹，选择**在终端中打开**（Windows）或**服务 > 新建位于文件夹位置的终端**（macOS）。
-2. 输入 `rpg init "The Salt Isles"`：它会生成文件夹 `The Salt Isles`，里面是一个新战役。
-3. 在那个文件夹里启动你的应用：`claude`，`codex`，Antigravity 用 `agy`，或 `opencode`。当它问是否信任这个文件夹时，回答“是”：注意，在 Claude Code 里，默认选中的答案是 *No, exit*。
-4. 写下 *你好！我们开始吧。* 主持人会给你仪表盘的链接：打开它，放在聊天旁边。
-
-需要知道的几点：
-
-- 不要打开你的应用所用工具的详情（在 Claude Code 里是 ctrl+o）：其中可能含有秘密。
-- 在 Codex 的桌面应用里，请为游戏的聊天关闭记忆。
-- 如果主持人不认识这个游戏，请在战役文件夹里输入 `rpg init`，然后开启一个新聊天。
-- 如果 Windows 找不到 `claude`，请把它的安装程序提示的文件夹添加到 PATH，然后打开一个新的终端。
-- 同一时间只有一个聊天在玩一个战役：你自己的聊天开着时，仪表盘的聊天会等待。
 
 ---
 
@@ -230,7 +213,7 @@ RPG Engine 会在每个场景结束时为战役存档。何时可以回到过去
 
 如果没有现成的世界，主持人会根据你的设定构建一个，并一直保留。
 
-想玩自己持有的冒险模组或书籍，请用回形针把文件附到聊天里，然后说：*[Import this adventure as our campaign. Don't tell me anything that's in it.]* 如果是在你的 AI 应用的聊天里，就改为给出文件路径，例如 `D:\Books\adventure.pdf`：战役文件夹以外的文件，要等你同意后才会读取。文本、EPUB、Word，或者可以选中文字的 PDF，读取效果最好。
+想玩自己持有的冒险模组或书籍，请用回形针把文件附到聊天里，然后说：*[Import this adventure as our campaign. Don't tell me anything that's in it.]* 或者直接写出文件路径，例如 `D:\Books\adventure.pdf`：战役文件夹以外的文件，要等你同意后才会读取。文本、EPUB、Word，或者可以选中文字的 PDF，读取效果最好。
 
 整份文档都会发送给运行这个 AI 的公司。一个战役只能玩一次：想再玩同一个冒险，请新建一个战役。
 

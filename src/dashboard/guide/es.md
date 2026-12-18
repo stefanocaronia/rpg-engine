@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: la guía completa
 
 **RPG Engine** te permite jugar un juego de rol de mesa con una **IA como máster**. Juegas en el **Panel**, una ventana de tu equipo con tu ficha, los dados, los mapas, tu diario y el **chat** con el máster.
@@ -87,23 +87,6 @@ Pulsa **Abrir el chat** y luego **Empezar**. La primera respuesta puede tardar u
 1. **Ajustes**: el máster te pregunta cómo quieres jugar, unas pocas preguntas cada vez: lo difícil que es el mundo, si puedes morir, cuándo puedes volver a una partida guardada. Escribe *Decides tú* para que elija el máster. Todo se puede cambiar después.
 2. **Sesión cero**: creas tu personaje con el máster, como en una mesa. RPG Engine hace las cuentas de la ficha. Si ya tienes un personaje, adjunta su ficha en el chat con el clip, o pégala.
 3. **Jugar**: el máster presenta la primera escena.
-
-### 2.6 Jugar en tu app de IA
-
-También puedes jugar en el chat propio de tu app de IA, en una terminal o en su app de escritorio, con el Panel al lado.
-
-1. Abre una terminal en la carpeta donde guardas tus juegos: haz clic derecho en la carpeta y elige **Abrir en Terminal** (Windows) o **Servicios > Nueva Terminal en la carpeta** (macOS).
-2. Escribe `rpg init "The Salt Isles"`: crea la carpeta `The Salt Isles` con una campaña nueva dentro.
-3. Inicia tu app en esa carpeta: `claude`, `codex`, `agy` para Antigravity, u `opencode`. Responde que sí cuando pregunte si confías en la carpeta: en Claude Code la respuesta que aparece marcada es *No, exit*.
-4. Escribe *¡Hola! Vamos a empezar.* El máster te da el enlace a tu Panel: ábrelo junto al chat.
-
-Conviene saber:
-
-- No abras los detalles de las herramientas que usa tu app (en Claude Code, ctrl+o): pueden mostrar secretos.
-- En la app de escritorio de Codex, desactiva las memorias para los chats del juego.
-- Si el máster no conoce el juego, escribe `rpg init` en la carpeta de la campaña y abre un chat nuevo.
-- Si Windows no encuentra `claude`, añade al PATH la carpeta que nombró su instalador y luego abre una terminal nueva.
-- Una campaña la juega un solo chat a la vez: mientras el tuyo está abierto, el chat del Panel espera.
 
 ---
 
@@ -230,7 +213,7 @@ Las **Extensiones** añaden algo al juego, como el clima. Añádelas en **Paquet
 
 Si no hay un mundo escrito, el máster construye uno a partir de tu premisa y lo conserva.
 
-Para jugar una aventura o un libro que tengas, adjunta su archivo en el chat con el clip y pide: *[Importa esta aventura como nuestra campaña. No me cuentes nada de lo que contiene.]* En el chat de tu app de IA, indica en cambio su ruta, como `D:\Books\adventure.pdf`: un archivo fuera de la campaña solo se lee después de tu sí. Se lee mejor como texto, EPUB, Word o un PDF cuyo texto se pueda seleccionar.
+Para jugar una aventura o un libro que tengas, adjunta su archivo en el chat con el clip y pide: *[Importa esta aventura como nuestra campaña. No me cuentes nada de lo que contiene.]* O escribe su ruta, como `D:\Books\adventure.pdf`: un archivo fuera de la campaña solo se lee después de tu sí. Se lee mejor como texto, EPUB, Word o un PDF cuyo texto se pueda seleccionar.
 
 El documento completo va a la empresa de la IA que lo lee. Una campaña se juega una sola vez: para volver a jugar la misma aventura, crea una campaña nueva.
 

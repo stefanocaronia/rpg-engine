@@ -26,7 +26,7 @@ export type SceneResult =
     | ({ action: "open"; title: string; type: string; opened?: string; place?: string; members: Member[]; around: string; part: string; seen?: Record<string, string>; } & Brought)
     | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; seenAs?: SeenAs; } & Brought)
     | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; }
-    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; toldNowhere?: true; unmarked?: string[]; } & Turns)
+    | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; unmarked?: string[]; } & Turns)
     | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; }
     | { action: "no-turns"; title: string; inScene: string; }
     | { action: "told-after"; title: string; }

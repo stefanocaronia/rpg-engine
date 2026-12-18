@@ -129,15 +129,17 @@ export const travelGuidance = "On the road, each leg brings at most one event, f
 /** What a turn of the player's character says after its name (D-139). */
 export const playerTurn = ", the player's character";
 export const playerStop = ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
-/** What scene next adds when it hands the player's character `pc` the turn: the turns since the player wrote, all told, then where things stand (T-461, T-502). */
+/** What scene next adds when it hands the player's character `pc` the turn: each turn since already told, then where things stand (T-461, T-502, SCN-12). */
 export const playerTold = (pc: string): string =>
-    ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list or a roll call: what threatens ${pc} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
+    ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${pc} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
 
-/** What another's turn, `who`'s, reminds at its end: told as the player's character `pc` lives it (T-502). */
-export const quietTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; your thinking never reaches them. Before scene next, write this turn in your message: what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
+/** The environment of the table's own chat, the only one that plays a campaign through MCP (D-658): a chat opened by hand hears where to play. */
+export const tableChat: Record<string, string> = { RPG_TABLE_MASTER: "test-table" };
 
-/** The same at the campaign's table, where the turn is told in scene next's told (SCN-12). */
+/** What the player's character `pc`'s turn reminds: their action told in scene next's told once done (SCN-12). */
+export const pcTold = (pc: string): string => `Once ${pc}'s action is done, after any dice, tell what it did in scene next's told, as ${pc} lives it, never their words again.`;
+
+/** What another's turn, `who`'s, reminds at its end: told in scene next's told, as the player's character `pc` sees and hears it (T-502, SCN-12). */
 export const toldTurn = (who: string, pc: string): string =>
     `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 

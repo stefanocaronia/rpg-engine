@@ -30,7 +30,8 @@ const askedBrief =
     + "pictures (of places, quests and those met: none; on request; new elements, one for each), pictures-by (who makes them: chat, your app by its own means; codex; antigravity; elevenlabs; other, a tool the player names, written by its name; suggest chat), "
     + 'lines ("none" is an answer), veils ("none" is an answer)';
 const onward = 'set each with config. When none is left and the player confirms: mode, to "session zero".';
-const playLine = "To play, open Claude Code, Codex, Antigravity or OpenCode in this folder and say hello: the master asks you the rest.";
+// Played in its page's chat, opened from the launcher, never in a chat opened by hand (D-658).
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
 
 /** A link to a folder: a junction on Windows, which needs no rights. */
 function link(target: string, path: string): void

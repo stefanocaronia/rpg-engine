@@ -17,6 +17,8 @@ export interface Door
     log: (line: string) => void;
     end: (why: string) => Promise<void>;
     ending: () => boolean;
+    /** Whether the campaign is one to play, read at each knock: there only the table's own chat sits, as a chat opened by hand plays nothing (D-658). */
+    game: () => boolean;
 }
 
 // A hello carries a few names of the chat's environment: a few kilobytes at most.
@@ -24,7 +26,7 @@ const mostHello = 1024 * 1024;
 
 /**
  * A knock at the table: a chat that says hello with the place's token and the table's engine sits, while the seat is free, the table not ending, and the
- * table's own chat, while open, owns it; another server of that chat sits beside the one seated; any other is told why not, and what says no hello is closed without a word; a probe is told the table's engine and
+ * table's own chat, while open, owns it; in a campaign to play, only a chat with a table's token; another server of that chat sits beside the one seated; any other is told why not, and what says no hello is closed without a word; a probe is told the table's engine and
  * whether a chat sits, and a stop that the table ends, which it does. A newer engine's chat ends a table no chat sits at, so that it can start its own.
  * Whether a chat sat, once it left.
  */
@@ -98,6 +100,12 @@ function refusal(hello: Hello, door: Door): Refusal | undefined
 
     if (hello.asks === "probe") {
         return undefined;
+    }
+
+    // In a campaign to play, a chat opened by hand, with no token of a table's chat, plays nothing and takes no seat: it serves itself, and says where the
+    // game is played (D-658); a campaign for writing seats it as ever.
+    if (hello.environment.RPG_TABLE_MASTER === undefined && door.game()) {
+        return "hand";
     }
 
     if (hello.version !== door.version) {

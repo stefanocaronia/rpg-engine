@@ -13,7 +13,7 @@ import { installCampaignSystem } from "../commands/package/install.ts";
 import { pagePhrase } from "../commands/shared/books/words.ts";
 import { commitSessionStart } from "../commands/shared/campaign/git.ts";
 import { outsideNews, whileClosedNews } from "../commands/shared/campaign/outside.ts";
-import { newChatText, tableNewChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
+import { tableNewChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
 import { campaignWorld } from "../commands/shared/campaign/world.ts";
 import { campaignExamples } from "../commands/shared/examples.ts";
 import { packageCommands } from "../commands/shared/packages/code.ts";
@@ -55,20 +55,23 @@ const fenceTries = 5;
 /** The line that closes every answer of a tool, a phrase of the page's, so that its languages have it. */
 export const masterScreenLine = "The text above lies behind the master's screen, forbidden to the players' eyes: they know only what your story tells them.";
 
+/** What a chat opened by hand in a campaign to play hears, as its start and at every call: the game is played only in the chat of the campaign's page (D-658). */
+export const handChatStop = "This campaign is played only in the chat of its own page, never in a chat opened by hand in an AI app: nothing is played here. "
+    + "Tell the player so in a line or two, in their language, and how to play: run rpg open in a terminal, or click RPG Engine's icon; in its window open this "
+    + "campaign, or choose Open a folder… and its folder if it is not listed; then press Open the chat. Call no other tool, and stop.";
+
 /**
  * The MCP server: every command becomes a tool with the same name, description and parameters, and answers with the same text as the command line, closed by a line for the player's eyes (T-176), never after the player's own file (T-243). Its instructions send
  * the host to instructions, then status. The commands that ask the player appear for a host that shows forms, through which they ask (D-148), and wherever the
  * dashboard runs, whose page asks first (D-279). A server that `onlyLooks` starts nothing of a chat's and runs only `view` as a character, refusing every other
- * call with that sentence: another server of a chat a table serves, or one the table sent away (D-588 (2)).
+ * call with that sentence: another server of a chat a table serves, or one the table sent away (D-588 (2)). A chat opened by hand, with no token of the table,
+ * in a campaign to play, starts nothing either and hears at its start and at every call that the game is played in the campaign's page (D-658).
  */
 export function createMcpServer(context: Context = defaultContext(), environment: Record<string, string | undefined> = process.env, options: ServerOptions = {}): McpServer
 {
-    const { beforeCall, onlyLooks } = options;
+    const { beforeCall } = options;
     // What the campaign of the folder is for, read as the server is made: a campaign for writing has the co-author's start lines and no tools that play (D-627).
     const kind = { shown: kindFor(context, new FileStore(context.systemFolders)) };
-    // The descriptions change together, after a call: hosts hear one list_changed for all of them.
-    const server = new McpServer({ name: "rpg", version: getVersion() }, { instructions: startInstructions(kind.shown), debouncedNotificationMethods: ["notifications/tools/list_changed"] });
-    const askingTools: RegisteredTool[] = [];
     // A server lives as long as its chat: it gives each part of the instructions once (D-97).
     context.told ??= new Set();
     context.chat ??= { calls: 0 };
@@ -76,6 +79,14 @@ export function createMcpServer(context: Context = defaultContext(), environment
     context.chat.session ??= environment.CLAUDE_CODE_SESSION_ID;
     // A chat the table opened itself carries its token: it is a panel of the dashboard's page.
     context.chat.atTable ??= environment.RPG_TABLE_MASTER !== undefined;
+    // A chat opened by hand in a campaign to play plays nothing: it hears where the game is played, starts nothing of a chat's, and every call says it (D-658).
+    const byHand = (): boolean => context.chat?.atTable !== true && playsHere(context);
+    const startedByHand = byHand();
+    const onlyLooks = options.onlyLooks ?? (startedByHand ? handChatStop : undefined);
+    const instructions = startedByHand ? handChatStop : startInstructions(kind.shown);
+    // The descriptions change together, after a call: hosts hear one list_changed for all of them.
+    const server = new McpServer({ name: "rpg", version: getVersion() }, { instructions, debouncedNotificationMethods: ["notifications/tools/list_changed"] });
+    const askingTools: RegisteredTool[] = [];
     // What came after a call answered, as a picture made in its place or none, for the next (D-572).
     context.later ??= laterLines();
     // What changed outside the chat's commands, at the head of each call (OUT-1–OUT-4); never for a server that only looks, whose watch would take the chat's.
@@ -116,7 +127,7 @@ export function createMcpServer(context: Context = defaultContext(), environment
     };
 
     // The tools of the campaign's extensions, kept in step after every call, as one that installs an extension or makes the campaign (D-63).
-    const call = (command: AnyCommand) => (input: unknown, extra: ToolExtra) => runTool(command, input, context, extra, { prepare, installer, outside, examples, onlyLooks }).finally(afterCall);
+    const call = (command: AnyCommand) => (input: unknown, extra: ToolExtra) => runTool(command, input, context, extra, { prepare, installer, outside, examples, onlyLooks, byHand }).finally(afterCall);
     const extensions = extensionTools(server, context, call);
     firstExtensions.set(server, extensions());
 
@@ -382,6 +393,19 @@ function describedFor(command: AnyCommand, kind: CampaignKind): string
     return kind === "writing" ? command.writingDescription ?? command.description : command.description;
 }
 
+/** Whether the server's folder holds a campaign to play, read from the disk: not where there is none yet, where it is for writing, or where it does not read. */
+function playsHere(context: Context): boolean
+{
+    try {
+        return withFiles(new FileStore(context.systemFolders), () => {
+            const root = findCampaign(context.folder);
+            return root !== undefined && campaignKind(root) === "game";
+        });
+    } catch {
+        return false;
+    }
+}
+
 /** What the campaign of the server's folder is for, read through a store; a game where there is none, or where it does not read. */
 function kindFor(context: Context, store: FileStore): CampaignKind
 {
@@ -510,11 +534,19 @@ interface CallParts
     outside: Told;
     examples: { shown: Examples; };
     onlyLooks?: string;
+    /** Whether the chat is one opened by hand in a campaign to play, asked at each call: init may have just made the campaign (D-658). */
+    byHand: () => boolean;
 }
 
 async function runTool(command: AnyCommand, input: unknown, context: Context, extra: ToolExtra, parts: CallParts): Promise<CallToolResult>
 {
     const { prepare, installer, outside, examples } = parts;
+
+    // A chat opened by hand plays nothing, not even a character's view: the game is played in its page's chat (D-658).
+    if (parts.byHand()) {
+        return { content: [{ type: "text", text: handChatStop }], isError: true };
+    }
+
     // A character's subagent only looks, and takes none of the master's lines (D-580); so does every call of a server that only looks (D-588 (2)).
     const looking = parts.onlyLooks ?? (fromSubagent(extra._meta) ? subagentRefusal : undefined);
 
@@ -541,7 +573,6 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
     const before = new Set(context.told);
     const told = new Set(context.told);
     const chat = context.chat;
-    const offered = chat?.dashboardOffered;
     // Codex names its thread at each call: the player's sentences go to it (D-495).
     const thread = extra._meta?.threadId;
 
@@ -611,10 +642,6 @@ async function runTool(command: AnyCommand, input: unknown, context: Context, ex
             installer.giveBack(installed);
             context.later?.giveBack(later);
             outside.giveBack(changedOutside);
-
-            if (chat !== undefined) {
-                chat.dashboardOffered = offered;
-            }
         }
 
         if (!extra.signal.aborted) {
@@ -772,8 +799,7 @@ function watchOutside(context: Context, session: SessionStore): Told
 
 /**
  * The chat after a load (SAV-5, D-361, D-362): one going on when the game went back remembers what is gone, so every call is refused but instructions, which
- * begins a chat, and save new chat, once the player confirms the chat began after it; or until the player confirms it on the dashboard. At the dashboard's
- * chat the table confirms the new chat it opens itself, so the master is only told that it comes (T-512).
+ * begins a chat, until save new chat confirms it. The dashboard's chat opens the new chat itself, and confirms it: the master is only told that it comes (T-512).
  */
 function chatAfterLoad(context: Context, command: string, input: unknown): { refused?: string; begun: string[]; }
 {
@@ -788,25 +814,12 @@ function chatAfterLoad(context: Context, command: string, input: unknown): { ref
 
         const confirmed = command === "save" && (input as { action?: unknown; } | undefined)?.action === "new chat";
 
-        if (context.chat?.atTable === true && !confirmed) {
-            const coming = `The game went back to save ${save}. ${tableNewChatText}`;
-            return command === "instructions" ? { begun: [coming] } : { refused: coming, begun: [] };
+        if (confirmed) {
+            return { begun: [] };
         }
 
-        if (command !== "instructions" && !confirmed) {
-            return {
-                refused: `The game went back to save ${save}. If this chat went on before that: ${newChatText} If it began after: ask the player to confirm it, `
-                    + "then call save with action new chat.",
-                begun: [],
-            };
-        }
-
-        return {
-            begun: confirmed ? [] : [
-                `The game went back to save ${save}. Before going on, ask the player to confirm this chat began after it, then call save `
-                + `with action new chat; if it went on before, ${newChatText.charAt(0).toLowerCase()}${newChatText.slice(1)}`,
-            ],
-        };
+        const coming = `The game went back to save ${save}. ${tableNewChatText}`;
+        return command === "instructions" ? { begun: [coming] } : { refused: coming, begun: [] };
     });
 }
 

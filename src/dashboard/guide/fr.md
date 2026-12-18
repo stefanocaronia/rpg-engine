@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine : le guide complet
 
 **RPG Engine** te permet de jouer à un jeu de rôle sur table avec une **IA comme MJ**. Tu joues dans le **Tableau de bord**, une fenêtre sur ton ordinateur avec ta fiche, les dés, les cartes, ton journal et le **chat** avec le MJ.
@@ -87,23 +87,6 @@ Appuie sur **Ouvrir le chat**, puis sur **Commencer**. La première réponse peu
 1. **Paramètres** : le MJ te demande comment tu veux jouer, quelques questions à la fois : la dureté du monde, la possibilité de mourir, le moment où tu peux revenir à une sauvegarde. Écris *À toi de décider* pour lui laisser le choix. Tout peut changer plus tard.
 2. **Session zéro** : tu crées ton personnage avec le MJ, comme à une table. RPG Engine fait les calculs de la fiche. Si tu as déjà un personnage, joins sa fiche dans le chat avec le trombone, ou colle-la.
 3. **Jeu** : le MJ installe la première scène.
-
-### 2.6 Jouer dans ton appli d'IA
-
-Tu peux aussi jouer dans le chat propre à ton appli d'IA, dans un terminal ou dans son appli de bureau, avec le Tableau de bord à côté.
-
-1. Ouvre un terminal dans le dossier où tu ranges tes jeux : fais un clic droit sur le dossier et choisis **Ouvrir dans le Terminal** (Windows) ou **Services > Nouveau terminal au dossier** (macOS).
-2. Écris `rpg init "The Salt Isles"` : cela crée le dossier `The Salt Isles` avec une nouvelle campagne dedans.
-3. Lance ton appli dans ce dossier : `claude`, `codex`, `agy` pour Antigravity, ou `opencode`. Réponds oui quand elle demande si tu fais confiance au dossier : dans Claude Code, la réponse déjà sélectionnée est *No, exit*.
-4. Écris *Salut ! On commence.* Le MJ te donne le lien vers ton Tableau de bord : ouvre-le à côté du chat.
-
-Bon à savoir :
-
-- N'ouvre pas les détails des outils que ton appli utilise (dans Claude Code, ctrl+o) : ils peuvent montrer des secrets.
-- Dans l'appli de bureau de Codex, désactive les mémoires pour les chats du jeu.
-- Si le MJ ne connaît pas le jeu, écris `rpg init` dans le dossier de la campagne et ouvre un nouveau chat.
-- Si Windows ne trouve pas `claude`, ajoute au PATH le dossier que son installateur a indiqué, puis ouvre un nouveau terminal.
-- Un seul chat à la fois joue une campagne : tant que le tien est ouvert, le chat du Tableau de bord attend.
 
 ---
 
@@ -230,7 +213,7 @@ La **cinquième édition** contient les règles libres du System Reference Docum
 
 Sans monde écrit, le MJ en construit un à partir de ton point de départ, et le conserve.
 
-Pour jouer une aventure ou un livre que tu possèdes, joins son fichier dans le chat avec le trombone et demande : *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Dans le chat de ton appli d'IA, donne plutôt son chemin, comme `D:\Books\adventure.pdf` : un fichier extérieur à la campagne n'est lu qu'après ton accord. La lecture est meilleure avec du texte, un EPUB, un document Word ou un PDF dont le texte peut être sélectionné.
+Pour jouer une aventure ou un livre que tu possèdes, joins son fichier dans le chat avec le trombone et demande : *[OOC : Importe cette aventure comme notre campagne. Ne me raconte rien de ce qu'elle contient.]* Ou écris son chemin, comme `D:\Books\adventure.pdf` : un fichier extérieur à la campagne n'est lu qu'après ton accord. Il se lit mieux en texte, en EPUB, en document Word ou en PDF dont le texte peut être sélectionné.
 
 Le document entier est transmis à l'entreprise de l'IA qui le lit. Une campagne se joue une seule fois : pour rejouer la même aventure, crée une nouvelle campagne.
 

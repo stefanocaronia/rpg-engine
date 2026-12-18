@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: 전체 가이드
 
 **RPG Engine**으로 **AI를 GM**으로 두고 테이블탑 롤플레잉 게임을 즐길 수 있어요. 플레이는 **대시보드**에서 해요. 컴퓨터의 창 하나에 캐릭터 시트, 주사위, 지도, 일지, 그리고 GM과 나누는 **채팅**이 모여 있어요.
@@ -87,23 +87,6 @@ GM은 내 컴퓨터의 **AI 앱** 안에서 움직이고, 내 계정을 써요. 
 1. **설정**: GM이 어떻게 플레이하고 싶은지 한 번에 몇 가지씩 물어봐요. 세계가 얼마나 어려운지, 캐릭터가 죽을 수 있는지, 언제 세이브로 되돌아갈 수 있는지 같은 것이에요. *직접 정하기*라고 쓰면 GM이 골라요. 모든 항목은 나중에 바꿀 수 있어요.
 2. **세션 0**: 테이블에서 하듯이 GM과 함께 캐릭터를 만들어요. 캐릭터 시트의 계산은 RPG Engine이 해요. 이미 캐릭터가 있다면 클립 버튼으로 채팅에 캐릭터 시트를 첨부하거나 붙여 넣어요.
 3. **플레이**: GM이 첫 장면을 열어요.
-
-### 2.6 사용 중인 AI 앱에서 플레이하기
-
-터미널이나 데스크톱 앱에서 AI 앱의 자체 채팅으로 플레이할 수도 있어요. 이때는 대시보드를 채팅 옆에 열어 둬요.
-
-1. 게임을 모아 두는 폴더에서 터미널을 열어요. 폴더를 마우스 오른쪽 버튼으로 클릭하고 **터미널에서 열기**(Windows) 또는 **서비스 > 폴더에서 새로운 터미널**(macOS)을 선택해요.
-2. `rpg init "The Salt Isles"`를 입력해요. `The Salt Isles` 폴더가 만들어지고, 그 안에 새 캠페인이 생겨요.
-3. 그 폴더에서 앱을 시작해요. `claude`, `codex`, Antigravity는 `agy`, `opencode`예요. 폴더를 신뢰하는지 물으면 예라고 답해요. Claude Code에서는 처음 선택돼 있는 답이 *No, exit*이에요.
-4. *안녕! 시작해 보자.*라고 써요. GM이 대시보드 링크를 알려 줘요. 그 링크를 채팅 옆에 열어 두세요.
-
-알아 두면 좋은 점이에요.
-
-- 앱이 사용하는 도구의 자세한 내용은 열지 마세요(Claude Code에서는 ctrl+o). 비밀이 드러날 수 있어요.
-- Codex 데스크톱 앱에서는 게임 채팅의 메모리를 꺼 두세요.
-- GM이 게임을 모른다고 하면 캠페인 폴더에서 `rpg init`을 입력한 뒤 새 채팅을 열어요.
-- Windows에서 `claude`를 찾지 못하면 설치 프로그램이 알려 준 폴더를 PATH에 추가한 뒤 새 터미널을 열어요.
-- 한 번에 채팅 하나만 캠페인을 플레이해요. 내 채팅이 열려 있는 동안에는 대시보드의 채팅이 기다려요.
 
 ---
 
@@ -230,7 +213,7 @@ GM은 **이미지** 설정에 따라 장소, 퀘스트, 인물의 이미지를 �
 
 완성된 세계가 없으면, GM이 입력한 전제를 바탕으로 세계를 만들고 계속 기억해요.
 
-갖고 있는 모험이나 책으로 플레이하려면 클립 버튼으로 채팅에 그 파일을 첨부하고 이렇게 부탁해요. *[Import this adventure as our campaign. Don't tell me anything that's in it.]* AI 앱의 채팅에서는 대신 파일 경로를 `D:\Books\adventure.pdf`처럼 알려 줘요. 캠페인 밖에 있는 파일은 허락한 뒤에만 읽어요. 텍스트, EPUB, Word, 또는 글자를 선택할 수 있는 PDF가 가장 잘 읽혀요.
+갖고 있는 모험이나 책으로 플레이하려면 클립 버튼으로 채팅에 그 파일을 첨부하고 이렇게 부탁해요. *[Import this adventure as our campaign. Don't tell me anything that's in it.]* 아니면 파일 경로를 `D:\Books\adventure.pdf`처럼 적어 주세요. 캠페인 밖에 있는 파일은 허락한 뒤에만 읽어요. 텍스트, EPUB, Word, 또는 글자를 선택할 수 있는 PDF가 가장 잘 읽혀요.
 
 문서 전체가 그 내용을 읽는 AI 회사로 전송돼요. 캠페인은 한 번만 플레이할 수 있어요. 같은 모험을 다시 플레이하려면 새 캠페인을 만드세요.
 

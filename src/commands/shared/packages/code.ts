@@ -735,14 +735,9 @@ function loadAgain(context: Context): string
     }
 
     context.codeOutdated();
-
     // The dashboard's chat sends the player nowhere: the page offers to open the campaign again once its table ended (D-658).
-    if (context.chat?.atTable === true) {
-        return "the campaign's table ends by itself once no call is running, and its page then offers the player to open the campaign again, which loads it: "
-            + "tell them so in one line out of the game, naming no command";
-    }
-
-    return "the campaign's table ends by itself once no call is running: start it again (rpg table in the campaign's folder), then open a new chat";
+    return "the campaign's table ends by itself once no call is running, and its page then offers the player to open the campaign again, which loads it: "
+        + "tell them so in one line out of the game, naming no command";
 }
 
 /** The address an extension's code is imported from, for its version and the installs so far; undefined when its code does not run. */

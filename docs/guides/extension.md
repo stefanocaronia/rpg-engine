@@ -70,7 +70,7 @@ You need Node 24, npm, and RPG Engine (`npm install -g rpg-engine`). The engine 
    The clock is at 2 of 6.
    ```
 
-   Then play a scene with your AI app in that folder: the master reads `about` and the instructions, calls the commands, and the widget shows on the dashboard, in a card beside the rolls.
+   Then open the campaign with `rpg open` and play a scene in its dashboard's chat: the master reads `about` and the instructions, calls the commands, and the widget shows on the dashboard, in a card beside the rolls.
 
 5. Publish it on npm. Choose a licence (`LICENSE.md` and `license` in `package.json`), give any credit its text needs in `attribution` in `extension.yaml`, write `description` in `package.json`, then:
 
@@ -86,7 +86,7 @@ A player installs your extension from the dashboard's Packages page, or by its n
 
 ## Update it
 
-- After a change, run `npm test`, then `rpg package install "<its folder>"` again in your campaign. The command line uses the new code at once. An AI app's MCP server keeps the code it started with: start a new chat, or reconnect the server.
+- After a change, run `npm test`, then `rpg package install "<its folder>"` again in your campaign. The command line uses the new code at once. The campaign's table keeps the code it started with: it ends once no call runs, and its page offers to open the campaign again, with the new code.
 - To release, raise `version` in `package.json` and `npm publish`. Players see the update in the Packages page and in `rpg package available`, and the master is told of it at the start of a session.
 - `rpg-engine.api` in `package.json` is the version of the package API the extension is written for. Raise it only when you use a key or a function that a newer API added: [what each API number added](../extensions.md#1-the-package). An older engine then asks its player to update, instead of misreading the extension.
 - `devDependencies` names the RPG Engine your tests run on. Raise it to test with a newer engine.
@@ -99,7 +99,7 @@ A player installs your extension from the dashboard's Packages page, or by its n
 - `roll is one of the engine's commands`: an extension's commands start with its name, so it cannot take the name of one of the engine's. Pick another title.
 - `... is not empty`: `package new` needs an empty or new folder.
 - A widget shows nothing: `campaign.widgets()` in a test gives its `problem`, the reason.
-- The master does not see a change: rebuild, install again, and start a new chat.
+- The master does not see a change: rebuild, install again, and open the campaign again from its page.
 
 To take it out of a campaign: `rpg package remove tide-clock`. To take it off the computer: `rpg package uninstall tide-clock`.
 

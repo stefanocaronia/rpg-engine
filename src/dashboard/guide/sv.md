@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: den kompletta guiden
 
 **RPG Engine** låter dig spela ett bordsrollspel med en **AI som spelledare**. Du spelar i **översikten**, ett fönster på din dator med ditt rollformulär, tärningarna, kartorna, din dagbok och **chatten** med spelledaren.
@@ -87,23 +87,6 @@ Tryck på **Öppna chatten** och sedan på **Börja**. Det första svaret kan ta
 1. **Inställningar**: spelledaren frågar hur du vill spela, några frågor i taget: hur hård världen är, om din rollperson kan dö, när du får gå tillbaka till ett sparat spel. Skriv *Du bestämmer* så väljer spelledaren. Allt går att ändra senare.
 2. **Session noll**: du skapar din rollperson tillsammans med spelledaren, som vid ett spelbord. RPG Engine gör uträkningarna på rollformuläret. Om du redan har en rollperson bifogar du dess rollformulär i chatten med gem-ikonen, eller klistrar in det.
 3. **Spel**: spelledaren sätter den första scenen.
-
-### 2.6 Att spela i din AI-app
-
-Du kan också spela i din AI-apps egen chatt, i en terminal eller i dess skrivbordsapp, med översikten bredvid.
-
-1. Öppna en terminal i mappen där du förvarar dina spel: högerklicka på mappen och välj **Öppna i Terminal** (Windows) eller **Tjänster > Ny terminal i mappen** (macOS).
-2. Skriv `rpg init "The Salt Isles"`: det skapar mappen `The Salt Isles` med en ny kampanj i.
-3. Starta din app i den mappen: `claude`, `codex`, `agy` för Antigravity, eller `opencode`. Svara ja när den frågar om du litar på mappen. Se upp: i Claude Code är det förvalda svaret *No, exit*.
-4. Skriv *Hej! Nu börjar vi.* Spelledaren ger dig länken till din översikt: öppna den bredvid chatten.
-
-Bra att veta:
-
-- Öppna inte detaljerna för de verktyg som din app använder (i Claude Code, ctrl+o): de kan visa hemligheter.
-- I Codex skrivbordsapp stänger du av minnen för spelets chattar.
-- Om spelledaren inte känner till spelet, skriv `rpg init` i kampanjmappen och öppna en ny chatt.
-- Om Windows inte hittar `claude`, lägg till mappen som dess installationsprogram angav i PATH och öppna sedan en ny terminal.
-- En chatt i taget spelar en kampanj: medan din är öppen väntar översiktens chatt.
 
 ---
 
@@ -230,7 +213,7 @@ Ett **Spelsystem** är datan för ett spel: rollformuläret, varelser, föremål
 
 Om det inte finns någon skriven värld bygger spelledaren en utifrån din idé och behåller den.
 
-Vill du spela ett äventyr eller en bok som du äger? Bifoga filen i chatten med gem-ikonen och skriv: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* I din AI-apps chatt anger du i stället filens sökväg, till exempel `D:\Books\adventure.pdf`: en fil utanför kampanjen läses först när du har sagt ja. Den fungerar bäst som text, EPUB, Word eller en PDF där texten går att markera.
+Vill du spela ett äventyr eller en bok som du äger? Bifoga filen i chatten med gem-ikonen och skriv: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Eller skriv filens sökväg, till exempel `D:\Books\adventure.pdf`: en fil utanför kampanjen läses först när du har sagt ja. Den fungerar bäst som text, EPUB, Word eller en PDF där texten går att markera.
 
 Hela dokumentet skickas till företaget bakom den AI som läser det. En kampanj spelas bara en gång: vill du spela samma äventyr igen, skapa en ny kampanj.
 

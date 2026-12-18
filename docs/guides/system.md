@@ -82,7 +82,7 @@ You need Node 24, npm, and RPG Engine (`npm install -g rpg-engine`). The engine 
    Kira rolls body: 2d6+2 = 7 [1, 4] + 2, a success.
    ```
 
-   Your dice will differ. `write` also says which fields of the sheet Kira still lacks, here `concept`: a note, not an error. Then play a scene with your AI app in that folder: it is the only real test of the rules text and the instructions.
+   Your dice will differ. `write` also says which fields of the sheet Kira still lacks, here `concept`: a note, not an error. Then open the campaign with `rpg open` and play a scene in its dashboard's chat: it is the only real test of the rules text and the instructions.
 
 6. Publish it on npm. Choose a licence (`LICENSE.md` and `license` in `package.json`), give the credit its text needs in `attribution` in `system.yaml`, write `description` in `package.json`, then:
 
@@ -98,7 +98,7 @@ A player installs your system from the dashboard's Packages page, or by its npm 
 
 ## Update it
 
-- After a change, run `npm test`, then `rpg package install "<its folder>"` again in your campaign. The command line uses the new code at once. An AI app's MCP server keeps the code it started with: start a new chat, or reconnect the server.
+- After a change, run `npm test`, then `rpg package install "<its folder>"` again in your campaign. The command line uses the new code at once. The campaign's table keeps the code it started with: it ends once no call runs, and its page offers to open the campaign again, with the new code.
 - To release, raise `version` in `package.json` and `npm publish`. Players see the update in the Packages page.
 - `rpg-engine.api` in `package.json` is the version of the package API the system is written for. Raise it only when you use a key or a function that a newer API added: [what each API number added](../extensions.md#1-the-package). An older engine then asks its player to update, instead of misreading the system.
 - `devDependencies` names the RPG Engine your tests run on. Raise it to test with a newer engine.
@@ -111,7 +111,7 @@ A player installs your system from the dashboard's Packages page, or by its npm 
 - `... is no npm package name` or `A game system's npm name ends in system- and its name`: the npm name you gave does not work. `package new` takes a title, which it turns into a name, or an npm name such as `system-starforged`.
 - `... is not empty`: `package new` needs an empty or new folder.
 - A test of `systemChecks` fails: the list it gives names the page, field or rule at fault.
-- The master does not see a change: rebuild, install again, and start a new chat.
+- The master does not see a change: rebuild, install again, and open the campaign again from its page.
 
 To take it off the computer: `rpg package uninstall star-test`, from a campaign that does not play it.
 

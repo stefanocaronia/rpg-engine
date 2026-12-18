@@ -89,12 +89,15 @@ export const init = defineCommand({
 
         return [
             `Created the campaign "${result.name}" in ${result.root}.`,
-            "To play, open Claude Code, Codex, Antigravity or OpenCode in this folder and say hello: the master asks you the rest.",
+            playLine,
             ...app,
             ...(result.note === "" ? [] : ["", `For the master: ${result.note}`]),
         ].join("\n");
     },
 });
+
+// How a campaign to play is played: in its page's chat, never in a chat opened by hand (D-658).
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
 
 // What init tells of a campaign for writing (D-627): how the author starts, and, to the AI that made it, that the author writes in a new chat.
 const writingLines = {

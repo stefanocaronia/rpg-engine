@@ -332,8 +332,8 @@ export function withActing(root: string, context: Context, before: Scene, result
     const uses = !pc || dying !== "" || inactive ? [] : turnUsesOf(system);
     const mark = uses.length > 0 ? `Mark with scene use what ${turns.turn} uses of the turn, as it happens: ${uses.join(", ")}.` : "";
     // Notes written between the calls of another's turn reached the player (playtests 06, 08, 09, 11); the master then wrote the turn in its thinking and the
-    // player one line of it (T-502): at the table the turn is told in the call that ends it (SCN-12), elsewhere in the message (D-656).
-    const quiet = turnLine(turns.turn, pc, playerName(world), context.chat?.atTable === true);
+    // player one line of it (T-502): the turn is told in the call that ends it (SCN-12).
+    const quiet = turnLine(turns.turn, pc, playerName(world));
     // What cannot be true together, once in a chat, after the system's code had its say (CHK-3).
     const checks = newStateChecks(root, context).join(" ");
     const seen = pc ? "" : stillSeen(scene, turns.turn, playerName(world));
@@ -343,21 +343,12 @@ export function withActing(root: string, context: Context, before: Scene, result
     return acting === "" ? result : { ...result, acting };
 }
 
-/** How the turn that begins is told: at the table in scene next's told, the player's character's too once their action ended; elsewhere in the message. */
-function turnLine(turn: string, pc: boolean, player: string, atTable: boolean): string
+/** How the turn that begins is told: in scene next's told, the player's character's too once their action ended; what the master writes between calls shows as their work (T-511). */
+function turnLine(turn: string, pc: boolean, player: string): string
 {
-    const reaches = "What you write reaches the player: story only, no notes on your work;";
-
-    // At the table what the master writes between calls shows as their work (T-511).
-    if (atTable) {
-        return pc
-            ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
-            : `${reaches} what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
-    }
-
     return pc
-        ? ""
-        : `${reaches} your thinking never reaches them. Before scene next, write this turn in your message: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
+        ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
+        : `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 }
 
 /** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */
@@ -491,10 +482,10 @@ function putText(one: OffMap): string
 }
 
 /**
- * "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139); passed on from others' turns, to tell them all in the
- * message that stops.
+ * "Round 2 · now Lena (then Annegato 2).", and on the player's character's turn, to stop there (D-139); passed on from others' turns, each already told in
+ * its told (SCN-12), to say where things stand in the message that stops.
  */
-export function turnText(result: Turns, passed = false, atTable = false): string
+export function turnText(result: Turns, passed = false): string
 {
     const then = result.order.length > 1 ? nextTurn(result.order, result.turn, 1).turn : undefined;
     const now = !result.player ? result.turn : result.several === true ? `${result.turn}, a player character` : `${result.turn}, the player's character`;
@@ -506,12 +497,10 @@ export function turnText(result: Turns, passed = false, atTable = false): string
         : ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
     // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461); a turn
     // went by in a line, and the player was handed the turn without where things stood (T-502, D-656).
-    // At the table each turn was told in its told (SCN-12): the message tells where things stand.
+    // Each turn was told in its told (SCN-12): the message tells where things stand.
     const told = !result.player || !passed
         ? ""
-        : atTable
-        ? ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`
-        : ` Your messages since the player last wrote tell every turn in order, from how their own action ended, nothing that happened left out; then hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
+        : ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
     return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}${told}`;
 }
 

@@ -18,7 +18,7 @@ import { trialRunner } from "../src/server/trial/index.ts";
 import { runTrial } from "../src/server/trial/run.ts";
 import { lastTrial, readTrial, type TrialState } from "../src/trial/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
-import { makeTempFolder, readLogFile, testContext, testSystemFolders } from "./support.ts";
+import { makeTempFolder, readLogFile, tableChat, testContext, testSystemFolders } from "./support.ts";
 
 let folder: string;
 let trials: string;
@@ -464,7 +464,7 @@ describe("a trial played at its copy's table", () => {
 async function toolNames(given: Context): Promise<string[]>
 {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(given).connect(serverTransport);
+    await createMcpServer(given, tableChat).connect(serverTransport);
     const client = new Client({ name: "test", version: "1.0.0" });
     await client.connect(clientTransport);
     const names = (await client.listTools()).tools.map((tool) => tool.name);

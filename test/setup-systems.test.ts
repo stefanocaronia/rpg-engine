@@ -12,7 +12,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context, PackageInfo, PackageManager } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { makeTempFolder, testContext } from "./support.ts";
+import { makeTempFolder, tableChat, testContext } from "./support.ts";
 
 const engineSystems = fileURLToPath(new URL("../systems/", import.meta.url));
 let folder: string;
@@ -171,7 +171,7 @@ describe("SYS-10: a campaign whose system is one of ours, not installed, opened 
         // In a session, as the game's server keeps its files, the install waits for the world read first (D-194).
         context = { ...context, packages, systemCode: {}, ...(session ? { files: new SessionStore({ systemFolders: context.systemFolders }) } : {}) };
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(context, {}, { beforeCall }).connect(serverTransport);
+        await createMcpServer(context, tableChat, { beforeCall }).connect(serverTransport);
         const client = new Client({ name: "host", version: "1.0.0" });
         await client.connect(clientTransport);
         const call = async (name: string, signal?: AbortSignal, input: Record<string, unknown> = {}): Promise<string> =>

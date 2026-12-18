@@ -1,5 +1,5 @@
 // At the dashboard's chat nothing sends the player out of the page (D-658): a package's code to load again and an engine to update are fixed by the page's
-// own controls; a chat opened by hand keeps the words for a terminal and a new chat.
+// own controls; a chat opened by hand plays nothing (mcp.test.ts).
 import { appendFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -22,30 +22,25 @@ beforeEach(async () => {
 
 afterEach(() => removeFolder(folder));
 
-/** The same context as the chat at the table opens it, or as a chat opened by hand that sits there. */
-function seated(atTable: boolean, more: Partial<Context> = {}): Context
+/** The same context as the chat at the table opens it. */
+function seated(more: Partial<Context> = {}): Context
 {
-    return { ...context, chat: { calls: 0, atTable }, ...more };
+    return { ...context, chat: { calls: 0, atTable: true }, ...more };
 }
 
 describe("what the master tells the player at the dashboard's chat (D-658)", () => {
-    it("says the page opens the campaign again for a package's code changed on disk, where a chat opened by hand is told the terminal's way", async () => {
+    it("says the page opens the campaign again for a package's code changed on disk", async () => {
         let ended = 0;
         const stale = { systemCode: { fake: { ...context.systemCode?.fake, version: "0.9.0" } } as Context["systemCode"], codeOutdated: () => ended++ };
-        const atTable = (await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], seated(true, stale))).output;
+        const atTable = (await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], seated(stale))).output;
         expect(atTable).toContain("its page then offers the player to open the campaign again, which loads it: tell them so in one line out of the game, naming no command");
         expect(atTable).not.toMatch(/rpg table|new chat|\/mcp/);
         expect(ended).toBeGreaterThan(0);
-
-        expect((await runCommandLine(["change", "Tamsin", "grit", "--by=-1"], seated(false, stale))).output).toContain(
-            "start it again (rpg table in the campaign's folder), then open a new chat",
-        );
     });
 
     it("sends the player to the Packages page alone to update the engine, in status and in the refusal of every other command", async () => {
         const newer: PackageStop = { package: "@rpgengine/newer", kind: "extension", problem: "It is made for a newer RPG Engine.", remedy: "update-engine" };
-        expect(stopsText([newer], true)).toContain("To fix: RPG Engine must be updated first: the player updates it on the Packages page, which then says how to play on with it.");
-        expect(stopsText([newer], false)).toContain("on the Packages page, or as they installed it, then opens a new chat.");
+        expect(stopsText([newer])).toContain("To fix: RPG Engine must be updated first: the player updates it on the Packages page, which then says how to play on with it.");
 
         const packages = join(folder, "packages", "newer");
         mkdirSync(packages, { recursive: true });
@@ -56,10 +51,9 @@ describe("what the master tells the player at the dashboard's chat (D-658)", () 
         const pageOnly = "the player updates it on the Packages page, which then says how to play on with it";
 
         for (const command of [["status"], ["roll", "1d6"]]) {
-            const output = (await runCommandLine(command, seated(true, folders))).output;
+            const output = (await runCommandLine(command, seated(folders))).output;
             expect(output, command[0]).toContain(pageOnly);
             expect(output, command[0]).not.toMatch(/opens? a new chat/);
-            expect((await runCommandLine(command, seated(false, folders))).output, command[0]).toContain("or as they installed it, then opens a new chat");
         }
     });
 
@@ -68,7 +62,7 @@ describe("what the master tells the player at the dashboard's chat (D-658)", () 
         cpSync(join(testSystemFolders[1], "fake"), join(systems, "fake"), { recursive: true });
         const manifest = join(systems, "fake", "package.json");
         writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/"api": \d+/, '"api": 99'));
-        const output = (await runCommandLine(["status"], seated(true, { systemFolders: [systems], systemCode: {} }))).output;
+        const output = (await runCommandLine(["status"], seated({ systemFolders: [systems], systemCode: {} }))).output;
         expect(output).toContain("the player updates it on the Packages page, which then says how to play on with it");
         expect(output).not.toMatch(/opens? a new chat/);
     });

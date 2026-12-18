@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: pełny przewodnik
 
 **RPG Engine** pozwala grać w tradycyjną grę fabularną z **AI w roli Mistrza Gry**. Grasz na **Pulpicie**, czyli w oknie na komputerze, z kartą postaci, kośćmi, mapami, dziennikiem i **czatem** z Mistrzem Gry.
@@ -87,23 +87,6 @@ Naciśnij **Otwórz czat**, a potem **Zaczynamy**. Pierwsza odpowiedź może pot
 1. **Ustawienia**: Mistrz Gry pyta, jak chcesz grać, po kilka pytań naraz: jak trudny jest świat, czy postać może zginąć, kiedy można wrócić do zapisu. Napisz *Ty decydujesz*, a Mistrz Gry wybierze. Wszystko można zmienić później.
 2. **Sesja zero**: tworzysz postać z Mistrzem Gry, jak przy stole. RPG Engine robi rachunki na karcie postaci. Jeśli masz już postać, załącz jej kartę w czacie za pomocą spinacza albo ją wklej.
 3. **Gra**: Mistrz Gry ustawia pierwszą scenę.
-
-### 2.6 Gra w aplikacji AI
-
-Możesz też grać w czacie samej aplikacji AI, w terminalu lub w jej aplikacji na komputer, z Pulpitem otwartym obok.
-
-1. Otwórz terminal w folderze, w którym trzymasz swoje gry: kliknij folder prawym przyciskiem myszy i wybierz **Otwórz w Terminalu** (Windows) lub **Usługi > Nowy terminal w folderze** (macOS).
-2. Wpisz `rpg init "The Salt Isles"`: powstanie folder `The Salt Isles` z nową kampanią w środku.
-3. Uruchom aplikację w tym folderze: `claude`, `codex`, `agy` dla Antigravity lub `opencode`. Zgódź się, gdy zapyta, czy ufasz folderowi: w Claude Code domyślnie zaznaczona jest odpowiedź *No, exit*.
-4. Napisz *Cześć! Zaczynajmy.* Mistrz Gry poda Ci link do Pulpitu: otwórz go obok czatu.
-
-Warto wiedzieć:
-
-- Nie otwieraj szczegółów narzędzi, których używa aplikacja (w Claude Code ctrl+o): mogą zdradzać sekrety.
-- W aplikacji Codex na komputer wyłącz pamięć dla czatów gry.
-- Jeśli Mistrz Gry nie zna gry, wpisz `rpg init` w folderze kampanii i otwórz nowy czat.
-- Jeśli Windows nie znajduje `claude`, dodaj do PATH folder podany przez instalator, a potem otwórz nowy terminal.
-- Kampanię prowadzi naraz jeden czat: gdy Twój jest otwarty, czat Pulpitu czeka.
 
 ---
 
@@ -230,7 +213,7 @@ Jeśli motyw utrudnia czytanie strony, dopisz `#/settings/page` na końcu jej ad
 
 Bez gotowego świata Mistrz Gry tworzy go na podstawie Twojego pomysłu i go pamięta.
 
-Aby zagrać w przygodę albo w posiadany podręcznik, załącz jego plik w czacie za pomocą spinacza i napisz: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* W czacie aplikacji AI podaj zamiast tego ścieżkę pliku, na przykład `D:\Books\adventure.pdf`: plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
+Aby zagrać w przygodę albo w posiadany podręcznik, załącz plik w czacie za pomocą spinacza i napisz: *[Zaimportuj tę przygodę jako naszą kampanię. Nie mów mi nic z tego, co w niej jest.]* Albo wpisz ścieżkę pliku, na przykład `D:\Books\adventure.pdf`: plik spoza kampanii zostanie odczytany dopiero po Twojej zgodzie. Najlepiej czyta się tekst, EPUB, Word albo PDF z tekstem, który da się zaznaczyć.
 
 Cały dokument trafia do firmy, której AI go czyta. Kampanię rozgrywa się raz: aby zagrać w tę samą przygodę jeszcze raz, utwórz nową kampanię.
 

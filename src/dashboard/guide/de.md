@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: der komplette Leitfaden
 
 **RPG Engine** lässt dich ein Pen-&-Paper-Rollenspiel mit einer **KI als Spielleitung** spielen. Du spielst im **Dashboard**, einem Fenster auf deinem Computer mit deinem Charakterbogen, den Würfeln, den Karten, deinem Tagebuch und dem **Chat** mit der Spielleitung.
@@ -87,23 +87,6 @@ Drücke auf **Chat öffnen**, dann auf **Beginnen**. Die erste Antwort kann ein 
 1. **Einstellungen**: Die Spielleitung fragt, wie du spielen möchtest, ein paar Fragen auf einmal: wie hart die Welt ist, ob du sterben kannst, wann du zu einem Spielstand zurückgehen darfst. Schreibe *Du entscheidest*, damit die Spielleitung wählt. Alles lässt sich später ändern.
 2. **Session Zero**: Du erschaffst deinen Charakter mit der Spielleitung, wie an einem Spieltisch. RPG Engine rechnet den Charakterbogen aus. Hast du schon einen Charakter, hänge seinen Charakterbogen mit der Büroklammer an den Chat an oder füge ihn ein.
 3. **Spiel**: Die Spielleitung eröffnet die erste Szene.
-
-### 2.6 In deiner KI-App spielen
-
-Du kannst auch im eigenen Chat deiner KI-App spielen, in einem Terminal oder in ihrer Desktop-App, mit dem Dashboard daneben.
-
-1. Öffne ein Terminal in dem Ordner, in dem du deine Spiele aufbewahrst: Klicke den Ordner mit der rechten Maustaste an und wähle **Im Terminal öffnen** (Windows) oder **Dienste > Neues Terminal beim Ordner** (macOS).
-2. Schreibe `rpg init "The Salt Isles"`: Es erstellt den Ordner `The Salt Isles` mit einer neuen Kampagne darin.
-3. Starte deine App in diesem Ordner: `claude`, `codex`, `agy` für Antigravity oder `opencode`. Antworte mit Ja, wenn sie fragt, ob du dem Ordner vertraust: In Claude Code ist die vorausgewählte Antwort *No, exit*.
-4. Schreibe *Hallo! Lass uns anfangen.* Die Spielleitung gibt dir den Link zu deinem Dashboard: Öffne ihn neben dem Chat.
-
-Gut zu wissen:
-
-- Öffne nicht die Details der Werkzeuge, die deine App benutzt (in Claude Code mit Strg+O): Sie können Geheimnisse zeigen.
-- Schalte in der Desktop-App von Codex die Erinnerungen für die Chats des Spiels aus.
-- Wenn die Spielleitung das Spiel nicht kennt, schreibe `rpg init` im Kampagnenordner und öffne einen neuen Chat.
-- Wenn Windows `claude` nicht findet, füge den Ordner, den sein Installationsprogramm genannt hat, zum PATH hinzu und öffne dann ein neues Terminal.
-- Eine Kampagne wird immer nur von einem Chat gespielt: Solange deiner offen ist, wartet der Chat des Dashboards.
 
 ---
 
@@ -230,7 +213,7 @@ Die **Fünfte Edition** enthält die freien Regeln des System Reference Document
 
 Gibt es noch keine geschriebene Welt, baut die Spielleitung aus deiner Ausgangsidee eine und behält sie bei.
 
-Du willst ein Abenteuer oder ein Buch spielen, das du besitzt? Hänge die Datei mit der Büroklammer an den Chat an und schreibe: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Im Chat deiner KI-App gibst du stattdessen den Pfad an, etwa `D:\Books\adventure.pdf`: Eine Datei außerhalb der Kampagne liest die Spielleitung erst, wenn du zugestimmt hast. Am besten eignet sich Text, EPUB, Word oder eine PDF, deren Text sich markieren lässt.
+Du willst ein Abenteuer oder ein Buch spielen, das du besitzt? Hänge die Datei mit der Büroklammer an den Chat an und schreibe: *[Importiere dieses Abenteuer als unsere Kampagne. Verrate mir nichts von dem, was darin steht.]* Oder schreibe den Pfad, etwa `D:\Books\adventure.pdf`: Eine Datei außerhalb der Kampagne wird erst nach deinem Ja gelesen. Am besten eignet sich Text, EPUB, Word oder eine PDF, deren Text sich markieren lässt.
 
 Das ganze Dokument geht an das Unternehmen der KI, die es liest. Eine Kampagne wird nur einmal gespielt: Willst du dasselbe Abenteuer noch einmal spielen, lege eine neue Kampagne an.
 

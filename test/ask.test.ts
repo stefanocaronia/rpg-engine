@@ -58,7 +58,7 @@ const wall = { question: "Scavalcare il muro prima della ronda: se fallisci, cad
 describe("a roll with buttons (ASK-3, ASK-7)", () => {
     it("shows the checks and the change of mind, rolls the chosen one with the engine's dice and logs it as the player's roll", async () => {
         expect(await asked(wall, 0)).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
         );
         expect(shown).toEqual([{ question: wall.question, title: "Tiro", labels: ["Atletica · d20 +5", "Acrobazia · d20 +3", "Cambio idea"] }]);
         expect(readLogFile(folder).at(-1)).toMatchObject({
@@ -474,12 +474,11 @@ describe("at the table's own chat, the player's roll told with its mark before t
         return { choose: async () => 0, untold: () => untold };
     }
 
-    it("has the master tell the roll now with [roll id], never its numbers; elsewhere the words stay", async () => {
+    it("has the master tell the roll now with [roll id], never its numbers", async () => {
         const told = ask.format(await ask.run(ask.input.parse(wall), { ...atTable(), page: pageWith(undefined) }));
         expect(told).toBe(
             "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player. The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
         );
-        expect(await asked(wall, 0)).toContain("Tell the outcome in the story, with the roll in brackets right after the moment it decides;");
     });
 
     it("gives coins tossed at the table their mark too", async () => {
@@ -512,7 +511,7 @@ describe("at the table's own chat, the player's roll told with its mark before t
         expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: storied })).toEqual({ kind: "chose", answer: "Sì" });
     });
 
-    it("ASK-17: hands told to the page before it looks for story and for untold rolls, and asks with it; elsewhere says the player reads only the messages", async () => {
+    it("ASK-17: hands told to the page before it looks for story and for untold rolls, and asks with it; on no page, no word of where told went (D-658)", async () => {
         const calls: string[] = [];
         let told = false;
         const page: Player = {
@@ -532,7 +531,7 @@ describe("at the table's own chat, the player's roll told with its mark before t
         told = false;
         await expect(ask.run(ask.input.parse({ ...question, told: "  " }), { ...atTable(), page })).rejects.toThrow("Not asked.");
         const away = await ask.run(ask.input.parse(question), { ...context, page: { choose: async () => 0 } });
-        expect(ask.format(away)).toBe("The player chose: Sì.\nHere no page shows told: the player reads only your messages, so what leads to the question is written there.");
+        expect(ask.format(away)).toBe("The player chose: Sì.");
         expect(ask.format(await ask.run(ask.input.parse({ ...question, told: undefined }), { ...context, page: { choose: async () => 0 } }))).toBe("The player chose: Sì.");
     });
 
@@ -564,7 +563,7 @@ describe("a roll against a target (ASK-16)", () => {
 
     it("tells the master and the log whether the chosen check reached it, and the player only that behind the screen (D-287); a roll without one stays as it was", async () => {
         expect(await asked({ ...wall, target: ">= 9" }, 0)).toBe(
-            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player; target >= 9: succeeded (the player sees only that it succeeded, never the number). The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.",
+            "id4 Bruna, Atletica: 1d20+5 = 9 [4] + 5, rolled by the player; target >= 9: succeeded (the player sees only that it succeeded, never the number). The stake you stated: «Scavalcare il muro prima della ronda: se fallisci, cadi e ti sentono». Once the outcome is known it holds as stated: nothing you tell later undoes it, and a later roll of yours decides only what it leaves open. Tell the outcome in the story now, before you ask anything else, with [roll id4] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.",
         );
         expect(readLogFile(folder).at(-1)?.data.target).toEqual({ operator: ">=", value: 9, faces: [], met: true, screened: true });
         expect(await asked({ ...wall, target: "> 9, natural 4 fails" }, 1)).toContain("Acrobazia: 1d20+3 = 7 [4] + 3, rolled by the player; target > 9, natural 4 fails: failed, on a natural 4 (the player");

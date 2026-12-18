@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { inPlay, makeTempFolder, quietTurn, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, removeFolder, testContext, toldTurn } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -89,12 +89,12 @@ describe("the effects at a turn and at a rest (EFF-15)", () => {
         await ok("effect", "add", "Bog Hound 1", "In fiamme");
         await ok("effect", "add", "Corrado", "Eroismo", "--for", "10 rounds", "--by", "[[Viola]]");
         expect(await ok("scene", "next")).toBe(
-            `Round 1 · now Bog Hound 1 (then Viola).\nEnd of Corrado's turn: Eroismo (by Viola). Start of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn("Bog Hound 1", "Corrado")}`,
+            `Round 1 · now Bog Hound 1 (then Viola).\nEnd of Corrado's turn: Eroismo (by Viola). Start of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${toldTurn("Bog Hound 1", "Corrado")}`,
         );
         expect(await ok("scene", "next")).toBe(
-            `Round 1 · now Viola (then Malco).\nEnd of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${quietTurn("Viola", "Corrado")}`,
+            `Round 1 · now Viola (then Malco).\nEnd of Bog Hound 1's turn: In fiamme. Read in their text what acts now. ${toldTurn("Viola", "Corrado")}`,
         );
-        expect(await ok("scene", "next")).toBe(`Round 1 · now Malco (then Corrado).\n${quietTurn("Malco", "Corrado")}`);
+        expect(await ok("scene", "next")).toBe(`Round 1 · now Malco (then Corrado).\n${toldTurn("Malco", "Corrado")}`);
     });
 
     it("names at a rest the effects without an end on who rests", async () => {

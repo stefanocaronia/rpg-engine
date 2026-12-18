@@ -9,7 +9,7 @@ import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
 import { fromSubagent, subagentRefusal } from "../src/server/subagent.ts";
-import { makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { makeTempFolder, removeFolder, tableChat, testContext } from "./support.ts";
 
 // The metadata of a call from each host's subagent, and from its master.
 const codexChild = { "x-codex-turn-metadata": { thread_source: "subagent", subagent_kind: "spawn", parent_thread_id: "019a-master" } };
@@ -48,7 +48,7 @@ describe("the server with a character's subagent (D-580)", () => {
         chat.thread = undefined;
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         const news = (): { lines: string[]; restore(): void; } => (newsTaken++, { lines: ["The player changed the dashboard."], restore: () => undefined });
-        await createMcpServer({ ...testContext(folder), chat, news }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), chat, news }, tableChat).connect(serverTransport);
         client = new Client({ name: "codex-mcp-client", version: "1.0.0" });
         await client.connect(clientTransport);
     });
@@ -91,7 +91,7 @@ describe("the server with a character's subagent (D-580)", () => {
         const outside = vi.spyOn(session, "beforeOutsideChanges");
         const looking = { ...testContext(folder), chat: { calls: 0 }, files: session };
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(looking, {}, { onlyLooks: "Another chat plays here." }).connect(serverTransport);
+        await createMcpServer(looking, tableChat, { onlyLooks: "Another chat plays here." }).connect(serverTransport);
         const host = new Client({ name: "codex-mcp-client", version: "1.0.0" }, { capabilities: { elicitation: {} } });
         await host.connect(clientTransport);
 
@@ -132,7 +132,7 @@ describe("the server with a character's subagent (D-580)", () => {
             const own = { calls: 0 };
             const context = { ...testContext(folder), ...places, chat: own, characterAgents: { claudeCode: true, codex: true, antigravity: true, opencode: false } };
             const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-            await createMcpServer(context, {}).connect(serverTransport);
+            await createMcpServer(context, tableChat).connect(serverTransport);
             const host = new Client({ name: "codex-mcp-client", version: "1.0.0" });
             await host.connect(clientTransport);
             await host.callTool({ name: "roll", arguments: { dice: "1d6" }, _meta: { threadId: id } });

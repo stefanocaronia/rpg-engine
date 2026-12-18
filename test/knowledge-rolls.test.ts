@@ -10,7 +10,8 @@ let folder: string;
 let context: Context;
 
 const note = "What it reveals is what the world shows or their trade knows, said as knowledge: an episode of their past the player has not told is a question to them.";
-const outcome = "Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.";
+// The end of the line on telling the roll, after its id.
+const outcome = "right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.";
 
 beforeEach(() => {
     folder = makeTempFolder();

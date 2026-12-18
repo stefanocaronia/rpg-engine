@@ -14,7 +14,7 @@ import type { Context, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { startDashboard } from "../src/server/dashboard/index.ts";
 import { createMcpServer, toolDescriptions } from "../src/server/mcp.ts";
-import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
+import { makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // The commands that play the game, which a campaign for writing has none of.
 const playing = ["roll", "choices", "scene", "advance", "travel", "change", "effect", "mood", "thoughts", "reveal", "trade", "mode", "book", "save"];
@@ -62,7 +62,7 @@ function file(name: string): string
 async function chat(): Promise<Client>
 {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(context).connect(serverTransport);
+    await createMcpServer(context, tableChat).connect(serverTransport);
     const client = new Client({ name: "test", version: "1.0.0" });
     await client.connect(clientTransport);
     return client;

@@ -307,7 +307,6 @@ export interface ChatState
     session?: string;
     beforeCall?: () => void;
     afterCall?: () => void;
-    dashboardOffered?: boolean;
     /** The chat is the table's own, inside the dashboard's page: the player needs no link to it. */
     atTable?: boolean;
 }

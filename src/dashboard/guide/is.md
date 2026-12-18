@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: heildarleiðbeiningar
 
 **RPG Engine** lætur þig spila borðhlutverkaleik með **gervigreind sem sögumann**. Þú spilar í **yfirlitinu**, glugga á tölvunni þinni með persónublaðinu þínu, teningunum, kortunum, dagbókinni og **spjallinu** við sögumanninn.
@@ -87,23 +87,6 @@ Við spilum og prófum RPG Engine mest með **Claude Code**. Antigravity er **í
 1. **Stillingar**: sögumaðurinn spyr hvernig þú vilt spila, nokkrar spurningar í einu: hversu erfiður heimurinn er, hvort persónan getur dáið, hvenær þú mátt fara aftur í vistun. Skrifaðu *Þú ákveður* til að láta hann velja. Allt má breyta síðar.
 2. **Núllti fundur**: þú býrð til persónuna þína með sögumanninum, eins og við borð. RPG Engine sér um útreikningana á persónublaðinu. Ef þú átt nú þegar persónu skaltu hengja persónublaðið hennar við í spjallinu með bréfaklemmunni eða líma það inn.
 3. **Spilun**: sögumaðurinn setur fyrsta atriðið.
-
-### 2.6 Að spila í gervigreindarforritinu þínu
-
-Þú getur líka spilað í spjalli gervigreindarforritsins sjálfs, í skipanaglugga eða í skjáborðsappi þess, með yfirlitið opið við hliðina.
-
-1. Opnaðu skipanaglugga í möppunni þar sem þú geymir leikina þína: hægrismelltu á möppuna og veldu **Opna í Terminal** (Windows) eða **Þjónusta > Nýr Terminal við möppu** (macOS).
-2. Skrifaðu `rpg init "The Salt Isles"`: það býr til möppuna `The Salt Isles` með nýrri herferð.
-3. Ræstu forritið þitt í þeirri möppu: `claude`, `codex`, `agy` fyrir Antigravity, eða `opencode`. Segðu já þegar það spyr hvort þú treystir möppunni: í Claude Code er svarið sem er valið fyrirfram *No, exit*.
-4. Skrifaðu *Hæ! Byrjum.* Sögumaðurinn gefur þér hlekkinn á yfirlitið þitt: opnaðu hann við hliðina á spjallinu.
-
-Gott að vita:
-
-- Ekki opna upplýsingar um verkfærin sem forritið þitt notar (í Claude Code ctrl+o): þær geta sýnt leyndarmál.
-- Í skjáborðsappi Codex skaltu slökkva á minni fyrir spjöll leiksins.
-- Ef sögumaðurinn þekkir ekki leikinn skaltu skrifa `rpg init` í herferðarmöppunni og opna nýtt spjall.
-- Ef Windows finnur ekki `claude` skaltu bæta möppunni sem uppsetningarforritið nefndi við PATH og opna svo nýjan skipanaglugga.
-- Eitt spjall í einu spilar herferð: meðan þitt er opið bíður spjallið í yfirlitinu.
 
 ---
 
@@ -230,7 +213,7 @@ Ef þema gerir síðuna erfiða aflestrar skaltu bæta `#/settings/page` aftan v
 
 Ef þú ert ekki með skrifaðan heim býr sögumaðurinn til heim út frá forsendunni þinni og heldur honum.
 
-Til að spila ævintýri eða bók sem þú átt skaltu hengja skrána við í spjallinu með bréfaklemmunni og biðja um það: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Í spjalli gervigreindarforritsins þíns gefurðu í staðinn slóðina að henni, til dæmis `D:\Books\adventure.pdf`: skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
+Til að spila ævintýri eða bók sem þú átt skaltu hengja skrána við í spjallinu með bréfaklemmunni og biðja um það: *[Fluttu þetta ævintýri inn sem herferðina okkar. Segðu mér ekkert af því sem í því stendur.]* Eða skrifaðu slóðina að henni, til dæmis `D:\Books\adventure.pdf`: skrá utan herferðarinnar er aðeins lesin eftir að þú hefur samþykkt það. Best er að hún sé á textaformi, EPUB, Word eða PDF þar sem hægt er að velja textann.
 
 Allt skjalið fer til fyrirtækisins sem rekur gervigreindina sem les það. Herferð er spiluð einu sinni: til að spila sama ævintýri aftur skaltu búa til nýja herferð.
 

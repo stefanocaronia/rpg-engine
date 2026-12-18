@@ -11,7 +11,7 @@ import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { hostInstructions } from "../src/instructions/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, removeFolder, tableChat, testContext } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -39,7 +39,7 @@ describe("the character agent (D-490)", () => {
         inPlay(folder);
         const files = new SessionStore({ systemFolders: context.systemFolders, watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...context, files, host: () => "claude-code" }, {}).connect(serverTransport);
+        await createMcpServer({ ...context, files, host: () => "claude-code" }, tableChat).connect(serverTransport);
         const host = new Client({ name: "claude-code", version: "1.0.0" });
         await host.connect(clientTransport);
 

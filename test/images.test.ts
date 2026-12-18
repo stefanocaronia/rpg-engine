@@ -12,7 +12,7 @@ import type { PlayerSetting } from "../src/dashboard/data.ts";
 import { hostPictures, paintedBrief } from "../src/helpers/index.ts";
 import { imageFileName, readImage } from "../src/images/index.ts";
 import { createMcpServer } from "../src/server/mcp.ts";
-import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]);
@@ -178,7 +178,7 @@ describe("show with picture: the page's picture for the AI to see (T-463)", () =
     it("gives the picture it inherits to the MCP host as an image beside the text", async () => {
         await ok("image", "Lupo", picture("lupo.png", png));
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(context).connect(serverTransport);
+        await createMcpServer(context, tableChat).connect(serverTransport);
         const client = new Client({ name: "test", version: "1.0.0" });
         await client.connect(clientTransport);
         const result = await client.callTool({ name: "show", arguments: { page: "Bianco", picture: true } });

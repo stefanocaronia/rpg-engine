@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: eksiksiz kılavuz
 
 **RPG Engine**, masa başı rol yapma oyununu **yapay zekâ oyun yöneticisiyle** oynamanı sağlar. Oyunu **gösterge panelinde** oynarsın: bilgisayarındaki bu pencerede karakter kağıdın, zarlar, haritalar, günlüğün ve oyun yöneticisiyle **sohbetin** bulunur.
@@ -87,23 +87,6 @@ RPG Engine'i en çok **Claude Code** ile oynuyor ve test ediyoruz. Antigravity *
 1. **Ayarlar**: oyun yöneticisi nasıl oynamak istediğini her seferinde birkaç soruyla sorar: dünyanın ne kadar zor olduğu, karakterinin ölüp ölemeyeceği, bir kayda ne zaman dönebileceğin. Oyun yöneticisinin seçmesi için *Sen karar ver* yaz. Her şey sonradan değiştirilebilir.
 2. **Sıfırıncı oturum**: karakterini oyun yöneticisiyle, bir masadaki gibi yaparsın. Karakter kağıdının hesaplarını RPG Engine yapar. Zaten bir karakterin varsa karakter kağıdını sohbete ataşla ekle ya da yapıştır.
 3. **Oyun**: oyun yöneticisi ilk sahneyi kurar.
-
-### 2.6 Yapay zekâ uygulamanda oynamak
-
-Oyunu yapay zekâ uygulamanın kendi sohbetinde, bir terminalde ya da masaüstü uygulamasında da oynayabilirsin; gösterge paneli yanında açık durur.
-
-1. Oyunlarını tuttuğun klasörde bir terminal aç: klasöre sağ tıkla ve **Terminalde Aç** (Windows) ya da **Servisler > Klasörde Yeni Terminal** (macOS) seçeneğini seç.
-2. `rpg init "The Salt Isles"` yaz: `The Salt Isles` adında bir klasör ve içinde yeni bir kampanya oluşturur.
-3. Uygulamanı o klasörde başlat: `claude`, `codex`, Antigravity için `agy` ya da `opencode`. Klasöre güvenip güvenmediğini sorduğunda evet de: Claude Code'da önceden seçili gelen cevap *No, exit* olur.
-4. *Selam! Başlayalım.* yaz. Oyun yöneticisi sana gösterge panelinin bağlantısını verir: sohbetin yanında aç.
-
-Bilmen iyi olur:
-
-- Uygulamanın kullandığı araçların ayrıntılarını açma (Claude Code'da ctrl+o): sırları gösterebilirler.
-- Codex'in masaüstü uygulamasında oyunun sohbetleri için belleği kapat.
-- Oyun yöneticisi oyunu tanımıyorsa kampanya klasöründe `rpg init` yaz ve yeni bir sohbet aç.
-- Windows `claude` komutunu bulamazsa kurulum programının söylediği klasörü PATH'e ekle, sonra yeni bir terminal aç.
-- Bir kampanyayı aynı anda tek sohbet oynar: seninki açıkken gösterge panelinin sohbeti bekler.
 
 ---
 
@@ -230,7 +213,7 @@ Bir **Oyun sistemi**, tek bir oyunun verisidir: karakter kağıdı, yaratıklar,
 
 Yazılı bir dünya yoksa oyun yöneticisi senin ana fikrinden bir dünya kurar ve onu korur.
 
-Sahip olduğun bir macerayı ya da kitabı oynamak için dosyasını sohbete ataşla ekle ve şunu yaz: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Yapay zekâ uygulamanın sohbetinde ise dosyanın yolunu ver, örneğin `D:\Books\adventure.pdf`: kampanyanın dışındaki bir dosya, ancak sen evet dedikten sonra okunur. En iyi metin, EPUB, Word ya da metni seçilebilen bir PDF olarak okunur.
+Sahip olduğun bir macerayı ya da kitabı oynamak için dosyasını sohbete ataşla ekle ve şunu yaz: *[Import this adventure as our campaign. Don't tell me anything that's in it.]* Ya da dosyanın yolunu yaz, örneğin `D:\Books\adventure.pdf`: kampanyanın dışındaki bir dosya ancak sen evet dedikten sonra okunur. En iyi metin, EPUB, Word ya da metni seçilebilen bir PDF olarak okunur.
 
 Belgenin tamamı, onu okuyan yapay zekânın şirketine gider. Bir kampanya yalnızca bir kez oynanır: aynı macerayı yeniden oynamak için yeni bir kampanya oluştur.
 

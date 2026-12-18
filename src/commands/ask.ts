@@ -11,7 +11,6 @@ import { findPage, loadWorld, locate, type Page, playerCharacters, type World } 
 import { rollName } from "../systems/index.ts";
 import { placeOnMap } from "./move.ts";
 import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
-import { toldNowhereNote } from "./shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
@@ -65,7 +64,7 @@ export interface Option
 type InWords = { kind: "unanswered" | "unavailable" | "absent" | "physical" | "dice in words"; asked: string; };
 
 /** What the player answered, or the question to ask them in words; told where no page shows it (ASK-17). */
-export type AskResult = Asked & { toldNowhere?: true; };
+export type AskResult = Asked;
 
 type Asked =
     | { kind: "roll"; id: string; who: string; check: string; stake: string; text: string; total: number; faces: number[]; target?: LoggedTarget; knowledge?: string; notes?: string[]; atTable?: true; }
@@ -113,7 +112,7 @@ export const ask = defineCommand({
         told: z.string().optional().describe(
             "what the player's character sees and hears that leads to the question, told as a great game master tells it, briefly: of a party member what they see, think and do; "
                 + "of a foe or an ally what they do, as the character sees and hears it; never the stakes. The player reads this and nothing of your thinking: "
-                + "at the campaign's table it shows right before the question, and a question with no story since the player's words, here or in your message, is refused",
+                + "it shows right before the question, and a question with no story since the player's words, here or in your message, is refused",
         ),
     }),
 
@@ -138,16 +137,15 @@ export const ask = defineCommand({
         }
 
         refuseWhileUnseen(context);
-        const nowhere = toldBefore(context, input.told);
+        toldBefore(context, input.told);
         refuseWhileUntold(context);
         refuseWithoutStory(context);
-        const result = await asked(root, context, question, input, words);
-        return nowhere ? { ...result, toldNowhere: true } : result;
+        return await asked(root, context, question, input, words);
     },
 
     format(result)
     {
-        return `${answered(result)}${result.toldNowhere === true ? `\n${toldNowhereNote("what leads to the question")}` : ""}`;
+        return answered(result);
     },
 });
 
@@ -313,12 +311,10 @@ export function tonesOf(given: unknown[] | undefined, faces: number[]): { tones?
         : { tones: given.map((tone) => (tone === "good" || tone === "bad" ? tone : null)) };
 }
 
-/** How the master tells the player's roll: at the table with its mark, where the page draws it, before anything else is asked. */
-function tellRoll(result: { id: string; atTable?: true; }): string
+/** How the master tells the player's roll: with its mark, where the page draws it, before anything else is asked. */
+function tellRoll(result: { id: string; }): string
 {
-    return result.atTable === true
-        ? `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.`
-        : "Tell the outcome in the story, with the roll in brackets right after the moment it decides; write nothing until your message is ready.";
+    return `Tell the outcome in the story now, before you ask anything else, with [roll ${result.id}] right after the moment it decides, in your message or in the told of your next call: the page shows the roll there, so never write its numbers yourself.`;
 }
 
 /**
@@ -389,22 +385,12 @@ function refuseWhileUnseen(context: Context): void
     }
 }
 
-/**
- * What leads to the question, told (ASK-17): at the table handed to the page, which shows it before the question; elsewhere, whether it was told where no
- * page shows it.
- */
-function toldBefore(context: Context, told: string | undefined): boolean
+/** What leads to the question, told (ASK-17): handed to the table's page, which shows it before the question. */
+function toldBefore(context: Context, told: string | undefined): void
 {
-    if (told === undefined || told.trim() === "") {
-        return false;
-    }
-
-    if (context.chat?.atTable === true) {
+    if (told !== undefined && told.trim() !== "" && context.chat?.atTable === true) {
         context.page?.askTold?.(told);
-        return false;
     }
-
-    return true;
 }
 
 /** Refused where the page knows no story was told since the player's words, in messages or in told: the player would answer what they were never shown. */

@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cc9c5926,da22506b,a0f716e2,2d41ef42,92cd7d18,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,6d53feef,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: a teljes útmutató
 
 Az **RPG Engine** lehetővé teszi, hogy asztali szerepjátékot játssz egy **AI mesélővel**. Az **irányítópulton** játszol: ez egy ablak a számítógépeden, benne a karakterlapoddal, a kockákkal, a térképekkel, a naplóddal és a mesélővel folytatott **csevegéssel**.
@@ -87,23 +87,6 @@ Nyomd meg a **Csevegés megnyitása**, majd a **Kezdés** gombot. Az első vála
 1. **Beállítások**: a mesélő megkérdezi, hogyan szeretnél játszani, egyszerre néhány kérdéssel: milyen kemény a világ, meghalhat-e a karakter, mikor léphetsz vissza egy mentésre. Írd be: *Te döntesz*, és a mesélő választ. Minden megváltoztatható később.
 2. **Nulladik alkalom**: a karakteredet a mesélővel együtt alkotod meg, mint az asztalnál. Az RPG Engine elvégzi a karakterlap számításait. Ha már van karaktered, csatold a karakterlapját a csevegésben a gemkapoccsal, vagy illeszd be.
 3. **Játék**: a mesélő felállítja az első jelenetet.
-
-### 2.6 Játék az AI-appodban
-
-Játszhatsz az AI-appod saját csevegésében is, terminálban vagy az asztali appjában, az irányítópulttal mellette.
-
-1. Nyiss egy terminált abban a mappában, ahol a játékaidat tartod: kattints a mappára jobb gombbal, és válaszd a **Megnyitás a Terminálban** (Windows) vagy a **Szolgáltatások > Új terminál a mappához** (macOS) lehetőséget.
-2. Írd be: `rpg init "The Salt Isles"`: létrehozza a `The Salt Isles` mappát egy új kampánnyal.
-3. Indítsd el az appodat abban a mappában: `claude`, `codex`, `agy` az Antigravityhez, vagy `opencode`. Mondj igent, amikor megkérdezi, megbízol-e a mappában: a Claude Code-ban az előre kijelölt válasz a *No, exit*.
-4. Írd be: *Szia! Kezdjünk bele.* A mesélő megadja az irányítópultod linkjét: nyisd meg a csevegés mellett.
-
-Jó tudni:
-
-- Ne nyisd meg az appod által használt eszközök részleteit (Claude Code-ban ctrl+o): titkokat mutathatnak.
-- A Codex asztali appjában kapcsold ki a memóriákat a játék csevegéseinél.
-- Ha a mesélő nem ismeri a játékot, írd be az `rpg init` parancsot a kampány mappájában, és nyiss új csevegést.
-- Ha a Windows nem találja a `claude` parancsot, add hozzá a telepítője által megnevezett mappát a PATH-hoz, aztán nyiss új terminált.
-- Egy kampányt egyszerre egy csevegés játszik: amíg a tiéd nyitva van, az irányítópult csevegése vár.
 
 ---
 
@@ -230,7 +213,7 @@ A **Bővítmények** valamivel gazdagítják a játékot, például az időjár�
 
 Ha nincs megírt világ, a mesélő az alapötletedből épít egyet, és meg is őrzi.
 
-Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, csatold a fájlját a csevegésben a gemkapoccsal, és kérd meg a mesélőt: *[OOC: Import this adventure as our campaign. Don't tell me anything that's in it.]* Az AI-appod csevegésében ehelyett add meg az útvonalát, például így: `D:\Books\adventure.pdf`. A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
+Ha egy kalandot vagy egy saját könyvet szeretnél lejátszani, csatold a fájlját a csevegésben a gemkapoccsal, és kérd meg a mesélőt: *[Importáld ezt a kalandot a kampányunkba. Ne áruld el nekem, mi van benne.]* Vagy írd be az útvonalát, például így: `D:\Books\adventure.pdf`. A kampányon kívüli fájlt a mesélő csak akkor olvassa el, ha igent mondasz. Szövegként, EPUB-ként, Word-fájlként vagy olyan PDF-ként olvasható a legjobban, amelyben a szöveg kijelölhető.
 
 A teljes dokumentum eljut az MI-t működtető céghez. Egy kampányt csak egyszer lehet végigjátszani: ha újra szeretnéd játszani ugyanazt a kalandot, hozz létre új kampányt.
 

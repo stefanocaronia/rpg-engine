@@ -9,17 +9,18 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { commands } from "../src/commands/index.ts";
+import { rollMarkNote } from "../src/commands/roll/roll.ts";
 import type { Context, PictureMaker, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { FileStore } from "../src/core/store.ts";
 import { hostPictures } from "../src/helpers/index.ts";
 import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
 import { unpackFiles } from "../src/saves/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { createMcpServer, handChatStop } from "../src/server/mcp.ts";
+import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // What init tells the player who made the campaign in a terminal.
-const playLine = "To play, open Claude Code, Codex, Antigravity or OpenCode in this folder and say hello: the master asks you the rest.";
+const playLine = "To play, run rpg open, or click RPG Engine's icon: in its window choose Open a folder… and this campaign's folder, then press Open the chat.";
 
 let folder: string;
 let client: Client;
@@ -27,7 +28,7 @@ let client: Client;
 beforeEach(async () => {
     folder = makeTempFolder();
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await createMcpServer(testContext(folder)).connect(serverTransport);
+    await createMcpServer(testContext(folder), tableChat).connect(serverTransport);
     client = new Client({ name: "test", version: "1.0.0" });
     await client.connect(clientTransport);
 });
@@ -55,7 +56,7 @@ describe("MCP server", () => {
 
     it("sends the host to instructions, then status, marks the tools that change nothing, and loads both at once", async () => {
         expect(client.getInstructions()).toContain("call `instructions` (how to be its game master), then `status`");
-        // Short, as every chat reads it: with the line that sends a chat without the rpg tools to `rpg init` (D-578).
+        // Short, as every chat reads it: with the line that sends a chat without the rpg tools to RPG Engine's window (D-578, D-658).
         expect(client.getInstructions()!.length).toBeLessThan(640);
 
         const { tools } = await client.listTools();
@@ -80,13 +81,16 @@ describe("MCP server", () => {
         expect(created.text).toBe(`Created the campaign "Guadoscuro" in ${folder}.\n${playLine}`);
         // The first roll of a chat says once what to answer when the player asks whether a roll was real (D-530); the command line has no chat.
         const real = "Asked whether a roll was real: for a shown one, its numbers and reason; for a hidden one, its fingerprint. Never claim physical dice you did not roll.";
-        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", check: "Percezione", hidden: false })).text).toBe(`id2 Elia, Percezione, notare la trappola: 1d20+2 = 6 [4] + 2\n${real}`);
+        // At the table's chat, with the roll's mark.
+        expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", check: "Percezione", hidden: false })).text).toBe(
+            `id2 Elia, Percezione, notare la trappola: 1d20+2 = 6 [4] + 2\n${rollMarkNote("id2")}\n${real}`,
+        );
         expect((await call("roll", { notation: "1d20+2", why: "notare la trappola", who: "Elia", check: "Percezione", hidden: false })).text).not.toContain(real);
     });
 
     it("ends every answer, a refusal too, with lines that tell the player nothing, in the campaign's language, where Codex shows its last three (T-176)", async () => {
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), pageFolder: fileURLToPath(new URL("../src/dashboard/", import.meta.url)) }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), pageFolder: fileURLToPath(new URL("../src/dashboard/", import.meta.url)) }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
 
@@ -182,7 +186,7 @@ describe("MCP server", () => {
 });
 
 /** A client of a new server on `folder` that shows forms, answering each with `answer` after `delay` milliseconds; the forms it was shown go in `shown`. */
-async function formClient(answer: ElicitResult, shown: unknown[], capabilities: Record<string, unknown> = { form: {} }, delay = 0, environment: Record<string, string> = {}): Promise<Client>
+async function formClient(answer: ElicitResult, shown: unknown[], capabilities: Record<string, unknown> = { form: {} }, delay = 0, environment: Record<string, string> = tableChat): Promise<Client>
 {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await createMcpServer(testContext(folder), environment).connect(serverTransport);
@@ -201,7 +205,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
         await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], testContext(folder));
         const news = ["The player set difficulty to hard on the dashboard. Play by it from now on."];
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), news: () => ({ lines: news.splice(0), restore: () => undefined }) }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), news: () => ({ lines: news.splice(0), restore: () => undefined }) }, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         const answer = async (name: string, args: Record<string, unknown>) => ((await plain.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
@@ -225,7 +229,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
         const claude: PictureMaker = { ready: () => ({ ready: true, maker: "Claude" }), make: () => Promise.resolve({ file: png, done: () => undefined }) };
         const context = { ...testContext(folder), files: new FileStore(testContext(folder).systemFolders), pictures: hostPictures(() => "claude-code", () => "codex", codex, claude) };
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer(context, {}).connect(serverTransport);
+        await createMcpServer(context, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         const answer = async (name: string, args: Record<string, unknown>) => ((await plain.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
@@ -242,7 +246,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
         const chat: NonNullable<Context["chat"]> = { calls: 0, afterCall: () => ended.push(chat.calls) };
         let during = 0;
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), chat, news: () => ((during = chat.calls), { lines: [], restore: () => undefined }) }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), chat, news: () => ((during = chat.calls), { lines: [], restore: () => undefined }) }, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         await plain.callTool({ name: "status", arguments: {} });
@@ -253,18 +257,49 @@ describe("what the player changed on the dashboard (D-341)", () => {
         await plain.close();
     });
 
-    it("has the master offer the dashboard in the chat's first status only, though each call has its own copy of the context (D-353)", async () => {
-        await runCommandLine(["init", "--name", "Rocca"], testContext(folder));
+    it("plays nothing in a chat opened by hand: its start and every call say the game is played in its page's chat, and nothing of a chat's starts (D-658)", async () => {
+        await runCommandLine(["init", "--name", "Rocca", "--language", "it", "--system", "free"], testContext(folder));
+        const opened: string[] = [];
+        const shown: unknown[] = [];
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), dashboard: "http://localhost:4747" }, {}).connect(serverTransport);
-        const plain = new Client({ name: "plain", version: "1.0.0" });
-        await plain.connect(clientTransport);
-        const status = async (): Promise<string> => ((await plain.callTool({ name: "status", arguments: {} })).content as { text: string; }[])[0].text;
-        expect(await status()).toContain("Offer the player their dashboard's link in your first answer");
-        const next = await status();
-        expect(next).not.toContain("Offer the player their dashboard");
-        expect(next).toContain("Dashboard: http://localhost:4747");
-        await plain.close();
+        await createMcpServer(testContext(folder), { CLAUDE_CODE_SESSION_ID: "by-hand" }, { beforeCall: async () => void opened.push("page") }).connect(serverTransport);
+        const byHand = new Client({ name: "by-hand", version: "1.0.0" }, { capabilities: { elicitation: { form: {} } } });
+        byHand.setRequestHandler(ElicitRequestSchema, async (request) => (shown.push(request.params), { action: "cancel" }));
+        await byHand.connect(clientTransport);
+        expect(byHand.getInstructions()).toBe(handChatStop);
+        expect(handChatStop).toContain("rpg open");
+
+        for (const [name, args] of [["instructions", {}], ["status", {}], ["roll", { notation: "1d6", why: "prova" }], ["view", { as: "Bruna" }]] as const) {
+            const answer = await byHand.callTool({ name, arguments: args });
+            expect([answer.isError, (answer.content as { text: string; }[]).map((part) => part.text)], name).toEqual([true, [handChatStop]]);
+        }
+
+        // The page, the forms and the campaign's reading are the table's chat's alone.
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        expect([opened, shown, (await byHand.listTools()).tools.some((tool) => tool.name === "ask")]).toEqual([[], [], false]);
+        expect(readLogFile(folder).filter((entry) => entry.type === "roll")).toHaveLength(0);
+        await byHand.close();
+    });
+
+    it("refuses a chat opened by hand from the call after the one that made a campaign to play, and leaves writing and an empty folder to it (D-658, D-627)", async () => {
+        const chatIn = async (where: string): Promise<(name: string, args?: Record<string, unknown>) => Promise<string>> => {
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await createMcpServer(testContext(where), {}).connect(serverTransport);
+            const byHand = new Client({ name: "by-hand", version: "1.0.0" });
+            await byHand.connect(clientTransport);
+            return async (name, args = {}) => ((await byHand.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
+        };
+
+        const empty = await chatIn(folder);
+        expect(await empty("init", { name: "Rocca", language: "it" })).toContain('Created the campaign "Rocca"');
+        expect(await empty("status")).toBe(handChatStop);
+
+        const writing = makeTempFolder();
+        await runCommandLine(["init", "--name", "Il guado", "--kind", "writing", "--language", "en"], testContext(writing));
+        const author = await chatIn(writing);
+        expect(await author("instructions")).not.toBe(handChatStop);
+        expect(await author("status")).not.toBe(handChatStop);
+        removeFolder(writing);
     });
 
     it("knows the table's own chat by the token the table gave its host, and never has the master give it the dashboard's link", async () => {
@@ -294,7 +329,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
             },
         };
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), page, news: () => ({ lines: news.splice(0), restore: () => undefined }) }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), page, news: () => ({ lines: news.splice(0), restore: () => undefined }) }, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         await plain.callTool({ name: "status", arguments: {} });
@@ -331,7 +366,7 @@ describe("what the player changed on the dashboard (D-341)", () => {
 
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         const served: Context = { ...testContext(folder), page, news: taken };
-        await createMcpServer(served, {}).connect(serverTransport);
+        await createMcpServer(served, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         await plain.callTool({ name: "status", arguments: {} });
@@ -368,7 +403,7 @@ describe("a host that shows forms (D-148, ASK-1)", () => {
     it("offers ask to a host without forms while the dashboard runs, whose page asks the player, from the first call on (ASK-1, D-279)", async () => {
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         const page: Player = { choose: async () => 0 };
-        await createMcpServer({ ...testContext(folder), page }, {}).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), page }, tableChat).connect(serverTransport);
         const plain = new Client({ name: "plain", version: "1.0.0" });
         await plain.connect(clientTransport);
         expect((await plain.listTools()).tools.map((tool) => tool.name)).not.toContain("ask");
@@ -426,12 +461,12 @@ describe("a host that shows forms (D-148, ASK-1)", () => {
     });
 
     it("offers no ask inside the desktop app's Claude Code, which declares forms but does not show them", async () => {
-        const desktop = await formClient({ action: "accept", content: { choice: "Sì" } }, [], { form: {} }, 0, { CLAUDE_CODE_ENTRYPOINT: "claude-desktop" });
+        const desktop = await formClient({ action: "accept", content: { choice: "Sì" } }, [], { form: {} }, 0, { CLAUDE_CODE_ENTRYPOINT: "claude-desktop", ...tableChat });
         expect((await desktop.listTools()).tools.map((tool) => tool.name)).not.toContain("ask");
         expect(((await desktop.callTool({ name: "instructions", arguments: {} })).content as { text: string; }[])[0].text).not.toContain("call `ask`");
         await desktop.close();
 
-        const terminal = await formClient({ action: "accept", content: { choice: "Sì" } }, [], { form: {} }, 0, { CLAUDE_CODE_ENTRYPOINT: "cli" });
+        const terminal = await formClient({ action: "accept", content: { choice: "Sì" } }, [], { form: {} }, 0, { CLAUDE_CODE_ENTRYPOINT: "cli", ...tableChat });
         expect((await terminal.listTools()).tools.map((tool) => tool.name)).toContain("ask");
         await terminal.close();
     });
@@ -450,7 +485,7 @@ describe("MCP server, with the files of a session (D-193)", () => {
         const reports = new Map<string, (name: string | undefined) => void>();
         const session = new SessionStore({ watchFolder: (watched, changed) => (reports.set(resolve(watched), changed), { close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), files: session }).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
         const status = async (): Promise<string> => ((await host.callTool({ name: "status", arguments: {} })).content as { text: string; }[])[0].text;
@@ -482,7 +517,7 @@ describe("MCP server, what changed outside the chat (OUT-1–OUT-4, D-364)", () 
         inPlay(folder);
         const session = new SessionStore({ watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...context, files: session }).connect(serverTransport);
+        await createMcpServer({ ...context, files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
         const tool = async (name: string, args: Record<string, unknown>): Promise<string> => ((await host.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
@@ -545,7 +580,7 @@ describe("MCP server, what changed outside the chat (OUT-1–OUT-4, D-364)", () 
         utimesSync(join(folder, "campaign.yaml"), handWritten, new Date(Date.now() - 90_000));
         const session = new SessionStore({ watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...context, files: session }).connect(serverTransport);
+        await createMcpServer({ ...context, files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
         const tool = async (name: string, args: Record<string, unknown>): Promise<string> => ((await host.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
@@ -568,7 +603,7 @@ describe("MCP server, loading a save in a session (SAV-5)", () => {
         await runCommandLine(["config", "saves", "free"], testContext(folder));
         const session = new SessionStore({ watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), files: session }).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
         const tool = async (name: string, args: Record<string, unknown>): Promise<string> => ((await host.callTool({ name, arguments: args })).content as { text: string; }[])[0].text;
@@ -581,11 +616,13 @@ describe("MCP server, loading a save in a session (SAV-5)", () => {
             await tool("write", { page: "Varro", type: "character", set: { role: "npc" } });
             expect(await tool("status", {})).toContain("hp 7/12");
             await tool("save", { action: "load", save: "1" });
-            // The chat that went on remembers what is gone: nothing runs in it, instructions too leaves the game shut, until the player confirms a new chat (D-361, D-362).
-            expect(await tool("status", {})).toMatch(/^The game went back to save 1 - save\. If this chat went on before that: This chat remembers what is gone: ask the player to open a new chat /);
-            expect(await tool("write", { page: "Lia", type: "character" })).toContain("then call save with action new chat.");
-            expect(await tool("instructions", {})).toMatch(/^The game went back to save 1 - save\. Before going on, ask the player to confirm this chat began after it/);
-            expect(await tool("status", {})).toMatch(/^The game went back to save 1 - save\./);
+            // The chat that went on remembers what is gone: nothing runs in it, instructions too leaves the game shut, until the new chat the dashboard's chat
+            // opens confirms it (D-361, D-362, T-512).
+            const coming = /^The game went back to save 1 - save\. The dashboard's chat opens a new chat by itself when this turn ends/;
+            expect(await tool("status", {})).toMatch(coming);
+            expect(await tool("write", { page: "Lia", type: "character" })).toMatch(coming);
+            expect(await tool("instructions", {})).toMatch(coming);
+            expect(await tool("status", {})).toMatch(coming);
             expect(await tool("save", { action: "new chat" })).toBe("The game goes on in this chat, from save 1 - save, as status gives it: tell nothing of what came after.");
             expect(await tool("instructions", {})).not.toContain("The game went back");
             expect(await tool("save", { action: "new chat" })).toBe("The game did not go back since the last chat began: there is nothing to confirm. Go on with the story.");
@@ -636,7 +673,7 @@ describe("MCP server, starting a session (D-194)", () => {
 
         const session = new SeenSession({ watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), files: session }).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
 
@@ -663,7 +700,7 @@ describe("MCP server, starting a session (D-194)", () => {
 
         const session = new SessionStore({ watchFolder: () => ({ close: () => undefined }) });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await createMcpServer({ ...testContext(folder), files: session }).connect(serverTransport);
+        await createMcpServer({ ...testContext(folder), files: session }, tableChat).connect(serverTransport);
         const host = new Client({ name: "host", version: "1.0.0" });
         await host.connect(clientTransport);
 
@@ -691,7 +728,7 @@ describe("rpg mcp, as a host starts it", () => {
     async function startServer(capabilities: object, output: string[]): Promise<{ send: (message: object) => boolean; server: ChildProcessByStdio<Writable, Readable, null>; }>
     {
         // Not as the host that runs the tests may be: one whose forms the server leaves out.
-        const env = { ...process.env, CLAUDE_CODE_ENTRYPOINT: "" };
+        const env = { ...process.env, CLAUDE_CODE_ENTRYPOINT: "", ...tableChat };
         const server = spawn(process.execPath, [fileURLToPath(new URL("../src/cli/cli.ts", import.meta.url)), "mcp"], { cwd: folder, env, stdio: ["pipe", "pipe", "ignore"] });
         server.stdout.on("data", (data: Buffer) => output.push(data.toString()));
         const send = (message: object): boolean => server.stdin.write(`${JSON.stringify(message)}\n`);
