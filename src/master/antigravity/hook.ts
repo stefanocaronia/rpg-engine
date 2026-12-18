@@ -4,7 +4,8 @@
 import { pathsOfCall } from "../acp/index.ts";
 import type { MasterOptions, ToolKind } from "../chat.ts";
 import { inside, readsOnly } from "../paths.ts";
-import { allowedAgents, namedTool } from "./tools.ts";
+import { webLine } from "../web.ts";
+import { allowedAgents, namedTool, webTools } from "./tools.ts";
 
 /** The table's limits on the master, as its hook reads them: the campaign's folder, the kinds of tools allowed, the folders its own reading may read. */
 export interface TableLimits
@@ -53,7 +54,12 @@ export function refusalBefore(name: string, args: Record<string, unknown>, sessi
         return readRefusal(pathsOfCall(call), limits);
     }
 
-    return limits.allowed.includes(tool.kind) ? undefined : (reasons[name] ?? (tool.kind === "write" ? writing : `The table does not let this chat use ${name}: go on with the rpg tools.`));
+    if (limits.allowed.includes(tool.kind)) {
+        return undefined;
+    }
+
+    const reason = reasons[name] ?? (tool.kind === "write" ? writing : `The table does not let this chat use ${name}: go on with the rpg tools.`);
+    return towardTheWeb.includes(name) ? `${reason}${webLine(webTools, limits.allowed)}` : reason;
 }
 
 // What the master hears for a tool the table refuses, by its name: what it may use instead.
@@ -67,6 +73,8 @@ const reasons: Record<string, string> = {
     call_mcp_tool: "Only the rpg server's tools are for this game: go on without the other servers.",
     send_message: "Here a subagent's answer comes to you by itself, and you send it nothing: for another answer, start a new one with invoke_subagent.",
 };
+// The tools the master may have meant to read something with: their refusals say the web stays open, as a read's does.
+const towardTheWeb = ["run_command", "invoke_subagent", "call_mcp_tool"];
 const writing = "No file is written by hand here: the campaign changes only through the rpg tools, as write. Go on with those.";
 
 // A read the table lets the master make, or why not: the campaign's folder where reading is allowed, else only the folders its own reading may read.
@@ -78,5 +86,7 @@ function readRefusal(paths: unknown[], limits: TableLimits): string | undefined
     const path = paths.find((one) => typeof one === "string");
     return allowed
         ? undefined
-        : `${path ?? "That"} is not for this chat to read: read the campaign with the rpg tools, as view and find, and the player's files with inbox; to give a picture to a page, pass its file to image, which reads it. Go on with those.`;
+        : `${path ?? "That"} is not for this chat to read: read the campaign with the rpg tools, as view and find, and the player's files with inbox; to give a picture to a page, pass its file to image, which reads it. Go on with those.${
+            webLine(webTools, limits.allowed)
+        }`;
 }

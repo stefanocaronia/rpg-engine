@@ -6,7 +6,7 @@ import { type AcpHost, acpModels, openAcp, pathsOfCall } from "../acp/index.ts";
 import type { Failure, MasterDriver } from "../chat.ts";
 import { fileOnPath, type FoundProgram, lackingServerFile } from "../program.ts";
 import { withLimits } from "./hook.ts";
-import { toolOf } from "./tools.ts";
+import { toolOf, webTools } from "./tools.ts";
 
 export { refusalBefore, type TableLimits, tableLimits } from "./hook.ts";
 
@@ -41,6 +41,7 @@ export const antigravity: MasterDriver = {
     model: "",
     efforts: [],
     effortsOnceChosen: true,
+    web: webTools,
 };
 
 /** What a campaign lacks for Antigravity: the file that names the game's server. */

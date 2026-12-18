@@ -9,6 +9,7 @@ import { codexEnvironment, codexProgram, serverArguments } from "./program.ts";
 import { readMessage } from "./read.ts";
 import { begin, changeModel, writeWords } from "./setup.ts";
 import { newTurn, sendInterrupt, type State } from "./state.ts";
+import { webTools } from "./tools.ts";
 
 /** Codex as the table drives it: the model a new chat proposes is the first Codex lists, the account's own default. */
 export const codex: MasterDriver = {
@@ -21,6 +22,7 @@ export const codex: MasterDriver = {
     model: "",
     efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
     memory: true,
+    web: webTools,
 };
 
 /** What a campaign lacks for Codex: the file that names the game's server. */

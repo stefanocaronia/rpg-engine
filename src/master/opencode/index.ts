@@ -3,7 +3,7 @@ import { acpModels, openAcp } from "../acp/index.ts";
 import type { Failure, MasterDriver } from "../chat.ts";
 import { lackingServerFile } from "../program.ts";
 import { inFolder, listingEnvironment, masterEnvironment, openCodeEnvironment, openCodeProgram } from "./program.ts";
-import { openCodeAcp } from "./tools.ts";
+import { openCodeAcp, webTools } from "./tools.ts";
 
 /** OpenCode as the table drives it: the model a new chat proposes is the first OpenCode lists, the one it would play itself. */
 export const openCode: MasterDriver = {
@@ -16,6 +16,7 @@ export const openCode: MasterDriver = {
     model: "",
     efforts: ["minimal", "low", "medium", "high", "xhigh", "max"],
     effortsOnceChosen: true,
+    web: webTools,
 };
 
 /** What a campaign lacks for OpenCode: the file that names the game's server. */

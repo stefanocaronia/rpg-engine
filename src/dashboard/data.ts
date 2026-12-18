@@ -713,6 +713,8 @@ export interface AskedCard
     key: string;
     shows?: WidgetShows;
     coming?: true;
+    /** Once its call ended, the first question of its attempt, for a page opened since. */
+    question?: string;
     ended?: true;
 }
 

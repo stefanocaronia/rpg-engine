@@ -3,6 +3,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { diceProblem, rollDice } from "../../dice/index.ts";
 import { isPartyMember, type World } from "../../pages/index.ts";
+import { rollMarkNote } from "../roll/roll.ts";
 import { screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { holderNamed } from "./holder.ts";
@@ -70,18 +71,39 @@ export function diceHiding(root: string, world: World, name: string, taking: boo
     return taking && screenUp(root) && isPartyMember(holder.page) ? "screen" : undefined;
 }
 
-/** Logs the roll of the dice in by, sealed when hidden as roll seals one; what the master is told of it when hidden. */
-export function logDiceBy(root: string, context: Context, data: { result: string; } & Record<string, unknown>, hiding: "secret" | "screen" | undefined): HiddenDice | undefined
+/**
+ * Logs the roll of the dice in by, sealed when hidden as roll seals one: what the master is told of it when hidden; shown at the table, its id, for the mark
+ * the page draws it at, as roll's (T-533: a damage's chip stood alone, before the turn).
+ */
+export function logDiceBy(root: string, context: Context, data: { result: string; } & Record<string, unknown>, hiding: "secret" | "screen" | undefined): LoggedDice
 {
     const entry = newDatedLogEntry(root, context, "roll", hiding === undefined ? "public" : "hidden", data);
     const fingerprint = hiding === undefined ? undefined : sealHiddenRoll(entry, data.result, context);
     appendLogEntry(root, entry);
-    return fingerprint === undefined ? undefined : { id: entry.id, fingerprint, screened: hiding === "screen" };
+
+    if (fingerprint !== undefined) {
+        return { hidden: { id: entry.id, fingerprint, screened: hiding === "screen" } };
+    }
+
+    return context.chat?.atTable === true ? { marked: entry.id } : {};
 }
 
-/** "Rolled 2d6+3 = 11 [5, 3] + 3.", or the hidden roll as roll tells it, only for the master. */
-export function rolledText(rolled: string, hidden: HiddenDice | undefined): string
+/** The dice in by as logged: hidden, or shown at the table with the id of their mark. */
+export interface LoggedDice
 {
-    const screen = hidden?.screened === true ? `. ${screenNote}` : "";
-    return hidden === undefined ? `Rolled ${rolled}.` : `Hidden roll ${hidden.id}, only for the master: ${rolled}${screen}\nIts fingerprint, only if the player asks for it: ${hidden.fingerprint}`;
+    hidden?: HiddenDice;
+    marked?: string;
+}
+
+/** "Rolled 2d6+3 = 11 [5, 3] + 3.", at the table with its id and mark, or the hidden roll as roll tells it, only for the master. */
+export function rolledText(rolled: string, logged: LoggedDice): string
+{
+    const hidden = logged.hidden;
+
+    if (hidden === undefined) {
+        return logged.marked === undefined ? `Rolled ${rolled}.` : `Rolled ${rolled} (roll ${logged.marked}).\n${rollMarkNote(logged.marked)}`;
+    }
+
+    const screen = hidden.screened ? `. ${screenNote}` : "";
+    return `Hidden roll ${hidden.id}, only for the master: ${rolled}${screen}\nIts fingerprint, only if the player asks for it: ${hidden.fingerprint}`;
 }

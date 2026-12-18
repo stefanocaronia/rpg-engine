@@ -3,9 +3,10 @@ import type { Failure, ToolKind } from "../chat.ts";
 import { effortNotTaken, hostSaid, modelFailed, modelNotTaken, modelOther, modelStayed, modelSwitched, notSignedIn, ranWithoutAsking, readOutside, serverFailed, toolNotAllowed } from "../failures.ts";
 import { isObject, type Message } from "../lines.ts";
 import { askToStop, endTurn, nextBlock, playing, refused, tell, write } from "../state.ts";
+import { webLine } from "../web.ts";
 import { pathOutside } from "./paths.ts";
 import { serverFile, serverName } from "./program.ts";
-import { controlAnswer, controlError, toolLoaders, toolOf } from "./protocol.ts";
+import { controlAnswer, controlError, toolLoaders, toolOf, webTools } from "./protocol.ts";
 import { changeRefused, effortRefused, modelConfirmed, modelReady, modelRefused, roomAnswered, serverAnswered, type State, type Turn, writeStop } from "./state.ts";
 
 // How Claude Code marks the message of its own it answers a turn with, instead of the model's, where the player is not signed in.
@@ -55,8 +56,8 @@ function readControlRequest(state: State, message: Message): void
     const outside = kindAllowed && tool.kind === "read" ? pathOutside(request.tool_name, request.input, state.folder) : undefined;
     const allowed = kindAllowed && outside === undefined;
     const refused = outside === undefined
-        ? `The table does not let this chat use ${request.tool_name}: it works with the rpg commands.`
-        : `The table lets this chat read only the campaign's folder: ${request.tool_name} asked for ${outside}.`;
+        ? `The table does not let this chat use ${request.tool_name}: it works with the rpg commands.${webLine(webTools, state.allowed)}`
+        : `The table lets this chat read only the campaign's folder: ${request.tool_name} asked for ${outside}.${webLine(webTools, state.allowed)}`;
     const answer = allowed ? { behavior: "allow", updatedInput: request.input } : { behavior: "deny", message: refused };
     write(state, controlAnswer(id, answer));
     tell(state, { type: "permission", name: tool.name, kind: tool.kind, allowed });

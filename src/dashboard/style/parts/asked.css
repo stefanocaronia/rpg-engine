@@ -408,10 +408,13 @@
         gap: 8px;
     }
 
+    /* A label too long to sit beside its marks goes over them, in whole words, never broken inside one. */
     .ask-place.at-side .ask-track {
-        grid-auto-flow: column;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: end;
         align-items: center;
-        gap: 10px;
+        gap: 4px 10px;
     }
 
     .ask-place.at-side .widget-track-label {

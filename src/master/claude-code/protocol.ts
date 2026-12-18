@@ -20,6 +20,9 @@ export const builtInTools: { name: string; kind: ToolKind; }[] = [
     { name: "NotebookEdit", kind: "write" },
 ];
 
+/** The host's tools that read the web, as the master is told where the table refuses another: a newer Claude Code reads a page with a subagent. */
+export const webTools = "WebSearch, and for a page the Agent tool with subagent_type web-fetch, or WebFetch where you have it";
+
 /** The host's tools that only load the others, which it runs without asking: never a reason to stop a turn. */
 export const toolLoaders = ["ToolSearch"];
 

@@ -11,10 +11,13 @@ import { findPage, loadWorld, locate, type Page, playerCharacters, type World } 
 import { rollName } from "../systems/index.ts";
 import { placeOnMap } from "./move.ts";
 import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
-import { campaignSystem, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
+import { campaignSystem, campaignSystemWords, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
 import { placeGrid } from "./shared/places/index.ts";
+import { ownTurnNote } from "./shared/scene/reminders.ts";
+import { readOpenScene } from "./shared/scene/scene.ts";
+import { refuseSeenNamed } from "./shared/scene/seen.ts";
 import { effectiveFields } from "./shared/sheet/effect-layer.ts";
 import { knowledgeNote } from "./shared/sheet/sheet.ts";
 import { type RestDice, restDice, spendDice } from "./shared/time/dice-pool.ts";
@@ -137,7 +140,7 @@ export const ask = defineCommand({
         }
 
         refuseWhileUnseen(context);
-        toldBefore(context, input.told);
+        toldBefore(root, context, input.told);
         refuseWhileUntold(context);
         refuseWithoutStory(context);
         return await asked(root, context, question, input, words);
@@ -385,10 +388,12 @@ function refuseWhileUnseen(context: Context): void
     }
 }
 
-/** What leads to the question, told (ASK-17): handed to the table's page, which shows it before the question. */
-function toldBefore(context: Context, told: string | undefined): void
+/** What leads to the question, told (ASK-17): handed to the table's page, which shows it before the question, refused when it names one known only by sight. */
+function toldBefore(root: string, context: Context, told: string | undefined): void
 {
     if (told !== undefined && told.trim() !== "" && context.chat?.atTable === true) {
+        // Who the player knows only by sight is told so, never by name (D-657, T-533).
+        refuseSeenNamed(campaignWorld(root, context), readOpenScene(root).scene, told);
         context.page?.askTold?.(told);
     }
 }
@@ -526,7 +531,8 @@ async function rollChosen(root: string, context: Context, question: string, chec
     appendLogEntry(root, entry);
     // What the packages' code makes of the roll, as the 5e's death save (D-448).
     const rolled = { who, notation: diceRoll.notation, total: diceRoll.total, faces: diceRoll.faces, dice: diceRoll.dice, text: diceRoll.text, id: entry.id };
-    const notes = allSaid(packagesRolled(root, context, { ...rolled, check: check.label, why: question, ...reached }, told.asker));
+    const turn = ownTurnNote(campaignWorld(root, context), readOpenScene(root).scene, system, campaignSystemWords(root, context), who);
+    const notes = [...allSaid(packagesRolled(root, context, { ...rolled, check: check.label, why: question, ...reached }, told.asker)), turn].filter((line) => line !== "");
     // A check of what the character knows is told as knowledge (sheet-knowledge).
     const knowledge = knowledgeNote(campaignSystem(root, context), check.field === undefined ? [] : [check.field]);
     return {

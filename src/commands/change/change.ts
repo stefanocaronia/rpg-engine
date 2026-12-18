@@ -11,11 +11,13 @@ import { declaredKind, isCounterField, kindNamed, type World } from "../../pages
 import { faceValues, nonBlank } from "../roll/roll.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
 import { clockMarkNote, clockOnTable } from "../shared/campaign/table-marks.ts";
-import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
+import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { poolExample, restExample } from "../shared/examples.ts";
 import { wholeNumber } from "../shared/inputs.ts";
 import { skippedPagesNote } from "../shared/notes.ts";
 import { allSaid, packagesCounterChanged } from "../shared/packages/hooks.ts";
+import { ownTurnNote } from "../shared/scene/reminders.ts";
+import { readOpenScene } from "../shared/scene/scene.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { changeStack } from "../shared/sheet/stacks.ts";
 import { counterLimits, maximumHint } from "../shared/sheet/worked-out.ts";
@@ -85,12 +87,15 @@ export const change = defineCommand({
         }
 
         const { hitCounter, ...result } = changeField(root, context, world, { ...input, page: input.page, field: input.field, ...(roll === undefined ? {} : { by: roll.by }) });
-        const hiddenRoll = roll === undefined ? undefined : logDiceBy(root, context, { ...roll.data, why: input.why ?? `${input.field} of ${input.page}`, ...(input.check === undefined ? {} : { check: input.check }) }, hiding);
+        const logged = roll === undefined ? undefined : logDiceBy(root, context, { ...roll.data, why: input.why ?? `${input.field} of ${input.page}`, ...(input.check === undefined ? {} : { check: input.check }) }, hiding);
 
         // The game system's code follows the change, after the roll that made it (D-448): as the 5e's dying point.
         const lines = hitCounter === undefined ? [] : allSaid(packagesCounterChanged(root, context, hitCounter));
-        const told = lines.length === 0 ? result : { ...result, reminders: [...result.reminders, ...lines] };
-        return roll === undefined ? told : { ...told, rolled: roll.data.result, ...(hiddenRoll === undefined ? {} : { hiddenRoll }) };
+        // What the player's character spends on its own turn is part of its turn (TRN-1, T-537).
+        const turn = input.spend === undefined ? "" : ownTurnNote(world, readOpenScene(root).scene, campaignSystem(root, context), campaignSystemWords(root, context), input.page);
+        const added = [...lines, turn].filter((line) => line !== "");
+        const told = added.length === 0 ? result : { ...result, reminders: [...result.reminders, ...added] };
+        return roll === undefined || logged === undefined ? told : { ...told, rolled: roll.data.result, logged };
     },
 
     format(result)
@@ -105,7 +110,7 @@ export const change = defineCommand({
         // A rule's text, of several lines, comes after the lines of the change.
         const notes = stepNotes(result);
         const mark = "clockMark" in result && result.clockMark !== undefined ? [clockMarkNote(result.clockMark)] : [];
-        const lines = [...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.hiddenRoll)] : []), summary, ...mark, ...notes.filter((line) => !line.includes("\n"))];
+        const lines = [...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.logged)] : []), summary, ...mark, ...notes.filter((line) => !line.includes("\n"))];
         return [lines.join("\n"), ...notes.filter((line) => line.includes("\n")), skippedPagesNote(result.problems)].filter((block) => block !== "").join("\n\n");
     },
 });

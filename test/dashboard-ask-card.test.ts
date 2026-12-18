@@ -90,6 +90,10 @@ describe("a package's card from one reading to the next (D-507)", () => {
         expect(nextPackCard(undefined, { asked: asked("q1", "Pick the lock", attempt({ shows: undefined })) }, none)).toEqual({});
         expect(nextPackCard(undefined, { asked: null, card: attempt({ ended: true }) }, none).card).toMatchObject({ ended: true, key: "attempt-1" });
         expect(nextPackCard(undefined, { asked: null, card: attempt({ shows: undefined, ended: true }) }, none)).toEqual({});
+        // Its question as the server kept it, which a page that saw the attempt has already.
+        expect(nextPackCard(undefined, { asked: null, card: attempt({ question: "Pick the lock", ended: true }) }, none).card?.title).toBe("Pick the lock");
+        const seen = nextPackCard(undefined, { asked: asked("q1", "Pick the lock", attempt()) }, none).card;
+        expect(nextPackCard(seen, { asked: null, card: attempt({ question: "A 1 came up: reroll?", ended: true }) }, none).card?.title).toBe("Pick the lock");
     });
 });
 

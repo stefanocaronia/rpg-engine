@@ -603,6 +603,22 @@ describe("the master in Claude Code", () => {
             expect(await asked(["rpg", "agent"])).toEqual([{ type: "permission", name: "Agent", kind: "fetch", allowed: false }]);
         });
 
+        it("names the web's tools in a refusal where the table lets the master read the web, as a page asked of another subagent (T-538)", async () => {
+            const other = { subagent_type: "general-purpose", prompt: "Read https://example.com." };
+
+            const refusal = async (allowed: ToolKind[]): Promise<unknown> => {
+                const { chat, host, until } = play(turn("Read it", asks("p1", "Agent", other), answered("p1")), { allowed });
+                chat.send("Read it");
+                await until((all) => turnEnds(all).length === 1);
+                return ((host.written.at(-1)?.response as Message).response as Message).message;
+            };
+
+            expect(await refusal(["rpg", "web", "fetch", "agent"])).toBe(
+                "The table does not let this chat use Agent: it works with the rpg commands. The web stays open to read: WebSearch, and for a page the Agent tool with subagent_type web-fetch, or WebFetch where you have it.",
+            );
+            expect(await refusal(["rpg", "agent"])).toBe("The table does not let this chat use Agent: it works with the rpg commands.");
+        });
+
         it("lets a tool that reads read the campaign's folder alone: every path given, relative ones from the folder, and Glob's pattern", async () => {
             const inside = [
                 ["Read", { file_path: join(folder, "pages", "inn.md") }],

@@ -5,7 +5,7 @@ import { lackingServerFile } from "../program.ts";
 import { heldChat, startHost } from "../state.ts";
 import { claudeModels } from "./models.ts";
 import { chatSettings, claudeEnvironment, claudeProgram, serverConfig, serverFile, settingArguments, streamArguments } from "./program.ts";
-import { builtInTools, subagentKinds, subagentTool, toolLoaders } from "./protocol.ts";
+import { builtInTools, subagentKinds, subagentTool, toolLoaders, webTools } from "./protocol.ts";
 import { readMessage } from "./read.ts";
 import { askModel, changeModel, newTurn, type State, writeStop, writeWords } from "./state.ts";
 
@@ -20,6 +20,7 @@ export const claudeCode: MasterDriver = {
     model: "opus",
     efforts: ["low", "medium", "high", "xhigh", "max"],
     memory: true,
+    web: webTools,
 };
 
 /** What a campaign lacks for Claude Code: the file that names the game's server. */

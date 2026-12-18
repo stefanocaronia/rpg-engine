@@ -14,6 +14,9 @@ export interface CodexTool
     granted?: Message;
 }
 
+/** Codex's tool that reads the web, as the master is told where the table refuses another. */
+export const webTools = "web_search, which opens a page too";
+
 // The rpg server, whose tools are the game's commands; the actions Codex reads in a command that only read.
 const rpgServer = "rpg";
 const readingActions = ["read", "listFiles", "search"];

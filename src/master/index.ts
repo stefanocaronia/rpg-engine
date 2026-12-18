@@ -11,6 +11,7 @@ export { refusalBefore, type TableLimits, tableLimits } from "./antigravity/inde
 export { isHostName, traceVariable, withoutTrace } from "./chat.ts";
 export type { EndCode, Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, MasterOptions, ModelsOptions, ToolKind } from "./chat.ts";
 export { type ModelKeeper, modelKeeper } from "./keeper.ts";
+export { webLine } from "./web.ts";
 
 /** A host's program on this computer: the command, and the arguments before the host's own. */
 export interface HostProgram

@@ -1,12 +1,13 @@
 // What a fight asks the master to keep by hand, said when it happens (D-266): what can break what someone keeps alive (EFF-14), the effects at a turn and at a rest
 // (EFF-15), the counter that shields another (DAT-14). The engine only says it: it ends and changes nothing by itself.
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { type Effect, keeperOf } from "../../../effects/index.ts";
-import type { Page, World } from "../../../pages/index.ts";
+import { findPage, isPlayerCharacter, type Page, parsePageReference, type World } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
+import { turnUsesOf } from "../sheet/turn-uses.ts";
 import { effectsOn, keptEffectHolders, keptEffects, systemNamed } from "./effects.ts";
 
 /** "Viola keeps Eroismo (Corrado): lost 7 hp. Read rules Concentration.": what someone keeps alive, when the counter the game system names goes down by `lost` (EFF-14). */
@@ -67,6 +68,26 @@ export function turnEffectsNote(world: World, scene: Scene | undefined, ending: 
         on(starting).length === 0 ? "" : `Start of ${starting}'s turn: ${on(starting).join(", ")}.`,
     ].filter((part) => part !== "");
     return parts.length === 0 ? "" : `${parts.join(" ")} Read in their text what acts now.`;
+}
+
+/**
+ * What a call of the player's character on its own turn reminds (TRN-1, T-537): while nothing of the turn is marked, to mark it as the call happens, as one who
+ * can act; and that the others act in their own turns, as an outcome of another's came told before its roll. Nothing out of its turn or of one with turns.
+ */
+export function ownTurnNote(world: World, scene: Scene | undefined, system: GameSystem | undefined, words: Record<string, string> | undefined, who: string | undefined): string
+{
+    const turn = scene?.order === undefined || scene.turn === undefined || who === undefined ? undefined : sameName([scene.turn], parsePageReference(who).name);
+    const page = turn === undefined ? undefined : findPage(world, turn);
+
+    if (turn === undefined || page === undefined || !isPlayerCharacter(page) || page.fields.status === "dead") {
+        return "";
+    }
+
+    const uses = turnUsesOf(system);
+    const inactive = effectsOf(page).some((effect) => systemNamed(system?.combat?.inactive ?? [], effect.name, words) !== undefined);
+    const marked = valueNamed(scene?.used ?? {}, turn);
+    const mark = uses.length === 0 || inactive || (Array.isArray(marked) && marked.length > 0) ? "" : `Mark with scene use what ${turn} uses of the turn: ${uses.join(", ")}. `;
+    return `${mark}Tell only what ${turn} does and meets: the others act in their own turns, after their dice.`;
 }
 
 /** "Still on Corrado, with no end: Mummy Rot.": the effects without an end on who rests, whose text may ask for something at a rest (EFF-15). */

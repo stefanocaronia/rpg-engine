@@ -131,7 +131,7 @@ export const playerTurn = ", the player's character";
 export const playerStop = ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
 /** What scene next adds when it hands the player's character `pc` the turn: each turn since already told, then where things stand (T-461, T-502, SCN-12). */
 export const playerTold = (pc: string): string =>
-    ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${pc} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
+    ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${pc} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn". If the player asked something off-game you have not answered, answer it first, in one *[OOC: …]* line.`;
 
 /** The environment of the table's own chat, the only one that plays a campaign through MCP (D-658): a chat opened by hand hears where to play. */
 export const tableChat: Record<string, string> = { RPG_TABLE_MASTER: "test-table" };

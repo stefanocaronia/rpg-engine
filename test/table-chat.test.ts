@@ -87,6 +87,7 @@ const driver: MasterDriver = {
     },
     model: "sonnet",
     efforts: ["low", "high"],
+    web: "WebSearch",
 };
 
 let root: string;
@@ -614,7 +615,7 @@ describe("the table's chat with the master", () => {
         chat.say("Climb the wall");
         master.emit({ type: "permission", name: "run_command", kind: "shell", allowed: false });
         master.emit({ type: "turnEnd", reason: "done" });
-        expect(master.sent).toEqual(["Climb the wall", "The table refused run_command: you cannot use it here. Go on with the game's commands, and answer the player."]);
+        expect(master.sent).toEqual(["Climb the wall", "The table refused run_command: you cannot use it here. Go on with the game's commands, and answer the player. The web stays open to read: WebSearch."]);
         expect(chat.inTurn()).toBe(true);
         expect(idles).toBe(0);
         expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "Climb the wall" }]);

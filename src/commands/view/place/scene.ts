@@ -1,9 +1,9 @@
 // The open scene as the party sees it: its fighters in their order, the names in it, and its line in a memory.
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type Page, pagesWithName, parsePageReference } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import { campaignSystem } from "../../shared/campaign/world.ts";
-import { keptEffects } from "../../shared/scene/effects.ts";
+import { keptEffectHolders } from "../../shared/scene/effects.ts";
 import { copyPage, inFight, readOpenScene } from "../../shared/scene/scene.ts";
 import { tokenIcon } from "../../shared/sheet/sheet.ts";
 import { turnMarks } from "../../shared/sheet/turn-uses.ts";
@@ -115,7 +115,7 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
     const effects = shownEffects(sight, system, page, party);
     const health = healthOf(sight.world, system, page, party);
     // What someone keeps alive shows where the system says what breaks it, as concentration; elsewhere each effect shows where it is.
-    const keeps = party && system?.keeping !== undefined ? keptEffects(sight.world, readOpenScene(sight.root).scene, page.name) : [];
+    const keeps = party && system?.keeping !== undefined ? keptShown(sight, scene, page.name) : [];
     const down = party && isDown(sight.world, system, page);
     const mark = down || health?.wound === "down" ? downMarkOf(sight.world, system, page) : {};
     const icon = party ? tokenIcon(sight.world, system, page) : undefined;
@@ -134,6 +134,18 @@ function fighterOf(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "go
         ...(down ? { down: true as const } : {}),
         ...mark,
     };
+}
+
+/**
+ * "Trattenuto (brigante incappucciato 1)": what someone keeps alive, as the page shows it, a condition named in the system's English in the campaign's words, as
+ * its chips; who holds it as the rows name them, by what is seen while the scene gives them so (D-568).
+ */
+function keptShown(sight: PlaceSight, scene: Pick<Scene, "with" | "copies" | "gone" | "seen">, name: string): string[]
+{
+    return keptEffectHolders(sight.world, readOpenScene(sight.root).scene, name).map((kept) => {
+        const word = sight.words === undefined ? undefined : valueNamed(sight.words, kept.effect);
+        return `${typeof word === "string" ? word : kept.effect} (${kept.holders.map((holder) => shownTurn(sight, scene, holder)).join(", ")})`;
+    });
 }
 
 /**

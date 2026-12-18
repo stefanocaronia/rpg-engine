@@ -31,6 +31,7 @@ import { packagesRolled, packagesRollName } from "../shared/packages/hooks.ts";
 import { moveOnMapNote } from "../shared/places/index.ts";
 import { systemNamed } from "../shared/scene/effects.ts";
 import { behindTheScreen, namesNoOne, ofTheParty, screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
+import { ownTurnNote } from "../shared/scene/reminders.ts";
 import { copyPage, readOpenScene } from "../shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { knowledgeNote } from "../shared/sheet/sheet.ts";
@@ -210,7 +211,8 @@ export const roll = defineCommand({
         // A check of what the player character knows is told as knowledge (sheet-knowledge).
         const knowledge = roller !== undefined && isPlayerCharacter(roller.page) ? knowledgeNote(system, Object.keys(named.taken)) : undefined;
         const moved = hidden ? undefined : turnMoveNote(root, context, input.who);
-        const note = [own, knowledge, ...said.added, said.problem, moved].filter((line) => line !== undefined && line !== "").join("\n") || undefined;
+        const turn = ownTurnNote(campaignWorld(root, context), readOpenScene(root).scene, system, campaignSystemWords(root, context), input.who);
+        const note = [own, knowledge, ...said.added, said.problem, moved, turn].filter((line) => line !== undefined && line !== "").join("\n") || undefined;
         const shown = { kind: "roll" as const, id: entry.id, text, total: diceRoll.total, ...reached, why: input.why, who: input.who, check: input.check, physical, hidden, fingerprint: shownFingerprint, note, kept };
         // A who of no page may be a party member named wrongly: the master is told how to undo the screen (review of 25 October).
         const stranger = screened && input.who !== undefined && namesNoOne(root, context, input.who) ? { stranger: true as const } : {};

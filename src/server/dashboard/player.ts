@@ -36,6 +36,8 @@ export interface ShownCard
     widget: string;
     key: string;
     shows?: unknown;
+    /** Once its call ended, the first question of its attempt, for a page opened since. */
+    question?: string;
     ended?: true;
 }
 
@@ -52,8 +54,10 @@ export interface LeftCard
  */
 export function pagePlayer(served: Served): Player
 {
-    // The card the last question on the page was asked in, which the call that asked it leaves as it ends, and how many were put (D-507).
+    // The card the last question on the page was asked in, which the call that asked it leaves as it ends, with its attempt's first question, and how many
+    // were put (D-507).
     let cardKey: string | undefined;
+    let cardQuestion: string | undefined;
     let questions = 0;
 
     const put = (question: string, title: string, labels: string[], signal?: AbortSignal, more: Pick<Asked, "square" | "rows" | "spending"> = {}): Promise<number | Said | Picked | undefined | "absent"> => {
@@ -105,7 +109,13 @@ export function pagePlayer(served: Served): Player
                 : undefined;
             served.master?.askBegins({ id: asked.id, text: question, ...(title === "" ? {} : { title }), options: labels }, words);
             questions += 1;
-            cardKey = more.rows?.card?.key ?? cardKey;
+            const key = more.rows?.card?.key;
+
+            if (key !== undefined && key !== cardKey) {
+                cardQuestion = question;
+            }
+
+            cardKey = key ?? cardKey;
             readCard(served, more.rows?.card, (card) => {
                 if (served.asked === asked) {
                     asked.card = card;
@@ -131,7 +141,7 @@ export function pagePlayer(served: Served): Player
             readCard(served, card, (read) => {
                 // Only while no other question came meanwhile, answered or not.
                 if (served.asked === undefined && questions === at) {
-                    served.card = { shown: { ...read, ended: true }, widget: card };
+                    served.card = { shown: { ...read, ...(cardQuestion === undefined ? {} : { question: cardQuestion }), ended: true }, widget: card };
                     served.notify();
                 }
             });

@@ -4,9 +4,10 @@ import { agentOther, agentUnknown, effortSwitched, modelSwitched, ranWithoutAski
 import { error, isObject, type Message, result } from "../lines.ts";
 import { inside } from "../paths.ts";
 import { askToStop, nextBlock, playing, tell, write } from "../state.ts";
+import { webLine } from "../web.ts";
 import { changeSettled, turnCompleted } from "./setup.ts";
 import { sendInterrupt, type State, type Turn } from "./state.ts";
-import { agentThreads, approvalAnswer, type CodexTool, isCharacterAgent, toolOfItem, toolOfRequest } from "./tools.ts";
+import { agentThreads, approvalAnswer, type CodexTool, isCharacterAgent, toolOfItem, toolOfRequest, webTools } from "./tools.ts";
 
 /** One line of Codex, an object: an answer, a request of Codex's, or a notification of the thread or of a subagent's. */
 export function readMessage(state: State, message: Message): void
@@ -52,8 +53,8 @@ function readRequest(state: State, method: string, id: unknown, params: Message)
     const outside = state.allowed.includes(tool.kind) && tool.kind === "read" ? pathOutside(state, tool) : undefined;
     const allowed = state.allowed.includes(tool.kind) && outside === undefined;
     const refusal = outside === undefined
-        ? `The table does not let this chat use ${tool.name}: it works with the rpg commands.`
-        : `The table lets this chat read only the campaign's folder: ${tool.name} asked for ${outside}.`;
+        ? `The table does not let this chat use ${tool.name}: it works with the rpg commands.${webLine(webTools, state.allowed)}`
+        : `The table lets this chat read only the campaign's folder: ${tool.name} asked for ${outside}.${webLine(webTools, state.allowed)}`;
     write(state, result(id, approvalAnswer(method, tool, allowed, refusal)));
 
     if (allowed && item !== undefined) {

@@ -51,6 +51,9 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
     const rest = card.asked?.spend;
     const question = card.title ?? asked?.question;
     const prompt = asked !== undefined && question !== asked.question ? asked.question : undefined;
+    // Its title, the widget's without a question; the line over it never says it twice.
+    const heading = question ?? widget?.title;
+    const line = cardTurnLine(card, widget?.title, name);
     // The widget's lead is the outcome once it has a tone, good or bad; before, it names who rolls, which the line on top says.
     const outcome = layout.lead?.tone === undefined ? undefined : layout.lead;
     const id = card.key.replace(/[^a-z0-9-]/gi, "-");
@@ -210,8 +213,8 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
                         <Icon name="close" />
                     </button>
                 )}
-                <p class="eyebrow asked-turn">{cardTurnLine(card, widget?.title, name)}</p>
-                <p id={`ask-${id}`} class="asked-question" role={asked !== undefined && prompt === undefined ? "alert" : undefined}>{question ?? widget?.title}</p>
+                {line !== heading && <p class="eyebrow asked-turn">{line}</p>}
+                <p id={`ask-${id}`} class="asked-question" role={asked !== undefined && prompt === undefined ? "alert" : undefined}>{heading}</p>
                 {/* What the roll must reach (ASK-16), unless the package's own drawing of the inside says it. */}
                 {(body === undefined || widget === undefined) && asked?.target !== undefined && <AskedTargetLine target={asked.target} />}
                 {body !== undefined && widget !== undefined

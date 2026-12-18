@@ -497,10 +497,10 @@ export function turnText(result: Turns, passed = false): string
         : ": stop here and hand them the turn, unless they asked you to tell the rest in one go.";
     // The master's message began from the last thing it worked out, and the player's own hits went untold (playtest of the boarding, T-461); a turn
     // went by in a line, and the player was handed the turn without where things stood (T-502, D-656).
-    // Each turn was told in its told (SCN-12): the message tells where things stand.
+    // Each turn was told in its told (SCN-12): the message tells where things stand, and answers an off-game question left over (T-537).
     const told = !result.player || !passed
         ? ""
-        : ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn".`;
+        : ` The player has already read in the chat each turn you told: tell none of it again. Now hand it over in a few lines of story, never a list or a roll call: what threatens ${result.turn} nearest, who calls on them; end on what asks them to act, never a bare question or a bare "your turn". If the player asked something off-game you have not answered, answer it first, in one *[OOC: …]* line.`;
     return `Round ${result.round} · now ${now}${then === undefined ? "" : ` (then ${then})`}${stop}${told}`;
 }
 

@@ -67,7 +67,9 @@ export function nextPackCard(before: PackCard | undefined, now: AskedNow, gone: 
 
     if (ended?.ended === true && ended.shows !== undefined && !gone.has(ended.key)) {
         const kept = before?.key === ended.key ? before : undefined;
-        const title = kept?.title === undefined ? {} : { title: kept.title };
+        // Its question as this page saw it first, else as the server kept it for a page opened since.
+        const seen = kept?.title ?? ended.question;
+        const title = seen === undefined ? {} : { title: seen };
         const rolled = kept?.rolled === undefined ? {} : { rolled: kept.rolled };
         return { card: { widget: ended.widget, key: ended.key, shows: ended.shows, ...title, ...(kept?.asked === undefined ? {} : { asked: kept.asked }), ...rolled, ended: true } };
     }

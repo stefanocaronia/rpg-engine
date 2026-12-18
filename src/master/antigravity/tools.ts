@@ -6,6 +6,9 @@ import { commandAction, type ToolKind } from "../chat.ts";
 /** The subagents the master may start: a character played apart, and the painter of the pictures, Antigravity's way to make one. */
 export const allowedAgents = ["rpg-character", "image-generator"];
 
+/** Antigravity's tools that read the web, as the master is told where the table refuses another. */
+export const webTools = "search_web, and read_url_content for a page";
+
 // A tool of the rpg server, by the names a host gives one: mcp__rpg__status, rpg.status, rpg_status, rpg/status, or the title "rpg: status"; and as agy
 // 1.5.17 names one with many sessions in a process, mcp_rpg_status, with a suffix of eight hex digits or none (Chesspal, 2026-11-26; not seen here yet).
 const rpgTool = /^(?:mcp__?)?rpg(?:__|[._/]|:\s*)([a-z][\w-]*?)(?:_[0-9a-f]{8})?$/i;

@@ -367,6 +367,7 @@ describe("Antigravity's hook at the table (T-306)", () => {
     const inbox = join(folder, "inbox");
     const limits: TableLimits = { folder, allowed: ["rpg", "web", "fetch", "agent", "image"], readable: [inbox] };
     const refusal = (name: string, args: Record<string, unknown> = {}): string | undefined => refusalBefore(name, args, session, limits);
+    const web = " The web stays open to read: search_web, and read_url_content for a page.";
 
     it("is told the table's limits in agy's environment, which the hook reads back; none in another environment", async () => {
         const { host, until } = play(flows.prose(), { allowed: limits.allowed, readable: limits.readable, environment: { PATH: "/bin" } });
@@ -390,11 +391,20 @@ describe("Antigravity's hook at the table (T-306)", () => {
         // A read of the campaign's own files, as its pictures, or of anything outside it, says where to read instead.
         const picture = join(folder, "images", "Piano Terra.jpg");
         expect(refusal("read_file", { Path: picture })).toBe(
-            `${picture} is not for this chat to read: read the campaign with the rpg tools, as view and find, and the player's files with inbox; to give a picture to a page, pass its file to image, which reads it. Go on with those.`,
+            `${picture} is not for this chat to read: read the campaign with the rpg tools, as view and find, and the player's files with inbox; to give a picture to a page, pass its file to image, which reads it. Go on with those.${web}`,
         );
         expect(refusal("read_file", { Path: "/home/player/.gemini/antigravity-cli/brain/painter/.system_generated/steps/3/picture.png" })).toContain("pass its file to image");
         expect(refusal("list_dir", { DirectoryPath: join(folder, "world") })).toContain("is not for this chat to read");
         expect(refusal("read_file", {})).toContain("That is not for this chat to read");
+
+        // The web stays open where the master may have meant to read something with the tool refused (T-538), never where it wrote or planned.
+        for (const name of ["run_command", "invoke_subagent", "call_mcp_tool"]) {
+            expect(refusal(name, { CommandLine: "curl https://example.com", TypeName: "browser", ServerName: "fetch" })).toMatch(/ The web stays open to read: search_web, and read_url_content for a page[.]$/);
+        }
+
+        expect(refusal("write_to_file", { TargetFile: join(folder, "notes.md") })).not.toContain("web");
+        expect(refusal("update_steps", {})).not.toContain("web");
+        expect(refusalBefore("run_command", { CommandLine: "dir" }, session, { ...limits, allowed: ["rpg"] })).not.toContain("web");
     });
 
     it("lets be what the table allows, and what it knows only by the protocol's kind, which it answers itself", () => {

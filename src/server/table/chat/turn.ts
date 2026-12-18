@@ -1,6 +1,6 @@
 // A turn of the master's: the player's words that begin it, what the host tells while it runs, and how it ends.
 import { hosts } from "../../../core/hosts.ts";
-import type { EndCode, MasterEvent } from "../../../master/index.ts";
+import { type EndCode, type MasterEvent, webLine } from "../../../master/index.ts";
 import { markedUnseen, turnEnded } from "../../flow/index.ts";
 import { backAtEnd } from "./back.ts";
 import { changeRefused, changeTaken, tookEfforts } from "./model.ts";
@@ -34,8 +34,9 @@ const failedLine = (failed: { why?: string; code?: EndCode; values?: Record<stri
 
 // What the log's file keeps of a mark the page cannot show: that there was one, never the mark, which is the master's words.
 const unreadMark = "The master wrote a mark in the story which stands for nothing the page can show: it shows nothing there.";
-// What the table writes to the master, once in a turn of the player's, where the host ended a turn without a word after a tool it was refused.
-const goOnLine = (name: string): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.`;
+// What the table writes to the master, once in a turn of the player's, where the host ended a turn without a word after a tool it was refused: the web its
+// host reads stays open, as the table always gives it (D-589).
+const goOnLine = (name: string, web: string | undefined): string => `The table refused ${name.slice(0, 60)}: you cannot use it here. Go on with the game's commands, and answer the player.${webLine(web)}`;
 
 /** The player's words to the master, as `TableChat.say` says. */
 export function say(state: ChatState, words: string, shown?: string, files?: string[], quiet = false, note?: Line, speaker?: string): "sent" | "busy" | "closed"
@@ -361,7 +362,7 @@ function goOn(state: ChatState, opened: OpenChat, end: Extract<MasterEvent, { ty
 
     opened.nudged = true;
     Object.assign(opened, { tool: undefined, toolKind: undefined, toolAction: undefined });
-    const sent = opened.master.send(goOnLine(opened.refused));
+    const sent = opened.master.send(goOnLine(opened.refused, state.driverOf(opened.host)?.web));
 
     if (sent) {
         state.options.changed();

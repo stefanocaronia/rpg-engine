@@ -2048,7 +2048,7 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
 
         await answer({ who: "Ettore", fields: [null], card: card("attempt-1", async () => ({ parts: [] })) });
         dashboard.player.cardEnded?.(card("attempt-1", async () => ({ parts: [{ lead: "Open" }] })));
-        await vi.waitFor(async () => expect((await now()).card).toEqual({ widget: "lockpicking.lock", key: "attempt-1", shows: { parts: [{ lead: "Open" }] }, ended: true }));
+        await vi.waitFor(async () => expect((await now()).card).toEqual({ widget: "lockpicking.lock", key: "attempt-1", shows: { parts: [{ lead: "Open" }] }, question: "Q", ended: true }));
         // Closed on one page, it is gone on all, and after a reload.
         expect((await send("POST", "/api/card", { close: "attempt-1" })).status).toBe(202);
         expect((await now()).card).toBeUndefined();

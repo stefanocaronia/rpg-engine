@@ -1,5 +1,7 @@
 // Asking the player with buttons (MECCANICHE, ASK-1–ASK-7; D-148).
 import fc from "fast-check";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { ask } from "../src/commands/ask.ts";
@@ -76,6 +78,25 @@ describe("a roll with buttons (ASK-3, ASK-7)", () => {
         // The form writes the dice as the dashboard's button draws them: the game's name for a roll, every kind of die, the number added (D-297, D-399).
         await asked({ question: "Colpo furtivo", options: "Spada corta 1d6+2d6+3" }, 1);
         expect(shown[1].labels).toEqual(["Spada corta · d6 + 2d6 +3", "Cambio idea"]);
+    });
+
+    it("gives the buttons in each language the dashboard ships, never falling back to English", async () => {
+        const shipped = readdirSync(join(import.meta.dirname, "..", "src", "dashboard", "i18n")).filter((file) => file.endsWith(".json")).map((file) => file.slice(0, -5));
+        expect(shipped.length).toBeGreaterThan(20);
+
+        const english: string[] = [];
+
+        for (const code of shipped) {
+            await rpg("config", "language", code);
+            await asked(wall, 2);
+            const { title, labels } = shown.at(-1) ?? { title: "Roll", labels: [] };
+
+            if (title === "Roll" || labels.at(-1) === "Change my mind") {
+                english.push(code);
+            }
+        }
+
+        expect(english).toEqual([]);
     });
 
     it("gives the buttons in English when the campaign is in a language the dashboard does not ship", async () => {

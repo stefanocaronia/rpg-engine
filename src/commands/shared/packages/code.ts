@@ -12,6 +12,7 @@ import { appendLogEntry } from "../../../core/log.ts";
 import type { Asked, Asking, ButtonWords, Game, GameMoment, GamePage, GameView, PackageCode, PackageCommand, PackageEntry, Rolled, RollFor, WidgetText, WidgetValue } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { type Command, commandLineFieldProblem, defineCommand } from "../../../core/registry.ts";
+import { importAnew } from "../../../core/reload.ts";
 import { files, isInside } from "../../../core/store.ts";
 import { sameName, sameWord, valueNamed } from "../../../core/text.ts";
 import { getVersion } from "../../../core/version.ts";
@@ -676,7 +677,7 @@ function extensionCode(extension: Extension): Promise<PackageCode | undefined>
         return Promise.resolve(undefined);
     }
 
-    const code = loaded.get(url) ?? import(url).then((module: { default?: unknown; }) => {
+    const code = loaded.get(url) ?? importAnew(url, realPath(extension.folder)).then((module: { default?: unknown; }) => {
         if (typeof module.default !== "function") {
             throw new Error(`its code, ${url.replace(/\?.*$/, "")}, has no default export that gives its commands`);
         }

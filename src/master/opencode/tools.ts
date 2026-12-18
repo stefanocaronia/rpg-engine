@@ -24,6 +24,9 @@ const builtInKinds: Record<string, ToolKind> = {
     multiedit: "write",
 };
 
+/** OpenCode's tools that read the web, as the master is told where the table refuses another. */
+export const webTools = "websearch, and webfetch for a page";
+
 // The providers whose models cost the player nothing apart, in the order their models are kept and proposed before any other's: OpenCode's own, free
 // on the network, then the programs that run a model on this computer. OpenCode says nothing of cost, so a paid model of its own (opencode/…) is not marked.
 const unmetered = ["opencode", "ollama", "lmstudio", "llama.cpp"];

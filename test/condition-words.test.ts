@@ -61,6 +61,13 @@ describe("a condition written in the campaign's language", () => {
         expect(allStateChecks(folder, context).map((found) => found.line)).toEqual(["Ettore keeps Benedizione (Lena) but is Bloccato, which breaks it: effect end, by [[Ettore]]. Read rules Holding."]);
     });
 
+    it("is shown in the campaign's words where the page says what one keeps alive, even written by its English name", async () => {
+        await ok("effect", "add", "Lena", "Pinned", "--by", "[[Ettore]]");
+        await ok("scene", "open", "--title", "Al guado", "--type", "combat", "--with", "Ettore", "--with", "Lena");
+        const fighters = JSON.parse(await ok("view", "--json")).openScene.fighters as { name: string; keeps?: string[]; }[];
+        expect(fighters.find((fighter) => fighter.name === "Ettore")?.keeps).toEqual(["Bloccato (Lena)"]);
+    });
+
     it("keeps one at 0 from acting: no check that says otherwise, no uses of the turn to mark, the warning on a use (DIE-1, TRN-1)", async () => {
         await ok("change", "Lena", "grit", "--by=-12");
         await ok("effect", "end", "Lena", "Down");

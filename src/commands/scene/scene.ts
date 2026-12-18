@@ -13,6 +13,7 @@ import { campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
 import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
+import { refuseSeenNamed } from "../shared/scene/seen.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { close, closedText } from "./close.ts";
@@ -417,6 +418,7 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
 
     // The turns ended a moment ago, as the last foe fled: what the master told of it still reaches the player, and no turn passes (SCN-12).
     if (atTable && current.order === undefined && storyWords(told ?? "") >= leastStoryWords) {
+        refuseSeenNamed(world, current, told);
         context.page?.askTold?.(told ?? "");
         return { action: "told-after", title: current.title };
     }
@@ -434,6 +436,8 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
         );
     }
 
+    // Who the player knows only by sight is told so, never by name (D-657, T-533).
+    refuseSeenNamed(world, current, told);
     context.page?.turnTold?.(told ?? "");
     return pass();
 }

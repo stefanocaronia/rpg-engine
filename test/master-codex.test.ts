@@ -621,6 +621,17 @@ describe("the master in Codex", () => {
             expect(await answered(asking(commandApproval, reading("~/.ssh/id_rsa"), { decision: "decline" }))).toEqual([{ type: "permission", name: "commandExecution", kind: "read", allowed: false }]);
         });
 
+        it("names web_search in the words of a refusal where the table lets the master read the web, as a command that would fetch a page (T-538)", async () => {
+            const words = (allowed: MasterOptions["allowed"]): Message => ({
+                decision: {
+                    denied: { rejection: `The table does not let this chat use commandExecution: it works with the rpg commands.${allowed.includes("web") ? " The web stays open to read: web_search, which opens a page too." : ""}` },
+                },
+            });
+            const curl = { command: ["curl", "https://example.com"], cwd: folder };
+            expect(await answered(asking("execCommandApproval", curl, words(tableKinds)), tableKinds)).toEqual([{ type: "permission", name: "commandExecution", kind: "shell", allowed: false }]);
+            expect(await answered(asking("execCommandApproval", curl, words(["rpg"])), ["rpg"])).toEqual([{ type: "permission", name: "commandExecution", kind: "shell", allowed: false }]);
+        });
+
         it("refuses writing and the network", async () => {
             expect(await answered(asking("item/fileChange/requestApproval", { itemId: "patch_1" }, { decision: "decline" }))).toEqual([{ type: "permission", name: "fileChange", kind: "write", allowed: false }]);
             const network = { itemId: "cmd_1", cwd: folder, reason: null, permissions: { network: { enabled: true }, fileSystem: null } };

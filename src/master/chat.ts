@@ -175,6 +175,8 @@ export interface MasterDriver
     effortsOnceChosen?: true;
     /** The host sums up the chat at the point the table gives (`compactAt`), so that the player's memory counts there (D-646). */
     memory?: true;
+    /** The host's own tools that read the web, by the names its model knows: a refusal names them, as the web stays open (D-589). */
+    web?: string;
 }
 
 /**
