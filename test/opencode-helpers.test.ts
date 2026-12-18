@@ -50,13 +50,18 @@ if (args[0] === "debug" && args[1] === "paths") {
 `;
 
 let folder: string;
+let configHome: string | undefined;
 
 beforeEach(() => {
     // Its real path, as a program started in it sees it: on macOS the temporary folder is behind a link.
     folder = realpathSync(makeTempFolder());
+    // OpenCode's own settings of a player who set none, not those of the computer that runs the tests.
+    configHome = process.env.XDG_CONFIG_HOME;
+    process.env.XDG_CONFIG_HOME = join(folder, "config");
 });
 
 afterEach(() => {
+    restore("XDG_CONFIG_HOME", configHome);
     removeFolder(folder);
 });
 
@@ -111,6 +116,16 @@ describe("OpenCode's writer (D-406, D-578 (3))", () => {
         expect(existsSync(String(run.cwd))).toBe(false);
         expect(deleted).toEqual({ deleted: args[args.indexOf("--session") + 1], standalone: true });
         expect(String(deleted.deleted)).toMatch(/^ses_rpg[0-9a-f]{20}$/);
+    });
+
+    it("turns off every MCP server of the player's settings, the game's too, as it works only in its own folder (D-589 (3), T-279)", async () => {
+        mkdirSync(join(folder, "config", "opencode"), { recursive: true });
+        const servers = { notion: { type: "remote", url: "https://example.com/mcp" }, rpg: { type: "local", command: ["rpg", "mcp"] } };
+        writeFileSync(join(folder, "config", "opencode", "opencode.json"), JSON.stringify({ mcp: { chesspal: { type: "local", command: ["chesspal"] }, servers } }));
+        const line = fakeOpenCode({ models: listed, run: "two" }, chosen);
+        expect(await openCodeWriter(line).write("Translate: hello")).toBe("the last answer");
+        const off = { type: "local", command: ["none"], disabled: true };
+        expect(JSON.parse(String(calls(line)[0].config)).mcp).toEqual({ servers: { chesspal: off, notion: off, rpg: off } });
     });
 
     it("gives none when the run fails, and deletes its session all the same", async () => {

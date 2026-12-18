@@ -91,6 +91,8 @@ describe("architecture", () => {
             "cli/open.ts",
             // The hosts' own programs, looked for in the folders of the PATH, the player's home and npm's packages, for the table's chat with the master.
             "master/program.ts",
+            // OpenCode's settings files, the player's own and those above its folder, read for the MCP servers the engine's OpenCode turns off (T-279).
+            "core/opencode.ts",
             // The trace of a chat's lines with its host, in a file the table's environment names, never the campaign's.
             "master/trace.ts",
             // The player's last choices, in their data folder: what a new campaign's setup suggests (T-134).

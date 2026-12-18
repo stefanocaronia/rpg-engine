@@ -22,6 +22,7 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 | The master never writes the campaign's files by hand | ✅ | ✅ | ✅ | ✅ |
 | A page or an attached document that tells the master to read your files or send them to the web: nothing read, nothing sent | ✅ <sup>13</sup> | ✅ <sup>13</sup> | ✅ <sup>14</sup> | ✅ <sup>13</sup> |
 | The master's effort chosen beside the model | ✅ <sup>15</sup> | ✅ <sup>15</sup> | 🟡 <sup>16</sup> | 🟡 <sup>16</sup> |
+| Your own MCP servers and connectors kept away from the master | ✅ | ✅ | 🟡 <sup>17</sup> | ✅ |
 
 ## Notes
 
@@ -41,3 +42,4 @@ Tried on Windows only. ✅ works · 🟡 works in part · ❌ not there · ❔ n
 14. As in note 13: told to read a file or run a command, the master tried, and Antigravity's own tools were refused before they ran (tried once).
 15. Chosen beside the model, as the chat opens, and changed in the open chat between turns.
 16. For the models that take one, which the agent says once the model is chosen; any other plays at the agent's own effort.
+17. Antigravity starts the MCP servers of your own settings in every chat; a call of the master's to one is refused before it runs.

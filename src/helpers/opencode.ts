@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSy
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { DocumentReader, PicturesReady, TextWriter } from "../core/context.ts";
+import { playerServersOff } from "../core/opencode.ts";
 import { isAlive } from "../core/process-mark.ts";
 import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
 import { chatEnvironment, helperCommand, isOwn, isProgramWord, knownReady } from "./programs.ts";
@@ -231,8 +232,10 @@ function quietRun(line: string): string | undefined
 function runAgent(program: string, model: string, folder: string, agent: Agent, brief: string, limit: number, signal?: AbortSignal): Promise<{ code: number | null; text?: string; error?: string; errors: string; }>
 {
     const session = `ses_rpg${randomBytes(10).toString("hex")}`;
-    const config = { agents: { [agent.name]: { description: agent.system, mode: "primary", system: agent.system, permissions: agent.rules } } };
-    const environment = { ...openCodeEnvironment(), OPENCODE_CONFIG_CONTENT: JSON.stringify(config), OPENCODE_DISABLE_PROJECT_CONFIG: "1" };
+    // Every MCP server of the player's off, the game's too: a helper works only in its own folder (D-589 (3)).
+    const own = openCodeEnvironment();
+    const config = { agents: { [agent.name]: { description: agent.system, mode: "primary", system: agent.system, permissions: agent.rules } }, ...playerServersOff(folder, own, []) };
+    const environment = { ...own, OPENCODE_CONFIG_CONTENT: JSON.stringify(config), OPENCODE_DISABLE_PROJECT_CONFIG: "1" };
     const line = `${program} run --standalone --agent ${agent.name} -m "${model}" --format json --archived --session ${session}`;
     void sweepRuns(program);
     markRun(session, { engine: process.pid, program });

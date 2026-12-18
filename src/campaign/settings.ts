@@ -419,9 +419,9 @@ export const pictureMakers = ["chat", "codex", "antigravity", "elevenlabs", "oth
 /** What each way of making the pictures means to the master, which config gives for the chosen one, and the player's change of it on the dashboard (D-572). */
 const pictureMakerMeanings: Record<(typeof pictureMakers)[number], string> = {
     chat: "you make them by this chat's own means, as image gives them",
-    codex: "Codex makes them on this computer; where it cannot, this chat does, and you hear why",
-    antigravity: "Antigravity paints them on this computer, started apart from its own chats, from the player's Google plan; where it cannot, this chat makes them",
-    elevenlabs: "the engine makes them with ElevenLabs, on the player's sign-in; where it cannot, this chat does, and you hear why",
+    codex: "Codex makes them on this computer; where it cannot, the player chooses on the dashboard what to do",
+    antigravity: "Antigravity paints them on this computer, started apart from its own chats, from the player's Google plan; where it cannot, the player chooses on the dashboard what to do",
+    elevenlabs: "the engine makes them with ElevenLabs, on the player's sign-in; where it cannot, the player chooses on the dashboard what to do",
     other: "another image tool of yours, not named yet, never in a chat the dashboard opened: ask the player which, then set its name with config pictures-by",
 };
 
@@ -586,7 +586,7 @@ export const settingsSchema = z.object({
     ),
     "pictures-by": z.string().trim().min(1).optional().describe(
         "who makes the pictures, the player's to choose: chat (the default: this chat by its own means), codex (Codex, from the player's ChatGPT plan, Plus or higher; "
-            + "where it cannot, this chat makes them), antigravity (Antigravity, from the player's Google plan, a paid one; where it cannot, this chat makes them), elevenlabs (the engine, with ElevenLabs, on the player's sign-in: rpg sign-in elevenlabs; where it cannot, this chat makes them), other (another tool of yours the player names: ask which; never in a chat the dashboard opened) or that tool's name",
+            + "where it cannot, the player chooses on the dashboard), antigravity (Antigravity, from the player's Google plan, a paid one; where it cannot, the player chooses on the dashboard), elevenlabs (the engine, with ElevenLabs, on the player's sign-in: rpg sign-in elevenlabs; where it cannot, the player chooses on the dashboard), other (another tool of yours the player names: ask which; never in a chat the dashboard opened) or that tool's name",
     ),
     memory: z.enum(memories).optional().describe(
         "how much of the chat the master keeps in mind before the app sums it up, the player's to choose: normal (200K tokens, unset), long (400K) or very long (1M), at the table's chat in Claude Code and Codex, from the next chat",

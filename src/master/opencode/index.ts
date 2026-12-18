@@ -2,17 +2,17 @@
 import { acpModels, openAcp } from "../acp/index.ts";
 import type { Failure, MasterDriver } from "../chat.ts";
 import { lackingServerFile } from "../program.ts";
-import { inFolder, masterEnvironment, openCodeEnvironment, openCodeProgram } from "./program.ts";
+import { inFolder, listingEnvironment, masterEnvironment, openCodeEnvironment, openCodeProgram } from "./program.ts";
 import { openCodeAcp } from "./tools.ts";
 
 /** OpenCode as the table drives it: the model a new chat proposes is the first OpenCode lists, the one it would play itself. */
 export const openCode: MasterDriver = {
-    open: (options) => openAcp({ ...options, environment: masterEnvironment(inFolder(options.environment, options.folder), options.allowed) }, openCodeAcp),
+    open: (options) => openAcp({ ...options, environment: masterEnvironment(inFolder(options.environment, options.folder), options.allowed, options.folder) }, openCodeAcp),
     missing: (folder) => lacking(folder)?.why,
     lacking,
     program: openCodeProgram,
     environment: openCodeEnvironment,
-    models: (options) => acpModels({ ...options, environment: inFolder(options.environment, options.folder) }, openCodeAcp),
+    models: (options) => acpModels({ ...options, environment: listingEnvironment(inFolder(options.environment, options.folder), options.folder) }, openCodeAcp),
     model: "",
     efforts: ["minimal", "low", "medium", "high", "xhigh", "max"],
     effortsOnceChosen: true,

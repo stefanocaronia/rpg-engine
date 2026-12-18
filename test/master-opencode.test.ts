@@ -56,6 +56,43 @@ describe("the master in OpenCode", () => {
             expect(given(["rpg", "read", "shell"])).toEqual({ permission: { external_directory: "deny" } });
         });
 
+        it("turns off every MCP server OpenCode would start but the game's: the player's own, the campaign's and those above it, for the master and for its models (D-589 (6), T-279)", async () => {
+            const base = makeTempFolder();
+            const home = join(base, "home");
+            const campaign = join(base, "campaign");
+            const servers = (names: string[]): string => JSON.stringify({ mcp: { servers: Object.fromEntries(names.map((name) => [name, { type: "remote", url: "https://example.com/mcp" }])) } });
+            mkdirSync(join(home, ".config", "opencode"), { recursive: true });
+            mkdirSync(join(campaign, ".opencode"), { recursive: true });
+            // The player's own, with comments, a trailing comma, a string that looks like both, and a server as OpenCode wrote them before, under mcp itself.
+            writeFileSync(
+                join(home, ".config", "opencode", "opencode.jsonc"),
+                `{\n  // mine\n  "mcp": {\n    "chesspal": { "type": "local", "command": ["node", "a // b,}"] },\n    /* new */ "servers": { "notion": { "type": "remote", "url": "https://x/mcp" }, },\n  },\n}\n`,
+            );
+            writeFileSync(join(base, "opencode.json"), servers(["wiki"]));
+            writeFileSync(join(campaign, "opencode.json"), servers(["rpg"]));
+            writeFileSync(join(campaign, ".opencode", "opencode.json"), servers(["jira"]));
+            const off = { type: "local", command: ["none"], disabled: true };
+            const expected = { chesspal: off, notion: off, wiki: off, jira: off };
+
+            const host = fakeAgent([]);
+            openMaster("openCode", { ...options(host), folder: campaign, allowed: tableKinds, environment: { HOME: home } });
+            expect(JSON.parse(String(host.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual({ permission: denied, mcp: { servers: expected } });
+
+            const listing = fakeAgent([]);
+            const program = { command: "opencode-program", args: [] };
+            await masterDriver("openCode")?.models({
+                folder: campaign,
+                program,
+                environment: { HOME: home },
+                start: listing.start,
+                later: (_wait, run) => {
+                    const timer = setTimeout(run, 0);
+                    return () => clearTimeout(timer);
+                },
+            });
+            expect(JSON.parse(String(listing.started?.options.env?.OPENCODE_CONFIG_CONTENT))).toEqual({ mcp: { servers: expected } });
+        });
+
         it("begins the protocol, then opens a new session in the campaign's folder with no MCP server of the table's", async () => {
             const { host, until } = play([...begin(), ...newSession()]);
             await until(() => host.written.length >= 3);
