@@ -51,10 +51,13 @@ export const cardPages = ["scene", "sheet", "world", "journal"] as const;
 
 export type CardPage = (typeof cardPages)[number];
 
+/** The page a card of a package's page code stands in: one of a widget's, or a thing's own page in World, the card about that thing (API 23). */
+export type CodeCardPage = CardPage | "item";
+
 /** A card a package puts in a page of the dashboard (D-511): its title and icon in the page's frame, its order among the packages' cards, its inside its own. */
 export interface PageCard
 {
-    page: CardPage;
+    page: CodeCardPage;
     title: string;
     icon?: string;
     order?: number;
@@ -65,11 +68,14 @@ export interface PageCard
     draw: ComponentType<PageCardProps>;
 }
 
-/** What a package's card in a page gets: its name and page; on the sheet whose sheet it is, and what the page shows there, as the page's view gives it. */
+/**
+ * What a package's card in a page gets: its name and page; on the sheet whose sheet it is, on the page of a thing that thing (API 23); and what the page
+ * shows there, as the page's view gives it.
+ */
 export interface PageCardProps extends PageProps
 {
     name: string;
-    page: CardPage;
+    page: CodeCardPage;
     who?: string;
     view?: unknown;
     data?: unknown;
@@ -246,7 +252,7 @@ export type LoadedModule = PageModule | Error | undefined;
  * error of a module that did not load, which the page says in a card of the package's at the end of each of its pages, as a figure or a body says it in its
  * place (D-510 (5)). `rail` on a card of another page leaves it at its end.
  */
-export function cardsIn(loaded: LoadedModule, page: CardPage, rail = false): [string, PageCard][] | Error
+export function cardsIn(loaded: LoadedModule, page: CodeCardPage, rail = false): [string, PageCard][] | Error
 {
     if (loaded instanceof Error) {
         return rail ? [] : loaded;

@@ -455,8 +455,8 @@ const squareSchema = z.string().regex(/^[A-Za-z]{1,3}[1-9]\d{0,3}$/, { error: "a
 
 const mapSchema = z.object({
     marks: z.array(z.object({ square: squareSchema, label: textSchema, line: z.enum(["solid", "dashed"]).optional(), tone: toneSchema.optional() }).strict()).max(12).optional(),
-    // In metres, as the game counts a move on the map.
-    areas: z.array(z.object({ around: squareSchema, reach: z.number().positive().max(300), label: textSchema }).strict()).max(4).optional(),
+    // In metres, as the game counts a move on the map; screened, round walls and what blocks (API 23).
+    areas: z.array(z.object({ around: squareSchema, reach: z.number().positive().max(300), label: textSchema, screened: z.boolean().optional() }).strict()).max(4).optional(),
 }).strict();
 
 const widgetSchema = z.object({

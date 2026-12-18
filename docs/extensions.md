@@ -25,10 +25,10 @@ rpg-engine-<name>/
 | `system` | the game system it needs, so the catalog warns before downloading |
 | `page` | its page module (section 3) |
 
-- `bugs`, or a GitHub `repository`, gives the dashboard's "Report a problem" link.
+- `bugs`, or a GitHub `repository`, gives the "Report a problem" link.
 - The name without scope prefixes its commands: `@rpgengine/weather` gives `weather`, `weather-set`.
-- `api` covers the code contract and what the yaml may declare; it rises with each addition an older engine would misread. Name the lowest API with what you use (the list is in [declarations.ts](../src/core/packages/declarations.ts)).
-- The engine reads extensions from API 1, systems from 5, up to its own. Newer is refused before installing; older than the range asks for a newer package.
+- `api` covers the code contract and what the yaml may declare; it rises with each addition an older engine would misread. Name the lowest with what you use ([declarations.ts](../src/core/packages/declarations.ts) lists them).
+- The engine reads extensions from API 1, systems from 5, up to its own. Newer is refused before installing; older asks for a newer package.
 
 ## 2. extension.yaml
 
@@ -61,7 +61,7 @@ An unknown key is refused by name.
 - `fields`, `tables`, `computed`, `counters`, `condition-icons` replace a same-named entry below; a recipe adds to the one below; `values` adds names to lists.
 - Naming a core field (`role`, `status`, `contains`), or additions the system cannot read, stop the game (below).
   `validate` reports both.
-- A package `campaign.yaml` names that the engine cannot use as it is stops the game: missing, made for another API,
+- A package `campaign.yaml` names that the engine cannot use stops the game: missing, made for another API,
   not read, its code refused, made for another system or with a taken name. The game's commands are refused
   (`packages-incompatible`) until it is fixed; `status`, `instructions`, `validate`, `chats` and the campaign's commands
   run ([stops.ts](../src/commands/shared/packages/stops.ts)).
@@ -82,7 +82,7 @@ A widget has `title` (40 characters), `icon` (from `icons`), `place`, `page` (wi
 |---|---|
 | `top` | a chip in the top row; `where: top` puts it beside the campaign's name; hidden on a phone |
 | `side` | a card in the table's column |
-| `page` | a card at the end of `scene`, `sheet`, `world` or `journal`; in `scene` with `order` below 0, before the map |
+| `page` | a card at the end of `scene`, `sheet`, `world` or `journal`; in `scene` with `order` below 0, before the map, on a phone a `chip` or `says` row |
 | `person` | on each party member |
 | `card` | only in a question's card its code asks |
 
@@ -168,7 +168,7 @@ widgets: {
 | `tint` | `low`, `ally`, `gold`, `muted`: a question card's frame |
 | `dead` | in `person`, drawn as dead |
 | `data`, `body` | for page code |
-| `map` | `{marks?: {square, label, line?, tone?}[], areas?: {around, reach, label}[]}` on the scene's map |
+| `map` | `{marks?: {square, label, line?, tone?}[], areas?: {around, reach, label, screened?}[]}` on the scene's map |
 
 | Part | Shape |
 |---|---|
@@ -182,7 +182,7 @@ widgets: {
 
 - `track`: pips to ten, else a bar; `look` `pips` (to twenty), `bar` or `steps`; `field` names the counter. In a question card, `stage` places it and `held`, `marked`, `coming` light pips.
 - `person`: read per member. A chip given only while down says their state; others are small cards of boxes.
-- `map`: a mark rings a square (`D4`); an area becomes the `squares` within `reach` metres, walls aside. What is off the map is dropped.
+- `map`: a mark rings a square (`D4`); an area, the `squares` within `reach` metres, walls aside; `screened`, round walls. Off the map is dropped.
 
 ### Code in the dashboard's page
 
@@ -197,7 +197,7 @@ An extension or a game system may draw in the page with its own code, in the das
 | `figures` | components drawing a `track` or `lead` with `figure`, or a `figure` part, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
 | `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; it reads the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
-| `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's |
+| `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's; `item`: a thing's page, `who` the thing |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
 
@@ -249,7 +249,7 @@ The `package` command; `--json` returns data.
 - The same command installs every kind, told by the file at its top: a game system (`system.yaml`), a language (`language.yaml`, from npm too), an adventure (`adventure.yaml`), a theme (`theme.yaml`).
 - **Data packages** (adventures, themes, languages) come from a GitHub link, a `.zip` or a folder. A GitHub repository carries the topic `rpg-engine-adventure`, `rpg-engine-theme` or `rpg-engine-language`; its link reads the default branch, or the branch or tag after `/tree/`.
 - A theme or a language is unpacked once for every campaign on the computer, and updated only from the repository it came from. Its `engine` in the yaml, quoted (`engine: "0.22"`), is the lowest RPG Engine that reads it.
-- A theme's optional `preview`, a picture of the page in it for each mode, shows in Settings and on the Packages page; without one, a sample of its colours.
+- A theme's optional `preview`, a picture of the page in each mode, shows in Settings and Packages; else a sample of its colours.
 - `package install <folder> --link` reads a theme where it is, so its author sees each change live; `package new "<name>"` makes a theme from a template and links it.
 - The dashboard's Packages page installs by a link, an npm name, a folder or a file, and lists what npm and GitHub's topics offer.
 

@@ -69,4 +69,25 @@ describe("the marks of packages on a place's map (API 21)", () => {
         const widgets = [widget("net", { place: "Sala", areas: [{ around: "B2", label: "Reach", squares: ["A1", "B1", "A2", "B2", "C2", "B3"] }, { around: "A1", label: "Wall", squares: ["A1"] }] })];
         expect(placeMarks(widgets, "Sala", map).areas).toEqual([{ name: "Reach", squares: [{ column: 1, row: 1 }, { column: 2, row: 1 }, { column: 1, row: 2 }] }]);
     });
+    it("draws the marks a widget in place person gives on each of the party, beside those of a card (D-514)", () => {
+        const person: ShownWidget = {
+            id: "reach",
+            extension: "reach",
+            from: "reach",
+            title: "reach",
+            place: "person",
+            order: 0,
+            own: { place: "person", order: 0 },
+            people: {
+                Mira: { map: { place: "Sala", marks: [{ square: "B2", label: "Mira's ward" }] } },
+                Ettore: { chip: "Hasted" },
+                Tobia: { map: { place: "Corridoio", marks: [{ square: "C2", label: "Tobia's ward" }] } },
+            },
+        };
+        const widgets = [widget("net", { place: "Sala", marks: [{ square: "C3", label: "Access point" }] }), person, { ...person, id: "off", place: "off" as const }];
+        expect(named(placeMarks(widgets, "Sala", map))).toEqual([
+            ["Access point", ["C3"], "solid", undefined, 1],
+            ["Mira's ward", ["B2"], "solid", undefined, 2],
+        ]);
+    });
 });

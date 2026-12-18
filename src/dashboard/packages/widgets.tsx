@@ -4,13 +4,29 @@ import { type ComponentChildren, createContext, type VNode } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
 import type { PackageCode, ShownModule, ShownWidget, WidgetPage, WidgetPart, WidgetShows, WidgetSpot, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
-import { CardHead } from "../parts/card.tsx";
+import { CardHead, useMedia } from "../parts/card.tsx";
 import { iconPath } from "../parts/icons.tsx";
 import { fewMarks, mostMarks } from "../parts/layout.ts";
+import { PhoneSheet } from "../parts/phone-sheet.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { isolated, numberText, pageDirection, pageLocale, t } from "../text.ts";
 import type { TrackChange } from "./card.ts";
-import { cardDrawn, type CardPage, cardsIn, codeOfModule, ExtensionRoot, type FigurePart, type FigurePlace, figureSize, type LoadedModule, ModulesContext, type PageCard, pagePropsOf, usePageModule, useWidgetData } from "./page-code.tsx";
+import {
+    cardDrawn,
+    cardsIn,
+    type CodeCardPage,
+    codeOfModule,
+    ExtensionRoot,
+    type FigurePart,
+    type FigurePlace,
+    figureSize,
+    type LoadedModule,
+    ModulesContext,
+    type PageCard,
+    pagePropsOf,
+    usePageModule,
+    useWidgetData,
+} from "./page-code.tsx";
 import { PeopleContext } from "./people.ts";
 
 /** The widgets of the campaign's extensions, as last read: every part of the page that holds some takes its own from here. */
@@ -27,6 +43,9 @@ export interface Owner
     data?: unknown;
     place: FigurePlace;
 }
+
+// Where a card of the Scene before its map is a row that opens it, as on a phone.
+const phoneWidth = "(max-width: 600px)";
 
 // The section of the page each widget's page is.
 const pageSections: Record<WidgetPage, Section> = { scene: "scene", sheet: "party", world: "world", journal: "journal" };
@@ -51,12 +70,17 @@ export function WidgetChips({ where }: { where: "row" | "top"; })
 /**
  * The cards of the widgets that stand in this place, or at the end of this page, in their order; in a page, then the cards its packages' page code puts there
  * (D-511), given whose sheet it is and what the page shows. Nothing where none does. `lead`, in the Scene: only the cards whose order is below 0, which stand
- * before its map; `lead` false, the others and the packages' own.
+ * before its map, on a phone each a row of its chip or its says that opens it in a sheet (API 23); `lead` false, the others and the packages' own.
  */
 export function WidgetCards({ place, page, who, view, lead }: { place: "side" | "page"; page?: WidgetPage; who?: string | undefined; view?: unknown; lead?: boolean; })
 {
     const widgets = inPlace(useContext(WidgetsContext), place, page).filter((widget) => (widget.shows?.parts !== undefined || widget.shows?.note !== undefined) && (lead === undefined || lead === widget.order < 0));
     const own = place === "page" && page !== undefined && lead !== true ? <PackageCards page={page} who={who} view={view} /> : null;
+    const rows = useMedia(phoneWidth) && lead === true;
+    const [opened, setOpened] = useState<string | undefined>(undefined);
+    // The row that opened the sheet, where the focus goes back once it closes.
+    const opener = useRef<HTMLButtonElement | null>(null);
+    const open = widgets.find((widget) => widget.id === opened);
 
     if (widgets.length === 0) {
         return own;
@@ -65,8 +89,32 @@ export function WidgetCards({ place, page, who, view, lead }: { place: "side" | 
     return (
         <>
             <div class={`widget-cards on-${place}${lead === true ? " lead" : ""}`}>
-                {widgets.map((widget) => <WidgetCard key={widget.id} widget={widget} />)}
+                {widgets.map((widget) =>
+                    (rows && leadRow(widget, (row) => {
+                        opener.current = row;
+                        setOpened(widget.id);
+                    })) || <WidgetCard key={widget.id} widget={widget} />
+                )}
             </div>
+            {open !== undefined && (
+                <PhoneSheet
+                    title={open.title}
+                    kind="lead-sheet"
+                    onClose={() => {
+                        setOpened(undefined);
+                        requestAnimationFrame(() => opener.current?.focus());
+                    }}
+                >
+                    <div class="lead-sheet-body">
+                        {open.shows?.note !== undefined && (
+                            <p class="lead-sheet-note">
+                                <Text text={open.shows.note} />
+                            </p>
+                        )}
+                        <WidgetBody widget={open} />
+                    </div>
+                </PhoneSheet>
+            )}
             {own}
         </>
     );
@@ -76,7 +124,7 @@ export function WidgetCards({ place, page, who, view, lead }: { place: "side" | 
  * The cards the page code of the campaign's packages puts in a page (D-511), the system's first, each package's in their order; `rail`, those of the sheet's
  * rail, drawn among its groups with no box of their own, so that a rail without any stays empty.
  */
-export function PackageCards({ page, who, view, rail = false }: { page: CardPage; who?: string | undefined; view?: unknown; rail?: boolean; })
+export function PackageCards({ page, who, view, rail = false }: { page: CodeCardPage; who?: string | undefined; view?: unknown; rail?: boolean; })
 {
     const modules = useContext(ModulesContext);
     const cards = modules.map((module) => <ModuleCards key={module.package} module={module} page={page} who={who} view={view} rail={rail} />);
@@ -84,7 +132,7 @@ export function PackageCards({ page, who, view, rail = false }: { page: CardPage
 }
 
 /** One package's cards in a page, once its module came; one that did not load says so in a card of its own, with its error, at the page's end. */
-function ModuleCards({ module, page, who, view, rail }: { module: ShownModule; page: CardPage; who?: string | undefined; view?: unknown; rail: boolean; })
+function ModuleCards({ module, page, who, view, rail }: { module: ShownModule; page: CodeCardPage; who?: string | undefined; view?: unknown; rail: boolean; })
 {
     const owner = codeOfModule(module);
     const loaded = usePageModule(owner);
@@ -106,7 +154,7 @@ function ModuleCards({ module, page, who, view, rail }: { module: ShownModule; p
 }
 
 /** One card of a package's page code, with the data of the widget it names for who (D-514): one of a widget, nothing at all until that data comes. */
-function ModuleCard({ module, name, card, page, who, view }: { module: ShownModule; name: string; card: PageCard; page: CardPage; who?: string | undefined; view?: unknown; })
+function ModuleCard({ module, name, card, page, who, view }: { module: ShownModule; name: string; card: PageCard; page: CodeCardPage; who?: string | undefined; view?: unknown; })
 {
     const owner = codeOfModule(module);
     const loaded = usePageModule(owner);
@@ -225,8 +273,6 @@ function WidgetCard({ widget }: { widget: ShownWidget; })
     const id = titleId(widget.id);
     const title = useRef<HTMLHeadingElement>(null);
     const shows = widget.shows;
-    const loaded = usePageModule(widget);
-    const place = widget.place === "page" ? "page" : "side";
 
     // Led here by its chip from another page.
     useEffect(() => {
@@ -243,13 +289,49 @@ function WidgetCard({ widget }: { widget: ShownWidget; })
                 title={<h3 id={id} ref={title} tabIndex={-1}>{widget.title}</h3>}
                 {...(shows?.note === undefined ? {} : { note: <Text text={shows.note} /> })}
             />
-            {/* Its parts, whose counts and lead its page code may draw as figures (D-510). */}
-            {shows?.parts !== undefined && shows.parts.length > 0 && (
-                <OwnerContext.Provider value={{ widget, loaded, data: shows.data, place }}>
-                    <div class="card-body widget-body">{shows.parts.map((part, index) => <Part key={index} part={part} />)}</div>
-                </OwnerContext.Provider>
-            )}
+            <WidgetBody widget={widget} />
         </section>
+    );
+}
+
+/** A card's parts, whose counts and lead its page code may draw as figures (D-510): in its card, or alone in a sheet on a phone. */
+function WidgetBody({ widget }: { widget: ShownWidget; })
+{
+    const shows = widget.shows;
+    const loaded = usePageModule(widget);
+    const place = widget.place === "page" ? "page" : "side";
+    return shows?.parts !== undefined && shows.parts.length > 0
+        ? (
+            <OwnerContext.Provider value={{ widget, loaded, data: shows.data, place }}>
+                <div class="card-body widget-body">{shows.parts.map((part, index) => <Part key={index} part={part} />)}</div>
+            </OwnerContext.Provider>
+        )
+        : null;
+}
+
+/**
+ * A card of the Scene before its map as a row on a phone (API 23): its icon, its title and its chip, or its says without one, and Open, which opens it whole
+ * in a sheet; named by its title and what the row says. None for a card that gives neither, which stays whole.
+ */
+export function leadRow(widget: ShownWidget, onOpen: (row: HTMLButtonElement) => void): VNode | null
+{
+    const words = widget.shows?.chip ?? widget.shows?.says;
+
+    if (words === undefined) {
+        return null;
+    }
+
+    return (
+        <button key={widget.id} type="button" class="card lead-row" aria-haspopup="dialog" onClick={(event) => onOpen(event.currentTarget)}>
+            <Drawn path={widget.shows?.icon ?? widget.icon ?? iconPath("packages")} kind="card-icon" />
+            <span class="lead-row-words">
+                <b class="lead-row-title">{widget.title}</b>
+                <span class="lead-row-says">
+                    <Text text={words} />
+                </span>
+            </span>
+            <span class="lead-row-open">{t("Open")}</span>
+        </button>
     );
 }
 

@@ -25,7 +25,8 @@ export interface PackageCode
     /**
      * What each widget its extension.yaml or system.yaml declares shows now, by the widget's name there (D-502): called as the dashboard reads the game, it only
      * reads; nothing shows for undefined. Read as the card of a question, it is given the card's key, the attempt to show (D-507), and whose roll it is; for a card or a page of
-     * its page code that names it, the character the card shows, as who (D-514); in place person, each of the party in turn, as who.
+     * its page code that names it, the character the card shows, as who (D-514), or on the page of a thing that thing (API 23); in place person, each of the
+     * party in turn, as who.
      */
     widgets?: Record<string, (game: GameView, asked?: { key?: string; who?: string; }) => Widget | undefined | Promise<Widget | undefined>>;
     /** After change, or a rest's dice, wrote a counter of a page. Writes made through the game call no hook. */
@@ -361,13 +362,14 @@ export interface Widget
 
 /**
  * What a widget marks on the map of the open scene's place, each with its label in the map's legend: a ring on a square, written as the engine writes it,
- * as D4, solid or dashed, good or bad; an area, the squares within `reach` metres of one, as the game counts a move on the map, walls aside. A square off the
- * map, an area in a game that does not count on maps, and all of them while the scene's place has no map, are left out.
+ * as D4, solid or dashed, good or bad; an area, the squares within `reach` metres of one, as the game counts a move on the map, walls aside, or `screened`,
+ * those a move reaches round walls and what blocks (API 23). A square off the map, an area in a game that does not count on maps, and all of them while the
+ * scene's place has no map, are left out.
  */
 export interface WidgetMap
 {
     marks?: { square: string; label: WidgetText; line?: "solid" | "dashed"; tone?: DieTone; }[];
-    areas?: { around: string; reach: number; label: WidgetText; }[];
+    areas?: { around: string; reach: number; label: WidgetText; screened?: boolean; }[];
 }
 
 /**
@@ -443,3 +445,6 @@ export interface CounterFigureData
 export const cardPages = ["scene", "sheet", "world", "journal"] as const;
 
 export type CardPage = (typeof cardPages)[number];
+
+/** The page a card of a package's page code stands in (D-511): one of a widget's, or a thing's own page in World, the card about that thing (API 23). */
+export type CodeCardPage = CardPage | "item";

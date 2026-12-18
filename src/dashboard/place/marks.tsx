@@ -42,7 +42,10 @@ export function usePlaceMarks(place: string, map: ShownGrid): PlaceMarks
  */
 export function placeMarks(widgets: ShownWidget[], place: string, map: ShownGrid): PlaceMarks
 {
-    const given = widgets.filter((widget) => widget.place !== "off" && widget.shows?.map?.place === place).map((widget) => widget.shows?.map);
+    // A widget in place person marks the map for each of the party it shows something on (D-514), as one in a card does for all.
+    const given = widgets.filter((widget) => widget.place !== "off")
+        .flatMap((widget) => [widget.shows?.map, ...Object.values(widget.people ?? {}).map((shows) => shows.map)])
+        .filter((map) => map?.place === place);
     const marks: PlaceMark[] = [];
 
     for (const mark of given.flatMap((one) => one?.marks ?? [])) {

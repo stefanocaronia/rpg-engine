@@ -79,22 +79,22 @@ describe("the code of a game system (D-448)", () => {
             return folder;
         };
 
-        system("newer", 23, "shiny: a key of a newer engine\n");
+        system("newer", 24, "shiny: a key of a newer engine\n");
         system("older", 1);
         system("unsaid", undefined);
         const now = system("now", 5);
         const loaded = await loadSystemCode([systems]);
         expect(loaded.newer).toEqual({
             refused:
-                "is made for the API 23, and this rpg-engine reads the API 5 to 22 for a game system: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it",
+                "is made for the API 24, and this rpg-engine reads the API 5 to 23 for a game system: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it",
             version: "1.0.0",
         });
-        expect(loaded.older).toEqual({ refused: "is made for the API 1, and this rpg-engine reads the API 5 to 22 for a game system: install a newer version of it", version: "1.0.0" });
+        expect(loaded.older).toEqual({ refused: "is made for the API 1, and this rpg-engine reads the API 5 to 23 for a game system: install a newer version of it", version: "1.0.0" });
         expect(loaded.unsaid).toHaveProperty("refused", expect.stringContaining("no API, as its package.json does not name one in rpg-engine.api"));
         expect(loaded.now).toHaveProperty("code");
         expect(systemApiProblem(now)).toBeUndefined();
         // Its system.yaml with a key this engine does not know says to update it, beside what zod says.
-        expect(() => findSystem([systems], "newer")).toThrow(/unknown key "shiny"\. Besides, it is made for the API 23, .*: rpg-engine must be updated first: .*, which then says how to play on with it\.$/);
+        expect(() => findSystem([systems], "newer")).toThrow(/unknown key "shiny"\. Besides, it is made for the API 24, .*: rpg-engine must be updated first: .*, which then says how to play on with it\.$/);
         // A folder without a package.json is data alone, read whatever API: free.
         expect(systemApiProblem(findSystem(testSystemFolders, "free")?.folder ?? "")).toBeUndefined();
     });

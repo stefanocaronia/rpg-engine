@@ -1,9 +1,9 @@
 // The types of rpg-engine/page (D-510): what a package's page code gets from the dashboard to draw its figures inside the dashboard's own frame. In the
 // page, rpg-engine/page is the dashboard's kit, its components and its style sheet, given with the dashboard's own Preact.
 import type { ComponentChildren, ComponentType, JSX } from "preact";
-import type { CardPage, DieTone, FigureSize, Track, WidgetText, WidgetValue } from "./core/packages/api.ts";
+import type { CodeCardPage, DieTone, FigureSize, Track, WidgetText, WidgetValue } from "./core/packages/api.ts";
 
-export { type CardPage, cardPages, type CounterFigureData, type DieTone, type FigureSize, type Track, type WidgetText, type WidgetValue } from "./core/packages/api.ts";
+export { type CardPage, cardPages, type CodeCardPage, type CounterFigureData, type DieTone, type FigureSize, type Track, type WidgetText, type WidgetValue } from "./core/packages/api.ts";
 
 /**
  * Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, the panel on someone of the party (D-516), or a
@@ -60,7 +60,8 @@ export interface FigureProps extends PageProps
 /** A card a package puts in a page of the dashboard (D-511): its title and icon (a path on a grid of 24) in the dashboard's frame, its order, its inside. */
 export interface PageCard
 {
-    page: CardPage;
+    /** One of cardPages, or item: the page of a thing in World, the card about the thing it shows (API 23). */
+    page: CodeCardPage;
     title: string;
     icon?: string;
     order?: number;
@@ -74,11 +75,14 @@ export interface PageCard
     draw: ComponentType<PageCardProps>;
 }
 
-/** What a package's card in a page gets: its name and page; on the sheet whose sheet it is, in the Scene the player character in front; what the page shows there. */
+/**
+ * What a package's card in a page gets: its name and page; as who, on the sheet whose sheet it is, in the Scene the player character in front, on the page of
+ * a thing that thing (API 23); what the page shows there.
+ */
 export interface PageCardProps extends PageProps
 {
     name: string;
-    page: CardPage;
+    page: CodeCardPage;
     who?: string;
     /** On the sheet the character shown, in the Scene their place, as the dashboard's view gives them. */
     view?: unknown;

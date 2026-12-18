@@ -1,8 +1,8 @@
 // The marks a widget gives on the map of the open scene's place (API 21): its squares as the map names them, those off it left out, and each area as the
-// squares within its reach, counted as a move on the map is, walls aside. The page draws them and counts nothing.
+// squares within its reach, counted as a move on the map is, walls aside, or round them where it is screened. The page draws them and counts nothing.
 import type { Context } from "../../../core/context.ts";
 import type { WidgetMap, WidgetText } from "../../../core/packages/api.ts";
-import { type Grid, readSquare, type Square, squareName, squaresApart, symbolAt } from "../../../grid/index.ts";
+import { type Grid, reachable, readSquare, type Square, squareName, squaresApart, symbolAt } from "../../../grid/index.ts";
 import type { GridRules } from "../../../systems/index.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { placeGrid } from "../places/index.ts";
@@ -48,7 +48,7 @@ export function shownMap(given: WidgetMap, map: MarksMap | undefined): ShownMap 
     const rules = map.rules;
     const areas = rules === undefined ? [] : (given.areas ?? []).flatMap((area) => {
         const around = onMap(map.grid, area.around);
-        return around === undefined ? [] : [{ around: squareName(around), label: area.label, squares: within(map.grid, rules, around, area.reach) }];
+        return around === undefined ? [] : [{ around: squareName(around), label: area.label, squares: within(map.grid, rules, around, area.reach, area.screened === true) }];
     });
     return marks.length === 0 && areas.length === 0 ? undefined : { place: map.place, ...(marks.length === 0 ? {} : { marks }), ...(areas.length === 0 ? {} : { areas }) };
 }
@@ -60,9 +60,18 @@ function onMap(grid: Grid, name: string): Square | undefined
     return square === undefined || symbolAt(grid, square) === " " ? undefined : square;
 }
 
-/** The squares of the map within `reach` metres of a square, row by row, as far apart as the game counts a move. */
-function within(grid: Grid, rules: GridRules, around: Square, reach: number): string[]
+/**
+ * The squares of the map within `reach` metres of a square, row by row, as far apart as the game counts a move; `screened`, only those a move reaches round
+ * walls and what blocks, as a signal the walls stop (API 23), difficult ground no farther.
+ */
+function within(grid: Grid, rules: GridRules, around: Square, reach: number, screened: boolean): string[]
 {
+    if (screened) {
+        // A hair over, as 1.5 m steps add up, still within.
+        const reached = reachable(grid, around, reach / rules.square + 1e-9, { diagonal: rules.diagonal, difficult: 1 }).map((one) => one.square);
+        return reached.sort((first, second) => first.row - second.row || first.column - second.column).map(squareName);
+    }
+
     const squares: string[] = [];
 
     for (let row = 0; row < grid.rows; row++) {

@@ -7,6 +7,7 @@ import { sectionAddress } from "../address.ts";
 import { pictureAddress, readView, type WorldView } from "../api.ts";
 import type { KnownEntry, Member, PersonKnown, PlaceKnown, SheetGroup, ShownDocument, ThingKnown } from "../data.ts";
 import { writing } from "../kind.ts";
+import { PackageCards } from "../packages/widgets.tsx";
 import { useMedia } from "../parts/card.tsx";
 import { ChangedLine } from "../parts/changed.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -414,6 +415,8 @@ function LoreReader({ entry, version, link, onMap, focus, several, kinds, entryO
         return (
             <article class="browse-reader known-page" aria-labelledby="reader-title">
                 <ThingPage name={entry.name} thing={thing} banner={banner} actions={actions} {...pageOf} />
+                {/* The packages' cards about the thing, at the page's end, as a system's of what a piece of cyberware would cost (API 23). */}
+                <PackageCards page="item" who={entry.name} view={thing} />
             </article>
         );
     }
