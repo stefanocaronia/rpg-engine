@@ -9,8 +9,8 @@ const binName = "codex";
 // What Codex sets in the commands it runs: a Codex started from one of them would take that thread's place and sandbox.
 const dropped = /^CODEX_(THREAD_ID|SANDBOX|SANDBOX_NETWORK_DISABLED)$/i;
 
-/** The arguments that ask for the models alone: the app-server on stdio, with no check for updates. */
-export const modelArguments = ["app-server", "-c", "check_for_update_on_startup=false"];
+/** The arguments that ask for the models alone: the app-server on stdio, with no check for updates, and without writing Codex's own skills in its home. */
+export const modelArguments = ["app-server", "-c", "check_for_update_on_startup=false", "-c", "skills.bundled.enabled=false"];
 
 /** Codex's own program, never a shim that needs a shell: the first found in a folder of the PATH, then as npm installed its package beside one. */
 export function codexProgram(environment: NodeJS.ProcessEnv, platform: string): FoundProgram | undefined

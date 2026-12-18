@@ -821,10 +821,10 @@ describe("Codex as the table drives it", () => {
     });
 
     describe("its models", () => {
-        it("are those Codex lists, the default first, each with its efforts, asked with no thread opened", async () => {
+        it("are those Codex lists, the default first, each with its efforts, asked with no thread opened, and without its own skills written in the player's Codex home", async () => {
             const host = fakeCodex(loadFlow("codex/models"));
             const models = await codex.models({ folder, program: { command: "codex-program", args: [] }, environment: { HOME: "/home/player" }, start: host.start });
-            expect(host.started?.args).toEqual(["app-server", "-c", "check_for_update_on_startup=false"]);
+            expect(host.started?.args).toEqual(["app-server", "-c", "check_for_update_on_startup=false", "-c", "skills.bundled.enabled=false"]);
             expect(models).toHaveLength(10);
             expect(models[0]).toEqual({
                 id: "gpt-6.2-sol",

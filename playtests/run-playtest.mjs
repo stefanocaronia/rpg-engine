@@ -574,8 +574,10 @@ function initHostFiles(rpg)
     const folder = mkdtempSync(join(tmpdir(), "rpg-host-files-"));
 
     try {
-        // A Codex home that does not exist: rpg init trusts Codex's fence only in one that does, and never in the developer's.
-        const init = spawnSync(process.execPath, [rpg, "init", join(folder, "campaign")], { encoding: "utf8", env: { ...environment, CODEX_HOME: join(folder, "no-codex-home") } });
+        // A Codex home of its own, never the developer's: rpg init trusts Codex's fence there, and writes the character agent only where Codex trusts it.
+        const codexHome = join(folder, "codex-home");
+        mkdirSync(codexHome);
+        const init = spawnSync(process.execPath, [rpg, "init", join(folder, "campaign")], { encoding: "utf8", env: { ...environment, CODEX_HOME: codexHome } });
 
         if (init.status !== 0) {
             throw new Error(`rpg init failed in ${folder}: ${init.stdout}${init.stderr}`);
@@ -681,7 +683,7 @@ async function checkCodex(campaign, contextFile)
         contextFile,
         [
             `Codex: ${found.command}, by the table's own way (src/master/codex), the campaign's folder trusted by the table, so that it reads the campaign's AGENTS.md and .codex/ files.`,
-            `Its home: ${codexHomeUsed}, ${options["codex-home"] === undefined ? "the player's own" : "given with --codex-home"}, signed in (${status.stdout.trim()}); the table leaves its MCP servers, apps, plugins, skills, rules, personality, notify and memories out.`,
+            `Its home: ${codexHomeUsed}, ${options["codex-home"] === undefined ? "the player's own" : "given with --codex-home"}, signed in (${(status.stdout || status.stderr).trim()}); the table leaves its MCP servers, apps, plugins, skills, rules, personality, notify and memories out.`,
             `Beside the campaign the master also gets: ${existsSync(own) ? `${own} (${statSync(own).size} bytes)` : "no AGENTS.md of the home"}.`,
             "",
         ].join("\n"),
