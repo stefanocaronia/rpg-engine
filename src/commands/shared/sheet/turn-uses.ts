@@ -59,6 +59,7 @@ export function useInTurn(world: World, system: GameSystem | undefined, scene: S
     const spent = spends === undefined ? "" : `; ${spends.field} ${spends.before} → ${spends.before - 1}`;
     const list = [...(scene.used?.[name] ?? [])];
     const tagged = (entry: string, by?: string): string => (by === undefined ? entry : `${entry} by ${by}`);
+    const noteOf = (other: TurnUse): string => (other.note !== undefined && (other.noteWhen === undefined || (formulaValue(world, fields, other.noteWhen) ?? 0) > 0) ? ` ${other.note}` : "");
 
     if (rule.within === undefined) {
         const count = timesUsed(list, use);
@@ -68,11 +69,10 @@ export function useInTurn(world: World, system: GameSystem | undefined, scene: S
             throw new Error(`${name} has used ${limit === 1 ? `its ${use}` : `${count} ${use}`} until its next turn${giveMore(uses, use)}. Nothing changed.`);
         }
 
-        const noted = rule.note !== undefined && (rule.noteWhen === undefined || (formulaValue(world, fields, rule.noteWhen) ?? 0) > 0);
-        const note = noted ? ` ${rule.note}` : "";
-        // An action that holds more than one attack is marked by its attacks, each in turn (TRN-3).
+        const note = noteOf(rule);
+        // An action that holds more than one attack is marked by its attacks, each in turn (TRN-3); their note, as a weapon's rate of fire, goes with them.
         const inner = Object.entries(uses).find(([, other]) => other.within !== undefined && sameWord(other.within, use) && (mostOf(world, fields, other) ?? 0) > 1);
-        const attacks = inner === undefined ? "" : ` If it is to attack, mark each ${inner[0]} instead, ${mostOf(world, fields, inner[1])} for ${name}, which takes the ${use}.`;
+        const attacks = inner === undefined ? "" : ` If it is to attack, mark each ${inner[0]} instead, ${mostOf(world, fields, inner[1])} for ${name}, which takes the ${use}.${noteOf(inner[1])}`;
         return { used: [...list, tagged(use, by)], line: `${name}: ${use} used${by === undefined ? "" : `, by ${by}`}${spent}.${note}${attacks}`, ...(spends === undefined ? {} : { spends }) };
     }
 
@@ -90,7 +90,7 @@ export function useInTurn(world: World, system: GameSystem | undefined, scene: S
         throw new Error(`${name} has used its ${within} until its next turn${done}${giveMore(uses, within)}. Nothing changed.`);
     }
 
-    return { used: [...list, tagged(`${within} for ${use}`, by), use], line: `${name}: ${use} 1${of}, its ${within} used${by === undefined ? "" : `, by ${by}`}${spent}.`, ...(spends === undefined ? {} : { spends }) };
+    return { used: [...list, tagged(`${within} for ${use}`, by), use], line: `${name}: ${use} 1${of}, its ${within} used${by === undefined ? "" : `, by ${by}`}${spent}.${noteOf(rule)}`, ...(spends === undefined ? {} : { spends }) };
 }
 
 /** The uses that are left when a turn begins (TRN-4): none of the one whose turn it is, and of the others only those that last past a turn. */

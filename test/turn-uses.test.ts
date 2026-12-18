@@ -24,14 +24,14 @@ afterEach(() => removeFolder(folder));
 
 describe("the uses of a turn", () => {
     it("counts the strikes within the deed, as many as the sheet gives, and one more deed only by what gives it (TRN-1, TRN-3, TRN-5)", async () => {
-        expect(await use("Ettore", "strike")).toBe("Ettore: strike 1 of 2, its deed used.");
+        expect(await use("Ettore", "strike")).toBe("Ettore: strike 1 of 2, its deed used. A great axe strikes once in the deed.");
         expect(await use("Ettore", "strike")).toBe("Ettore: strike 2 of 2.");
         expect(await refused("Ettore", "strike")).toBe(
             "Ettore has used its deed until its next turn, with 2 strike of 2: what another use makes, as with move or parry, is marked as that use; "
                 + "add by and what only for what gives one more, as a feature by its name. Nothing changed.",
         );
         // The second deed is the Scout's counter: spent with it, and refused once it is gone (TRN-5).
-        expect(await use("Ettore", "strike", "Second Deed")).toBe("Ettore: strike 1 of 2, its deed used, by Second Deed; second-deed 1 → 0.");
+        expect(await use("Ettore", "strike", "Second Deed")).toBe("Ettore: strike 1 of 2, its deed used, by Second Deed; second-deed 1 → 0. A great axe strikes once in the deed.");
         expect(await ok("show", "Ettore")).toContain("second-deed 0/1");
         await use("Ettore", "strike");
         expect((await runCommandLine(["scene", "use", "--who", "Ettore", "--uses", "strike", "--by", "Second Deed"], context)).output).toBe(
@@ -128,7 +128,7 @@ describe("what the turn's reminder names (playtests 05 and 05b)", () => {
         expect(await ok("scene", "next")).not.toContain("Mark with scene use what Vespa");
         await ok("scene", "next");
         expect(await ok("scene", "next")).toContain("Mark with scene use what Ettore uses of the turn, as it happens: move, deed, parry.");
-        expect(await use("Ettore", "deed")).toBe("Ettore: deed used. If it is to attack, mark each strike instead, 2 for Ettore, which takes the deed.");
+        expect(await use("Ettore", "deed")).toBe("Ettore: deed used. If it is to attack, mark each strike instead, 2 for Ettore, which takes the deed. A great axe strikes once in the deed.");
     });
 });
 

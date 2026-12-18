@@ -80,8 +80,22 @@ export interface SheetGroup
     name: string;
     icon?: string;
     values: SheetValue[];
-    /** What a group's items are, as the things carried: each with its values, how deep inside another it is, whether equipped, and the lists of bonds it is in, as attuned. */
-    items?: { item: string; values: SheetValue[]; depth?: number; inside?: string; equipped?: boolean; bonds?: string[]; image?: { file: string; version: number; }; layered?: true; document?: true; }[];
+    /**
+     * What a group's items are, as the things carried: each with its values, how deep inside another it is, whether equipped, the lists of bonds it is in, as
+     * attuned, and the counters of its own page, as a car's structure.
+     */
+    items?: {
+        item: string;
+        values: SheetValue[];
+        depth?: number;
+        inside?: string;
+        equipped?: boolean;
+        bonds?: string[];
+        image?: { file: string; version: number; };
+        layered?: true;
+        document?: true;
+        counters?: SheetValue[];
+    }[];
 }
 
 /**

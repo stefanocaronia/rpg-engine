@@ -216,6 +216,8 @@ export interface SheetItem
     layered?: true;
     /** It is a document, as a letter, read again among the World's documents (D-573). */
     document?: true;
+    /** For a thing carried, the counters of its own page with their most, as a vehicle's structure or a magazine's rounds, read through what it derives from. */
+    counters?: SheetValue[];
 }
 
 /**
@@ -841,7 +843,18 @@ function carriedRows(world: World, holder: Page, marks: { equipped: Page[]; bond
         }
 
         seen.add(page);
-        return [row(page.name, "", page), ...carriedRows(world, page, marks, depth + 1, seen)];
+        const counters = ownCounters(world, page);
+        return [{ ...row(page.name, "", page), ...(counters.length === 0 ? {} : { counters }) }, ...carriedRows(world, page, marks, depth + 1, seen)];
+    });
+}
+
+/** The counters of a thing's own page that have a most, as a car's structure 15/50, in the order its fields come, what it derives from included. */
+function ownCounters(world: World, page: Page): SheetValue[]
+{
+    const fields = effectiveFields(world, page);
+    return Object.entries(fields).flatMap(([field, value]) => {
+        const shown = isEmptyField(value) ? undefined : sheetValue(world, fields, field, value);
+        return shown?.counter?.max === undefined ? [] : [shown];
     });
 }
 

@@ -707,6 +707,27 @@
         border-top: 0;
     }
 
+    /* A thing's own counters at the end of its line, as a car's structure (T-519), under its name where the line has no room, taking no width from the
+       other lines: one a line, its name quiet, its value over its most with the gauge under. */
+    .items .item-own {
+        float: inline-end;
+        margin-inline-start: 12px;
+        font-weight: 700;
+        text-indent: 0;
+        white-space: nowrap;
+    }
+
+    .items .item-own-counter {
+        display: flex;
+        gap: 0.5em;
+        align-items: baseline;
+        justify-content: flex-end;
+    }
+
+    .items .item-own-value {
+        display: inline-block;
+    }
+
     /* Under a finger a name that acts is a finger tall by itself: its row keeps the height it had, the room around the name given to the name; a row
        of words alone is as tall as the others. */
     @media (pointer: coarse) {
@@ -718,6 +739,11 @@
         .items.carried tbody tr:not(.items-head, .items-rule) > * {
             height: var(--target);
             padding-block: 0;
+        }
+
+        /* A thing's own counters stand at the middle of a name a finger tall. */
+        .items .item-own {
+            margin-block-start: 6px;
         }
 
         /* A container's info icon is a finger wide and as tall as its row, which nothing of the rows beside it covers. */

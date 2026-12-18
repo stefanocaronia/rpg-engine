@@ -777,6 +777,8 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                             </ActName>
                                         )}
                                     {changed}
+                                    {/* A thing carried with counters of its own, as a car's structure, shows them at the end of its line, current over most (T-519). */}
+                                    {(item.counters?.length ?? 0) > 0 && <OwnCounters counters={item.counters ?? []} fields={fields} />}
                                 </th>
                                 {!carried && columns.map((field) => <ItemCell key={field} value={item.values.find((value) => value.field === field)} label={`${name} · ${rollLabel(field, fields)}`} onRoll={onRoll} />)}
                             </tr>
@@ -887,6 +889,28 @@ function PlainCell({ value, label, onRoll }: { value: SheetValue; label: string;
     }
 
     return <td class={widgetOf(value) === "text" ? undefined : "num"}>{text}</td>;
+}
+
+/**
+ * The counters of a thing carried, at the end of its line, under its name where the line has no room: each its name in the system's words, then its value
+ * over its most with the gauge under them.
+ */
+function OwnCounters({ counters, fields }: { counters: SheetValue[]; fields: ReadonlySet<string>; })
+{
+    return (
+        <span class="item-own">
+            {counters.flatMap((value) =>
+                value.counter?.max === undefined ? [] : [
+                    <span key={value.field} class="item-own-counter">
+                        <span class="eyebrow">{phraseLabel(fieldLabel(value.field, fields))}</span>
+                        <span class="item-own-value">
+                            <CounterMarks counter={{ ...value.counter, max: value.counter.max }} />
+                        </span>
+                    </span>,
+                ]
+            )}
+        </span>
+    );
 }
 
 /** A counter of a thing's row, as a magazine's rounds: its value and its most apart, a thin gauge under them, and unless quiet "7 of 25" for a screen reader. */

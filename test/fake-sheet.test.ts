@@ -227,6 +227,23 @@ describe("rolls from the sheet (DAT-8)", () => {
     });
 });
 
+describe("the counters of a thing carried (D-431, T-519)", () => {
+    it("gives the page each counter of a thing's own page with its most, through what it derives from, and none to a stack or a thing without one", async () => {
+        await ok("write", "Borsa di Marta", "--type", "item", "--set", "item=[[Herb Pouch]]");
+        await ok("write", "Lanterna", "--type", "item", "--set", "heft=1 kg");
+        await ok("write", "Ettore", "--add", "inventory=[[Borsa di Marta]]", "--add", "inventory=[[Lanterna]]", "--add", "inventory=[[Hardtack]] 2");
+        type Row = { item: string; counters?: { field: string; text: string; counter?: unknown; }[]; };
+        const rows = async (): Promise<Row[]> => (JSON.parse(await ok("view", "Ettore", "--json")) as { sheet: { items?: Row[]; }[]; }).sheet.flatMap((group) => group.items ?? []);
+        // Its uses come from the system's pouch, which it derives from.
+        expect((await rows()).find((row) => row.item === "Borsa di Marta")?.counters).toEqual([{ field: "uses", kind: "counter", text: "5/5", counter: { value: 5, max: 5 }, marks: 0 }]);
+        // Spent on the thing's own page, the row reads it again.
+        await ok("change", "Borsa di Marta", "uses", "--by=-2");
+        expect((await rows()).find((row) => row.item === "Borsa di Marta")?.counters?.[0]).toMatchObject({ text: "3/5", counter: { value: 3, max: 5 } });
+        expect((await rows()).find((row) => row.item === "Lanterna")).not.toHaveProperty("counters");
+        expect((await rows()).find((row) => row.item.includes("Hardtack"))).not.toHaveProperty("counters");
+    });
+});
+
 describe("the columns of an item's own page beside what it gives (PRO-5, T-346)", () => {
     const yaml = [
         "title: a test system of the columns of the items",
