@@ -1,5 +1,6 @@
 // A package's code loaded anew while the engine runs. Node keeps each module by its address until the process ends: a package installed again under a new
 // address would run its new entry over the other files of its first load. A hook gives the entry's query to every file of its folder the entry imports.
+import { realpathSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
@@ -14,7 +15,9 @@ let hooked = false;
 export function importAnew(address: string, folder: string): Promise<{ default?: unknown; }>
 {
     hookOnce();
+    // Node resolves a file by its real path (macOS keeps its temporary folders under a link), so the folder counts by both.
     folders.add(folderAddress(folder));
+    folders.add(folderAddress(realpathSync(folder)));
     return import(address) as Promise<{ default?: unknown; }>;
 }
 
