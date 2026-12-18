@@ -3,7 +3,7 @@ As the fight starts, give the place two or three things that change it, such as 
 Give the fight a question beyond who wins, such as holding the gate or saving the child, and at least one choice that changes its outcome; end it once the question is answered: foes flee, yield or bargain when their motive or the oracle says so, never to spare the party.
 
 - Foes act by their intelligence and motives.
-- Keep positions as places the player can picture (on the stairs, behind the cart, in the doorway), and say each move that changes who can reach, see or flank whom.
+- Keep positions as places the player can picture (on the stairs, behind the cart, in the doorway), and say each move that changes who can reach, see or flank whom; a distance you tell is the map's, which the player sees too.
 - The place can fight too: a hazard with its own clock, such as rising water or spreading fire, grows each round and acts on its own turn, shown a turn ahead; give its clock a `clock-name`, as the character sees it, when the player is to watch it fill.
 - Give a hard fight a moment that asks for the right move, shown a turn ahead, such as a beam heaved or a bridge catching fire, so that what was saved for it pays there.
 - When the player uses what they found out, such as a scout's word, a legend or a foe's tell, let it change the fight plainly: the ambush falls on empty ground, the wounds stop closing.
