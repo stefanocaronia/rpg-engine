@@ -1,6 +1,6 @@
-// The cells of sister regions (CIT-8), as for regions (POS-6): where two overlap, a point is the smaller one's; of two alike, to a metre, the one whose centre is
-// nearer. A cell is its circle cut to its container's and, against a sister alike, to its side of the line between their centres; what no sister covers is the
-// container's. A sister changes only the owners of the points in its circle.
+// The cells of sister regions (CIT-8), as for regions (POS-6): where two overlap, a point is the smaller one's; of two alike, the same to the metre, the one whose
+// centre is nearer. A cell is its circle cut to its container's and, against a sister alike, to its side of the line between their centres; what no sister covers
+// is the container's. A sister changes only the owners of the points in its circle.
 import type { Point } from "./geometry.ts";
 
 /** A circle of the map, as a region: its centre and its radius, in metres. */
@@ -13,9 +13,6 @@ export interface Circle
 // The sides of the polygon a circle is cut to: enough for a town's edge.
 const circleSides = 48;
 
-// Two radii that differ by no more than this are alike, in metres.
-const alike = 1;
-
 /**
  * The index of the sister a point belongs to (CIT-8): of those whose circle holds it, the smallest; of those alike, the one whose centre is nearest, then the
  * first. Undefined when none holds it.
@@ -26,10 +23,11 @@ export function cellOwner(point: Point, sisters: Circle[]): number | undefined
     return holding.reduce<number | undefined>((owner, index) => (owner === undefined || comesFirst(point, sisters[index], sisters[owner]) ? index : owner), undefined);
 }
 
-/** Whether the radii of two circles are alike (CIT-8), within a metre. */
+/** Whether the radii of two circles are alike (CIT-8): the same to the metre. */
 export function isAlike(first: Circle, second: Circle): boolean
 {
-    return Math.abs(first.radius - second.radius) <= alike;
+    // Never "within a metre": 598, 599 and 600 m would be alike two by two but not all three, and a point would go to a sister whose cell has lost it.
+    return Math.round(first.radius) === Math.round(second.radius);
 }
 
 /**

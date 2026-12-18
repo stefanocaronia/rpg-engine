@@ -32,7 +32,8 @@ describe("the cells of sister regions (CIT-8)", () => {
     it.each([
         { name: "two apart keep their circles; between them, no one", sisters: [{ east: -400, radius: 300 }, { east: 400, radius: 300 }], at: [-400, 0, 400], owners: [0, undefined, 1] },
         { name: "two alike that overlap split in halves, by the nearer centre", sisters: [{ east: -200, radius: 300 }, { east: 200, radius: 300 }], at: [-1, 1, 600], owners: [0, 1, undefined] },
-        { name: "two alike to a metre split by the nearer centre too", sisters: [{ east: -200, radius: 300 }, { east: 200, radius: 300.8 }], at: [-1, 1], owners: [0, 1] },
+        { name: "two alike to the metre split by the nearer centre too", sisters: [{ east: -200, radius: 300 }, { east: 200, radius: 300.4 }], at: [-1, 1], owners: [0, 1] },
+        { name: "two a metre apart are not alike: the smaller has the point", sisters: [{ east: -200, radius: 300 }, { east: 200, radius: 299 }], at: [-1, 1], owners: [1, 1] },
         { name: "where two overlap the smaller has the point, as a region (POS-6)", sisters: [{ east: -200, radius: 400 }, { east: 200, radius: 200 }], at: [-50, 140], owners: [0, 1] },
         { name: "a smaller one inside a larger keeps all its circle; the larger the rest", sisters: [{ east: 0, radius: 400 }, { east: 150, radius: 100 }], at: [150, 60, -100], owners: [1, 1, 0] },
         { name: "one alone has its circle, never the whole town", sisters: [{ east: 300, radius: 100 }], at: [300, -990], owners: [0, undefined] },
@@ -54,6 +55,21 @@ describe("the cells of sister regions (CIT-8)", () => {
         const twins = circles([{ east: 0, radius: 200 }, { east: 0, radius: 200 }]);
         expect([polygonArea(cellOf(0, twins, town)), polygonArea(cellOf(1, twins, town))]).toEqual([polygonArea(circlePolygon(twins[0])), 0]);
         expect(circlePolygon(town)).toHaveLength(48);
+    });
+
+    it("CIT-8: radii of 598, 599 and 600 m, nearly one centre, are not alike two by two: a point is the smallest's, and in its cell", () => {
+        // Found by a random seed in CI: alike within a metre, 600 kept 599's cell, 598 beat 600 and 599 beat 598, and a point went to the empty cell of 599.
+        const nested: Circle[] = [
+            { centre: { east: 0, north: 0 }, radius: 600 },
+            { centre: { east: 0, north: -1 }, radius: 598 },
+            { centre: { east: 0, north: 0 }, radius: 599 },
+            { centre: { east: 0, north: 0 }, radius: 50 },
+        ];
+        const point = { east: 0, north: 51 };
+        const owner = cellOwner(point, nested);
+        expect(owner).toBe(1);
+        expect(insidePolygon(point, cellOf(1, nested, town))).toBe(true);
+        expect(nested.map((_, index) => cellOf(index, nested, town).length)).toEqual([48, 48, 48, 48]);
     });
 
     const sisterArbitrary = fc.record({ east: fc.integer({ min: -900, max: 900 }), north: fc.integer({ min: -900, max: 900 }), radius: fc.integer({ min: 50, max: 600 }) }).map((
