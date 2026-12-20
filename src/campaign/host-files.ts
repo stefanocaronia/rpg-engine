@@ -1,9 +1,9 @@
 // What an AI host reads in a campaign besides .mcp.json: AGENTS.md, opening with the start lines (D-97); CLAUDE.md, which imports it; Claude Code's settings,
 // with its auto memory off, so that the master keeps nothing outside the campaign (D-242), the rpg server approved with its tools allowed (D-412) and no tasks in
 // the background, so that the character agent answers within the master's turn (D-490), and the doorbell of the player's sentences (D-495); Codex's, with
-// the rpg server and its memories off (D-362), and its hook that fences the character agent, trusted in Codex's own settings (T-256); the character agent, the
-// agent the master calls to voice a character, in each host that has agents (D-490, D-580); Antigravity's and OpenCode's, each with the rpg server and the
-// doorbell (D-578). Gemini CLI is no longer set up (D-493): a campaign's .gemini/ stays as it is.
+// the rpg server and its memories off (D-362), and its hook that fences the character agent, trusted in Codex's own settings for an adventure being written
+// (T-256) and by the table for a campaign to play (T-532); the character agent, the agent the master calls to voice a character, in each host that has
+// agents (D-490, D-580); Antigravity's and OpenCode's, each with the rpg server and the doorbell (D-578). Gemini CLI is no longer set up (D-493): a campaign's .gemini/ stays as it is.
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +12,7 @@ import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
 import { holdUnfenced, noteTrusted, trustedAt, unfencedChatOpen } from "./codex.ts";
 import { refuseCampaignLinks } from "./find-campaign.ts";
-import { readTextSetting } from "./settings.ts";
+import { campaignKind, readTextSetting } from "./settings.ts";
 
 /** The files of the AI hosts at the top of a campaign, which are not the game's: a save leaves them as they are (SAV-2), Gemini CLI's of an older campaign too. */
 export const hostFileNames = ["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", "opencode.json"];
@@ -311,12 +311,24 @@ export function codexPlaces(where: { codexHome?: string; home?: string; }): Code
 }
 
 /**
+ * Codex's trust in the campaign's fence for a chat the table opens with Codex (T-532), given to its process alone and never written in Codex's settings:
+ * the fence's hash under the key of each form of the folder Codex may be given; none where the campaign lacks the engine's fence.
+ */
+export function codexFenceTrust(root: string, platform: string): Record<string, string> | undefined
+{
+    const at = codexFenceAt(root);
+    const hash = codexHookHash(codexFence(platform));
+    return at === undefined ? undefined : Object.fromEntries(rootForms(root, platform).map((form) => [fenceKey(form, at), hash]));
+}
+
+/**
  * Codex's trust in the campaign's hook (T-256), without which Codex skips it without a word: its hash in Codex's own settings, under the keys of `forms`, as
- * its /hooks screen writes it, and when rpg wrote each, noted; only where Codex keeps its home, so that a player without Codex gets no file of it.
+ * its /hooks screen writes it, and when rpg wrote each, noted; only where Codex keeps its home, so that a player without Codex gets no file of it, and only
+ * for an adventure being written, whose author opens Codex by hand: a campaign to play is played at its table alone, which trusts it for its own Codex.
  */
 function writeCodexTrust(root: string, codex: CodexPlaces, platform: string, forms = rootForms(root, platform)): void
 {
-    const at = existsSync(codex.codexHome) ? codexFenceFound(root)?.at : undefined;
+    const at = existsSync(codex.codexHome) && !trustedByTable(root) ? codexFenceFound(root)?.at : undefined;
 
     if (at === undefined) {
         return;
@@ -360,6 +372,13 @@ function codexFenceFound(root: string): { at: number; fence: unknown; } | undefi
     return at === -1 ? undefined : { at, fence: groups[at] };
 }
 
+// Whether Codex has its trust in the campaign's fence from the table alone: a campaign to play is played at its table (D-658), whose Codex the table starts
+// with that trust for its process (T-532); a chat opened by hand in it plays nothing.
+function trustedByTable(root: string): boolean
+{
+    return campaignKind(root) === "game";
+}
+
 // Codex's key of its trust in the fence of the campaign opened as `form`: the folder as Codex was given it, its capitals as they were.
 function fenceKey(form: string, at: number): string
 {
@@ -384,14 +403,16 @@ export function codexChatStarts(root: string, platform: string, codex: CodexPlac
  * Whether Codex runs the campaign's fence in a chat started at `born` in the folder `given`, as Codex keeps it and keys its trust by (T-256): trusted under
  * that form before the chat started, as Codex reads its trust only then. Where it does not, as in a folder written with other capitals or the first chat after
  * an update, the process is noted as serving a chat without the fence, Codex's character agent goes, which then fails to start in it, and the trust is written
- * for the chats after.
+ * for the chats after; in a campaign to play, whose table gives its Codex the trust, under the campaign's folder in any form (T-532).
  */
 export function codexChatFenced(root: string, platform: string, codex: CodexPlaces, given: string, born: number): boolean
 {
     const form = givenRoot(root, given);
     const at = form === undefined ? undefined : codexFenceAt(root);
+    // The table's Codex had the trust from its start: no time to compare.
+    const trustedSince = (key: string): boolean => trustedByTable(root) || (trustedAt(codex.home, key) ?? 0) < born;
 
-    if (form !== undefined && at !== undefined && (trustedAt(codex.home, fenceKey(form, at)) ?? 0) < born && codexFenceTrusted(root, platform, codex.codexHome, [form])) {
+    if (form !== undefined && at !== undefined && trustedSince(fenceKey(form, at)) && codexFenceTrusted(root, platform, codex.codexHome, [form])) {
         return true;
     }
 
@@ -454,17 +475,25 @@ function onDisk(path: string): string
 }
 
 /**
- * Whether Codex's home trusts the campaign's fence as it is now: the engine's own fence in .codex/hooks.json, and its hash in Codex's settings under the key of
- * each of `forms`, the folder as Codex may be opened with it.
+ * Whether Codex trusts the campaign's fence as it is now: the engine's own fence in .codex/hooks.json, and, for an adventure being written, its hash in
+ * Codex's settings under the key of each of `forms`, the folder as Codex may be opened with it; a campaign to play has it from its table (T-532).
  */
 function codexFenceTrusted(root: string, platform: string, codexHome: string | undefined, forms = rootForms(root, platform)): boolean
 {
     try {
         const found = codexHome === undefined ? undefined : codexFenceFound(root);
-        const settings = codexHome === undefined ? undefined : files().fresh(join(codexHome, "config.toml"));
         const fence = codexFence(platform);
-        return found !== undefined && settings !== undefined && JSON.stringify(found.fence) === JSON.stringify(fence)
-            && forms.every((form) => withHookTrust("", settings, fenceKey(form, found.at), codexHookHash(fence)) === settings);
+
+        if (codexHome === undefined || found === undefined || JSON.stringify(found.fence) !== JSON.stringify(fence)) {
+            return false;
+        }
+
+        if (trustedByTable(root)) {
+            return true;
+        }
+
+        const settings = files().fresh(join(codexHome, "config.toml"));
+        return settings !== undefined && forms.every((form) => withHookTrust("", settings, fenceKey(form, found.at), codexHookHash(fence)) === settings);
     } catch {
         return false;
     }
@@ -518,7 +547,7 @@ function holdsHookState(lines: string[], key: string): boolean
 
 /**
  * Brings up to date the engine's files outside any campaign, in the player's home: Antigravity's own servers, which its app reads for every folder (D-578),
- * when Antigravity is installed; and, given a campaign and Codex's home, Codex's trust in the campaign's hook (T-256), then, given the character agent's
+ * when Antigravity is installed; and, given a campaign and Codex's home, Codex's trust in the campaign's hook for an adventure being written (T-256), then, given the character agent's
  * instructions, Codex's character agent where Codex trusts it: never while a chat of Codex runs, which may have started with the fence skipped and would find the
  * agent. What could not be written, with how to fix it; undefined when all is in order.
  */

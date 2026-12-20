@@ -245,7 +245,8 @@ async function openParts(options: TableOptions, root: string): Promise<Parts | {
     // As no chat has sat yet: each chat's server makes its own.
     forgetChat(context);
     // The hosts' files as this engine writes them, before a chat opens: a host reads them as it starts, and a campaign an older engine made lacks what the table needs.
-    // Codex's trust in the campaign's fence comes first, then its character agent where Codex trusts it (T-256).
+    // Codex's character agent where Codex trusts the campaign's fence (T-256): its table gives each chat of Codex that trust, never written in Codex's own
+    // settings (T-532).
     withFiles(session, () => {
         const codex = codexPlaces(context);
         refreshHostFiles(root, hostInstructions(campaignKind(root)), context.platform, codex);

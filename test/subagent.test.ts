@@ -110,7 +110,7 @@ describe("the server with a character's subagent (D-580)", () => {
         }
     });
 
-    it("looks at Codex's fence under the folder Codex keeps of the master's thread, and takes the role away where Codex started the chat without it (T-256)", async () => {
+    it("looks at Codex's fence under the folder Codex keeps of the master's thread, which the table trusts in a campaign to play, and takes the role away where the fence is not there (T-256, T-532)", async () => {
         const userHome = makeTempFolder();
         const places = { userHome, codexHome: join(userHome, ".codex"), home: join(userHome, "rpg") };
         const role = join(folder, ".codex", "agents", "rpg-character.toml");
@@ -152,9 +152,15 @@ describe("the server with a character's subagent (D-580)", () => {
             const waiting = await served(thread(late));
             expect([waiting.chat.fenceLooked, waiting.chat.fenceTries]).toEqual([false, 1]);
 
-            // One born before the trust, as the first chat after an update, started without the fence: the master voices everyone, and the role goes.
+            // In a campaign to play, one born long before had the trust all the same, from its table (T-532): the role stays, and Codex's settings hold none.
             const before = fenced - 60_000;
             session(thread(before), before);
+            const older = await served(thread(before));
+            expect([older.chat.fenceLooked, older.chat.unfenced, older.context.characterAgents?.codex, existsSync(role)]).toEqual([true, undefined, true, true]);
+            expect(existsSync(join(places.codexHome, "config.toml"))).toBe(false);
+
+            // Without the engine's fence in the campaign, Codex skips it: the master voices everyone, and the role goes.
+            writeFileSync(join(folder, ".codex", "hooks.json"), JSON.stringify({ hooks: {} }));
             const unfenced = await served(thread(before));
             expect([unfenced.chat.fenceLooked, unfenced.chat.unfenced, unfenced.context.characterAgents?.codex, existsSync(role)]).toEqual([true, true, false, false]);
         } finally {

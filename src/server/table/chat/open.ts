@@ -1,6 +1,6 @@
 // Opening and closing the chat: the host's program started or refused, the campaign's last chat taken up, and the last choice kept for the next.
 import { join } from "node:path";
-import { chosenMemory, inboxFolderName } from "../../../campaign/index.ts";
+import { chosenMemory, codexFenceTrust, inboxFolderName } from "../../../campaign/index.ts";
 import { type HostId, hosts } from "../../../core/hosts.ts";
 import { type RefusalBody, refusalWords } from "../../../core/refusal.ts";
 import { heldBack, hostHelper } from "../../../helpers/index.ts";
@@ -283,6 +283,8 @@ function start(state: ChatState, choice: ChatChoice, driver: MasterDriver, progr
             allowed: [...allowed],
             // The player's files, which they gave: a host that reads without asking may read them there by itself (D-589 (2)).
             readable: [join(options.root, inboxFolderName)],
+            // The fence of Codex's character agent, trusted for the chat alone: nothing of it is written in the player's own settings of Codex (T-532).
+            ...trustedHooks(options.root, options.platform),
             compactAt,
             environment: { ...withoutTrace(driver.environment(options.environment)), RPG_TABLE_MASTER: token },
             failed: (error) => options.log?.(`The table's chat failed while hearing the master: ${error instanceof Error ? error.message : String(error)}`),
@@ -316,4 +318,15 @@ function takeFlow(state: ChatState, again: boolean): void
     state.mend = read?.torn === true;
     state.cutShort = read?.cutShort === true;
     state.corrected = read?.left ?? [];
+}
+
+// The hooks of the campaign its host trusts for this chat alone, read as it opens (T-532); none where they cannot be read, as the host then skips the fence.
+function trustedHooks(root: string, platform: string): { trustedHooks?: Record<string, string>; }
+{
+    try {
+        const trusted = codexFenceTrust(root, platform);
+        return trusted === undefined ? {} : { trustedHooks: trusted };
+    } catch {
+        return {};
+    }
 }

@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { codexFence, codexHookHash } from "../src/campaign/host-files.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { view } from "../src/commands/view/view.ts";
 import type { Context } from "../src/core/context.ts";
@@ -226,6 +227,13 @@ describe("the table's chat with the master", () => {
         expect(chat.owns({ RPG_TABLE_MASTER: "token-2" })).toBe(false);
         expect(chat.owns({})).toBe(false);
         expect(shownWithout(chat, "hosts")).toEqual({ last: { host: "claudeCode", model: "sonnet", resumable: false }, chat: { host: "claudeCode", model: "sonnet", state: "idle" }, messages: [], elsewhere: false });
+    });
+
+    it("gives the host the trust of the campaign's fence of Codex for the chat alone, under the campaign's folder, where the campaign has the fence (T-532)", () => {
+        mkdirSync(join(root, ".codex"), { recursive: true });
+        writeFileSync(join(root, ".codex", "hooks.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: [] }, codexFence("linux")] } }));
+        const { master } = opened();
+        expect(master.options.trustedHooks).toMatchObject({ [`${join(root, ".codex", "hooks.json")}:pre_tool_use:1:0`]: codexHookHash(codexFence("linux")) });
     });
 
     it("gives the effort chosen, and a new token to each chat", () => {

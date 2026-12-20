@@ -2,7 +2,7 @@ import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, 
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdUnfenced, unfencedChatOpen } from "../src/campaign/codex.ts";
-import { codexChatFenced, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
+import { codexChatFenced, codexChatStarts, codexFenceTrust, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
 import { chosenMemory, releaseUnfenced } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { shownPlayerSettings } from "../src/commands/config/dashboard.ts";
@@ -326,7 +326,7 @@ ${playLine}`);
         expect(readFileSync(join(folder, "nuova", ".opencode", "plugins", "rpg.js"), "utf8")).toBe(openCodePlugin);
     });
 
-    it("fences Codex's character agent with a hook beside the player's own, which Codex's settings trust where Codex keeps its home (T-256)", async () => {
+    it("fences Codex's character agent with a hook beside the player's own, which Codex's settings trust where Codex keeps its home, for an adventure being written (T-256)", async () => {
         const home = makeTempFolder();
         const codexHome = join(home, ".codex");
         const config = join(codexHome, "config.toml");
@@ -336,7 +336,7 @@ ${playLine}`);
         const hooksPath = join(root, ".codex", "hooks.json");
         const header = `[hooks.state.'${hooksPath}:pre_tool_use:1:0']`;
         const trusted = `trusted_hash = "${codexHookHash(codexFence(context.platform))}"`;
-        const init = (): Promise<{ output: string; exitCode: number; }> => runCommandLine(["init", "codex"], { ...context, folder: onDisk, userHome: home, codexHome, home: join(home, "rpg") });
+        const init = (): Promise<{ output: string; exitCode: number; }> => runCommandLine(["init", "codex", "--kind", "writing"], { ...context, folder: onDisk, userHome: home, codexHome, home: join(home, "rpg") });
 
         try {
             // Without Codex's home, nothing is written there, and Codex's character agent does not count: it would have every tool of the chat.
@@ -413,7 +413,7 @@ ${playLine}`);
         symlinkSync(folder, link, "junction");
 
         try {
-            await runCommandLine(["init", "forme"], { ...context, folder: link, userHome: home, codexHome, home: join(home, "rpg") });
+            await runCommandLine(["init", "forme", "--kind", "writing"], { ...context, folder: link, userHome: home, codexHome, home: join(home, "rpg") });
             const text = readFileSync(join(codexHome, "config.toml"), "utf8");
             const key = (form: string): string => `[hooks.state.'${join(form, "forme", ".codex", "hooks.json")}:pre_tool_use:0:0']`;
             expect(text).toContain(key(link));
@@ -433,7 +433,7 @@ ${playLine}`);
         const windows = { ...context, platform: "win32", userHome: home, codexHome, home: join(home, "rpg") };
 
         try {
-            await runCommandLine(["init", "forme"], windows);
+            await runCommandLine(["init", "forme", "--kind", "writing"], windows);
             const text = readFileSync(config, "utf8");
             const key = (form: string): string => `[hooks.state.'${join(form, ".codex", "hooks.json")}:pre_tool_use:0:0']`;
             const upper = root[0].toUpperCase() + root.slice(1);
@@ -444,6 +444,46 @@ ${playLine}`);
             // A form no longer trusted, as after the player took it away in Codex, leaves the agent out until rpg trusts it again.
             writeFileSync(config, text.replace(key(lower), "[altro]"));
             expect(hasCharacterAgent(root, "win32", codexHome).codex).toBe(false);
+        } finally {
+            removeFolder(home);
+        }
+    });
+
+    it("writes nothing in Codex's settings for a campaign to play, whose table trusts the fence for its own Codex, which keeps the character agent (T-532)", async () => {
+        const home = makeTempFolder();
+        const codexHome = join(home, ".codex");
+        const config = join(codexHome, "config.toml");
+        const root = join(folder, "partita");
+        const role = join(root, ".codex", "agents", "rpg-character.toml");
+        const codex = { codexHome, home: join(home, "rpg") };
+        mkdirSync(codexHome);
+        // An older engine's trust stays as the player has it: rpg never cleans their file.
+        const older = `model = "gpt-5"\n\n[hooks.state.'${join(root, ".codex", "hooks.json")}:pre_tool_use:0:0']\ntrusted_hash = "sha256:old"\n`;
+        writeFileSync(config, older);
+
+        try {
+            await runCommandLine(["init", "partita"], { ...context, userHome: home, ...codex });
+            expect(readFileSync(config, "utf8")).toBe(older);
+            expect(existsSync(join(codex.home, "codex", "trusted.json"))).toBe(false);
+            expect(existsSync(role)).toBe(true);
+            expect(hasCharacterAgent(root, context.platform, codexHome).codex).toBe(true);
+            expect(refreshUserHostFiles(home, context.platform, { root, codex, character: "character" })).toBeUndefined();
+            expect(readFileSync(config, "utf8")).toBe(older);
+
+            // The table's chat had the trust from its start, under the folder in any form and in one inside it: the role stays, nothing is written.
+            expect(codexChatStarts(root, context.platform, codex, "codex")).toBe(true);
+            expect(codexChatFenced(root, context.platform, codex, root, 0)).toBe(true);
+            expect(codexChatFenced(root, context.platform, codex, join(root, "world"), 0)).toBe(true);
+            expect(existsSync(role)).toBe(true);
+            expect(readFileSync(config, "utf8")).toBe(older);
+            expect(codexFenceTrust(root, context.platform)).toMatchObject({ [`${join(root, ".codex", "hooks.json")}:pre_tool_use:0:0`]: codexHookHash(codexFence(context.platform)) });
+
+            // A fence of another engine is no fence the table trusts: the agent does not count, and a chat of Codex starts without it.
+            writeFileSync(join(root, ".codex", "hooks.json"), JSON.stringify({ hooks: { PreToolUse: [{ ...codexFence(context.platform), matcher: ".*" }] } }));
+            expect(hasCharacterAgent(root, context.platform, codexHome).codex).toBe(false);
+            expect(codexChatStarts(root, context.platform, codex, "codex")).toBe(false);
+            releaseUnfenced(codex.home, root);
+            expect(readFileSync(config, "utf8")).toBe(older);
         } finally {
             removeFolder(home);
         }
@@ -462,7 +502,7 @@ ${playLine}`);
         };
 
         mkdirSync(codexHome);
-        await runCommandLine(["init", "Maiuscole"], { ...context, userHome: home, ...codex });
+        await runCommandLine(["init", "Maiuscole", "--kind", "writing"], { ...context, userHome: home, ...codex });
 
         try {
             expect(existsSync(role)).toBe(true);

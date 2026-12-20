@@ -107,7 +107,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Consent | The player's yes, and the folder picker, in a window of the operating system | [confirm/](../src/confirm/) |
 | Last choices | The player's last setup choices, suggested to a new campaign, never chosen | [campaign/last-choices.ts](../src/campaign/last-choices.ts) |
 
-**The character agent's fence.** Where a host gives the character agent every tool, the server refuses its calls but `view` ([server/subagent.ts](../src/server/subagent.ts)) and a hook refuses the host's tools ([server/approver.ts](../src/server/approver.ts)). In Codex that hook must be trusted in Codex's `config.toml`, or the role is taken away ([campaign/codex.ts](../src/campaign/codex.ts)).
+**The character agent's fence.** Where a host gives the character agent every tool, the server refuses its calls but `view` ([server/subagent.ts](../src/server/subagent.ts)) and a hook refuses the host's tools ([server/approver.ts](../src/server/approver.ts)). Codex's hook must be trusted (by the table, or in `config.toml`) or the role goes ([campaign/codex.ts](../src/campaign/codex.ts)).
 
 ### The dashboard
 

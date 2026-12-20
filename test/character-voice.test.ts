@@ -177,16 +177,17 @@ describe("the character agent (D-490)", () => {
             await runCommandLine(["config", "voices", "auto"], withCodex);
             expect(readFileSync(codexPath, "utf8")).toBe(codex);
             expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
-            // A trust gone takes the role with it, as a chat's server finds it: Codex reads the role at each start of it, and one gone does not start.
+            // A campaign to play has the fence's trust from its table, never from Codex's settings, which rpg leaves empty (T-532): the role stays.
             writeFileSync(join(codexHome, "config.toml"), "");
+            refreshHostFiles(folder, hostInstructions(), context.platform, places);
+            expect(refreshUserHostFiles(userHome, context.platform, { root: folder, codex: places })).toBeUndefined();
+            expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toBe("");
+            expect(readFileSync(codexPath, "utf8")).toBe(codex);
+            // A fence gone takes the role with it, as a chat's server finds it: Codex reads the role at each start of it, and one gone does not start.
+            writeFileSync(join(folder, ".codex", "hooks.json"), JSON.stringify({ hooks: {} }));
             refreshHostFiles(folder, hostInstructions(), context.platform, places);
             expect(existsSync(codexPath)).toBe(false);
             expect(readFileSync(antigravityPath, "utf8")).toBe(antigravity);
-            // That chat's server trusts the fence again, but the role comes back only with the next chat, whose fence Codex runs.
-            expect(refreshUserHostFiles(userHome, context.platform, { root: folder, codex: places })).toBeUndefined();
-            expect(existsSync(codexPath)).toBe(false);
-            refreshHostFiles(folder, hostInstructions(), context.platform, places);
-            expect(readFileSync(codexPath, "utf8")).toBe(codex);
         } finally {
             removeFolder(userHome);
         }

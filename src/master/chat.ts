@@ -137,6 +137,11 @@ export interface MasterOptions
      * reads without asking, as Antigravity does, such a read does not stop the turn.
      */
     readable?: string[];
+    /**
+     * The campaign's hooks the host trusts for this chat alone, each by the host's key with its hash, as Codex's fence (T-532): nothing of it is written in the
+     * host's own settings. A host that does not key its hooks' trust leaves it out.
+     */
+    trustedHooks?: Record<string, string>;
     /** The environment of the host's process. */
     environment: NodeJS.ProcessEnv;
     /** The tokens of context at which the host summarizes the chat by itself, where it can be told; the host's own point where not given. */

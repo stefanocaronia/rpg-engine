@@ -115,7 +115,7 @@ const keptKind: Record<CampaignKind, string> = {
 };
 
 /**
- * The engine's files in the player's home, as Antigravity's app reads them (D-578) and Codex trusts the campaign's hook (T-256), and what could not be written;
+ * The engine's files in the player's home, as Antigravity's app reads them (D-578) and Codex trusts the hook of an adventure being written (T-256), and what could not be written;
  * none where the context has no home, as in the tests.
  */
 function refreshUserFiles(context: Context, root: string): string | undefined

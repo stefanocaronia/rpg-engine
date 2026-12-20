@@ -132,6 +132,22 @@ describe("the master in Codex", () => {
             expect(started(["rpg", "shell"])).not.toContain("include_permissions_instructions=false");
         });
 
+        it("trusts the campaign's hooks it is given for this process alone, a table of their keys in TOML's quotes, and none where it is given none (T-532)", () => {
+            const started = (trustedHooks?: Record<string, string>): string[] => {
+                const host = fakeCodex([]);
+                codex.open({ ...options(host), ...(trustedHooks === undefined ? {} : { trustedHooks }) });
+                return host.started?.args ?? [];
+            };
+
+            const key = 'C:\\Campagne\\La "forra"\\.codex\\hooks.json:pre_tool_use:0:0';
+            const args = started({ [key]: "sha256:abc", "/home/p/forra/.codex/hooks.json:pre_tool_use:0:0": "sha256:abc" });
+            const trust = 'hooks.state={"C:\\\\Campagne\\\\La \\"forra\\"\\\\.codex\\\\hooks.json:pre_tool_use:0:0"={trusted_hash="sha256:abc"},'
+                + '"/home/p/forra/.codex/hooks.json:pre_tool_use:0:0"={trusted_hash="sha256:abc"}}';
+            expect(args.slice(args.indexOf(`projects.${folder}.trust_level="trusted"`) + 1, args.indexOf("check_for_update_on_startup=false"))).toEqual(["-c", trust, "-c"]);
+            expect(started().some((arg) => arg.startsWith("hooks."))).toBe(false);
+            expect(started({}).some((arg) => arg.startsWith("hooks."))).toBe(false);
+        });
+
         it("begins the protocol as the table, reads its configuration and the account, then opens a thread with the model, the effort, its approvals, its sandbox and no web search", async () => {
             const { host, until } = play([...begin(), ...threadStart()], { effort: "low" });
             await until(() => host.written.length >= 5);
