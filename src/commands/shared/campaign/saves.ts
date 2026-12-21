@@ -191,7 +191,7 @@ export function newChatBegun(root: string): void
     files().remove(join(root, savesFolderName, newChatMarkName));
 }
 
-/** Why each save was made, by its number, as its line in the log says: start, session zero, scene closed or asked. */
+/** Why each save was made, by its number, as its line in the log says: start, session zero, scene opened, scene closed or asked. */
 export function savesWhy(root: string): Map<number, string>
 {
     return new Map(
@@ -200,6 +200,16 @@ export function savesWhy(root: string): Map<number, string>
             return [Number(data.save), String(data.why ?? "")];
         }),
     );
+}
+
+/**
+ * Whether the last save is still the start of play (SAV-3): then the first scene's opening saves, so that a death in it goes back to it, never to before what
+ * the master prepared (T-565); a load of that save keeps it as the last, so it is never made twice.
+ */
+export function firstSceneUnsaved(root: string): boolean
+{
+    const last = campaignSaves(root).at(-1);
+    return last !== undefined && savesWhy(root).get(last.number) === "start";
 }
 
 /**

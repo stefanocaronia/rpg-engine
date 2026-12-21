@@ -100,17 +100,17 @@ function bookChapter(root: string, context: Context): { untold?: number[]; craft
 }
 
 /**
- * The save at the end of a scene, named by its title (D-55, SAV-3): none while the player character is dead, since going back is what one is for. A save that
- * cannot be written never stops the close, which is already done: it says why.
+ * The save at the end of a scene, or as the first scene opens (`why`), named by its title (D-55, SAV-3): none while the player character is dead, since going
+ * back is what one is for. A save that cannot be written never stops the call, which is already done: it says why.
  */
-function endOfSceneSave(root: string, context: Context, world: World, title: string): Saved
+export function endOfSceneSave(root: string, context: Context, world: World, title: string, why: "scene closed" | "scene opened" = "scene closed"): Saved
 {
     if (isPlayerDead(world)) {
         return { unsaved: "No save: the player character is dead. If the player wants to go back, save load, as the campaign's saves setting allows." };
     }
 
     try {
-        return { saved: saveText(makeSave(root, context, title, "scene closed")) };
+        return { saved: saveText(makeSave(root, context, title, why)) };
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         return { unsaved: `No save: it could not be written (${reason}). Make .saves a folder that can be written; the next scene's end saves again.` };

@@ -6,10 +6,10 @@ import type { ChatMessage } from "./types.ts";
 // How many times the same roll is given as untold before the call goes through: a master that cannot tell it is not refused for ever.
 const mostUntold = 3;
 
-/** The first roll of the player's in the turn that runs that the master's words do not tell yet, as `TableChat.untold` says. */
-export function untold(state: ChatState): { id: string; check?: string; } | undefined
+/** The first roll of the player's in the turn that runs that the master's words, and `told` about to be shown, do not tell yet, as `TableChat.untold` says. */
+export function untold(state: ChatState, told = ""): { id: string; check?: string; } | undefined
 {
-    const roll = state.chat?.state === "turn" && state.turnFrom !== undefined ? untoldRoll(state.messages, state.turnFrom, state.owedRolls) : undefined;
+    const roll = state.chat?.state === "turn" && state.turnFrom !== undefined ? untoldRoll(state.messages, state.turnFrom, state.owedRolls, told) : undefined;
 
     if (roll === undefined) {
         return undefined;
@@ -33,8 +33,11 @@ export function unseen(state: ChatState): boolean
     return state.chat?.renewing === true;
 }
 
-/** Whether the master's words since the player's last tell some story, their work aside (T-511): false while they tell none, a few times at most. */
-export function storyTold(state: ChatState): boolean
+/**
+ * Whether the master's words since the player's last, their work aside (T-511), and `told` about to be shown, tell some story: false while they tell none, a
+ * few times at most.
+ */
+export function storyTold(state: ChatState, coming = ""): boolean
 {
     const from = state.turnFrom;
 
@@ -42,7 +45,8 @@ export function storyTold(state: ChatState): boolean
         return true;
     }
 
-    const told = state.messages.filter((message) => message.id > from && message.from === "master" && message.work !== true).map((message) => message.text).join("\n");
+    const said = state.messages.filter((message) => message.id > from && message.from === "master" && message.work !== true).map((message) => message.text);
+    const told = [...said, coming].join("\n");
 
     if (storyWords(told) < leastStoryWords && state.unstoried < mostUntold) {
         state.unstoried += 1;
@@ -60,12 +64,12 @@ export function owed(state: ChatState, id: string): void
 
 /**
  * The first roll of the player's after the message `from`, among those whose mark a command handed the master, that no words of the master's after `from`
- * hold, the message being written included: a roll's id is new, so no mark of it comes before it.
+ * hold, the message being written and the story `coming` included: a roll's id is new, so no mark of it comes before it.
  */
-function untoldRoll(messages: ChatMessage[], from: number, owed: Set<string>): { id: string; check?: string; } | undefined
+function untoldRoll(messages: ChatMessage[], from: number, owed: Set<string>, coming: string): { id: string; check?: string; } | undefined
 {
     const turn = messages.filter((message) => message.id > from);
-    const told = turn.filter((message) => message.from === "master").map((message) => message.text);
+    const told = [...turn.filter((message) => message.from === "master").map((message) => message.text), coming];
     // The mark whatever its case and spaces, a colon after roll, or a backslash before each bracket, as \[roll id\]; and never alone: a mark with no
     // words of story around it, in the same message, tells the player nothing.
     const mark = (id: string): RegExp => new RegExp(`\\\\?\\[\\s*roll(?:\\s*:\\s*|\\s+)${id.replace(/[^\w-]/g, "")}\\s*\\\\?\\]`, "i");

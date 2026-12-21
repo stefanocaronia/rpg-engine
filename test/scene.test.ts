@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { scene } from "../src/commands/scene/scene.ts";
 import type { Context } from "../src/core/context.ts";
-import { fightGuidance, inPlay, makeTempFolder, noMapText, pcTold, playerStop, playerTold, playerTurn, readLogFile, removeFolder, systemPageCount, testContext, toldTurn, travelGuidance } from "./support.ts";
+import { fightGuidance, inPlay, makeTempFolder, noMapText, pcTold, playerStop, playerTold, playerTurn, readLogFile, removeFolder, shownAtOnceText, systemPageCount, testContext, toldTurn, travelGuidance } from "./support.ts";
 
 let folder: string;
 let context: Context;
@@ -133,7 +133,9 @@ describe("rpg scene", () => {
     it("opens a scene where the character is, with the party there and numbered copies with the creature's counters", async () => {
         await ok("advance", "--to", "day 2, 14:10");
         expect(await ok("scene", "open", "--title", "Scontro all'ossario", "--type", "combat", "--creatures", "Annegato=2")).toBe(
-            `Scene opened, day 2, 14:10: Scontro all'ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7; Annegato 1: grit 22/22 · uses 1/1; Annegato 2: grit 22/22 · uses 1/1.\n${noMapText("Ossario")}\n${fightGuidance}`,
+            `Scene opened, day 2, 14:10: Scontro all'ossario (combat) at Ossario. In it: Ennio: grit 12/12; Lena: grit 7/7; Annegato 1: grit 22/22 · uses 1/1; Annegato 2: grit 22/22 · uses 1/1.\n${noMapText("Ossario")}\n${
+                shownAtOnceText(["Annegato 1", "Annegato 2"])
+            }\n${fightGuidance}`,
         );
         expect(stateFile()).toContain(
             'scene:\n  title: Scontro all\'ossario\n  type: combat\n  place: "[[Ossario]]"\n  opened: day 2, 14:10\n  with:\n    - "[[Ennio]]"\n    - "[[Lena]]"\n  copies:\n    Annegato 1:\n      creature: "[[Annegato]]"\n    Annegato 2:\n      creature: "[[Annegato]]"\n',
@@ -319,7 +321,7 @@ describe("rpg scene", () => {
 
     it("takes a single text or an object where it takes a list, as an MCP client may send them", async () => {
         const opened = await scene.run(scene.input.parse({ action: "open", title: "Ossario", type: "combat", with: "Lena", creatures: { Lupo: 2 } }), context);
-        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${noMapText("Ossario")}\n${fightGuidance}`);
+        expect(scene.format(opened)).toBe(`Scene opened: Ossario (combat) at Ossario. In it: Lena: grit 7/7; Lupo 1: grit 11/11; Lupo 2: grit 11/11.\n${noMapText("Ossario")}\n${shownAtOnceText(["Lupo 1", "Lupo 2"])}\n${fightGuidance}`);
         expect(scene.format(await scene.run(scene.input.parse({ action: "order", order: "Lena" }), context))).toBe(
             `Order: Lena. No turn: Lupo 1, Lupo 2. Who has a will at stake, a companion, an ally or someone with an aim of their own, takes a turn; only who just watches stays out.\nRound 1 · now Lena.\n${
                 toldTurn("Lena", "Ennio")
@@ -665,8 +667,14 @@ describe("rpg scene leave, and the reminder in advance", () => {
             "Diary: Lena's is due: at this pause, before the story goes on, have them write a few lines, an image that stayed with them and how they took what they lived, "
             + "in the way their page says they keep a diary (none yet: add it there, one line): write it yourself in their voice, with thoughts.",
         ].join("\n"));
+        // Its moment, written before the night, comes with it: the master writes it again once it is no longer so (T-565).
+        await ok("scene", "now", "--now", "L'oste spegne le lanterne");
+        expect(await ok("advance", "--by", "8h")).toContain(
+            "A scene is still open: Alla locanda (since day 1, 18:00). Close it if this time ends it. If it goes on, its moment still says «L'oste spegne le lanterne»: "
+                + "once that is no longer so, write what happens now with scene now.",
+        );
         await ok("scene", "close", "--summary", "Ennio dorme.");
-        expect(await ok("advance", "--by", "2h")).toBe("day 2, 02:30 → day 2, 04:30.");
+        expect(await ok("advance", "--by", "2h")).toBe("day 2, 10:30 → day 2, 12:30.");
     });
 });
 

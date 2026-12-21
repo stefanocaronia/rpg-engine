@@ -771,6 +771,21 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
             expect(await ok("scene", "next")).toContain("Where Corvo moves this turn, move them on the map first, with move Corvo --at.");
         });
 
+        it("SCN-12: a turn told at the table that cannot pass shows nothing of its told, which the next call tells once (T-565)", async () => {
+            await ok("scene", "open", "--title", "Imboscata", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Corvo");
+            await ok("scene", "order", "--order", "Kira", "--order", "Corvo", "--order", "Oste");
+            await ok("move", "Corvo", "--to", "Locanda");
+            const shown: string[] = [];
+            const table: Context = { ...context, chat: { calls: 0, atTable: true }, page: { choose: async () => undefined, turnTold: (told) => shown.push(told) } };
+            const told = "Kira slams the door against the brigand's shoulder, and he staggers back into the yard.";
+            const result = await runCommandLine(["scene", "next", "--told", told], table);
+            expect(result.output).toContain("Corvo is not on the map of Locanda");
+            expect(shown).toEqual([]);
+            await ok("move", "Corvo", "--at", "H3");
+            expect((await runCommandLine(["scene", "next", "--told", told], table)).exitCode).toBe(0);
+            expect(shown).toEqual([told]);
+        });
+
         it("GRD-6: the player's view while Corvo has the turn in the cart shows the map, with no square of his", async () => {
             await ok("write", "Kira", "--add", "knows=[[Corvo]]", "--add", "knows=[[Oste]]");
             await ok("scene", "open", "--title", "Imboscata", "--type", "combat", "--place", "Locanda", "--with", "Kira", "--with", "Oste", "--with", "Corvo");

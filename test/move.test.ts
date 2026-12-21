@@ -218,6 +218,15 @@ describe("rpg move (CON-4)", () => {
         );
     });
 
+    it("CON-6: says the moment the scene that goes with them still holds, for the master to write it again (T-565)", async () => {
+        await ok("scene", "open", "--title", "All'ossario", "--type", "exploration");
+        await ok("scene", "now", "--now", "Le ossa tremano nelle nicchie");
+        expect(await ok("move", "Ennio", "Lena", "--to", "Mulino")).toContain(
+            "goes with them: now at Mulino. Close it if it ended in Ossario; scene leave whoever stays behind. If it goes on, its moment still says «Le ossa tremano nelle nicchie»: "
+                + "once that is no longer so, write what happens now with scene now.",
+        );
+    });
+
     it("CON-6, CON-9: a ship with the party aboard takes the scene along, its line is public, and who is there shows the dead", async () => {
         await ok("write", "Mare", "--type", "place");
         await ok("write", "Porto", "--type", "place");

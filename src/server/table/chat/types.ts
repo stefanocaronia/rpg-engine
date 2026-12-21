@@ -45,9 +45,10 @@ export interface TableChat extends PageMaster
     owns(environment: Record<string, string>): boolean;
     /** Whether a chat's hello carries a token this table's chat gave a host, open or not: its server, never a chat opened by hand. */
     gave(environment: Record<string, string>): boolean;
-    untold(): { id: string; check?: string; } | undefined;
+    /** `told`, the story a call is about to show, counted as the master's words. */
+    untold(told?: string): { id: string; check?: string; } | undefined;
     unseen(): boolean;
-    storyTold(): boolean;
+    storyTold(told?: string): boolean;
     owed(id: string): void;
     /** A fight's turn told in the scene next that ends it (SCN-12): the master's words of that turn, under the line of whose turn it was. */
     turnTold(told: string): void;

@@ -37,7 +37,7 @@ export type SaveResult =
 
 export const save = defineCommand({
     name: "save",
-    description: "The saves of the campaign, made by themselves at the end of each scene. "
+    description: "The saves of the campaign, made by themselves as the first scene opens and at the end of each scene. "
         + "list gives them, with what loading may do under the campaign's saves setting; make saves when the player asks, only with saves free; "
         + "load goes back to a save: with free to any, with checkpoint only to the last and only once the player character is dead, with permadeath never. "
         + "reset starts the campaign over, in every mode, permadeath too. Going back removes what happened since, the later saves too: load or reset only when the player has said so. "

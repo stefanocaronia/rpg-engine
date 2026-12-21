@@ -29,6 +29,12 @@ export function clockMarkNote(page: string): string
     return `In the story write [clock ${page}] wherever you show this clock: the page draws it there by its name, so never write its numbers yourself.`;
 }
 
+/** At the table, of a clock that moved behind the screen: the player sees nothing of it, and how it comes onto the table when they should (D-586). */
+export function clockUnseenNote(page: string): string
+{
+    return `The clock of ${page} is behind the screen: the player sees nothing of it. If they should watch it move, give it a clock-name with write, the name the character knows it by.`;
+}
+
 /** At the table, how the turns show: the page writes whose turn it was above each told (SCN-12), so the master never writes it, nor the order. */
 export function turnsMarkNote(): string
 {

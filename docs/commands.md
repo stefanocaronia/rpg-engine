@@ -437,7 +437,7 @@ Read-only: no. Positional parameters: `action`.
 
 ### save
 
-The saves of the campaign, made by themselves at the end of each scene.
+The saves of the campaign, made by themselves as the first scene opens and at the end of each scene.
 
 Read-only: no. Positional parameters: `action`, `save`.
 

@@ -2,9 +2,11 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry, type LogEntry, readLog } from "../../core/log.ts";
 import { comparableText, sameName } from "../../core/text.ts";
+import { readCounterText } from "../../counters/index.ts";
 import type { Effect } from "../../effects/index.ts";
 import { concernsPlayer, findPage, isInParty, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
 import { nextTurn, type Scene } from "../../scene/index.ts";
+import type { GameSystem } from "../../systems/index.ts";
 import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
@@ -14,7 +16,7 @@ import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from ".
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
-import { turnUsesOf, useInTurn, usesAtTurn } from "../shared/sheet/turn-uses.ts";
+import { counterOfBy, turnUsesOf, useInTurn, usesAtTurn } from "../shared/sheet/turn-uses.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { memberNames } from "./members.ts";
 import type { SceneInput, SceneResult, Turns } from "./result.ts";
@@ -244,7 +246,7 @@ export function useOfTurn(root: string, world: World, input: SceneInput, context
 
     const by = input.by?.trim() === "" ? undefined : input.by?.trim();
     const system = campaignSystem(root, context);
-    const done = useInTurn(world, system, current, { name, page }, input.uses.trim(), by);
+    const done = useInTurn(world, system, current, { name, page }, input.uses.trim(), by, (field) => paidThisTurn(root, system, current, name, field));
     updateScene(root, [[["used", name], done.used]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "turn-used", "hidden", { title: current.title, who: name, use: input.uses.trim(), by }));
 
@@ -279,18 +281,48 @@ function spendOne(root: string, context: Context, world: World, who: { name: str
 
 export function passTurn(root: string, world: World, context: Context, current: Scene): SceneResult
 {
-    if (current.order === undefined) {
-        throw new Error("The scene has no order of turns: set it with scene order, after rolling for it if the game does.");
-    }
-
-    const { turn, round } = nextTurn(current.order, current.turn, current.round ?? 1);
-    refuseOffMap(world, current, [turn]);
+    const { turn, round, order } = turnAfter(world, current);
     updateScene(root, [[["round"], round], [["turn"], turn]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, round, turn }));
-    const order = current.order;
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, order), "turn");
     const player = isPlayerTurn(world, turn);
     return { action: "next", order, round, turn, player, ...severalPlayers(world), noTurn: handBackNoTurn(world, current, order, turn, player), ended };
+}
+
+/**
+ * Whether `name`'s counter `field` went down in this turn by more than the uses marked by it took: spent with change before its use was marked, as in
+ * playtest 25, where the use was refused at 0 and the master gave it back to spend it again (T-565).
+ */
+function paidThisTurn(root: string, system: GameSystem | undefined, scene: Scene, name: string, field: string): boolean
+{
+    const log = readLog(root);
+    const ofScene = (entry: LogEntry): boolean => entry.type === "scene-changed" && entry.data.title === scene.title;
+    const from = log.findLastIndex((entry) => ofScene(entry) && (entry.data.turn === scene.turn || Array.isArray(entry.data.order)));
+
+    if (from < 0) {
+        return false;
+    }
+
+    const turn = log.slice(from + 1);
+    const mine = (entry: LogEntry): boolean => sameName([name], String(entry.data.page ?? entry.data.who)) !== undefined;
+    const fell = turn.filter((entry) => entry.type === "counter-changed" && mine(entry) && comparableText(String(entry.data.field)) === comparableText(field))
+        .reduce((sum, entry) => sum + (readCounterText(String(entry.data.before))?.value ?? 0) - (readCounterText(String(entry.data.after))?.value ?? 0), 0);
+    const uses = turn.filter((entry) => entry.type === "turn-used" && mine(entry) && counterOfBy(system, typeof entry.data.by === "string" ? entry.data.by : undefined) === field).length;
+    return fell > uses;
+}
+
+/** The turn scene next passes to, refused as passTurn would refuse it, before anything is written or told (T-565). */
+export function turnAfter(world: World, current: Scene): { turn: string; round: number; order: string[]; }
+{
+    const order = current.order;
+
+    if (order === undefined) {
+        throw new Error("The scene has no order of turns: set it with scene order, after rolling for it if the game does.");
+    }
+
+    const next = nextTurn(order, current.turn, current.round ?? 1);
+    refuseOffMap(world, current, [next.turn]);
+    return { ...next, order };
 }
 
 /**
@@ -343,12 +375,15 @@ export function withActing(root: string, context: Context, before: Scene, result
     return acting === "" ? result : { ...result, acting };
 }
 
-/** How the turn that begins is told: in scene next's told, the player's character's too once their action ended; what the master writes between calls shows as their work (T-511). */
+/**
+ * How the turn that begins is told: in scene next's told, the player's character's too once their action ended; nothing between calls, as a line written
+ * there reached the player as work and, in playtest 25, a result before the story (T-565).
+ */
 function turnLine(turn: string, pc: boolean, player: string): string
 {
     return pc
         ? `Once ${turn}'s action is done, after any dice, tell what it did in scene next's told, as ${turn} lives it, never their words again.`
-        : `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
+        : `Write nothing between the calls of this turn: tell it in scene next's told, what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 }
 
 /** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */

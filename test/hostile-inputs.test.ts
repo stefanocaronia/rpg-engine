@@ -1,6 +1,6 @@
 // Inputs an AI may give that the commands' own tests do not (D-537): a field named as an object's own property, dice out of their bounds in brackets, two
 // names where one goes. Each is a field like any other, or a refusal that says what to give.
-import { chmodSync } from "node:fs";
+import { chmodSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -24,6 +24,14 @@ describe("inputs the commands must not trip on", () => {
     it("writes a list field named constructor as any other", async () => {
         const result = await write.run(write.input.parse({ page: "Ettore", add: { constructor: "x" } }), context);
         expect(write.format(result)).toContain("Updated Ettore");
+    });
+
+    it("reads field=value lines in one text as one field each, and keeps a value of several lines whole (T-565)", async () => {
+        const result = await write.run(write.input.parse({ page: "Gaspare", type: "character", set: "role=npc\nstatus=alive", text: "A fisherman." }), context);
+        expect(write.format(result)).toContain("Created Gaspare");
+        expect(readFileSync(join(context.folder, "world", "characters", "Gaspare.md"), "utf8")).toContain("role: npc\nstatus: alive\n");
+        expect(write.input.parse({ page: "Gaspare", set: "role=npc\r\n\r\nstatus=alive" }).set).toEqual(["role=npc", "status=alive"]);
+        expect(write.input.parse({ page: "Gaspare", set: "motto=Row hard\nand pray" }).set).toEqual(["motto=Row hard\nand pray"]);
     });
 
     it("says what is wrong with dice out of their bounds in brackets, not to put the brackets there", async () => {

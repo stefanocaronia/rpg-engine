@@ -59,11 +59,11 @@ export interface PageMaster
      * The first roll of the player's in the turn that runs whose mark, [roll id], was handed to the master and its words do not hold yet. Given a fourth time,
      * it is nothing instead, and that roll is no longer owed: a master that cannot write the mark is never refused for ever.
      */
-    untold?(): { id: string; check?: string; } | undefined;
+    untold?(told?: string): { id: string; check?: string; } | undefined;
     /** Whether the turn that runs is one the player never sees, as the master's last before a new chat. */
     unseen?(): boolean;
-    /** Whether the master's words since the player's last tell some story: false while they tell none, a few times at most. */
-    storyTold?(): boolean;
+    /** Whether the master's words since the player's last, `told` about to be shown with them, tell some story: false while they tell none, a few times at most. */
+    storyTold?(told?: string): boolean;
     /** A command handed the master the mark of the player's roll `id`: from then on the roll is the master's to tell in this turn. */
     owed?(id: string): void;
     /** A fight's turn told in the scene next that ends it (SCN-12): shown as the master's words of that turn, what they write next beginning the next. */

@@ -19,9 +19,18 @@ export interface UsedInTurn
 
 /**
  * One use of a turn (TRN-1, TRN-2): refused past its most, or in another's turn when it goes only in one's own, unless the master names what gives one more
- * (`by`, as Action Surge); a use within another, as an attack within the action, takes that one first, and counts within it (TRN-3).
+ * (`by`, as Action Surge); a use within another, as an attack within the action, takes that one first, and counts within it (TRN-3). `paid` says whether the
+ * counter `by` names was already spent for it in this turn, with change: then the use is marked and nothing spent again (T-565).
  */
-export function useInTurn(world: World, system: GameSystem | undefined, scene: Scene, actor: { name: string; page: Page; }, asked: string, by?: string): UsedInTurn
+export function useInTurn(
+    world: World,
+    system: GameSystem | undefined,
+    scene: Scene,
+    actor: { name: string; page: Page; },
+    asked: string,
+    by?: string,
+    paid: (field: string) => boolean = () => false,
+): UsedInTurn
 {
     const uses = system?.turnUses ?? {};
     const use = Object.keys(uses).find((name) => comparableText(name) === comparableText(asked));
@@ -54,9 +63,11 @@ export function useInTurn(world: World, system: GameSystem | undefined, scene: S
         throw new Error(`It is ${whose}, not ${name}'s: ${use} goes in its own turn${instead}. Nothing changed.`);
     }
 
-    // What gives one more, when the sheet counts it, as action-surge for Action Surge, is spent with it (TRN-5).
-    const spends = spentCounter(world, system, fields, name, by);
-    const spent = spends === undefined ? "" : `; ${spends.field} ${spends.before} → ${spends.before - 1}`;
+    // What gives one more, when the sheet counts it, as action-surge for Action Surge, is spent with it (TRN-5), once.
+    const counter = counterOfBy(system, by);
+    const already = counter !== undefined && paid(counter);
+    const spends = already ? undefined : spentCounter(world, fields, name, by, counter);
+    const spent = already ? `; ${counter} already spent for it in this turn` : spends === undefined ? "" : `; ${spends.field} ${spends.before} → ${spends.before - 1}`;
     const list = [...(scene.used?.[name] ?? [])];
     const tagged = (entry: string, by?: string): string => (by === undefined ? entry : `${entry} by ${by}`);
     const noteOf = (other: TurnUse): string => (other.note !== undefined && (other.noteWhen === undefined || (formulaValue(world, fields, other.noteWhen) ?? 0) > 0) ? ` ${other.note}` : "");
@@ -148,12 +159,16 @@ export function turnMarks(world: World, system: GameSystem | undefined, scene: S
     return [...alone, ...shown.filter(([, rule]) => hasUse(world, fields, rule)).map(([use, rule]) => shownMark(world, system, fields, list, use, rule))];
 }
 
-/** The counter of the sheet that `by` names, as action-surge for "Action Surge", with what it holds, a full one when not written yet; refused at 0. */
-function spentCounter(world: World, system: GameSystem, fields: Record<string, unknown>, name: string, by: string | undefined): UsedInTurn["spends"]
+/** The counter of the game system that `by` names, as action-surge for "Action Surge"; none for a name that is no counter. */
+export function counterOfBy(system: GameSystem | undefined, by: string | undefined): string | undefined
 {
     const wanted = by === undefined ? undefined : comparableText(by).replace(/\s+/g, "-");
-    const field = wanted === undefined ? undefined : Object.keys(system.fields).find((key) => system.fields[key] === "counter" && comparableText(key) === wanted);
+    return wanted === undefined || system === undefined ? undefined : Object.keys(system.fields).find((key) => system.fields[key] === "counter" && comparableText(key) === wanted);
+}
 
+/** The counter `field` that `by` names on the sheet, with what it holds, a full one when not written yet; refused at 0. */
+function spentCounter(world: World, fields: Record<string, unknown>, name: string, by: string | undefined, field: string | undefined): UsedInTurn["spends"]
+{
     if (by === undefined || field === undefined) {
         return undefined;
     }

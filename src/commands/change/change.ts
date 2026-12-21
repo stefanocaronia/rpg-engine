@@ -10,7 +10,7 @@ import { readAmount } from "../../money/index.ts";
 import { declaredKind, isCounterField, kindNamed, type World } from "../../pages/index.ts";
 import { faceValues, nonBlank } from "../roll/roll.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
-import { clockMarkNote, clockOnTable } from "../shared/campaign/table-marks.ts";
+import { clockMarkNote, clockOnTable, clockUnseenNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { poolExample, restExample } from "../shared/examples.ts";
 import { wholeNumber } from "../shared/inputs.ts";
@@ -110,7 +110,8 @@ export const change = defineCommand({
         // A rule's text, of several lines, comes after the lines of the change.
         const notes = stepNotes(result);
         const mark = "clockMark" in result && result.clockMark !== undefined ? [clockMarkNote(result.clockMark)] : [];
-        const lines = [...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.logged)] : []), summary, ...mark, ...notes.filter((line) => !line.includes("\n"))];
+        const unseen = "clockUnseen" in result && result.clockUnseen !== undefined ? [clockUnseenNote(result.clockUnseen)] : [];
+        const lines = [...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.logged)] : []), summary, ...mark, ...unseen, ...notes.filter((line) => !line.includes("\n"))];
         return [lines.join("\n"), ...notes.filter((line) => line.includes("\n")), skippedPagesNote(result.problems)].filter((block) => block !== "").join("\n\n");
     },
 });
@@ -171,11 +172,19 @@ function changeField(
     return { ...told, ...counterChangeOf({ holder, field, fields }, told, lost), ...clockMarked(context, holder, field, told), problems: world.problems };
 }
 
-/** At the table, the mark of an event's clock on the table that moved, which the master writes in the story (D-586). */
-function clockMarked(context: Context, holder: CounterHolder, field: string, outcome: StepOutcome): { clockMark?: string; }
+/**
+ * At the table, the mark of an event's clock on the table that moved, which the master writes in the story (D-586); of one behind the screen, its name, as
+ * in playtest 25 a clock moved three times the player never saw (T-565).
+ */
+function clockMarked(context: Context, holder: CounterHolder, field: string, outcome: StepOutcome): { clockMark?: string; clockUnseen?: string; }
 {
     const moved = context.chat?.atTable === true && outcome.changed && holder.kind === "page" && isCounterField(holder.page.type, comparableText(field));
-    return moved && clockOnTable(holder.page) !== undefined ? { clockMark: holder.page.name } : {};
+
+    if (!moved) {
+        return {};
+    }
+
+    return clockOnTable(holder.page) === undefined ? { clockUnseen: holder.page.name } : { clockMark: holder.page.name };
 }
 
 /** The counter a step changed on a page, never a copy, for the game system's code (D-448): before and after, its maximum, and what damage took of it. */

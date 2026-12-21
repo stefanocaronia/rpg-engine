@@ -10,7 +10,7 @@ import { diaryDueLine } from "../characters/thoughts.ts";
 import { shortList, skippedPagesNote } from "../notes.ts";
 import { surroundings, surroundingsText } from "../places/index.ts";
 import { endedByDate, endEffects } from "../scene/effects.ts";
-import { readOpenScene } from "../scene/scene.ts";
+import { readOpenScene, sceneNowText } from "../scene/scene.ts";
 import { dawnLines } from "./dawn.ts";
 import { clocksToMove, type DatedEvent, dueAdvice, dueEvents, dueText, isDated, plannedEvents, plannedText } from "./events.ts";
 import { calendarDayOf, newDatedLogEntry } from "./time.ts";
@@ -35,6 +35,8 @@ export interface TimePassed
     skipped: string[];
     /** The scene still open after an hour or more: "Alla locanda (since day 1, 18:00)" (D-115). */
     openScene?: string;
+    /** What its moment says, as scene now wrote it, which the time passed may have left behind (T-565). */
+    sceneNow?: string;
     /** The effects whose end in game time this advance reached (EFF-8). */
     ended: string[];
     /** What holds around the player character after an hour or more (ENV-5): "Ettore: light: dark (Cripta)". */
@@ -79,7 +81,7 @@ export function passTime(root: string, context: Context, world: World, now: Game
         due: stop === undefined ? [] : dated.filter((event) => minutesBetween(stop.date, event.date) === 0).map(dueText),
         stillDue: dueEvents(world, now).map(dueText),
         next: stop === undefined ? nextAfter(dated, reached) : undefined,
-        openScene: passed >= sceneReminderMinutes ? openSceneText(root) : undefined,
+        ...(passed >= sceneReminderMinutes ? openSceneNow(root) : {}),
         newDays: reached.day - now.day,
         clocks: reached.day > now.day ? clocksToMove(world, reached) : [],
         calendar: calendarText(root, context, reached),
@@ -113,7 +115,7 @@ export function passedLines(result: TimePassed, then: string): string[]
         result.due.length === 0 ? "" : `Due: ${result.due.join(" · ")}. ${dueAdvice(result.due.length)}${then}`,
         stillDueLine(result.stillDue, result.due.length > 0),
         result.next === undefined ? "" : `Next: ${result.next}.`,
-        result.openScene === undefined ? "" : `A scene is still open: ${result.openScene}. Close it if this time ends it.`,
+        result.openScene === undefined ? "" : `A scene is still open: ${result.openScene}. Close it if this time ends it.${sceneNowText(result.sceneNow)}`,
         result.around === undefined ? "" : `Around ${result.around}.`,
         clocksLine(result.newDays, result.to, result.clocks),
         result.newDayPart,
@@ -185,9 +187,14 @@ function stillDueLine(events: string[], afterDue: boolean): string
     return afterDue ? `Still due as well: ${events.join(" · ")}.` : `Still due: ${events.join(" · ")}. ${dueAdvice(events.length)}`;
 }
 
-/** "Alla locanda (since day 1, 18:00)": the open scene, if any; a scene that cannot be read is left to validate. */
-function openSceneText(root: string): string | undefined
+/** "Alla locanda (since day 1, 18:00)": the open scene, if any, with its moment; a scene that cannot be read is left to validate. */
+function openSceneNow(root: string): { openScene?: string; sceneNow?: string; }
 {
     const { scene } = readOpenScene(root);
-    return scene === undefined ? undefined : `${scene.title}${scene.opened === undefined ? "" : ` (since ${scene.opened})`}`;
+
+    if (scene === undefined) {
+        return {};
+    }
+
+    return { openScene: `${scene.title}${scene.opened === undefined ? "" : ` (since ${scene.opened})`}`, ...(scene.now === undefined ? {} : { sceneNow: scene.now }) };
 }

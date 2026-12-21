@@ -109,6 +109,15 @@ export function readOpenScene(root: string): { scene?: Scene; problem?: Problem;
     }
 }
 
+/**
+ * " If it goes on, its moment still says «…»: …": the open scene's moment, written before the time passed or the party went elsewhere, for the master to write
+ * it again once it is no longer so (T-565); nothing for a scene without one.
+ */
+export function sceneNowText(now: string | undefined): string
+{
+    return now === undefined || now.trim() === "" ? "" : ` If it goes on, its moment still says «${now.trim()}»: once that is no longer so, write what happens now with scene now.`;
+}
+
 /** The open scene; undefined when there is none. A scene that cannot be read stops the command, with how to fix it. */
 export function openScene(root: string): Scene | undefined
 {

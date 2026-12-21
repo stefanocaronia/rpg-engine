@@ -169,9 +169,9 @@ export function pagePlayer(served: Served): Player
 
             return chosen === 0 || chosen === "absent" ? chosen : undefined;
         },
-        untold: () => served.master?.untold?.(),
+        untold: (told) => served.master?.untold?.(told),
         unseen: () => served.master?.unseen?.() === true,
-        storyTold: () => served.master?.storyTold?.() ?? true,
+        storyTold: (told) => served.master?.storyTold?.(told) ?? true,
         owed: (id) => served.master?.owed?.(id),
         turnTold: (told) => served.master?.turnTold?.(told),
         askTold: (told) => served.master?.askTold?.(told),

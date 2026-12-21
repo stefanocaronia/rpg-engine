@@ -20,7 +20,7 @@ import { close, closedText } from "./close.ts";
 import { memberNames, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
 import { type Action, actions, type Brought, type SceneInput, type SceneResult } from "./result.ts";
-import { endFight, isPlayerTurn, leave, passTurn, playerName, setOrder, turnText, useOfTurn, withActing } from "./turns.ts";
+import { endFight, isPlayerTurn, leave, passTurn, playerName, setOrder, turnAfter, turnText, useOfTurn, withActing } from "./turns.ts";
 
 // The parameters each action takes; any other is refused, so that nothing given is silently ignored.
 const actionParameters: Record<Action, string[]> = {
@@ -436,8 +436,9 @@ function toldTurn(context: Context, world: World, current: Scene, told: string |
         );
     }
 
-    // Who the player knows only by sight is told so, never by name (D-657, T-533).
+    // Who the player knows only by sight is told so, never by name (D-657, T-533); a turn that cannot pass shows nothing of told (T-565).
     refuseSeenNamed(world, current, told);
+    turnAfter(world, current);
     context.page?.turnTold?.(told ?? "");
     return pass();
 }

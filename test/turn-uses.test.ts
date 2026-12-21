@@ -45,6 +45,27 @@ describe("the uses of a turn", () => {
         expect(await use("Ettore", "move")).toBe("Ettore: move used. Bound charms rattle: a move is heard.");
     });
 
+    it("TRN-5: marks a use by what gives one more without spending it again when change spent it in this turn, and only once (T-565)", async () => {
+        await use("Ettore", "strike");
+        await use("Ettore", "strike");
+        expect(await ok("change", "Ettore", "second-deed", "--by=-1")).toContain("second-deed 1/1 → 0/1");
+        expect(await use("Ettore", "strike", "Second Deed")).toBe("Ettore: strike 1 of 2, its deed used, by Second Deed; second-deed already spent for it in this turn. A great axe strikes once in the deed.");
+        expect(await ok("show", "Ettore")).toContain("second-deed 0/1");
+        await use("Ettore", "strike");
+        expect((await runCommandLine(["scene", "use", "--who", "Ettore", "--uses", "strike", "--by", "Second Deed"], context)).output).toBe(
+            "Ettore has second-deed 0: Second Deed gives nothing more until it comes back. Nothing changed.",
+        );
+    });
+
+    it("TRN-5: spends it with the use when change gave back what it took in this turn (T-565)", async () => {
+        await use("Ettore", "strike");
+        await use("Ettore", "strike");
+        await ok("change", "Ettore", "second-deed", "--by=-1");
+        await ok("change", "Ettore", "second-deed", "--by=1");
+        expect(await use("Ettore", "strike", "Second Deed")).toContain("by Second Deed; second-deed 1 → 0.");
+        expect(await ok("show", "Ettore")).toContain("second-deed 0/1");
+    });
+
     it("keeps the deed to one's own turn, the parry to any, until one's turn comes again, and a flourish once a turn (TRN-2, TRN-4)", async () => {
         expect(await refused("Vespa", "deed")).toBe("It is Ettore's turn, not Vespa's: deed goes in its own turn; what one does in another's turn takes parry: mark that. Nothing changed.");
         expect(await use("Vespa", "parry")).toBe("Vespa: parry used. A parry spends the next deed.");

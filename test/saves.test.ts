@@ -6,6 +6,7 @@ import { join, relative, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { makeSave } from "../src/commands/shared/campaign/saves.ts";
+import { readOpenScene } from "../src/commands/shared/scene/scene.ts";
 import type { Context } from "../src/core/context.ts";
 import { packFiles, readSaves, saveFileName, unpackFiles } from "../src/saves/index.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
@@ -228,6 +229,40 @@ describe("the table of cases of the saves", () => {
         const before = gameFiles(folder);
         expect((await rpg("save", "load", "1")).output).toBe("001 - strano.zip holds AGENTS.md, which is not one of the game's files: it was not made by rpg. Nothing changed; load another save.");
         expect(gameFiles(folder)).toEqual(before);
+    });
+});
+
+describe("the save as the first scene opens (SAV-3, T-565)", () => {
+    // The start of play saved, as mode play makes it.
+    beforeEach(() => {
+        makeSave(folder, context, "start", "start");
+    });
+
+    it("SAV-3: the first scene of play saves as it opens, after its line; the next opening does not", async () => {
+        expect(await ok("scene", "open", "--title", "Al guado", "--type", "social", "--with", "[[Kira]]")).toContain("\nSaved: 2 - Al guado.");
+        expect(readLogFile(folder).slice(-2)).toMatchObject([{ type: "scene-opened" }, { type: "saved", visibility: "public", data: { save: 2, label: "Al guado", why: "scene opened" } }]);
+        expect(await ok("scene", "close", "--summary", "Fatto.")).toMatch(/\nSaved: 3 - Al guado\.$/);
+        expect(await ok("scene", "open", "--title", "Alla locanda", "--type", "social")).not.toContain("Saved");
+        expect(readdirSync(join(folder, ".saves"))).toEqual(["001 - start.zip", "002 - Al guado.zip", "003 - Al guado.zip"]);
+    });
+
+    it("SAV-3, SAV-5, SAV-7: a death in the first scene goes back to its opening, with who was in it, and opening it again saves nothing more", async () => {
+        await ok("write", "Bran", "--type", "character", "--set", "role=npc");
+        await ok("scene", "open", "--title", "Al guado", "--type", "social", "--with", "[[Kira]]", "--with", "[[Bran]]");
+        expect(await ok("write", "Kira", "--set", "status=dead")).toContain("offer the player to go back to the last save, 2 - Al guado, or a new character;");
+        expect(await ok("save", "load")).toMatch(/^Back to 2 - Al guado:/);
+        expect(readFileSync(join(folder, "world", "characters", "Kira.md"), "utf8")).not.toContain("dead");
+        expect(readOpenScene(folder).scene).toMatchObject({ title: "Al guado", with: ["[[Kira]]", "[[Bran]]"] });
+        await ok("scene", "close", "--summary", "Fatto.");
+        expect(readdirSync(join(folder, ".saves")).filter((name) => /^\d{3} /.test(name))).toEqual(["001 - start.zip", "002 - Al guado.zip", "003 - Al guado.zip"]);
+    });
+
+    it("SAV-3: no save as the first scene opens while the player character is dead", async () => {
+        await ok("write", "Kira", "--set", "status=dead");
+        expect(await ok("scene", "open", "--title", "Al guado", "--type", "social")).toContain(
+            "\nNo save: the player character is dead. If the player wants to go back, save load, as the campaign's saves setting allows.",
+        );
+        expect(readLogFile(folder).filter((entry) => entry.type === "saved")).toHaveLength(1);
     });
 });
 

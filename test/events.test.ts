@@ -75,9 +75,11 @@ describe("clocks (EVT-2)", () => {
         const atTable = { ...context, chat: { calls: 0, atTable: true } };
         const table = async (...args: string[]): Promise<string> => (await runCommandLine(args, atTable)).output;
         const mark = "In the story write [clock La marcia] wherever you show this clock: the page draws it there by its name, so never write its numbers yourself.";
-        // Behind the screen: no clock-name, no mark.
+        // Behind the screen: no clock-name, no mark; moved, the master hears the player sees nothing of it, and how it comes onto the table, never refused (T-565).
         expect(await table("write", "La marcia", "--type", "event", "--set", "clock=0/4")).toBe("Created La marcia (event, world/events/La marcia.md): set clock.");
-        expect(await table("change", "La marcia", "clock", "--by", "1")).toBe("La marcia: clock 0/4 → 1/4.");
+        expect(await table("change", "La marcia", "clock", "--by", "1")).toBe(
+            "La marcia: clock 0/4 → 1/4.\nThe clock of La marcia is behind the screen: the player sees nothing of it. If they should watch it move, give it a clock-name with write, the name the character knows it by.",
+        );
         // Named for the player, it is on the table: shown where write puts it there, and where change moves it.
         expect(await table("write", "La marcia", "--set", "clock-name=Le guardie arrivano")).toBe(`Updated La marcia (event, world/events/La marcia.md): set clock-name.\n${mark}`);
         expect(await table("change", "La marcia", "clock", "--by", "1")).toBe(`La marcia: clock 1/4 → 2/4.\n${mark}`);

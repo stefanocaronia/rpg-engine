@@ -8,14 +8,16 @@ import { formatGameDate } from "../../time/index.ts";
 import { metPictureNote, picturesNote } from "../shared/campaign/images.ts";
 import { campaignMode, checklistLine } from "../shared/campaign/mode.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
+import { firstSceneUnsaved } from "../shared/campaign/saves.ts";
 import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/campaign/world.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { movePages } from "../shared/moves.ts";
 import { noMapNote, offMapNote, partyLead, playersApart, readJourney, surroundings, surroundingsText } from "../shared/places/index.ts";
 import { inReachOf, saveScene, updateScene } from "../shared/scene/scene.ts";
 import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
+import { endOfSceneSave } from "./close.ts";
 import { characterMember, copyMembers, logCopies, memberNames } from "./members.ts";
-import type { Brought, SceneInput, SceneResult, SeenAs } from "./result.ts";
+import type { Brought, Saved, SceneInput, SceneResult, SeenAs } from "./result.ts";
 
 // The most copies of one creature a scene takes.
 const mostCopies = 50;
@@ -60,6 +62,8 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
 
     logCopies(root, context, created.title, copies);
     const after = brought.world;
+    // The first scene of play is saved as it opens: a death in it goes back here, never to before what the master prepared (SAV-3, T-565).
+    const saved = firstSceneUnsaved(root) ? savedLine(endOfSceneSave(root, context, after, created.title, "scene opened")) : [];
     const system = campaignSystem(root, context);
     const members = [...characters.map((page) => characterMember(after, page, system)), ...copyMembers(after, copies)];
     const around = surroundingsText(surroundings(after, place === undefined ? undefined : pageWithPath(after, place.path)));
@@ -82,8 +86,23 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
         part,
         ...(seen === undefined ? {} : { seen }),
         moved: brought.moved,
-        notes: [...brought.notes, ...(picture === undefined ? [] : [picture]), ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...ordersNote(root, characters)],
+        notes: [...brought.notes, ...(picture === undefined ? [] : [picture]), ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...ordersNote(root, characters), ...shownAtOnce(copies), ...saved],
     };
+}
+
+/** The line of the save an opening made, or why none was made, as the close says it. */
+function savedLine(result: Saved): string[]
+{
+    return result.saved === undefined ? (result.unsaved === undefined ? [] : [result.unsaved]) : [`Saved: ${result.saved}.`];
+}
+
+/** The copies a scene opens with, which the player's page shows at once, on the map too: one the characters have not seen yet comes in when it shows (T-565). */
+function shownAtOnce(copies: Record<string, SceneCopy>): string[]
+{
+    const names = Object.keys(copies);
+    return names.length === 0
+        ? []
+        : [`The player's page shows at once who is in the scene, on its map too: ${names.join(", ")}. One the characters have not seen yet is not in it: take it out with scene leave, and bring it in with scene add once it shows.`];
 }
 
 export function addTo(root: string, world: World, input: SceneInput, context: Context, current: Scene): SceneResult

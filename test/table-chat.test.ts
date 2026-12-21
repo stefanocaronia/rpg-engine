@@ -1773,6 +1773,20 @@ describe("a question of the master's after some story of theirs (T-417)", () => 
         expect(chatWith().storyTold()).toBe(true);
     });
 
+    it("counts the told a call is about to show as story and as the telling of a roll, before the page shows it (T-565)", () => {
+        const { chat } = opened();
+        const roll = { id: "aaaa0001", at: "2026-11-25T10:00:00.000Z", by: "player" as const, who: "Ettore", check: "Mace", notation: "1d6", total: 4, text: "1d6 = 4", dice: [] };
+        chat.say("I aim at the glint on the bank.");
+        chat.rolled("Ettore, Mace: 1d6 = 4", roll);
+        chat.owed("aaaa0001");
+        expect(chat.storyTold("[OOC: an opposed check]")).toBe(false);
+        expect(chat.untold("A man crouches in the roots, his crossbow aimed at the wagon.")).toEqual({ id: "aaaa0001", check: "Mace" });
+        const told = "A man crouches in the roots, his crossbow aimed at the wagon [roll aaaa0001].";
+        expect(chat.storyTold(told)).toBe(true);
+        expect(chat.untold(told)).toBeUndefined();
+        expect(chat.shown().messages.filter((message) => message.from === "master")).toEqual([]);
+    });
+
     it("lets the question through the fourth time, and counts again from the player's next words", () => {
         const { chat, master } = opened();
         chat.say("I watch.");

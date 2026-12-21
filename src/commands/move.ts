@@ -59,7 +59,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
-import { copyName, copyPlace, inReachOf, inSceneReach, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
+import { copyName, copyPlace, inReachOf, inSceneReach, readOpenScene, sceneNowText, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { checkMoveRoom } from "./shared/sheet/capacity.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
@@ -643,12 +643,12 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
         // Who has not yet acted was told to close the scene and lost their turn (T-518): the fight goes on where the party went.
         if (fight) {
             const notes = [fightGoesOn(scene, went, place), onTheMap ?? noMapNote(world, spot, campaignSystem(root, context))].filter((note) => note !== undefined).join(" ");
-            return `The open scene, ${scene.title}, goes with them: now at ${spot.name}. ${notes}`;
+            return `The open scene, ${scene.title}, goes with them: now at ${spot.name}. ${notes}${sceneNowText(scene.now)}`;
         }
 
         const copiesToo = copies.length === 0 ? "" : `, with ${copies.join(", ")}`;
         const ended = `Close it if it ended${place === undefined ? "" : ` in ${place.name}`}; scene leave whoever stays behind.`;
-        return `The open scene, ${scene.title}, goes with them: now at ${spot.name}${copiesToo}. ${ended}${onTheMap === undefined ? "" : ` ${onTheMap}`}`;
+        return `The open scene, ${scene.title}, goes with them: now at ${spot.name}${copiesToo}. ${ended}${sceneNowText(scene.now)}${onTheMap === undefined ? "" : ` ${onTheMap}`}`;
     }
 
     if (place === undefined) {

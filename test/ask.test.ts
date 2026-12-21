@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { ask } from "../src/commands/ask.ts";
 import type { Context, Picked, Player, Rows, SpendAsked } from "../src/core/context.ts";
+import { storyWords } from "../src/core/text.ts";
 import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";
 
 let folder: string;
@@ -532,28 +533,44 @@ describe("at the table's own chat, the player's roll told with its mark before t
         expect(await ask.run(ask.input.parse({ question: "Apri la porta?", options: ["Sì", "No"] }), { ...atTable(), page: storied })).toEqual({ kind: "chose", answer: "Sì" });
     });
 
-    it("ASK-17: hands told to the page before it looks for story and for untold rolls, and asks with it; on no page, no word of where told went (D-658)", async () => {
+    it("ASK-17: looks for story and for untold rolls with told counted, then shows it right before the question; on no page, no word of where told went (D-658)", async () => {
         const calls: string[] = [];
-        let told = false;
         const page: Player = {
-            choose: async () => 0,
-            askTold: (words) => {
-                calls.push(`told: ${words}`);
-                told = true;
-            },
-            untold: () => (calls.push("untold"), told ? undefined : { id: "3cbdb056" }),
-            storyTold: () => (calls.push("story"), told),
+            choose: async () => (calls.push("question"), 0),
+            askTold: (words) => calls.push(`told: ${words}`),
+            untold: (told) => (calls.push("untold"), told?.includes("[roll 3cbdb056]") === true ? undefined : { id: "3cbdb056" }),
+            storyTold: (told) => (calls.push("story"), told !== undefined),
         };
         const words = "Il muro è viscido di muschio, e dietro l'angolo si sentono già i passi della ronda [roll 3cbdb056].";
         const question = { question: "Apri la porta?", options: ["Sì", "No"], told: words };
         expect(await ask.run(ask.input.parse(question), { ...atTable(), page })).toEqual({ kind: "chose", answer: "Sì" });
-        expect(calls).toEqual([`told: ${words}`, "untold", "story"]);
+        expect(calls).toEqual(["untold", "story", `told: ${words}`, "question"]);
         // A told of spaces is none.
-        told = false;
         await expect(ask.run(ask.input.parse({ ...question, told: "  " }), { ...atTable(), page })).rejects.toThrow("Not asked.");
         const away = await ask.run(ask.input.parse(question), { ...context, page: { choose: async () => 0 } });
         expect(ask.format(away)).toBe("The player chose: Sì.");
         expect(ask.format(await ask.run(ask.input.parse({ ...question, told: undefined }), { ...context, page: { choose: async () => 0 } }))).toBe("The player chose: Sì.");
+    });
+
+    it("ASK-17: shows nothing of told when the call is refused, so that the master's next call tells it once (T-565)", async () => {
+        const shown: string[] = [];
+        const page: Player = {
+            choose: async () => 0,
+            askTold: (words) => shown.push(words),
+            untold: (told) => (told?.includes("[roll 3cbdb056]") === true ? undefined : { id: "3cbdb056" }),
+            storyTold: (told) => storyWords(told ?? "") >= 6,
+        };
+        const words = "Il muro è viscido di muschio, e dietro l'angolo si sentono già i passi della ronda";
+        // The roll untold, the story without a word of story, a target with coins, a square where no map is.
+        await expect(ask.run(ask.input.parse({ ...wall, told: words }), { ...atTable(), page })).rejects.toThrow("Nothing the player has read holds [roll 3cbdb056] yet");
+        await expect(ask.run(ask.input.parse({ ...wall, told: "[OOC: la prova è contrapposta] [roll 3cbdb056]" }), { ...atTable(), page })).rejects.toThrow("Nothing the player has read since their words");
+        await expect(ask.run(ask.input.parse({ question: "La corda regge?", toss: 1, target: ">= 1", told: `${words} [roll 3cbdb056].` }), { ...atTable(), page })).rejects.toThrow("Give target only with checks");
+        await expect(ask.run(ask.input.parse({ question: "Dove vai?", square: true, told: `${words} [roll 3cbdb056].` }), { ...atTable(), page })).rejects.toThrow("stands in no place with a map");
+        expect(shown).toEqual([]);
+        // Asked with physical dice, no button shows: the story is shown all the same, once.
+        await rpg("config", "dice", "physical");
+        expect((await ask.run(ask.input.parse({ ...wall, told: `${words} [roll 3cbdb056].` }), { ...atTable(), page })).kind).toBe("physical");
+        expect(shown).toEqual([`${words} [roll 3cbdb056].`]);
     });
 
     it("names to the page the rolls whose mark it handed the master, at the table only, and never the dice of a rest", async () => {

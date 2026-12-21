@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { campaignKind, readSettings, requireCampaign } from "../campaign/index.ts";
-import type { CardAsked, Context, Rows, Said, SpendAsked, Spending } from "../core/context.ts";
+import type { CardAsked, Context, Player, Rows, Said, SpendAsked, Spending } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
@@ -140,10 +140,14 @@ export const ask = defineCommand({
         }
 
         refuseWhileUnseen(context);
-        toldBefore(root, context, input.told);
-        refuseWhileUntold(context);
-        refuseWithoutStory(context);
-        return await asked(root, context, question, input, words);
+        const told = toldAtTable(root, context, input.told);
+        refuseWhileUntold(context, told);
+        refuseWithoutStory(context, told);
+        // The story is shown only with the question: a call refused shows nothing, and the master's next call tells it once (T-565).
+        const telling = tellingFirst(context, told);
+        const result = await asked(root, telling.context, question, input, words);
+        telling.tell();
+        return result;
     },
 
     format(result)
@@ -388,20 +392,67 @@ function refuseWhileUnseen(context: Context): void
     }
 }
 
-/** What leads to the question, told (ASK-17): handed to the table's page, which shows it before the question, refused when it names one known only by sight. */
-function toldBefore(root: string, context: Context, told: string | undefined): void
+/** What leads to the question, told (ASK-17), at the table's own chat only: refused when it names one known only by sight; nothing elsewhere or when empty. */
+function toldAtTable(root: string, context: Context, told: string | undefined): string | undefined
 {
-    if (told !== undefined && told.trim() !== "" && context.chat?.atTable === true) {
-        // Who the player knows only by sight is told so, never by name (D-657, T-533).
-        refuseSeenNamed(campaignWorld(root, context), readOpenScene(root).scene, told);
-        context.page?.askTold?.(told);
+    if (told === undefined || told.trim() === "" || context.chat?.atTable !== true) {
+        return undefined;
     }
+
+    // Who the player knows only by sight is told so, never by name (D-657, T-533).
+    refuseSeenNamed(campaignWorld(root, context), readOpenScene(root).scene, told);
+    return told;
+}
+
+/**
+ * The context the question is asked in, whose page shows `told` right before the first question it shows (ASK-17); `tell` shows it where none was shown,
+ * as for physical dice. Nothing is shown when the call is refused first.
+ */
+function tellingFirst(context: Context, told: string | undefined): { context: Context; tell: () => void; }
+{
+    const page = context.page;
+
+    if (told === undefined || page === undefined) {
+        return { context, tell: () => undefined };
+    }
+
+    let shown = false;
+
+    const tell = (): void => {
+        if (!shown) {
+            shown = true;
+            page.askTold?.(told);
+        }
+    };
+
+    const square = page.chooseSquare?.bind(page);
+    const dice = page.spendDice?.bind(page);
+    const showing: Partial<Player> = {
+        choose: (...given) => {
+            tell();
+            return page.choose(...given);
+        },
+        ...(square === undefined ? {} : {
+            chooseSquare: (...given) => {
+                tell();
+                return square(...given);
+            },
+        }),
+        ...(dice === undefined ? {} : {
+            spendDice: (...given) => {
+                tell();
+                return dice(...given);
+            },
+        }),
+    };
+    // The page as it is, but for the three ways it shows a question.
+    return { context: { ...context, page: Object.assign(Object.create(page) as Player, showing) }, tell };
 }
 
 /** Refused where the page knows no story was told since the player's words, in messages or in told: the player would answer what they were never shown. */
-function refuseWithoutStory(context: Context): void
+function refuseWithoutStory(context: Context, told: string | undefined): void
 {
-    if (context.page?.storyTold?.() === false) {
+    if (context.page?.storyTold?.(told) === false) {
         throw new Error(
             "Not asked. Nothing the player has read since their words tells the story yet: give it in told, what their character sees and hears that leads to "
                 + "this question, as a great game master tells it. The player reads told and nothing of your thinking. Call ask again with it.",
@@ -410,9 +461,9 @@ function refuseWithoutStory(context: Context): void
 }
 
 /** Refused while a roll of the player's waits for the master to tell it, where the page knows: a new question would leave it untold. */
-function refuseWhileUntold(context: Context): void
+function refuseWhileUntold(context: Context, told: string | undefined): void
 {
-    const untold = context.page?.untold?.();
+    const untold = context.page?.untold?.(told);
 
     if (untold === undefined) {
         return;

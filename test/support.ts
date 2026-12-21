@@ -140,9 +140,13 @@ export const tableChat: Record<string, string> = { RPG_TABLE_MASTER: "test-table
 /** What the player's character `pc`'s turn reminds: their action told in scene next's told once done (SCN-12). */
 export const pcTold = (pc: string): string => `Once ${pc}'s action is done, after any dice, tell what it did in scene next's told, as ${pc} lives it, never their words again.`;
 
-/** What another's turn, `who`'s, reminds at its end: told in scene next's told, as the player's character `pc` sees and hears it (T-502, SCN-12). */
+/** What a scene opened with copies says of them: the player's page shows them at once, and one not seen yet comes in when it shows (T-565). */
+export const shownAtOnceText = (copies: string[]): string =>
+    `The player's page shows at once who is in the scene, on its map too: ${copies.join(", ")}. One the characters have not seen yet is not in it: take it out with scene leave, and bring it in with scene add once it shows.`;
+
+/** What another's turn, `who`'s, reminds at its end: nothing written between calls, told in scene next's told, as the player's character `pc` sees and hears it (T-502, SCN-12, T-565). */
 export const toldTurn = (who: string, pc: string): string =>
-    `What you write reaches the player: story only, no notes on your work; what you write between calls reaches them as your work, never as the story: only what you are doing, never a result, a secret or what comes next. Tell this turn in scene next's told: what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
+    `Write nothing between the calls of this turn: tell it in scene next's told, what ${who} does and how it ends, as ${pc} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 
 /**
  * Puts a campaign that init made in play, as after its setup and session zero (MOD-1): the settings the master follows in play that are not yet there take
