@@ -48,6 +48,12 @@ export function isFlowName(name: unknown): name is string
     return typeof name === "string" && name.endsWith(flowExtension) && name.length <= 100 && !/[\\/:\u0000-\u001f]/.test(name) && !name.startsWith(".");
 }
 
+/** Whether the campaign keeps the file of the chat named `name`. */
+export function hasFlow(root: string, name: string): boolean
+{
+    return new FileStore().exists(flowPath(root, name));
+}
+
 /**
  * Adds lines, messages as they are now or the end of a turn, at the end of the chat's file in one write, when they were `at`; after a torn last line where
  * `mend`, on a line of their own. What fails is thrown, for the caller to tell.

@@ -4,7 +4,7 @@ import { readDataFile } from "../../core/data-file.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { samePath } from "../../core/paths.ts";
 import { isHostName } from "../../master/index.ts";
-import { isFlowName } from "../flow/index.ts";
+import { hasFlow, isFlowName } from "../flow/index.ts";
 import { tableFile, writeTableFile } from "./place.ts";
 
 /** The last chat's choice, the host's own id of that chat once it said it, the file of its flow in the campaign, and whether the player closed it. */
@@ -25,7 +25,7 @@ export interface LastChat
 
 /**
  * The campaign's last chat; undefined where there is none, the file does not read, names a host the engine does not know, is another campaign's, or names a
- * model or a session no host's program may take.
+ * model or a session no host's program may take; the choice alone where the campaign no longer keeps the chat's file.
  */
 export function readLastChat(home: string, root: string): LastChat | undefined
 {
@@ -37,17 +37,19 @@ export function readLastChat(home: string, root: string): LastChat | undefined
         return undefined;
     }
 
+    // A chat whose file the campaign no longer keeps is another campaign's, as one made again in the same folder: only the choice is left of it (T-550).
+    const kept = !isFlowName(flow) || hasFlow(root, flow);
     return {
         root,
         host: host as HostId,
         model,
         ...(effort === undefined ? {} : { effort }),
-        ...(session === undefined ? {} : { session }),
+        ...(session === undefined || !kept ? {} : { session }),
         // A flow's name that is not one of ours, or a closed that is not true, is as none: the chat is otherwise the same.
-        ...(isFlowName(flow) ? { flow } : {}),
-        ...(session !== undefined && typeof used === "number" && used > 0 && Number.isFinite(used) ? { used } : {}),
+        ...(isFlowName(flow) && kept ? { flow } : {}),
+        ...(session !== undefined && kept && typeof used === "number" && used > 0 && Number.isFinite(used) ? { used } : {}),
         ...(typeof window === "number" && window > 0 && Number.isFinite(window) ? { window } : {}),
-        ...(closed === true ? { closed } : {}),
+        ...(closed === true && kept ? { closed } : {}),
     };
 }
 

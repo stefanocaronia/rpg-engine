@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { codexFence, codexHookHash } from "../src/campaign/host-files.ts";
@@ -11,7 +11,7 @@ import type { Failure, MasterChat, MasterDriver, MasterEvent, MasterModel, Maste
 import type { TurnSight } from "../src/server/dashboard/index.ts";
 import { flowSessions, markedUnseen, readFlow, unseenWords } from "../src/server/flow/index.ts";
 import { type ChatShown, type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
-import { readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
+import { type LastChat, readLastChat, writeLastChat } from "../src/server/table/last-chat.ts";
 import { type ResolvedMarks, storyMarks, turnSight } from "../src/server/table/marks.ts";
 import { pictureSeen, picturesSet } from "../src/server/table/pictures.ts";
 import { tableFile } from "../src/server/table/place.ts";
@@ -151,6 +151,15 @@ function chatWith(overrides: Partial<TableChatOptions> = {}): TableChat
 }
 
 const choice = { host: "claudeCode" as HostId, model: "sonnet" };
+
+/** The campaign's last chat as a table leaves it, with its file in the campaign, which a chat with a session has. */
+function writeKeptLastChat(last: Omit<LastChat, "root" | "flow">): void
+{
+    const flow = "2026-11-20 09-00-00.jsonl";
+    mkdirSync(join(root, "sessions", "table-chats"), { recursive: true });
+    writeFileSync(join(root, "sessions", "table-chats", flow), "");
+    writeLastChat(home, root, { root, ...last, flow });
+}
 
 /** A chat opened with the choice, and its fake master. */
 function opened(overrides: Partial<TableChatOptions> = {}): { chat: TableChat; master: FakeMaster; }
@@ -986,7 +995,7 @@ describe("what the engine tells the table's chat between the master's words", ()
 
 describe("the campaign's last chat", () => {
     it("forgets the session of a chat taken up that ends before the host says it: the next chat starts new, with the same host, model and effort", () => {
-        writeLastChat(home, root, { root, host: "claudeCode", model: "sonnet", effort: "low", session: "gone-session" });
+        writeKeptLastChat({ host: "claudeCode", model: "sonnet", effort: "low", session: "gone-session" });
         const chat = chatWith();
         chat.open({ ...choice, effort: "low" });
         expect(masters[0].options.session).toBe("gone-session");
@@ -1430,15 +1439,36 @@ describe("the chat's flow in the campaign", () => {
         expect(flowLines("2026-11-20 10-00-00.jsonl")).toHaveLength(251);
     });
 
-    it("starts anew where the last chat's file is gone, and goes on where a message cannot be written", () => {
+    it("is another campaign's once the folder is made again without its file: nothing is taken up, and a chat opens new (T-550)", async () => {
+        const { chat, master } = opened();
+        chat.say("I knock.");
+        master.emit({ type: "session", session: "session-1", model: "claude-sonnet-5" });
+        master.emit({ type: "turnEnd", reason: "done" });
+        chat.release();
+        // The campaign deleted, and a new one made in the same folder.
+        rmSync(root, { recursive: true, force: true });
+        mkdirSync(root);
+
+        const next = chatWith();
+        await listen(next);
+        expect(masters).toHaveLength(1);
+        expect(next.open(choice)).toBeUndefined();
+        expect(masters[1].options.session).toBeUndefined();
+        expect(next.shown().chat?.takenUp).toBeUndefined();
+        expect(next.shown().messages).toEqual([]);
+    });
+
+    it("starts anew, its session not taken up, where the last chat's file is gone, and goes on where a message cannot be written", () => {
         writeLastChat(home, root, { root, host: "claudeCode", model: "sonnet", session: "s", flow: "2026-11-20 10-00-00.jsonl" });
         const chat = chatWith();
         chat.open(choice);
         expect(chat.shown().messages).toEqual([]);
+        expect(masters[0].options.session).toBeUndefined();
         chat.close();
 
-        // A folder where the file would be: nothing is written, the chat goes on.
-        mkdirSync(join(flowFolder(), "2026-11-20 10-00-00.jsonl"), { recursive: true });
+        // A folder where the new chat's file would be: nothing is written, the chat goes on.
+        const flow = (JSON.parse(readFileSync(tableFile(home, root, ".chat.json"), "utf8")) as { flow: string; }).flow;
+        mkdirSync(join(flowFolder(), flow), { recursive: true });
         chat.open(choice);
         expect(chat.say("Hello")).toBe("sent");
         expect(chat.shown().messages).toEqual([{ id: 1, from: "player", text: "Hello" }]);
@@ -1448,7 +1478,7 @@ describe("the chat's flow in the campaign", () => {
 
 describe("the last chat taken up by itself", () => {
     beforeEach(() => {
-        writeLastChat(home, root, { root, host: "claudeCode", model: "sonnet", effort: "low", session: "session-1" });
+        writeKeptLastChat({ host: "claudeCode", model: "sonnet", effort: "low", session: "session-1" });
     });
 
     it("opens as the first page listens, with the last choice and its session, once a table, and sends the host nothing", async () => {
@@ -1590,6 +1620,8 @@ describe("the last chat taken up by itself", () => {
 describe("the last choice's file", () => {
     it("reads back its flow and whether the player closed it, an older file without them, and leaves out a flow that is no name of ours", () => {
         const file = tableFile(home, root, ".chat.json");
+        mkdirSync(join(root, "sessions", "table-chats"), { recursive: true });
+        writeFileSync(join(root, "sessions", "table-chats", "2026-11-25 21-04-17.jsonl"), "");
         writeLastChat(home, root, { root, host: "claudeCode", model: "sonnet", session: "s", flow: "2026-11-25 21-04-17.jsonl", closed: true });
         expect(readLastChat(home, root)).toEqual({ root, host: "claudeCode", model: "sonnet", session: "s", flow: "2026-11-25 21-04-17.jsonl", closed: true });
         writeFileSync(file, JSON.stringify({ root, host: "claudeCode", model: "sonnet", effort: "low", session: "s" }));
