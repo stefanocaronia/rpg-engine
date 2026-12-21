@@ -155,6 +155,24 @@ export type AskedTarget = { screened: true; } | { operator: ">=" | ">" | "<" | "
  */
 export type RolledTarget = { met: boolean; natural?: number; screened: true; } | ({ met: boolean; natural?: number; } & Exclude<AskedTarget, { screened: true; }>);
 
+/** The map's materials an element of a drawing on the map takes, as a stroke of square-kinds, never a colour: line is an outline alone; bodywork, a car's paint, one of four by tone. */
+export type MapMaterial = "wood" | "dark-wood" | "stone" | "metal" | "cloth" | "glass" | "paint" | "leaf" | "water" | "fire" | "paper" | "ink" | "line" | "bodywork";
+
+/**
+ * What the component that draws a kind of square gets: it draws SVG on a viewBox of the kind's box, 20 a metre, front at the top, one a footprint for a kind
+ * with a size, else one a square, the dashboard turning it where it lies; the squares that one takes, as A1, none in the key; its tone, 0 to 3, the next for
+ * the next of a row, as the engine's cars; and material(name), the classes of an element in that material, the map's ink round it, in the map's colours
+ * of each theme and mode. It throws for a name that is not one.
+ */
+export interface SquareProps extends PageProps
+{
+    kind: string;
+    box: [number, number];
+    squares: string[];
+    tone: number;
+    material(name: MapMaterial): string;
+}
+
 /** What the component of a group of the sheet gets: the group's name in system.yaml and its title in the dashboard's language, whose sheet it is, and its values. */
 export interface GroupProps extends PageProps
 {
@@ -240,6 +258,12 @@ export interface PageModule
      * dashboard's own group stands there; what broke is in the console.
      */
     groups?: Record<string, ComponentType<GroupProps>>;
+    /**
+     * By the name of a kind of square the game declares in square-kinds, the component that draws one of it on the place map, in the map's own SVG: over
+     * the kind's strokes, an extension's over its system's. While the module comes, or once it breaks, the strokes or its like stand there; what broke is in
+     * the console. It is no shadow root: the module's style does not reach it, and a style element in it would style the whole page: give each element material(name) and attributes.
+     */
+    squares?: Record<string, ComponentType<SquareProps>>;
     /** Its own style sheet, which each of its drawings takes after the dashboard's: the layout and motion of its own parts, with the dashboard's tokens. */
     style?: string;
 }

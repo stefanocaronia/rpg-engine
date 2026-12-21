@@ -1,6 +1,7 @@
 // The shapes of what view shows of a place and its scene: the people, the place, its map, the fighters, and what they are worked out from.
 import type { Context } from "../../../core/context.ts";
 import type { EffectEnd } from "../../../effects/index.ts";
+import type { KindLook } from "../../../map/index.ts";
 import type { Page, World } from "../../../pages/index.ts";
 import type { Knowledge } from "../../shared/characters/knowledge.ts";
 import type { SeenEffect } from "../../shared/scene/effects.ts";
@@ -69,8 +70,11 @@ export interface ShownGrid
     columns: number;
     rows: number;
     lines: string[];
-    /** Each symbol of the map, those every map has too, by the kind it is drawn as; never one not found yet. */
-    legend: { symbol: string; name: string; kind: string; blocks?: true; difficult?: true; }[];
+    /**
+     * Each symbol of the map, those every map has too, by the kind it is drawn as; never one not found yet. A thing with a size takes `footprint` squares,
+     * across and along; a game's own kind stands as the engine's thing `like`; a kind the game draws has its strokes in `draw`, and any kind of the game's own its `box`, 20 to a metre (GRD-7).
+     */
+    legend: ({ symbol: string; name: string; kind: string; blocks?: true; difficult?: true; } & KindLook)[];
     /** How its ground looks (D-325): floor, cave, paving, a biome, or plain. */
     ground: string;
     exits: { square: string; to?: string; }[];

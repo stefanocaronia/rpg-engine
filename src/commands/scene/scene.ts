@@ -9,7 +9,7 @@ import { findPage, isEmptyField, isInParty, linkListItems, parsePageReference, t
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
 import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
-import { campaignWorld } from "../shared/campaign/world.ts";
+import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
 import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
@@ -304,7 +304,7 @@ function fightMapNote(root: string, context: Context, current: Scene, members: s
 {
     const world = campaignWorld(root, context);
     const place = scenePlace(world, current);
-    return offMapNote(world, place, current, members) ?? noMapNote(world, place);
+    return offMapNote(world, place, current, members) ?? noMapNote(world, place, campaignSystem(root, context));
 }
 
 // As turns start: how the fight ends, the scene open (D-593, T-319).

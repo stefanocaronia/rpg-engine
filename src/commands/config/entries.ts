@@ -7,8 +7,8 @@ import type { Context } from "../../core/context.ts";
 import { files } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
 import { readYamlValues } from "../../core/yaml-file.ts";
-import { findCampaignSystem, findSystem, rulesetSetting, systemFileName } from "../../systems/index.ts";
-import { campaignSystem, systemLayers } from "../shared/campaign/world.ts";
+import { findSystem, rulesetSetting, systemFileName } from "../../systems/index.ts";
+import { campaignSystem, findPlayedSystem, systemLayers } from "../shared/campaign/world.ts";
 
 // The same in a message, which no system's names fill: its maximum alone.
 export const counterShape = 'bulwark-dice: {max: "4 * has(features, Bulwark)"}';
@@ -89,7 +89,7 @@ export function checkAdditions(root: string, context: Context, setting: string, 
     const entries = { ...Object.fromEntries(Object.entries(held).filter(([name]) => !dropped.some((other) => comparableText(other) === comparableText(name)))), ...change.set };
     // Over what the campaign's extensions add, as the campaign plays it (CAM-2).
     const layers = systemLayers(root, context, { ...data, [setting]: entries });
-    const problem = findCampaignSystem(context.systemFolders, system, layers, readTextSetting(root, rulesetSetting)).refused.find((layer) => layer.from === layers.at(-1)?.from)?.problem;
+    const problem = findPlayedSystem(context, system, layers, readTextSetting(root, rulesetSetting)).refused.find((layer) => layer.from === layers.at(-1)?.from)?.problem;
 
     if (problem !== undefined) {
         throw new Error(`With this, the system ${system} would not read: ${problem} Nothing changed.`);

@@ -26,6 +26,8 @@
         --l-gold: var(--map-gold);
         --l-disc: var(--disc);
         --l-accent: var(--map-accent);
+        --l-asphalt: var(--map-asphalt);
+        --l-paint: var(--map-paint);
         margin-bottom: var(--gap);
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
@@ -1421,6 +1423,152 @@
         paint-order: stroke;
         stroke: var(--l-floor);
         stroke-width: 3px;
+    }
+
+    /* The street's (D-660): the sidewalk's slabs and its kerb, the asphalt, the crossing's paint, a lamp's pool of light, a fence, a grate, a car's paint. */
+    .lm-ground-sidewalk .lm-ground-fill {
+        fill: color-mix(in srgb, var(--l-stone) 60%, var(--l-floor));
+    }
+
+    .lm-ground-asphalt .lm-ground-fill,
+    .lm-ground-crossing .lm-ground-fill {
+        fill: var(--l-asphalt);
+    }
+
+    .lm-slab {
+        fill: none;
+        stroke: var(--l-ink) !important;
+        stroke-width: 0.6 !important;
+        opacity: 0.35;
+    }
+
+    .lm-kerb {
+        fill: none;
+        stroke: var(--l-ink);
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        filter: url(#lm-ink);
+    }
+
+    .lm-paint {
+        fill: var(--l-paint);
+        stroke: none !important;
+    }
+
+    .lm-light {
+        fill: var(--l-gold);
+        stroke: none !important;
+        opacity: 0.22;
+        filter: url(#lm-blur);
+    }
+
+    .lm-lantern {
+        fill: var(--l-gold);
+    }
+
+    .lm-fence {
+        fill: none;
+        stroke: var(--l-ink) !important;
+        stroke-width: 2.2 !important;
+        stroke-linecap: round;
+    }
+
+    .lm-metal.dark {
+        fill: color-mix(in srgb, var(--l-ink) 30%, var(--l-metal));
+    }
+
+    /* A car's paint from the map's colours, one of four from a car to the next, as a street's are never all alike; its roof a little darker. A package's
+       drawing of a kind takes the same four as bodywork (GRD-7). */
+    :is(.lm-car, .lm-draw.bodywork) {
+        --l-car: var(--l-metal);
+    }
+
+    :is(.lm-car, .lm-draw.bodywork).tone-1 {
+        --l-car: color-mix(in srgb, var(--l-flame) 45%, var(--l-metal));
+    }
+
+    :is(.lm-car, .lm-draw.bodywork).tone-2 {
+        --l-car: color-mix(in srgb, var(--l-water) 75%, var(--l-metal));
+    }
+
+    :is(.lm-car, .lm-draw.bodywork).tone-3 {
+        --l-car: color-mix(in srgb, var(--map-awning) 70%, var(--l-metal));
+    }
+
+    .lm-car-body {
+        fill: var(--l-car);
+    }
+
+    .lm-car-roof {
+        fill: color-mix(in srgb, var(--l-ink) 18%, var(--l-car));
+    }
+
+    /* A game's or a package's drawing of a thing (GRD-7): each element in a material of the map, never a colour, its ink as thick as the map's at any scale. */
+    .lm-draw {
+        stroke: var(--l-ink);
+        stroke-width: 1.4;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+        stroke-linecap: round;
+    }
+
+    .lm-draw.wood {
+        fill: var(--l-wood);
+    }
+
+    .lm-draw.dark-wood {
+        fill: var(--l-wood-dark);
+    }
+
+    .lm-draw.stone {
+        fill: var(--l-stone);
+    }
+
+    .lm-draw.metal {
+        fill: var(--l-metal);
+    }
+
+    .lm-draw.cloth {
+        fill: var(--l-cloth);
+    }
+
+    .lm-draw.glass {
+        fill: var(--map-glass);
+    }
+
+    .lm-draw.leaf {
+        fill: var(--l-canopy);
+    }
+
+    .lm-draw.water {
+        fill: var(--l-water);
+    }
+
+    .lm-draw.paper {
+        fill: var(--l-floor);
+    }
+
+    .lm-draw.ink {
+        fill: var(--l-ink);
+    }
+
+    /* Paint and fire have no outline, as the crossing's stripes and a hearth's flame. */
+    .lm-draw.paint {
+        fill: var(--l-paint);
+        stroke: none !important;
+    }
+
+    .lm-draw.fire {
+        fill: var(--l-flame);
+        stroke: none !important;
+    }
+
+    .lm-draw.line {
+        fill: none;
+    }
+
+    .lm-draw.bodywork {
+        fill: var(--l-car);
     }
 
     /* Under a finger who is where is a finger tall, the name that talks taking its whole height. */

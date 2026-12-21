@@ -33,7 +33,7 @@ import { AskCard } from "./packages/ask-card.tsx";
 import { inCard, nextPackCard, type PackCard } from "./packages/card.ts";
 import { useEngineNotice } from "./packages/engine.tsx";
 import { PackagesPage } from "./packages/packages.tsx";
-import { codeOfModule, ModulesContext, ownKey, preloadModules, setSheetThrower, useNavPages } from "./packages/page-code.tsx";
+import { codeOfModule, ModulesProvider, ownKey, preloadModules, setSheetThrower, useNavPages } from "./packages/page-code.tsx";
 import { PackagePage } from "./packages/page.tsx";
 import { PeopleContext } from "./packages/people.ts";
 import { StopScreen } from "./packages/stops.tsx";
@@ -1019,7 +1019,7 @@ function App()
     );
 
     return (
-        <ModulesContext.Provider value={modules}>
+        <ModulesProvider modules={modules}>
             <PeopleContext.Provider value={people}>
                 <RequestedRoll.Provider value={requested}>
                     <WidgetsContext.Provider value={pageWidgets}>
@@ -1387,7 +1387,7 @@ function App()
                     </WidgetsContext.Provider>
                 </RequestedRoll.Provider>
             </PeopleContext.Provider>
-        </ModulesContext.Provider>
+        </ModulesProvider>
     );
 }
 

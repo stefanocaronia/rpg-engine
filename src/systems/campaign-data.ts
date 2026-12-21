@@ -12,8 +12,11 @@ export interface SystemLayer
     data: CampaignData;
 }
 
-/** What a campaign may add to its game system in campaign.yaml (CAM-1): its own fields, tables, formulas, counters, recipes, line of the player character and travel. */
-export const campaignDataNames = ["fields", "tables", "computed", "counters", "recipes", "status-line", "travel", "values", "condition-icons"] as const;
+/**
+ * What a campaign may add to its game system in campaign.yaml (CAM-1): its own fields, tables, formulas, counters, recipes, line of the player character, travel,
+ * names, drawings of effects and kinds of square (GRD-7).
+ */
+export const campaignDataNames = ["fields", "tables", "computed", "counters", "recipes", "status-line", "travel", "values", "condition-icons", "square-kinds"] as const;
 
 /**
  * A system's data with a campaign's additions over it (CAM-2): fields, tables, formulas and counters by name, the campaign's taking the place of the system's
@@ -25,7 +28,7 @@ export function withCampaignData(raw: unknown, data: CampaignData): Record<strin
     const base = isMap(raw) ? raw : {};
     const merged: Record<string, unknown> = { ...base };
 
-    for (const key of ["fields", "tables", "computed", "counters", "condition-icons"] as const) {
+    for (const key of ["fields", "tables", "computed", "counters", "condition-icons", "square-kinds"] as const) {
         const added = mapOf(data[key], key);
         merged[key] = added === undefined ? base[key] : { ...withoutNames(isMap(base[key]) ? base[key] : {}, Object.keys(added)), ...added };
     }

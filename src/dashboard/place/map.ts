@@ -36,6 +36,9 @@ export const drawnKinds = [
     "floor",
     "ground",
     "road",
+    "sidewalk",
+    "asphalt",
+    "crossing",
     "door",
     "open-door",
     "secret-door",
@@ -43,6 +46,7 @@ export const drawnKinds = [
     "window",
     "low-wall",
     "hedge",
+    "fence",
     "stairs",
     "ladder",
     "trapdoor",
@@ -72,21 +76,40 @@ export const drawnKinds = [
     "altar",
     "machine",
     "vehicle",
+    "car",
     "tent",
     "stall",
+    "lamp",
+    "post",
+    "grate",
     "building",
     "hazard",
     "mark",
 ];
 
-/** The kinds drawn on their own squares under the things, as ground: water, rubble, mud, brush, open ground, a road. */
-export const groundKinds = ["shallow-water", "deep-water", "rubble", "mud", "brush", "ground", "road"];
+/** The kinds drawn on their own squares under the things, as ground: water, rubble, mud, brush, open ground, a road, a street's sidewalk, asphalt and crossing. */
+export const groundKinds = ["shallow-water", "deep-water", "rubble", "mud", "brush", "ground", "road", "sidewalk", "asphalt", "crossing"];
 
 /** The kinds drawn one a square, as a row of trees is trees and not a blob (D-325); the others as one thing over the squares that touch. */
-export const squareDrawnKinds = ["tree", "rocks", "pillar", "seat", "barrel", "crate", "hazard", "ladder", "trapdoor"];
+export const squareDrawnKinds = ["tree", "rocks", "pillar", "seat", "barrel", "crate", "hazard", "ladder", "trapdoor", "lamp", "post", "grate"];
 
 /** The kinds one cannot see past nor stand on, which the floor's outline goes round. */
 const solidKinds = ["wall", "rock", "outside", "window"];
+
+/** The ways through a wall or a fence. */
+const doorKinds = ["door", "open-door", "secret-door", "opening"];
+
+/** The kinds drawn as a line along their squares, which a gate lies along and no kerb faces. */
+const lineKinds = ["fence", "hedge", "low-wall"];
+
+/** A drawing of a thing with a footprint, in squares from the map's top left: its box, which may fall between squares. */
+export interface Tile
+{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
 
 /** The square a name such as C4 says, from A1 at the top left, AA after Z; none for anything else. */
 export function squareOf(name: string): Square | undefined
@@ -119,11 +142,18 @@ export function symbolAt(map: ShownGrid, square: Square): string
     return map.lines[square.row]?.[square.column] ?? " ";
 }
 
-/** What a square is drawn as: its symbol's kind in the legend, outside for a space, thing for a symbol the legend does not give. */
+/** What a square stands as: its symbol's kind in the legend, a game's own as the engine's thing it is like (GRD-7), outside for a space, thing for a symbol the legend does not give. */
 export function kindAt(map: ShownGrid, square: Square): string
 {
     const symbol = symbolAt(map, square);
-    return symbol === " " ? "outside" : map.legend.find((feature) => feature.symbol === symbol)?.kind ?? "thing";
+    const feature = map.legend.find((one) => one.symbol === symbol);
+    return symbol === " " ? "outside" : feature === undefined ? "thing" : standsAs(feature);
+}
+
+/** The engine's kind a thing of the legend stands on the squares as, and is drawn as where a game's drawing of it fails: its like, for a game's own (GRD-7). */
+export function standsAs(feature: { kind: string; like?: string; }): string
+{
+    return feature.like ?? feature.kind;
 }
 
 /** Whether a square is a wall, rock, a window or outside: what the floor's outline goes round. */
@@ -310,8 +340,183 @@ export function nextTo(first: Square, second: Square): boolean
     return Math.max(Math.abs(first.column - second.column), Math.abs(first.row - second.row)) === 1;
 }
 
+/**
+ * Whether a door's leaf lies across, left to right: along what closes its sides, a wall, a building, a fence or a hedge, and a door beside it, as a double
+ * door or a shutter; with closed sides both ways or none, across only when both its left and its right are closed.
+ */
+export function doorAcross(map: ShownGrid, square: Square): boolean
+{
+    const closed = (column: number, row: number): boolean => {
+        const kind = kindAt(map, { column, row });
+        return isSolid(map, { column, row }) || kind === "building" || lineKinds.includes(kind) || doorKinds.includes(kind);
+    };
+
+    const sideways = Number(closed(square.column - 1, square.row)) + Number(closed(square.column + 1, square.row));
+    const upright = Number(closed(square.column, square.row - 1)) + Number(closed(square.column, square.row + 1));
+    return sideways === 2 || sideways > upright;
+}
+
+/**
+ * The ground under the things, by square name, lines and doors aside: for each piece the ground round it the most, then past its ends, as a car stands on the asphalt
+ * and a lamp on the sidewalk; for a row, the ground past its ends first, as a bench is in the yard and planters on the sidewalk they are a row of, whatever runs
+ * along them; "floor" where that is the map's floor, which needs no drawing.
+ */
+export function groundUnder(map: ShownGrid): Map<string, string>
+{
+    const under = new Map<string, string>();
+    // Between two grounds round a piece as much, and as much past its ends, the wider on the map: the road rather than its sidewalk.
+    const area = new Map<string, number>();
+
+    for (const line of map.lines) {
+        for (const symbol of line) {
+            const kind = map.legend.find((feature) => feature.symbol === symbol)?.kind ?? "";
+            area.set(kind, (area.get(kind) ?? 0) + 1);
+        }
+    }
+
+    // A line or a door stands between two grounds, each half of its own (groundBeside).
+    const covered = map.legend.filter((feature) => !["wall", "rock", "floor", "window", ...groundKinds, ...lineKinds, ...doorKinds].includes(standsAs(feature)));
+
+    for (const feature of covered) {
+        for (const piece of piecesOf(map, feature.symbol, standsAs(feature))) {
+            // Each ground round the piece, and how much of it lies past its ends, along its longer side: a bench in a yard's row is in the yard.
+            const counts = new Map<string, { round: number; ends: number; }>();
+            const lying = piece.right - piece.left >= piece.bottom - piece.top;
+            const row = piece.right - piece.left !== piece.bottom - piece.top;
+
+            for (const square of piece.squares) {
+                for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const near = { column: square.column + dc, row: square.row + dr };
+                    const kind = kindAt(map, near);
+
+                    if (symbolAt(map, near) !== feature.symbol && (groundKinds.includes(kind) || kind === "floor")) {
+                        const count = counts.get(kind) ?? { round: 0, ends: 0 };
+                        counts.set(kind, { round: count.round + 1, ends: count.ends + Number(lying ? dr === 0 : dc === 0) });
+                    }
+                }
+            }
+
+            const most = [...counts].sort(([firstKind, first], [secondKind, second]) => {
+                const [round, ends] = [second.round - first.round, second.ends - first.ends];
+                return (row ? ends || round : round || ends) || (area.get(secondKind) ?? 0) - (area.get(firstKind) ?? 0);
+            })[0]?.[0];
+
+            if (most !== undefined) {
+                piece.squares.forEach((square) => under.set(squareName(square), most));
+            }
+        }
+    }
+
+    return under;
+}
+
+/**
+ * The sidewalk's kerb, as a path: the sides of its squares, and of what stands on it as a lamp, toward another ground or the floor, or toward a thing standing
+ * on one, as a car on the asphalt; none toward a wall, a building, a door or a line such as a fence, which stand on the kerb's line themselves.
+ */
+export function kerbEdge(map: ShownGrid, under: Map<string, string>, X: (column: number) => number, Y: (row: number) => number): string
+{
+    const groundAt = (square: Square): string | undefined => {
+        const kind = kindAt(map, square);
+        const standsOn = isSolid(map, square) || kind === "building" || lineKinds.includes(kind) || doorKinds.includes(kind);
+        return groundKinds.includes(kind) || kind === "floor" ? kind : standsOn ? undefined : under.get(squareName(square));
+    };
+
+    const squares = Array.from({ length: map.rows }, (_, row) => Array.from({ length: map.columns }, (_, column) => ({ column, row }))).flat();
+    return squares.filter((square) => groundAt(square) === "sidewalk").flatMap((square) =>
+        ([[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]] as const).flatMap(([dc, dr, x1, y1, x2, y2]) => {
+            const beyond = groundAt({ column: square.column + dc, row: square.row + dr });
+            return beyond === undefined || beyond === "sidewalk" ? [] : [`M${X(square.column + x1)} ${Y(square.row + y1)}L${X(square.column + x2)} ${Y(square.row + y2)}`];
+        })
+    ).join("");
+}
+
+/**
+ * The grounds on the two sides of a line, as a fence, or of a door: whether it runs across, left to right, and the ground before it, above or to its left,
+ * and after it; none where that side is the floor, a wall or the outside. A fence between the sidewalk and a car park stands half on each.
+ */
+export function groundBeside(map: ShownGrid, under: Map<string, string>, square: Square): { across: boolean; before?: string; after?: string; }
+{
+    const symbol = symbolAt(map, square);
+    const along = (dc: number, dr: number): boolean => symbolAt(map, { column: square.column + dc, row: square.row + dr }) === symbol;
+    const across = doorKinds.includes(kindAt(map, square)) ? doorAcross(map, square) : along(1, 0) || along(-1, 0) || !(along(0, 1) || along(0, -1));
+
+    const groundAt = (dc: number, dr: number): string | undefined => {
+        const near = { column: square.column + dc, row: square.row + dr };
+        const kind = kindAt(map, near);
+        const ground = groundKinds.includes(kind) ? kind : under.get(squareName(near));
+        return ground === "floor" ? undefined : ground;
+    };
+
+    const [before, after] = across ? [groundAt(0, -1), groundAt(0, 1)] : [groundAt(-1, 0), groundAt(1, 0)];
+    return { across, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) };
+}
+
+/** Whether a square is a line, as a fence, or a door, which stands between two grounds. */
+export function isBetween(map: ShownGrid, square: Square): boolean
+{
+    return [...lineKinds, ...doorKinds].includes(kindAt(map, square));
+}
+
+/** Which way the ground of a square runs, as its stripes or ruts follow it: across, left to right, where the same symbol goes on longer that way, else down; both where as long. */
+export function groundRun(map: ShownGrid, square: Square): "across" | "down" | "both"
+{
+    const symbol = symbolAt(map, square);
+
+    const run = (dc: number, dr: number): number => {
+        let length = 0;
+
+        while (symbolAt(map, { column: square.column + dc * (length + 1), row: square.row + dr * (length + 1) }) === symbol) {
+            length++;
+        }
+
+        return length;
+    };
+
+    const [across, down] = [run(1, 0) + run(-1, 0), run(0, 1) + run(0, -1)];
+    return across > down ? "across" : down > across ? "down" : "both";
+}
+
+/**
+ * The drawings of a piece of a thing with a footprint (GRD-7), across and along in squares: as many whole ones as its box holds, turned the way that holds
+ * more, else along its longer side; spread evenly, the room left between them; one squeezed into the box when none fits whole; only those on its squares.
+ */
+export function footprintTiles(piece: Piece, footprint: [number, number]): Tile[]
+{
+    const [across, along] = footprint;
+    const [width, height] = [piece.right - piece.left, piece.bottom - piece.top];
+    const upright = { columns: Math.floor(width / across), rows: Math.floor(height / along), width: across, height: along };
+    const lying = { columns: Math.floor(width / along), rows: Math.floor(height / across), width: along, height: across };
+    const count = (way: typeof upright): number => way.columns * way.rows;
+    const way = count(lying) > count(upright) || (count(lying) === count(upright) && width > height) ? lying : upright;
+
+    if (count(way) === 0) {
+        return [{ left: piece.left, top: piece.top, width, height }];
+    }
+
+    const [slotWidth, slotHeight] = [width / way.columns, height / way.rows];
+    const tiles = Array.from({ length: count(way) }, (_, index) => ({
+        left: piece.left + (index % way.columns) * slotWidth + (slotWidth - way.width) / 2,
+        top: piece.top + Math.floor(index / way.columns) * slotHeight + (slotHeight - way.height) / 2,
+        width: way.width,
+        height: way.height,
+    }));
+    const inPiece = new Set(piece.squares.map(squareName));
+    const onPiece = tiles.filter((tile) => squaresUnder(tile).every((square) => inPiece.has(squareName(square))));
+    return onPiece.length > 0 ? onPiece : [{ left: piece.left, top: piece.top, width, height }];
+}
+
 /** Whether a square is a way through a wall: a door, open, secret or an opening. */
 function isDoor(map: ShownGrid, square: Square): boolean
 {
-    return ["door", "open-door", "secret-door", "opening"].includes(kindAt(map, square));
+    return doorKinds.includes(kindAt(map, square));
+}
+
+/** The squares a tile covers, any part of them. */
+function squaresUnder(tile: Tile): Square[]
+{
+    // A hair inside the box, so that a side that falls on a square's edge by a rounding takes no square past it.
+    const [first, last] = [Math.floor(tile.left + 1e-6), Math.ceil(tile.left + tile.width - 1e-6) - 1];
+    const [top, bottom] = [Math.floor(tile.top + 1e-6), Math.ceil(tile.top + tile.height - 1e-6) - 1];
+    return Array.from({ length: (last - first + 1) * (bottom - top + 1) }, (_, index) => ({ column: first + (index % (last - first + 1)), row: top + Math.floor(index / (last - first + 1)) }));
 }

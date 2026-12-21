@@ -25,7 +25,7 @@ Show or change the campaign settings.
 
 Read-only: no. Positional parameters: `setting`, `value`.
 
-- `setting` (`string`, optional): setting to show or change: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, memory, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, adventure, widgets, or one the game system adds
+- `setting` (`string`, optional): setting to show or change: name, kind, language, system, mentor, premise, preparation, length, prose, story, author, style, difficulty, lethality, saves, rigor, custom-difficulty, custom-rigor, dice, master-rolls, units, voices, character, companions, calendar-start, between-sessions, pictures, pictures-by, memory, lines, veils, orders, table, precedents, learned, library, git, git-saves, git-sessions, street-maps, place-server, coins, calendar, fields, tables, computed, counters, recipes, status-line, travel, values, condition-icons, square-kinds, adventure, widgets, or one the game system adds
 - `value` (`string`, optional): new value of the setting
 - `add` (`string[]`, optional): items to add to a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable
 - `remove` (`string[]`, optional): items to remove from a list setting (lines, veils, orders, table, precedents, learned, library, status-line, street-maps), repeatable

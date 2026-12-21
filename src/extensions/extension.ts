@@ -16,7 +16,7 @@ const aboutWords = 40;
 const partWords = 400;
 
 /** What an extension may add to the campaign's game system in extension.yaml, written as campaign.yaml writes it (CAM-2, D-505). */
-export const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons"] as const;
+export const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons", "square-kinds"] as const;
 
 /** What an extension adds to the game system, by key, as extension.yaml writes it: the system checks it when it is read with it (CAM-3). */
 export type SystemAdditions = Partial<Record<(typeof systemAdditionNames)[number], Record<string, unknown>>>;
@@ -87,6 +87,8 @@ const extensionSchema = z.object({
     values: addition,
     // The drawings of effects by their names, over the system's (D-516).
     "condition-icons": addition,
+    // Its own things on a place's map, or the engine's redrawn (GRD-7).
+    "square-kinds": addition,
 }).strict().superRefine((declared, check) => {
     for (const issue of packagePartsIssues(declared, "an extension")) {
         check.addIssue({ code: "custom", ...issue });

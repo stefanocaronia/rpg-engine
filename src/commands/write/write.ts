@@ -501,7 +501,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...mapLookNotes(world, existing, now, page),
             ...(page.type === "place" ? [...paintedNotes(existing, page), ...levelMapNotes(world, now, page)] : []),
             ...waterNotes(world, existing, now, page, measures),
-            ...(page.type === "place" ? gridNotes(existing, page, now, open.scene) : []),
+            ...(page.type === "place" ? gridNotes(existing, page, now, open.scene, system) : []),
         ]
         : [];
     // The death of the last living player character: what the saves allow, said at once (SAV-7).

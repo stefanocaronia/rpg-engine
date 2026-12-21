@@ -42,6 +42,32 @@ const recipeSchema = z.object({
 
 const lengthSchema = z.string().refine((text) => readLength(text) !== undefined, `write it ${lengthHelp}`);
 
+// The most strokes of a kind's drawing, the longest of each, and the largest side of its size, in metres (GRD-7).
+const mostStrokes = 40;
+const longestStroke = 2000;
+const largestThing = 30;
+const smallestThing = 0.1;
+const sideSchema = lengthSchema.refine((text) => {
+    const metres = readLength(text) ?? 0;
+    return metres >= smallestThing && metres <= largestThing;
+}, `a thing is ${smallestThing} m to ${largestThing} m a side`);
+
+// A kind of square a game adds to a place's map, or redraws (GRD-7): what the engine's lists decide of it, the map module checks.
+const squareKindSchema = z.object({
+    like: z.string().min(1).optional(),
+    draw: z.array(
+        z.object({
+            d: z.string().max(longestStroke, `a stroke's d is at most ${longestStroke} characters: split it in two`).regex(iconPattern, "write it as the d of an SVG path, its letters and numbers alone, such as M4 4h32v32h-32Z"),
+            material: z.string().min(1),
+        }).strict(),
+        { error: "write it as strokes, each the d of an SVG path in the kind's box and a material of the map, such as [{d: M4 4h32v32h-32Z, material: wood}]" },
+    ).min(1, "give at least one stroke, or no draw").max(mostStrokes, `give at most ${mostStrokes} strokes: draw it simpler`).optional(),
+    size: z.object({
+        width: sideSchema,
+        length: sideSchema,
+    }, { error: "write it as its width and its length, front to back, such as {width: 2 m, length: 4.5 m}" }).strict().optional(),
+}, { error: "write it as the engine's thing it stands as, its drawing and its size, such as {like: pillar, draw: [{d: M4 4h32v32h-32Z, material: wood}], size: {width: 2 m, length: 2 m}}" }).strict();
+
 const speedSchema = z.string().refine((text) => readSpeed(text) !== undefined, `write ${speedHelp}`);
 
 // A factor of speed, such as 1/2 for difficult terrain, or 0.5.
@@ -238,6 +264,12 @@ export const systemSchema = z.object({
     recipes: z.record(z.string(), recipeSchema).optional(),
     conditions: z.array(z.string().min(1)).optional(),
     "condition-icons": z.record(z.string().min(1), z.string().max(2000).regex(iconPattern, "write it as the d of an SVG path on a grid of 24, its letters and numbers alone, such as M4 12h16")).optional(),
+    "square-kinds": z.record(z.string(), squareKindSchema).superRefine((kinds, check) => {
+        // Said here, with the name, as a record's own check of its keys says only that one is wrong.
+        for (const name of Object.keys(kinds).filter((key) => !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(key))) {
+            check.addIssue({ code: "custom", path: [name], message: "write a kind's name in English, lowercase with hyphens, such as gallows or hay-cart" });
+        }
+    }).optional(),
     upkeep: z.object({
         daily: z.string().min(1),
         short: z.string().min(1),

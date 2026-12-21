@@ -8,6 +8,7 @@ import { files, isInside } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
 import { type Extension, extensionWords } from "../../../extensions/index.ts";
 import { languagePackFor, packSystemFolder } from "../../../languages/index.ts";
+import { squareKindsIssues } from "../../../map/index.ts";
 import { layerFolder, layersFolderName, loadWorld, type PageType, playerCharacters, searchSystemPages, type World, worldFolderName } from "../../../pages/index.ts";
 import {
     type CampaignData,
@@ -114,6 +115,18 @@ export function systemLayers(root: string, context: Context, campaign: CampaignD
 {
     const extensions = campaignExtensions(root, context).extensions.map((extension) => ({ from: extensionLayer(extension.name), data: extension.adds }));
     return [...extensions, { from: campaignFileName, data: campaign }];
+}
+
+/**
+ * The installed game system with the layers over it (CAM-2), as findCampaignSystem gives it: a layer whose kinds of square the map refuses (GRD-7) is left out
+ * too, with why, as one with which the system does not read (CAM-3).
+ */
+export function findPlayedSystem(context: Context, name: string, layers: SystemLayer[], ruleset?: string): { system?: GameSystem; refused: { from: string; problem: string; }[]; }
+{
+    const drawn = layers.map((layer) => ({ layer, issue: squareKindsIssues(layer.data["square-kinds"])[0] }));
+    const found = findCampaignSystem(context.systemFolders, name, drawn.filter((one) => one.issue === undefined).map((one) => one.layer), ruleset);
+    const refused = [...drawn.flatMap(({ layer, issue }) => (issue === undefined ? [] : [{ from: layer.from, problem: `${issue}.` }])), ...found.refused];
+    return { ...found, refused: refused.sort((first, second) => layers.findIndex((layer) => layer.from === first.from) - layers.findIndex((layer) => layer.from === second.from)) };
 }
 
 /** A setting the campaign's game system adds to the setup (DAT-10), by its name in any case; undefined when the system has none by that name. */
@@ -381,7 +394,7 @@ function systemOf(root: string, context: Context): { system?: GameSystem; refuse
     // campaign.yaml, and the extensions' packages, whose parts and additions it gives.
     return files().remember(`system ${resolve(root)}`, extensionSources(root, context), () => {
         const name = readTextSetting(root, "system");
-        const found = name === undefined ? { refused: [] } : findCampaignSystem(context.systemFolders, name, systemLayers(root, context, readCampaignData(root)), readTextSetting(root, rulesetSetting));
+        const found = name === undefined ? { refused: [] } : findPlayedSystem(context, name, systemLayers(root, context, readCampaignData(root)), readTextSetting(root, rulesetSetting));
         // And the parts of the instructions of its extensions over its own (D-121).
         const played = found.system === undefined ? undefined : withSettings(found.system, (setting) => readTextSetting(root, setting));
         return played === undefined ? found : { ...found, system: { ...played, parts: layeredParts(played.parts, campaignExtensions(root, context).extensions) } };

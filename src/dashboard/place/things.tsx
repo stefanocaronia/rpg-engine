@@ -1,9 +1,12 @@
-// The things of the place's legend, drawn by kind in their box: furniture, fire, stairs, trees, rocks, roofs and the rest.
-import { Fragment } from "preact";
+// The things of the place's legend, drawn by kind in their box: furniture, fire, stairs, trees, rocks, roofs, the street's and the rest.
+import { type ComponentChildren, Fragment } from "preact";
 import { size } from "./paper.tsx";
 
-/** A thing of the legend, by its kind (D-325), in its box; the kinds drawn one a square draw each of their squares. Any other is a box with its symbol. */
-export function Thing({ kind, symbol, x, y, w, h, cells }: { kind: string; symbol: string; x: number; y: number; w: number; h: number; cells: number[][]; })
+/**
+ * A thing of the legend, by its kind (D-325), in its box; the kinds drawn one a square draw each of their squares; `tone` tells one of a row from the next, as
+ * a car's paint. Any other is a box with its symbol.
+ */
+export function Thing({ kind, symbol, x, y, w, h, cells, tone = 0 }: { kind: string; symbol: string; x: number; y: number; w: number; h: number; cells: number[][]; tone?: number; })
 {
     const inset = (share: number) => ({ x: x + size * share, y: y + size * share, width: w - size * share * 2, height: h - size * share * 2 });
     const [cx, cy, small] = [x + w / 2, y + h / 2, Math.min(w, h)];
@@ -200,12 +203,9 @@ export function Thing({ kind, symbol, x, y, w, h, cells }: { kind: string; symbo
                 </>
             );
         case "vehicle":
-            return (
-                <>
-                    <rect {...inset(0.16)} rx={4} class="lm-wood" />
-                    <path class="lm-detail strong" d={`M${x + size * 0.1} ${y + size * 0.3}v8M${x + w - size * 0.1} ${y + size * 0.3}v8M${x + size * 0.1} ${y + h - size * 0.3}v-8M${x + w - size * 0.1} ${y + h - size * 0.3}v-8`} />
-                </>
-            );
+            return <Lying x={x} y={y} w={w} h={h}>{(width, length) => <Cart width={width} length={length} />}</Lying>;
+        case "car":
+            return <Lying x={x} y={y} w={w} h={h}>{(width, length) => <Car width={width} length={length} tone={tone} />}</Lying>;
         case "tent":
             return (
                 <>
@@ -252,6 +252,33 @@ export function Thing({ kind, symbol, x, y, w, h, cells }: { kind: string; symbo
                     ))}
                 </>
             );
+        case "lamp":
+            // The post and its lantern; the pool of light is the map's, under every thing (LampLight).
+            return (
+                <>
+                    {cells.map(([cellX, cellY]) => (
+                        <Fragment key={`${cellX} ${cellY}`}>
+                            <circle cx={cellX + size / 2} cy={cellY + size / 2} r={size * 0.2} class="lm-lantern" />
+                            <circle cx={cellX + size / 2} cy={cellY + size / 2} r={size * 0.08} class="lm-ink-fill" />
+                        </Fragment>
+                    ))}
+                </>
+            );
+        case "post":
+            return <>{cells.map(([cellX, cellY]) => <circle key={`${cellX} ${cellY}`} cx={cellX + size / 2} cy={cellY + size / 2} r={size * 0.14} class="lm-metal dark" />)}</>;
+        case "grate":
+            return (
+                <>
+                    {cells.map(([cellX, cellY]) => (
+                        <Fragment key={`${cellX} ${cellY}`}>
+                            <rect x={cellX + 9} y={cellY + 11} width={size - 18} height={size - 22} rx={1.5} class="lm-metal" />
+                            <path class="lm-detail" d={[0.3, 0.45, 0.6, 0.75].map((share) => `M${cellX + size * share - 3} ${cellY + 11}v${size - 22}`).join("")} />
+                        </Fragment>
+                    ))}
+                </>
+            );
+        case "fence":
+            return <Fence cells={cells} />;
         case "mark":
             return (
                 <>
@@ -260,13 +287,88 @@ export function Thing({ kind, symbol, x, y, w, h, cells }: { kind: string; symbo
                 </>
             );
         default:
-            return (
-                <>
-                    <rect {...inset(0.2)} rx={6} class="lm-thing-any" />
-                    <text class="lm-thing-symbol" x={cx} y={cy + 1} text-anchor="middle" dominant-baseline="middle">{symbol}</text>
-                </>
-            );
+            return <Neutral symbol={symbol} x={x} y={y} w={w} h={h} />;
     }
+}
+
+/** A thing the map has no drawing for, or whose drawings all failed: a box with its symbol. */
+export function Neutral({ symbol, x, y, w, h }: { symbol: string; x: number; y: number; w: number; h: number; })
+{
+    return (
+        <>
+            <rect x={x + size * 0.2} y={y + size * 0.2} width={w - size * 0.4} height={h - size * 0.4} rx={6} class="lm-thing-any" />
+            <text class="lm-thing-symbol" x={x + w / 2} y={y + h / 2 + 1} text-anchor="middle" dominant-baseline="middle">{symbol}</text>
+        </>
+    );
+}
+
+/** The pool of light round a lamp, on the ground under every thing, so that a car parked by it is lit and not veiled. */
+export function LampLight({ x, y }: { x: number; y: number; })
+{
+    return <circle cx={x + size / 2} cy={y + size / 2} r={size * 1.25} class="lm-light" />;
+}
+
+/** A thing drawn front up on a box `width` across and `length` along, turned a quarter, front to the right, where its box lies wider than tall. */
+export function Lying({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: (width: number, length: number) => ComponentChildren; })
+{
+    return w > h ? <g transform={`translate(${x + w} ${y}) rotate(90)`}>{children(h, w)}</g> : <g transform={`translate(${x} ${y})`}>{children(w, h)}</g>;
+}
+
+/** A car from above, front up: its wheels, the body in its paint, the windscreen and the rear window, the roof, the lights. */
+function Car({ width, length, tone }: { width: number; length: number; tone: number; })
+{
+    const [side, end] = [Math.min(4, width * 0.1), Math.min(5, length * 0.04)];
+    const body = { x: side, y: end, width: width - side * 2, height: length - end * 2 };
+    const at = (share: number): number => body.y + body.height * share;
+    const wheel = { width: Math.max(3, width * 0.1), height: Math.max(8, length * 0.13) };
+    const glassIn = body.width * 0.14;
+    return (
+        <g class={`lm-car tone-${tone % 4}`}>
+            {[0.2, 0.8].flatMap((share) =>
+                [body.x - wheel.width * 0.6, body.x + body.width - wheel.width * 0.4].map((wheelX) => (
+                    <rect key={`${share} ${wheelX}`} x={wheelX} y={at(share) - wheel.height / 2} width={wheel.width} height={wheel.height} rx={1.5} class="lm-ink-fill" />
+                ))
+            )}
+            <rect {...body} rx={Math.min(body.width * 0.3, 10)} class="lm-car-body" />
+            <path class="lm-glass" d={`M${body.x + glassIn} ${at(0.24)}Q${width / 2} ${at(0.2)} ${body.x + body.width - glassIn} ${at(0.24)}L${body.x + body.width - glassIn * 1.4} ${at(0.36)}H${body.x + glassIn * 1.4}Z`} />
+            <rect x={body.x + glassIn * 1.4} y={at(0.38)} width={body.width - glassIn * 2.8} height={body.height * 0.34} rx={2} class="lm-car-roof" />
+            <path class="lm-glass" d={`M${body.x + glassIn * 1.4} ${at(0.74)}H${body.x + body.width - glassIn * 1.4}L${body.x + body.width - glassIn} ${at(0.84)}Q${width / 2} ${at(0.87)} ${body.x + glassIn} ${at(0.84)}Z`} />
+            <path class="lm-paint" d={`M${body.x + 3} ${body.y + 1.5}h${body.width * 0.22}v3h${-body.width * 0.22}zM${body.x + body.width - 3 - body.width * 0.22} ${body.y + 1.5}h${body.width * 0.22}v3h${-body.width * 0.22}z`} />
+        </g>
+    );
+}
+
+/** A cart from above, its shafts ahead: the bed in planks, the wheels standing out of its long sides. */
+function Cart({ width, length }: { width: number; length: number; })
+{
+    const bed = { x: width * 0.22, y: Math.min(size * 0.45, length * 0.3), width: width * 0.56, height: length - Math.min(size * 0.45, length * 0.3) - size * 0.15 };
+    const planks = Math.max(2, Math.round(bed.height / 10));
+    return (
+        <>
+            {[0.3, 0.75].flatMap((share) => [bed.x - 4, bed.x + bed.width - 1].map((wheelX) => <rect key={`${share} ${wheelX}`} x={wheelX} y={bed.y + bed.height * share - 7} width={5} height={14} rx={1.5} class="lm-ink-fill" />))}
+            <rect {...bed} rx={2} class="lm-wood" />
+            <path class="lm-detail" d={Array.from({ length: planks - 1 }, (_, plank) => `M${bed.x} ${bed.y + (plank + 1) * bed.height / planks}h${bed.width}`).join("")} />
+            <path class="lm-detail strong" d={`M${width / 2 - 7} ${bed.y}L${width / 2 - 5} 3M${width / 2 + 7} ${bed.y}L${width / 2 + 5} 3`} />
+        </>
+    );
+}
+
+/** A fence: rails from post to post along the squares that touch, any turn; at its ends to the square's side, so that it meets its gate; alone, a rail across. */
+function Fence({ cells }: { cells: number[][]; })
+{
+    const inPiece = (cellX: number, cellY: number): boolean => cells.some(([px, py]) => px === cellX && py === cellY);
+    const rails = cells.flatMap(([cellX, cellY]) => [[size, 0], [0, size]].filter(([dx, dy]) => inPiece(cellX + dx, cellY + dy)).map(([dx, dy]) => `M${cellX + size / 2} ${cellY + size / 2}l${dx} ${dy}`));
+    const ends = cells.flatMap(([cellX, cellY]) =>
+        [[size, 0], [-size, 0], [0, size], [0, -size]].filter(([dx, dy]) => !inPiece(cellX + dx, cellY + dy) && inPiece(cellX - dx, cellY - dy))
+            .map(([dx, dy]) => `M${cellX + size / 2} ${cellY + size / 2}l${dx / 2} ${dy / 2}`)
+    );
+    const alone = cells.length === 1 ? [`M${cells[0][0]} ${cells[0][1] + size / 2}h${size}`] : [];
+    return (
+        <>
+            <path class="lm-fence" d={[...rails, ...ends, ...alone].join("")} />
+            {cells.map(([cellX, cellY]) => <rect key={`${cellX} ${cellY}`} x={cellX + size / 2 - 3} y={cellY + size / 2 - 3} width={6} height={6} class="lm-wood dark" />)}
+        </>
+    );
 }
 
 /** Roofs: the piece's squares in tiles, its outline, the ridge along its longer side. */

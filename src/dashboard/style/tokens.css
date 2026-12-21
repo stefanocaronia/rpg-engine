@@ -203,6 +203,8 @@
         /* The maps' own colours, the place's and the world's, by what they draw (a theme's maps colours, papers.maps); the place's map reads them as --l-*. */
         --map-accent: #254b83;
         --map-age: #6e5028;
+        /* A street's asphalt, darker than the floor, and the paint on it, lighter: of the veil and the floor, so that a dark map keeps them so. */
+        --map-asphalt: color-mix(in srgb, var(--map-veil) 32%, var(--map-floor));
         --map-awning: #e7c46a;
         --map-block-edge: #5b4630;
         --map-canopy: #bcd3a8;
@@ -247,6 +249,7 @@
         --map-metal: #c3c8cc;
         --map-mud: #cdb48f;
         --map-on-foe: #fff;
+        --map-paint: color-mix(in srgb, #fff 65%, var(--map-floor));
         --map-paper: #f1e6cc;
         --map-passage: #6b3fa0;
         --map-paving: #e2d8c4;

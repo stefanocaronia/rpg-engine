@@ -14,11 +14,39 @@ import { iconPath } from "../parts/icons.tsx";
 import { shownText, strangerLabel } from "../parts/labels.ts";
 import { personState } from "../parts/status.tsx";
 import { t } from "../text.ts";
+import { Drawn } from "./drawn.tsx";
 import { type Feature, featureName, MapKey } from "./key.tsx";
-import { columnName, exitSide, floorLoops, groundKinds, isOpenAtEdge, isSolid, isStandable, isWalled, kindAt, nextTo, piecesOf, reachEdge, type Square, squareName, squareOf, symbolAt, tracedLoop } from "./map.ts";
+import {
+    columnName,
+    exitSide,
+    floorLoops,
+    footprintTiles,
+    groundBeside,
+    groundKinds,
+    groundRun,
+    groundUnder,
+    isBetween,
+    isOpenAtEdge,
+    isSolid,
+    isStandable,
+    isWalled,
+    kerbEdge,
+    kindAt,
+    nextTo,
+    type Piece,
+    piecesOf,
+    reachEdge,
+    type Square,
+    squareName,
+    squareOf,
+    standsAs,
+    symbolAt,
+    type Tile,
+    tracedLoop,
+} from "./map.ts";
 import { MarkAreas, MarkRings, usePlaceMarks } from "./marks.tsx";
 import { Corner, Door, Exit, Ground, Patterns, size } from "./paper.tsx";
-import { Thing } from "./things.tsx";
+import { LampLight } from "./things.tsx";
 import { standingOf, Token } from "./tokens.tsx";
 
 // The order of who is where under the map.
@@ -84,7 +112,10 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
     const featureAt = (square: Square): Feature | undefined => map.legend.find((feature) => feature.symbol === symbolAt(map, square));
     // Hatching only next to the rooms: farther the rock or the masonry is left as paper.
     const nearRoom = (square: Square): boolean => [-1, 0, 1].some((dc) => [-1, 0, 1].some((dr) => !isSolid(map, { column: square.column + dc, row: square.row + dr })));
-    const things = map.legend.filter((feature) => !["wall", "rock", "floor", "door", "open-door", "secret-door", "opening", ...groundKinds].includes(feature.kind));
+    const things = map.legend.filter((feature) => !["wall", "rock", "floor", "door", "open-door", "secret-door", "opening", ...groundKinds].includes(standsAs(feature)));
+    // Under a thing the ground round it, as a car stands on the asphalt; under a fence or a gate half of each side's; where the sidewalk meets another ground, its kerb.
+    const under = groundUnder(map);
+    const kerb = kerbEdge(map, under, X, Y);
     const standing = map.at.flatMap((one) => {
         const square = squareOf(one.square);
         return square === undefined ? [] : [{ ...one, at: square }];
@@ -127,23 +158,36 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
         <>
             <path class="lm-floor-fill" d={floor} fill-rule="evenodd" />
             <g class="lm-ground" clip-path="url(#lm-open)">
-                {open.filter((square) => groundKinds.includes(kindAt(map, square))).map((square) => <Ground key={squareName(square)} kind={kindAt(map, square)} x={X(square.column)} y={Y(square.row)} side={size} seed={square} />)}
+                {open.filter((square) => groundKinds.includes(kindAt(map, square))).map((square) => (
+                    <Ground key={squareName(square)} kind={kindAt(map, square)} x={X(square.column)} y={Y(square.row)} side={size} seed={square} run={groundRun(map, square)} />
+                ))}
+                {open.filter((square) => (under.get(squareName(square)) ?? "floor") !== "floor").map((square) => (
+                    <Ground key={`u${squareName(square)}`} kind={under.get(squareName(square)) ?? ""} x={X(square.column)} y={Y(square.row)} side={size} seed={square} />
+                ))}
+                {open.filter((square) => isBetween(map, square)).map((square) => <HalfGrounds key={`h${squareName(square)}`} map={map} under={under} square={square} x={X(square.column)} y={Y(square.row)} />)}
+                {kerb !== "" && <path class="lm-kerb" d={kerb} />}
             </g>
             <path class="lm-grid" d={open.map((square) => `M${X(square.column)} ${Y(square.row)}h${size}v${size}h${-size}z`).join("")} clip-path="url(#lm-open)" />
             {open.filter((square) => featureAt(square)?.difficult).map((square) => <Corner key={squareName(square)} x={X(square.column)} y={Y(square.row)} side={size} />)}
+            {open.filter((square) => kindAt(map, square) === "lamp").map((square) => <LampLight key={squareName(square)} x={X(square.column)} y={Y(square.row)} />)}
             {things.map((feature) =>
-                piecesOf(map, feature.symbol, feature.kind).map((piece) => (
+                piecesOf(map, feature.symbol, standsAs(feature)).map((piece) => (
                     <g key={`${feature.symbol} ${piece.left} ${piece.top}`} class={`lm-thing ${feature.kind}`}>
                         <title>{[featureName(feature), feature.blocks ? t("blocks") : "", feature.difficult ? t("difficult") : ""].filter((part) => part !== "").join(", ")}</title>
-                        <Thing
-                            kind={feature.kind}
-                            symbol={feature.symbol}
-                            x={X(piece.left)}
-                            y={Y(piece.top)}
-                            w={(piece.right - piece.left) * size}
-                            h={(piece.bottom - piece.top) * size}
-                            cells={piece.squares.map((square) => [X(square.column), Y(square.row)])}
-                        />
+                        {/* A kind with a footprint one drawing a footprint, as two cars in a row are two (GRD-7); else one over the piece. */}
+                        {drawingsOf(piece, feature.footprint).map((tile, index) => (
+                            <Drawn
+                                key={index}
+                                feature={feature}
+                                x={X(tile.left)}
+                                y={Y(tile.top)}
+                                w={tile.width * size}
+                                h={tile.height * size}
+                                cells={squaresIn(piece, tile).map((square) => [X(square.column), Y(square.row)])}
+                                squares={squaresIn(piece, tile).map(squareName)}
+                                tone={toneOf(piece, index)}
+                            />
+                        ))}
                     </g>
                 ))
             )}
@@ -303,6 +347,48 @@ export function PlaceMap({ map, place, acting, picking, choosing, bare = false, 
             )}
         </section>
     );
+}
+
+/** The grounds on the two sides of a fence or a door, each on its half of the square, cut by a frame of its own. */
+function HalfGrounds({ map, under, square, x, y }: { map: ShownGrid; under: Map<string, string>; square: Square; x: number; y: number; })
+{
+    const { across, before, after } = groundBeside(map, under, square);
+
+    const half = (kind: string, second: boolean) => {
+        const [left, top] = across ? [0, second ? size / 2 : 0] : [second ? size / 2 : 0, 0];
+        const [width, height] = across ? [size, size / 2] : [size / 2, size];
+        return (
+            <svg key={String(second)} x={x + left} y={y + top} width={width} height={height} viewBox={`${left} ${top} ${width} ${height}`}>
+                <Ground kind={kind} x={0} y={0} side={size} seed={square} />
+            </svg>
+        );
+    };
+
+    return (
+        <>
+            {before !== undefined && half(before, false)}
+            {after !== undefined && half(after, true)}
+        </>
+    );
+}
+
+/** Which of a few looks a drawing of a piece takes, as a car's paint: the next for the next of a piece, scattered from one piece to another. */
+function toneOf(piece: Piece, index: number): number
+{
+    // The high bits, as a product keeps the low ones of its factors.
+    return ((Math.imul(piece.left + 1, 2654435761) ^ Math.imul(piece.top + 1, 40503)) >>> 16) % 4 + index;
+}
+
+/** The squares of a piece that lie in one of its boxes: each drawing is given its own, as each of two roofs side by side. */
+function squaresIn(piece: Piece, tile: Tile): Square[]
+{
+    return piece.squares.filter((square) => square.column >= tile.left && square.column < tile.left + tile.width && square.row >= tile.top && square.row < tile.top + tile.height);
+}
+
+/** The boxes a piece is drawn in: one a footprint where its kind has one, else the piece's own. */
+function drawingsOf(piece: Piece, footprint: [number, number] | undefined): Tile[]
+{
+    return footprint === undefined ? [{ left: piece.left, top: piece.top, width: piece.right - piece.left, height: piece.bottom - piece.top }] : footprintTiles(piece, footprint);
 }
 
 /** The one the distances are from before anyone else, when named: a negative number puts the first before the second. */

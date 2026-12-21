@@ -18,6 +18,7 @@ export {
     type SheetEntry,
     type SheetGroup,
     type SheetVerb,
+    type SquareKind,
     type SystemCheck,
     systemFileName,
     type SystemSetting,

@@ -93,6 +93,9 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
         "map-wall-under": mix(ink, paper, 0.1),
         "map-shade": mix(ink, paper, 0.4),
         "map-veil": dark,
+        // A street's asphalt darker than the floor, the paint on it lighter: on a dark map toward the paper and the ink, as on a light one the other way.
+        "map-asphalt": mix(dark, floor, night ? 0.55 : 0.32),
+        "map-paint": night ? mix(ink, floor, 0.7) : mix("#ffffff", floor, 0.65),
         // On a dark map the veil hardly dims a floor barely off the paper: the edge of the player's move is drawn in the accent there, the walls' hatching
         // quieter, as a light line on black glares.
         ...(night ? { "map-reach-edge": reading(floor, [own.accent, ink], 3), "map-hatch": mix(ink, paper, 0.55) } : {}),
@@ -104,7 +107,9 @@ export function mapTokens(given: MapColours, own: ModeOwn): Record<string, strin
         "map-foe-ring": foe,
         // A package's good mark on a square (API 21), as the mode's friends where it reads on the floor.
         "map-good": reading(floor, [own.ally, ...greens], 3),
-        "map-gold": own.gold,
+        // The map's gold, a lamp's light, the ring of the player's pip, a choice: a mode's dark gold, which reads as words on a light page, is a brown stain on
+        // a light map, so lit toward the page's gold there; its edge dark where it must read.
+        "map-gold": night || isLight(own.gold) ? own.gold : mix(own.gold, golds[1], 0.3),
         "map-gold-edge": reading(floor, [own["gold-ink"], ...golds], 3),
         "map-accent": reading(floor, [own.accent, ink], 3),
         // The world's map, and wherever the land is named: a chip of the journal, a save, a document's plan.

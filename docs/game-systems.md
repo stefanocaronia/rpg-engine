@@ -74,6 +74,28 @@ package of its own, never a folder of the system ([the theme guide](guides/theme
 | `load` | `{field, limit, coins, weightless, bundle, stages}`: carried weight against a limit; formulas read `load` and `load-limit` |
 | `travel` | `{paces, pace, hours, rule, beyond, terrain, vehicles, kinds}`: paces per hour, day length, terrain factors, vehicles and kinds of route |
 | `grid` | `{square, diagonal, difficult, speed, walking, size, footprints, leaving}`: how a place's map counts movement |
+| `square-kinds` | things of its own on a place's map, or the engine's redrawn (below) |
+
+### square-kinds
+
+```yaml
+square-kinds:
+  gallows: {like: pillar, size: {width: 2 m, length: 2 m}, draw: [{d: "M4 4h32v32h-32Z", material: dark-wood}]}
+  table: {draw: [{d: "M2 2h36v36h-36Z", material: wood}]}
+```
+
+- Only things, named in English, lowercase with hyphens, at most 30 a package; never ground or a structure (`wall`, `road`, water, doors),
+  which the map draws by their neighbours ([looks.ts](../src/map/looks.ts) has both lists).
+- `like`: one of the engine's things; how it stands on the squares, and its drawing where `draw` fails.
+  An engine thing's own name takes only `draw`, which replaces its drawing.
+- `draw`: up to 40 strokes, each an SVG path `d` in a box of 20 units a metre of `size`, front at the top (40×40 without one),
+  and a `material`: `wood`, `dark-wood`, `stone`, `metal`, `cloth`, `glass`, `paint`, `leaf`, `water`, `fire`, `paper`, `ink`, `line`, unfilled, or
+  `bodywork`, a car's paint, one of four from one to the next. Never a colour.
+- A package's page code may draw a kind over its strokes ([`squares`](extensions.md#code-in-the-dashboards-page)).
+- `size`: `{width, length}`, 0.1 to 30 m a side; counted in squares of `grid.square`, 1.5 m without; touching ones are drawn one by one.
+- A kind is only a look: `blocks` and `difficult` stay in the legend's line. Extensions and the campaign add theirs over these (section 5);
+  an adventure brings its own into `campaign.yaml` ([guide](guides/adventure.md)).
+  A kind whose package is gone is drawn neutral, and `write` says so.
 
 ### settings, engine-settings, versions
 
@@ -205,7 +227,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 
 - A campaign's pages work as a system's; a campaign page cannot take a system page's name.
 - A layer changes a system page for the whole campaign: `write Goblin, layer, set hp=12/12` writes `layers/<system>/world/creatures/Goblin.md` with only what differs; `reset` removes it.
-- `campaign.yaml` adds `fields`, `tables`, `computed`, `counters`, `recipes`, `status-line`, `travel`, `values` and `condition-icons` with `config`. Same names replace, but recipes and `travel` merge, and `values` and `status-line` join.
+- `campaign.yaml` adds `fields`, `tables`, `computed`, `counters`, `recipes`, `status-line`, `travel`, `values`, `condition-icons` and `square-kinds` with `config`. Same names replace, but recipes and `travel` merge, and `values` and `status-line` join.
 
 ```text
 config counters "bulwark-dice: {max: 'has(subclasses, Shield Oath) * 4', refill: short rest}"

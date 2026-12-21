@@ -478,7 +478,21 @@ export interface ShownGrid
     columns: number;
     rows: number;
     lines: string[];
-    legend: { symbol: string; name: string; kind: string; blocks?: true; difficult?: true; }[];
+    /**
+     * A kind with a size gives the squares of one of it, across and along, as the engine counts them: its pieces are drawn one a footprint. A game's own kind
+     * stands as the engine's thing `like`; a kind a game draws has its strokes, each in a material of the map, on a `box` 20 to a metre, front at the top (GRD-7).
+     */
+    legend: {
+        symbol: string;
+        name: string;
+        kind: string;
+        blocks?: true;
+        difficult?: true;
+        footprint?: [number, number];
+        like?: string;
+        draw?: { d: string; material: string; }[];
+        box?: [number, number];
+    }[];
     /** How its ground looks (D-325): floor, cave, paving, a biome, or plain. */
     ground: string;
     exits: { square: string; to?: string; }[];

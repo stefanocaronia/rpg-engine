@@ -1,7 +1,7 @@
 // The paper of the place's map: the size of a square, its patterns and filters, the ground of a square, difficult ground, the doors and where squares lead.
 import type { ComponentChildren } from "preact";
 import type { ShownGrid } from "../data.ts";
-import { isSolid, kindAt, type Square, squareName } from "./map.ts";
+import { doorAcross, type Square, squareName } from "./map.ts";
 
 // How wide a square is drawn, in pixels.
 export const size = 40;
@@ -66,8 +66,8 @@ export function Corner({ x, y, side }: { x: number; y: number; side: number; })
     return <path class="lm-corner" d={`M${x + 1} ${y + 1}h${side * 0.3}l${-side * 0.3} ${side * 0.3}z`} />;
 }
 
-/** Ground drawn on its square, under the things: water, rubble, mud, brush, open ground, a road. */
-export function Ground({ kind, x, y, side, seed }: { kind: string; x: number; y: number; side: number; seed: Square; })
+/** Ground drawn on its square, under the things: water, rubble, mud, brush, open ground, a road, a sidewalk, asphalt, a crossing; ruts and stripes the way it runs. */
+export function Ground({ kind, x, y, side, seed, run = "both" }: { kind: string; x: number; y: number; side: number; seed: Square; run?: "across" | "down" | "both"; })
 {
     const turn = (seed.column * 7 + seed.row * 13) % 5;
     const at = (share: number): number => share * side / 40;
@@ -82,7 +82,18 @@ export function Ground({ kind, x, y, side, seed }: { kind: string; x: number; y:
             <path key={index} class="lm-tuft" d={`M${x + at(px) - 4} ${y + at(py)}l2 -5M${x + at(px)} ${y + at(py)}v-6M${x + at(px) + 4} ${y + at(py)}l-2 -5`} />
         ));
     } else if (kind === "road") {
-        marks = <path class="lm-rut" d={`M${x} ${y + side * 0.3}h${side}M${x} ${y + side * 0.7}h${side}M${x + side * 0.3} ${y}v${side}M${x + side * 0.7} ${y}v${side}`} />;
+        const across = `M${x} ${y + side * 0.3}h${side}M${x} ${y + side * 0.7}h${side}`;
+        const down = `M${x + side * 0.3} ${y}v${side}M${x + side * 0.7} ${y}v${side}`;
+        marks = <path class="lm-rut" d={run === "across" ? across : run === "down" ? down : across + down} />;
+    } else if (kind === "sidewalk") {
+        // Slabs in a running bond, two to a square's side.
+        const [half, quarter] = [side / 2, side / 4];
+        marks = <path class="lm-slab" d={`M${x} ${y + half}h${side}M${x + half} ${y}v${half}M${x + quarter} ${y + half}v${half}M${x + half + quarter} ${y + half}v${half}`} />;
+    } else if (kind === "crossing") {
+        // Two stripes a square, along the road it crosses, evenly spaced from square to square.
+        marks = run === "across"
+            ? <path class="lm-paint" d={`M${x + at(3)} ${y + at(3)}h${at(12)}v${at(34)}h${-at(12)}zM${x + at(23)} ${y + at(3)}h${at(12)}v${at(34)}h${-at(12)}z`} />
+            : <path class="lm-paint" d={`M${x + at(3)} ${y + at(3)}h${at(34)}v${at(12)}h${-at(34)}zM${x + at(3)} ${y + at(23)}h${at(34)}v${at(12)}h${-at(34)}z`} />;
     } else if (kind === "mud") {
         marks = <path class="lm-wave" d={`M${x + at(8)} ${y + at(16)}q3 3 6 0t6 0M${x + at(18)} ${y + at(28)}q3 3 6 0t6 0`} />;
     }
@@ -95,11 +106,10 @@ export function Ground({ kind, x, y, side, seed }: { kind: string; x: number; y:
     );
 }
 
-/** A door: its leaf across the gap in the wall, along the wall it is in; open, swung; secret and found, dashed. */
+/** A door: its leaf across the gap, along the wall, the building or the fence it is in, and a door beside it; open, swung; secret and found, dashed. */
 export function Door({ kind, name, square, map, x, y }: { kind: string; name: string; square: Square; map: ShownGrid; x: number; y: number; })
 {
-    const closed = (column: number, row: number): boolean => isSolid(map, { column, row }) || kindAt(map, { column, row }) === "building";
-    const across = closed(square.column - 1, square.row) && closed(square.column + 1, square.row);
+    const across = doorAcross(map, square);
     const leaf = across ? { x: x + 2, y: y + size * 0.38, width: size - 4, height: size * 0.24 } : { x: x + size * 0.38, y: y + 2, width: size * 0.24, height: size - 4 };
     return (
         <g class={`lm-door ${kind}`}>

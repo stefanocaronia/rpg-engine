@@ -1,8 +1,8 @@
 // The demo campaigns of the dashboard (D-272), made the first time, then kept, so that rpg can change them from their folder. Not part of the tests. One plays
 // free, the engine's own system, in tmp/dashboard-demo; the other the 5e of its repository beside this one, in tmp/dashboard-demo-5e, for the 5e's cards:
 // the death saves and the hit dice (D-513 (1)).
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { parseDocument } from "yaml";
 import { chosenPictureMaker } from "../../src/campaign/index.ts";
 import { runCommandLine } from "../../src/cli/command-line.ts";
@@ -52,13 +52,16 @@ export interface DemoOptions
     levels?: boolean;
     /** A campaign for writing an adventure (D-627), in place of the one in play: its author's page, with no party, scene nor dice (AUT-6). */
     writing?: boolean;
+    /** The party on a street of Guadoscuro, of carts and lanterns or of cars and street lamps (D-660), with two brigands, in place of the fight at the inn. */
+    street?: "fantasy" | "modern" | undefined;
 }
 
-/** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, the one on a palace's floor, and the one for writing. */
-export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false, levels = false): string
+/** The folder of each demo campaign; the one still in its setup has its own, the one with the party in a town, on a palace's floor, on a street, and the one for writing. */
+export function demoFolderOf(system: DemoSystem, setup = false, town = false, writing = false, levels = false, street?: "fantasy" | "modern"): string
 {
     const name = setup ? "dashboard-demo-setup" : system === "free" ? "dashboard-demo" : "dashboard-demo-5e";
-    return join(import.meta.dirname, "..", "..", "tmp", setup ? name : writing ? `${name}-writing` : town ? `${name}-town` : levels ? `${name}-levels` : name);
+    const where = writing ? "-writing" : town ? "-town" : levels ? "-levels" : street !== undefined ? `-street-${street}` : "";
+    return join(import.meta.dirname, "..", "..", "tmp", setup ? name : `${name}${where}`);
 }
 
 /** The demo of free, the engine's own system. */
@@ -119,8 +122,15 @@ const writingQuestions: DemoQuestion[] = [
     { question: "La torre senza porte: come ci si entra?", options: ["Dalle radici del grande tasso", "Con la parola incisa sul sigillo"] },
 ];
 
-/** Our extensions, in their repositories beside the engine's (D-506): the demo uses each that is there and built, as the player's own; the lockpicking needs the 5e. */
-const demoExtensions: { repository: string; system?: DemoSystem; }[] = [{ repository: "rpg-engine-weather" }, { repository: "rpg-engine-lockpicking", system: "5e" }];
+/**
+ * Our extensions, in their repositories beside the engine's (D-506): the demo uses each that is there and built, as the player's own; the lockpicking needs
+ * the 5e. On the street of cars, a package of the demo's own, whose page code paints each scooter (GRD-7).
+ */
+const demoExtensions: { name: string; folder: string; system?: DemoSystem; street?: "modern"; }[] = [
+    { name: "@rpgengine/weather", folder: resolve(import.meta.dirname, "..", "..", "..", "rpg-engine-weather") },
+    { name: "@rpgengine/lockpicking", folder: resolve(import.meta.dirname, "..", "..", "..", "rpg-engine-lockpicking"), system: "5e" },
+    { name: "demo-street-paint", folder: resolve(import.meta.dirname, "street-paint"), street: "modern" },
+];
 
 /** The demo's three scenes told as a book (T-227), in two chapters: the last scene of each, its title, its prose. */
 // Lupa's diary after each scene (D-497, T-491): a wolf writes none, so it is what she would say, if she had words (D-653).
@@ -182,9 +192,9 @@ export interface DemoDashboard extends Dashboard
  * anew each time it is served, as a campaign leaves its setup as its questions are answered. With `launcher`, a launcher of the demo's own is served too
  * (test/demo/launcher.ts), which opens this campaign's page, and the page finds it as a table's page finds the real one.
  */
-export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, levels = false, writing = false }: DemoOptions = {}): Promise<DemoDashboard>
+export async function serveDemo(ports?: number[], system: DemoSystem = "free", { chat = false, setup = false, launcher = false, page, hosts, town = false, levels = false, writing = false, street }: DemoOptions = {}): Promise<DemoDashboard>
 {
-    const folder = demoFolderOf(system, setup, town, writing, levels);
+    const folder = demoFolderOf(system, setup, town, writing, levels, street);
     const missing = system === "5e" ? fifthEditionMissing() : undefined;
 
     if (missing !== undefined) {
@@ -231,11 +241,11 @@ export async function serveDemo(ports?: number[], system: DemoSystem = "free", {
     } else if (!existsSync(join(folder, "campaign.yaml"))) {
         // The 5e's code works out the sheet as Ettore is written.
         context.systemCode = await loadSystemCode(context.systemFolders);
-        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town ? "town" : levels ? "levels" : "fight"));
+        await (writing ? makeWritingDemo(context, folder, system) : makeDemo(context, folder, system, town ? "town" : levels ? "levels" : street !== undefined ? `street-${street}` : "fight"));
     }
 
     // A campaign for writing has no extension's commands, so no lock to pick (AUT-2).
-    const lockpicking = !writing && linkDemoExtensions(folder, linked, join(packages, "node_modules"), system).includes("@rpgengine/lockpicking");
+    const lockpicking = !writing && linkDemoExtensions(folder, linked, join(packages, "node_modules"), system, street).includes("@rpgengine/lockpicking");
 
     // The lock and the tools, written once, on a demo made before them too.
     if (lockpicking && !existsSync(join(folder, "world", "items", `${demoLock}.md`))) {
@@ -382,30 +392,30 @@ function linkFifthEdition(systems: string): string
  * the player's yes, and listed in campaign.yaml. One not there, or made for another system, is unlinked and left out, unless the Packages page installed it,
  * and the terminal says so. The packages linked, by name.
  */
-function linkDemoExtensions(folder: string, linkedFolder: string, installed: string, system: DemoSystem): string[]
+function linkDemoExtensions(folder: string, linkedFolder: string, installed: string, system: DemoSystem, street: DemoOptions["street"]): string[]
 {
     const linked: string[] = [];
     const listed: Record<string, string | undefined> = {};
 
     for (const extension of demoExtensions) {
-        const repository = resolve(import.meta.dirname, "..", "..", "..", extension.repository);
+        const repository = extension.folder;
         const manifest = readManifest(repository);
-        const name = `@rpgengine/${extension.repository.replace(/^rpg-engine-/, "")}`;
+        const name = extension.name;
         const link = join(linkedFolder, name);
         unlinkFolder(link);
 
-        if (extension.system !== undefined && extension.system !== system) {
+        if ((extension.system !== undefined && extension.system !== system) || (extension.street !== undefined && extension.street !== street)) {
             continue;
         }
 
-        if (manifest === undefined || !existsSync(join(repository, manifest.main ?? "dist/index.js"))) {
+        if (manifest === undefined || !existsSync(join(repository, manifest.main ?? manifest["rpg-engine"]?.page ?? "dist/index.js"))) {
             const why = manifest === undefined ? `not beside the engine (${repository})` : `not built: run npm run build in ${repository}`;
-            console.log(`${extension.repository}: ${why}. The demo runs without it.`);
+            console.log(`${name}: ${why}. The demo runs without it.`);
             listed[name] = readManifest(join(installed, name))?.version;
             continue;
         }
 
-        mkdirSync(join(linkedFolder, "@rpgengine"), { recursive: true });
+        mkdirSync(dirname(link), { recursive: true });
         // A junction on Windows, which needs no rights; a link elsewhere.
         symlinkSync(repository, link, "junction");
         listed[manifest.name] = manifest.version;
@@ -443,10 +453,10 @@ function listExtensions(folder: string, listed: Record<string, string | undefine
     }
 }
 
-function readManifest(folder: string): { name: string; version: string; main?: string; } | undefined
+function readManifest(folder: string): { name: string; version: string; main?: string; "rpg-engine"?: { page?: string; }; } | undefined
 {
     try {
-        return JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { name: string; version: string; main?: string; };
+        return JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { name: string; version: string; main?: string; "rpg-engine"?: { page?: string; }; };
     } catch {
         return undefined;
     }
@@ -600,6 +610,128 @@ const squareMap = [
     "J12 → [[Ponte di Pietra]]",
 ];
 
+/**
+ * A street of carts (D-660): slabs along the houses, the floor paved, a cart, lanterns, a grate, a post, a fence with its gate, a courtyard and its lane; the
+ * campaign's own things (GRD-7): a handcart, coils of rope drawn as barrels, a bench drawn its own way, a rope rack three squares long in the street.
+ */
+const cordaiMap = [
+    "HHHHHHH++HHHHHHH",
+    ",,l,oo,,,,,,l,,,",
+    "................",
+    "..vvvv......g.k.",
+    "..vvvv........k.",
+    "........xxx.....",
+    ",,,,p,,,,,l,,,,,",
+    "fffffffGffffffff",
+    "::t:::::ss:::t::",
+    "rrrrrrrrrrrrrrrr",
+    ":::::::::::::::t",
+    "",
+    "H case dei cordai: building, blocks",
+    "+ portone della corderia: door",
+    ", lastricato: sidewalk",
+    "v carro del cordaio: vehicle, blocks",
+    "g grata della fogna: grate",
+    "l lanterna su palo: lamp",
+    "p palo per i cavalli: post",
+    "f steccato: fence, blocks",
+    "G cancello: door",
+    ": cortile: ground",
+    "t tiglio: tree, blocks",
+    "s panca: seat",
+    "r viottolo: road",
+    "k carretto a mano: handcart, blocks",
+    "o rotoli di corda: rope-coil, blocks",
+    "x rastrelliera delle corde: rope-rack, blocks",
+    "H1 → [[Locanda del Guado]]",
+    "A3 → [[Piazza del Pozzo]]",
+    "P3 → [[Ponte di Pietra]]",
+];
+
+/**
+ * A street of cars (D-660): sidewalks, the asphalt, a zebra crossing, street lamps, a hydrant, a grate, three cars parked in a row, a fence with a double
+ * gate, a car park of two rows of two, a warehouse's wall and its shutter; the campaign's own things (GRD-7): three scooters, bins drawn as barrels, planters.
+ */
+const banchinaMap = [
+    "HHHHHHH++HHHHHHHHH",
+    ",,l,,,,,,,,,l,vvv,",
+    "aaaaaaaaa..xx.....",
+    "...........xx.....",
+    "...........xx.....",
+    "...........xx...g.",
+    ",,,,p,,,,,l,,,b,b,",
+    "fffffffff==fffffff",
+    "..cc..cc..mmm.....",
+    "..cc..cc..........",
+    "..cc..cc..........",
+    "..................",
+    "#######====#######",
+    "",
+    "H palazzi: building, blocks",
+    "+ porta a vetri: door",
+    ", marciapiede: sidewalk",
+    ". asfalto: asphalt",
+    "a auto in sosta: car, blocks",
+    "c auto nel parcheggio: car, blocks",
+    "x strisce pedonali: crossing",
+    "l lampione: lamp",
+    "p idrante: post",
+    "g tombino: grate",
+    "f rete del parcheggio: fence, blocks",
+    "= cancello carrabile: door",
+    "# muro del magazzino: wall",
+    "m scooter: scooter, blocks",
+    "b bidone: bin, blocks",
+    "v fioriera: planter, blocks",
+    "H1 → [[Locanda del Guado]]",
+    "A4 → [[Piazza del Pozzo]]",
+    "R4 → [[Ponte di Pietra]]",
+];
+
+/**
+ * The campaign's own things on its streets' maps (GRD-7), drawn in the map's materials on a box 20 to a metre, front at the top: a handcart and a scooter
+ * of their size, one a footprint; coils of rope and bins drawn as the engine's barrels; the bench, an engine's thing, drawn as slats; a rope rack and a
+ * planter of no size, one a square along their pieces.
+ */
+const streetKinds = `
+square-kinds:
+  handcart:
+    like: vehicle
+    size: {width: 1.2 m, length: 2.4 m}
+    draw:
+      - {d: "M0 27h4v12h-4zM20 27h4v12h-4z", material: ink}
+      - {d: "M7 14L6 1M17 14L18 1M3 1h7M14 1h7", material: line}
+      - {d: "M4 14h16v32h-16z", material: wood}
+      - {d: "M4 22h16M4 30h16M4 38h16", material: line}
+  rope-coil:
+    like: barrel
+  seat:
+    draw:
+      - {d: "M2 9h36v7h-36zM2 18h36v7h-36zM2 27h36v5h-36z", material: wood}
+      - {d: "M8 9v23M32 9v23", material: line}
+  rope-rack:
+    like: counter
+    draw:
+      - {d: "M2 15h7v10h-7zM31 15h7v10h-7z", material: dark-wood}
+      - {d: "M8 18h24v4h-24z", material: wood}
+      - {d: "M12 22c0 9 5 9 5 0M20 22c0 12 5 12 5 0M14 18c0 -8 5 -8 5 0M23 18c0 -6 4 -6 4 0", material: line}
+  scooter:
+    like: vehicle
+    size: {width: 0.8 m, length: 1.8 m}
+    draw:
+      - {d: "M6 0h4v9h-4zM6 27h4v9h-4z", material: ink}
+      - {d: "M3 10c0 -4 10 -4 10 0v16c0 4 -10 4 -10 0z", material: metal}
+      - {d: "M5 15h6v10h-6z", material: cloth}
+      - {d: "M1 8h14", material: line}
+  bin:
+    like: barrel
+  planter:
+    like: counter
+    draw:
+      - {d: "M3 5h34v30h-34z", material: stone}
+      - {d: "M8 19a6 6 0 1 1 12 0a6 6 0 1 1 -12 0zM19 15a7 7 0 1 1 14 0a7 7 0 1 1 -14 0zM15 26a5 5 0 1 1 10 0a5 5 0 1 1 -10 0z", material: leaf}
+`;
+
 /** A clearing on a road in the fairies' wood (D-325): no walls, the ground of the forest it is in; trees, brush, a boulder, a pond, an overturned cart. */
 const clearingMap = [
     "TT..TT...==....TT.TT",
@@ -657,7 +789,7 @@ const caveMap = [
  * coins of the campaign. In the 5e a cleric of the third level, whose chain mail and pack make him encumbered, a night at the camp eats a ration, and the
  * torch he lit on the road still burns; attuned to two of three things.
  */
-async function makeDemo(context: Context, folder: string, system: DemoSystem, where: "fight" | "town" | "levels"): Promise<void>
+async function makeDemo(context: Context, folder: string, system: DemoSystem, where: "fight" | "town" | "levels" | "street-fantasy" | "street-modern"): Promise<void>
 {
     const rpg = async (...args: string[]): Promise<void> => {
         const result = await runCommandLine(args, context);
@@ -707,7 +839,13 @@ async function makeDemo(context: Context, folder: string, system: DemoSystem, wh
 
     // The torch he lights on the road: the 5e's, which burns down (UPK-3); in free play an effect of the campaign's words.
     await makeDemoWorld(rpg, (label, why) => makeSave(folder, context, label, why), system === "5e" ? "Torch" : "Torcia");
-    await (where === "town" ? makeDemoTown(rpg, folder) : where === "levels" ? makeDemoLevels(rpg, folder, system) : makeDemoFight(rpg, folder, system));
+    await (where === "town"
+        ? makeDemoTown(rpg, folder)
+        : where === "levels"
+        ? makeDemoLevels(rpg, folder, system)
+        : where === "fight"
+        ? makeDemoFight(rpg, folder, system)
+        : makeDemoStreet(rpg, folder, system, where === "street-modern" ? "modern" : "fantasy"));
     await rpg("effect", "add", "Ettore", "Benedizione", "--for", "1m");
     // A note of the player's written from the castellan's page in Lore, as the page writes it (D-371): notes have no command, the game never reads them.
     writeNote(folder, { id: "demo-castellano", title: "Agnese", text: "Non mi ha detto perché sua nipote viaggiava con i pellegrini.", at: "2026-12-12T10:00:00.000Z", page: demoCastellan, date: "day 1, 07:30" });
@@ -1327,6 +1465,30 @@ async function makeDemoFight(rpg: (...args: string[]) => Promise<void>, folder: 
     // Ettore has swung once in the 5e: his action is used, the bonus action and the reaction free (D-453); free play counts no uses of a turn.
     if (system === "5e") {
         await rpg("scene", "use", "--who", "Ettore", "--uses", "attack");
+    }
+}
+
+/**
+ * Two streets of Guadoscuro (D-660), and the party on one of them with two brigands: the Via dei Cordai, of slabs along the houses, a cart, lanterns, a
+ * grate, a hitching post and a fence with its gate before a courtyard crossed by a dirt lane; the Via della Banchina, of sidewalks with their kerb, asphalt,
+ * a zebra crossing, street lamps, a hydrant, three cars parked in a row, a fence with a double gate before a car park of two rows, and a warehouse's shutter.
+ */
+async function makeDemoStreet(rpg: (...args: string[]) => Promise<void>, folder: string, system: DemoSystem, look: "fantasy" | "modern"): Promise<void>
+{
+    appendFileSync(join(folder, "campaign.yaml"), streetKinds);
+    await rpg("write", "Via dei Cordai", "--type", "place", "--text", ["La via che scende dalla piazza al ponte, coi cordai sotto i portici.", "", "```map", ...cordaiMap, "```"].join("\n"));
+    await rpg("write", "Via della Banchina", "--type", "place", "--text", ["La via del porto sotto le luci al sodio.", "", "```map", ...banchinaMap, "```"].join("\n"));
+    await rpg("write", "Guadoscuro", "--add", "contains=[[Via dei Cordai]]", "--add", "contains=[[Via della Banchina]]");
+    const street = look === "fantasy" ? "Via dei Cordai" : "Via della Banchina";
+    await rpg("move", "Ettore", "Lupa", "--to", street);
+    copyFileSync(join(import.meta.dirname, "brigante.webp"), join(folder, "images", "Brigante.webp"));
+    const base = system === "5e" ? ["--set", "creature=[[Bandit]]"] : [];
+    await rpg("write", "Brigante", "--type", "creature", ...base, "--set", "image=[[Brigante.webp]]", "--text", "Un brigante della Strada del Re.");
+    await rpg("scene", "open", "--title", "Agguato in strada", "--type", "exploration", "--place", street, "--creatures", "Brigante=2", "--seen", "Brigante=brigante incappucciato", "--now", "Due incappucciati sbucano dal buio");
+    const squares = look === "fantasy" ? { Ettore: "F6", Lupa: "G7", "Brigante 1": "J3", "Brigante 2": "L9" } : { Ettore: "J5", Lupa: "K2", "Brigante 1": "P6", "Brigante 2": "E10" };
+
+    for (const [who, square] of Object.entries(squares)) {
+        await rpg("move", who, "--at", square);
     }
 }
 

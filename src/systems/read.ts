@@ -13,7 +13,7 @@ import { comparableText, sameName } from "../core/text.ts";
 import { readYamlValues } from "../core/yaml-file.ts";
 import { type SystemLayer, withCampaignData } from "./campaign-data.ts";
 import { systemApiProblem, systemHasCode } from "./code.ts";
-import { actVerbs, type CheckAtom, type CheckOperator, type Down, type GameSystem, type GridRules, plainRoll, rulesetSetting, type SheetGroup, type SheetVerb, systemFileName, type Travel } from "./game-system.ts";
+import { actVerbs, type CheckAtom, type CheckOperator, type Down, type GameSystem, type GridRules, plainRoll, rulesetSetting, type SheetGroup, type SheetVerb, type SquareKind, systemFileName, type Travel } from "./game-system.ts";
 import { isMap } from "./maps.ts";
 import { type gridSchema, sheetEntryPattern, systemSchema, type travelSchema } from "./schema.ts";
 import { chosenVersion, withVersion } from "./versions.ts";
@@ -350,6 +350,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         })),
         conditions: data.conditions ?? [],
         conditionIcons: data["condition-icons"] ?? {},
+        squareKinds: squareKindsOf(data["square-kinds"] ?? {}),
         icons: data.icons ?? {},
         widgets: declaredWidgets(data.widgets),
         figures: data.figures ?? {},
@@ -659,6 +660,18 @@ function gridOf(data: z.infer<typeof gridSchema>): GridRules
     const { square, size, footprints, leaving, difficult, ...rest } = data;
     // A game without difficult ground counts every square alike.
     return { ...rest, difficult: difficult ?? 1, square: readLength(square) ?? 0, ...(size === undefined ? {} : { size }), footprints: footprints ?? {}, ...(leaving === undefined ? {} : { leaving }) };
+}
+
+/** The kinds of square the system adds or redraws, as the engine reads them (GRD-7): a size in metres. */
+function squareKindsOf(data: NonNullable<z.infer<typeof systemSchema>["square-kinds"]>): Record<string, SquareKind>
+{
+    return Object.fromEntries(
+        Object.entries(data).map(([name, kind]) => [name, {
+            ...(kind.like === undefined ? {} : { like: kind.like }),
+            ...(kind.draw === undefined ? {} : { draw: kind.draw }),
+            ...(kind.size === undefined ? {} : { size: { width: readLength(kind.size.width) ?? 0, length: readLength(kind.size.length) ?? 0 } }),
+        }]),
+    );
 }
 
 /** The system's travel as the engine reads it (TRV-1–TRV-3): speeds in metres an hour, factors as numbers. */

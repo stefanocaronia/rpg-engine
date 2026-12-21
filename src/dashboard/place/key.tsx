@@ -1,10 +1,11 @@
 // The place map's key: what packages mark on it, the veil of the player's turn, the things of the legend drawn small with their names, where the squares lead.
 import type { ShownGrid } from "../data.ts";
 import { pageDirection, t } from "../text.ts";
-import { groundKinds } from "./map.ts";
+import { Drawn } from "./drawn.tsx";
+import { groundKinds, standsAs } from "./map.ts";
 import { MarksKey, type PlaceArea, type PlaceMark } from "./marks.tsx";
 import { Corner, Ground } from "./paper.tsx";
-import { Thing } from "./things.tsx";
+import { LampLight } from "./things.tsx";
 
 export type Feature = ShownGrid["legend"][number];
 
@@ -53,9 +54,10 @@ export function featureName(feature: { name: string; kind: string; }): string
     return feature.name === feature.kind ? builtIn[feature.kind] ?? feature.name : feature.name;
 }
 
-/** A thing of the legend drawn small, as on the map, for the key. */
+/** A thing of the legend drawn small, as on the map and with its drawing, for the key: one with a footprint lying across it, as a car, at least 18 of its 40 tall. */
 function Swatch({ feature, ground }: { feature: Feature; ground: string; })
 {
+    const across = feature.footprint === undefined ? 40 : Math.max(18, (40 * Math.min(...feature.footprint)) / Math.max(...feature.footprint));
     return (
         <svg class={`lm-swatch lm-look-${ground}`} viewBox="0 0 40 40" aria-hidden="true">
             <rect class="lm-paper" width={40} height={40} />
@@ -73,7 +75,12 @@ function Swatch({ feature, ground }: { feature: Feature; ground: string; })
                             )
                             : groundKinds.includes(feature.kind)
                             ? <Ground kind={feature.kind} x={0} y={0} side={40} seed={{ column: 0, row: 0 }} />
-                            : <Thing kind={feature.kind} symbol={feature.symbol} x={0} y={0} w={40} h={40} cells={[[0, 0]]} />}
+                            : (
+                                <>
+                                    {standsAs(feature) === "lamp" && <LampLight x={0} y={0} />}
+                                    <Drawn feature={feature} x={0} y={(40 - across) / 2} w={40} h={across} cells={[[0, 0]]} />
+                                </>
+                            )}
                         {feature.difficult && <Corner x={0} y={0} side={40} />}
                     </>
                 )}

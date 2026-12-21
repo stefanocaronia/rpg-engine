@@ -193,6 +193,8 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         expect(await refused("move", "Kira", "--at", "A1")).toContain("A1 is a wall");
         expect(await refused("move", "Kira", "Bran", "--at", "D3")).toContain("Put one at a time on the map");
         expect(await refused("move", "Bran", "--at", "D3")).toContain("Guado has no map");
+        // The refusal says how a map is drawn, its square and its kinds, as the scene's words do (GRD-1, GRD-2).
+        expect(await refused("move", "Bran", "--at", "D3")).toMatch(/Draw it first with write, in a new section of its page: .* a square 2 m a side, .* its kind, in English, one of wall, .*\. Nothing moved\.$/);
         // Into a place and onto a wall: refused before anything moves.
         expect(await refused("move", "Oste", "--to", "Locanda", "--at", "A1")).toContain("A1 is a wall");
         expect(innPage()).not.toContain("Oste");

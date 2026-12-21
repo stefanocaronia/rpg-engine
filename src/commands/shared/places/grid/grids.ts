@@ -1,13 +1,16 @@
 // The map of a place in play (GRD-1–GRD-3, D-324): its grid from the page's text, who stands where on it as the place's `at` lists them, what of them is
 // wrong, and the squares a move leaves and takes.
+import { formatStep } from "../../../../core/length.ts";
 import { rememberedByText } from "../../../../core/memo.ts";
 import type { Problem } from "../../../../core/problem.ts";
 import { comparableText } from "../../../../core/text.ts";
 import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
-import { squareKinds } from "../../../../map/index.ts";
+import { type DeclaredKind, playedKinds, squareKindIssues, squareKinds } from "../../../../map/index.ts";
 import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
+import type { GameSystem } from "../../../../systems/index.ts";
 import { copyPlace, inSceneReach, sceneMembers, scenePlace } from "../../scene/scene.ts";
+import { measuresOf } from "../world/measures.ts";
 
 /** Someone or something on a place's map (GRD-3): the entry of `at` as written, the page or the copy of the open scene it names, and its square. */
 export interface Standing
@@ -45,10 +48,10 @@ export function placeLook(world: World, place: Page, grid: Grid): { grid: Grid; 
 
 /**
  * A word on a place just written (GRD-2): what of its map does not read, at every write while it does not, as a fix written outside the block changes nothing
- * of it; and, when the map changed, the kinds the dashboard does not draw, which it draws neutral, the characters drawn as squares, and, at the open scene's
- * place or one inside it, who of the scene acts there on no square.
+ * of it; and, when the map changed, the kinds neither the engine nor the game draws, which the dashboard draws neutral, the characters drawn as squares, and,
+ * at the open scene's place or one inside it, who of the scene acts there on no square.
  */
-export function gridNotes(before: Page | undefined, after: Page, world: World, scene: Scene | undefined): string[]
+export function gridNotes(before: Page | undefined, after: Page, world: World, scene: Scene | undefined, system: GameSystem | undefined): string[]
 {
     const map = placeGrid(after);
 
@@ -64,15 +67,37 @@ export function gridNotes(before: Page | undefined, after: Page, world: World, s
 
     // Who is drawn as part of the place goes, kind and all: only what stays is told its kind.
     const people = drawnPeople(world, scene, map.grid);
-    const known = new Set<string>(squareKinds);
-    const unknown = map.grid.features.filter((feature) => feature.kind !== "" && !known.has(feature.kind) && !people.includes(feature)).map((feature) => `${feature.symbol} ${feature.kind}`);
-    const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds instead, in English: ${squareKinds.join(", ")}.`];
+    const known = knownKinds(system);
+    const unknown = map.grid.features.filter((feature) => feature.kind !== "" && !known.includes(feature.kind) && !people.includes(feature)).map((feature) => `${feature.symbol} ${feature.kind}`);
+    const drawn = unknown.length === 0 ? [] : [`The map draws ${unknown.join(", ")} neutral: write each with one of its kinds instead, in English: ${known.join(", ")}.`];
     const named = people.map((feature) => `${feature.symbol} ${feature.name}`);
     const peopleNote = people.length === 0 ? [] : [`The map draws ${named.join(", ")} as part of the place: take them out of its rows and legend, and put each on their square with move --at.`];
     const here = world.pages.find((page) => page.path === after.path);
     const inScene = here !== undefined && inSceneReach(world, scene, here);
     const off = scene === undefined || !inScene ? undefined : offMapNote(world, here, scene, sceneMembers(scene));
     return [...problems, ...drawn, ...peopleNote, ...(off === undefined ? [] : [off])];
+}
+
+/** The kinds a map's legend may name (GRD-2, GRD-7): the game's own things first, then the engine's list. */
+export function knownKinds(system: GameSystem | undefined): string[]
+{
+    const own = Object.keys(gameKinds(system)).filter((kind) => !(squareKinds as readonly string[]).includes(kind));
+    return [...own, ...squareKinds];
+}
+
+/** The kinds of square the game adds or redraws (GRD-7), its system's with its extensions' and the campaign's over them, without one the map refuses. */
+export function gameKinds(system: GameSystem | undefined): Record<string, DeclaredKind>
+{
+    return playedKinds(system?.squareKinds ?? {});
+}
+
+/** What of the kinds of square a game system adds or redraws the map refuses (GRD-7), for validate: its own, as what an extension or the campaign adds is refused whole (CAM-3). */
+export function squareKindProblems(system: GameSystem | undefined): Problem[]
+{
+    return Object.entries(system?.squareKinds ?? {}).flatMap(([name, kind]) => squareKindIssues(name, kind)).map((issue): Problem => ({
+        message: `The map leaves out one of the kinds of square of the game system ${system?.name ?? ""}: ${issue}.`,
+        fix: `install another version of it with package install ${system?.name ?? ""}, or tell its author`,
+    }));
 }
 
 /** Who stands where in a place (GRD-3): its `at` entries, each with the page or the copy of the open scene it names, and its square when it gives one. */
@@ -202,14 +227,34 @@ export function mapPlaceOf(world: World, scene: Scene | undefined, name: string)
     return place === undefined ? undefined : { place, into: true };
 }
 
+/** The side of a square where the game system gives none, in metres (GRD-4, GRD-7). */
+export const defaultSquare = 1.5;
+
+/**
+ * How a place's map is drawn, for whoever is told to draw one (GRD-1, GRD-2, GRD-7): its block, the side of a square, the legend's lines and the kinds they
+ * name, the game's own first; `first` says what to draw, as Draw it. The kinds are said here, before the map is written, or the master writes ones it
+ * knows from elsewhere.
+ */
+export function howToDrawMap(first: string, world: World, system: GameSystem | undefined): string
+{
+    const measures = measuresOf(world.root, system);
+    // As a step is said, with its half metre: a rounded side has every car drawn a square short.
+    const side = formatStep(system?.grid?.square ?? defaultSquare, measures.units, measures.imperial);
+    return `${first} with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, a square ${side} a side, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind, in English, one of ${
+        knownKinds(system).join(", ")
+    }: "r <its name, in the campaign's language>: rubble, difficult". Draw each thing as long and wide as it is.`;
+}
+
 /** For a fight or an exploration in a place with no map: to draw one, as where everyone stands matters there (D-606); never for a structure, whose levels have theirs. */
-export function noMapNote(world: World, place: Page | undefined): string | undefined
+export function noMapNote(world: World, place: Page | undefined, system: GameSystem | undefined): string | undefined
 {
     if (place === undefined || placeGrid(place) !== undefined || levelsOf(world, place).length > 0) {
         return undefined;
     }
 
-    return `${place.name} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. Draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r <its name, in the campaign's language>: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
+    return `${place.name} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. ${
+        howToDrawMap("Draw what the scene can reach now", world, system)
+    } Draw no one on it: put each one in the scene on their square with move --at.`;
 }
 
 /** Takes copies of the open scene off the map of the place each stands in (GRD-3, CON-3), as they leave, go down, or the scene closes or goes elsewhere. */

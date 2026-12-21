@@ -811,9 +811,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 24, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 25, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -843,9 +844,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25].map((api) => readsApi(api, "system"))).toEqual([
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].map((api) => readsApi(api, "system"))).toEqual([
             false,
             false,
+            true,
             true,
             true,
             true,
@@ -874,9 +876,9 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 25 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 26 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 25, and this rpg-engine reads the API 1 to 24 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 26, and this rpg-engine reads the API 1 to 25 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
         );
     });
 });

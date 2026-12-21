@@ -169,7 +169,7 @@ export function setOrder(root: string, world: World, order: string[], context: C
     const part = current.order === undefined && current.type !== "combat" ? situationPart("combat", context, campaignSystem(root, context)) : "";
     const result = { action: "order" as const, order: named, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: members.filter((name) => !named.includes(name)), ended };
     // Turns that start: how the fight ends, before the master decides it (T-319); a map to draw, where the place has none (D-606).
-    const noMap = current.order === undefined ? noMapNote(world, scenePlace(world, current)) : undefined;
+    const noMap = current.order === undefined ? noMapNote(world, scenePlace(world, current), campaignSystem(root, context)) : undefined;
     const started = current.order === undefined ? { started: true as const, ...(noMap === undefined ? {} : { noMap }) } : {};
     return part === "" ? { ...result, ...started } : { ...result, ...started, part };
 }

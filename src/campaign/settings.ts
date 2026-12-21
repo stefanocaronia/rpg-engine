@@ -630,6 +630,10 @@ export const settingsSchema = z.object({
     travel: z.unknown().optional().describe("what the campaign adds to how its game system travels, by key: paces, hours, terrain and kinds of road, such as kinds: {canal: {}}"),
     values: z.unknown().optional().describe("names the campaign adds to the closed lists of its game system, by field, such as languages: [Lingua dei Guadi]"),
     "condition-icons": z.unknown().optional().describe("the drawings of effects on the dashboard by their names, over the game system's: the d of an SVG path on a grid of 24, such as Benedizione: M12 3v18"),
+    "square-kinds": z.unknown().optional().describe(
+        "things of the campaign's own on a place's map, by name in English, over the game system's: the engine's thing each stands as, its strokes, each with a material of the map, and its size, "
+            + "such as gallows: {like: pillar, draw: [{d: M4 4h32v32h-32Z, material: wood}], size: {width: 2 m, length: 2 m}}; or an engine's thing by its name, with only its draw",
+    ),
     // Checked by the adventures module when it is written and exported, as the coins by the money module (D-627).
     adventure: z.unknown().optional().describe(
         "while an adventure is written, what who will run the adventure needs to know, by entry: levels (1-3, or 5), party, length, content (a list of strong themes), author, license, version",
@@ -648,7 +652,7 @@ export const listSettingNames: SettingName[] = ["lines", "veils", "orders", "tab
 export const listLimits: Partial<Record<SettingName, { items: number; length: number; }>> = { orders: { items: 6, length: 120 } };
 
 /** The settings that hold entries by name, what the campaign adds to its game system (CAM-1): given or removed one entry at a time. */
-export const mapSettingNames: SettingName[] = ["fields", "tables", "computed", "counters", "recipes", "travel", "values", "condition-icons"];
+export const mapSettingNames: SettingName[] = ["fields", "tables", "computed", "counters", "recipes", "travel", "values", "condition-icons", "square-kinds"];
 
 /** The settings that hold entries by name: what the campaign adds to its game system, where the dashboard shows the extensions' widgets (D-502), and the items of a custom difficulty or rigor (T-132). */
 export const entrySettingNames: SettingName[] = [...mapSettingNames, "widgets", "custom-difficulty", "custom-rigor", "adventure"];

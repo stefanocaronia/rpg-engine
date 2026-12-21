@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Context } from "../src/core/context.ts";
 import type { LogEntry } from "../src/core/log.ts";
+import { squareKinds } from "../src/map/index.ts";
 import { loadSystemCode } from "../src/systems/index.ts";
 
 /**
@@ -179,8 +180,10 @@ export function useSystem(folder: string, system: string): void
     writeFileSync(settings, /^system:.*$/m.test(written) ? written.replace(/^system:.*$/m, `system: ${system}`) : `${written}system: ${system}\n`);
 }
 
-/** What scene open and the first order say of a fight's or an exploration's place with no map (D-606). */
-export function noMapText(place: string): string
+/** What scene open and the first order say of a fight's or an exploration's place with no map (D-606): the engine's kinds, a square of `side`, the fake system's. */
+export function noMapText(place: string, side = "2 m"): string
 {
-    return `${place} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. Draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind from the map's list, such as tree, rubble or vehicle: "r <its name, in the campaign's language>: rubble, difficult". Draw no one on it: put each one in the scene on their square with move --at.`;
+    return `${place} has no map, and where everyone stands matters here: draw it first, then tell the scene, and only then the rest. Draw what the scene can reach now with write, in a new section of its page: a block that opens with \`\`\`map, one character a square, a square ${side} a side, # wall, . ground, + door, a space outside; inside the same block, after a blank line, one legend line for each other character, its name in the campaign's language then its kind, in English, one of ${
+        squareKinds.join(", ")
+    }: "r <its name, in the campaign's language>: rubble, difficult". Draw each thing as long and wide as it is. Draw no one on it: put each one in the scene on their square with move --at.`;
 }

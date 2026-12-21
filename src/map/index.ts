@@ -4,7 +4,8 @@ export { cellOf, cellOwner, type Circle, circlePolygon, insidePolygon, isAlike, 
 export { crossingAlong, directionHelp, directionName, directionTo, distanceBetween, meanPoint, type Point, pointAlong, pointFrom, readDirection } from "./geometry.ts";
 export { type Hex, hexCentre, hexOf, hexRow, hexSteps, hexWidth, paintedHexes } from "./hexes.ts";
 export { crossesLine, crossingOfLines, crossingsAlong, distanceToLine, lineLength, nearestOnLine, type OnLine, pointAtLength } from "./lines.ts";
-export { biomes, fabrics, levelPassageKinds, placeKinds, squareKinds, streetKinds, townKinds } from "./looks.ts";
+export { biomes, drawMaterials, fabrics, groundKinds, levelPassageKinds, placeKinds, squareKinds, streetKinds, thingKinds, thingSizes, townKinds } from "./looks.ts";
+export { pathReads } from "./path.ts";
 export {
     acrossCandidates,
     alongCandidates,
@@ -93,4 +94,5 @@ export {
     type WalkLine,
     walkReach,
 } from "./real/index.ts";
+export { type DeclaredKind, type KindLook, kindLook, mostSquareKinds, playedKinds, squareKindIssues, squareKindsIssues } from "./square-kinds.ts";
 export { quickestAmong, quickestWay, type Speed, type Start, type Step, type Stretch, stretchesOf, type Way } from "./ways.ts";

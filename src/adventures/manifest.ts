@@ -33,6 +33,8 @@ export interface AdventureManifest
     /** The place it starts in, and its opening page for the master. */
     start?: string;
     opening?: string;
+    /** The kinds of square its maps add or redraw, by name, as campaign.yaml writes them: checked against the game system when it is installed (GRD-7). */
+    squareKinds?: Record<string, unknown>;
 }
 
 const words = (most: number) => z.string().trim().min(1).refine((text) => text.split(/\s+/).length <= most, `at most ${most} words`);
@@ -58,6 +60,7 @@ export const manifestSchema = z.object({
     party: z.union([z.string(), z.number()]).transform(String).optional(),
     start: z.string().trim().min(1).optional(),
     opening: z.string().trim().min(1).optional(),
+    "square-kinds": z.record(z.string(), z.unknown(), { error: "kinds of square by name, as campaign.yaml writes them, such as gallows: {like: pillar}" }).optional(),
 }).strict();
 
 /** A text as the manifest takes it for a title or an about: its first sentence, at most so many words, for an export to read again. */
@@ -87,7 +90,7 @@ export function readManifest(text: string, label: string): AdventureManifest
         throw new Error(`${label}: ${issue.path.length === 0 ? "" : `${issue.path.join(".")}, `}${issue.message}. Fix ${manifestFileName} and give it again.`);
     }
 
-    const { needs, levels, content, start, opening, ...rest } = checked.data;
+    const { needs, levels, content, start, opening, "square-kinds": squareKinds, ...rest } = checked.data;
     return {
         ...rest,
         needs: { ...(needs?.system === undefined ? {} : { system: needs.system }), extensions: needs?.extensions ?? {} },
@@ -95,6 +98,7 @@ export function readManifest(text: string, label: string): AdventureManifest
         content: content ?? [],
         ...(start === undefined ? {} : { start: linkName(start) }),
         ...(opening === undefined ? {} : { opening: linkName(opening) }),
+        ...(squareKinds === undefined || Object.keys(squareKinds).length === 0 ? {} : { squareKinds }),
     };
 }
 
@@ -117,6 +121,7 @@ export function writeManifest(manifest: AdventureManifest): string
         ...(rest.party === undefined ? {} : { party: rest.party }),
         ...(rest.start === undefined ? {} : { start: `[[${rest.start}]]` }),
         ...(rest.opening === undefined ? {} : { opening: `[[${rest.opening}]]` }),
+        ...(rest.squareKinds === undefined ? {} : { "square-kinds": rest.squareKinds }),
     };
     return stringify(written, { lineWidth: 0 });
 }

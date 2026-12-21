@@ -1,0 +1,13 @@
+{
+  "name": "demo-street-paint",
+  "version": "1.0.0",
+  "description": "The demo's own package on its street of cars: its page code paints each scooter in one of the map's four car paints.",
+  "type": "module",
+  "private": true,
+  "keywords": ["rpg-engine-package"],
+  "rpg-engine": {
+    "kind": "extension",
+    "api": 25,
+    "page": "page.js"
+  }
+}

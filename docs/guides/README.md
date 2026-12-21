@@ -29,7 +29,7 @@ A game system and an extension have the same code: what one can do, the other ca
 - **Ask the player for a roll**, with the dashboard's buttons, or their own dice told in the chat.
 - **Write the game**: any field of a page, a counter within its limits, an effect; and keep state of its own in the campaign.
 - **Show widgets** on the dashboard, declared in its `system.yaml` or `extension.yaml` and filled by its code: a chip at the top (the weather now), a card beside the rolls (the lock being picked), a card at the end of the scene, sheet, world or journal (today's weather), a mark on each of the party (the 5e's dying), or the card a roll is asked in (the 5e's death save).
-- **Draw in the page** with a page module in Preact: figures inside its widgets (the lock's tumblers), cards and pages of its own, a tab beside Party and Scene; a game system can also draw a group of its sheet in its own way.
+- **Draw in the page** with a page module in Preact: figures inside its widgets (the lock's tumblers), cards and pages of its own, a tab beside Party and Scene; a game system can also draw a group of its sheet in its own way; either can draw a kind of `square-kinds` on a place's map.
 
 Code reaches the game through `game`, the object the engine gives it: the engine's dice, its time, its pages, so that the log and the dashboard follow what it does. The contract, with every hook and part: [Reference: extensions and code](../extensions.md#3-code).
 

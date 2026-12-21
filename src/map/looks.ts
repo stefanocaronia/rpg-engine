@@ -43,6 +43,9 @@ export const squareKinds = [
     "floor",
     "ground",
     "road",
+    "sidewalk",
+    "asphalt",
+    "crossing",
     "door",
     "open-door",
     "secret-door",
@@ -50,6 +53,7 @@ export const squareKinds = [
     "window",
     "low-wall",
     "hedge",
+    "fence",
     "stairs",
     "ladder",
     "trapdoor",
@@ -79,8 +83,12 @@ export const squareKinds = [
     "altar",
     "machine",
     "vehicle",
+    "car",
     "tent",
     "stall",
+    "lamp",
+    "post",
+    "grate",
     "building",
     "hazard",
     "mark",
@@ -97,3 +105,37 @@ export const streetKinds = ["avenue", "street", "alley", "canal", "stairs"] as c
 
 /** The kinds of a passage between levels the page names and draws (LVL-3): roads like the others, travelled as the game system says, else as a road. */
 export const levelPassageKinds = ["stairs", "staircase", "ladder", "lift", "elevator", "trapdoor", "hatch"] as const;
+
+/**
+ * The engine's ground and structures (GRD-7), closed: the page draws each by its neighbours, and a game never adds or redraws one; the other square kinds are
+ * things, each a drawing in its own box.
+ */
+export const groundKinds: readonly string[] = [
+    "wall",
+    "rock",
+    "floor",
+    "ground",
+    "road",
+    "door",
+    "open-door",
+    "secret-door",
+    "opening",
+    "window",
+    "shallow-water",
+    "deep-water",
+    "mud",
+    "rubble",
+    "brush",
+    "sidewalk",
+    "asphalt",
+    "crossing",
+];
+
+/** The engine's things (GRD-7): the square kinds that are not ground or a structure. */
+export const thingKinds: readonly string[] = squareKinds.filter((kind) => !groundKinds.includes(kind));
+
+/** The size of the engine's things that have one (GRD-7), in metres: across, and along from its front at the top. */
+export const thingSizes: Readonly<Record<string, { width: number; length: number; }>> = { car: { width: 2, length: 4.5 } };
+
+/** The map's materials a stroke of a drawing names (GRD-7), never a colour: line is a stroke without a fill; bodywork, a car's paint, one of four from one thing to the next. */
+export const drawMaterials = ["wood", "dark-wood", "stone", "metal", "cloth", "glass", "paint", "leaf", "water", "fire", "paper", "ink", "line", "bodywork"] as const;

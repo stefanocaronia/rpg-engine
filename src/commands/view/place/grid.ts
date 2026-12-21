@@ -2,11 +2,12 @@
 import { formatStep } from "../../../core/length.ts";
 import { comparableText } from "../../../core/text.ts";
 import { type Grid, reachable, type Square, squareName, squaresApart } from "../../../grid/index.ts";
+import { kindLook } from "../../../map/index.ts";
 import { type Page, parsePageReference } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import type { GridRules } from "../../../systems/index.ts";
 import { campaignSystem } from "../../shared/campaign/world.ts";
-import { isTurnOf, type Measures, measuresOf, movedThisTurn, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../../shared/places/index.ts";
+import { defaultSquare, gameKinds, isTurnOf, type Measures, measuresOf, movedThisTurn, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../../shared/places/index.ts";
 import { copyPage, inSceneReach, readOpenScene } from "../../shared/scene/scene.ts";
 import { knowsWay } from "../levels.ts";
 import { knownCopy, knownInScene, knownPage, seenName, strangerName } from "./names.ts";
@@ -30,6 +31,7 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
     const inScene = new Set((here?.with ?? []).map((link) => comparableText(parsePageReference(link).name)));
     const system = campaignSystem(sight.root, sight.context);
     const measures = measuresOf(sight.root, system);
+    const kinds = gameKinds(system);
     const standings = standing(sight.world, place, here).filter((one) => !afar || (one.page !== undefined && sight.party.includes(one.page)));
     const self = standings.find((one): one is Standing & { square: Square; } => one.page === sight.knowledge.pc && one.square !== undefined);
     const at = standings.flatMap((one): ShownGrid["at"] => {
@@ -79,6 +81,7 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
             kind: feature.kind,
             ...(feature.blocks ? { blocks: true as const } : {}),
             ...(feature.difficult ? { difficult: true as const } : {}),
+            ...kindLook(feature.kind, kinds, system?.grid?.square ?? defaultSquare),
         })),
         ground,
         exits: grid.exits.filter((exit) => !hidden.has(grid.lines[exit.square.row]?.[exit.square.column] ?? "")).map(

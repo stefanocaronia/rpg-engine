@@ -49,8 +49,7 @@ calendar:
 | `attribution` | the licence line it requires |
 | `needs` | `{system}` it is made for |
 | `calendar` | months replacing the core's; the campaign's own wins |
-| `fields`, `tables`, `computed`, `counters`, `recipes`, `values` | additions to the system, as in [`campaign.yaml`](game-systems.md#5-what-a-campaign-adds) |
-| `condition-icons` | drawings of effects by name |
+| `fields`, `tables`, `computed`, `counters`, `recipes`, `values`, `condition-icons`, `square-kinds` | additions to the system, as in [`campaign.yaml`](game-systems.md#5-what-a-campaign-adds) |
 | `icons` | SVG paths on 24×24, stroked in the dashboard's colour; at most 40 |
 | `widgets` | at most 8 (below) |
 | `figures` | `{width, height, mirror?}` of each page-code figure; at most 8 |
@@ -58,7 +57,7 @@ calendar:
 An unknown key is refused by name.
 
 - Layers: the system, the extensions in `campaign.yaml`'s order, the campaign; the nearest wins.
-- `fields`, `tables`, `computed`, `counters`, `condition-icons` replace a same-named entry below; a recipe adds to the one below; `values` adds names to lists.
+- `fields`, `tables`, `computed`, `counters`, `condition-icons`, `square-kinds` replace a same-named entry below; a recipe adds to the one below; `values` adds names to lists.
 - Naming a core field (`role`, `status`, `contains`), or additions the system cannot read, stop the game (below).
   `validate` reports both.
 - A package `campaign.yaml` names that the engine cannot use stops the game: missing, made for another API,
@@ -140,7 +139,7 @@ export default weather;
 | `addEffect`, `endEffect` `(page, name, why)` | add an endless effect, end one |
 
 - It writes no other file. After the call stops (as while `ask` waits), writes and rolls with `who` throw.
-- Code runs in the chat server: a loop that never yields stops the dashboard and the master's tools.
+- Code runs in the chat server: a loop that never yields stops it.
 
 `ask({who?, question, check, notation, target?, roll?, decline?, rule?, says?, tones?, card?})`:
 
@@ -190,7 +189,7 @@ A package may draw in the page with its code, in the dashboard's style.
 
 - `page` names an ES module inside the package, served at `/pkg/<package>/<version>~<print>/` and listed at `/api/modules`. It imports `preact` and `rpg-engine/page` from the page.
 - A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown; such a card is drawn only when its hook gives data for them.
-- An error shows in its card, saying whose; a failing group falls back to the dashboard's.
+- An error shows in its card, saying whose; a failing group or square falls back to the dashboard's.
 
 | Default export | What it gives |
 |---|---|
@@ -200,6 +199,7 @@ A package may draw in the page with its code, in the dashboard's style.
 | `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's; `item`: a thing's page, `who` the thing |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
+| `squares` | by a declared `square-kinds` name, SVG on its box in the map's SVG: no shadow root, no `style` nor `<style>`; an extension's over its system's |
 
 | Prop | For | Meaning |
 |---|---|---|
@@ -213,6 +213,7 @@ A package may draw in the page with its code, in the dashboard's style.
 | `buttons`, `answer(button)`, `sent`, `ended` | body | the question's buttons and state |
 | `prompt`, `rule`, `parts`, `target`, `rolled`, `rest` | body | the question, its target, the last roll, a rest's dice |
 | `name`, `title`, `who`, `values`, `value(field)`, `roll(field)`, `asked(field)`, `answer()`, `explain()` | group | its fields, any sheet field, rolls, the check it answers |
+| `kind`, `box`, `squares`, `tone`, `material(name)` | square | its squares, a car's paint 0–3, a material's classes |
 
 - A screened target is `{screened: true}`, then `{met, natural?, screened: true}`.
 - Parts: `Button`, `Icon`, `Dice`, `Track` and the rest, `statusIcons`, and `<Counter value={…} />`, a sheet value drawn as the sheet does; `as="bar"`/`"marks"` and `label` override.
@@ -250,8 +251,7 @@ The `package` command; `--json` returns data.
 - The same command installs every kind, told by the file at its top: a game system (`system.yaml`), a language (`language.yaml`, from npm too), an adventure (`adventure.yaml`), a theme (`theme.yaml`).
 - **Data packages** (adventures, themes, languages) come from a GitHub link, a `.zip` or a folder. A GitHub repository carries the topic `rpg-engine-adventure`, `rpg-engine-theme` or `rpg-engine-language`; its link reads the default branch, or the branch or tag after `/tree/`.
 - A theme or a language is unpacked once for every campaign on the computer, and updated only from the repository it came from. Its `engine` in the yaml, quoted (`engine: "0.22"`), is the lowest RPG Engine that reads it.
-- A theme's optional `preview`, a picture of the page in each mode, shows in Settings and Packages; else a sample of its colours.
-- `package install <folder> --link` reads a theme where it is, so its author sees each change live; `package new "<name>"` makes a theme from a template and links it.
+- A theme's `preview`, `package new` and `--link`: the [theme guide](guides/theme.md).
 - The dashboard's Packages page installs by a link, an npm name, a folder or a file, and lists what npm and GitHub's topics offer.
 
 ## 6. Tests

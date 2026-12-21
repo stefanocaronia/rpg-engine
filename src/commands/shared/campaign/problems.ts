@@ -7,7 +7,7 @@ import { comparableText } from "../../../core/text.ts";
 import { checkWorld, levelProblems, mapProblems, missingLinks, type World } from "../../../pages/index.ts";
 import { campaignExtensions } from "../packages/extensions.ts";
 import { extensionWordsProblems } from "../packages/widgets.ts";
-import { gridProblems, levelMapProblems, passageProblems, roadProblems, shortRoadProblems, unmeasuredProblems } from "../places/index.ts";
+import { gridProblems, levelMapProblems, passageProblems, roadProblems, shortRoadProblems, squareKindProblems, unmeasuredProblems } from "../places/index.ts";
 import { effectProblems } from "../scene/effects.ts";
 import { readOpenScene, sceneProblems } from "../scene/scene.ts";
 import { bondProblems } from "../sheet/bonds.ts";
@@ -64,6 +64,7 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...levelProblems(world),
         ...levelMapProblems(world),
         ...gridProblems(world, readOpenScene(root).scene),
+        ...squareKindProblems(campaignSystem(root, context)),
         ...shortRoadProblems(world),
         ...unmeasuredProblems(world),
         ...timeProblems(root, context),

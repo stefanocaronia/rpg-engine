@@ -22,6 +22,7 @@ import { campaignSaves, exportsFolderName, resetSave, savesFolderName, savesWhy 
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
 import { listedExtensions } from "../packages/extensions.ts";
 import { newDatedLogEntry, readPresent } from "../time/time.ts";
+import { type KindsInstalled, kindsToExport, planKinds, writeKinds } from "./adventure-kinds.ts";
 import { changedPages, checkLayersNotCopied, type LayeredPage, type LayerLeftOut, layerPrints, type LayersExported, type LayersInstalled, layersToExport, layersToRemove, logLayerCounters, planLayers } from "./adventure-layers.ts";
 import { houseRules, systemRuleBook } from "./rules.ts";
 
@@ -59,6 +60,8 @@ export interface AdventureInstalled
     start?: { name: string; placed: boolean; };
     /** What its layers over the pages of the game system did (ADV-8): the pages they change, and the layers left out. */
     layers: LayersInstalled;
+    /** What its kinds of square did (GRD-7): those now the campaign's, and those the campaign has its own of. */
+    squareKinds: KindsInstalled;
 }
 
 /** What taking an adventure out did (ADV-6, ADV-8): the pages of the game system its layers change no more, and those whose layer, changed since, stays the campaign's. */
@@ -77,8 +80,10 @@ export interface AdventureExported
     pages: number;
     /** The pages of the game system whose layers it carries, as the campaign has them now, each with its type. */
     layers: LayeredPage[];
-    /** The player characters, the adventures installed, and the campaign's layers that stay out, each with why. */
-    leftOut: { characters: string[]; adventures: string[]; layers: LayerLeftOut[]; };
+    /** The campaign's kinds of square it carries (GRD-7). */
+    squareKinds: string[];
+    /** The player characters, the adventures installed, the campaign's layers that stay out, each with why, and its kinds of square that do not read. */
+    leftOut: { characters: string[]; adventures: string[]; layers: LayerLeftOut[]; squareKinds: string[]; };
     opening?: string;
     /** The pages and layers written from the player's documents (source:), when no license was given: the zip keeps them to the player. */
     sourced?: string[];
@@ -115,7 +120,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
             files().remove(join(root, installMarkName));
         }
 
-        return { ...describe(root, context, adventure, there.shift, [], []), already: true, layers: { changed: [], kept: [], stray: [] } };
+        return { ...describe(root, context, adventure, there.shift, [], []), already: true, layers: { changed: [], kept: [], stray: [] }, squareKinds: { added: [], kept: [] } };
     }
 
     const stopped = installMark(root);
@@ -131,6 +136,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     const world = campaignWorld(root, context);
     const plan = planInstall(root, context, adventure, shift);
     const layers = planLayers(root, world, adventure);
+    const kinds = planKinds(root, context, manifest);
 
     if (plan.problems.length > 0) {
         const listed = plan.problems.slice(0, 10).join("; ");
@@ -173,6 +179,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
         files().writeBytes(join(root, ...write.path.split("/")), write.bytes);
     }
 
+    writeKinds(root, kinds);
     // Before the adventure's own line: a line after it is the story going on (ADV-6).
     logLayerCounters(root, context, world, layers.changed.map((one) => one.page));
     const brought = Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints };
@@ -182,6 +189,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
         ...describe(root, context, adventure, shift, plan.shadows, plan.covers),
         already: false,
         layers: { changed: changedPages(layers.changed.map((one) => one.page)), kept: layers.kept, stray: layers.stray },
+        squareKinds: kinds.installed,
     };
 }
 
@@ -318,6 +326,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
     const others = writing ? [] : installedAdventures(root).map((adventure) => adventure.layers);
     const layers = settings.system === undefined ? none : layersToExport(root, world, system?.name ?? settings.system, others);
     const layered = layers.pages.length > 0;
+    const kinds = kindsToExport(root, context);
     // The system is needed, with its credits, only where a page uses it (D-489 (6)), and always with layers over its pages (ADV-8); pages from the player's documents
     // keep it to the player unless they say otherwise.
     const usesSystem = settings.system !== undefined && (layered || systemUsed(kept, world, system?.fields ?? {}));
@@ -343,6 +352,7 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         ...(data.party === undefined ? {} : { party: data.party }),
         ...(start === undefined ? {} : { start }),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
+        ...(Object.keys(kinds.carried).length === 0 ? {} : { squareKinds: kinds.carried }),
     };
     const file = into ?? join(root, exportsFolderName, `${settings.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").trim()}.adventure.zip`);
     files().writeBytes(file, packAdventure(manifest, { ...kept, ...layers.carried }));
@@ -352,7 +362,8 @@ export function exportAdventureTo(root: string, context: Context, credits: { aut
         from,
         pages: Object.keys(kept).filter((path) => path.startsWith(`${worldFolderName}/`)).length,
         layers: layers.pages,
-        leftOut: { characters: players.map((page) => basename(page.path, ".md")), adventures, layers: layers.leftOut },
+        squareKinds: Object.keys(kinds.carried),
+        leftOut: { characters: players.map((page) => basename(page.path, ".md")), adventures, layers: layers.leftOut, squareKinds: kinds.unread },
         ...(sourced.length > 0 && credits.license === undefined && data.license === undefined ? { sourced } : {}),
         ...(opening === undefined ? {} : { opening: basename(opening.path, ".md") }),
     };
@@ -539,7 +550,7 @@ function planInstall(root: string, context: Context, adventure: AdventureFiles, 
 }
 
 /** What the master hears of an install: the counts by kind, the dates, and where it starts. */
-function describe(root: string, context: Context, adventure: AdventureFiles, shift: number, shadows: string[], covers: string[]): Omit<AdventureInstalled, "already" | "layers">
+function describe(root: string, context: Context, adventure: AdventureFiles, shift: number, shadows: string[], covers: string[]): Omit<AdventureInstalled, "already" | "layers" | "squareKinds">
 {
     const counts: Record<string, number> = {};
     let firstDate: { page: string; date: string; day: number; } | undefined;

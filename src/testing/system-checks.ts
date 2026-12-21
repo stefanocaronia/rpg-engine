@@ -8,6 +8,7 @@ import { FileStore, withFiles } from "../core/store.ts";
 import { comparableText } from "../core/text.ts";
 import { diceProblem } from "../dice/index.ts";
 import { findImage, imageFileName, imagesFolderName } from "../images/index.ts";
+import { squareKindsIssues } from "../map/index.ts";
 import { coinsProblem, readCoins } from "../money/index.ts";
 import { checkWorld, isStandardField, listFieldNames, loadWorld } from "../pages/index.ts";
 import { isTitled, readRuleBook } from "../rules/index.ts";
@@ -31,7 +32,7 @@ export interface SystemChecks
     unquoted: string[];
     /** A page that derives from one it does not have (SYS-2, D-201). */
     bases: string[];
-    /** What its system.yaml declares that does not read: coins, fields it does not declare, rules its chapters lack (DAT-1–DAT-7). */
+    /** What its system.yaml declares that does not read: coins, fields it does not declare, rules its chapters lack (DAT-1–DAT-7), kinds of square the map refuses (GRD-7). */
     declarations: string[];
     /** A section of its rules outside a chapter, or whose title its path does not find (RUL-1, RUL-3). */
     rules: string[];
@@ -133,6 +134,8 @@ function declarationProblems(system: GameSystem, pageNames: string[], book: Rule
         ...lists.map((list) => `always-in ${list}: not a list`),
         ...always.map((name) => `always-in ${name}: no page of that name`),
         ...engineSettingProblems(system),
+        // Its kinds of square as the map takes them (GRD-7): only things, each with the engine's it stands as, drawn in the map's materials.
+        ...squareKindsIssues(system.squareKinds),
     ];
 }
 

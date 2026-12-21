@@ -1,12 +1,14 @@
 // A package's page code (D-510, D-511): its module, loaded once by its address, draws inside the places the page keeps for it, each a shadow root that
 // takes the page's style sheet, with the page's own Preact: a count or a lead of its widget, the whole inside of its card of a roll, its cards in the pages
-// and its own pages. Each drawing is given the page's language, direction, theme and motion, its package's words, and the people the page knows, for their
-// portraits. When it breaks, its place says the error and whose it is, for whoever fixes it. The shapes are rpg-engine/page's, which src/page.ts declares.
+// and its own pages; the kinds of square it draws on the map, there in the map's own SVG (GRD-7). Each drawing is given the page's language, direction,
+// theme and motion, its package's words, and the people the page knows, for their portraits. When it breaks, its place says the error and whose it is, for
+// whoever fixes it. The shapes are rpg-engine/page's, which src/page.ts declares.
 import { Component, type ComponentChildren, type ComponentType, createContext, render, type VNode } from "preact";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readView, readWidgetData, runCommand } from "../api.ts";
 import type { AskedTarget, FigureSize, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { fieldLabel, phraseLabel, rollLabel } from "../parts/labels.ts";
+import type { MapMaterial } from "../place/drawn.tsx";
 import { shownTheme } from "../shell/theme.ts";
 import { isolated, numberText, pageDirection, pageLocale } from "../text.ts";
 import { PeopleContext } from "./people.ts";
@@ -124,7 +126,60 @@ export function navPagesOf(loaded: { module: ShownModule; loaded: LoadedModule; 
 /** The packages' own pages once their modules came, drawn again as they come. */
 export function useNavPages(shown: ShownModule[]): NavPage[]
 {
-    const [, setCome] = useState(0);
+    return navPagesOf(useLoadedModules(shown));
+}
+
+/**
+ * The kinds of square the packages' page code draws (GRD-7), by the kind's name, from their modules as they stand: where two draw one, the nearer to the
+ * campaign, an extension's over its system's, the later of two extensions; none of a module coming or broken.
+ */
+export function squareCodesOf(loaded: { module: ShownModule; loaded: LoadedModule; }[]): Map<string, SquareCode>
+{
+    const codes = new Map<string, SquareCode>();
+    const ordered = [...loaded].sort((first, second) => Number(first.module.kind !== "system") - Number(second.module.kind !== "system"));
+
+    for (const { module, loaded: one } of ordered) {
+        if (one === undefined || one instanceof Error) {
+            continue;
+        }
+
+        for (const [kind, draw] of Object.entries(one.squares ?? {})) {
+            if (typeof draw === "function") {
+                codes.set(kind, { owner: `${module.package} ${module.version}`, draw, page: () => pagePropsOf(codeOfModule(module)) });
+            }
+        }
+    }
+
+    return codes;
+}
+
+/** A package's page code that draws a kind of square: whose it is, for the console, its component, and what the page gives its drawings now. */
+export interface SquareCode
+{
+    owner: string;
+    draw: ComponentType<SquareProps>;
+    page(): PageProps;
+}
+
+/** The kinds of square the packages' page code draws, by the kind's name, for the maps (GRD-7). */
+export const SquareCodes = createContext<ReadonlyMap<string, SquareCode>>(new Map());
+
+/** The page modules of the campaign's packages for what is drawn inside, and the kinds of square they draw once they came, drawn again as they come. */
+export function ModulesProvider({ modules: shown, children }: { modules: ShownModule[]; children: ComponentChildren; })
+{
+    const loaded = useLoadedModules(shown);
+    const codes = useMemo(() => squareCodesOf(loaded), [loaded]);
+    return (
+        <ModulesContext.Provider value={shown}>
+            <SquareCodes.Provider value={codes}>{children}</SquareCodes.Provider>
+        </ModulesContext.Provider>
+    );
+}
+
+/** The page modules as they stand, each coming, come or broken, the same list until one comes or the modules change. */
+function useLoadedModules(shown: ShownModule[]): { module: ShownModule; loaded: LoadedModule; }[]
+{
+    const [come, setCome] = useState(0);
     const key = shown.map((module) => module.address).join(" ");
 
     useEffect(() => {
@@ -136,7 +191,7 @@ export function useNavPages(shown: ShownModule[]): NavPage[]
         };
     }, [key]);
 
-    return navPagesOf(shown.map((module) => ({ module, loaded: modules.get(module.address) })));
+    return useMemo(() => shown.map((module) => ({ module, loaded: modules.get(module.address) })), [shown, come]);
 }
 
 /** A package's page as the navigation and the address name it: package/name. */
@@ -224,6 +279,19 @@ export interface CardButton
     danger?: boolean;
 }
 
+/**
+ * What the drawing of a kind of square gets (GRD-7), drawn in the map's own SVG on the kind's box: the kind, its box, the squares one of it takes, its tone,
+ * one of four, and the classes of an element in a material of the map.
+ */
+export interface SquareProps extends PageProps
+{
+    kind: string;
+    box: [number, number];
+    squares: string[];
+    tone: number;
+    material(name: MapMaterial): string;
+}
+
 /** What an extension's page module gives as its default export: by their names in extension.yaml, its figures and its cards' insides. */
 export interface PageModule
 {
@@ -233,6 +301,8 @@ export interface PageModule
     pages?: Record<string, OwnPage>;
     /** A game system's alone: by a group's name in its sheet, the inside of that group's card, the page's own group where it is missing or breaks. */
     groups?: Record<string, ComponentType<GroupProps>>;
+    /** By the name of a kind of square the game declares, its drawing on the map; the game's strokes, or its like, while it comes or where it breaks. */
+    squares?: Record<string, ComponentType<SquareProps>>;
     /** Its own style sheet, which each of its drawings takes after the page's: its layout and motion, with the page's tokens. */
     style?: string;
 }

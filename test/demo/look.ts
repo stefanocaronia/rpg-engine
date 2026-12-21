@@ -14,7 +14,8 @@
 // which looking again finds done. --touch looks under a finger, as a phone does: the page's manners of a touch screen, with --width 375.
 // Without --url it serves the demo campaign of tmp/dashboard-demo on a free port, of free play, or with --system 5e the 5e's of tmp/dashboard-demo-5e, with
 // the 5e's repository beside this one; with --town, the one of tmp/dashboard-demo-town, the party in a town (CIT-7); with --writing, the one of tmp/dashboard-demo-writing, a campaign for writing an adventure (D-627);
-// with --levels, the one of tmp/dashboard-demo-levels, the party on a floor of a palace (LVL-4). It uses the Chrome installed. Not part of the tests.
+// with --levels, the one of tmp/dashboard-demo-levels, the party on a floor of a palace (LVL-4); with --street fantasy or --street modern, the one of
+// tmp/dashboard-demo-street-fantasy or -modern, the party on a street of carts or of cars (D-660). It uses the Chrome installed. Not part of the tests.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -58,6 +59,7 @@ const { values, tokens } = parseArgs({
         town: { type: "boolean" },
         writing: { type: "boolean" },
         levels: { type: "boolean" },
+        street: { type: "string" },
     },
     tokens: true,
 });
@@ -73,6 +75,7 @@ const demo = values.url === undefined
         town: values.town === true,
         levels: values.levels === true,
         writing: values.writing === true,
+        street: values.street === "modern" ? "modern" : values.street === "fantasy" ? "fantasy" : undefined,
     })
     : undefined;
 const browser = await chromium.launch({ channel: "chrome" });

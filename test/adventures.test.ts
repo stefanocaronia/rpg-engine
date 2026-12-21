@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { request } from "node:http";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { readAdventureZip, readManifest } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { makeSave } from "../src/commands/shared/campaign/saves.ts";
@@ -570,6 +571,90 @@ describe("the layers an adventure carries over its game system (ADV-8, SYS-11)",
         const went = readLogFile(folder).slice(-2);
         expect(went[0]).toMatchObject({ type: "counter-changed", visibility: "public", data: { page: "Lupa", field: "grit", before: "12/12", after: "9/9" } });
         expect(went[1]).toMatchObject({ type: "adventure-removed" });
+    });
+});
+
+describe("the kinds of square an adventure brings (GRD-7)", () => {
+    const box = "M4 4h32v32h-32Z";
+    const gallows = `{like: pillar, draw: [{d: ${box}, material: dark-wood}], size: {width: 2 m, length: 2 m}}`;
+    const withKinds = (kinds: string, title = "Il pozzo"): string => `${manifest.replace("title: Il pozzo", `title: ${title}`)}\nsquare-kinds: ${kinds}`;
+    const campaignKinds = (root = folder): Record<string, unknown> | undefined => (parse(readFileSync(join(root, "campaign.yaml"), "utf8")) as Record<string, Record<string, unknown> | undefined>)["square-kinds"];
+
+    it("GRD-7: come into campaign.yaml at the install, a name the campaign has keeping its own, which the output names with what the adventure's gave", async () => {
+        expect((await rpg("config", "square-kinds", "gallows: {like: crate}")).exitCode).toBe(0);
+        const result = await rpg("package", "install", adventureFolder({}, withKinds(`{gallows: ${gallows}, hay-cart: {like: vehicle}}`)));
+        expect(result.exitCode, result.output).toBe(0);
+        expect(campaignKinds()).toEqual({ gallows: { like: "crate" }, "hay-cart": { like: "vehicle" } });
+        expect(result.output).toContain("Its kinds of square are the campaign's now, for the legend of any map: hay-cart.");
+        expect(result.output).toContain(
+            `The campaign's own kind of square gallows stays: the adventure's is left out (it gave {like: pillar, draw: [{d: ${box}, material: dark-wood}], size: {width: 2 m, length: 2 m}}).`,
+        );
+        // Played by the map as the campaign's own.
+        expect((await rpg("validate")).output).not.toContain("square-kinds");
+    });
+
+    it("GRD-7: the same entry the campaign has already is no clash, as when two adventures bring it", async () => {
+        await rpg("package", "install", adventureFolder({}, withKinds("{hay-cart: {like: vehicle}}")));
+        const none = Object.fromEntries(Object.keys(pages).map((path) => [path, null]));
+        const second = await rpg("package", "install", adventureFolder({ ...none, "world/places/Torre.md": "A tower.\n" }, withKinds("{hay-cart: {like: vehicle}}", "La torre")));
+        expect(second.exitCode, second.output).toBe(0);
+        expect(second.output).toContain("Its kinds of square are the campaign's now, for the legend of any map: hay-cart.");
+        expect(second.output).not.toContain("stays");
+    });
+
+    it("GRD-7: refuse the adventure whole for a kind the map or the system does not take, saying what to fix, and write nothing", async () => {
+        const before = readFileSync(join(folder, "campaign.yaml"), "utf8");
+
+        const refused = async (kinds: string): Promise<string> => {
+            const result = await rpg("package", "install", adventureFolder({}, withKinds(kinds)));
+            expect(result.exitCode).toBe(1);
+            expect(result.output).toContain("Il pozzo cannot be installed: its kinds of square do not read: square-kinds.");
+            expect(result.output).toContain("Fix square-kinds in its adventure.yaml, in its folder or its .zip, and install it again. Nothing changed.");
+            return result.output;
+        };
+
+        expect(await refused("{gallows: {like: road}}")).toContain("square-kinds.gallows.like: road is not one of the engine's things: give one of");
+        expect(await refused(`{road: {draw: [{d: ${box}, material: stone}]}}`)).toContain("road is ground or a structure");
+        expect(await refused("{Gallows: {like: pillar}}")).toContain("lowercase with hyphens");
+        expect(await refused("{gallows: {like: pillar, size: {width: 40 m, length: 2 m}}}")).toContain("a thing is 0.1 m to 30 m a side");
+        expect(readFileSync(join(folder, "campaign.yaml"), "utf8")).toBe(before);
+        expect(existsSync(join(folder, "world", "characters", "Il pozzo"))).toBe(false);
+        expect(() => readManifest("title: X\nabout: Y\nlanguage: en\nversion: 1\nsquare-kinds: [gallows]", "a.zip")).toThrow("square-kinds, kinds of square by name, as campaign.yaml writes them");
+    });
+
+    it("GRD-7: refuse the adventure when the campaign would have more kinds than it takes, saying how to make room", async () => {
+        const many = Object.fromEntries(Array.from({ length: 25 }, (_, index) => [`prop-${index}`, { like: "crate" }]));
+        writeFileSync(join(folder, "campaign.yaml"), `${readFileSync(join(folder, "campaign.yaml"), "utf8")}square-kinds: ${JSON.stringify(many)}\n`);
+        const brought = Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`cart-${index}`, { like: "vehicle" }]));
+        const result = await rpg("package", "install", adventureFolder({}, withKinds(JSON.stringify(brought))));
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(
+            "with the 6 kinds of square it brings, campaign.yaml would have 31, and it takes at most 30. Take away those no map of the campaign draws, with config square-kinds --remove <name>",
+        );
+        expect(Object.keys(campaignKinds() ?? {})).toHaveLength(25);
+    });
+
+    it("GRD-7: the export carries the campaign's kinds as they are now, which install in another campaign; those that do not read stay out by name", async () => {
+        await rpg("write", "Borgo", "--type", "place");
+        makeSave(folder, context, undefined, "session zero");
+        expect((await rpg("config", "square-kinds", `gallows: ${gallows}`)).exitCode).toBe(0);
+        const result = await rpg("package", "export");
+        expect(result.output).toContain("It carries the campaign's kinds of square, as they are now: gallows.");
+        const file = join(folder, "exports", "Prova.adventure.zip");
+        expect(readAdventureZip(readFileSync(file), "a.zip").manifest.squareKinds).toEqual(campaignKinds());
+
+        const root = makeTempFolder();
+        const other = (...args: string[]) => runCommandLine(args, { ...testContext(root), confirm: { ask: () => Promise.resolve("yes") } });
+        await other("init", "--name", "Altrove", "--language", "en", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        inPlay(root);
+        const installed = await other("package", "install", file);
+        expect(installed.exitCode, installed.output).toBe(0);
+        expect(campaignKinds(root)).toEqual(campaignKinds());
+
+        writeFileSync(join(folder, "campaign.yaml"), readFileSync(join(folder, "campaign.yaml"), "utf8").replace("like: pillar", "like: road"));
+        const unread = await rpg("package", "export");
+        expect(unread.output).toContain("without the kinds of square of campaign.yaml, which do not read and validate says why (gallows)");
+        expect(readAdventureZip(readFileSync(file), "a.zip").manifest.squareKinds).toBeUndefined();
     });
 });
 

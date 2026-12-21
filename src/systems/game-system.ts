@@ -256,6 +256,17 @@ export interface GridRules
     leaving?: string;
 }
 
+/**
+ * A kind of square of a place's map the game adds, or whose drawing it changes (GRD-7): the engine's thing it stands as, its strokes, each with a material of
+ * the map, and its size in metres, across and along.
+ */
+export interface SquareKind
+{
+    like?: string;
+    draw?: { d: string; material: string; }[];
+    size?: { width: number; length: number; };
+}
+
 /** An installed game system: what it is and what it declares (SYS-1). */
 export interface GameSystem
 {
@@ -341,6 +352,8 @@ export interface GameSystem
     conditions: string[];
     /** By the name of a condition or any effect, its drawing on a token, in Combat and in its chip (D-419, D-516): the d of an SVG path on a grid of 24. */
     conditionIcons: Record<string, string>;
+    /** The kinds of square it adds to a place's map, or redraws, by name (GRD-7), with its extensions' and the campaign's over them (CAM-2). */
+    squareKinds: Record<string, SquareKind>;
     /** Its icons, widgets and figures on the dashboard, as an extension's (D-502, D-510, D-514): its code's hooks show its widgets. */
     icons: Record<string, string>;
     widgets: DeclaredWidget[];

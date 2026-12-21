@@ -23,6 +23,7 @@ import {
     builtRegionOf,
     clearCopies,
     doorInto,
+    howToDrawMap,
     lengthText,
     mainStreets,
     measuredStops,
@@ -295,7 +296,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     const map = placeGrid(place);
 
     if (map === undefined) {
-        throw new Error(`${place.name} has no map, so ${who} has no square to stand on: write one in a map block of its page (GRD-1). Nothing moved.`);
+        throw new Error(`${place.name} has no map, so ${who} has no square to stand on. ${howToDrawMap("Draw it first", world, campaignSystem(root, context))} Nothing moved.`);
     }
 
     const closed = closedSquare(map.grid, square);
@@ -621,7 +622,7 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
 
         // Who has not yet acted was told to close the scene and lost their turn (T-518): the fight goes on where the party went.
         if (fight) {
-            const notes = [fightGoesOn(scene, went, place), onTheMap ?? noMapNote(world, spot)].filter((note) => note !== undefined).join(" ");
+            const notes = [fightGoesOn(scene, went, place), onTheMap ?? noMapNote(world, spot, campaignSystem(root, context))].filter((note) => note !== undefined).join(" ");
             return `The open scene, ${scene.title}, goes with them: now at ${spot.name}. ${notes}`;
         }
 

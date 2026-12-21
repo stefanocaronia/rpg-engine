@@ -10,6 +10,7 @@ import { comparableText } from "../../core/text.ts";
 import { isNewerVersion } from "../../core/version.ts";
 import { installedExtensions, readExtension, shortName } from "../../extensions/index.ts";
 import { isVerified } from "../../packages/index.ts";
+import type { KindsInstalled } from "../shared/books/adventure-kinds.ts";
 import type { LayeredPage, LayerLeftOut, LayersInstalled } from "../shared/books/adventure-layers.ts";
 import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
@@ -250,6 +251,7 @@ export function adventureText(result: AdventureInstalled): string
         result.covers.length === 0 ? "" : `Its rules take the place of the game system's: ${result.covers.join(", ")}.`,
         result.ignored.length === 0 ? "" : `Left out, no part of an adventure: ${result.ignored.join(", ")}.`,
         ...layersText(result.layers),
+        ...kindsText(result.squareKinds),
         `${read} before you narrate.${start} Bring a hook into the story: the adventure begins when the player takes it.`,
     ].filter((line) => line !== "").join(" ");
 }
@@ -267,6 +269,15 @@ function layersText(layers: LayersInstalled): string[]
         layers.changed.length === 0 ? "" : `Its layers change pages of the game system for the whole campaign: ${typedPages(layers.changed)}; show says what each changes.`,
         ...kept,
         layers.stray.length === 0 ? "" : `Left out, as the rules the campaign plays have no such page: ${layers.stray.join(", ")}.`,
+    ];
+}
+
+/** What the master hears of an adventure's kinds of square (GRD-7): those the maps of every place may name now, and those the campaign keeps its own of. */
+function kindsText(kinds: KindsInstalled): string[]
+{
+    return [
+        kinds.added.length === 0 ? "" : `Its kinds of square are the campaign's now, for the legend of any map: ${kinds.added.join(", ")}.`,
+        ...kinds.kept.map((one) => `The campaign's own kind of square ${one.name} stays: the adventure's is left out (it gave ${one.gave}).`),
     ];
 }
 
@@ -424,11 +435,13 @@ function exportText(result: AdventureExported): string
         layersOut("no-page", "the layers over no page of the game system, which validate names"),
         layersOut("forbidden", "the layers that write what a layer cannot change, which validate names with the fields to take out"),
         layersOut("unread", "the layers that do not read, which validate names with what to fix"),
+        result.leftOut.squareKinds.length === 0 ? "" : `the kinds of square of campaign.yaml, which do not read and validate says why (${result.leftOut.squareKinds.join(", ")})`,
     ].filter((part) => part !== "");
     const kinds = result.layers.length === 0 ? "pages" : "pages or layers";
     return [
         `Wrote ${result.file}: ${result.pages} pages, from ${result.from}${out.length === 0 ? "" : `, without ${out.join(" and ")}`}.`,
         result.layers.length === 0 ? "" : `It carries the campaign's layers over pages of the game system, as they are now: ${typedPages(result.layers)}.`,
+        result.squareKinds.length === 0 ? "" : `It carries the campaign's kinds of square, as they are now: ${result.squareKinds.join(", ")}.`,
         result.opening === undefined
             ? "It has no opening page: one tagged opening, with the situation, the hooks, what happens if no one steps in and the pages to read first, and its start, makes it ready."
             : `Its opening is [[${result.opening}]].`,
