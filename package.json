@@ -10,7 +10,7 @@
   "types": "./dist/index.d.ts",
   "rpg-engine": {
     "kind": "engine",
-    "api": 25
+    "api": 26
   },
   "exports": {
     ".": {

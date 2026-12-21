@@ -312,6 +312,14 @@ describe("a campaign's widgets on the dashboard (D-502)", () => {
         });
     }, 10_000);
 
+    it("show nothing, with why, for a lead whose backdrop names no figure to fill its card with (API 26)", async () => {
+        context = { ...context, extensionFolders: [gauges(join(folder, "packages"), { bare: "() => ({ parts: [{ lead: 'x', backdrop: true }] })" })] };
+        await campaign("free", { "@rpgengine/gauges": "1.0.0" });
+        expect((await campaignWidgets(folder, context)).map((widget) => widget.problem)).toEqual([
+            "it gave what the dashboard does not show, at parts.0: a lead's backdrop is its figure filling the card: name the figure, as figure: today",
+        ]);
+    });
+
     it("have their pictures at an address of their extension's own, which a campaign's picture of the same name never hides", async () => {
         context = { ...context, extensionFolders: [gauges(join(folder, "packages"), { picture: "() => undefined" })] };
         await campaign("free", { "@rpgengine/gauges": "1.0.0" });
@@ -811,9 +819,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
         expect(readLogFile(folder)).toHaveLength(lines);
     });
 
-    it("read packages made for the API 1 to 25, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
+    it("read packages made for the API 1 to 26, as omens, skies, wards and charms, and refuse one made for a newer, with what to install (D-515)", () => {
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 2.5, undefined].map((api) => readsApi(api, "extension"))).toEqual([
             false,
+            true,
             true,
             true,
             true,
@@ -844,9 +853,10 @@ describe("the API 3 of an extension's code (D-505)", () => {
             false,
         ]);
         // A game system's first API is 5, the one contract (D-514).
-        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26].map((api) => readsApi(api, "system"))).toEqual([
+        expect([1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].map((api) => readsApi(api, "system"))).toEqual([
             false,
             false,
+            true,
             true,
             true,
             true,
@@ -876,9 +886,9 @@ describe("the API 3 of an extension's code (D-505)", () => {
 
         const newer = join(folder, "newer");
         cpSync(join(testExtensionFolders[0], "wards"), newer, { recursive: true });
-        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 26 } }));
+        writeFileSync(join(newer, "package.json"), JSON.stringify({ name: "@rpgengine/wards", version: "9.0.0", "rpg-engine": { kind: "extension", api: 27 } }));
         expect(() => readExtension(newer)).toThrow(
-            "The extension @rpgengine/wards cannot be used, because it is made for the API 26, and this rpg-engine reads the API 1 to 25 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
+            "The extension @rpgengine/wards cannot be used, because it is made for the API 27, and this rpg-engine reads the API 1 to 26 for an extension: rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it.",
         );
     });
 });

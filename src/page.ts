@@ -13,9 +13,10 @@ export type FigurePlace = "top" | "side" | "page" | "ask" | "person" | "sheet";
 
 /**
  * The part a figure draws in place of the dashboard's own, its words translated: what the dashboard says of it to a screen reader. A figure part alone has
- * only its says, if any: without it, the figure says its own words.
+ * only its says, if any: without it, the figure says its own words. A lead's with backdrop fills its whole card, under the card's words (API 26): it draws
+ * no words, and keeps what it shows where the head's veil and the lead's leave it seen.
  */
-export type FigurePart = { track: Track; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; } | { figure: string; says?: WidgetText; };
+export type FigurePart = { track: Track; } | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; backdrop?: true; } | { figure: string; says?: WidgetText; };
 
 /** What every drawing of a package gets (D-510, D-511): its words and numbers in the dashboard's language, its direction, theme and motion, its commands. */
 export interface PageProps

@@ -43,7 +43,12 @@ export interface Owner
     loaded: LoadedModule;
     data?: unknown;
     place: FigurePlace;
+    /** Its card drawn over its lead's figure, its backdrop (API 26): that lead then only its words and value. */
+    backdrop?: boolean;
 }
+
+/** A lead whose figure is its card's backdrop (API 26). */
+type BackdropLead = Extract<WidgetPart, { lead: WidgetText; }> & { figure: string; backdrop: true; };
 
 // Where a card of the Scene before its map is a row that opens it, as on a phone.
 const phoneWidth = "(max-width: 600px)";
@@ -274,6 +279,9 @@ function WidgetCard({ widget }: { widget: ShownWidget; })
     const id = titleId(widget.id);
     const title = useRef<HTMLHeadingElement>(null);
     const shows = widget.shows;
+    const loaded = usePageModule(widget);
+    const [broken, setBroken] = useState(false);
+    const backdrop = backdropOf(widget, loaded, broken);
 
     // Led here by its chip from another page.
     useEffect(() => {
@@ -283,27 +291,61 @@ function WidgetCard({ widget }: { widget: ShownWidget; })
         }
     }, []);
 
+    const head = (
+        <CardHead
+            icon={shows?.icon ?? widget.icon ?? iconPath("packages")}
+            title={<h3 id={id} ref={title} tabIndex={-1}>{widget.title}</h3>}
+            {...(shows?.note === undefined ? {} : { note: <Text text={shows.note} /> })}
+        />
+    );
+
+    if (backdrop === undefined) {
+        return (
+            <section class="card widget-card" aria-labelledby={id}>
+                {head}
+                <WidgetBody widget={widget} />
+            </section>
+        );
+    }
+
+    // Its lead's figure fills the card, at least as tall as it declares, its shape kept where the card is narrower; the head and the parts over it.
+    const size = figureSize(widget, backdrop.figure);
+    const room = { "--figure-ratio": String(size.width / size.height), "--backdrop-height": `${size.height}px` };
     return (
-        <section class="card widget-card" aria-labelledby={id}>
-            <CardHead
-                icon={shows?.icon ?? widget.icon ?? iconPath("packages")}
-                title={<h3 id={id} ref={title} tabIndex={-1}>{widget.title}</h3>}
-                {...(shows?.note === undefined ? {} : { note: <Text text={shows.note} /> })}
-            />
-            <WidgetBody widget={widget} />
+        <section class="card widget-card backdropped" aria-labelledby={id} style={room}>
+            <div class="widget-backdrop" aria-hidden="true">
+                <Figure owner={{ widget, loaded, data: shows?.data, place: widget.place === "page" ? "page" : "side" }} name={backdrop.figure} part={backdrop} kind="backdrop" onBroken={() => setBroken(true)} />
+            </div>
+            <div class="widget-over">
+                {head}
+                <WidgetBody widget={widget} backdrop />
+            </div>
         </section>
     );
 }
 
-/** A card's parts, whose counts and lead its page code may draw as figures (D-510): in its card, or alone in a sheet on a phone. */
-function WidgetBody({ widget }: { widget: ShownWidget; })
+/** The lead whose figure is its card's backdrop, while its page code can draw it: none without a module, or once it failed to load or broke. */
+function backdropOf(widget: ShownWidget, loaded: LoadedModule, broken: boolean): BackdropLead | undefined
+{
+    if (broken || widget.module === undefined || loaded instanceof Error) {
+        return undefined;
+    }
+
+    return widget.shows?.parts?.find((part): part is BackdropLead => "lead" in part && part.backdrop === true && part.figure !== undefined);
+}
+
+/**
+ * A card's parts, whose counts and lead its page code may draw as figures (D-510): in its card, or alone in a sheet on a phone; over its backdrop, the lead
+ * that gives it as its words and value alone (API 26).
+ */
+function WidgetBody({ widget, backdrop = false }: { widget: ShownWidget; backdrop?: boolean; })
 {
     const shows = widget.shows;
     const loaded = usePageModule(widget);
     const place = widget.place === "page" ? "page" : "side";
     return shows?.parts !== undefined && shows.parts.length > 0
         ? (
-            <OwnerContext.Provider value={{ widget, loaded, data: shows.data, place }}>
+            <OwnerContext.Provider value={{ widget, loaded, data: shows.data, place, backdrop }}>
                 <div class="card-body widget-body">{shows.parts.map((part, index) => <Part key={index} part={part} />)}</div>
             </OwnerContext.Provider>
         )
@@ -363,6 +405,18 @@ export function Part({ part }: { part: WidgetPart; })
 
     if ("who" in part) {
         return <Who who={part.who} does={part.does} />;
+    }
+
+    if ("lead" in part && part.backdrop === true && owner?.backdrop === true) {
+        // Its figure is the card's backdrop, under the whole card: here only its words and value, over the veil.
+        return (
+            <div class="widget-lead on-backdrop">
+                <span class="widget-lead-words" dir="auto">
+                    <Text text={part.lead} />
+                </span>
+                {part.value !== undefined && <Value value={part.value} kind="widget-lead-value" />}
+            </div>
+        );
     }
 
     if ("lead" in part && part.figure !== undefined && owner?.widget.module !== undefined) {

@@ -405,10 +405,11 @@ export interface Track
 /**
  * A part of a widget's card: one thing large, with its icon and its value; text; facts, as chips; values, each in a box under its label; a count as pips or a
  * bar; rows of a label, a value and a note; a table; a picture of the package's images/; a figure of its page code alone, the card's width and as tall as it
- * draws, with no words of the dashboard around it, its says what a screen reader hears in its place.
+ * draws, with no words of the dashboard around it, its says what a screen reader hears in its place. A lead's figure with `backdrop` fills its card behind
+ * the card's head and parts, which the dashboard writes over it on a veil (API 26): the picture of the sky under the sky's words.
  */
 export type WidgetPart =
-    | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; figure?: string; }
+    | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: DieTone; figure?: string; backdrop?: boolean; }
     | { figure: string; says?: WidgetText; }
     | { who: string; does?: WidgetText; }
     | { text: WidgetText; }

@@ -171,7 +171,7 @@ widgets: {
 
 | Part | Shape |
 |---|---|
-| `lead` | `{lead, icon?, value?, tone?, figure?}` |
+| `lead` | `{lead, icon?, value?, tone?, figure?, backdrop?}`; `backdrop`: figure behind the whole card |
 | `figure` | `{figure, says?}`: a figure alone, card-wide; `says` for a screen reader |
 | `who` | `{who, does?}` |
 | `text`, `facts` | `{text}`, `{facts: [...]}` |

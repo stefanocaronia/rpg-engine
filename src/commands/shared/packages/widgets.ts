@@ -82,7 +82,7 @@ export interface ShownContent
 /** A part of a widget's card as the page draws it: a lead's icon as its path, a picture as the file of its extension the dashboard serves. */
 export type ShownPart =
     | Exclude<NonNullable<Widget["parts"]>[number], { lead: WidgetText; } | { image: string; }>
-    | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: "good" | "bad"; figure?: string; }
+    | { lead: WidgetText; icon?: string; value?: WidgetValue; tone?: "good" | "bad"; figure?: string; backdrop?: true; }
     | { image: { extension: string; file: string; version: number; }; alt: WidgetText; };
 
 /** The places a campaign may put a widget in, in campaign.yaml: top, side, a page, which is a card in that page, or off. */
@@ -423,7 +423,9 @@ const iconName = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const toneSchema = z.enum(["good", "bad"]);
 
 const partSchema = z.union([
-    z.object({ lead: textSchema, icon: iconName.optional(), value: valueSchema.optional(), tone: toneSchema.optional(), figure: iconName.optional() }).strict(),
+    // A backdrop is its figure filling the card (API 26): one without a figure has nothing to fill it with.
+    z.object({ lead: textSchema, icon: iconName.optional(), value: valueSchema.optional(), tone: toneSchema.optional(), figure: iconName.optional(), backdrop: z.boolean().optional() }).strict()
+        .refine((part) => part.backdrop !== true || part.figure !== undefined, { error: "a lead's backdrop is its figure filling the card: name the figure, as figure: today" }),
     z.object({ figure: iconName, says: textSchema.optional() }).strict(),
     z.object({ who: text(80), does: textSchema.optional() }).strict(),
     z.object({ text: textSchema }).strict(),
@@ -534,7 +536,8 @@ function shownContent(extension: CodePackage, words: ExtensionWords | undefined,
                 if ("lead" in part) {
                     const leadIcon = icon(part.icon);
                     const tone = part.tone === undefined ? {} : { tone: part.tone };
-                    return { lead: said(part.lead), ...(leadIcon === undefined ? {} : { icon: leadIcon }), ...(part.value === undefined ? {} : { value: valueIn(part.value) }), ...tone, ...figure(part.figure) };
+                    const backdrop = part.backdrop === true ? { backdrop: true as const } : {};
+                    return { lead: said(part.lead), ...(leadIcon === undefined ? {} : { icon: leadIcon }), ...(part.value === undefined ? {} : { value: valueIn(part.value) }), ...tone, ...figure(part.figure), ...backdrop };
                 }
 
                 if ("figure" in part) {

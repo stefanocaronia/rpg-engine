@@ -930,6 +930,11 @@
         font-weight: 600;
     }
 
+    /* Over a card's backdrop (API 26) the head stands on the picture's veil, with no rule under it. */
+    .widget-card.backdropped .card-head {
+        border-bottom: 0;
+    }
+
     /* The order of the turns as small cards (D-419, R1): the place in a strip at the start, told apart by its ground alone, lit in a light yellow on the turn. */
     .turn-order {
         display: grid;

@@ -186,6 +186,77 @@
         white-space: nowrap;
     }
 
+    /* A card over its lead's figure (API 26): the figure fills it, at least as tall as it declares and its shape kept on a narrower card; the head and the
+       parts over it on the dark veil whatever the theme, as a place's name over its picture, the accent gold: a veil under the head, a deeper one at the
+       foot under the lead and what follows it. Until the figure comes, the veil alone. */
+    .widget-card.backdropped {
+        --accent: var(--gold);
+        --ink: var(--on-veil);
+        --muted: var(--on-veil-muted);
+        --rule: rgb(255 255 255 / 0.22);
+        --tinted: color-mix(in srgb, var(--veil) 62%, transparent);
+        position: relative;
+        overflow: hidden;
+        background: var(--veil);
+        color: var(--on-veil);
+    }
+
+    /* The room of the figure, its shape at the card's width up to the height it declares, under the head and the parts in one cell: the taller holds. */
+    .widget-card.backdropped::before {
+        content: "";
+        grid-area: 1 / 1;
+        width: 100%;
+        max-height: var(--backdrop-height);
+        aspect-ratio: var(--figure-ratio);
+    }
+
+    .widget-backdrop {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+    }
+
+    .ext-figure.backdrop {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        aspect-ratio: auto;
+    }
+
+    .widget-over {
+        position: relative;
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--veil) 80%, transparent), color-mix(in srgb, var(--veil) 50%, transparent) 52px, transparent 104px);
+        text-shadow: 0 1px 2px color-mix(in srgb, var(--veil) 70%, transparent);
+    }
+
+    .widget-card.backdropped .widget-body {
+        margin-top: auto;
+        padding-top: 48px;
+        background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--veil) 66%, transparent) 48px, color-mix(in srgb, var(--veil) 88%, transparent));
+    }
+
+    /* The words and the value in a row, the value at its end; where the words would have less than a few of their own, the value under them. */
+    .widget-lead.on-backdrop {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 4px 16px;
+    }
+
+    .widget-lead.on-backdrop > .widget-lead-words {
+        flex: 1 1 8em;
+    }
+
+    .widget-lead.on-backdrop > .widget-lead-value {
+        margin-inline-start: auto;
+        font-size: 2rem;
+        line-height: 1.1;
+    }
+
     .widget-track {
         display: grid;
         grid-template-columns: subgrid;

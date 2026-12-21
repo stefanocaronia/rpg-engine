@@ -75,6 +75,11 @@
         }
     }
 
+    /* Over a card's backdrop (API 26), on its dark veil, the ring in gold as on the dark page. */
+    .widget-card.backdropped :focus-visible {
+        outline-color: var(--guard-gold) !important;
+    }
+
     .note-title:focus-visible,
     .note-text:focus-visible {
         outline: none !important;
