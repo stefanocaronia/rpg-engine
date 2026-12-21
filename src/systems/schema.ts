@@ -342,8 +342,9 @@ export const systemSchema = z.object({
             + 'keep from acting, such as {track: hp, in-words: [unhurt, hurt, badly hurt, down], in-words-for: [{when: "has(tags, Construct)", in-words: [intact, dented, '
             + "cracked, broken]}], inactive: [Stunned]}; in-words-below: true where a word starts only below its share, as less than half in place of half or less",
     }).strict().optional(),
-    down: z.object({ at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"') }, {
-        error: "write it as when one of the party is down, such as {at: hp 0}; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
+    down: z.object({ at: z.string().regex(/^[^\s]+ -?\d+$/, 'write it as "hp 0"'), forms: z.literal("carry").optional() }, {
+        error: "write it as when one of the party is down, such as {at: hp 0}, with forms: carry where an effect that gives that counter with its maximum is a form, ended at 0 with "
+            + "what goes past taken from the page's own; what being down does, and how the dashboard draws it, is the system's code (D-448, D-516)",
     }).strict().optional(),
     checks: z.array(
         z.object({ when: checkAtomSchema, needs: checkAtomSchema, say: z.string().min(1) }, {

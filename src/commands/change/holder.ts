@@ -10,7 +10,7 @@ import { followersNote, keepersNote } from "../shared/notes.ts";
 import { saveEffects } from "../shared/scene/effects.ts";
 import { keepingLossNote, shieldNotes } from "../shared/scene/reminders.ts";
 import { checkNotCopied, checkNotSystemPage, pageOrCopy, readOpenScene, updateScene } from "../shared/scene/scene.ts";
-import { effectGiving, effectiveFields, effectsOf, withValue } from "../shared/sheet/effect-layer.ts";
+import { effectGiving, effectiveFields, effectsOf, formOf, withValue } from "../shared/sheet/effect-layer.ts";
 import { experienceOf, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
 import { fallNotes, thresholdNotes } from "../shared/sheet/thresholds.ts";
 import { counterLimits } from "../shared/sheet/worked-out.ts";
@@ -39,6 +39,8 @@ export interface StepOutcome
     /** "in Forma d'orso; at max; again as Lupo": the effect it changed on, the limit it reached, the base whose value the page reads again. */
     note: string;
     effect?: string;
+    /** What went past 0 in the effect it changed on, as a beast form's hit points (D-454, DIE-8). */
+    beyond?: number;
     again?: string;
     changed: boolean;
     due: ReturnType<typeof fireEvents>["due"];
@@ -153,13 +155,17 @@ export function applyStep(
     const levels = changed && party && after !== undefined ? newLevelNotes(page, levelBefore, levelAfter, companion, levelUp, levelWay(root, context, holder.page.name)) : [];
     // The player character's own counter, never a form's, falling to the system's down value: what lethality makes of it (D-530).
     const fall = changed && holder.kind === "page" && layer === undefined && isPlayerCharacter(holder.page) ? fallNotes(root, system, page, field, step) : [];
-    const thresholds = [...(touched && party ? thresholdNotes(root, system, field, step, layer?.name, { world: updated, fields: effectiveFields(updated, after ?? holder.page) }) : []), ...fall, ...levels];
+    // A form's counter is no rule's: at 0 change ends the form and the page's own counter follows (DIE-8).
+    const form = layer !== undefined && formOf(world, holder.page)?.name === layer.name;
+    const thresholds = [...(touched && party && !form ? thresholdNotes(root, system, field, step, layer?.name, { world: updated, fields: effectiveFields(updated, after ?? holder.page) }) : []), ...fall, ...levels];
     // What the loss may break that someone keeps alive, on anyone, and what shields the counter that went down (EFF-14, DAT-14).
     const lost = touched ? lostBy(step) : 0;
     // What goes past 0 in an effect that gives the counter, as a beast form, may carry over to the page's own (D-454).
     const beyond = Math.abs(Number(step.amount.beyond ?? 0));
-    const carried = layer !== undefined && lost > 0 && beyond > 0 && readCounterText(String(step.after))?.value === 0
-        ? `${beyond} went past 0 in ${layer.name}: when it ends so, what goes past may carry over to ${page}'s own ${field}, as its text says.`
+    const past = layer !== undefined && lost > 0 && beyond > 0 && readCounterText(String(step.after))?.value === 0 ? beyond : 0;
+    // Where the system declares forms, change ends a form at 0 and carries what goes past itself (DIE-8).
+    const carried = past > 0 && !form
+        ? `${beyond} went past 0 in ${layer?.name ?? ""}: when it ends so, what goes past may carry over to ${page}'s own ${field}, as its text says.`
         : "";
     const reminders = [keepingLossNote(world, readOpenScene(root).scene, system, page, field, lost), ...shieldNotes(world, system, holder.page, field, lost, fellBy(step)), carried].filter((note) => note !== "");
     const outcome = {
@@ -170,6 +176,7 @@ export function applyStep(
         total: step.total,
         note,
         effect: layer?.name,
+        ...(past > 0 ? { beyond: past } : {}),
         again,
         changed,
         due,

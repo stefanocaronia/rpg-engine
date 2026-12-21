@@ -17,7 +17,7 @@ import { allSaid, packagesEffectAdded } from "./shared/packages/hooks.ts";
 import { checkEffectsReadable, type EffectHolder, endEffects, keptBy, saveEffects, systemNamed } from "./shared/scene/effects.ts";
 import { keepingConditionNote, secondKeptNote } from "./shared/scene/reminders.ts";
 import { checkNotSystemPage, pageOrCopy, readOpenScene } from "./shared/scene/scene.ts";
-import { effectGiving, effectiveFields, effectsOf, valuesChanged, withEffects } from "./shared/sheet/effect-layer.ts";
+import { effectGiving, effectiveFields, effectsOf, formField, isForm, valuesChanged, withEffects } from "./shared/sheet/effect-layer.ts";
 import { aloneNote, computedField, counterLimits, directBonuses, itemSource, maximumSources } from "./shared/sheet/worked-out.ts";
 import { newDatedLogEntry, presentDate } from "./shared/time/time.ts";
 import { burning, burnOne } from "./shared/time/upkeep.ts";
@@ -352,6 +352,8 @@ function readValues(world: World, page: Page, set: string[] | Record<string, unk
         })
         : Object.entries(set ?? {});
     const fields = effectiveFields(world, page);
+    // A form gives its own maximum and what the system works out, as a beast's hit points and armor class (DIE-8).
+    const form = isForm(world, pairs.map(([field, value]): [string, string] => [field, String(value)]));
 
     return pairs.map(([field, value], index) => {
         if (isStandardField(page.type, field) || isNeverInherited(field) || comparableText(field) === "by") {
@@ -371,7 +373,7 @@ function readValues(world: World, page: Page, set: string[] | Record<string, unk
         }
 
         const text = String(value).trim();
-        checkValue(world, page, fields, field, text);
+        checkValue(world, page, fields, field, text, form);
         checkFieldKnown(world, page, fields, field);
         return [field, text];
     });
@@ -396,7 +398,7 @@ function checkFieldKnown(world: World, page: Page, fields: Record<string, unknow
 }
 
 /** A value reads as a page would hold it, and a field the page reads as a counter gets a counter: the value it reads, not a bonus. */
-function checkValue(world: World, page: Page, fields: Record<string, unknown>, field: string, text: string): void
+function checkValue(world: World, page: Page, fields: Record<string, unknown>, field: string, text: string, form: boolean): void
 {
     let value: unknown;
 
@@ -407,7 +409,7 @@ function checkValue(world: World, page: Page, fields: Record<string, unknown>, f
     }
 
     const current = valueNamed(fields, field);
-    const computed = computedField(world, field, fields);
+    const computed = form ? undefined : computedField(world, field, fields);
 
     // An effect changes what a computed field comes from, never the field (FOR-7, D-200).
     // What the tables of a character's classes give comes from its lists alone, which no effect gives (PRO-2).
@@ -453,7 +455,7 @@ function checkValue(world: World, page: Page, fields: Record<string, unknown>, f
     }
 
     // The maximum of a counter the system works out comes from what the formula reads, as hp from hp-base (FOR-6, FOR-7).
-    const limits = readCounter(value)?.max === undefined ? {} : counterLimits(world, fields, field);
+    const limits = form || readCounter(value)?.max === undefined ? {} : counterLimits(world, fields, field);
 
     if (limits.max !== undefined && readCounter(value)?.max !== limits.max) {
         const from = maximumSources(world, field, fields);
@@ -465,7 +467,7 @@ function checkValue(world: World, page: Page, fields: Record<string, unknown>, f
     }
 
     // A current above the maximum would read as the maximum: the maximum comes from what it is made of (FOR-6).
-    const above = readCounter(value)?.max === undefined ? counterLimits(world, fields, field).max : undefined;
+    const above = !form && readCounter(value)?.max === undefined ? counterLimits(world, fields, field).max : undefined;
     const given = readCounter(value)?.value;
 
     if (above !== undefined && given !== undefined && given > above) {
@@ -519,8 +521,10 @@ function addNotes(world: World, page: Page, current: Effect[], added: Effect, sc
     });
     // With a round, a short duration became rounds and a long one outlasts the scene on purpose (DAT-7): only a system without one needs the warning.
     const timed = scene?.order !== undefined && added.end !== undefined && "date" in added.end && system?.roundSeconds === undefined;
+    const form = isForm(world, added.values);
     return [
-        counters.length === 0
+        form ? formNote(world, page, fields, added) : "",
+        counters.length === 0 || form
             ? ""
             : `${counters.join(", ")} change${counters.length === 1 ? "s" : ""} on ${added.name} while it lasts, and at its end ${page.name} reads ${
                 counters.map((field) => `${field} ${read(field)}`).join(", ")
@@ -528,6 +532,18 @@ function addNotes(world: World, page: Page, current: Effect[], added: Effect, sc
         over.length === 0 ? "" : `Its ${over.join(", ")}: write the value both give together.`,
         timed ? "The scene counts turns, and time does not pass with them: if it should end during the turns, give it in rounds." : "",
     ].filter((note) => note !== "");
+}
+
+/**
+ * "Forma d'orso is a form: …" (DIE-8): its counter holds in place of the page's, and at 0 change ends it; with what raises the page's own maximum for a while
+ * instead, as Aid does, which a master may have meant.
+ */
+function formNote(world: World, page: Page, fields: Record<string, unknown>, added: Effect): string
+{
+    const field = formField(world) ?? "";
+    const from = maximumSources(world, field, fields).filter((name) => declaredKind(world, name) !== "list");
+    const instead = from.length === 0 ? "" : ` To raise ${page.name}'s own maximum for a while instead, give the effect ${from[0]} in place of ${field}.`;
+    return `${added.name} is a form: its ${field} holds in place of ${page.name}'s own while it lasts; at 0 it ends, and what goes past comes off ${page.name}'s own ${field}.${instead}`;
 }
 
 /**

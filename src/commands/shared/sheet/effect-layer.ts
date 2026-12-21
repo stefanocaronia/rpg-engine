@@ -36,12 +36,56 @@ export function effectiveFields(world: World, page: Page): Record<string, unknow
         readByWorld.set(world, byPage);
     }
 
-    const known = byPage.get(page) ?? withWorkedOut(world, withEffectValues(world, page), hasSheet(world, page));
+    const known = byPage.get(page) ?? withForm(world, page, withEffectValues(world, page));
     byPage.set(page, known);
     return { ...known };
 }
 
 const readByWorld = new WeakMap<World, WeakMap<Page, Record<string, unknown>>>();
+
+/**
+ * The form a page is in (DIE-8): where the system declares forms, the newest effect that gives its down counter with a maximum, as a druid's beast;
+ * undefined otherwise.
+ */
+export function formOf(world: World, page: Page): Effect | undefined
+{
+    const field = formField(world);
+    const effect = field === undefined ? undefined : effectGiving(page, field);
+    return effect !== undefined && isForm(world, effect.values) ? effect : undefined;
+}
+
+/**
+ * What the system works out over the values the effects give (FOR-3); a form's own values over that, as a beast's hit points and armor class, which hold
+ * while it lasts in place of the page's (DIE-8, FOR-6, FOR-7). A bonus or a factor of the form still adds or multiplies.
+ */
+function withForm(world: World, page: Page, given: Record<string, unknown>): Record<string, unknown>
+{
+    const worked = withWorkedOut(world, given, hasSheet(world, page));
+    const form = formOf(world, page);
+
+    for (const [field] of form?.values ?? []) {
+        if (!["bonus", "factor"].includes(declaredKind(world, field) ?? "")) {
+            const key = Object.keys(worked).find((name) => comparableText(name) === comparableText(field)) ?? field;
+            worked[key] = valueNamed(given, field);
+        }
+    }
+
+    return worked;
+}
+
+/** Whether these values make a form where the system declares forms: its down counter given with a maximum (DIE-8). */
+export function isForm(world: World, values: [string, string][]): boolean
+{
+    const field = formField(world);
+    return field !== undefined && values.some(([name, value]) => comparableText(name) === comparableText(field) && readCounter(value)?.max !== undefined);
+}
+
+/** The counter a form gives with its maximum, the system's down counter, where the system declares forms (DIE-8). */
+export function formField(world: World): string | undefined
+{
+    const down = world.system?.down;
+    return down?.forms === "carry" ? down.field : undefined;
+}
 
 /** The newest effect that gives a field to a page: change changes its value, not the page's (EFF-7). */
 export function effectGiving(page: Page, field: string): Effect | undefined

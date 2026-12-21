@@ -18,13 +18,14 @@ import { skippedPagesNote } from "../shared/notes.ts";
 import { allSaid, packagesCounterChanged } from "../shared/packages/hooks.ts";
 import { ownTurnNote } from "../shared/scene/reminders.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
-import { effectiveFields } from "../shared/sheet/effect-layer.ts";
+import { effectGiving, effectiveFields, formOf } from "../shared/sheet/effect-layer.ts";
 import { changeStack } from "../shared/sheet/stacks.ts";
 import { counterLimits, maximumHint } from "../shared/sheet/worked-out.ts";
 import { counterStep, moneyStep } from "./amounts.ts";
 import { damageLists, damageSteps, shieldOf, typedDamage, untypedDamageNote } from "./damage.ts";
 import { diceBy, diceHiding, logDiceBy, rolledText } from "./dice.ts";
 import { countable, exampleValue, fieldName, holdsField, suggestedNumber, usuallyZero, withDeclaredStart, withoutMaximum } from "./fields.ts";
+import { endFormAtZero, type FormEnded } from "./form.ts";
 import { applyStep, type CounterHolder, holderNamed, stepNotes, type StepOutcome } from "./holder.ts";
 import { recipeResult, recipeText } from "./recipe.ts";
 
@@ -150,26 +151,44 @@ function changeField(
         throw new Error(`${field} on ${page} looks like money, but the campaign's coins cannot be read: ${problem.message} To fix it, ${problem.fix}. Nothing changed.`);
     }
 
-    const limits = { ...counterLimits(world, fields, field), hint: maximumHint(world, fields, field) };
+    // A form's counter keeps the form's own maximum (DIE-8).
+    const inForm = formOf(world, holder.page) !== undefined && formOf(world, holder.page)?.name === effectGiving(holder.page, field)?.name;
+    const { max, ...worked } = counterLimits(world, fields, field);
+    const limits = { ...worked, ...(inForm ? {} : { max }), hint: maximumHint(world, fields, field) };
     const why = input.why?.trim() === "" ? undefined : input.why;
 
     // Damage of a type, as the page's lists change it, its shield first (DMG-1).
     if (input.damage !== undefined) {
         const damage = typedDamage(system, { ...fields, ...(system?.damage === undefined ? {} : damageLists(world, holder.page, system.damage)) }, field, input, page);
         const done = damageSteps(root, context, world, { holder, name: input.page, fields, field, limits, coins }, damage, why, system);
-        return { ...done.outcome, ...counterChangeOf({ holder, field, fields }, done.outcome, done.lost), problems: world.problems };
+        const form = endFormAtZero(root, context, input.page, field, done.outcome, why, system);
+        return { ...withForm(done.outcome, form), ...formCounterChange({ holder, field, fields }, done.outcome, done.lost, form), problems: world.problems };
     }
 
     const step = purse !== undefined && coins !== undefined ? moneyStep(input, purse, coins, page, field) : counterStep(input, fields[field], page, field, coins, limits);
     const outcome = applyStep(root, context, world, holder, field, step, why, system).outcome;
     const by = typeof input.by === "number" ? input.by : Number(input.by);
     const untyped = Number.isFinite(by) && by < 0 ? untypedDamageNote(world, system, holder.page, field) : "";
-    const told = untyped === "" ? outcome : { ...outcome, reminders: [...outcome.reminders, untyped] };
+    const form = endFormAtZero(root, context, input.page, field, outcome, why, system);
+    const told = withForm(untyped === "" ? outcome : { ...outcome, reminders: [...outcome.reminders, untyped] }, form);
     // What a shield, as temporary hit points, would have taken first is no loss past the dying value: never an instant death the master undoes (review of 17 October).
     const shield = shieldOf(system, field);
     const shielded = shield === undefined ? 0 : Math.max(readCounter(valueNamed(fields, shield))?.value ?? 0, 0);
     const lost = Number.isFinite(by) && by < 0 ? Math.max(-by - shielded, 0) : 0;
-    return { ...told, ...counterChangeOf({ holder, field, fields }, told, lost), ...clockMarked(context, holder, field, told), problems: world.problems };
+    return { ...told, ...formCounterChange({ holder, field, fields }, told, lost, form), ...clockMarked(context, holder, field, told), problems: world.problems };
+}
+
+/** A change with the lines of the form it ended, if any (DIE-8). */
+function withForm(outcome: StepOutcome, form: FormEnded | undefined): StepOutcome
+{
+    return form === undefined ? outcome : { ...outcome, reminders: [...outcome.reminders, ...form.lines] };
+}
+
+/** The counter the change brought down for the game system's code: the page's own, when a form ended and what went past came off it (DIE-8, DIE-1). */
+function formCounterChange(target: { holder: CounterHolder; field: string; fields: Record<string, unknown>; }, outcome: StepOutcome, lost: number, form: FormEnded | undefined): { hitCounter?: SystemCounterChange; }
+{
+    const carried = form?.carried;
+    return carried === undefined ? counterChangeOf(target, outcome, lost) : counterChangeOf({ holder: carried.holder, field: target.field, fields: carried.fields }, carried.outcome, carried.lost);
 }
 
 /**

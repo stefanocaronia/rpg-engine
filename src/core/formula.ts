@@ -30,13 +30,15 @@ export interface FormulaScope
     page?(name: string): Record<string, unknown> | undefined;
     /** Whether a list holds things, read by their pieces, as a deep list (SYS-15): [[X]] 2 is two of X, and an entry with no number one. */
     pieces?(list: string): boolean;
+    /** What each item of a list gives a field its page has a formula for (PRO-5), worked out on who lists it, for sum(list, field); undefined for another field. */
+    itemValues?(list: string, field: string): { name: string; value: number; }[] | undefined;
 }
 
 /** A value a formula read to work out its result: a field and the number it read, or the dice a roll took from it, a name looked for in a list, or a row of a table. */
 export type FormulaRead =
     | { field: string; value: number; key?: true; }
     | { field: string; dice: string; }
-    | { list: string; item: string; value: number; }
+    | { list: string; item: string; value: number; of?: string; }
     | { list: string; value: number; where?: string; count?: true; }
     | { table: string; key: string; value: number; };
 
@@ -649,7 +651,7 @@ function listValue(formula: Extract<Formula, { kind: "list"; }>, scope: FormulaS
     const raw = scope.field(formula.list);
 
     if (formula.of !== undefined) {
-        return extremeValue(formula, formula.of, raw, scope, reads);
+        return formula.name === "sum" ? totalValue(formula.list, formula.of, raw, scope, reads) : extremeValue(formula, formula.of, raw, scope, reads);
     }
 
     // Only sum needs the list: has, count and item read a missing one as empty (FOR-4).
@@ -693,6 +695,30 @@ function piecesValue(name: ListName, items: { name: string; number?: number; }[]
 {
     const pieces = (some: { number?: number; }[]): number => some.reduce((total, item) => total + (item.number ?? 1), 0);
     return name === "has" ? (items.some(named) ? 1 : 0) : name === "item" ? pieces(items.filter(named)) : pieces(items);
+}
+
+/**
+ * sum(classes, max-prepared): the total of what each item's page gives the field, its item formula worked out on who lists it (PRO-5) or its number, as each
+ * class's prepared spells add up in multiclass (FOR-2); no value when no item gives one (FOR-4).
+ */
+function totalValue(list: string, field: string, raw: unknown, scope: FormulaScope, reads: FormulaRead[]): number | undefined
+{
+    const items = listItems(raw);
+    // Only the items the list holds as it is read, so that what it came from can be told by reading it without them (FOR-8).
+    const listed = new Set(items.map((item) => comparableText(item.name)));
+    const given = scope.itemValues?.(list, field)?.filter((item) => listed.has(comparableText(item.name)));
+    const valued = given ?? items.flatMap((item) => {
+        const fields = scope.page?.(item.name);
+        const value = fields === undefined ? undefined : numberOf(valueNamed(fields, field));
+        return value === undefined ? [] : [{ name: item.name, value }];
+    });
+
+    if (valued.length === 0) {
+        return undefined;
+    }
+
+    reads.push(...valued.map((item) => ({ list, item: item.name, value: item.value, of: field })));
+    return valued.reduce((total, item) => total + item.value, 0);
 }
 
 /**
@@ -901,8 +927,13 @@ class FormulaReader
             if ((lower === "sum" || lower === "count") && this.take(",")) {
                 const [field, value, ...rest] = this.rawUntilClose().split("=").map((part) => part.trim());
 
+                // sum(classes, max-prepared): what each item's page gives the field, added up (FOR-2).
+                if (lower === "sum" && value === undefined && field !== undefined && /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/.test(field)) {
+                    return { kind: "list", name: lower, list, of: field };
+                }
+
                 if (field === undefined || field === "" || value === undefined || value === "" || rest.length > 0) {
-                    this.fail("a field = value, such as hit-die = d10, then )");
+                    this.fail(lower === "sum" ? "a field, such as max-prepared, or a field = value, such as hit-die = d10, then )" : "a field = value, such as hit-die = d10, then )");
                 }
 
                 return { kind: "list", name: lower, list, where: { field, value } };

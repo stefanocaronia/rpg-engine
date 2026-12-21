@@ -2,7 +2,7 @@
 import { factorOf, numberOf } from "../../../core/formula.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readEffects } from "../../../effects/index.ts";
-import { bonusPages, carriedWeight, declaredKind, inheritedFields, type Page, readFieldValue, type World } from "../../../pages/index.ts";
+import { bonusPages, carriedWeight, declaredKind, inheritedFields, type Page, readFieldValue, textsIn, type World } from "../../../pages/index.ts";
 import { keyOf } from "./system-fields.ts";
 
 /**
@@ -40,11 +40,20 @@ function effectValuesOver(world: World, page: Page): Record<string, unknown>
 {
     const fields = { ...inheritedFields(world, page) };
     const read = readEffects(Object.entries(page.fields).find(([field]) => comparableText(field) === "effects")?.[1]);
+    // The lists that change damage add up what the page, its bonus pages and its effects give, as damage reads them (DMG-4).
+    const rule = world.system?.damage;
+    const damageList = (field: string): boolean => rule !== undefined && [rule.halves, rule.ignores, rule.doubles].some((list) => comparableText(list) === comparableText(field));
 
     // What the pages of the system's bonus lists give, as a Ring of Protection one is attuned to or a feat, adds up as effects do (FOR-5, D-449); an at-least
     // field rises to theirs, as Gauntlets of Ogre Power's str 19, and stays when higher.
     for (const page of bonusPages(world, fields)) {
         for (const [field, value] of Object.entries(inheritedFields(world, page))) {
+            if (damageList(field)) {
+                const key = keyOf(fields, field) ?? field;
+                fields[key] = unitedList(fields[key], value);
+                continue;
+            }
+
             const kind = declaredKind(world, field);
             const amount = kind === "bonus" || kind === "at-least" ? numberOf(value) : undefined;
             const key = keyOf(fields, field) ?? field;
@@ -57,7 +66,9 @@ function effectValuesOver(world: World, page: Page): Record<string, unknown>
         for (const [field, value] of effect.values) {
             const key = keyOf(fields, field) ?? field;
             const kind = declaredKind(world, field);
-            fields[key] = kind === "bonus"
+            fields[key] = damageList(field)
+                ? unitedList(fields[key], value.split(/\s*,\s*/))
+                : kind === "bonus"
                 ? (numberOf(fields[key]) ?? 0) + (numberOf(effectValue(value)) ?? 0)
                 : kind === "factor"
                 ? (factorOf(fields[key]) ?? 1) * (factorOf(value) ?? 1)
@@ -71,6 +82,19 @@ function effectValuesOver(world: World, page: Page): Record<string, unknown>
     }
 
     return fields;
+}
+
+/** A list with what is added to it, each entry once; text the page wrote, with nothing to add, as it is. */
+function unitedList(written: unknown, added: unknown): unknown
+{
+    const more = textsIn(added).filter((item) => item.trim() !== "");
+
+    if (more.length === 0) {
+        return written;
+    }
+
+    const items = [...textsIn(written), ...more];
+    return items.filter((item, index) => items.findIndex((other) => comparableText(other) === comparableText(item)) === index);
 }
 
 /** A value of an effect as a page would hold it: a number, a link, a counter as text; text as it is when it does not read. */

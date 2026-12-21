@@ -24,6 +24,31 @@ export function carriedWeight(world: World, rule: LoadRule, holder: Page): numbe
     return carriedLoad(world, rule, holder) + coinsWeight(inheritedFields(world, holder), rule.coins);
 }
 
+/**
+ * What the entries of a list weigh, as LOAD-1 counts them: a stack by its pieces over its bundle, an item at its weight with what it holds, unless the system's
+ * weightless field is true on it; for what a container holds by weight (LIM-3).
+ */
+export function entriesWeight(world: World, rule: LoadRule, entries: string[]): number
+{
+    return entries.reduce((total, entry) => {
+        const stack = entryKind(world, entry);
+
+        if (stack !== undefined) {
+            return total + (weightOf(world, rule.field, stack.kind) * stack.count) / bundleOf(rule.bundle, stack.kind);
+        }
+
+        const read = readEntry(entry);
+        const page = read.shape === "text" ? undefined : entryPage(world, read.page);
+
+        if (page === undefined || page.type !== "item") {
+            return total;
+        }
+
+        const weightless = rule.weightless !== undefined && isTrue(valueNamed(inheritedFields(world, page), rule.weightless));
+        return total + weightOf(world, rule.field, page) + (weightless ? 0 : carriedLoad(world, rule, page));
+    }, 0);
+}
+
 /** The unit the system's weights are written in, as lb; undefined when no page says. */
 export function weightUnit(world: World, field: string): string | undefined
 {

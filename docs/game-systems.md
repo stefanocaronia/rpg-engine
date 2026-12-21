@@ -1,6 +1,6 @@
 # Game systems
 
-A game system is the data of one game: fields, sheet, formulas, pages and rules text. The engine knows no game; each campaign plays one system. Examples come from the [5e](https://github.com/stefanocaronia/rpg-engine-5e) and from [systems/free](../systems/free/), the one system the engine ships. [src/systems/read.ts](../src/systems/read.ts) reads a `system.yaml` against [schema.ts](../src/systems/schema.ts).
+A game system is the data of one game: fields, sheet, formulas, pages and rules text; each campaign plays one. Examples come from the [5e](https://github.com/stefanocaronia/rpg-engine-5e) and from [systems/free](../systems/free/), the one system the engine ships. [src/systems/read.ts](../src/systems/read.ts) reads a `system.yaml` against [schema.ts](../src/systems/schema.ts).
 
 ## 1. The folder
 
@@ -22,7 +22,7 @@ systems/<name>/
 - `package install 5e` installs from npm, `package install ./my-system` from a folder; `package new "<title>" --kind system` makes a TypeScript package with passing tests.
 - A campaign names its system in `campaign.yaml` (`system: 5e`).
 - An unknown key, an unreadable formula, or a key naming a missing or wrong-kind field, group, condition, table or occasion refuses the system.
-- The schema is part of the package API: a new key comes with a new API number, which a system using it declares. A folder without `package.json` is data alone.
+- The schema is part of the package API: a new key comes with a new API number, declared by a system using it. A folder without `package.json` is data alone.
 
 ## 2. system.yaml
 
@@ -111,7 +111,7 @@ engine-settings: {rigor: [smooth]}
 
 - `settings`: what the setup asks. Each value has `means`; optional `player`, `without`, `asks`, `suggested` and `engine-settings`.
 - `engine-settings`: the values offered of an engine setting such as `rigor` or `lethality`; one value alone is enforced, never asked.
-- `versions`: written as a setting, picked with the engine setting `ruleset`; the first listed is the default, so list the oldest first. Each has `versions/<name>/` in the system's shape, with a `system.yaml` of only the keys it changes; maps merge by name, lists and values replace, a same-named page, chapter or word replaces.
+- `versions`: picked with the engine setting `ruleset`; the first listed, the oldest, is the default. Each has `versions/<name>/` in the system's shape, with a `system.yaml` of only the keys it changes; maps merge by name, lists and values replace, a same-named page, chapter or word replaces.
 
 ### The sheet
 
@@ -153,13 +153,13 @@ status-line: [level, hp, temp-hp?]
 | `burning` | `{Torch: {lasts, spends}}`: what an effect burns |
 | `bonds` | `{attuned: {most, needs, while, rules}}`: lists a character binds items in |
 | `at-most` | the most a sheet field holds, number or formula |
-| `capacity` | `{contains: {most, each}}`: what a container holds, a formula, and the field each thing takes |
-| `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when`; `shown` puts a use with `within` or `needs` in the turn's marks |
+| `capacity` | `{contains: {most, each}}`: what a list of things holds (`equipped` too), and the field each takes |
+| `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when`; `shown` shows a use with `within` or `needs` in the turn |
 | `damage` | `{counter, halves, ignores, doubles, rules}`: resistance lists `change` reads |
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |
 | `keeping` | `{counter, conditions, rules}`: what breaks what someone keeps alive, as concentration |
 | `combat` | `{track, in-words, in-words-for, in-words-below, inactive}`: the counter Combat follows and how it is said |
-| `down` | `{at: hp 0}`: when one of the party is down |
+| `down` | `{at: hp 0}`: when one of the party is down; `forms: carry`: an effect giving it a maximum is a form, ended at 0, the rest off the page |
 | `immune` | the list whose conditions `effect add` refuses |
 | `checks` | `[{when, needs, say}]`: what cannot be true together, reported, never changed |
 
@@ -200,7 +200,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | `has(list, Name)` | 1 if the list holds Name, else 0 |
 | `count(list)`, `count(list, field = value)` | how many items |
 | `item(list, Name)` | the number after Name |
-| `sum(list)`, `sum(list, field = value)` | the total of the items' numbers |
+| `sum(list)`, `sum(list, field = value)`, `sum(list, field)` | the total of the items' numbers, or of their field |
 | `highest(list, field)`, `lowest(list, field)` | extremes of a field on the items' pages |
 | `dice(1d6, field)` | in an item formula, the largest die |
 
@@ -230,7 +230,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - **Translations**: `translations/<code>/world/...` (frontmatter only `name`, and `aliases`, other names players use) and `translations/<code>/rules/...`,
   by English file name; read in place of English, while the sheet is worked out from English. Commands, `find` and the things `write` adds find a page by
   its translated `name` and `aliases` too, whole; links and bases only by the English one.
-- **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, `writing` (the co-author's, in a campaign for writing), and `<setting>-<value>`, which follows `play` while that value plays.
+- **Instructions**: `instructions/<part>.md` adds to a core part, or replaces it with `replace: true`. Parts: `setup`, `session-zero`, `session`, `play`, `combat` or any scene type, `new-day`, `quest-ends`, `level-up`, `adventure`, `dashboard-guide`, `mentor-hints`, `mentor-tutorial`, `import`, `writing` (the co-author's), and `<setting>-<value>`, which follows `play` while that value plays.
 
 ## 5. What a campaign adds
 

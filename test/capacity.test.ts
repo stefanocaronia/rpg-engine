@@ -95,6 +95,33 @@ describe("LIM-3: validate", () => {
     });
 });
 
+describe("LIM-4: what a character has equipped holds its hands", () => {
+    beforeEach(async () => {
+        item("Big Sword", "grip: 2");
+        item("Buckler", "grip: 1");
+        item("Dagger", "grip: 1");
+        item("Coat", "cover: 2");
+        await ok("write", "Ettore", "--add", "inventory=[[Big Sword]], [[Buckler]], [[Dagger]], [[Coat]]");
+    });
+
+    it("refuses a thing past two hands, naming what holds them, and never counts what takes none", async () => {
+        await ok("write", "Ettore", "--add", "equipped=[[Big Sword]], [[Coat]]");
+        expect(await refused("write", "Ettore", "--add", "equipped=[[Buckler]]")).toBe(
+            "Ettore has 2 grip for equipped, 0 free (Big Sword 2), and Buckler takes 1: take something out of equipped first. Nothing changed.",
+        );
+        await ok("write", "Ettore", "--set", "equipped=[[Buckler]], [[Dagger]], [[Coat]]");
+    });
+
+    it("lets one written by hand past two hands write anything else, and validate flags it", async () => {
+        const path = join(folder, "world", "characters", "Ettore.md");
+        writeFileSync(path, readFileSync(path, "utf8").replace(/^---\n/, `---\nequipped: ["[[Big Sword]]", "[[Buckler]]"]\n`));
+        await ok("write", "Ettore", "--set", "might=5");
+        expect((await runCommandLine(["validate"], context)).output).toContain("Ettore holds 3 grip in equipped, more than 2, the most.");
+        expect(await refused("write", "Ettore", "--add", "equipped=[[Dagger]]")).toContain("0 free (Big Sword 2, Buckler 1)");
+        await ok("write", "Ettore", "--remove", "equipped=[[Buckler]]");
+    });
+});
+
 function item(name: string, frontmatter: string): void
 {
     const items = join(folder, "world", "items");

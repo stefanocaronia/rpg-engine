@@ -217,7 +217,7 @@ describe("a system's formulas that do not read (FOR-9)", () => {
         expect(read(["[[Fighter]] 3", "[[Wizard]] 2", "[[Ranger]] 1", "[[Unknown]] 4"])).toBe(4);
         expect(read(["[[Wizard]] 2"])).toBe(0);
         expect(read(undefined)).toBeUndefined();
-        expect(() => parseFormula("sum(classes, hit-die)")).toThrow("a field = value, such as hit-die = d10, then )");
+        expect(() => parseFormula("count(classes, hit-die)")).toThrow("a field = value, such as hit-die = d10, then )");
         const count = parseFormula("count(classes, hit-die = d10)");
         // best: the highest of those that have a value; none when none has one (FOR-2).
         expect(valueOf("best(10 + dex, armor, 12)", { dex: 2 })).toBe(12);
@@ -254,6 +254,20 @@ describe("a system's formulas that do not read (FOR-9)", () => {
         expect(worked("best(highest(equipped, cover), 0)", []).value).toBe(0);
         expect(() => parseFormula("highest(equipped)")).toThrow('"highest(equipped)" is not a formula: "," was expected at ")"');
         expect(() => parseFormula("lowest(equipped, 3)")).toThrow("a field of the items' pages, such as highest(equipped, armor) was expected");
+    });
+
+    it("adds up what each item's page gives a field, only for the items the list holds, and none when no page gives it (FOR-2)", () => {
+        const pages: Record<string, Record<string, unknown>> = { Cleric: { "max-prepared": 5 }, Wizard: { "max-prepared": "4" }, Fighter: {} };
+        const worked = (classes: unknown) => workOut(parseFormula("sum(classes, max-prepared)"), { ...scope({ classes }), page: (name) => pages[name] });
+        expect(worked(["[[Cleric]] 3", "[[Wizard]] 2", "[[Fighter]] 1"])).toEqual({
+            value: 9,
+            reads: [{ list: "classes", item: "Cleric", value: 5, of: "max-prepared" }, { list: "classes", item: "Wizard", value: 4, of: "max-prepared" }],
+        });
+        expect(worked(["[[Fighter]] 1"]).value).toBeUndefined();
+        // What the scope works out for an item's formula comes first, the page's number after.
+        const given = workOut(parseFormula("SUM(classes, max-prepared)"), { ...scope({ classes: ["[[Cleric]] 3"] }), page: (name) => pages[name], itemValues: () => [{ name: "Cleric", value: 7 }, { name: "Wizard", value: 4 }] });
+        expect(given.value).toBe(7);
+        expect(() => parseFormula("sum(classes, max prepared)")).toThrow("a field, such as max-prepared, or a field = value, such as hit-die = d10, then ) was expected");
     });
 
     it("names the place, a table that is not there, and fields that read each other in a circle", () => {

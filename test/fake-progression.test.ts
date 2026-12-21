@@ -27,6 +27,13 @@ async function ok(...args: string[]): Promise<string>
     return result.output;
 }
 
+/** The line show gives of a field Brann's system works out, with what it read. */
+async function workedLine(field: string): Promise<string | undefined>
+{
+    const shown = JSON.parse(await ok("show", "Brann", "--json")) as { worked: { line: string; }[]; };
+    return shown.worked.map((worked) => worked.line).find((line) => line.startsWith(`${field} `));
+}
+
 async function refused(...args: string[]): Promise<string>
 {
     const result = await runCommandLine(args, context);
@@ -43,6 +50,14 @@ describe("what the vocations give, through the commands (PRO-1–PRO-4, PRO-7)",
             "knacks Steady Hand, Iron Lung, Gatekeeper: Warden 2 in vocations, Oath of the Gate in oaths\nknack-count 3\noaths Oath of the Gate\nrites always, from Oath of the Gate: Lock Words\n"
                 + "rallies 2/2: the maximum from Warden 2 in vocations\nlore gates: Warden 2 in vocations",
         );
+    });
+
+    it("reads an oath with the rank of its vocation, and adds up what each vocation gives a field of its formulas (PRO-3, FOR-2)", async () => {
+        expect(await workedLine("oath-ranks")).toBe("oath-ranks 2: 2 in oaths, category oath");
+        await ok("write", "Brann", "--set", "vocations=[[Warden]] 3, [[Scout]] 2", "--set", "grace=5");
+        expect(await workedLine("oath-ranks")).toBe("oath-ranks 3: 3 in oaths, category oath");
+        // Warden gives 1 + might-bonus, Scout grace-bonus: each worked out on Brann, then added.
+        expect(await workedLine("vocation-guards")).toBe("vocation-guards 3: Warden vocation-guard 2, Scout vocation-guard 1");
     });
 
     it("gives the text of a knack from the page that tells it", async () => {

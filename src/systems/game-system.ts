@@ -155,6 +155,8 @@ export interface Down
 {
     field: string;
     value: number;
+    /** An effect that gives the field with its maximum is a form: it ends at 0, and what goes past comes off the page's own (DIE-8). */
+    forms?: "carry";
 }
 
 /**

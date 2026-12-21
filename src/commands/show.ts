@@ -389,7 +389,12 @@ function coveredValues(world: World, page: Page): string[]
 {
     const without = inheritedFields(world, page);
     const withThem = effectiveFields(world, page);
-    const read = (fields: Record<string, unknown>, field: string): unknown => valueNamed(fields, field);
+
+    const read = (fields: Record<string, unknown>, field: string): unknown => {
+        const value = valueNamed(fields, field);
+        return Array.isArray(value) ? value.join(", ") : value;
+    };
+
     const fields = [...new Set(effectsOf(page).flatMap((effect) => effect.values.map(([field]) => field)))];
     return fields.map((field) => `${field} ${String(read(withThem, field))} (${read(without, field) === undefined ? "none" : String(read(without, field))} without)`);
 }

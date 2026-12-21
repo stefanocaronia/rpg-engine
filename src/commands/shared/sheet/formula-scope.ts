@@ -110,11 +110,18 @@ export function formulaScope(
                 return "effects" in read ? read.effects.map((effect) => systemName(world.words, effect.name)) : [];
             }
 
-            // A deep list with what its items hold, as the options in an implant (SYS-15).
-            return value === undefined ? missingValue(world, fields, name) : withAlwaysIn(world, fields, name, deepListValue(world, name, value));
+            // A deep list with what its items hold, as the options in an implant (SYS-15); the parts with the levels of their items (PRO-3).
+            return value === undefined ? missingValue(world, fields, name) : withAlwaysIn(world, fields, name, deepListValue(world, name, withPartLevels(world, progression(), name, value)));
         },
         table: (name) => index?.tables.get(comparableText(name)),
         pieces: (list) => isDeepList(world, list),
+        // What each item gives a field its page has a formula for, a number, for sum(classes, max-prepared) (FOR-2, PRO-5).
+        itemValues: (list, field) => {
+            const owner = itemList(world, field);
+            return owner === undefined || comparableText(owner) !== comparableText(list)
+                ? undefined
+                : items(field, false).flatMap((item) => (typeof item.value === "number" ? [{ name: item.name, value: item.value }] : []));
+        },
         // The page an item names, of the campaign or of the system, with its effects, as a class with its hit die (D-215) or a weapon under Magic Weapon;
         // its counters within the maximum the system works out on it (FOR-6).
         page: (name) => {
@@ -152,6 +159,24 @@ function withinMaximum(world: World, fields: Record<string, unknown>): Record<st
     }
 
     return within;
+}
+
+/**
+ * The parts of a list of parts, as subclasses, each with the level of the item it is a part of, as a subclass 7 of a class at level 7 (PRO-3): sum(subclasses,
+ * spellcasting = third) adds up those levels. Any other list as it is.
+ */
+function withPartLevels(world: World, progression: Progression | undefined, list: string, value: unknown): unknown
+{
+    const parts = world.system?.progression?.parts?.list;
+
+    if (progression === undefined || parts === undefined || comparableText(parts) !== comparableText(list)) {
+        return value;
+    }
+
+    return listItems(value).map((item) => {
+        const level = progression.partLevels.find((part) => comparableText(part.name) === comparableText(item.name))?.level;
+        return level === undefined ? `[[${item.name}]]` : `[[${item.name}]] ${level}`;
+    });
 }
 
 /**

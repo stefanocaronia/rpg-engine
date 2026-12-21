@@ -200,6 +200,8 @@ bonus-lists: [bound, grafts]
 # What a graft holds: as many slots as its option-slots, each thing taking its slots (LIM-3).
 capacity:
   contains: {most: option-slots, each: slots}
+  # Two hands for what is held, each thing its grip (LIM-4).
+  equipped: {most: 2, each: grip}
 bonds:
   bound: {most: 2, needs: binding, while: kit, rules: Bindings}
 turn-uses:
@@ -228,7 +230,7 @@ combat:
   inactive: [Asleep, Down]
 # The down point, at 0 grit; it counts only one side, fading, up to three, and then they are gone: the fake's code marks them, and its widget down draws
 # them (src/index.ts).
-down: {at: grit 0}
+down: {at: grit 0, forms: carry}
 checks:
   - {when: fading > 0, needs: grit <= 0, say: "{page} is fading with {grit}: fading counts only at 0 grit; change {page} fading to 0."}
   - {when: Steadied, needs: grit <= 0, say: "{page} is Steadied with {grit}: Steadied holds only at 0 grit; effect end {page} Steadied."}
@@ -293,8 +295,11 @@ fields:
   toll: number
   graft-edge: number
   worst-toll: number
+  oath-ranks: number
+  vocation-guards: number
   option-slots: number
   slots: number
+  grip: number
   hollow: text
   sheaf: number
   bulk: text
@@ -317,6 +322,9 @@ computed:
   notice: floor((wit + level) / 2) + 2 * has(skilled, wit)
   knack-count: {needs: vocations, formula: count(knacks)}
   worst-toll: {needs: grafts, formula: "highest(grafts, toll)"}
+  # The ranks of the vocations an oath is sworn to, and what each vocation gives its guard, added up (PRO-3, FOR-2).
+  oath-ranks: {needs: oaths, formula: "sum(oaths, category = oath)"}
+  vocation-guards: {needs: oaths, formula: "sum(vocations, vocation-guard)"}
   # The stride written, then what effects add and multiply; pinned, none.
   speed: (stride + bonus-stride) * stride-factor * (1 - has(effects, Pinned))
 counters:

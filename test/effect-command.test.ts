@@ -253,9 +253,13 @@ describe("other ends (EFF-4, EFF-9)", () => {
 });
 
 describe("notes on values (EFF-3, EFF-4)", () => {
-    it("says that a counter in an effect changes there and is lost at its end, and when a value goes over another effect's", async () => {
-        expect(await ok("effect", "add", "Lena", "Aiuto", "--for", "8h", "--set", "grit=14/14")).toBe(
-            "Lena: Aiuto until day 2, 02:00; grit 9/9 → 14/14. grit changes on Aiuto while it lasts, and at its end Lena reads grit 9/9 again: what must outlive it goes on the page, with change.",
+    it("says that a counter in an effect changes there and is lost at its end, that one giving the down counter with a maximum is a form, and when a value goes over another effect's (DIE-8)", async () => {
+        await ok("write", "Lena", "--set", "resolve=0/3");
+        expect(await ok("effect", "add", "Lena", "Aiuto", "--for", "8h", "--set", "resolve=2/3")).toBe(
+            "Lena: Aiuto until day 2, 02:00; resolve 0/3 → 2/3. resolve changes on Aiuto while it lasts, and at its end Lena reads resolve 0/3 again: what must outlive it goes on the page, with change.",
+        );
+        expect(await ok("effect", "add", "Lena", "Forma di lupo", "--set", "grit=14/14")).toContain(
+            "Forma di lupo is a form: its grit holds in place of Lena's own while it lasts; at 0 it ends, and what goes past comes off Lena's own grit.",
         );
         await ok("effect", "add", "Ennio", "Velocità", "--set", "guard=15");
         expect(await ok("effect", "add", "Ennio", "Scudo della fede", "--set", "guard=17")).toBe("Ennio: Scudo della fede, until it is ended; guard 15 → 17. Its guard goes over Velocità (guard 15): write the value both give together.");

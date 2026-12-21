@@ -163,10 +163,15 @@ describe("thresholds (DAT-3)", () => {
         expect(await ok("change", "Cane 1", "grit", "--by=-20")).not.toContain("read rules");
     });
 
-    it("say when the value is an effect's", async () => {
-        // On a companion whose maximum is her creature's, which an effect may give.
+    it("say when the value is an effect's, never a form's, which ends at 0 (D-454, DIE-8)", async () => {
+        // On a companion, an effect that gives her grit alone, with no maximum: no form.
+        await ok("effect", "add", "Lena", "Sfinita", "--set", "grit=10");
+        expect(await ok("change", "Lena", "grit", "--by=-12")).toContain('grit is at 0 in Sfinita, 2 beyond: read rules "Falling".');
+        await ok("effect", "end", "Lena", "Sfinita");
         await ok("effect", "add", "Lena", "Forma di cinghiale", "--set", "grit=10/34");
-        expect(await ok("change", "Lena", "grit", "--by=-12")).toContain('grit is at 0 in Forma di cinghiale, 2 beyond: read rules "Falling".');
+        const hit = await ok("change", "Lena", "grit", "--by=-12");
+        expect(hit).not.toContain("in Forma di cinghiale, 2 beyond: read rules");
+        expect(hit).toContain('Lena: grit 2/7 → 0/7: 2 went past 0 in Forma di cinghiale.\ngrit is at 0: read rules "Falling".');
     });
 });
 

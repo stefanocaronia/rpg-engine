@@ -2,8 +2,9 @@
 // rigor «rules», and write asks a weight for an item that has none. The 5e's sizes and its pound are in the 5e's repository.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
+import { campaignWorld } from "../src/commands/shared/campaign/world.ts";
 import type { Context } from "../src/core/context.ts";
-import { poundsInKilograms } from "../src/pages/index.ts";
+import { entriesWeight, poundsInKilograms } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 let folder: string;
@@ -45,6 +46,14 @@ describe("the load a character carries", () => {
         expect(await ok("status")).toContain("load 15.3 / 15 kg, over the limit");
         await ok("write", "Ettore", "--set", "might=5");
         expect(await ok("status")).not.toContain("over the limit");
+    });
+
+    it("weighs the entries of a list as the load does, for what a container holds by weight (LIM-3)", async () => {
+        const world = campaignWorld(folder, context);
+        const rule = { field: "heft", coins: 120, weightless: "hollow", bundle: "sheaf" };
+        // The lantern 1, the bag 0,5 with its three rushlights 0.3 and two hardtack 1, four tallow 2; the letter nothing.
+        expect(entriesWeight(world, rule, ["[[Lanterna di Ettore]]", "[[Sacca di Ettore]]", "[[Tallow]] 4", "[[Lettera]]"])).toBeCloseTo(4.8);
+        expect(entriesWeight(world, rule, ["[[Tallow]] 4", "plain words"])).toBeCloseTo(2);
     });
 
     it("weighs a container whose weightless field is true without what it holds (LOAD-1)", async () => {

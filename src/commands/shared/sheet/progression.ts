@@ -36,6 +36,8 @@ export interface Progression
     given: { list: string; name: string; page: Page; }[];
     /** The items that give them: each class with its level, and each part that adds features. */
     from: { list: string; name: string; level?: number; }[];
+    /** Each part with the level of its item, as a subclass with its class's: what formulas read as its number (PRO-3). */
+    partLevels: { name: string; level: number; }[];
 }
 
 /** What the classes in these fields give, by the system's progression; undefined when the system has none or the fields name no class (PRO-1). */
@@ -100,6 +102,7 @@ export function progressionOf(world: World, fields: Record<string, unknown>): Pr
         gains: features.map(({ name, level, page }) => ({ name, level, page })),
         given,
         from: [...entries.map((entry) => ({ list: rule.list, name: entry.page.name, level: entry.level })), ...parts.map((part) => ({ list: rule.parts?.list ?? "", name: part.page.name }))],
+        partLevels: parts.map((part) => ({ name: part.name, level: part.level })),
     };
 }
 
@@ -225,7 +228,12 @@ function addValue(values: Map<string, ProgressionValue>, field: string, cell: st
 }
 
 /** The parts the fields name whose page names an item of the list, each with the level of that item (PRO-3). */
-function partsOf(world: World, fields: Record<string, unknown>, parts: { list: string; field: string; } | undefined, entries: { name: string; level: number; page: Page; order: number; }[]): { page: Page; level: number; order: number; }[]
+function partsOf(
+    world: World,
+    fields: Record<string, unknown>,
+    parts: { list: string; field: string; } | undefined,
+    entries: { name: string; level: number; page: Page; order: number; }[],
+): { name: string; page: Page; level: number; order: number; }[]
 {
     if (parts === undefined) {
         return [];
@@ -235,7 +243,7 @@ function partsOf(world: World, fields: Record<string, unknown>, parts: { list: s
         const page = pageNamed(world, item.name);
         const owner = page === undefined ? undefined : ownerName(page, parts.field);
         const entry = owner === undefined ? undefined : entries.find((candidate) => [comparableText(candidate.name), comparableText(candidate.page.name)].includes(comparableText(owner)));
-        return page === undefined || entry === undefined ? [] : [{ page, level: entry.level, order: entry.order }];
+        return page === undefined || entry === undefined ? [] : [{ name: item.name, page, level: entry.level, order: entry.order }];
     });
 }
 

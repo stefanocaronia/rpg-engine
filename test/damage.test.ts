@@ -36,13 +36,15 @@ describe("damage of a type", () => {
         await ok("write", "Bastone di Ettore", "--type", "item", "--set", "item=[[Ember Charm]]");
         await ok("write", "Ettore", "--add", "inventory=[[Bastone di Ettore]]", "--add", "kit=[[Bastone di Ettore]]", "--add", "bound=[[Bastone di Ettore]]");
         expect(await ok("change", "Ettore", "grit", "--by=-6", "--damage", "fire")).toBe("Ettore: grit 14/20 → 11/20: fire 6 halved, in tough-against: 3.");
+        // The sheet shows the list as damage reads it: the page's, the charm's and the effect's, each once (DMG-4).
+        expect(await ok("show", "Ettore")).toContain("While they last: tough-against poison, fire, bludgeoning, piercing, slashing (poison without)");
     });
 
-    it("reminds the type when damage without one reaches a page with lists, and what goes past 0 in a form (D-454)", async () => {
+    it("reminds the type when damage without one reaches a page with lists, and carries what goes past 0 in a form (D-454, DIE-8)", async () => {
         await ok("write", "Ettore", "--add", "tough-against=fire");
         expect(await ok("change", "Ettore", "grit", "--by=-4")).toContain("Ettore has tough-against fire: if this damage has a type, give it with damage, as rolled.");
         await ok("effect", "add", "Ettore", "Forma d'orso", "--set", "grit=10/10");
-        expect(await ok("change", "Ettore", "grit", "--by=-14")).toContain("4 went past 0 in Forma d'orso: when it ends so, what goes past may carry over to Ettore's own grit, as its text says.");
+        expect(await ok("change", "Ettore", "grit", "--by=-14")).toContain("Ettore: grit 16/20 → 12/20: 4 went past 0 in Forma d'orso.");
     });
 
     it("takes the temporary hit points first, from what is left after halving (DMG-1)", async () => {

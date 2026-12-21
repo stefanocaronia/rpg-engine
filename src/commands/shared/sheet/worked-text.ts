@@ -69,6 +69,11 @@ export function workedPartList(world: World, reads: FormulaRead[]): string[]
             return (read.value === 0 && kind === "bonus") || (read.value === 1 && kind === "factor") ? [] : [`${read.field} ${signedText(world, read.field, read.value)}`];
         }
 
+        // What an item gives a field, added up with the others': "Cleric max-prepared 5" (FOR-2).
+        if ("item" in read && read.of !== undefined) {
+            return [`${read.item} ${read.of} ${read.value}`];
+        }
+
         if ("item" in read) {
             return read.value === 0 ? [] : [read.value === 1 && !/\d/.test(read.item) ? `${read.item} in ${read.list}` : `${read.item} ${read.value} in ${read.list}`];
         }

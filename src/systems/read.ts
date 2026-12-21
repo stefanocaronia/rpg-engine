@@ -171,12 +171,12 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: item-columns: ${column} is not declared in fields.`);
     }
 
-    // A capacity is of a list of things (CON-1), and each thing takes a field the system declares (LIM-3).
-    const roomless = Object.keys(data.capacity ?? {}).find((field) => !["contains", "inventory"].includes(comparableText(field)));
+    // A capacity is of a list of things (CON-1, CON-13), and each thing takes a field the system declares (LIM-3, LIM-4).
+    const roomless = Object.keys(data.capacity ?? {}).find((field) => !["contains", "inventory", "equipped"].includes(comparableText(field)));
     const unweighed = Object.values(data.capacity ?? {}).find((rule) => kindOf(rule.each) === undefined);
 
     if (roomless !== undefined) {
-        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: capacity.${roomless}: ${roomless} is no list of things; give contains or inventory.`);
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: capacity.${roomless}: ${roomless} is no list of things; give contains, inventory or equipped.`);
     }
 
     if (unweighed !== undefined) {
@@ -402,7 +402,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
                 inactive: data.combat.inactive ?? [],
             },
         }),
-        ...(data.down === undefined ? {} : { down: downRule(data.down.at) }),
+        ...(data.down === undefined ? {} : { down: { ...downRule(data.down.at), ...(data.down.forms === undefined ? {} : { forms: data.down.forms }) } }),
         checks: (data.checks ?? []).map((check) => ({ when: checkAtom(check.when), needs: checkAtom(check.needs), say: check.say })),
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
         counterLooks: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.look === undefined ? [] : [[counter, limits.look]]))),

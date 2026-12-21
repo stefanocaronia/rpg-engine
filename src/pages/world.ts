@@ -115,6 +115,10 @@ export interface SystemInfo
     deepLists?: string[];
     /** By list of things, what a container holds, a formula on its fields, and the field of what each thing takes (LIM-3). */
     capacity?: Record<string, { most: Formula; each: string; }>;
+    /** The lists that halve, ignore and double damage, which add up what the page, its bonus pages and its effects give (DMG-4). */
+    damage?: { halves: string; ignores: string; doubles: string; };
+    /** When one is down, at a counter's value; with forms, an effect that gives that counter with its maximum is a form (DIE-8). */
+    down?: { field: string; value: number; forms?: "carry"; };
 }
 
 /** The pages of the campaign's game system, read-only (SYS-2). */
@@ -180,7 +184,7 @@ export function loadWorld(
     // The campaign's layers last, over the version and the translations, and never kept in the maps of a process: they are the campaign's.
     const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields);
     const systemPages = layered ?? { ...shipped, stray: [] };
-    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, deepLists, capacity } = system;
+    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, deepLists, capacity, damage, down } = system;
     const problems = [...campaign.problems, ...systemPages.problems];
     return frozen({
         ...(systemPages.stray.length === 0 ? {} : { strayLayers: systemPages.stray }),
@@ -207,6 +211,8 @@ export function loadWorld(
             pageLists,
             deepLists,
             capacity,
+            damage,
+            down,
             pages: systemPages.pages,
         },
         language,
