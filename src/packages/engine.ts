@@ -4,7 +4,7 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EngineInstall, EngineUpdater } from "../core/context.ts";
-import { npmError, npmErrorCode, type NpmRun, runNpm } from "./npm.ts";
+import { npmError, npmErrorCode, type NpmRun, pastBrokenCache, runNpm } from "./npm.ts";
 
 const registry = "https://registry.npmjs.org";
 // npm's latest rpg-engine, kept in the player's folder for a day (T-219).
@@ -14,6 +14,8 @@ const latestHolds = 24 * 60 * 60 * 1000;
 /** rpg-engine on npm, for the engine in this folder, from src/ and dist/ alike its package's own; `run` runs npm, a fake in tests. */
 export function npmEngine(folder = fileURLToPath(new URL("../../", import.meta.url)), run: (args: string) => Promise<NpmRun> = runNpm): EngineUpdater
 {
+    const sound = pastBrokenCache(run);
+
     return {
         latest: async () => {
             try {
@@ -24,7 +26,7 @@ export function npmEngine(folder = fileURLToPath(new URL("../../", import.meta.u
                 return { failed: `npm's registry could not be reached: ${error instanceof Error ? error.message : String(error)}` };
             }
         },
-        installed: async () => engineInstall(folder, await run("root -g")),
+        installed: async () => engineInstall(folder, await sound("root -g")),
         onDisk: () => {
             try {
                 return (JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version?: string; }).version ?? "0.0.0";
@@ -37,7 +39,7 @@ export function npmEngine(folder = fileURLToPath(new URL("../../", import.meta.u
                 return `${version} is not a version of rpg-engine`;
             }
 
-            const ran = await run(`install -g rpg-engine@${version} --no-audit --no-fund --json --loglevel=error`);
+            const ran = await sound(`install -g rpg-engine@${version} --no-audit --no-fund --json --loglevel=error`);
             return ran.code === 0 ? undefined : updateProblem(ran);
         },
     };

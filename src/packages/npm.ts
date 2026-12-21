@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { ourScope } from "../core/consents.ts";
@@ -47,10 +47,11 @@ export function npmPackages(folder: string, run: (args: string) => Promise<NpmRu
 {
     // What each .tgz said of itself when it was described, before the player's yes: the file installed must still say the same.
     const described = new Map<string, string>();
+    const sound = pastBrokenCache(run);
 
     return {
         describe: async (spec) => {
-            const read = isLocalSpec(spec) ? localPackage(spec) : await registryPackage(spec).then((found) => ("unreachable" in found ? cachedPackage(spec, run) : found));
+            const read = isLocalSpec(spec) ? localPackage(spec) : await registryPackage(spec).then((found) => ("unreachable" in found ? cachedPackage(spec, sound) : found));
 
             if (isLocalSpec(spec) && !("failed" in read)) {
                 described.set(resolve(spec), `${read.name}@${read.version}`);
@@ -61,7 +62,7 @@ export function npmPackages(folder: string, run: (args: string) => Promise<NpmRu
         install: async (spec) => {
             // A file or a folder is copied, so that the yes holds for the code it held then, whatever the folder holds later (D-452, D-478).
             if (isLocalSpec(spec)) {
-                return await installCopy(folder, spec, described.get(resolve(spec)), inTurn(run));
+                return await installCopy(folder, spec, described.get(resolve(spec)), inTurn(sound));
             }
 
             // What npm is given is checked before anything moves.
@@ -73,15 +74,15 @@ export function npmPackages(folder: string, run: (args: string) => Promise<NpmRu
 
             // Without the registry, from what npm keeps of it on this computer (D-452).
             const install = async (): Promise<NpmRun> => {
-                const ran = await inTurn(run)(`install --prefix ${prefix} ${checked} ${installOptions}`);
-                return ran.code !== 0 && isUnreachable(ran) ? await inTurn(run)(`install --prefix ${prefix} ${checked} ${installOptions} --offline`) : ran;
+                const ran = await inTurn(sound)(`install --prefix ${prefix} ${checked} ${installOptions}`);
+                return ran.code !== 0 && isUnreachable(ran) ? await inTurn(sound)(`install --prefix ${prefix} ${checked} ${installOptions} --offline`) : ran;
             };
 
             const ran = await installedAside(join(folder, "node_modules", ...named.split("/")), aside, install);
             return ran.code === 0 ? undefined : npmErrorCode(ran) === "ENOTCACHED" ? offlineAdvice(named) : `npm said: ${npmError(ran)}`;
         },
         uninstall: async (name) => {
-            const ran = await inTurn(run)(`uninstall --prefix ${quotedFolder(folder)} ${checkedSpec(name)} --ignore-scripts --no-audit --no-fund --json --loglevel=error`);
+            const ran = await inTurn(sound)(`uninstall --prefix ${quotedFolder(folder)} ${checkedSpec(name)} --ignore-scripts --no-audit --no-fund --json --loglevel=error`);
 
             if (ran.code !== 0) {
                 return `npm said: ${npmError(ran)}`;
@@ -203,6 +204,33 @@ export function runNpm(args: string): Promise<NpmRun>
             done({ code, out, errors });
         });
     });
+}
+
+/** npm run past a cache of its own that is broken: a command that fails naming its cache is run once more with a new, empty one. */
+export function pastBrokenCache(run: (args: string) => Promise<NpmRun>): (args: string) => Promise<NpmRun>
+{
+    return async (args) => {
+        const ran = await run(args);
+
+        // An index entry whose content is gone, a file that no longer checks: npm says so naming _cacache, and does not mend it by itself.
+        if (ran.code === 0 || !`${ran.out}\n${ran.errors}`.includes("_cacache")) {
+            return ran;
+        }
+
+        let cache: string | undefined;
+
+        try {
+            cache = mkdtempSync(join(tmpdir(), "rpg-npm-cache-"));
+            return await run(`${args} --cache ${quotedFolder(cache)}`);
+        } catch {
+            // A temporary folder that cannot be made, or that npm cannot be given, leaves npm's first answer.
+            return ran;
+        } finally {
+            if (cache !== undefined) {
+                rmSync(cache, { recursive: true, force: true });
+            }
+        }
+    };
 }
 
 /** A field of an object read from JSON, when it is a string. */
