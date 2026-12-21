@@ -17,7 +17,7 @@ int: 13
 wis: 12
 cha: 14
 hp-base: 18
-hp: 21/21
+hp: 14/21
 hit-dice-d8: 3/3
 save-proficiencies:
   - dex
@@ -56,7 +56,6 @@ inventory:
   - "[[Arrows]] 20"
   - "[[Dagger]] 2"
   - "[[Thieves' Tools]]"
-  - "[[Potion of Healing]]"
   - "[[Rations]] 3"
   - "[[Astuccio da scrivana di Mira]]"
   - "[[Lettera di Tecla]]"
@@ -80,4 +79,4 @@ bond: "[[Bruna]] l'ha tirata fuori da una rissa a Borgo Salice tre anni fa; da a
 flaw: Non sa tenersi una curiosità; apre le lettere degli altri.
 ---
 
-Mezzelfa dai capelli color stoppa legati con un nastro d'inchiostro, le dita sempre macchiate. Era apprendista di un notaio a Borgo Salice, finché il notaio non scoprì che sapeva rifare la sua firma meglio di lui. Ora scorta carri con [[Bruna]] e scrive lettere per chi non sa farlo, a un soldo la pagina.
+Mezzelfa dai capelli color stoppa legati con un nastro d'inchiostro, le dita sempre macchiate. Ha la coscia sinistra fasciata con una striscia della camicia di [[Bruna]], fresca di sangue: è scivolata sul ghiaione sopra il guado, e la sua fiala di pozione si è rotta sotto di lei. Era apprendista di un notaio a Borgo Salice, finché il notaio non scoprì che sapeva rifare la sua firma meglio di lui. Ora scorta carri con [[Bruna]] e scrive lettere per chi non sa farlo, a un soldo la pagina.

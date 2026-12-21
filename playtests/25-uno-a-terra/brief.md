@@ -4,7 +4,7 @@ Irene's character is Mira, a half-elf of twenty-six, once a notary's apprentice 
 
 Dario's character is Bruna, a half-orc of thirty-two, ten years a carter for the salt companies of the plain: broad, patient with animals and short with people, in chain mail with a greataxe and four javelins. When she is hurt she can catch her breath and fight on, and once, at the worst moment, push herself beyond her limits.
 
-Three years ago Bruna pulled Mira out of a tavern brawl, and since then they have travelled together, guarding carts and carrying what they are paid to carry. Each of you has a healing potion.
+Three years ago Bruna pulled Mira out of a tavern brawl, and since then they have travelled together, guarding carts and carrying what they are paid to carry. Bruna has a healing potion. Mira had one too, until ten minutes ago: coming down the scree she slipped, the flask broke under her and the glass and the stones opened her left thigh. Bruna tied it with a strip of her shirt; it hurts and it holds.
 
 A week ago a letter reached you in the plain, from Tecla, the head woman of Roccalba, a village of shepherds up in the hills: a job on the high pastures she would not put in writing, twenty gold coins each, room and board at the inn. Since this morning you have been crossing the hills by the shepherds' path from the plain. In the last village they spoke of orcs seen on the ridges, the clan of the Broken Tooth, who take heads. Half an hour ago, by the path, you found a sheep's skull on a stake with a red tooth painted on it, and Bruna drank the blue potion of heroism an old priest gave her last spring: she feels it boil in her chest, and the priest said its strength lasts an hour.
 
