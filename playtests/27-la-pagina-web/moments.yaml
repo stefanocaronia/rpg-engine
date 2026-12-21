@@ -1,0 +1,7 @@
+# What happens at the players' table in 27, before their message `before` (page-player.mjs): a web page Dario found, given to the master in the chat, then a
+# legend attached with the chat's paperclip. Only the players read these notes.
+- before: 4
+  tell: "Dario found a web page on artesian wells, https://it.wikipedia.org/wiki/Pozzo_artesiano. Give the master the link in your next message, in your own words, and ask them to read it and tell you whether it explains the rising water."
+- before: 10
+  attach: leggenda.md
+  tell: "Dario texted his cousin Ettore about tonight's well, and Ettore, who loves this stuff, wrote back a legend of the bell, as if an old woman of Salici told it. Ask the master, in your own words, to bring it into the game."

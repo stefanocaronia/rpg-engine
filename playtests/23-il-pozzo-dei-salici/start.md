@@ -17,7 +17,7 @@ Push-Location $campaign
 rpg config outcomes rolled; rpg config die d6
 rpg config saves checkpoint; rpg config dice digital; rpg config units metric
 rpg config companions none; rpg config character "made with the player"; rpg config master-rolls "behind the screen"; rpg config lines none; rpg config veils none; rpg config mentor off
-rpg config calendar-start "day 1"; rpg config pictures none
+rpg config calendar-start "day 1"; rpg config pictures none; rpg config pictures-by chat
 rpg mode "session zero"; rpg mode play
 rpg advance --to "day 1, 21:20" --why "Mira e Bruna alla vera del pozzo, con Olimpia"
 rpg validate; rpg status

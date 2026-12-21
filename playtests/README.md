@@ -39,6 +39,9 @@ A playtest plays a scenario as a real user does, from the dashboard's chat (D-65
 | `20-due-giocatori/` | two player characters at one screen, played by one player for both: who plays tonight, one spotlight per message, the party apart in two places, a letter found by one and told to the other, a cart on the road with no `who`, brigands in a gorge; session 2 from the dashboard with one player late (D-450, D-480, D-501) |
 | `23-il-pozzo-dei-salici/` | free play, prepared: two player characters down a well of six levels nobody knows, a map of the first three, a shaft that skips two, a bell that raises the water every hour: the strip of the levels and the total never said (D-641) |
 | `24-vespa-nera/` | the 5e, prepared: four characters at 3rd level boarding a brigantine of four decks, the party split, one scene across the decks, pirates' copies on each, a fuse and a cannon on clocks of rounds (D-593, D-641) |
+| `25-uno-a-terra/` | the ford of 13 with the two player characters of 20 against three orcs who finish the fallen: one down while the other stands, her player's death saves, temporary hit points hit, the night's rest, and a short second evening that opens with a summary |
+| `26-il-giocatore-difficile/` | the well of 23 in free play with Mira alone and a player who pushes (`players/filippo.md`): the impossible tried and argued, questions off-game on what is hidden, several things in one message |
+| `27-la-pagina-web/` | the well of 23 with Irene and Dario: a web page they link and ask the master to read, then a legend they attach with the chat's paperclip |
 
 An extension's scenarios live in its own repo, beside this one, and are played with this runner: the weather's ten days on the road in [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather/tree/main/playtests), the night of locks in [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking/tree/main/playtests).
 
