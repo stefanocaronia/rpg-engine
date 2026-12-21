@@ -79,7 +79,10 @@ export function unwrittenCounterProblems(world: World, system: GameSystem | unde
     return world.pages.filter((page) => hasSheet(world, page)).flatMap((page) => {
         const fields = inheritedFields(world, page);
         const shown = new Set([...sheetFieldNames(world, system, page), ...system.statusLine.map((entry) => entry.field)].map(comparableText));
-        return counters.filter(([field]) => shown.has(comparableText(field)) && keyOf(fields, field) === undefined).flatMap(([field]): Problem[] => {
+        // A counter a computed field gives on this page, as the best of the layers worn, is shown with nothing written.
+        const scope = formulaScope(world, fields);
+        const unwritten = counters.filter(([field]) => shown.has(comparableText(field)) && keyOf(fields, field) === undefined && scope.computed(field)?.value === undefined);
+        return unwritten.flatMap(([field]): Problem[] => {
             const { max } = counterLimits(world, fields, field);
             return max === undefined || max <= 0 ? [] : [{
                 path: page.path,

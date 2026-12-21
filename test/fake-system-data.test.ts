@@ -249,6 +249,12 @@ describe("recipes (DAT-4, DAT-5)", () => {
         expect(character("Ennio")).not.toContain("charges");
     });
 
+    it("name those of what a deep list holds too, as a graft fitted in the character (SYS-15)", async () => {
+        await ok("write", "Innesto", "--type", "item", "--set", "charges=1/3");
+        await ok("write", "Ennio", "--add", "grafts=[[Innesto]]");
+        expect(await ok("change", "Ennio", "--recipe", "breather")).toContain("Ennio carries Innesto charges 1/3: its page says what comes back and when; give it with change.");
+    });
+
     it("go to the page given, never to a copy, and are refused when the system has none by that name, with how to quote one", async () => {
         await ok("write", "Ennio", "--set", "ward=4");
         expect(await ok("change", "Ennio", "--recipe", "breather")).toContain(

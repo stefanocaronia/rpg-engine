@@ -16,6 +16,7 @@ import {
     workOut,
 } from "../../../core/formula.ts";
 import { comparableText } from "../../../core/text.ts";
+import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { readEffects } from "../../../effects/index.ts";
 import { declaredKind, deepListValue, isDeepList, isEmptyField, pagesWithName, systemPageNamed, type World } from "../../../pages/index.ts";
 import { carriedKey, withEffectValues } from "./effect-values.ts";
@@ -114,15 +115,43 @@ export function formulaScope(
         },
         table: (name) => index?.tables.get(comparableText(name)),
         pieces: (list) => isDeepList(world, list),
-        // The page an item names, of the campaign or of the system, with its effects, as a class with its hit die (D-215) or a weapon under Magic Weapon.
+        // The page an item names, of the campaign or of the system, with its effects, as a class with its hit die (D-215) or a weapon under Magic Weapon;
+        // its counters within the maximum the system works out on it (FOR-6).
         page: (name) => {
             const [named] = pagesWithName(world, name);
             const page = named ?? systemPageNamed(world, name);
-            return page === undefined ? undefined : withEffectValues(world, page);
+            return page === undefined ? undefined : withinMaximum(world, withEffectValues(world, page));
         },
     };
     const full = { ...scope, computed, progression, each, page: (name: string) => scope.page?.(name) };
     return full;
+}
+
+/** A page's counters above the maximum the system works out on its fields, read as that maximum (FOR-6), as a piece of armor that covers one zone alone. */
+function withinMaximum(world: World, fields: Record<string, unknown>): Record<string, unknown>
+{
+    const counters = Object.entries(world.system?.formulas?.counters ?? {}).flatMap(([field, limits]) => {
+        const key = limits.max === undefined ? undefined : keyOf(fields, field);
+        const counter = key === undefined ? undefined : readCounter(fields[key]);
+        return key === undefined || counter === undefined || limits.max === undefined ? [] : [{ key, counter, max: limits.max }];
+    });
+
+    if (counters.length === 0) {
+        return fields;
+    }
+
+    const scope = formulaScope(world, fields);
+    const within = { ...fields };
+
+    for (const { key, counter, max } of counters) {
+        const most = workOut(max, scope).value;
+
+        if (most !== undefined && Number.isSafeInteger(most) && counter.value > Math.max(0, most)) {
+            within[key] = formatCounter({ value: Math.max(0, most), max: Math.max(0, most) });
+        }
+    }
+
+    return within;
 }
 
 /**

@@ -369,4 +369,35 @@ describe("a counter of the sheet with a maximum worked out, which who keeps the 
         const body = (JSON.parse(await run("view", "Lena", "--json")) as { sheet: { name: string; values: { field: string; look?: string; }[]; }[]; }).sheet.find((group) => group.name === "Body");
         expect(body?.values.filter((value) => ["ward", "hp"].includes(value.field)).map((value) => [value.field, value.look])).toEqual([["hp", undefined], ["ward", "marks"]]);
     });
+
+    it("is not asked of who has it worked out, as the best ward of what is worn, each piece with its own", async () => {
+        const own = makeTempFolder();
+        const layered = yaml.replace("computed:\n", 'computed:\n  ward: {needs: grit, formula: "highest(equipped, ward)"}\n');
+        const made = { ...testContext(own), systemFolders: [madeSystem("prova", { "system.yaml": layered }), ...context.systemFolders] };
+        const run = async (...args: string[]): Promise<string> => (await runCommandLine(args, made)).output;
+        await run("init", "--name", "Prova", "--language", "en", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        useSystem(own, "prova");
+        await run("write", "Vest", "--type", "item", "--set", "guard=11", "--set", "ward=6/11");
+        await run("write", "Lena", "--type", "character", "--set", "role=pc", "--set", "grit=3", "--set", "hp=25/25", "--add", "inventory=[[Vest]]", "--add", "equipped=[[Vest]]");
+        expect(await run("validate")).toBe("No problems.");
+        const body = (JSON.parse(await run("view", "Lena", "--json")) as { sheet: { name: string; values: { field: string; counter?: unknown; }[]; }[]; }).sheet.find((group) => group.name === "Body");
+        expect(body?.values.find((value) => value.field === "ward")?.counter).toEqual({ value: 6, max: 11 });
+    });
+
+    it("reads a piece's own counter within the maximum worked out on it: a vest worn as half, guard 0, adds no ward of 11 to a coat's 6 of 7 (FOR-6)", async () => {
+        const own = makeTempFolder();
+        const layered = yaml
+            .replace("computed:\n", 'computed:\n  ward: {needs: grit, formula: "highest(equipped, ward)"}\n')
+            .replace("  ward: {max: ward-max, look: marks}", '  ward: {max: "best(ward-max, guard)", look: marks}');
+        const made = { ...testContext(own), systemFolders: [madeSystem("prova", { "system.yaml": layered }), ...context.systemFolders] };
+        const run = async (...args: string[]): Promise<string> => (await runCommandLine(args, made)).output;
+        await run("init", "--name", "Prova", "--language", "en", "--system", "fake", "--difficulty", "normal", "--lethality", "dice");
+        useSystem(own, "prova");
+        await run("write", "Vest", "--type", "item", "--set", "guard=11", "--set", "ward=11/11");
+        await run("write", "Half", "--type", "item", "--set", "item=[[Vest]]", "--set", "guard=0");
+        await run("write", "Coat", "--type", "item", "--set", "guard=7", "--set", "ward=6/7");
+        await run("write", "Lena", "--type", "character", "--set", "role=pc", "--set", "grit=3", "--set", "hp=25/25", "--add", "inventory=[[Half]], [[Coat]]", "--add", "equipped=[[Half]], [[Coat]]");
+        const body = (JSON.parse(await run("view", "Lena", "--json")) as { sheet: { name: string; values: { field: string; counter?: unknown; }[]; }[]; }).sheet.find((group) => group.name === "Body");
+        expect(body?.values.find((value) => value.field === "ward")?.counter).toEqual({ value: 6, max: 7 });
+    });
 });

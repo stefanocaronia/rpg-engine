@@ -119,10 +119,10 @@ export function carriedCounters(world: World, page: Page): string[]
     );
 }
 
-/** The items a holder carries, and those inside them, each once. */
+/** The items a holder carries, and those inside them, each once: in its deep lists too, as the implants fitted in a character (SYS-15). */
 function carriedItems(world: World, holder: Page, seen: Set<Page>): Page[]
 {
-    const held = heldNames(holder).flatMap((name) => findPage(world, name) ?? []).filter((item) => item.type === "item" && !seen.has(item));
+    const held = heldNames(holder, world).flatMap((name) => findPage(world, name) ?? []).filter((item) => item.type === "item" && !seen.has(item));
 
     for (const item of held) {
         seen.add(item);
