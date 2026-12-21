@@ -678,6 +678,36 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
         await ok("scene", "order", "--order", "Kira", "--order", "Oste", "--order", "Vagabondo", "--order", "Reed Cutter 1");
     });
 
+    it("GRD-3: says to put one of the scene held by no place on its map with to and at together, as the scene opens, the map is drawn and move --at is refused (T-551)", async () => {
+        await ok("write", "Radura", "--type", "place");
+        await ok("move", "Kira", "--to", "Radura");
+        await ok("write", "Vagabondo", "--type", "character", "--set", "role=npc");
+        await ok("write", "Ladro", "--type", "character", "--set", "role=npc");
+        await ok("scene", "open", "--title", "Notte", "--type", "exploration", "--place", "Radura", "--with", "Kira", "--with", "Vagabondo", "--with", "Ladro");
+        expect(await ok("write", "Radura", "--text", "```map\n.....\n.....\n```")).toContain(
+            "Radura has a map: put Kira, Vagabondo, Ladro on it, one at a time, such as page Kira, at A1. Vagabondo, Ladro are in no place yet: each comes in with to Radura as well, such as page Vagabondo, to Radura, at A1.",
+        );
+        await ok("move", "Kira", "--at", "B1");
+        expect(await ok("write", "Radura", "--text", "```map\n......\n......\n```")).toContain(
+            "Radura has a map: put Vagabondo, Ladro on it, one at a time, such as page Vagabondo, to Radura, at A1. Vagabondo, Ladro are in no place yet: each comes in with to Radura as well.",
+        );
+        expect(await refused("move", "Vagabondo", "--at", "C2")).toContain(
+            "Vagabondo is in no place, so it has no square to stand on: bring it in and onto the map in one move, with to and at, such as page Vagabondo, to Radura, at C2. Nothing moved.",
+        );
+        // The way the words give is one that works.
+        expect(await ok("move", "Vagabondo", "--to", "Radura", "--at", "C2")).toContain("Vagabondo: now on C2 in Radura.");
+    });
+
+    it("GRD-3: says how one inside a place with no map, as a coach in the inn's yard, steps out onto the map of the place round it (T-551)", async () => {
+        await ok("move", "Kira", "--to", "Locanda", "--at", "D3");
+        await ok("write", "Carrozza", "--type", "place", "--add", "contains=[[Oste]]");
+        await ok("write", "Locanda", "--add", "contains=[[Carrozza]]");
+        const refusal = await refused("move", "Oste", "--at", "H3");
+        expect(refusal).toContain("Carrozza has no map, so Oste has no square to stand on: to have Oste step out onto the map of Locanda, give to and at together, such as page Oste, to Locanda, at H3;");
+        expect(refusal).toContain("to stand in Carrozza, draw its map first with write");
+        expect(await ok("move", "Oste", "--to", "Locanda", "--at", "H3")).toContain("Oste: now on H3 in Locanda.");
+    });
+
     describe("one held in a cart in the scene's place (GRD-3, T-502)", () => {
         const cartPage = (): string => readFileSync(join(folder, "world", "items", "Carro.md"), "utf8");
 
@@ -721,6 +751,15 @@ describe("who stands where, in play (GRD-3, GRD-6)", () => {
             expect(next).not.toContain("move Corvo");
             expect(cartPage()).toContain("[[Corvo]]");
             expect(innPage()).not.toContain("[[Corvo]]");
+        });
+
+        it("GRD-3: move --at of Corvo in the cart says he has no square of his own, and how he steps out onto the map (T-551)", async () => {
+            expect(await refused("move", "Corvo", "--at", "H3")).toContain(
+                "Corvo is inside Carro, which is not a place: Corvo has no square of its own and acts from where Carro is. To have Corvo step out onto the map, give to and at together, such as page Corvo, to Locanda, at H3. Nothing moved.",
+            );
+            expect(cartPage()).toContain("[[Corvo]]");
+            expect(await ok("move", "Corvo", "--to", "Locanda", "--at", "H3")).toContain("Corvo: now on H3 in Locanda.");
+            expect(cartPage()).not.toContain("[[Corvo]]");
         });
 
         it("GRD-3: a turn given in the cart is refused at next once he is out of it on no square", async () => {

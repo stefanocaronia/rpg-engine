@@ -288,7 +288,7 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     if (place === undefined || place.type !== "place") {
         throw new Error(
             to === undefined
-                ? `${who} is not right in a place${place === undefined ? "" : `: it is in ${place.name}`}, so it has no square to stand on. Move it into a place first, with to. Nothing moved.`
+                ? notInPlaceText(world, scene, who, page, place, square)
                 : `${place?.name ?? to} is not a place, so ${who} would stand on no square of it: give at only with a place, or move without at. Nothing moved.`,
         );
     }
@@ -296,7 +296,11 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
     const map = placeGrid(place);
 
     if (map === undefined) {
-        throw new Error(`${place.name} has no map, so ${who} has no square to stand on. ${howToDrawMap("Draw it first", world, campaignSystem(root, context))} Nothing moved.`);
+        // One inside a place with no map, as a coach in a yard that has one, may mean to step out onto the yard's (T-551).
+        const outer = to === undefined ? locate(world, place).chain.find((holder) => holder.type === "place" && placeGrid(holder) !== undefined) : undefined;
+        const out = outer === undefined ? "" : `: to have ${who} step out onto the map of ${outer.name}, give to and at together, such as page ${who}, to ${outer.name}, at ${squareName(square)}; to stand in ${place.name}, `;
+        const draw = howToDrawMap(outer === undefined ? "Draw it first" : "draw its map first", world, campaignSystem(root, context));
+        throw new Error(`${place.name} has no map, so ${who} has no square to stand on${out === "" ? ". " : out}${draw} Nothing moved.`);
     }
 
     const closed = closedSquare(map.grid, square);
@@ -346,6 +350,19 @@ function moveOnMap(root: string, context: Context, world: World, scene: Scene | 
             ...(facts?.distance === undefined || from === undefined ? {} : { distance: facts.distance, from: cameIn ? `${squareName(from)}, where ${who} came in` : squareName(from) }),
         },
     };
+}
+
+/**
+ * Why one not right in a place stands on no square, and the move that puts it on a map (GRD-3, T-551): one in no place comes in with to; one inside what is no
+ * place, as a prisoner in a cart, acts from where that is, and steps out with to; both into the nearest place round it, else the scene's.
+ */
+function notInPlaceText(world: World, scene: Scene | undefined, who: string, page: Page | undefined, holder: Page | undefined, square: Square): string
+{
+    const around = (page === undefined ? [] : locate(world, page).chain).find((one) => one.type === "place") ?? scenePlace(world, scene);
+    const example = `such as page ${who}, to ${around?.name ?? "the place it goes into"}, at ${squareName(square)}`;
+    return holder === undefined
+        ? `${who} is in no place, so it has no square to stand on: bring it in and onto the map in one move, with to and at, ${example}. Nothing moved.`
+        : `${who} is inside ${holder.name}, which is not a place: ${who} has no square of its own and acts from where ${holder.name} is. To have ${who} step out onto the map, give to and at together, ${example}. Nothing moved.`;
 }
 
 /**

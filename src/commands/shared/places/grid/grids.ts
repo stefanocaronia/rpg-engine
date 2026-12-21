@@ -183,7 +183,19 @@ export function offMapNote(world: World, place: Page | undefined, scene: Scene, 
     };
 
     const off = names.filter((name) => !placed.has(comparableText(name)) && actsHere(name));
-    return off.length === 0 ? undefined : `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as page ${off[0]}, at ${squareName(firstOpenSquare(map.grid))}.`;
+
+    if (off.length === 0) {
+        return undefined;
+    }
+
+    // One held by no place comes into the scene's place and onto its map in one move, as scene order says (T-551).
+    const square = squareName(firstOpenSquare(map.grid));
+    const outside = off.filter((name) => mapPlaceOf(world, scene, name)?.into === true);
+    const example = (name: string): string => `page ${name}, ${outside.includes(name) ? `to ${place.name}, ` : ""}at ${square}`;
+    const into = outside.length === 0
+        ? ""
+        : ` ${outside.join(", ")} ${outside.length === 1 ? "is" : "are"} in no place yet: each comes in with to ${place.name} as well${outside.includes(off[0]) ? "" : `, such as ${example(outside[0])}`}.`;
+    return `${place.name} has a map: put ${off.join(", ")} on it, one at a time, such as ${example(off[0])}.${into}`;
 }
 
 /** To who stands on a square of the map they act on as their turn goes on: to move there as the story moves them, which the player sees (T-333). */
