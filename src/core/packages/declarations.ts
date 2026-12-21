@@ -18,9 +18,10 @@ export type { CardPage, FigureSize };
  * only with its data, and the cards of the sheet's rail (rail), 20 who is in the scene, takes turns and attacks (scene's with, order, hostile), what holds a
  * page (inside), whether the player knows it (known), and a card of the Scene before its map (order below 0), 21 a widget's marks on the map of the scene's
  * place (map's marks and areas), 22 a fight's words that start below their share (combat in-words-below), 23 an area the walls screen (screened), a card on
- * the page of a thing (page item) and a card of the Scene before its map as a row on a phone, by its chip or says.
+ * the page of a thing (page item) and a card of the Scene before its map as a row on a phone, by its chip or says, 24 the address of a picture of the
+ * package's images/ for its page code (image).
  */
-export const packageApi = 23;
+export const packageApi = 24;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

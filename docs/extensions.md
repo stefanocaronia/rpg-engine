@@ -186,7 +186,7 @@ widgets: {
 
 ### Code in the dashboard's page
 
-An extension or a game system may draw in the page with its own code, in the dashboard's style.
+A package may draw in the page with its code, in the dashboard's style.
 
 - `page` names an ES module inside the package, served at `/pkg/<package>/<version>~<print>/` and listed at `/api/modules`. It imports `preact` and `rpg-engine/page` from the page.
 - A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown; such a card is drawn only when its hook gives data for them.
@@ -208,7 +208,8 @@ An extension or a game system may draw in the page with its own code, in the das
 | `words`, `number`, `field`, `fieldName` | all | the page's words and numbers, a field's short and full name |
 | `language`, `dir`, `theme`, `reducedMotion` | all | page context |
 | `freeRoll(field, who?)` | all | an unlogged roll of a sheet number |
-| `run(command, input)` | all | runs a `player: true` command via `POST /api/run` |
+| `run(command, input)` | all | runs a `player: true` command (`POST /api/run`) |
+| `image(file)` | all | an `images/` file's address |
 | `buttons`, `answer(button)`, `sent`, `ended` | body | the question's buttons and state |
 | `prompt`, `rule`, `parts`, `target`, `rolled`, `rest` | body | the question, its target, the last roll, a rest's dice |
 | `name`, `title`, `who`, `values`, `value(field)`, `roll(field)`, `asked(field)`, `answer()`, `explain()` | group | its fields, any sheet field, rolls, the check it answers |

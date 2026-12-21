@@ -40,6 +40,8 @@ export interface PageProps
      * player character when not named. Whether the sheet rolls that number.
      */
     freeRoll(field: string, who?: string): Promise<boolean>;
+    /** The address of a picture of the package's own images/ folder, by its file's name, as a widget's image part shows it (API 24). */
+    image(file: string): string;
 }
 
 /** What the component of a figure gets (D-510). */

@@ -180,6 +180,20 @@ describe("the store of a session", () => {
         expect(await warm("rules", "veleno ragni")).toContain("Veleni (house rule)");
     });
 
+    it("sees the state an extension keeps, written by another process, as the weather the master sets while the dashboard shows it", async () => {
+        const state = join(folder, "extensions", "weather", "state.yaml");
+        const kept = (): string | undefined => withFiles(session, () => files().text(state));
+        await warm("status");
+        byHand("extensions/weather/state.yaml", "score: 3\n", false);
+        tell(folder, "extensions");
+        await session.ready();
+        expect(kept()).toBe("score: 3\n");
+        expect(watchedFolders()).toContain("/extensions/weather");
+        byHand("extensions/weather/state.yaml", "score: 5\n");
+        await session.ready();
+        expect(kept()).toBe("score: 5\n");
+    });
+
     it("sees the campaign's layers over the system's pages, its own writes and those by hand (SYS-11)", async () => {
         await warm("write", "Zanna", "--type", "character", "--set", "role=npc", "--set", "creature=[[Bog Hound]]");
         expect(await warm("show", "Zanna")).toContain("grit: 9/9");

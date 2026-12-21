@@ -22,6 +22,7 @@ import {
     figureSize,
     type LoadedModule,
     ModulesContext,
+    packageImage,
     type PageCard,
     pagePropsOf,
     usePageModule,
@@ -481,7 +482,7 @@ export function Part({ part }: { part: WidgetPart; })
         return <FigureAlone part={part} />;
     }
 
-    return <img class="widget-image" src={`/images/ext/${encodeURIComponent(part.image.extension)}/${encodeURIComponent(part.image.file)}?v=${part.image.version}`} alt={textOf(part.alt)} loading="lazy" />;
+    return <img class="widget-image" src={packageImage(part.image.extension, part.image.version, part.image.file)} alt={textOf(part.alt)} loading="lazy" />;
 }
 
 type Alone = Extract<WidgetPart, { figure: string; says?: WidgetText; }>;

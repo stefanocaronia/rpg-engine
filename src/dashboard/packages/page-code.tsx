@@ -33,6 +33,8 @@ export interface PageProps
     fieldName(name: string): string;
     /** Throws a number of someone's sheet for fun, as a click on it does (D-280): whether the sheet rolls it. */
     freeRoll(field: string, who?: string): Promise<boolean>;
+    /** The address of a picture of the package's images/ folder, by its file's name. */
+    image(file: string): string;
 }
 
 /** What the component of a figure gets (D-510). */
@@ -343,7 +345,15 @@ export function pagePropsOf(owner: PackageCode): PageProps
         field: (name) => phraseLabel(fieldLabel(name)),
         fieldName: (name) => rollLabel(name),
         freeRoll: throwField,
+        image: (file) => packageImage(owner.extension, owner.version, file),
     };
+}
+
+/** Where the page finds a picture of a package's images/ folder, by its file's name; a mark of its version, for the page to ask for it again once it changes. */
+export function packageImage(owner: string, version: string | number | undefined, file: string): string
+{
+    const address = `/images/ext/${encodeURIComponent(owner)}/${encodeURIComponent(file)}`;
+    return version === undefined ? address : `${address}?v=${encodeURIComponent(version)}`;
 }
 
 /** What throws a number of the sheet for fun, the page's tray (D-280), once the page draws. */
