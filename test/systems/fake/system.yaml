@@ -60,6 +60,8 @@ sheet:
   Struggle: [grit, ward?, resolve, fading?, stamina-d6?, stamina-d4?, guard, notice, speed (stride)]
   Knacks: [knacks, knack-count, oaths?, rites?, tongues?]
   Gear: [money?, lodging?, equipped?, kit?, bound?, grafts?, worst-toll?, inventory?]
+  # The blow of each thing in hand, row by row.
+  Blows: [blow]
 sheet-notes:
   Knacks: "knacks are the person's few tricks: their vocations give some by rank, and the story may give one more, written by hand; tongues are the languages they speak, open."
 sheet-cards:
@@ -97,13 +99,15 @@ token-icons:
 sheet-knowledge: [wit-bonus]
 # Two six-sided dice and a bonus; a better roll keeps two of three dice, the higher, a worse one the lower.
 sheet-dice:
-  2d6: [might-bonus, grace-bonus, wit-bonus, notice]
+  2d6: [might-bonus, grace-bonus, wit-bonus, notice, blow]
 sheet-odds:
   better: 3d6kh2
   worse: 3d6kl2
   when:
     - {fields: [grace-bonus, notice], worse: "has(effects, Dazed)", why: Dazed}
     - {fields: [notice], better: "has(knacks, Keen Eye)", why: Keen Eye}
+    # A cause on a field of item-formulas holds row by row, read on the item first (DAT-15): an unwieldy thing deals its blow against the odds.
+    - {fields: [blow], worse: "unwieldy", why: Unwieldy}
 roll-names:
   3d6kh2: {en: with an edge, it: con un margine}
   3d6kl2: {en: against the odds, it: contro la sorte}
@@ -129,7 +133,7 @@ progression:
 item-formulas:
   vocations: [vocation-guard]
   # What a buckler held gives who holds it.
-  equipped: [parry]
+  equipped: [parry, blow]
   # What each graft gives, the options inside it too (SYS-15).
   grafts: [graft-edge]
 always-in:
@@ -260,6 +264,8 @@ fields:
   guard: number
   vocation-guard: number
   parry: number
+  blow: number
+  unwieldy: number
   stamina-die: text
   charges: counter
   uses: counter

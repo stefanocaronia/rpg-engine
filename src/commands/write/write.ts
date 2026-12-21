@@ -615,7 +615,8 @@ export function writePackageFields(root: string, context: Context, world: World,
             return [field, typeof value !== "number" || own?.max === undefined ? value : formatCounter({ ...own, value })];
         }),
     );
-    const given = withoutComputed(world, page, oneItemLists(world, kept, page.type), page.name, undefined);
+    // Text read as write --set reads it through MCP: "[a, b]" or "[[A]] 2, [[B]]" is a list.
+    const given = withoutComputed(world, page, oneItemLists(world, readFields(kept), page.type), page.name, undefined);
 
     if (Object.keys(given.set).length === 0) {
         throw new Error(`${given.note ?? "Give the fields to set."} Nothing changed.`);

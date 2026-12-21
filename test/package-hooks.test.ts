@@ -240,6 +240,15 @@ describe("the game a package's code reaches (D-514)", () => {
         expect(readFileSync(join(folder, "world", "characters", "Tamsin.md"), "utf8")).not.toContain("Poisoned");
     });
 
+    it("reads a list given as text as write --set does through MCP: names in brackets, or links with their counts", async () => {
+        await ok("write", "Torch", "--type", "item");
+        await ok("write", "Rope", "--type", "item");
+        await ok("setter", "Tamsin", '{"tags": "[brave, tired]", "inventory": "[[Torch]] 2, [[Rope]]"}');
+        const page = readFileSync(join(folder, "world", "characters", "Tamsin.md"), "utf8");
+        expect(page).toMatch(/tags:\n {2}- brave\n {2}- tired\n/);
+        expect(page).toMatch(/inventory:\n {2}- "\[\[Torch\]\] 2"\n {2}- "\[\[Rope\]\]"\n/);
+    });
+
     it("changes a counter as change does, the system's hooks after it, never adds an effect over effects written by hand that do not read (EFF-12)", async () => {
         expect(await ok("setter-fell", "Tamsin")).toContain("Tamsin falls: one fading at the start of each of their turns");
         const page = join(folder, "world", "characters", "Tamsin.md");

@@ -48,7 +48,7 @@ describe("the examples of the descriptions (D-518)", () => {
         expect(tools.change).toContain('such as money: 34 crown 4 shilling: spend "5 shilling" pays');
         expect(tools.change).toContain("such as field stamina-d6, spend 2");
         expect(tools.roll).toContain("Example: notation 2d6+notice, why");
-        expect(tools.ask).toContain('options ["notice 2d6+notice", "might-bonus 2d6+might-bonus"]');
+        expect(tools.ask).toContain('options ["notice 2d6+notice", "blow 2d6+blow"]');
         expect(tools.scene).toContain("such as move, deed, strike");
         expect(tools.effect).toContain("set guard-bonus=2.");
         expect(tools.trade).toContain('gives "2 crown", gets');

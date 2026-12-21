@@ -34,7 +34,7 @@ import { firstInChat } from "../campaign/parts.ts";
 import { effectiveFields } from "./effect-layer.ts";
 import { carriedIn } from "./effect-values.ts";
 import { experienceOf, experienceText, type LevelNeed, levelNeed } from "./experience.ts";
-import { formulaValue } from "./formula-scope.ts";
+import { formulaValue, itemFormulaValue } from "./formula-scope.ts";
 import { featureSource, givenItems, type Progression, progressionOf } from "./progression.ts";
 import { hasSheet, isUse, itemList } from "./system-fields.ts";
 import { counterLimits, entryLines, itemLines, workedFields, workedMaximum } from "./worked-out.ts";
@@ -256,7 +256,7 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
                 item: item.item,
                 values: [
                     ...item.values.map((value) => {
-                        const roll = rollWith(world, system, fields, value.field, numberOf(value.value));
+                        const roll = rollWith(world, system, fields, value.field, numberOf(value.value), { list, item: item.item });
                         return { ...sheetValue(world, fields, value.field, value.value), ...(roll === undefined ? {} : { roll }) };
                     }),
                     ...item.columns.map((column) => withFigure(system, sheetValue(world, column.fields, column.field, column.value), column.fields)),
@@ -973,11 +973,14 @@ function sheetRoll(world: World, system: GameSystem, fields: Record<string, unkn
     return undefined;
 }
 
-/** The free roll of a number with the dice the system rolls a field with, as each entry of languages with the dice of languages; none without dice or number. */
-function rollWith(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, number: number | undefined): SheetRoll | undefined
+/**
+ * The free roll of a number with the dice the system rolls a field with, as each entry of languages with the dice of languages; none without dice or number. On
+ * a row of an item, as a weapon's attack, the odds are that item's (DAT-15).
+ */
+function rollWith(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, number: number | undefined, row?: { list: string; item: string; }): SheetRoll | undefined
 {
     const usual = Object.entries(system.sheetDice).find(([listed]) => comparableText(listed) === comparableText(field))?.[1];
-    const odds = usual === undefined ? undefined : oddsOf(world, system, fields, field);
+    const odds = usual === undefined ? undefined : oddsOf(world, system, fields, field, row);
     const better = (odds?.better.length ?? 0) > 0;
     const worse = (odds?.worse.length ?? 0) > 0;
     const dice = better === worse ? usual : better ? system.sheetOdds?.better : system.sheetOdds?.worse;
@@ -1034,9 +1037,9 @@ function diceSides(dice: string): number[] | undefined
 
 /**
  * What makes a field's roll better and what makes it worse, by the system's formulas above 0 (D-445): its entries of each, which cancel out when both have one;
- * undefined when the system has no odds.
+ * undefined when the system has no odds. On an item's row each formula reads the item's own fields first, then those of who lists it (DAT-15).
  */
-function oddsOf(world: World, system: GameSystem, fields: Record<string, unknown>, field: string): { better: OddsEntry[]; worse: OddsEntry[]; } | undefined
+function oddsOf(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, row?: { list: string; item: string; }): { better: OddsEntry[]; worse: OddsEntry[]; } | undefined
 {
     const odds = system.sheetOdds;
 
@@ -1045,7 +1048,8 @@ function oddsOf(world: World, system: GameSystem, fields: Record<string, unknown
     }
 
     const when = odds.when.filter((entry) => entry.fields.some((listed) => comparableText(listed) === comparableText(field)));
-    const above = (formula: Formula | undefined): boolean => formula !== undefined && (formulaValue(world, fields, formula) ?? 0) > 0;
+    const value = (formula: Formula): number | undefined => (row === undefined ? formulaValue(world, fields, formula) : itemFormulaValue(world, fields, row, formula));
+    const above = (formula: Formula | undefined): boolean => formula !== undefined && (value(formula) ?? 0) > 0;
     return { better: when.filter((entry) => above(entry.better)), worse: when.filter((entry) => above(entry.worse)) };
 }
 

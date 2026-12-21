@@ -207,6 +207,14 @@ export function formulaValue(world: World, fields: Record<string, unknown>, form
     return workOut(formula, formulaScope(world, fields)).value;
 }
 
+/** A formula of the system worked out as an item's of a list is (PRO-5): the item's own fields first, then those of who lists it; undefined without a value. */
+export function itemFormulaValue(world: World, fields: Record<string, unknown>, row: { list: string; item: string; }, formula: Formula): number | undefined
+{
+    const scope = formulaScope(world, fields);
+    const page = scope.page(row.item);
+    return workOut(formula, page === undefined ? scope : itemScope(world, scope, page, row.list)).value;
+}
+
 /** What an item of a list gives a field (PRO-5), with what it came from. */
 interface ItemValue
 {

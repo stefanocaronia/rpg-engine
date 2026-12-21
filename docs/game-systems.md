@@ -133,7 +133,7 @@ status-line: [level, hp, temp-hp?]
 | `sheet-actions` | list fields to verbs (`attack`, `use`, `equip`, `unequip` or the system's) the player acts with |
 | `sheet-verbs` | the system's verbs: `{label, title, says, says-on, says-at, says-self}` |
 | `sheet-dice` | the free roll's dice by field, as `1d20` or `2d20kh1` |
-| `sheet-odds` | `{better, worse, when}`: dice of better and worse free rolls |
+| `sheet-odds` | `{better, worse, when}`: dice of better and worse free rolls; a cause on an `item-formulas` field holds row by row, on the item first |
 | `sheet-knowledge` | fields whose checks recall knowledge |
 | `status-line` | the line in `status`; `?` hides a field at zero |
 | `values`, `sheet-values` | closed lists in the system's language; `sheet-values` only on pages with a sheet |

@@ -41,6 +41,27 @@ describe("what an item held gives (PRO-5)", () => {
         await ok("write", "Gara", "--remove", "equipped=[[Scudo]]");
         expect(await ok("show", "Gara")).toContain("guard 8");
     });
+
+    it("gives each row its own odds, the item read first and who holds it after (DAT-15): the maul unwieldy, the dagger not", async () => {
+        await ok("write", "Mazza", "--type", "item", "--set", "blow=might-bonus + 1", "--set", "unwieldy=1");
+        await ok("write", "Pugnale", "--type", "item", "--set", "blow=grace-bonus");
+        await ok("move", "Mazza", "--to", "Gara");
+        await ok("move", "Pugnale", "--to", "Gara");
+        await ok("write", "Gara", "--set", "equipped=[[Mazza]], [[Pugnale]]");
+        expect(await blows()).toEqual({ Mazza: { dice: "3d6kl2", odds: { better: [], worse: ["Unwieldy"] } }, Pugnale: { dice: "2d6" } });
+        // Who holds them is unwieldy too: the dagger, which writes nothing, takes it; a maul that writes 0 does not.
+        await ok("write", "Gara", "--set", "unwieldy=1");
+        await ok("write", "Mazza", "--set", "unwieldy=0");
+        expect(await blows()).toEqual({ Mazza: { dice: "2d6" }, Pugnale: { dice: "3d6kl2", odds: { better: [], worse: ["Unwieldy"] } } });
+        expect(await ok("validate")).toBe("No problems.");
+    });
+
+    it("reads a standard list the item does not write as empty, never as a name no one has: a buckler with no boss on it", async () => {
+        await ok("write", "Scudo", "--set", "parry=1 + grace-bonus + has(contains, Borchia)");
+        await ok("write", "Gara", "--add", "equipped=[[Scudo]]");
+        expect(await ok("show", "Gara")).toContain("guard 10");
+        expect(await ok("validate")).toBe("No problems.");
+    });
 });
 
 describe("what a character has equipped (CON-12)", () => {
@@ -85,3 +106,14 @@ describe("what a character has equipped (CON-12)", () => {
         expect(await ok("move", "Lanterna", "--to", "Isola")).toContain("Gara has Lanterna equipped no more.");
     });
 });
+
+/** Gara's rows of blows as the dashboard reads them: the dice of each row's free roll, and why they are better or worse when they are. */
+async function blows(): Promise<Record<string, { dice: string; odds?: unknown; }>>
+{
+    const groups = JSON.parse(await ok("view", "Gara", "--json")).sheet as { name: string; items?: { item: string; values: { field: string; roll?: { notation: string; odds?: unknown; }; }[]; }[]; }[];
+    const rows = groups.find((group) => group.name === "Blows")?.items ?? [];
+    return Object.fromEntries(rows.map((row) => {
+        const roll = row.values.find((value) => value.field === "blow")?.roll;
+        return [row.item, { dice: roll?.notation.replace(/[+-]\d+$/, "") ?? "", ...(roll?.odds === undefined ? {} : { odds: roll.odds }) }];
+    }));
+}

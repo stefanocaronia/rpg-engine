@@ -3,7 +3,7 @@ import { diceFields, fieldsRead, type Formula, listItems, parseRollFormula, type
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
-import { declaredKind, deepListValue, inheritedFields, type Page, type World } from "../../../pages/index.ts";
+import { declaredKind, deepListValue, inheritedFields, listFieldNames, type Page, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { formulaScope } from "./formula-scope.ts";
 import { progressionProblems } from "./progression.ts";
@@ -108,6 +108,8 @@ function itemFormulaProblems(world: World, page: Page, fields: Record<string, un
         ...Object.values(system?.itemFormulas ?? {}).flat(),
         ...(scope.progression()?.values.map((value) => value.field) ?? []),
         ...Object.keys(fields),
+        // A standard list an item does not write, as what it contains, reads as empty.
+        ...listFieldNames,
         // What every formula reads besides the fields (FOR-2).
         "effects",
         "rigor",
