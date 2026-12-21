@@ -22,7 +22,7 @@ type Rule = "text" | "link" | "list" | "links" | "linkOrLinks" | "counter" | "co
 const commonRules: Record<string, Rule> = { tags: "list", aliases: "list", image: "link" };
 
 const typeRules: Partial<Record<PageType, Record<string, Rule>>> = {
-    character: { role: ["pc", "companion", "npc"], creature: "link", inventory: "list", equipped: "list", knows: "links", factions: "links", status: ["alive", "dead"], mood: moods },
+    character: { role: ["pc", "companion", "npc"], creature: "link", inventory: "list", equipped: "list", knows: "links", factions: "links", status: ["alive", "dead"], mood: moods, gender: ["male", "female", "other"] },
     place: { contains: "list", environment: "lines", stops: "stops", position: "position", radius: "length", map: "map", at: "list", hexes: "hexes", level: "level" },
     // A pack of the game system lists what it opens into, as stacks (STK-14).
     item: { contains: "list", document: "text", opens: "list" },

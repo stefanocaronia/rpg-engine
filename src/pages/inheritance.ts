@@ -12,7 +12,7 @@ const baseFields: Partial<Record<PageType, "creature" | "item">> = { character: 
 
 // INH-8: never inherited, a closed list of the core: who a page is, what it holds or knows, what holds it for a while, and how it feels (MOOD-3). Fields a system
 // declares are inherited.
-const neverInherited = new Set(["role", "status", "creature", "item", "inventory", "equipped", "knows", "factions", "contains", "date", "place", "tags", "aliases", "effects", "mood"]);
+const neverInherited = new Set(["role", "status", "creature", "item", "inventory", "equipped", "knows", "factions", "contains", "date", "place", "tags", "aliases", "effects", "mood", "gender"]);
 
 /** A field and its value as a page writes it. */
 interface FieldValue

@@ -430,8 +430,16 @@ function giveText(page: string): string
 /** What the game says one of the party is, for their portrait (D-408): what their page derives from, as their people, and the line under their name. */
 function portraitWho(root: string, context: Context, world: World, page: Page): string | undefined
 {
-    const said = [baseChain(world, page).map((base) => base.name).join(", "), sheetHeadline(world, campaignSystem(root, context), page) ?? ""].filter((part) => part !== "");
+    const said = [genderOf(page) ?? "", baseChain(world, page).map((base) => base.name).join(", "), sheetHeadline(world, campaignSystem(root, context), page) ?? ""].filter((part) => part !== "");
     return said.length === 0 ? undefined : said.join("; ");
+}
+
+/** A character's gender as a portrait shows it, male or female, written in any case; undefined when the page leaves it out or says other. */
+function genderOf(page: Page): string | undefined
+{
+    const field = page.type === "character" ? ownField(page, "gender") : undefined;
+    const value = field === undefined ? "" : comparableText(String(page.fields[field] ?? ""));
+    return value === "male" || value === "female" ? value : undefined;
 }
 
 /**
@@ -442,8 +450,9 @@ function metWho(root: string, world: World, page: Page): { name: string; who?: s
 {
     const knowledge = campaignKind(root) === "writing" ? authorKnowledge(world) : playerKnowledge(root, world);
     const known = (one: Page): boolean => knowledge !== undefined && knowsPage(knowledge, one);
-    const bases = baseChain(world, page).filter(known).map((base) => base.name).join(", ");
-    return { name: known(page) ? page.name : page.type === "creature" ? "a creature" : "someone", ...(bases === "" ? {} : { who: bases }) };
+    // Gender is seen, so it is told whatever the character knows of them.
+    const who = [genderOf(page) ?? "", baseChain(world, page).filter(known).map((base) => base.name).join(", ")].filter((part) => part !== "").join("; ");
+    return { name: known(page) ? page.name : page.type === "creature" ? "a creature" : "someone", ...(who === "" ? {} : { who }) };
 }
 
 function removeImage(root: string, context: Context, world: World, page: Page, old: string | undefined): ImageResult

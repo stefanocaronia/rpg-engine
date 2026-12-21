@@ -510,6 +510,22 @@ describe("pictures of places, quests, the party and those met made from words (D
         expect(await ok("write", "La torre", "--type", "quest", "--set", "status=open")).not.toContain("has no picture");
     });
 
+    it("tells a portrait's gender, male or female, of one of the party and of one met, whatever the character knows of them; other says nothing", async () => {
+        await ok("config", "pictures", "on request");
+        const made = maker(true, picture("made.png", png));
+        context = { ...context, pictures: made };
+        await ok("write", "Mira", "--type", "character", "--set", "role=companion", "--set", "gender=female");
+        await ok("image", "Mira", "--describe", "Una chierica dai capelli grigi");
+        expect(made.briefs[0]).toContain("Primary request: a portrait of Mira, female: Una chierica dai capelli grigi");
+        await ok("write", "Varro", "--type", "character", "--set", "role=npc", "--set", "gender=male");
+        await ok("image", "Varro", "--describe", "Un uomo incappucciato");
+        expect(made.briefs[1]).toContain("Primary request: a portrait of someone, male: Un uomo incappucciato");
+        expect(made.briefs[1]).not.toContain("Varro");
+        await ok("write", "Tessa", "--type", "character", "--set", "role=npc", "--set", "gender=other");
+        await ok("image", "Tessa", "--describe", "Una figura nel fumo");
+        expect(made.briefs[2]).toContain("Primary request: a portrait of someone: Una figura nel fumo");
+    });
+
     it("has the token of one met made from what the character sees, named and derived only as far as it knows them, one for each kind of creature", async () => {
         await ok("config", "pictures", "on request");
         const made = maker(true, picture("made.png", png));

@@ -23,7 +23,7 @@ import {
 } from "../src/pages/index.ts";
 
 const names = ["Lupo", "Orso", "Corvo", "Ombra", "Zanna"];
-const neverInherited = ["role", "status", "creature", "item", "inventory", "knows", "factions", "contains", "date", "place", "tags", "aliases"];
+const neverInherited = ["role", "status", "creature", "item", "inventory", "knows", "factions", "contains", "date", "place", "tags", "aliases", "gender"];
 const folders: Record<string, string> = { creature: "creatures", character: "characters", item: "items" };
 const runs = { numRuns: 2000 };
 

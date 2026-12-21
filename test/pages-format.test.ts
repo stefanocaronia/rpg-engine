@@ -157,6 +157,18 @@ describe("standard fields", () => {
         expect((await rpg("write", "Salvare i rapiti", "--type", "quest", "--set", "status=aperta")).output).toBe(`"status" must be one of: planned, open, done, failed.`);
         expect((await rpg("write", "Varro", "--type", "character", "--set", "role=npc", "--set", "umore=cupo", "--set", "status=dead")).exitCode).toBe(0);
     });
+
+    it("takes a character's gender only as male, female or other, and leaves it out when unsaid", async () => {
+        expect((await rpg("write", "Varro", "--type", "character", "--set", "gender=uomo")).output).toBe(`"gender" must be one of: male, female, other.`);
+        expect((await rpg("write", "Varro", "--type", "character", "--set", "gender=female")).exitCode).toBe(0);
+        expect(await shownFields("Varro")).toEqual({ gender: "female" });
+        expect((await rpg("write", "Elia", "--type", "character")).exitCode).toBe(0);
+        expect(await shownFields("Elia")).toEqual({});
+        // INH-8: who a page is, never read from a base.
+        await rpg("write", "Lupa", "--type", "creature", "--set", "gender=female", "--set", "fiuto=3");
+        await rpg("write", "Fumo", "--type", "character", "--set", "creature=[[Lupa]]");
+        expect(JSON.parse((await rpg("show", "Fumo", "--json")).output).inherited).toEqual([{ from: "Lupa", fields: { fiuto: 3 }, text: "", parts: [] }]);
+    });
 });
 
 describe("where things are", () => {
