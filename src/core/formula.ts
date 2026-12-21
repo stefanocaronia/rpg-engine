@@ -28,6 +28,8 @@ export interface FormulaScope
     table(name: string): Table | undefined;
     /** The fields of the page an item of a list names, such as the class of [[Fighter]] 3, for sum with a field and a value (D-215). */
     page?(name: string): Record<string, unknown> | undefined;
+    /** Whether a list holds things, read by their pieces, as a deep list (SYS-15): [[X]] 2 is two of X, and an entry with no number one. */
+    pieces?(list: string): boolean;
 }
 
 /** A value a formula read to work out its result: a field and the number it read, or the dice a roll took from it, a name looked for in a list, or a row of a table. */
@@ -663,18 +665,34 @@ function listValue(formula: Extract<Formula, { kind: "list"; }>, scope: FormulaS
         return where === undefined || (value !== undefined && comparableText(String(value).trim()) === comparableText(where.value));
     });
     const named = (item: { name: string; }): boolean => comparableText(item.name) === comparableText(formula.item ?? "");
-    const value = formula.name === "has"
-        ? (items.some(named) ? 1 : 0)
-        : formula.name === "count"
-        ? items.length
-        : formula.name === "item"
-        ? (items.find(named)?.number ?? 0)
-        : items.reduce((total, item) => total + (item.number ?? 0), 0);
+    const value = scope.pieces?.(formula.list) === true ? piecesValue(formula.name, items, named) : entriesValue(formula.name, items, named);
     // "5 in classes, spellcasting full": a filtered total says its filter; a count says how many, not a number of the list.
     const filter = where === undefined ? {} : { where: `${where.field} ${where.value}` };
     const counted = formula.name === "count" ? { count: true as const } : {};
     reads.push(formula.item === undefined ? { list: formula.list, value, ...filter, ...counted } : { list: formula.list, item: formula.item, value });
     return value;
+}
+
+/** has, count, item and sum on a list's entries (FOR-2): count the entries, item the number after the first of that name, sum the numbers written. */
+function entriesValue(name: ListName, items: { name: string; number?: number; }[], named: (item: { name: string; }) => boolean): number
+{
+    return name === "has"
+        ? (items.some(named) ? 1 : 0)
+        : name === "count"
+        ? items.length
+        : name === "item"
+        ? (items.find(named)?.number ?? 0)
+        : items.reduce((total, item) => total + (item.number ?? 0), 0);
+}
+
+/**
+ * has, count, item and sum on a list of things by their pieces (SYS-15, STK-1): an entry with no number one piece, a stack its number; count and sum the
+ * pieces, item those of that name across all the entries, so that a stack, several entries or several containers give the same.
+ */
+function piecesValue(name: ListName, items: { name: string; number?: number; }[], named: (item: { name: string; }) => boolean): number
+{
+    const pieces = (some: { number?: number; }[]): number => some.reduce((total, item) => total + (item.number ?? 1), 0);
+    return name === "has" ? (items.some(named) ? 1 : 0) : name === "item" ? pieces(items.filter(named)) : pieces(items);
 }
 
 /**

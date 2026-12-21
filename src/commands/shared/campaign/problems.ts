@@ -11,6 +11,7 @@ import { gridProblems, levelMapProblems, passageProblems, roadProblems, shortRoa
 import { effectProblems } from "../scene/effects.ts";
 import { readOpenScene, sceneProblems } from "../scene/scene.ts";
 import { bondProblems } from "../sheet/bonds.ts";
+import { capacityProblems } from "../sheet/capacity.ts";
 import { experienceProblems } from "../sheet/experience.ts";
 import { unwrittenCounterProblems, workedOutProblems } from "../sheet/formula-problems.ts";
 import { limitProblems } from "../sheet/limits.ts";
@@ -56,6 +57,7 @@ export function campaignProblems(root: string, world: World, context: Context): 
         ...listValueProblems(world, campaignSystem(root, context)),
         ...bondProblems(world, campaignSystem(root, context)),
         ...limitProblems(world, campaignSystem(root, context)),
+        ...capacityProblems(world),
         ...experienceProblems(world),
         ...imageProblems(root, context, world),
         ...roadProblems(world, campaignSystem(root, context)),

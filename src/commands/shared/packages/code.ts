@@ -25,6 +25,7 @@ import {
     concernsPlayer,
     environmentAt,
     hidesSections,
+    holdingFields,
     introductionText,
     isInParty,
     isPartyMember,
@@ -35,7 +36,9 @@ import {
     pagesWithNameOrAlias,
     parsePageReference,
     playerCharacters,
+    readEntry,
     systemPageNamed,
+    textsIn,
     withLinksAsWords,
     withoutComments,
     withoutSecretBlocks,
@@ -821,6 +824,7 @@ function gamePage(root: string, world: World, page: Page, words: Record<string, 
         },
         text: () => publicText(world, page),
         inside: () => (copyIn === undefined ? locate(world, page).chain : copyHolders(world, copyIn, page.name)).map((holder) => holder.name),
+        holds: () => heldEntries(world, page),
         known: () => {
             const knowledge = playerKnowledgeOn(root, world);
             // A copy is known as the map names it: by its creature (D-325).
@@ -891,6 +895,15 @@ function plainValue(value: unknown): number | string | string[] | undefined
     }
 
     return Array.isArray(value) ? value.map((item) => (typeof item === "object" && item !== null ? JSON.stringify(item) : String(item))) : undefined;
+}
+
+/** What a page holds, as GamePage.holds gives it: its container field (CON-1), then its deep lists (SYS-15); each thing by name, a stack with its count. */
+function heldEntries(world: World, page: Page): { name: string; count?: number; }[]
+{
+    return holdingFields(world, page).flatMap((field) => textsIn(page.fields[field])).flatMap((entry) => {
+        const read = readEntry(entry);
+        return read.shape === "stack" ? [{ name: read.page, count: read.count }] : read.shape === "link" && read.section === undefined ? [{ name: read.page }] : [];
+    });
 }
 
 /** The page a name, or an alias, gives alone; it throws, with nothing changed, when none or more than one has it. */

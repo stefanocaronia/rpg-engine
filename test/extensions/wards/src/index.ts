@@ -1,4 +1,4 @@
-// A test extension's code for the API 3 (D-505), 18, 20 and 21: it reads a page, its own words, what holds it and whether the player knows it too, the party
+// A test extension's code for the API 3 (D-505), 18, 20, 21 and 27: it reads a page, its own words, what holds it, what it holds and whether the player knows it too, the party
 // and the scene, sets the fields its extension.yaml adds, rolls for someone and asks the player, each command giving back what the engine gave it; its widget
 // marks the scene's map.
 import type { GameView, PackageEntry, Widget } from "rpg-engine";
@@ -16,6 +16,7 @@ const wards: PackageEntry = ({ z }) => ({
                 carries: z.string().optional(),
                 text: z.boolean().optional(),
                 inside: z.boolean().optional(),
+                holds: z.boolean().optional(),
                 known: z.boolean().optional(),
             }),
             readOnly: true,
@@ -92,7 +93,7 @@ const wards: PackageEntry = ({ z }) => ({
 export default wards;
 
 /** What the game gives of a page, the party and the scene. */
-function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; text?: boolean; inside?: boolean; known?: boolean; }): unknown
+function readOf(game: GameView, input: { page: string; field?: string; formula?: string; effect?: string; carries?: string; text?: boolean; inside?: boolean; holds?: boolean; known?: boolean; }): unknown
 {
     const page = game.page(input.page);
     return {
@@ -106,6 +107,7 @@ function readOf(game: GameView, input: { page: string; field?: string; formula?:
             ...(input.carries === undefined ? {} : { carries: page.carries(input.carries) }),
             ...(input.text === true ? { text: page.text() } : {}),
             ...(input.inside === true ? { inside: page.inside() } : {}),
+            ...(input.holds === true ? { holds: page.holds() } : {}),
             ...(input.known === true ? { known: page.known() } : {}),
         },
         members: game.party()?.members ?? null,

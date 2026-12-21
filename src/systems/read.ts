@@ -171,6 +171,18 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: item-columns: ${column} is not declared in fields.`);
     }
 
+    // A capacity is of a list of things (CON-1), and each thing takes a field the system declares (LIM-3).
+    const roomless = Object.keys(data.capacity ?? {}).find((field) => !["contains", "inventory"].includes(comparableText(field)));
+    const unweighed = Object.values(data.capacity ?? {}).find((rule) => kindOf(rule.each) === undefined);
+
+    if (roomless !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: capacity.${roomless}: ${roomless} is no list of things; give contains or inventory.`);
+    }
+
+    if (unweighed !== undefined) {
+        throw new Error(`The game system ${name} cannot be read, because ${path} is not valid: capacity: ${unweighed.each} is not declared in fields; declare it as a number.`);
+    }
+
     const figureProblem = counterFigureProblem(data);
 
     if (figureProblem !== undefined) {
@@ -372,6 +384,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
                 shown: rule.shown ?? false,
             }]),
         ),
+        capacity: Object.fromEntries(Object.entries(data.capacity ?? {}).map(([field, rule]) => [field, { most: formulaAt(String(rule.most), `capacity.${field}.most`, name, path), each: rule.each }])),
         atMost: Object.fromEntries(Object.entries(data["at-most"] ?? {}).map(([field, most]) => [field, formulaAt(String(most), `at-most.${field}`, name, path)])),
         ...(data.damage === undefined ? {} : { damage: data.damage }),
         ...(data.keeping === undefined ? {} : { keeping: { counter: data.keeping.counter, conditions: data.keeping.conditions ?? [], rules: data.keeping.rules } }),
@@ -400,6 +413,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         entryFormulas: Object.fromEntries(Object.entries(data["entry-formulas"] ?? {}).map(([list, formula]) => [list, formulaAt(formula, `entry-formulas.${list}`, name, path)])),
         alwaysIn: data["always-in"] ?? {},
         pageLists: data["page-lists"] ?? {},
+        deepLists: data["deep-lists"] ?? [],
         uses: usesOf(data),
         // The versions first, as the setup asks them before what they may change; one alone is no choice, and no setting (VER-1).
         settings: [...(Object.keys(data.versions ?? {}).filter((key) => key !== "about").length < 2 ? [] : [[rulesetSetting, data.versions ?? {}] as const]), ...Object.entries(data.settings ?? {})].map(([setting, values]) => ({
@@ -440,7 +454,8 @@ const thingLists = ["inventory", "contains", "equipped"];
 
 /**
  * What keeps a system's page-lists from reading (SYS-14, FOR-9): a type of page that is none, a list of things, a list that fields does not declare as one or
- * whose entries are words, with values, entry-formulas or marks; and a list its formulas or its keys open as pages without declaring it.
+ * whose entries are words, with values, entry-formulas or marks; a list its formulas or its keys open as pages without declaring it; and a deep list that is no
+ * page list of items (SYS-15).
  */
 function pageListsProblem(system: GameSystem, kindOf: (field: string) => FieldKind | undefined): string | undefined
 {
@@ -451,6 +466,11 @@ function pageListsProblem(system: GameSystem, kindOf: (field: string) => FieldKi
     const unlisted = declared.find(([list]) => kindOf(list) !== "list");
     const words = declared.find(([list]) => isIn([...Object.keys(system.values), ...Object.keys(system.sheetValues), ...Object.keys(system.entryFormulas), ...system.marks], list));
     const opened = openedLists(system).find((one) => !isIn(declared.map(([list]) => list), one.list) && !thingLists.includes(comparableText(one.list)));
+    const shallow = system.deepLists.find((list) => !declared.some(([name, type]) => comparableText(name) === comparableText(list) && type === "item"));
+
+    if (shallow !== undefined) {
+        return `deep-lists: ${shallow} is read through the containers of its items, so it must be a page list of items; declare it in page-lists as ${shallow}: item, or leave it out.`;
+    }
 
     if (typeless !== undefined) {
         return `page-lists.${typeless[0]}: ${typeless[1]} is no type of page; give one of ${pageTypeNames.join(", ")}, or section for the sections of a page.`;
@@ -499,6 +519,7 @@ function openedLists(system: GameSystem): { list: string; where: string; }[]
             rule.noteWhen,
         ]]),
         ...Object.entries(system.atMost).map(([field, formula]): [string, Formula] => [`at-most.${field}`, formula]),
+        ...Object.entries(system.capacity).map(([field, rule]): [string, Formula] => [`capacity.${field}.most`, rule.most]),
         ...(system.combat?.inWordsFor ?? []).map((kind, index): [string, Formula] => [`combat.in-words-for.${index + 1}.when`, kind.when]),
         ...Object.entries(system.entryFormulas).map(([list, formula]): [string, Formula] => [`entry-formulas.${list}`, formula]),
         ...system.checks.flatMap((check) => [check.when, check.needs]).flatMap((atom): [string, Formula][] => ("effect" in atom ? [] : [["checks", atom.left], ["checks", atom.right]])),

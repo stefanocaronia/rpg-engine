@@ -9,7 +9,7 @@ import { notKindReason } from "./stacks/kinds.ts";
 import { canHold, containerFieldOf, isEmptyField } from "./standard-fields.ts";
 import { heldSystemPageMessage, systemLabel } from "./system-pages.ts";
 import type { PageType } from "./types.ts";
-import { linksIn, locate, type Page, readPage, withPage, type World } from "./world.ts";
+import { holdingFields, linksIn, locate, type Page, readPage, withPage, type World } from "./world.ts";
 
 /** A stack to set in a container's list (STK-3): the kind's name, its new count, 0 to take it away, and its label. */
 export interface StackCount
@@ -48,17 +48,14 @@ export function planMove(world: World, pages: Page[], destination: Page): MovePl
     const listedOnce = (page: Page): boolean => entriesOf(destination, field).filter((entry) => pointsTo(entry, page)).length === 1;
     const edits: MovePlan["edits"] = [];
 
-    for (const holder of world.pages.filter((page) => page !== destination)) {
-        const own = containerFieldOf(holder.type);
+    // Out of every field that holds them, a deep list too (SYS-15); out of the destination's deep lists as well, as a piece taken off into its owner's inventory.
+    for (const holder of world.pages) {
+        for (const own of holdingFields(world, holder).filter((one) => holder !== destination || one !== field)) {
+            const remove = pages.flatMap((page) => checkedEntries(holder, own, page));
 
-        if (own === undefined) {
-            continue;
-        }
-
-        const remove = pages.flatMap((page) => checkedEntries(holder, own, page));
-
-        if (remove.length > 0) {
-            edits.push({ holder, field: own, remove: distinctLinks(remove), add: [] });
+            if (remove.length > 0) {
+                edits.push({ holder, field: own, remove: distinctLinks(remove), add: [] });
+            }
         }
     }
 
@@ -102,11 +99,12 @@ export function planLeave(world: World, pages: Page[]): MovePlan
     const edits: MovePlan["edits"] = [];
 
     for (const holder of world.pages) {
-        const own = containerFieldOf(holder.type);
-        const remove = own === undefined ? [] : pages.flatMap((page) => checkedEntries(holder, own, page));
+        for (const own of holdingFields(world, holder)) {
+            const remove = pages.flatMap((page) => checkedEntries(holder, own, page));
 
-        if (own !== undefined && remove.length > 0) {
-            edits.push({ holder, field: own, remove: distinctLinks(remove), add: [] });
+            if (remove.length > 0) {
+                edits.push({ holder, field: own, remove: distinctLinks(remove), add: [] });
+            }
         }
     }
 

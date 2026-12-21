@@ -111,6 +111,10 @@ export interface SystemInfo
     bonusWhile?: Record<string, string>;
     /** By list whose entries are pages, the type of its pages, or section for the sections of a page (SYS-14). */
     pageLists?: Record<string, string>;
+    /** The page lists of items the formulas read through the containers (SYS-15). */
+    deepLists?: string[];
+    /** By list of things, what a container holds, a formula on its fields, and the field of what each thing takes (LIM-3). */
+    capacity?: Record<string, { most: Formula; each: string; }>;
 }
 
 /** The pages of the campaign's game system, read-only (SYS-2). */
@@ -176,14 +180,35 @@ export function loadWorld(
     // The campaign's layers last, over the version and the translations, and never kept in the maps of a process: they are the campaign's.
     const layered = layers === undefined || files().files(join(layers, worldFolderName), (file) => /\.md$/i.test(file)).length === 0 ? undefined : withLayers(root, shipped, layers, system.fields);
     const systemPages = layered ?? { ...shipped, stray: [] };
-    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists } = system;
+    const { name, title, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, deepLists, capacity } = system;
     const problems = [...campaign.problems, ...systemPages.problems];
     return frozen({
         ...(systemPages.stray.length === 0 ? {} : { strayLayers: systemPages.stray }),
         root,
         pages: campaign.pages,
         problems,
-        system: { name, title, language: system.language, fields, formulas, progression, itemFormulas, itemColumns, entryFormulas, alwaysIn, uses, statusLine, load, lengthUnit, bonusLists, bonusWhile, pageLists, pages: systemPages.pages },
+        system: {
+            name,
+            title,
+            language: system.language,
+            fields,
+            formulas,
+            progression,
+            itemFormulas,
+            itemColumns,
+            entryFormulas,
+            alwaysIn,
+            uses,
+            statusLine,
+            load,
+            lengthUnit,
+            bonusLists,
+            bonusWhile,
+            pageLists,
+            deepLists,
+            capacity,
+            pages: systemPages.pages,
+        },
         language,
         ...(words === undefined ? {} : { words }),
         ...(rigor === undefined ? {} : { rigor }),
@@ -472,7 +497,7 @@ export function concernsPlayer(world: World, page: Page): boolean
     return isPartyMember(page) || (page.type === "quest" && page.fields.status === "open") || locate(world, page).chain.some(isPartyMember);
 }
 
-/** The pages whose container field, by their type, lists the page named `name`, in the order of the world's pages (CON-1). */
+/** The pages whose container field, by their type, or one of their deep lists lists the page named `name`, in the order of the world's pages (CON-1, SYS-15). */
 export function holdersOf(world: World, name: string): Page[]
 {
     let index = holderIndexes.get(world);
@@ -481,7 +506,7 @@ export function holdersOf(world: World, name: string): Page[]
         index = new Map();
 
         for (const page of world.pages) {
-            for (const listed of new Set(heldNames(page).map(comparableText))) {
+            for (const listed of new Set(heldNames(page, world).map(comparableText))) {
                 const holders = index.get(listed) ?? [];
                 holders.push(page);
                 index.set(listed, holders);
@@ -494,11 +519,29 @@ export function holdersOf(world: World, name: string): Page[]
     return index.get(comparableText(name)) ?? [];
 }
 
-/** The names a page lists in its container field, by its type (CON-1), but those it counts in a stack, which holds no page (STK-3): none for a type that holds nothing. */
-export function heldNames(page: Page): string[]
+/**
+ * The names a page lists in its container field, by its type (CON-1), and with the world in the deep lists of its system (SYS-15), but those it counts in a
+ * stack, which holds no page (STK-3): none for a page that holds nothing.
+ */
+export function heldNames(page: Page, world?: World): string[]
 {
-    const field = containerFieldOf(page.type);
-    return field === undefined ? [] : textsIn(page.fields[field]).filter((entry) => readEntry(entry).shape !== "stack").flatMap(linkedPages);
+    const own = containerFieldOf(page.type);
+    const fields = world !== undefined ? holdingFields(world, page) : own === undefined ? [] : [own];
+    return fields.flatMap((field) => textsIn(page.fields[field]).filter((entry) => readEntry(entry).shape !== "stack").flatMap(linkedPages));
+}
+
+/** The fields of a page that hold things: its container field, by its type (CON-1), then each deep list of the system it writes (SYS-15), as written. */
+export function holdingFields(world: World, page: Page): string[]
+{
+    const deep = world.system?.deepLists ?? [];
+    const own = containerFieldOf(page.type);
+    return [...(own === undefined ? [] : [own]), ...Object.keys(page.fields).filter((field) => deep.some((list) => comparableText(list) === comparableText(field)))];
+}
+
+/** The field where a holder lists the page named `name`, the first of its holding fields that does; undefined when none does (CON-1, SYS-15). */
+export function holdingField(world: World, holder: Page, name: string): string | undefined
+{
+    return holdingFields(world, holder).find((field) => linksIn(holder.fields[field]).some((linked) => comparableText(linked) === comparableText(name)));
 }
 
 /**
@@ -654,11 +697,66 @@ export function pageFileNamed(root: string, name: string): { name: string; type?
 export function bonusPages(world: World, fields: Record<string, unknown>): Page[]
 {
     return (world.system?.bonusLists ?? []).flatMap((list) => {
-        const named = linksIn(valueNamed(fields, list));
+        const value = valueNamed(fields, list);
+        // A deep list gives once for each piece, a stack of two twice (SYS-15).
+        const named = isDeepList(world, list) ? textsIn(deepListValue(world, list, value)).flatMap(entryPieces) : linksIn(value);
         const whileIn = world.system?.bonusWhile?.[list];
         const held = whileIn === undefined ? undefined : linksIn(valueNamed(fields, whileIn)).map(comparableText);
         return named.filter((name) => held === undefined || held.includes(comparableText(name))).flatMap((name) => findPage(world, name) ?? []);
     });
+}
+
+/**
+ * A list as the formulas read it (SYS-15, D-661): a deep list of the system, each entry as written, then the entries its item's page holds in contains, at any
+ * depth and in order, each with its own number, as a chip in the socket of an implant; every entry counts each time it is written, as an option fitted in both
+ * eyes; a container already opened is not opened again, which stops a chain that comes back (CON-3). Any other list as it is written.
+ */
+export function deepListValue(world: World, list: string, value: unknown): unknown
+{
+    if (value === undefined || value === null || !isDeepList(world, list)) {
+        return value;
+    }
+
+    const written = Array.isArray(value) ? value : [value];
+    const opened = new Set<Page>();
+    const read: unknown[] = [];
+
+    const walk = (entry: unknown): void => {
+        read.push(entry);
+        const [name] = entryPageName(entry);
+        const page = name === undefined ? undefined : (pagesWithName(world, name)[0] ?? systemPageNamed(world, name));
+
+        if (page?.type !== "item" || opened.has(page)) {
+            return;
+        }
+
+        opened.add(page);
+
+        textsIn(page.fields.contains).forEach(walk);
+    };
+
+    written.forEach(walk);
+    return read.length === written.length ? value : read;
+}
+
+/** Whether the system reads a list in depth, by its pieces (SYS-15). */
+export function isDeepList(world: World, list: string): boolean
+{
+    return (world.system?.deepLists ?? []).some((deep) => comparableText(deep) === comparableText(list));
+}
+
+/** The page an entry names once for each piece, as twice for [[X]] 2 (STK-1); none for text or a section. */
+function entryPieces(entry: string): string[]
+{
+    const read = readEntry(entry);
+    return read.shape === "stack" ? Array.from({ length: read.count }, () => read.page) : entryPageName(entry);
+}
+
+/** The page an entry of a list names, alone or with a count (STK-1): none for text, a section or a link with something else beside it. */
+function entryPageName(entry: unknown): string[]
+{
+    const read = typeof entry === "string" ? readEntry(entry) : undefined;
+    return read === undefined || read.shape === "text" || read.shape === "other" || (read.shape === "link" && read.section !== undefined) ? [] : [read.page];
 }
 
 /** The page a file's text would make at a path from the campaign's folder, as world/items/Name.md: for pages still to write, as an adventure's (CON-13). */

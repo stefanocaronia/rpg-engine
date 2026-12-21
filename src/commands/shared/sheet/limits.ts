@@ -66,7 +66,7 @@ function overMost(fields: Record<string, unknown>, field: string, most: number):
 }
 
 /** The fields a change leaves, on the fields a page has: what it sets, adds, removes and unsets. */
-function fieldsAfter(fields: Record<string, unknown>, change: FieldChange): Record<string, unknown>
+export function fieldsAfter(fields: Record<string, unknown>, change: FieldChange): Record<string, unknown>
 {
     const after: Record<string, unknown> = { ...fields, ...change.set };
     const keyOf = (field: string): string => Object.keys(after).find((key) => comparableText(key) === comparableText(field)) ?? field;

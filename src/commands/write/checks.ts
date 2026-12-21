@@ -36,6 +36,7 @@ import {
 import type { GameSystem } from "../../systems/index.ts";
 import { checkNotCopied, type readOpenScene } from "../shared/scene/scene.ts";
 import { checkBonds } from "../shared/sheet/bonds.ts";
+import { checkCapacity } from "../shared/sheet/capacity.ts";
 import { effectiveFields, effectsField } from "../shared/sheet/effect-layer.ts";
 import { checkLimits } from "../shared/sheet/limits.ts";
 import { checkListValues } from "../shared/sheet/sheet.ts";
@@ -45,7 +46,7 @@ import { eventFieldsProblem, plannedEventDateProblem } from "../shared/time/even
 
 /**
  * The checks of write on what it is about to write on a page, new or not, and on its fields (D-435, D-514): their names and values, the lists the sheet
- * closes, a creature's copies in the open scene, counters, uses, the base, bonds, limits and an event's fields. It throws what is wrong, with how to fix it.
+ * closes, a creature's copies in the open scene, counters, uses, the base, bonds, limits, what a container holds and an event's fields. It throws what is wrong, with how to fix it.
  * With `setsCounts`, where nothing is played, a counter and money take the value set, as a starting value, and nothing sends to change (AUT-5).
  */
 export function checkFieldWrite(
@@ -89,6 +90,7 @@ export function checkFieldWrite(
     checkBase(world, existing?.name ?? name, type, fields.set);
     checkBonds(world, system, existing, existing?.name ?? name, fields);
     checkLimits(world, system, existing, existing?.name ?? name, fields);
+    checkCapacity(world, existing, fields);
     checkEventFields(world, existing, type, fields);
 }
 

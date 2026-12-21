@@ -17,7 +17,7 @@ import {
 } from "../../../core/formula.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readEffects } from "../../../effects/index.ts";
-import { declaredKind, isEmptyField, pagesWithName, systemPageNamed, type World } from "../../../pages/index.ts";
+import { declaredKind, deepListValue, isDeepList, isEmptyField, pagesWithName, systemPageNamed, type World } from "../../../pages/index.ts";
 import { carriedKey, withEffectValues } from "./effect-values.ts";
 import { type Progression, progressionOf, progressionValue } from "./progression.ts";
 import { isSystemCounter, itemList, keepsSheet, keyOf } from "./system-fields.ts";
@@ -109,9 +109,11 @@ export function formulaScope(
                 return "effects" in read ? read.effects.map((effect) => systemName(world.words, effect.name)) : [];
             }
 
-            return value === undefined ? missingValue(world, fields, name) : withAlwaysIn(world, fields, name, value);
+            // A deep list with what its items hold, as the options in an implant (SYS-15).
+            return value === undefined ? missingValue(world, fields, name) : withAlwaysIn(world, fields, name, deepListValue(world, name, value));
         },
         table: (name) => index?.tables.get(comparableText(name)),
+        pieces: (list) => isDeepList(world, list),
         // The page an item names, of the campaign or of the system, with its effects, as a class with its hit die (D-215) or a weapon under Magic Weapon.
         page: (name) => {
             const [named] = pagesWithName(world, name);

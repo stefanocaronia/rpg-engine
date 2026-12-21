@@ -151,6 +151,7 @@ status-line: [level, hp, temp-hp?]
 | `burning` | `{Torch: {lasts, spends}}`: what an effect burns |
 | `bonds` | `{attuned: {most, needs, while, rules}}`: lists a character binds items in |
 | `at-most` | the most a sheet field holds, number or formula |
+| `capacity` | `{contains: {most, each}}`: what a container holds, a formula, and the field each thing takes |
 | `turn-uses` | per-turn uses `scene use` counts: `most`, `any-turn`, `needs`, `within`, `resets`, `note`, `note-when`; `shown` puts a use with `within` or `needs` in the turn's marks |
 | `damage` | `{counter, halves, ignores, doubles, rules}`: resistance lists `change` reads |
 | `conditions`, `condition-icons` | effects that show their rule; SVG icons for effects |
@@ -183,6 +184,7 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 | `always-in` | pages every sheet has in a list |
 | `bonus-lists` | lists whose pages add `bonus` fields and raise `at-least` fields |
 | `page-lists` | lists whose entries are pages, each with its type, as `classes: topic`, or `section`, as `[[Fighter#Archery]]` |
+| `deep-lists` | `item` page lists the formulas read through their items' `contains`, as an implant's options |
 | `icons`, `widgets`, `figures` | as in an [`extension.yaml`](extensions.md#2-extensionyaml) |
 
 ## 3. Formulas
@@ -207,6 +209,11 @@ counters: {temp-hp: {shields: hp}, hit-dice-d10: {max: "sum(classes, hit-die = d
 - Lists read by `has`, `count` and `item`, `bonus` and `factor` fields and `rigor` are never missing.
 - A list read as pages (`count` or `sum` with a condition, `highest`, `lowest`, `item-formulas`, `item-columns`, `bonus-lists`,
   `progression`) is declared in `page-lists`, or the system is refused. `has` and `item` read the entry's name, a section's for `[[Page#Section]]`.
+- A deep list reads each entry, then the entries its page holds in `contains`, at any depth, each container opened
+  once, for every formula and `bonus-lists`; the page keeps the list as written.
+  It counts pieces: an entry with no number is one, a stack of n is n, for `count`, `sum`, `item` and each `bonus`;
+  `item-formulas` and `item-columns` keep a row per entry. One that is no `item` page list refuses the system.
+- Who writes a deep list holds its things, as an `inventory`: one place each, out by `move`, in by `write --add`.
 - An entry of a page list names a page of its type that exists, or a section; a bare name in a `section` list is one of its holder's.
   `write` links words that name one, by its translated name too, and refuses the rest, as `validate` reports them.
 - A computed field has no value on a page with no fields, or the system is refused; `needs` names the fields

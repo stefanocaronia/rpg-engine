@@ -12,7 +12,7 @@ import { canHold, checkStandardFields, containerFieldOf, containerFields, isFiel
 import { alwaysInList, alwaysInMessage, heldSystemPageMessage, hidingMessage, readOnlyMessage, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { strayThing, strayThingsMessage } from "./things.ts";
 import { type PageType, pageTypeNames, pageTypes, worldFolderName } from "./types.ts";
-import { checkPageName, findPage, heldNames, holdersOf, isCountedItem, linksIn, locate, type Page, readPage, systemPagesTitled, textsIn, validHoldersOf, withPage, type World } from "./world.ts";
+import { checkPageName, findPage, heldNames, holdersOf, holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, pagesWithName, readPage, systemPagesTitled, textsIn, validHoldersOf, withPage, type World } from "./world.ts";
 
 /** What to change on a page: its fields, and the text of its introduction, of one section or of one secret. */
 export interface PageChange extends FieldChange
@@ -86,6 +86,7 @@ export function writePage(world: World, name: string, type: PageType | undefined
         checkStrayStacks(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields);
         checkEquipped(world, existing, existing?.name ?? name, fields, changedFields);
         checkPageLists(world, existing, { name: existing?.name ?? name, type: pageType, body, fields }, fields, changedFields);
+        checkDeepLists(world, existing, { name: existing?.name ?? name, type: pageType }, fields, changedFields);
     }
 
     const newText = joinPageFile({ frontmatter, body });
@@ -405,6 +406,33 @@ function checkPageLists(world: World, existing: Page | undefined, holder: ListHo
 }
 
 /**
+ * A deep list holds its things (SYS-15): a thing of the campaign it adds is in no other place, nor in another field of the same page, nor what holds the
+ * holder (CON-3, CON-7); a kind, of the system or counted in stacks, may be listed in many. Only the entries a write adds are checked.
+ */
+function checkDeepLists(world: World, existing: Page | undefined, page: { name: string; type?: PageType; }, fields: Record<string, unknown>, changedFields: string[]): void
+{
+    const deep = world.system?.deepLists ?? [];
+    const holder = existing ?? { ...page, path: "", fields: {}, body: "" };
+
+    for (const field of changedFields.filter((one) => deep.some((list) => comparableText(list) === comparableText(one)))) {
+        const before = new Set(linksIn(existing?.fields[field]).map(comparableText));
+        const added = linksIn(fields[field]).filter((name) => !before.has(comparableText(name)) && pagesWithName(world, name).length > 0 && !isKindNamed(world, name));
+
+        for (const target of added) {
+            // As the write leaves the page: taking it out of the other field in the same call fits it.
+            const other = holdingFields(world, { ...holder, fields }).find((one) => comparableText(one) !== comparableText(field) && linksIn(fields[one]).some((name) => comparableText(name) === comparableText(target)));
+            const problem = other !== undefined
+                ? `${target} is already in ${other} of ${holder.name}: a thing can be in one place only. To fit it, take it out first: write ${holder.name}, remove ${other}=[[${target}]], add ${field}=[[${target}]].`
+                : holdProblem(world, holder, target, field);
+
+            if (problem !== undefined) {
+                throw new Error(problem.endsWith("Nothing changed.") ? problem : `${problem} Nothing changed.`);
+            }
+        }
+    }
+}
+
+/**
  * What a character equips is an item of the campaign or a kind it carries a stack of (CON-12, STK-11), never another page of the game system, which no one holds (SYS-6),
  * nor text or a link to no page (CON-13).
  */
@@ -442,7 +470,7 @@ function checkEquipped(world: World, existing: Page | undefined, name: string, f
  * Why `holder` cannot list the page named `target` (CON-1, CON-3): it cannot hold its type, it is that page or inside it, the page is already elsewhere,
  * or it is a page of the game system, which is nowhere (SYS-6).
  */
-function holdProblem(world: World, holder: Page, target: string): string | undefined
+function holdProblem(world: World, holder: Page, target: string, deepList?: string): string | undefined
 {
     const page = findPage(world, target);
 
@@ -462,6 +490,13 @@ function holdProblem(world: World, holder: Page, target: string): string | undef
     const elsewhere = holdersOf(world, target).find((other) => other.path !== holder.path && comparableText(other.name) !== comparableText(target) && (page === undefined || canHold(other.type, page.type)));
     // A page still to create cannot be a destination yet: create it first.
     const how = holder.path === "" ? `create ${holder.name} without it, then move, page ${target}, to ${holder.name}` : `use move, page ${target}, to ${holder.name}`;
+
+    // Into a deep list a thing comes with write alone (SYS-15): taken out of where it is first.
+    if (elsewhere !== undefined && deepList !== undefined) {
+        const out = holdingField(world, elsewhere, target) ?? containerFieldOf(elsewhere.type) ?? "contains";
+        return `${target} is already in ${elsewhere.name}: a thing can be in one place only. To fit it, take it out first: write ${elsewhere.name}, remove ${out}=[[${target}]]; then write ${holder.name}, add ${deepList}=[[${target}]].`;
+    }
+
     return elsewhere === undefined ? undefined : `${target} is already in ${elsewhere.name}: a thing can be in one place only. To move it, ${how}.`;
 }
 

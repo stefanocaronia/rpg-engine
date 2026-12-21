@@ -13,7 +13,7 @@ import { missingKindMessage, strayStackProblems } from "./stacks/writes.ts";
 import { canHold, containerFieldOf, containerFields, heldTypesText, isEmptyField, isStandardField, misspelledStandardField, standardFieldProblem } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { candidatesText } from "./things.ts";
-import { isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world.ts";
+import { holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world.ts";
 
 /** A container listing a page: which container, in which field, with which entry as written. */
 interface Listing
@@ -92,7 +92,7 @@ function worldProblems(world: World): Problem[]
 {
     // Built once, so that the checks cost as much as reading the pages, however many there are.
     const pagesByName = groupBy(world.pages, (page) => [page.name]);
-    const listingsByName = groupBy(world.pages.flatMap(listingsOf), (listing) => linksIn(listing.entry));
+    const listingsByName = groupBy(world.pages.flatMap((page) => holdingListingsOf(world, page)), (listing) => linksIn(listing.entry));
     return [
         ...world.problems.map((message) => ({ message })),
         ...[...pagesByName.values()].filter((pages) => pages.length > 1).map(repeatedPageProblem),
@@ -173,6 +173,12 @@ function listingsOf(holder: Page): Listing[]
     return field === undefined ? [] : textsIn(holder.fields[field]).map((entry) => ({ holder, field, entry }));
 }
 
+/** The entries of every field of a page that holds things: its container field, then its deep lists (CON-1, SYS-15). */
+function holdingListingsOf(world: World, holder: Page): Listing[]
+{
+    return holdingFields(world, holder).flatMap((field) => textsIn(holder.fields[field]).map((entry) => ({ holder, field, entry })));
+}
+
 /** A page of the campaign with the name of a page of the game system, which it hides (SYS-4): what derives from that name reads it instead. */
 function hidingProblems(world: World, page: Page): Problem[]
 {
@@ -202,7 +208,7 @@ function titleProblems(world: World, page: Page): Problem[]
     }
 
     const holder = validHoldersOf(world, page)[0];
-    const field = containerFieldOf(holder?.type);
+    const field = holder === undefined ? undefined : holdingField(world, holder, page.name);
     const relist = holder !== undefined && field !== undefined
         ? `write ${holder.name}, remove ${field}="[[${page.name}]]", add ${field}="[[${titled[0].name}|${page.name}]]"`
         : `list [[${titled[0].name}|${page.name}]] where it is`;
@@ -370,15 +376,15 @@ function linkFix(page: Page, field: string | undefined, entry: string | undefine
  */
 function containerProblems(world: World, pagesByName: Map<string, Page[]>, listingsByName: Map<string, Listing[]>, page: Page): Problem[]
 {
-    const listings = (listingsByName.get(comparableText(page.name)) ?? []).filter((listing, index, all) => all.findIndex((other) => other.holder === listing.holder) === index);
+    // A holder listing it in two of its fields, as an inventory and a deep list, holds it in two places (SYS-15).
+    const listings = (listingsByName.get(comparableText(page.name)) ?? []).filter((listing, index, all) => all.findIndex((other) => other.holder === listing.holder && other.field === listing.field) === index);
     const holders = listings.filter((listing) => listing.holder !== page && canHold(listing.holder.type, page.type));
     const self = listings.find((listing) => listing.holder === page);
     const problems: Problem[] = [];
 
     // A kind counted in stacks is in no place, however many count it (STK-3).
     if (holders.length > 1 && !isCountedItem(world, page)) {
-        const where = holders.map((listing) => listing.holder.name).join(" and in ");
-        problems.push({ path: page.path, message: `${page.name} is in ${where}; a thing is in one place only.`, fix: `move ${page.name}, to ${holders[0].holder.name} or wherever it is: it stays there only` });
+        problems.push(twoPlacesProblem(world, page, holders));
     }
 
     if (self !== undefined) {
@@ -396,6 +402,20 @@ function containerProblems(world: World, pagesByName: Map<string, Page[]>, listi
     }
 
     return [...problems, ...heldProblems(world, pagesByName, page), ...wrongFieldProblems(page)];
+}
+
+/**
+ * A thing listed by more than one container (CON-3): where, and the fix. Where a deep list holds it (SYS-15), the field is named and the fix takes it out of
+ * the others, the first keeping it; otherwise a move puts it where it stays.
+ */
+function twoPlacesProblem(world: World, page: Page, holders: Listing[]): Problem
+{
+    const deep = holders.some((listing) => listing.field !== containerFieldOf(listing.holder.type));
+    const where = holders.map((listing) => (deep ? `${listing.holder.name} (${listing.field})` : listing.holder.name)).join(" and in ");
+    const fix = deep
+        ? `keep it in one: ${holders.slice(1).map((listing) => `write ${listing.holder.name}, remove ${listing.field}=[[${page.name}]]`).join("; ")}`
+        : `move ${page.name}, to ${holders[0].holder.name} or wherever it is: it stays there only`;
+    return { path: page.path, message: `${page.name} is in ${where}; a thing is in one place only.`, fix };
 }
 
 /** The containers above a page, nearest first, when climbing them leads back to it; undefined when it does not. */

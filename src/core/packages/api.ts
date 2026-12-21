@@ -189,6 +189,12 @@ export interface GamePage
      */
     inside(): string[];
     /**
+     * What it holds, the reverse of inside, in the order written (API 27): each thing by its page's name, and a stack with its count, as Torch and 7 for
+     * [[Torch|torce]] 7; what a character carries, an item or a place contains, then what the game system's deep lists of the page hold, as the implants
+     * fitted in a character. Empty when it holds nothing.
+     */
+    holds(): { name: string; count?: number; }[];
+    /**
      * Whether the player knows it, as their dashboard shows it or not: what any player character knows, as a place they reached or one revealed, a page of the
      * game system but a creature; for a copy in the open scene, whether they know its creature. False before there is a player character.
      */

@@ -3,7 +3,7 @@ import { diceFields, fieldsRead, type Formula, listItems, parseRollFormula, type
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
-import { declaredKind, inheritedFields, type Page, type World } from "../../../pages/index.ts";
+import { declaredKind, deepListValue, inheritedFields, type Page, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { formulaScope } from "./formula-scope.ts";
 import { progressionProblems } from "./progression.ts";
@@ -114,7 +114,7 @@ function itemFormulaProblems(world: World, page: Page, fields: Record<string, un
         ...(system?.load === undefined ? [] : ["load", "load-limit"]),
     ].map(comparableText));
     return Object.entries(system?.itemFormulas ?? {}).flatMap(([list, names]) =>
-        listItems(keyOf(fields, list) === undefined ? undefined : fields[keyOf(fields, list) ?? ""]).flatMap((item) => {
+        listItems(deepListValue(world, list, keyOf(fields, list) === undefined ? undefined : fields[keyOf(fields, list) ?? ""])).flatMap((item) => {
             const holder = scope.page(item.name);
             return holder === undefined ? [] : names.flatMap((field): Problem[] => {
                 const key = keyOf(holder, field);

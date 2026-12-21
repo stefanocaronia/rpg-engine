@@ -2,6 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { bracketsHint, type FieldChange, type Page, pageCalled, pagesWithName, type PageType, parsePageReference, validHoldersOf, withPage, type World } from "../../pages/index.ts";
 import { movePages, pagesPlan } from "../shared/moves.ts";
+import { checkMoveRoom } from "../shared/sheet/capacity.ts";
 
 /**
  * The page that will hold the page a write creates, given as `in` (CON-13): refused, before anything is written, for a holder that is not there, one that cannot hold
@@ -32,6 +33,8 @@ export function holderOf(world: World, given: string, target: { name: string; ty
 
     try {
         pagesPlan(withPage(world, undefined, page), [page], holder);
+        // What the new thing takes of the room its holder has (LIM-3).
+        checkMoveRoom(withPage(world, undefined, page), holder, [page], [], "Nothing moved.");
     } catch (error) {
         throw new Error((error as Error).message.replace(/ Nothing moved\.$/, " Nothing changed."));
     }

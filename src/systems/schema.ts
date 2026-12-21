@@ -314,6 +314,9 @@ export const systemSchema = z.object({
         }).strict(),
         { error: "write each use of a turn with its most, the use it goes within, what it needs, whether it goes in any turn and when it comes back, such as attack: {within: action, most: 1 + extra-attacks}" },
     ).optional(),
+    capacity: z.record(z.string().min(1), z.object({ most: z.union([z.string().min(1), z.number()]), each: z.string().min(1) }).strict(), {
+        error: "write each list of things with the most it holds, a formula on who holds it, and the field each thing takes, such as contains: {most: option-slots, each: slots}",
+    }).optional(),
     "at-most": z.record(z.string().min(1), z.union([z.string().min(1), z.number()]), {
         error: "write each field of a sheet with the most it holds, a number or a formula, such as str: 20 + 4 * has(features, Primal Champion), or prepared: max-prepared",
     }).optional(),
@@ -369,6 +372,7 @@ export const systemSchema = z.object({
     "page-lists": z.record(z.string().min(1), z.string().min(1), {
         error: "write it as the lists whose entries are pages, each with the type of its pages, or section for the sections of a page, such as {classes: topic, features: section}",
     }).optional(),
+    "deep-lists": z.array(z.string().min(1), { error: "write it as the page lists of items the formulas read through their containers, such as [implants]" }).optional(),
     computed: z.record(
         z.string(),
         z.union([computedFormulasSchema, z.object({ needs: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]), formula: computedFormulasSchema }).strict()], {

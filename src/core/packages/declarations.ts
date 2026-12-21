@@ -20,9 +20,10 @@ export type { CardPage, FigureSize };
  * place (map's marks and areas), 22 a fight's words that start below their share (combat in-words-below), 23 an area the walls screen (screened), a card on
  * the page of a thing (page item) and a card of the Scene before its map as a row on a phone, by its chip or says, 24 the address of a picture of the
  * package's images/ for its page code (image), 25 the things a package adds to a place's map, or the engine's it redraws (square-kinds), which its page
- * code may draw (squares), 26 a lead's figure as its card's backdrop, the card's words over it (backdrop).
+ * code may draw (squares), 26 a lead's figure as its card's backdrop, the card's words over it (backdrop), 27 the page lists of items the formulas read
+ * through the containers (deep-lists), what a container holds (capacity) and what a page holds (holds).
  */
-export const packageApi = 26;
+export const packageApi = 27;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

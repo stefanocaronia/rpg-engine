@@ -60,6 +60,7 @@ import {
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
 import { copyName, copyPlace, inReachOf, inSceneReach, readOpenScene, scenePlace, updateScene } from "./shared/scene/scene.ts";
+import { checkMoveRoom } from "./shared/sheet/capacity.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
 import { isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, readPresent } from "./shared/time/time.ts";
@@ -191,6 +192,8 @@ function moveInto(
         .filter((page, index, all) => all.indexOf(page) === index);
     const destination = placeTo(world, scene, to, names[0]);
     const stacks = planStacks(world, kinds, pages, source, destination, pieces.count);
+    // What comes in takes of the room the destination has (LIM-3), before anything is written.
+    checkMoveRoom(world, destination, pages, stacks, "Nothing moved.");
 
     if (pages.length === 0) {
         return stacksMoved(root, context, world, stacks, destination, kinds);

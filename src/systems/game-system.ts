@@ -376,6 +376,8 @@ export interface GameSystem
     turnUses: Record<string, TurnUse>;
     /** By field of a sheet, the most it holds (LIM-1): a number written, or the items of a list. */
     atMost: Record<string, Formula>;
+    /** By list of things, what a container holds, a formula on its fields, and the field of what each thing takes (LIM-3). */
+    capacity: Record<string, { most: Formula; each: string; }>;
     /** What damage of a type does, by the lists of who takes it (DMG-1). */
     damage?: DamageRule;
     /** What can break what someone keeps alive, when the game has it (EFF-14). */
@@ -406,6 +408,8 @@ export interface GameSystem
     alwaysIn: Record<string, string[]>;
     /** By list whose entries are pages, the type of its pages, or section for the sections of a page, as classes: topic and features: section (SYS-14). */
     pageLists: Record<string, string>;
+    /** The page lists of items the formulas read through the containers, each entry then what its page holds, as the options in an implant (SYS-15). */
+    deepLists: string[];
     /** The counters that come back with a rest, by name or by a name ending in *: a character has them full until it spends them (DAT-9). */
     uses: string[];
     /** The settings it adds to the setup (DAT-10). */

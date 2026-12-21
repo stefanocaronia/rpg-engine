@@ -59,7 +59,7 @@ sheet:
   Traits: [might (might-bonus), grace (grace-bonus), wit (wit-bonus), skilled]
   Struggle: [grit, ward?, resolve, fading?, stamina-d6?, stamina-d4?, guard, notice, speed (stride)]
   Knacks: [knacks, knack-count, oaths?, rites?, tongues?]
-  Gear: [money?, lodging?, equipped?, kit?, bound?, inventory?]
+  Gear: [money?, lodging?, equipped?, kit?, bound?, grafts?, worst-toll?, inventory?]
 sheet-notes:
   Knacks: "knacks are the person's few tricks: their vocations give some by rank, and the story may give one more, written by hand; tongues are the languages they speak, open."
 sheet-cards:
@@ -130,6 +130,8 @@ item-formulas:
   vocations: [vocation-guard]
   # What a buckler held gives who holds it.
   equipped: [parry]
+  # What each graft gives, the options inside it too (SYS-15).
+  grafts: [graft-edge]
 always-in:
   kit: [Bare Hands]
 # The lists whose entries are pages, with the type of their pages (SYS-14).
@@ -137,6 +139,9 @@ page-lists:
   vocations: topic
   oaths: topic
   bound: item
+  grafts: item
+# The grafts read through what each holds, a chip in a socket of a graft (SYS-15).
+deep-lists: [grafts]
 marks: [skilled]
 status-line: [level, grit, ward?, resolve, guard, stamina-d6, stamina-d4, fading?]
 thresholds:
@@ -187,7 +192,10 @@ burning:
   Rushlight: {lasts: 2h}
   Lantern: {lasts: 5h, spends: Tallow}
 # What the charms one has bound give, added up as effects are.
-bonus-lists: [bound]
+bonus-lists: [bound, grafts]
+# What a graft holds: as many slots as its option-slots, each thing taking its slots (LIM-3).
+capacity:
+  contains: {most: option-slots, each: slots}
 bonds:
   bound: {most: 2, needs: binding, while: kit, rules: Bindings}
 turn-uses:
@@ -275,6 +283,12 @@ fields:
   kit: list
   extra-strikes: number
   binding: text
+  grafts: list
+  toll: number
+  graft-edge: number
+  worst-toll: number
+  option-slots: number
+  slots: number
   hollow: text
   sheaf: number
   bulk: text
@@ -296,6 +310,7 @@ computed:
   guard: 6 + grace-bonus + best(vocation-guard, 0) + best(parry, 0) + guard-bonus
   notice: floor((wit + level) / 2) + 2 * has(skilled, wit)
   knack-count: {needs: vocations, formula: count(knacks)}
+  worst-toll: {needs: grafts, formula: "highest(grafts, toll)"}
   # The stride written, then what effects add and multiply; pinned, none.
   speed: (stride + bonus-stride) * stride-factor * (1 - has(effects, Pinned))
 counters:
