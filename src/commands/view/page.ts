@@ -37,7 +37,7 @@ export function shownPage(
     const system = campaignSystem(root, context);
     // A companion who keeps no sheet shows the stat block of the creature it derives from (D-275); a thing, what its page says of it as data (D-573).
     const groups = !party ? thingBlock(world, system, page) : hasSheet(world, page) ? sheetData(world, system, page) : block(world, system, page);
-    const priced = withItemImages(root, context, world, withCoins(speedInUnits(groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
+    const priced = withItemImages(root, context, world, system, withCoins(speedInUnits(groups, system, measuresOf(root, system)), campaignCoins(root, context).coins, system));
     // On the sheet of one of the party who keeps it, the counter a fight follows has its thresholds and its state, as on their line: what draws a group draws its notches.
     const marked = party && hasSheet(world, page) ? priced.map((group) => ({ ...group, values: group.values.map((value) => fightMarks(world, system, page, value)) })) : priced;
     const sheet = withValueIcons(marked, system);
@@ -192,19 +192,37 @@ function inKilograms(load: NonNullable<SheetValue["load"]>, pound: number): NonN
 }
 
 /** The groups of a sheet with the icon of every thing carried, its page's or the kind's it derives from (D-431); the page's name is the engine's, not the page's to show. */
-function withItemImages(root: string, context: Context, world: World, groups: SheetGroupData[]): SheetGroupData[]
+function withItemImages(root: string, context: Context, world: World, system: GameSystem | undefined, groups: SheetGroupData[]): SheetGroupData[]
 {
+    // A list of things, as the cyberware fitted, has the icon of each one's kind too.
+    const listIcons = (value: SheetValue): SheetValue => {
+        const icons = (value.items ?? []).map((item) => {
+            const found = entryPage(world, item);
+            return found === undefined ? "" : thingIcon(world, system, found) ?? "";
+        });
+        return icons.some((icon) => icon !== "") ? { ...value, icons } : value;
+    };
+
     return groups.map((group) => ({
         ...group,
+        values: group.values.map(listIcons),
         ...(group.items === undefined ? {} : {
             items: group.items.map(({ page, ...item }) => {
                 const found = page === undefined ? undefined : entryPage(world, page);
                 const image = found === undefined ? undefined : shownImage(root, context, world, found);
+                const icon = found === undefined ? undefined : thingIcon(world, system, found);
                 const layered = found !== undefined && isLayered(world, found) ? { layered: true as const } : {};
-                return { ...item, ...layered, ...(image === undefined ? {} : { image }) };
+                return { ...item, ...layered, ...(image === undefined ? {} : { image }), ...(icon === undefined ? {} : { icon }) };
             }),
         }),
     }));
+}
+
+/** The icon of a thing's kind: the one value-icons gives the value of the first of its fields that has one, in the order the system declares them. */
+function thingIcon(world: World, system: GameSystem | undefined, page: Page): string | undefined
+{
+    const fields = effectiveFields(world, page);
+    return Object.keys(system?.valueIcons ?? {}).map((field) => valueIcon(system, field, fields[field])).find((icon) => icon !== undefined);
 }
 
 /**

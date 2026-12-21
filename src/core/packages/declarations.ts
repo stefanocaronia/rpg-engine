@@ -21,9 +21,11 @@ export type { CardPage, FigureSize };
  * the page of a thing (page item) and a card of the Scene before its map as a row on a phone, by its chip or says, 24 the address of a picture of the
  * package's images/ for its page code (image), 25 the things a package adds to a place's map, or the engine's it redraws (square-kinds), which its page
  * code may draw (squares), 26 a lead's figure as its card's backdrop, the card's words over it (backdrop), 27 the page lists of items the formulas read
- * through the containers (deep-lists), what a container holds (capacity) and what a page holds (holds).
+ * through the containers (deep-lists), what a container holds (capacity) and what a page holds (holds), 28 a card of the sheet that links to one of the
+ * system's own pages (sheet-cards pages), whom a package's own page is asked for, by its address (who, choose), its widget's hook asked for them too, and
+ * which members of the party keep the sheet (party's sheet); a group's drawing gets its things, their verbs and whose gender it is (items, act, gender).
  */
-export const packageApi = 27;
+export const packageApi = 28;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when
@@ -111,7 +113,7 @@ export interface DeclaredWidget
 
 // How many icons, widgets and figures a package may declare, and the longest path of an icon.
 const mostIcons = 40;
-const mostWidgets = 8;
+const mostWidgets = 16;
 const mostFigures = 8;
 const longestPath = 4000;
 

@@ -139,9 +139,9 @@ export interface GameView
     units(): "metric" | "imperial";
     /**
      * Where the party is: the first living player character's places, in the order of the pages, the nearest first, and what holds there by the places'
-     * environment, such as biome: desert; and its living members, in the order of the pages (D-505).
+     * environment, such as biome: desert; and its living members, in the order of the pages (D-505), each whether it keeps the system's sheet (API 28).
      */
-    party(): { places: string[]; environment: Record<string, string>; members: { name: string; pc: boolean; }[]; } | undefined;
+    party(): { places: string[]; environment: Record<string, string>; members: { name: string; pc: boolean; sheet: boolean; }[]; } | undefined;
     /**
      * A page by its name or alias (D-505), or a copy in the open scene by its name, as a foe's; else a page of the game system by its name, the bare name, not a
      * link. Undefined when no page, or more than one of the campaign, has it.

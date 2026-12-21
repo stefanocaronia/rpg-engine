@@ -1,5 +1,5 @@
-// The sections (D-276, D-309, D-654): out of a phone a bar at the window's side, the game's sections at its top with the chat's while it has its tab, the
-// other pages at its foot with the packages' own (D-512), narrowed to their icons by the button at its top, never by itself; at the start of the way the
+// The sections (D-276, D-309, D-654): out of a phone a bar at the window's side, the game's sections at its top with the chat's while it has its tab and
+// the packages' pages that are tabs after them, the other pages at its foot with the packages' others (D-512), narrowed to their icons by the button at its top, never by itself; at the start of the way the
 // page is written or, as the player chooses in Settings, at its end, drawn as in a mirror. On a phone the sections in a bar at the window's foot,
 // the other pages in the top's menu.
 import type { ComponentChildren } from "preact";
@@ -55,9 +55,7 @@ export function Sidebar(side: SidebarOf)
     // While the scene goes by turns the Scene's name is in gold; on the player's turn, from another section, it pulses (D-315, D-349, D-351, D-444).
     const turns = side.fight === true && side.current !== "scene";
     const turn = side.yourTurn === true && side.current !== "scene";
-    // A package's page that asked to be a tab stands with the sections on a phone, as it did in the row; else with the other pages.
-    const tabs = [...sectionTabs(side.chat !== undefined, phone && side.table === true), ...(phone ? side.ownPages.filter((page) => page.nav === "tab") : [])];
-    const pages = phone ? [] : [...shownMenuPages(), ...side.ownPages];
+    const { tabs, pages } = sideLinks(side.ownPages, phone, side.chat !== undefined, side.table === true);
     const tip = narrow ? "tip-end" : undefined;
     const name = narrow ? t("Expand the sidebar") : t("Collapse the sidebar");
     // At the end it is drawn as in a mirror, its icons and robot at the window's edge, its names toward the page: written the other way round.
@@ -119,6 +117,17 @@ export function Sidebar(side: SidebarOf)
             {!phone && <div class="side-dice" id="side-dice" dir={mirrored ? direction : undefined} />}
         </nav>
     );
+}
+
+/**
+ * What the bar holds, in order: at its top the game's sections and after the World a package's page that asked to be a tab, on a phone as out of it (D-512,
+ * D-654 (3)); at its foot, out of a phone, the other pages, then the packages' others, which a phone has in the top's menu.
+ */
+export function sideLinks(ownPages: NavPage[], phone: boolean, chat: boolean, table: boolean): { tabs: (SectionTab | NavPage)[]; pages: ((typeof menuPages)[number] | NavPage)[]; }
+{
+    const tabs = [...sectionTabs(chat, phone && table), ...ownPages.filter((page) => page.nav === "tab")];
+    const pages = phone ? [] : [...shownMenuPages(), ...ownPages.filter((page) => page.nav !== "tab")];
+    return { tabs, pages };
 }
 
 /** A page that is no section, in the bar: Packages with a dot while something installed has an update, its words for a screen reader. */

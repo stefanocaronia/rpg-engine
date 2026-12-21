@@ -3,9 +3,9 @@
 // player character's story in a card of its own, where the player writes their own character's story (D-373); a click on a number the system rolls throws it for fun (D-280), and its tooltip says how it is made
 // (FOR-8). While the master asks a roll, the number its check names lights up and answers it (D-330, ASK-12). A companion who keeps no sheet shows the stat
 // block of its creature (D-275).
-import { type ComponentChildren, Fragment } from "preact";
-import { useContext, useEffect, useId, useRef, useState } from "preact/hooks";
-import { itemVerbs, thingKey, thingVerbs } from "../acts/acts.ts";
+import { type ComponentChildren, Fragment, type RefObject } from "preact";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { itemVerbs, thingKey, thingVerbs, verbLabel } from "../acts/acts.ts";
 import { ActName, ThingVerbsContext, usePlayerActs } from "../acts/names.tsx";
 import { readExplanations } from "../api.ts";
 import type { ActVerb, HeadlinePart, Member, SheetCards, SheetGroup, SheetRoll, SheetValue, ShownChoices, ShownScene } from "../data.ts";
@@ -16,17 +16,18 @@ import { ChangedLine, ChangedMark } from "../parts/changed.tsx";
 import { besideLabel, memberPlaceLabel, notationLabel } from "../parts/game-words.ts";
 import { cardIcons, DieIcon, Icon } from "../parts/icons.tsx";
 import { fieldLabel, groupLabels, itemLabel, phraseLabel, readableIds, rollLabel, shownNotation, shownText } from "../parts/labels.ts";
-import { arrangedGroups, equippedFirst, groupLayout, lineWords, orderedValues, widgetOf, withoutEquippedTwice } from "../parts/layout.ts";
+import { arrangedGroups, equippedFirst, groupLayout, lineWords, longestWord, orderedValues, widgetOf, withoutEquippedTwice } from "../parts/layout.ts";
 import { knowersOf, Markdown, plainLine } from "../parts/markdown.tsx";
 import { MoodFace, moodLabel } from "../parts/mood.tsx";
 import { PictureSpot } from "../parts/picture.tsx";
 import { besideWord, memberStatus } from "../parts/status.tsx";
-import { Chips, Effects, ProgressBar, ValueDrawing } from "../parts/widgets.tsx";
+import { Chips, Effects, KindIcon, ProgressBar, ValueDrawing } from "../parts/widgets.tsx";
 import { ChoicesNotice } from "../play/choices.tsx";
 import { requestedRow, useRequested } from "../play/requested.ts";
 import { FixedColumns } from "../shell/columns.tsx";
 import { arrowStep, listText, numberText, systemWord, t } from "../text.ts";
 import { OwnGroup, useOwnGroup } from "./own-group.tsx";
+import { linkedPage, PageLink } from "./page-link.tsx";
 import { MemberToken } from "./party.tsx";
 import { PersonBoxes, personBoxes, personFields, PersonPanel, type PersonShown, personShown } from "./person-panel.tsx";
 import { StoryBox } from "./story.tsx";
@@ -62,7 +63,9 @@ export function MemberSheet(
 {
     const fields = sheetFields(member, sheet);
     const { rail, others } = arrangedGroups(sheet, cards, (shown) => labelsOf(shown, fields));
-    const group = (shown: SheetGroup) => <Group key={shown.name} member={member.name} group={shown} sheet={sheet} fields={fields} version={version} onRoll={onRoll} first={shown === others[0]} />;
+    const group = (shown: SheetGroup) => (
+        <Group key={shown.name} member={member.name} gender={member.gender} group={shown} sheet={sheet} fields={fields} version={version} onRoll={onRoll} first={shown === others[0]} page={linkedPage(cards, shown.name)} />
+    );
     const widgets = useContext(WidgetsContext);
     const status = memberStatus(member, scene, widgets);
     // At 0 the panels of the packages' widgets that say their state, large, under the name, their counters out of the line (D-310 (7), D-516). The others
@@ -157,7 +160,7 @@ export function SheetAtHand({ member, sheet, names, version, onRoll }: { member:
     return (
         <ThingVerbsContext.Provider value={verbs}>
             {(line.length > 0 || boxes.length > 0) && <ValueLine values={line} fields={fields} boxes={boxes} />}
-            {groups.map((group) => <Group key={group.name} member={member.name} group={group} sheet={sheet} fields={fields} version={version} onRoll={onRoll} />)}
+            {groups.map((group) => <Group key={group.name} member={member.name} gender={member.gender} group={group} sheet={sheet} fields={fields} version={version} onRoll={onRoll} />)}
         </ThingVerbsContext.Provider>
     );
 }
@@ -244,8 +247,10 @@ function ValueLine({ values, fields, boxes = [] }: { values: SheetValue[]; field
 
 /** A group of the sheet as its card; the `first` after the rail starts open on a phone too, the one play needs most as the system orders them. */
 function Group(
-    { member, group, sheet, fields, version, onRoll, first, kept }: {
+    { member, gender, group, sheet, fields, version, onRoll, first, kept, page }: {
         member: string;
+        /** Theirs, for the system's drawing of the group. */
+        gender?: Member["gender"] | undefined;
         group: SheetGroup;
         /** The whole sheet the group is of, which the system's drawing of a group reads any other value from. */
         sheet: SheetGroup[];
@@ -255,6 +260,8 @@ function Group(
         first?: boolean;
         /** Read by an author, not played: remembered by a name of its own, apart from the same group of a sheet in play, and open at first or not. */
         kept?: { key: string; open: boolean; } | undefined;
+        /** The game system's own page its card links to, for the member (T-573). */
+        page?: string | undefined;
     },
 )
 {
@@ -271,6 +278,24 @@ function Group(
     const values = layout === "rows" ? orderedValues(card.values) : card.values;
     // The game system's own drawing of the group, inside its card; the page's own while it comes or once it broke.
     const own = useOwnGroup(group.name);
+    // A thing the system's drawing lists acts as its name does in the page's table: its card with its verbs (D-495, D-581 (D)).
+    const acts = usePlayerActs();
+    const verbsOf = useContext(ThingVerbsContext);
+
+    const actOn = (name: string): { verbs: string[]; open(from: HTMLElement): void; } | undefined => {
+        const item = group.items?.find((one) => one.item === name);
+
+        if (acts === undefined || item === undefined) {
+            return undefined;
+        }
+
+        const verbs = verbsOf?.get(thingKey(item.item)) ?? itemVerbs(acts.actions, item) ?? [];
+        const facts = [item.inside === undefined ? undefined : t("in {container}", { container: itemName(item.inside) }), item.equipped === true ? t("Equipped") : undefined]
+            .filter((fact) => fact !== undefined);
+        const start = { verbs, item: itemName(item.item), page: item.item, facts, ...(item.image === undefined ? {} : { image: item.image }), ...(item.icon === undefined ? {} : { icon: item.icon }) };
+        return { verbs: verbs.map(verbLabel), open: (from) => acts.start(start, from) };
+    };
+
     const [ownBroken, setOwnBroken] = useState(false);
 
     // How the numbers are made is read again after a change.
@@ -331,13 +356,25 @@ function Group(
     const reachable = values.flatMap((value) => entryValues(value) ?? [value]).filter((value) => value.roll !== undefined || tip(value) !== undefined).map((value) => value.field);
     const stop = (field: string): number | undefined => (!reachable.includes(field) ? undefined : reachable.indexOf(field) === Math.min(current, reachable.length - 1) ? 0 : -1);
     const throwOf: FreeRoll = (roll, shown) => onRoll(roll, shown, member);
-    const line = (value: SheetValue): Line => ({ value, label: label(value.field), fields, tip: tip(value), tabIndex: stop(value.field), onRoll: throwOf, answers: answersOf(value) });
+    const title = systemWord("groups", group.name) ?? systemWord("words", group.name);
+    // A value alone in its card, named as the card is, as Cyberware in Cyberware, has its name once, in the card's head: a screen reader still hears it.
+    const titled = values.length === 1 && card.items === undefined && phraseLabel(label(values[0].field)).toLowerCase() === (title ?? group.name).toLowerCase();
+    const line = (value: SheetValue): Line => ({
+        value,
+        label: label(value.field),
+        fields,
+        tip: tip(value),
+        tabIndex: stop(value.field),
+        onRoll: throwOf,
+        answers: answersOf(value),
+        ...(titled ? { titled } : {}),
+    });
     // A card with the number the master asks stays open while it is asked.
     const lit = values.some((value) => answersOf(value) !== undefined);
     return (
         <Card
             name={group.name}
-            title={systemWord("groups", group.name) ?? systemWord("words", group.name)}
+            title={title}
             icon={group.icon ?? cardIcons.plain}
             layout={layout}
             preview={preview(card, label, fields)}
@@ -359,12 +396,15 @@ function Group(
                             group={group}
                             sheet={sheet}
                             who={member}
+                            gender={gender}
                             fields={fields}
                             onRoll={throwOf}
                             answers={(field) => {
-                                const value = group.values.find((one) => [one.field, one.besideField].some((name) => name?.toLowerCase() === field.trim().toLowerCase()));
+                                const all = [...group.values, ...(group.items ?? []).flatMap((item) => item.values)];
+                                const value = all.find((one) => [one.field, one.besideField].some((name) => name?.toLowerCase() === field.trim().toLowerCase()));
                                 return value === undefined ? undefined : answersOf(value);
                             }}
+                            act={actOn}
                         />
                     )}
                 />
@@ -376,7 +416,7 @@ function Group(
             )}
             {(own === undefined || ownBroken) && layout === "table" && <ItemsTable group={card} fields={fields} onRoll={throwOf} />}
             {(own === undefined || ownBroken) && layout === "tiles" && (
-                <div class="tiles" onKeyDown={onKeyDown}>
+                <div class="tiles" style={{ "--tile-word": String(longestWord(values.map((value) => label(value.field)))) }} onKeyDown={onKeyDown}>
                     {values.map((value) => <Tile key={value.field} {...line(value)} />)}
                 </div>
             )}
@@ -385,6 +425,7 @@ function Group(
                     {values.map((value) => <ValueRows key={value.field} value={value} line={line} />)}
                 </div>
             )}
+            {page !== undefined && <PageLink page={page} who={member} />}
         </Card>
     );
 }
@@ -449,6 +490,8 @@ interface Line
     tabIndex?: number;
     onRoll: FreeRoll;
     answers?: { check: string; dice: string; answer(): void; };
+    /** Its label is its card's title: only a screen reader reads it again. */
+    titled?: boolean;
 }
 
 /** A short number in a box: what is beside it large, such as a modifier, and the value in a little tab below, as on a paper sheet. */
@@ -547,7 +590,7 @@ function Row(props: Line)
             kind={["row", `row-${widget}`, stage === undefined ? "" : "staged", words === undefined ? "" : "row-words", words === "long" ? "long" : ""].filter((name) => name !== "").join(" ")}
             said={said}
         >
-            <span class="label">
+            <span class={props.titled === true ? "label visually-hidden" : "label"}>
                 {marks}
                 {shownLabel}
                 {entry?.number !== undefined && <span class="entry-number num">{numberText(entry.number)}</span>}
@@ -685,9 +728,12 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
     const span = carried ? 1 : columns.length + 1;
     // The verbs of a thing, the same wherever the sheet has it (D-581 (D)).
     const verbsFor = (item: typeof items[number]): ActVerb[] => verbsOf?.get(thingKey(item.item)) ?? itemVerbs(acts?.actions, item) ?? [];
+    const frame = useRef<HTMLDivElement>(null);
+    const stacked = useStacked(frame);
     return (
-        // More than three columns, as an attack's rounds and rate of fire beside it, are set closer; past the card's width the table scrolls in its frame.
-        <div class="items-frame">
+        // More than three columns, as an attack's rounds and rate of fire beside it, are set closer; past the card's width each thing is a block of its own,
+        // its name on a line, its numbers under it each with its heading, never a column out of reach.
+        <div class={stacked ? "items-frame stacked" : "items-frame"} ref={frame}>
             <table class={["items", marked ? "marked" : "", carried ? "carried" : "", !carried && columns.length > 3 ? "dense" : ""].filter((name) => name !== "").join(" ")}>
                 <thead class={carried ? "visually-hidden" : undefined}>
                     <tr>
@@ -721,7 +767,7 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                         const words = (
                             <>
                                 {/* The thing's own picture, in the colour of its words, else a thing's; in gold when it is equipped (D-431). */}
-                                {marked && <ItemPicture image={item.image} equipped={item.equipped === true} />}
+                                {marked && <ItemPicture image={item.image} icon={item.icon} equipped={item.equipped === true} />}
                                 <span>{name}</span>
                                 {count(item) !== "" && <span class="item-count">{` (${count(item)})`}</span>}
                                 {/* In a list of bonds, as attuned: a mark after its name, the list's name in its tooltip. */}
@@ -754,7 +800,15 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                                         class="icon-button item-info"
                                                         aria-label={about}
                                                         data-tip={about}
-                                                        onClick={(event) => acts.start({ verbs: verbsFor(item), item: name, page: item.item, facts, ...(item.image === undefined ? {} : { image: item.image }) }, event.currentTarget)}
+                                                        onClick={(event) =>
+                                                            acts.start({
+                                                                verbs: verbsFor(item),
+                                                                item: name,
+                                                                page: item.item,
+                                                                facts,
+                                                                ...(item.image === undefined ? {} : { image: item.image }),
+                                                                ...(item.icon === undefined ? {} : { icon: item.icon }),
+                                                            }, event.currentTarget)}
                                                     >
                                                         <Icon name="info" />
                                                     </button>
@@ -770,6 +824,7 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                                 page={item.item}
                                                 facts={facts}
                                                 image={item.image}
+                                                icon={item.icon}
                                                 {...(item.document === true ? { document: true as const } : {})}
                                                 said={`${count(item) === "" ? "" : ` (${count(item)})`}${said}`}
                                             >
@@ -780,7 +835,15 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
                                     {/* A thing carried with counters of its own, as a car's structure, shows them at the end of its line, current over most (T-519). */}
                                     {(item.counters?.length ?? 0) > 0 && <OwnCounters counters={item.counters ?? []} fields={fields} />}
                                 </th>
-                                {!carried && columns.map((field) => <ItemCell key={field} value={item.values.find((value) => value.field === field)} label={`${name} · ${rollLabel(field, fields)}`} onRoll={onRoll} />)}
+                                {!carried && columns.map((field) => (
+                                    <ItemCell
+                                        key={field}
+                                        value={item.values.find((value) => value.field === field)}
+                                        label={`${name} · ${rollLabel(field, fields)}`}
+                                        heading={phraseLabel(labels.get(field) ?? fieldLabel(field, fields))}
+                                        onRoll={onRoll}
+                                    />
+                                ))}
                             </tr>
                         );
                         // A rule between what is equipped and the rest, when both have lines.
@@ -806,19 +869,19 @@ function ItemsTable({ group, fields, onRoll }: { group: SheetGroup; fields: Read
  * its roll in the tooltip; a counter, as a magazine's rounds, its value and its most apart, with a thin gauge, or the system's figure where it gives one; a
  * dash, said as none, when the thing has none.
  */
-function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; label: string; onRoll: FreeRoll; })
+function ItemCell({ value, label, heading, onRoll }: { value: SheetValue | undefined; label: string; heading: string; onRoll: FreeRoll; })
 {
     if (value === undefined) {
         return (
-            <td class="num item-none">
+            <td class="num item-none" data-label={heading}>
                 <span aria-hidden="true">—</span>
                 <span class="visually-hidden">{t("None")}</span>
             </td>
         );
     }
 
-    const plain = <PlainCell value={value} label={label} onRoll={onRoll} />;
-    return value.figure === undefined ? plain : <FigureCell figure={value.figure} said={value} plain={plain} />;
+    const plain = <PlainCell value={value} label={label} heading={heading} onRoll={onRoll} />;
+    return value.figure === undefined ? plain : <FigureCell figure={value.figure} said={value} plain={plain} heading={heading} />;
 }
 
 /**
@@ -826,7 +889,7 @@ function ItemCell({ value, label, onRoll }: { value: SheetValue | undefined; lab
  * screen reader, which hears the value as the plain cell says it. The plain cell while the module comes, without it or the figure, and once it breaks; in a
  * sheet as narrow as a phone's, the plain cell's number and gauge in its place, as the figure would push the row out of its card.
  */
-function FigureCell({ figure, said, plain }: { figure: NonNullable<SheetValue["figure"]>; said: SheetValue; plain: ComponentChildren; })
+function FigureCell({ figure, said, plain, heading }: { figure: NonNullable<SheetValue["figure"]>; said: SheetValue; plain: ComponentChildren; heading: string; })
 {
     const system = useContext(ModulesContext).find((module) => module.kind === "system");
     const owner = system === undefined ? undefined : codeOfModule(system);
@@ -841,7 +904,7 @@ function FigureCell({ figure, said, plain }: { figure: NonNullable<SheetValue["f
     const counter = said.counter;
     const text = shownText(said.text, said.kind);
     return (
-        <td class="num item-figure">
+        <td class="num item-figure" data-label={heading}>
             <span class="item-figure-plain">{counter?.max === undefined ? <span aria-hidden="true">{text}</span> : <CounterMarks counter={{ ...counter, max: counter.max }} quiet />}</span>
             <div class="item-figure-drawing" aria-hidden="true">
                 <ExtensionRoot
@@ -862,7 +925,7 @@ function FigureCell({ figure, said, plain }: { figure: NonNullable<SheetValue["f
 }
 
 /** A cell of a thing's row as the page writes it, without a figure of the system's. */
-function PlainCell({ value, label, onRoll }: { value: SheetValue; label: string; onRoll: FreeRoll; })
+function PlainCell({ value, label, heading, onRoll }: { value: SheetValue; label: string; heading: string; onRoll: FreeRoll; })
 {
     const text = shownText(value.text, value.kind);
     const counter = value.counter;
@@ -871,7 +934,7 @@ function PlainCell({ value, label, onRoll }: { value: SheetValue; label: string;
         const { roll } = value;
         const tip = [t("Free roll {dice} · not logged", { dice: shownNotation(roll.notation) }), oddsLine(roll), notationLabel(roll.words)].filter((line) => line !== undefined).join("\n");
         return (
-            <td class="num">
+            <td class="num" data-label={heading}>
                 <button type="button" class="item-roll tip-wide" data-tip={tip} aria-label={`${label} ${text}`} onClick={() => onRoll(roll, label)}>
                     <RollMark roll={roll} />
                     {text}
@@ -882,13 +945,13 @@ function PlainCell({ value, label, onRoll }: { value: SheetValue; label: string;
 
     if (counter?.max !== undefined) {
         return (
-            <td class="num item-counter">
+            <td class="num item-counter" data-label={heading}>
                 <CounterMarks counter={{ ...counter, max: counter.max }} />
             </td>
         );
     }
 
-    return <td class={widgetOf(value) === "text" ? undefined : "num"}>{text}</td>;
+    return <td class={widgetOf(value) === "text" ? undefined : "num"} data-label={heading}>{text}</td>;
 }
 
 /**
@@ -931,18 +994,55 @@ function CounterMarks({ counter, quiet = false }: { counter: { value: number; ma
     );
 }
 
-/** A thing's picture, one colour as the words beside it, gold when equipped: the game's drawing of its kind as a mask, or the page's own of any thing. */
-function ItemPicture({ image, equipped }: { image?: { file: string; version: number; } | undefined; equipped: boolean; })
+/**
+ * A thing's picture, one colour as the words beside it, gold when equipped: the game's drawing of its kind as a mask, or the page's own of any thing; else the
+ * icon of its kind by the system's value-icons, else the plain one of any thing.
+ */
+function ItemPicture({ image, icon, equipped }: { image?: { file: string; version: number; } | undefined; icon?: string | undefined; equipped: boolean; })
 {
     const kind = ["item-picture", image === undefined ? "" : "drawn", equipped ? "equipped" : ""].filter((name) => name !== "").join(" ");
     const title = equipped ? t("Equipped") : undefined;
     return image === undefined
         ? (
             <span class={kind} title={title} aria-hidden="true">
-                <Icon name="thing" />
+                {icon === undefined ? <Icon name="thing" /> : <KindIcon path={icon} />}
             </span>
         )
         : <span class={kind} title={title} aria-hidden="true" style={{ "--picture-url": `url("/images/${encodeURIComponent(image.file)}?v=${image.version}")` }} />;
+}
+
+/**
+ * Whether a table is wider than its frame, by the width it took the last time it was laid out as a table: each of its things is then a block of its own,
+ * until the frame is wide enough again.
+ */
+function useStacked(frame: RefObject<HTMLDivElement | null>): boolean
+{
+    const [stacked, setStacked] = useState(false);
+    const needed = useRef(0);
+
+    useLayoutEffect(() => {
+        const element = frame.current;
+        const table = element?.querySelector("table");
+
+        if (element === null || element === undefined || table === null || table === undefined) {
+            return undefined;
+        }
+
+        const measure = (): void => {
+            if (!element.classList.contains("stacked")) {
+                needed.current = table.scrollWidth;
+            }
+
+            setStacked(needed.current > element.clientWidth + 1);
+        };
+
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        observer.observe(table);
+        return () => observer.disconnect();
+    }, []);
+
+    return stacked;
 }
 
 /** Which lines of a list show: those whose containers are all open, by the lines' depths. */

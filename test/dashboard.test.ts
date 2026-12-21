@@ -14,7 +14,7 @@ import type { ViewResult } from "../src/commands/view/result.ts";
 import type { Context, PicturesReady, Player, Rows } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { SessionStore, type WatchFolder } from "../src/core/session-store.ts";
-import { choicesAddress, homeSection, readAddress, sectionAddress, sectionShown, sectionTabs, shownMenuPages } from "../src/dashboard/address.ts";
+import { choicesAddress, homeSection, packagePageAddress, readAddress, sectionAddress, sectionShown, sectionTabs, shownMenuPages } from "../src/dashboard/address.ts";
 import { explanations } from "../src/dashboard/api.ts";
 import type { Asked, ChoicesNow, JournalFact, PlayerSetting, SheetGroup, SheetValue, ShownRoll, View } from "../src/dashboard/data.ts";
 import { setWriting } from "../src/dashboard/kind.ts";
@@ -37,6 +37,7 @@ import {
     withoutEquippedTwice,
 } from "../src/dashboard/parts/layout.ts";
 import { settingsTab, settingsTabs, shownSettingsTabs } from "../src/dashboard/settings/tabs.ts";
+import { sideLinks } from "../src/dashboard/shell/sidebar.tsx";
 import { setLanguage, setSystemWords } from "../src/dashboard/text.ts";
 import { unpackFiles } from "../src/saves/index.ts";
 import type { ShownChoices as ServerChoices } from "../src/server/dashboard/choices.ts";
@@ -187,7 +188,7 @@ describe("view as data (VIEW-1, D-272)", () => {
         expect(uncalled.headline).toBe("grado 3");
         expect(uncalled.headlineParts).toBeUndefined();
         await ok("write", "Ettore", "--set", "calling=ferryman");
-        expect(data.cards).toEqual({ rail: ["Traits"], order: ["Struggle", "Knacks", "Gear", "Person"], atHand: ["grit", "guard", "speed"] });
+        expect(data.cards).toEqual({ rail: ["Traits"], order: ["Struggle", "Knacks", "Gear", "Person"], atHand: ["grit", "guard", "speed"], pages: { Gear: "almanac" } });
         // A trait rolls the bonus beside it, for fun (D-280).
         expect(group("Traits").values[0]).toEqual({ field: "might", kind: "at-least", text: "5", marks: 0, beside: "+1", besideField: "might-bonus", roll: { notation: "2d6+1", dice: [6, 6], modifier: 1 } });
         expect(group("Struggle").values).toContainEqual({ field: "notice", kind: "number", text: "5", marks: 1, roll: { notation: "2d6+5", dice: [6, 6], modifier: 5 } });
@@ -1329,14 +1330,16 @@ describe("the page's reading of a sheet (D-273)", () => {
         // Numbers whose labels are long read as rows, a name beside each: tiles only while at most one in four is long (T-340).
         const long = (field: string): string => (field === "any" ? "Knowledge of the old roads" : field);
         expect(groupLayout({ name: "Skills", values: [value(undefined), value(undefined)] }, long)).toBe("rows");
-        expect(orderedValues([{ ...value(undefined), items: [] }, value({ value: 1, max: 2 }), value(undefined)]).map(widgetOf)).toEqual(["number", "pips", "list"]);
+        expect(orderedValues([value(undefined), { ...value(undefined), items: [] }, value({ value: 1, max: 2 })]).map(widgetOf)).toEqual(["number", "pips", "list"]);
+        // A group that starts with a list, as a character's roles before what each gives, keeps the system's order.
+        expect(orderedValues([{ ...value(undefined), items: [] }, value({ value: 1, max: 2 }), value(undefined)]).map(widgetOf)).toEqual(["list", "pips", "number"]);
     });
 
     it("lays the groups out as the system says: its rail in its order, then the others in its order and the rest as they come; else short numbers in the rail (D-295)", () => {
         const group = (name: string, text = "1"): SheetGroup => ({ name, values: [{ field: name.toLowerCase(), text, marks: 0 }] });
         const sheet = [group("Character", "Cito le scritture, sempre, e a ogni pasto ne trovo una nuova."), group("Abilities"), group("Saves"), group("Skills"), group("Combat")];
         const names = (groups: SheetGroup[]): string[] => groups.map((shown) => shown.name);
-        const laid = arrangedGroups(sheet, { rail: ["saves", "Abilities"], order: ["Skills"], atHand: [] });
+        const laid = arrangedGroups(sheet, { rail: ["saves", "Abilities"], order: ["Skills"], atHand: [], pages: {} });
         expect([names(laid.rail), names(laid.others)]).toEqual([["Saves", "Abilities"], ["Skills", "Character", "Combat"]]);
         const plain = arrangedGroups(sheet);
         expect([names(plain.rail), names(plain.others)]).toEqual([["Abilities", "Saves", "Skills", "Combat"], ["Character"]]);
@@ -1365,6 +1368,12 @@ describe("the page's reading of a sheet (D-273)", () => {
         expect(sectionAddress("world", undefined, "Guadoscuro")).toBe("#/world");
         expect(readAddress("#/elsewhere/Ettore")).toEqual({ section: "party" });
         expect(readAddress("#/party/%E0%A4%A")).toEqual({ section: "party" });
+        // A package's own page, and the same asked for one of the party, as a card of the sheet links to it (T-573).
+        expect(readAddress(sectionAddress("pkg", "fake", "almanac"))).toEqual({ section: "pkg", tab: "fake", name: "almanac" });
+        expect(packagePageAddress("fake", "almanac", "Città Nord")).toBe("#/pkg/fake/almanac/Citt%C3%A0%20Nord");
+        expect(readAddress(packagePageAddress("fake", "almanac", "Città/Nord"))).toEqual({ section: "pkg", tab: "fake", name: "almanac", who: "Città/Nord" });
+        expect(readAddress(packagePageAddress("@rpgengine/system-fake", "almanac", "Ettore"))).toEqual({ section: "pkg", tab: "@rpgengine/system-fake", name: "almanac", who: "Ettore" });
+        expect(readAddress("#/world/lore/Città/Nord")).toEqual({ section: "world", tab: "lore", name: "Città/Nord" });
     });
 
     it("shows Settings on the tab its address names, the first for none or for one it does not have", () => {
@@ -1407,6 +1416,16 @@ describe("the page's reading of a sheet (D-273)", () => {
             true,
             "game",
         ]);
+    });
+
+    it("puts a package's page that is a tab with the game's sections, after the World, on a phone as out of it, and its others at the bar's foot (D-512, D-654)", () => {
+        const spells = { package: "@rpgengine/system-fake", name: "spells", title: "Spells", icon: "M0 0", nav: "tab" as const };
+        const almanac = { package: "@rpgengine/weather", name: "almanac", title: "Almanac", icon: "M0 0", nav: "menu" as const };
+        const desk = sideLinks([almanac, spells], false, true, false);
+        expect(desk.tabs).toEqual(["party", "chat", "scene", "journal", "world", spells]);
+        expect(desk.pages).toEqual([...shownMenuPages(), almanac]);
+        const phone = sideLinks([almanac, spells], true, false, true);
+        expect([phone.tabs, phone.pages]).toEqual([["party", "scene", "table", "journal", "world", spells], []]);
     });
 
     it("shows the rolls of the last half hour since the list was cleared, and older ones as asked, read or still in the log (D-302)", () => {
@@ -1518,6 +1537,10 @@ describe("the page's reading of a sheet (D-273)", () => {
     it("reads how each number of a group is made from what view gives for Page#Group (FOR-8)", () => {
         expect(explanations(["insight +5: wis-mod +3, proficiency +2, Insight in skill-proficiencies", "speed 25 ft."])).toEqual(
             new Map([["insight", ["wis-mod +3", "proficiency +2", "Insight in skill-proficiencies"]]]),
+        );
+        // A thing's numbers, by its name and the field.
+        expect(explanations(["Rifle: attack 8: shoulder-arms 8, precision-bonus 0; damage-roll 5d6; rate-of-fire 1"], ["Rifle"])).toEqual(
+            new Map([["Rifle/attack", ["shoulder-arms 8", "precision-bonus 0"]]]),
         );
     });
 });

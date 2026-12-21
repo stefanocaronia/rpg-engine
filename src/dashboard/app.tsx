@@ -1258,7 +1258,7 @@ function App()
                                                                     onUpdates={packageUpdates.onCount}
                                                                 />
                                                             )}
-                                                            {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} modulesRead={modulesRead} />}
+                                                            {!blocked && address.section === "pkg" && <PackagePage name={address.tab} page={address.name} who={address.who} modulesRead={modulesRead} />}
                                                             {!blocked && address.section === "choices" && (
                                                                 <ChoicesPage
                                                                     who={choicesWho(address.tab, shown.choices, shown.party)}

@@ -45,7 +45,7 @@
 
     /* The parts that scroll with no shade of their own (the chat's and the map's are drawn by their script), down or aside: what is inside their border
        fades, their border and shadow stay whole (the first layer inside, then all but the inside). */
-    :is(.launcher-list, .launcher-side, .turns-card.on-table .turn-order, .book-index, .language-list, .roll-scroll, .browse-reader, .choices-reader, .map-sheet-body, .act-about),
+    :is(.launcher-list, .launcher-side, .turns-card.on-table .turn-order, .book-index, .language-list, .roll-scroll, .browse-reader, .choices-reader, .map-sheet-body, .act-body),
     :is(.page-tabs, .party, .items-frame, .widget-table, .guide-table, .guide pre, .md-pre) {
         --fade-way: to bottom;
         mask-image:

@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "Написать о проблеме на GitHub",
   "Open GitHub, on this computer or with the phone:": "Открой GitHub на этом компьютере или на телефоне:",
   "Open in {section}": "Открыть в разделе «{section}»",
+  "Open in {section} ({who})": "Открыть в разделе «{section}» ({who})",
   "Open now": "Открыта сейчас",
   "Open source, under the MIT licence.": "Открытый исходный код под лицензией MIT.",
   "Open the chat": "Открыть чат",

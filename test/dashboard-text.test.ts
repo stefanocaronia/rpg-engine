@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { readSettings, readView } from "../src/dashboard/api.ts";
 import { effectEndLabel, effectName, factLabel, fromLabel, gameDateLabel, levelNeedLabel, notationLabel } from "../src/dashboard/parts/game-words.ts";
-import { itemLabel, rollText, settingLabel, shownText } from "../src/dashboard/parts/labels.ts";
+import { itemLabel, readableIds, rollText, settingLabel, shownText } from "../src/dashboard/parts/labels.ts";
 import { refusalText } from "../src/dashboard/parts/refusals.ts";
 import { environmentEntry } from "../src/dashboard/play/environment.ts";
 import { arrowStep, browserLanguage, pageDirection, pageLanguageOf, pageTranslation, setLanguage, setSystemWords, shippedLanguages, t, tParts } from "../src/dashboard/text.ts";
@@ -190,6 +190,13 @@ describe("the page's words (D-394)", () => {
         setSystemWords({ groups: {}, fields: { wis: "SAG" }, words: { insight: "Intuizione", advancement: "Avanzamento", "until long rest": "fino al riposo lungo" }, names: { cha: "Carisma" } });
         expect([itemLabel("insight"), itemLabel("wis", new Set(["wis"])), itemLabel("cha", new Set(["cha"])), itemLabel("light hammer")]).toEqual(["Intuizione", "SAG", "CHA", "Light hammer"]);
         expect([settingLabel("advancement"), effectEndLabel({ occasion: "long rest" })]).toEqual(["Avanzamento", "fino al riposo lungo"]);
+        setSystemWords(undefined);
+    });
+
+    it("writes the fields a number is made of by their names, a one-word field only where the sheet has it", () => {
+        setSystemWords({ groups: {}, fields: { handgun: "Pistole", "precision-bonus": "Bonus di precisione" }, words: {} });
+        expect(readableIds("handgun 8, precision-bonus 0, in hand", new Set(["handgun"]))).toBe("Pistole 8, Bonus di precisione 0, in hand");
+        expect(readableIds("handgun 8")).toBe("handgun 8");
         setSystemWords(undefined);
     });
 

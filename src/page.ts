@@ -1,7 +1,7 @@
 // The types of rpg-engine/page (D-510): what a package's page code gets from the dashboard to draw its figures inside the dashboard's own frame. In the
 // page, rpg-engine/page is the dashboard's kit, its components and its style sheet, given with the dashboard's own Preact.
 import type { ComponentChildren, ComponentType, JSX } from "preact";
-import type { CodeCardPage, DieTone, FigureSize, Track, WidgetText, WidgetValue } from "./core/packages/api.ts";
+import type { CodeCardPage, CounterFigureData, DieTone, FigureSize, Track, WidgetText, WidgetValue } from "./core/packages/api.ts";
 
 export { type CardPage, cardPages, type CodeCardPage, type CounterFigureData, type DieTone, type FigureSize, type Track, type WidgetText, type WidgetValue } from "./core/packages/api.ts";
 
@@ -114,6 +114,10 @@ export interface OwnPageProps extends PageProps
     name: string;
     /** The data its widget's hook gives, once it came, when the page names a widget. */
     data?: unknown;
+    /** Whom the page is asked for, by name, as its address says, as #/pkg/<package>/<name>/Ettore from a card of the sheet (API 28): none when it says no one. */
+    who?: string;
+    /** Shows the page for another, writing whom in its address in place, with no step in the history: a reload keeps it, Back leaves the page (API 28). */
+    choose(who: string): void;
 }
 
 /**
@@ -180,6 +184,8 @@ export interface GroupProps extends PageProps
     name: string;
     title: string;
     who: string;
+    /** Whose sheet it is: their gender, as their page says it, for a drawing of them (API 28); none when it does not say. */
+    gender?: "male" | "female" | "other";
     /** Its values as the dashboard has them, in the order of the sheet: each field, its text, a counter's value, what is beside it, its roll. */
     values: SheetNumber[];
     /**
@@ -187,12 +193,35 @@ export interface GroupProps extends PageProps
      * as dex-now by dex, its field and its text there. Undefined for a field the sheet does not show.
      */
     value(field: string): SheetNumber | undefined;
-    /** Throws one of its numbers for fun, as a click on it does: by its field, the one beside it, or list/entry; whether the sheet rolls it. */
-    roll(field: string): boolean;
+    /**
+     * The things of a group that lists them, as the weapons of the attacks, in the order of the sheet: each its name (its page's), its values, whether it is
+     * equipped, the icon of its kind by value-icons (API 28).
+     */
+    items?: SheetThing[];
+    /** Throws one of its numbers for fun, as a click on it does: by its field, the one beside it, or list/entry; a thing's, by its name; whether the sheet rolls it. */
+    roll(field: string, item?: string): boolean;
+    /**
+     * A thing of the group as its name acts on the sheet (API 28): the words of its verbs, as its tooltip says them, and what opens its card with them from the
+     * element pressed, as a click on its name does; undefined where the page has no actions, as for an author.
+     */
+    act(item: string): { verbs: string[]; open(from: HTMLElement): void; } | undefined;
     /** The check the master asks now that one of its numbers answers, as the dashboard lights it, and what answers it; undefined when none asks it. */
     asked(field: string): { check: string; dice: string; answer(): void; } | undefined;
-    /** How each of its numbers is made, by field, in the dashboard's words, as the tooltips say: "dex 6", "Brawling 4 in skills". */
+    /**
+     * How each of its numbers is made, by field, in the dashboard's words, as the tooltips say: "dex 6", "Brawling 4 in skills"; a thing's, by its name and
+     * the field, as "Rifle/attack".
+     */
     explain(): Promise<Record<string, string[]>>;
+}
+
+/** A thing a group of the sheet lists, as a weapon of the attacks (API 28). */
+export interface SheetThing
+{
+    item: string;
+    values: SheetNumber[];
+    equipped?: boolean;
+    /** The icon of its kind by the system's value-icons: the d of a path on a grid of 24. */
+    icon?: string;
 }
 
 /**
@@ -211,6 +240,8 @@ export interface SheetNumber
     items?: string[];
     /** The icon the system gives this value of a text field in value-icons, as an alignment's: the d of a path on a grid of 24. */
     icon?: string;
+    /** A thing's counter the system draws with a figure of its page module, as a magazine: the figure's name and what it gets (API 28). */
+    figure?: { name: string; data: CounterFigureData; };
     beside?: string;
     besideField?: string;
     marks: number;

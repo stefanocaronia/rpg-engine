@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "GitHubで報告する",
   "Open GitHub, on this computer or with the phone:": "このパソコンまたはスマートフォンでGitHubを開いてください：",
   "Open in {section}": "{section}で開く",
+  "Open in {section} ({who})": "{section}で開く（{who}）",
   "Open now": "起動中",
   "Open source, under the MIT licence.": "MITライセンスのオープンソースです。",
   "Open the chat": "チャットを開く",

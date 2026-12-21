@@ -799,15 +799,21 @@
         scale: 1;
     }
 
-    /* The thing's own page, as much as fits; the rest scrolls. */
-    .act-about {
+    /* What the thing is, its packages' cards, its data and its page, as much as fits between its head and its verbs; the rest scrolls. */
+    .act-body {
         flex: 0 1 auto;
         min-height: 0;
-        max-height: 50vh;
-        max-height: 50dvh;
         overflow: auto;
+    }
+
+    .act-about {
         padding: 14px 16px 4px;
         line-height: 1.5;
+    }
+
+    /* A package's card about the thing, as a weapon's silhouette, set in as the data are. */
+    .act-body > .package-cards {
+        margin: 14px 16px 0;
     }
 
     /* The thing's data, as damage and weight or a spell's range (D-581): a grid of facts, each its label over its value, hairlines between them; the lines on

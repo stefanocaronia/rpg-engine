@@ -77,11 +77,26 @@ export function groupLayout(group: SheetGroup, label: (field: string) => string 
         return "table";
     }
 
-    // Words the system declares as text, as the eyes or the hair, are rows even when short: a tile is drawn for a number.
-    const numbers = group.values.length <= mostTiles && group.values.every((value) => widgetOf(value) === "number" && value.kind !== "text");
-    // A long label or two among short ones, as a proficiency bonus beside the abilities, still lie in tiles; more, and the tile cuts them.
+    // A number alone is a row, as the skills of a group of one read as those of the others.
+    return group.values.length >= 2 && shortNumbers(group, label) ? "tiles" : "rows";
+}
+
+/**
+ * Whether a group is a few short numbers: at most so many, each a number, at most one in four of a long label. Words the system declares as text, as the
+ * eyes or the hair, are not, even when short: a tile is drawn for a number. A long label or two among short ones, as a proficiency bonus beside the
+ * abilities, still lie in tiles; more, and the tile cuts them.
+ */
+function shortNumbers(group: SheetGroup, label: (field: string) => string): boolean
+{
+    const numbers = group.values.length >= 1 && group.values.length <= mostTiles && group.values.every((value) => widgetOf(value) === "number" && value.kind !== "text");
     const long = group.values.filter((value) => [...label(value.field)].length > longLabel).length;
-    return numbers && long * 4 <= group.values.length ? "tiles" : "rows";
+    return numbers && long * 4 <= group.values.length;
+}
+
+/** The length of the longest word of some labels, in characters: a tile is never narrower than it, so that a label wraps between its words, never inside one. */
+export function longestWord(labels: string[]): number
+{
+    return Math.max(0, ...labels.flatMap((label) => label.split(/\s+/)).map((word) => [...word].length));
 }
 
 /**
@@ -92,7 +107,7 @@ export function arrangedGroups(groups: SheetGroup[], cards?: SheetCards, labels?
 {
     const at = (names: string[], group: SheetGroup): number => names.findIndex((name) => name.toLowerCase() === group.name.toLowerCase());
     const placed = cards !== undefined && cards.rail.length > 0;
-    const inRail = (group: SheetGroup): boolean => (placed ? at(cards.rail, group) >= 0 : groupLayout(group, labels?.(group)) === "tiles");
+    const inRail = (group: SheetGroup): boolean => (placed ? at(cards.rail, group) >= 0 : group.items === undefined && shortNumbers(group, labels?.(group) ?? ((field) => field)));
 
     const rank = (group: SheetGroup): number => {
         const place = cards === undefined ? -1 : at(cards.order, group);
@@ -155,10 +170,14 @@ export function rollWindow(rolls: ShownRoll[], given: { now: number; cleared: nu
     return { shown: [...older, ...recent], before: before.length, more: before.length > older.length || unread };
 }
 
-/** A group's values in the order the page shows them: numbers, then counters, then lists, then text, each in the system's order. */
+/**
+ * A group's values in the order the page shows them: numbers, then counters, then lists, then text, each in the system's order; a group that starts with a
+ * list, as a character's roles before what each gives, in the system's order whole.
+ */
 export function orderedValues(values: SheetValue[]): SheetValue[]
 {
-    return [...values].sort((first, second) => widgetRank(first) - widgetRank(second));
+    const [first] = values;
+    return first !== undefined && widgetOf(first) === "list" ? values : [...values].sort((one, other) => widgetRank(one) - widgetRank(other));
 }
 
 /** The counter the party's strip shows for someone: the first of their line with a maximum, such as hit points or health. */

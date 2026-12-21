@@ -209,9 +209,11 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
     }
 
     // The cards the dashboard places are groups of the sheet (D-295); at hand in a fight, its fields too (D-315).
-    for (const [key, names] of Object.entries(data["sheet-cards"] ?? {})) {
+    for (const [key, listed] of Object.entries(data["sheet-cards"] ?? {})) {
         const fields = key === "at-hand" ? sheet.flatMap((group) => group.entries.map((entry) => comparableText(entry.field))) : [];
-        const stray = (names ?? []).find((group) => !sheet.some((declared) => comparableText(declared.name) === comparableText(group)) && !fields.includes(comparableText(group)));
+        // The pages a card links to are by the group's name.
+        const names = Array.isArray(listed) ? listed : Object.keys(listed ?? {});
+        const stray = names.find((group) => !sheet.some((declared) => comparableText(declared.name) === comparableText(group)) && !fields.includes(comparableText(group)));
 
         if (stray !== undefined) {
             const kinds = key === "at-hand" ? "group or field" : "group";
@@ -339,7 +341,9 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         valueIcons: data["value-icons"] ?? {},
         ...(data["sheet-actions"] === undefined ? {} : { sheetActions: data["sheet-actions"] }),
         sheetVerbs: Object.fromEntries(Object.entries(data["sheet-verbs"] ?? {}).map(([verb, words]) => [verb, sheetVerbOf(words)])),
-        ...(data["sheet-cards"] === undefined ? {} : { sheetCards: { rail: data["sheet-cards"].rail ?? [], order: data["sheet-cards"].order ?? [], atHand: data["sheet-cards"]["at-hand"] ?? [] } }),
+        ...(data["sheet-cards"] === undefined
+            ? {}
+            : { sheetCards: { rail: data["sheet-cards"].rail ?? [], order: data["sheet-cards"].order ?? [], atHand: data["sheet-cards"]["at-hand"] ?? [], pages: linkedPages(data["sheet-cards"].pages ?? {}, sheet) } }),
         values,
         sheetValues,
         marks: data.marks ?? [],
@@ -636,6 +640,12 @@ function progressionRule(data: NonNullable<z.infer<typeof systemSchema>["progres
 {
     const { skip, ...rule } = data;
     return { ...rule, skip: skip ?? [] };
+}
+
+/** The system's pages its cards link to, by each group's name as the sheet writes it, whatever case sheet-cards gives it; a group is checked before. */
+function linkedPages(pages: Record<string, string>, sheet: SheetGroup[]): Record<string, string>
+{
+    return Object.fromEntries(Object.entries(pages).map(([group, page]) => [sheet.find((declared) => comparableText(declared.name) === comparableText(group))?.name ?? group, page]));
 }
 
 /** The groups of a system's sheet, each with its note and its icon; a note or an icon for a group the sheet does not have is refused. */

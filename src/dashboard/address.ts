@@ -10,7 +10,7 @@ export const sections = ["party", "scene", "journal", "world"] as const;
 /** The pages at the row's end, as icons, in the menu on a phone: the saves, played with, then what is read, as Help and the settings are, and the packages (D-356, D-409, D-475). */
 export const menuPages = ["saves", "help", "settings", "packages", "about"] as const;
 
-/** A package's own page, as #/pkg/<package>/<name>, reached from its row in Packages and by its address (D-511). */
+/** A package's own page, as #/pkg/<package>/<name>, reached from its row in Packages and by its address (D-511); for one of the party, as #/pkg/<package>/<name>/Ettore. */
 export const packagePages = "pkg" as const;
 
 /** The choices the master prepared for one of the party, as #/choices/Bruna, with an option's page open, as #/choices/Bruna/Sonno (D-556): the Party's own. */
@@ -73,12 +73,16 @@ export function sectionShown(section: Section): boolean
 
 export type Section = (typeof sections)[number] | (typeof menuPages)[number] | typeof packagePages | typeof choicesPage | typeof chatPage | typeof tablePage | typeof adventurePage;
 
-/** A place in the page: its section, for the sheet whom it shows, a page's tab, as #/packages/add, and what is open in the tab, as #/world/lore/Bertoldo. */
+/**
+ * A place in the page: its section, for the sheet whom it shows, a page's tab, as #/packages/add, and what is open in the tab, as #/world/lore/Bertoldo; on a
+ * package's own page, whom it is asked for, as #/pkg/weather/forecast/Ettore.
+ */
 export interface Address
 {
     section: Section;
     name?: string;
     tab?: string;
+    who?: string;
 }
 
 /** The address a hash says, as #/party/Ettore; the sheet for none or one the page does not know. */
@@ -90,14 +94,22 @@ export function readAddress(hash: string): Address
     const sheet = first === "party" || first === "character";
     const known = section === first;
     const tab = sheet || !known ? "" : decoded(rest[0] ?? "");
-    const name = sheet ? decoded(rest.join("/")) : tab === "" ? "" : decoded(rest.slice(1).join("/"));
-    return { section, ...(name === "" ? {} : { name }), ...(tab === "" ? {} : { tab }) };
+    const own = section === packagePages && tab !== "";
+    const name = sheet ? decoded(rest.join("/")) : tab === "" ? "" : decoded(own ? rest[1] ?? "" : rest.slice(1).join("/"));
+    const who = own && name !== "" ? decoded(rest.slice(2).join("/")) : "";
+    return { section, ...(name === "" ? {} : { name }), ...(tab === "" ? {} : { tab }), ...(who === "" ? {} : { who }) };
 }
 
 /** A section's address, as #/scene, one of its tabs', as #/packages/add, or what is open in a tab, as #/world/lore/Bertoldo. */
 export function sectionAddress(section: Section, tab?: string, name?: string): string
 {
     return [`#/${section}`, ...(tab === undefined ? [] : [encodeURIComponent(tab)]), ...(tab === undefined || name === undefined ? [] : [encodeURIComponent(name)])].join("/");
+}
+
+/** A package's own page, as #/pkg/weather/forecast, or the same asked for one of the party, as #/pkg/weather/forecast/Ettore. */
+export function packagePageAddress(owner: string, page: string, who?: string): string
+{
+    return [sectionAddress(packagePages, owner, page), ...(who === undefined ? [] : [encodeURIComponent(who)])].join("/");
 }
 
 /** The address of someone's choices, as #/choices/Bruna, or of an option's page among them, as #/choices/Bruna/Sonno: whose they are in the tab's place. */

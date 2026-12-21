@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "GitHub에 제보하기",
   "Open GitHub, on this computer or with the phone:": "이 컴퓨터나 휴대폰에서 GitHub를 여세요:",
   "Open in {section}": "{section}에서 열기",
+  "Open in {section} ({who})": "{section}에서 열기 ({who})",
   "Open now": "지금 열려 있음",
   "Open source, under the MIT licence.": "MIT 라이선스로 공개된 오픈 소스예요.",
   "Open the chat": "채팅 열기",

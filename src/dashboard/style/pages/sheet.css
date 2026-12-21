@@ -266,10 +266,77 @@
         font-weight: 700;
     }
 
-    /* A table wider than its card scrolls sideways in its frame, with no bar drawn, as every part of the page. */
+    /* A table is measured in its frame; one wider than its card lays each thing out as a block (\`stacked\`), so that no column is out of reach. */
     .items-frame {
-        overflow-x: auto;
-        scrollbar-width: none;
+        overflow-x: clip;
+    }
+
+    .items-frame.stacked :is(.items, .items tbody) {
+        display: block;
+    }
+
+    .items-frame.stacked .items thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Its name on a line of its own, its numbers under it from the start, each with its heading above it, as small capitals. */
+    .items-frame.stacked .items tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 6px 18px;
+        padding-block: 8px;
+        border-top: 1px solid var(--rule);
+    }
+
+    .items-frame.stacked .items tbody tr.inside {
+        border-top-color: transparent;
+    }
+
+    /* A name keeps its step in, as what is inside another thing. */
+    .items-frame.stacked .items tbody tr > * {
+        height: auto;
+        padding-block: 0;
+        padding-inline-end: 0;
+        border-top: 0;
+    }
+
+    .items-frame.stacked .items tbody tr > td {
+        padding-inline-start: 0;
+    }
+
+    .items-frame.stacked .items tbody tr > th {
+        flex: 1 0 100%;
+        text-wrap: pretty;
+    }
+
+    .items-frame.stacked .items tbody tr > td {
+        display: grid;
+        gap: 2px;
+        justify-items: start;
+    }
+
+    .items-frame.stacked .items td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 0.66rem;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .items-frame.stacked .items .item-roll {
+        margin: 0;
+    }
+
+    .items-frame.stacked .items :is(tr.items-head, tr.items-rule) {
+        display: block;
+        padding-block: 4px 0;
     }
 
     /* More than three columns are set closer, so that a weapon's attack, damage, rounds and rate of fire fit a card of the columns. */

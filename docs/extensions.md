@@ -51,7 +51,7 @@ calendar:
 | `calendar` | months replacing the core's; the campaign's own wins |
 | `fields`, `tables`, `computed`, `counters`, `recipes`, `values`, `condition-icons`, `square-kinds` | additions to the system, as in [`campaign.yaml`](game-systems.md#5-what-a-campaign-adds) |
 | `icons` | SVG paths on 24×24, stroked in the dashboard's colour; at most 40 |
-| `widgets` | at most 8 (below) |
+| `widgets` | at most 16 (below) |
 | `figures` | `{width, height, mirror?}` of each page-code figure; at most 8 |
 
 An unknown key is refused by name.
@@ -188,16 +188,16 @@ widgets: {
 A package may draw in the page with its code, in the dashboard's style.
 
 - `page` names an ES module inside the package, served at `/pkg/<package>/<version>~<print>/` and listed at `/api/modules`. It imports `preact` and `rpg-engine/page` from the page.
-- A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown; such a card is drawn only when its hook gives data for them.
+- A widget's `data` (short JSON) reaches only the page. A card or page naming a widget as `widget` gets its `data` for the character shown; such a card shows only with their data.
 - An error shows in its card, saying whose; a failing group or square falls back to the dashboard's.
 
 | Default export | What it gives |
 |---|---|
 | `figures` | components drawing a `track` or `lead` with `figure`, or a `figure` part, declared in the yaml |
 | `bodies` | components drawing a roll card's inside, named by `body` |
-| `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; it reads the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
+| `style` | a style sheet over the dashboard's layers, not its focus ring and tooltips; reading the tokens of [tokens.css](../src/dashboard/style/tokens.css) without a second default, but for one declared `initial` |
 | `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's; `item`: a thing's page, `who` the thing |
-| `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>`; `nav: "tab"` for a tab |
+| `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>/<who?>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
 | `squares` | by a declared `square-kinds` name, SVG on its box in the map's SVG: no shadow root, no `style` nor `<style>`; an extension's over its system's |
 
@@ -205,6 +205,7 @@ A package may draw in the page with its code, in the dashboard's style.
 |---|---|---|
 | `data`, `before` | figure, body | the data now and before |
 | `name`, `part`, `place`, `size` | figure | the part it draws, where, its room |
+| `who`, `choose(who)` | page | its address's `<who?>` |
 | `words`, `number`, `field`, `fieldName` | all | the page's words and numbers, a field's short and full name |
 | `language`, `dir`, `theme`, `reducedMotion` | all | page context |
 | `freeRoll(field, who?)` | all | an unlogged roll of a sheet number |
@@ -212,7 +213,7 @@ A package may draw in the page with its code, in the dashboard's style.
 | `image(file)` | all | an `images/` file's address |
 | `buttons`, `answer(button)`, `sent`, `ended` | body | the question's buttons and state |
 | `prompt`, `rule`, `parts`, `target`, `rolled`, `rest` | body | the question, its target, the last roll, a rest's dice |
-| `name`, `title`, `who`, `values`, `value(field)`, `roll(field)`, `asked(field)`, `answer()`, `explain()` | group | its fields, any sheet field, rolls, the check it answers |
+| `name`, `title`, `who`, `gender`, `values`, `items`, `value(field)`, `roll(field, item?)`, `act(item)`, `asked(field)`, `explain()` | group | its fields, things, gender, any field, rolls, verbs |
 | `kind`, `box`, `squares`, `tone`, `material(name)` | square | its squares, a car's paint 0–3, a material's classes |
 
 - A screened target is `{screened: true}`, then `{met, natural?, screened: true}`.

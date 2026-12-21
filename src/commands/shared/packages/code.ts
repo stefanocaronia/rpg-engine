@@ -60,6 +60,7 @@ import { keepingConditionNote } from "../scene/reminders.ts";
 import { copyName, copyPage, copyPlace, readOpenScene, sceneMembers } from "../scene/scene.ts";
 import { effectiveFields, effectsOf } from "../sheet/effect-layer.ts";
 import { formulaValue } from "../sheet/formula-scope.ts";
+import { hasSheet } from "../sheet/system-fields.ts";
 import { calendarDayOf, newDatedLogEntry, presentDate } from "../time/time.ts";
 import { campaignExtensions, packageWords, runsCode } from "./extensions.ts";
 import { gated } from "./stops.ts";
@@ -409,7 +410,7 @@ export function gameViewOf(root: string, context: Context, code: CodePackage): G
                 : {
                     places: locate(world, player).chain.filter((page) => page.type === "place").map((page) => page.name),
                     environment: Object.fromEntries(environmentAt(world, player).map(({ entry }) => [entry.name, entry.value])),
-                    members: world.pages.filter(isInParty).map((page) => ({ name: page.name, pc: isPlayerCharacter(page) })),
+                    members: world.pages.filter(isInParty).map((page) => ({ name: page.name, pc: isPlayerCharacter(page), sheet: hasSheet(world, page) })),
                 };
         },
         page: (name) => {

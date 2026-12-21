@@ -144,7 +144,7 @@ describe("what a system.yaml declares for the dashboard (D-514)", () => {
         write("many", `figures:\n${Array.from({ length: 9 }, (_, index) => `  f${index}: {width: 20, height: 20}\n`).join("")}`);
         expect(() => findSystem([systems], "strayicon")).toThrow(/is not valid: widgets\.luck\.icon: the icon clover is not among the icons: add it there\.$/);
         expect(() => findSystem([systems], "nopage")).toThrow(/widgets\.luck: a widget in place page names its page/);
-        expect(() => findSystem([systems], "many")).toThrow(/is not valid: a game system declares at most 40 icons, 8 widgets and 8 figures\.$/);
+        expect(() => findSystem([systems], "many")).toThrow(/is not valid: a game system declares at most 40 icons, 16 widgets and 8 figures\.$/);
     });
 
     it("lets a chip say where it stands, the row of the world by default or the top, and only a chip", () => {

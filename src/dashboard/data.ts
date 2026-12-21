@@ -30,6 +30,8 @@ export interface SheetValue
      */
     figure?: { name: string; data: CounterFigureData; };
     items?: string[];
+    /** For a list of things, the icon of each one's kind by value-icons, in the items' order, "" for none. */
+    icons?: string[];
     /** The icon the system gives this value of a text field, as an alignment's (D-643): the d of a path on a grid of 24. */
     icon?: string;
     /** For a list of pages of the system, where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
@@ -92,6 +94,8 @@ export interface SheetGroup
         equipped?: boolean;
         bonds?: string[];
         image?: { file: string; version: number; };
+        /** The icon of its kind, by value-icons. */
+        icon?: string;
         layered?: true;
         document?: true;
         counters?: SheetValue[];
@@ -352,6 +356,8 @@ export interface SheetCards
     rail: string[];
     order: string[];
     atHand: string[];
+    /** The system's own page a group's card links to, by the group's name, as {Cyberware: tech}. */
+    pages: Record<string, string>;
 }
 
 /** A mood of the master or of a character (MOOD-1, D-305): the engine's closed list, which the robot and the badges draw. */
@@ -562,6 +568,8 @@ export interface Member
     image?: { file: string; version: number; };
     /** The icon on their token, as their class (D-414). */
     icon?: string;
+    /** Their gender, as their page says it; none when it does not say. */
+    gender?: "male" | "female" | "other";
     /** Where they are: the places that hold them that the character knows, the nearest first; elsewhere, or in the open (D-254, TRV-13). */
     place?: string[] | "elsewhere" | "open";
     counters: SheetValue[];

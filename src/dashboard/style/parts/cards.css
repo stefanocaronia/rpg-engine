@@ -144,4 +144,43 @@
         outline-offset: -5px;
         corner-shape: var(--card-corner);
     }
+
+    /* A card's way to the game system's own page about it (T-573): at its end, at its inline end, in the accent; the page's icon, its words underlined thin,
+       the arrow onwards. */
+    .group-page {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: fit-content;
+        min-height: 32px;
+        margin-top: 8px;
+        margin-inline-start: auto;
+        border-radius: var(--radius-xs);
+        color: var(--accent);
+        font-size: 0.875rem;
+    }
+
+    .group-page > svg.icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    .group-page-words {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+        text-underline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+        .group-page:hover > .group-page-words {
+            text-decoration-color: currentColor;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .group-page {
+            min-height: var(--target);
+        }
+    }
 }

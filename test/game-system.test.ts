@@ -312,16 +312,21 @@ describe("the sheet of a system (DAT-2, SYS-8)", () => {
         system(near, "prova", `${declared}sheet-headline: "Vigore {vigore} {doti}"\n`);
         expect(findSystem([near], "prova")?.sheetHeadline).toBe("Vigore {vigore} {doti}");
         system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { rail: [corpo], order: [] }\n`);
-        expect(findSystem([near], "prova")?.sheetCards).toEqual({ rail: ["corpo"], order: [], atHand: [] });
+        expect(findSystem([near], "prova")?.sheetCards).toEqual({ rail: ["corpo"], order: [], atHand: [], pages: {} });
         // At hand in a fight, a field of the sheet too (D-315).
         system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { at-hand: [forza, Corpo] }\n`);
-        expect(findSystem([near], "prova")?.sheetCards).toEqual({ rail: [], order: [], atHand: ["forza", "Corpo"] });
+        expect(findSystem([near], "prova")?.sheetCards).toEqual({ rail: [], order: [], atHand: ["forza", "Corpo"], pages: {} });
         system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { at-hand: [Animo] }\n`);
         expect(() => findSystem([near], "prova")).toThrow("sheet-cards.at-hand: the sheet has no group or field Animo; its groups are Corpo.");
         system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { rail: [forza] }\n`);
         expect(() => findSystem([near], "prova")).toThrow("sheet-cards.rail: the sheet has no group forza; its groups are Corpo.");
         system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { rail: [Animo] }\n`);
         expect(() => findSystem([near], "prova")).toThrow("sheet-cards.rail: the sheet has no group Animo; its groups are Corpo.");
+        // A card that links to one of the system's own pages, by its group (T-573).
+        system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { pages: { corpo: ferite } }\n`);
+        expect(findSystem([near], "prova")?.sheetCards).toEqual({ rail: [], order: [], atHand: [], pages: { Corpo: "ferite" } });
+        system(near, "prova", `${declared}sheet:\n  Corpo: [forza]\nsheet-cards: { pages: { forza: ferite } }\n`);
+        expect(() => findSystem([near], "prova")).toThrow("sheet-cards.pages: the sheet has no group forza; its groups are Corpo.");
         system(near, "prova", `${declared}sheet-headline: "Livello {livello}"\n`);
         expect(() => findSystem([near], "prova")).toThrow("sheet-headline: livello is not declared in fields.");
         // The icon on a token of the party, by a declared field (D-414).

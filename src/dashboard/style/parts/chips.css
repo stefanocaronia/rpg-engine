@@ -228,6 +228,19 @@
         font-weight: 600;
     }
 
+    /* A thing's kind before its name (value-icons), the size of a carried thing's picture, in the words' colour. */
+    svg.kind-icon {
+        width: 1.1em;
+        height: 1.1em;
+        margin-inline-end: 0.3em;
+        vertical-align: -0.2em;
+        stroke-width: 1.9;
+    }
+
+    .item-picture svg.kind-icon {
+        margin: 0;
+    }
+
     /* A name that opens its card (D-495, D-581): the name acts, the number rolls. A dotted line in the accent under it, its one sign; in a chip or a line, its
        whole width the target. */
     .act {

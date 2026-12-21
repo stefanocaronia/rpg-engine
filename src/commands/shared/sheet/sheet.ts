@@ -129,6 +129,8 @@ export interface SheetValue
     figure?: { name: string; data: CounterFigureData; };
     /** The names of a list, links read as their names. */
     items?: string[];
+    /** For a list of things, the icon each one's page has by value-icons, in the items' order, "" for none; none when no item has one. */
+    icons?: string[];
     /** The icon the system gives this value of a text field, as for an alignment (D-643): the d of a path on a grid of 24. */
     icon?: string;
     /** For a list of pages of the system (SYS-14), where each item leads, as Fighter#Second Wind, or "" for one that leads nowhere. */
@@ -209,6 +211,8 @@ export interface SheetItem
     page?: string;
     /** That icon, as the dashboard reads a picture; none for text, or a page without one. */
     image?: { file: string; version: number; };
+    /** The icon the system gives the value of a field of its page (value-icons), the first of its fields that has one: the d of a path on a grid of 24. */
+    icon?: string;
     equipped?: boolean;
     /** The lists of bonds it is in, as attuned (BND-1). */
     bonds?: string[];

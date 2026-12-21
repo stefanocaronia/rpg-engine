@@ -129,7 +129,7 @@ export function Chips({ value, fields }: { value: SheetValue; fields?: ReadonlyS
 {
     return (
         <span class="chips-block">
-            <Items items={value.items ?? []} pages={value.pages} field={value.field} fields={fields} />
+            <Items items={value.items ?? []} icons={value.icons} pages={value.pages} field={value.field} fields={fields} />
             {value.always && (
                 <span class="always">
                     <span class="always-from">{t("Always, from {sources}", { sources: value.always.from.map((source) => itemLabel(source)).join(` ${t("and")} `) })}</span>
@@ -140,8 +140,11 @@ export function Chips({ value, fields }: { value: SheetValue; fields?: ReadonlyS
     );
 }
 
-/** A list's items, each a button that acts when the system names verbs for its field (D-495), or, in a list of pages, that opens its page to read (SYS-14). */
-function Items({ items, pages, field, fields }: { items: string[]; pages?: string[] | undefined; field: string; fields?: ReadonlySet<string>; })
+/**
+ * A list's items, each a button that acts when the system names verbs for its field (D-495), or, in a list of pages, that opens its page to read (SYS-14);
+ * a thing with the icon of its kind before its name.
+ */
+function Items({ items, icons, pages, field, fields }: { items: string[]; icons?: string[] | undefined; pages?: string[] | undefined; field: string; fields?: ReadonlySet<string>; })
 {
     const acts = usePlayerActs();
     const verbs = acts?.actions[field];
@@ -155,13 +158,20 @@ function Items({ items, pages, field, fields }: { items: string[]; pages?: strin
                 const label = itemLabel(item, fields);
                 const page = pages?.[index] === "" ? undefined : pages?.[index];
                 // An item is only a name: one of a page of the game system the campaign changed has the asterisk after it (D-564).
+                const icon = icons?.[index] === "" ? undefined : icons?.[index];
+                const named = (
+                    <>
+                        {icon !== undefined && <KindIcon path={icon} />}
+                        {label}
+                    </>
+                );
                 return (
                     <li key={item}>
                         {acting
-                            ? <ActName verbs={verbsOf?.get(thingKey(item)) ?? verbs} item={label} page={page ?? item}>{label}</ActName>
+                            ? <ActName verbs={verbsOf?.get(thingKey(item)) ?? verbs} item={label} page={page ?? item} icon={icon}>{named}</ActName>
                             : page !== undefined && acts !== undefined
-                            ? <ActName verbs={[]} item={label} page={page}>{label}</ActName>
-                            : label}
+                            ? <ActName verbs={[]} item={label} page={page} icon={icon}>{named}</ActName>
+                            : named}
                         {isChanged(item) && <ChangedMark />}
                     </li>
                 );
@@ -202,6 +212,16 @@ export function Effects({ effects, most }: { effects: Member["effects"]; most?: 
 }
 
 /** The drawing of an effect, a path on a grid of 24 stroked as the page's icons. */
+/** The icon of a thing's kind, before its name, by the system's value-icons: the words' colour, as the plain one of a carried thing. */
+export function KindIcon({ path }: { path: string; })
+{
+    return (
+        <svg class="icon kind-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={path} />
+        </svg>
+    );
+}
+
 function EffectIcon({ path }: { path: string; })
 {
     return (

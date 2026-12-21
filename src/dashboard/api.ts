@@ -963,16 +963,25 @@ async function askPhone(change: { open: boolean; } | { forget: true; }): Promise
 }
 
 /** How each number of a group of someone's sheet is made, by field: what view gives for Page#Group. */
-export async function readExplanations(member: string, group: string): Promise<Map<string, string[]>>
+export async function readExplanations(member: string, group: string, items: string[] = []): Promise<Map<string, string[]>>
 {
     const section = await readView(`${member}#${group}`);
-    return section.kind === "section" ? explanations(section.lines) : new Map();
+    return section.kind === "section" ? explanations(section.lines, items) : new Map();
 }
 
-/** "insight +5: wis-mod +3, proficiency +2" as insight → [wis-mod +3, proficiency +2]; a line without what it came from tells nothing more. */
-export function explanations(lines: string[]): Map<string, string[]>
+/**
+ * "insight +5: wis-mod +3, proficiency +2" as insight → [wis-mod +3, proficiency +2]; a line without what it came from tells nothing more. A line of one of
+ * the group's things, "Rifle: attack 8: skill 8, bonus 0; damage 5d6", as Rifle/attack → [skill 8, bonus 0].
+ */
+export function explanations(lines: string[], items: string[] = []): Map<string, string[]>
 {
     return new Map(lines.flatMap((line): [string, string[]][] => {
+        const item = items.find((name) => line.startsWith(`${name}: `));
+
+        if (item !== undefined) {
+            return [...explanations(line.slice(item.length + 2).split("; "))].map(([field, parts]) => [`${item}/${field}`, parts]);
+        }
+
         const colon = line.indexOf(": ");
         const field = line.split(" ")[0];
         return colon < 0 ? [] : [[field, line.slice(colon + 2).split(", ")]];

@@ -714,7 +714,7 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
     });
 
     it("gives a fight's fighters in the order of the turns: the party's counter as numbers, a foe's in words, who does not act, who is down (D-314, D-516)", async () => {
-        await ok("write", "Kira", "--set", "grit=0/12");
+        await ok("write", "Kira", "--set", "grit=0/12", "--set", "gender=female");
         await ok("scene", "open", "--title", "Nel bosco", "--type", "combat", "--place", "Guado", "--with", "Kira", "--with", "Bran", "--creatures", "Lupo nero=2");
         await ok("scene", "order", "--order", "Lupo nero 1", "--order", "Kira", "--order", "Lupo nero 2", "--order", "Bran");
         // The cutter's 7 grit, 1 left: half or less.
@@ -737,6 +737,8 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         // The same in the band of her sheet (D-310 (7)); none for Bran, who has no hit points at 0.
         expect(overview.party[0].down).toBe(true);
         expect(overview.party[1].down).toBeUndefined();
+        // Her gender, as her page says it, for what a system draws of her; none for Bran, whose page does not say.
+        expect([overview.party[0].gender, overview.party[1].gender]).toEqual(["female", undefined]);
         // Nowhere the copies' names, of a creature the character does not know: in the diary the end is at a creature's turn.
         expect(JSON.stringify(overview)).not.toContain("Lupo nero");
         expect(overview.diary).toContain("Bran: Benedizione until round 2, a creature");

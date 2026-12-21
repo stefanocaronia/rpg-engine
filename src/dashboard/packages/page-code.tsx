@@ -6,7 +6,7 @@
 import { Component, type ComponentChildren, type ComponentType, createContext, render, type VNode } from "preact";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { readView, readWidgetData, runCommand } from "../api.ts";
-import type { AskedTarget, FigureSize, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
+import type { AskedTarget, FigureSize, Member, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { fieldLabel, phraseLabel, rollLabel } from "../parts/labels.ts";
 import type { MapMaterial } from "../place/drawn.tsx";
 import { shownTheme } from "../shell/theme.ts";
@@ -200,28 +200,32 @@ export function ownKey(page: { package: string; name: string; }): string
     return `${page.package}/${page.name}`;
 }
 
-/** What a package's own page gets. */
+/** What a package's own page gets: whom its address asks it for, and what writes another there in place. */
 export interface OwnPageProps extends PageProps
 {
     name: string;
     data?: unknown;
+    who?: string;
+    choose(who: string): void;
 }
 
 /**
  * The data a widget of a package gives a card or a page of its page code that names it, for the character it shows (D-514): undefined until it comes, or when
  * the card names none or its hook gives nothing. Read again each time the page reads the game again (`reading`, the widgets as last read), the data drawn
- * kept until the new comes; for another widget or character, none from the first drawing until theirs comes, never the last one's.
+ * kept until the new comes; for another widget, none from the first drawing until its comes, never the last one's; for another character the same, but on a
+ * page that chooses among them (`chosen`), which keeps what it shows, and its focus, until the other's comes.
  */
-export function useWidgetData(owner: string, widget: string | undefined, who: string | undefined, reading: unknown): unknown
+export function useWidgetData(owner: string, widget: string | undefined, who: string | undefined, reading: unknown, chosen = false): unknown
 {
     const asked = JSON.stringify([owner, widget ?? null, who ?? null]);
-    const [kept, setKept] = useState<{ asked: string; data: unknown; } | undefined>(undefined);
+    const whose = JSON.stringify([owner, widget ?? null]);
+    const [kept, setKept] = useState<{ asked: string; whose: string; data: unknown; } | undefined>(undefined);
 
     useEffect(() => {
         let current = true;
 
         if (widget !== undefined) {
-            void readWidgetData(owner, widget, who).then((shows) => current && setKept({ asked, data: shows?.data }), () => undefined);
+            void readWidgetData(owner, widget, who).then((shows) => current && setKept({ asked, whose, data: shows?.data }), () => undefined);
         }
 
         return () => {
@@ -229,7 +233,7 @@ export function useWidgetData(owner: string, widget: string | undefined, who: st
         };
     }, [asked, reading]);
 
-    return kept?.asked === asked ? kept.data : undefined;
+    return kept?.asked === asked || (chosen && kept?.whose === whose) ? kept?.data : undefined;
 }
 
 /** What the component that draws the whole inside of a roll's card gets (D-510): a figure's, and the question's buttons, drawn with the page's own. */
@@ -259,14 +263,20 @@ export interface GroupProps extends PageProps
     name: string;
     title: string;
     who: string;
+    /** Whose sheet it is: their gender, as their page says it; none when it does not say. */
+    gender?: Member["gender"];
     values: SheetValue[];
     /** A value of the same sheet by its field, in this group or another, as that group has it; one shown beside another, by its text there; undefined for one the sheet does not show. */
     value(field: string): SheetValue | undefined;
-    /** Throws one of its numbers for fun, as a click on it does (D-280): the field, the one beside it or list/entry; whether it rolls. */
-    roll(field: string): boolean;
+    /** The things of a group that lists them, as the weapons of the attacks. */
+    items?: SheetGroup["items"];
+    /** Throws one of its numbers for fun, as a click on it does (D-280): the field, the one beside it or list/entry, a thing's by its name; whether it rolls. */
+    roll(field: string, item?: string): boolean;
+    /** A thing's verbs, in words, and what opens its card with them, as its name on the sheet does (D-495); undefined where the page has no actions. */
+    act(item: string): { verbs: string[]; open(from: HTMLElement): void; } | undefined;
     /** The check the master asks now that one of its numbers answers, with what answers it (ASK-12); undefined when none asks it. */
     asked(field: string): { check: string; dice: string; answer(): void; } | undefined;
-    /** How each of its numbers is made, by field, in the page's words (FOR-8), read when asked. */
+    /** How each of its numbers is made, by field, a thing's by item/field, in the page's words (FOR-8), read when asked. */
     explain(): Promise<Record<string, string[]>>;
 }
 

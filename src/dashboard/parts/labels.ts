@@ -112,7 +112,8 @@ export function groupLabels(groupFields: string[], fields: ReadonlySet<string> =
 /** "wis-mod +3, Insight in skill-proficiencies" as "WIS mod +3, Insight in skill proficiencies": the names of fields in a text, as labels. */
 export function readableIds(text: string, fields: ReadonlySet<string> = new Set()): string
 {
-    return text.replace(/\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b/g, (field) => fieldLabel(field, fields));
+    // A one-word id only where it is a field of the sheet, as handgun: else it is a word.
+    return text.replace(/\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*\b/g, (field) => (field.includes("-") || fields.has(field) ? fieldLabel(field, fields) : field));
 }
 
 /** A number with its sign: +2, −1. */

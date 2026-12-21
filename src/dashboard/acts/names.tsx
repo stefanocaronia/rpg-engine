@@ -28,15 +28,17 @@ export function usePlayerActs(): PlayerActs | undefined
 
 /**
  * A thing's name that opens its card (D-495): what it is, then its verbs; with none, only what it is. Its tooltip names its verbs; `page`, the thing's page
- * when the name shown is another; `facts`, what the sheet says of it; `said`, what a screen reader hears after it.
+ * when the name shown is another; `facts`, what the sheet says of it; `icon`, its kind's, at its card's head; `said`, what a screen reader hears after it.
  */
-export function ActName({ verbs, item, page, facts, document, image, said = "", children }: {
+export function ActName({ verbs, item, page, facts, document, image, icon, said = "", children }: {
     verbs: ActVerb[];
     item: string;
     page?: string;
     facts?: string[];
     document?: true;
     image?: { file: string; version: number; } | undefined;
+    /** The icon of the thing's kind, by the system's value-icons. */
+    icon?: string | undefined;
     said?: string;
     children: ComponentChildren;
 })
@@ -51,6 +53,7 @@ export function ActName({ verbs, item, page, facts, document, image, said = "", 
         ...(facts === undefined ? {} : { facts }),
         ...(document === undefined ? {} : { document }),
         ...(image === undefined ? {} : { image }),
+        ...(icon === undefined ? {} : { icon }),
     };
     return (
         <button type="button" class={verbs.length === 0 ? "act reads" : "act"} data-tip={title} aria-label={`${item}${said}`} onClick={(event) => acts?.start(start, event.currentTarget)}>

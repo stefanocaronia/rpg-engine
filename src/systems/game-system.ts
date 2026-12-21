@@ -336,8 +336,11 @@ export interface GameSystem
     valueIcons: Record<string, Record<string, string>>;
     /** The names the game gives some rolls, by their dice as rollName reads them, and by language: 2d20kh1, with advantage (D-399). */
     rollNames: Record<string, Record<string, string>>;
-    /** Where the dashboard puts the groups of the sheet (D-295): those of its rail, in order, the order of the others, and the fields and groups at hand in a fight (D-315). */
-    sheetCards?: { rail: string[]; order: string[]; atHand: string[]; };
+    /**
+     * Where the dashboard puts the groups of the sheet (D-295): those of its rail, in order, the order of the others, the fields and groups at hand in a fight
+     * (D-315), and the system's own page a group's card links to, by the group's name (T-573).
+     */
+    sheetCards?: { rail: string[]; order: string[]; atHand: string[]; pages: Record<string, string>; };
     /** The fields whose items the player acts with on the dashboard, each with its verbs, the first the one a click says (D-495). */
     sheetActions?: Record<string, ActVerb[]>;
     /** Its own verbs beside the engine's, by name (D-514). */

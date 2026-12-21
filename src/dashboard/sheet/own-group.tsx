@@ -5,7 +5,7 @@ import { useContext } from "preact/hooks";
 import { readExplanations } from "../api.ts";
 import type { PackageCode, SheetGroup, SheetRoll, SheetValue } from "../data.ts";
 import { codeOfModule, type GroupProps, ModulesContext, type PageModule, pagePropsOf, sheetRollOf, usePageModule } from "../packages/page-code.tsx";
-import { readableIds, shownText } from "../parts/labels.ts";
+import { readableIds, rollLabel, shownText } from "../parts/labels.ts";
 import { systemWord } from "../text.ts";
 
 /** The system's drawing of a group, by its name in the sheet, with its module; undefined while the module comes, when it broke or draws no such group. */
@@ -41,15 +41,17 @@ export function sheetValue(sheet: SheetGroup[], field: string): SheetValue | und
 }
 
 /** The inside of a group's card as the system draws it, given what the page's own group would show, and the whole sheet to read any other value from. */
-export function OwnGroup({ owner, module, group, sheet, who, fields, onRoll, answers }: {
+export function OwnGroup({ owner, module, group, sheet, who, gender, fields, onRoll, answers, act }: {
     owner: PackageCode;
     module: PageModule;
     group: SheetGroup;
     sheet: SheetGroup[];
     who: string;
+    gender?: GroupProps["gender"] | undefined;
     fields: ReadonlySet<string>;
     onRoll(roll: SheetRoll, label: string): void;
     answers(field: string): ReturnType<GroupProps["asked"]>;
+    act: GroupProps["act"];
 })
 {
     const Drawing = ownDrawing(module, group.name);
@@ -58,7 +60,11 @@ export function OwnGroup({ owner, module, group, sheet, who, fields, onRoll, ans
         return null;
     }
 
-    const roll = (field: string): boolean => {
+    const roll = (field: string, item?: string): boolean => {
+        if (item !== undefined) {
+            return rollThing(group, field, item, onRoll);
+        }
+
         const found = sheetRollOf([group], field);
 
         if (found !== undefined) {
@@ -69,7 +75,7 @@ export function OwnGroup({ owner, module, group, sheet, who, fields, onRoll, ans
     };
 
     const explain = async (): Promise<Record<string, string[]>> => {
-        const all = await readExplanations(who, group.name);
+        const all = await readExplanations(who, group.name, (group.items ?? []).map((item) => item.item));
         return Object.fromEntries([...all].map(([field, parts]) => [field, parts.map((part) => shownText(readableIds(part, fields)))]));
     };
 
@@ -79,11 +85,28 @@ export function OwnGroup({ owner, module, group, sheet, who, fields, onRoll, ans
             name={group.name}
             title={systemWord("groups", group.name) ?? systemWord("words", group.name) ?? group.name}
             who={who}
+            {...(gender === undefined ? {} : { gender })}
             values={group.values}
+            {...(group.items === undefined ? {} : { items: group.items })}
             value={(field) => sheetValue(sheet, field)}
             roll={roll}
             asked={answers}
+            act={act}
             explain={explain}
         />
     );
+}
+
+/** Throws a number of a thing the group lists, by the thing's name and the field, as its cell in the page's table does; whether it rolls. */
+function rollThing(group: SheetGroup, field: string, name: string, onRoll: (roll: SheetRoll, label: string) => void): boolean
+{
+    const item = group.items?.find((one) => one.item.toLowerCase() === name.trim().toLowerCase());
+    const value = item?.values.find((one) => one.field.toLowerCase() === field.trim().toLowerCase());
+
+    if (item === undefined || value?.roll === undefined) {
+        return false;
+    }
+
+    onRoll(value.roll, `${item.item} · ${rollLabel(value.field)}`);
+    return true;
 }

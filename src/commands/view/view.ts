@@ -7,7 +7,7 @@ import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
 import type { Coin } from "../../money/index.ts";
-import { isPartyMember, isPlayerCharacter, locate, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
+import { isPartyMember, isPlayerCharacter, locate, ownField, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
 import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
@@ -526,12 +526,14 @@ function partyMember(sight: PlaceSight, system: GameSystem | undefined, coins: C
         const down = isDown(world, system, page);
         const headline = sheetHeadline(world, system, page, words);
         const icon = tokenIcon(world, system, page);
+        const gender = genderOf(page);
         return {
             name: page.name,
             role: isPlayerCharacter(page) ? "pc" : "companion",
             dead: page.fields.status === "dead",
             ...(image === undefined ? {} : { image }),
             ...(icon === undefined ? {} : { icon }),
+            ...(gender === undefined ? {} : { gender }),
             ...(place === undefined ? {} : { place }),
             counters: lineValues(world, page, lineCounters(world, page, coins, system)).map((value) => fightMarks(world, system, page, valueCoins(value, coins, system))),
             effects: effectsOf(page).map((effect) => {
@@ -543,6 +545,14 @@ function partyMember(sight: PlaceSight, system: GameSystem | undefined, coins: C
             ...(headline === undefined ? {} : { headline }),
         };
     };
+}
+
+/** A character's gender, the field of their own page, written in any case; undefined when it does not say one of the three. */
+function genderOf(page: Page): PartyMember["gender"]
+{
+    const field = ownField(page, "gender");
+    const value = field === undefined ? "" : comparableText(String(page.fields[field] ?? ""));
+    return value === "male" || value === "female" || value === "other" ? value : undefined;
 }
 
 /** A companion whose diary the journal shows (T-491): their picture as the character knows it, their mood but a neutral one, and whether they died. */

@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress, readView } from "../api.ts";
 import type { ActVerb, SheetValue, ShownPlace, ShownScene } from "../data.ts";
+import { PackageCards } from "../packages/widgets.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { fieldLabel, phraseLabel, shownText } from "../parts/labels.ts";
 import { Markdown } from "../parts/markdown.tsx";
+import { KindIcon } from "../parts/widgets.tsx";
 import { PlaceMap } from "../place/view.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { t } from "../text.ts";
@@ -59,6 +61,8 @@ export function ThingSheet({ start, someone, self, place, scene, companions, rep
     const unknown = someone?.stranger === true;
     // What the page says of the thing as data, as damage and weight, or a spell's range (D-573, D-581).
     const [data, setData] = useState<SheetValue[]>([]);
+    // The thing's page as the view gives it, for the packages' cards about it (API 23), as its page in Lore has them.
+    const [thingView, setThingView] = useState<unknown>();
     const map = place?.map;
     // With a map at the place, on whom is chosen on it too, by a click.
     const mapShown = map !== undefined && place !== undefined && verb !== undefined;
@@ -90,6 +94,7 @@ export function ThingSheet({ start, someone, self, place, scene, companions, rep
                     setAbout(told ?? (page.kind === "page" ? page.text.trim() : page.kind === "section" ? page.text.replace(/^#+ [^\n]*\n/, "").trim() : null));
                     // Someone's numbers are their sheet's, in the party or in Lore: their card says who they are.
                     setData(page.kind === "page" && someone === undefined ? page.sheet.flatMap((group) => group.values) : []);
+                    setThingView(page.kind === "page" && someone === undefined ? page : undefined);
                     setOwn(page.kind === "page" && (someone !== undefined || page.text.trim() !== ""));
                 }
             },
@@ -221,7 +226,7 @@ export function ThingSheet({ start, someone, self, place, scene, companions, rep
         >
             <ActHead
                 title={verb === undefined ? start.item : actTitle(verb, start.item)}
-                picture={someone === undefined ? <ThingPicture image={start.image} /> : <SomeonePicture someone={someone} />}
+                picture={someone === undefined ? <ThingPicture image={start.image} icon={"icon" in start ? start.icon : undefined} /> : <SomeonePicture someone={someone} />}
                 facts={facts}
                 closer={closer}
                 {...(verb === undefined ? {} : { onBack: back })}
@@ -229,24 +234,29 @@ export function ThingSheet({ start, someone, self, place, scene, companions, rep
             />
             {verb === undefined && (
                 <>
-                    {/* A page of data alone, as a weapon's, says no more than its data; neither, that the master said no more: the sheet's things are the character's. */}
-                    {data.length > 0 && (
-                        <dl class="act-data">
-                            {data.map((value) => (
-                                <div key={value.field}>
-                                    <dt class="eyebrow">{fieldLabel(value.field)}</dt>
-                                    <dd>{dataText(value)}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    )}
-                    {about !== undefined && (described || data.length === 0) && (
-                        <div class="act-about">
-                            {described
-                                ? <Markdown text={about} />
-                                : <p class="browse-none">{unknown ? t("You know no more of them than what you see.") : t("The master has said nothing more about it yet.")}</p>}
-                        </div>
-                    )}
+                    {/* What the thing is scrolls as one, between its head and its verbs. */}
+                    <div class="act-body">
+                        {/* The packages' cards about the thing, under its head and before its data, as a weapon's silhouette (API 23). */}
+                        {thingView !== undefined && <PackageCards page="item" who={start.page ?? start.item} view={thingView} />}
+                        {/* A page of data alone, as a weapon's, says no more than its data; neither, that the master said no more: the sheet's things are the character's. */}
+                        {data.length > 0 && (
+                            <dl class="act-data">
+                                {data.map((value) => (
+                                    <div key={value.field}>
+                                        <dt class="eyebrow">{fieldLabel(value.field)}</dt>
+                                        <dd>{dataText(value)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
+                        {about !== undefined && (described || data.length === 0) && (
+                            <div class="act-about">
+                                {described
+                                    ? <Markdown text={about} />
+                                    : <p class="browse-none">{unknown ? t("You know no more of them than what you see.") : t("The master has said nothing more about it yet.")}</p>}
+                            </div>
+                        )}
+                    </div>
                     {(start.verbs.length > 0 || start.document === true || opens || someone !== undefined) && (
                         <div class="act-verbs">
                             {waiting && start.verbs.length > 0 && (
@@ -366,12 +376,13 @@ export function ThingSheet({ start, someone, self, place, scene, companions, rep
 }
 
 /** A thing's picture before its name: the game's drawing, in the ink of the words as on the sheet (D-431), else a thing's. */
-function ThingPicture({ image }: { image: { file: string; version: number; } | undefined; })
+function ThingPicture({ image, icon }: { image: { file: string; version: number; } | undefined; icon: string | undefined; })
 {
+    // Without a picture, the icon of its kind, as the sheet's lists draw it; else the plain one of any thing.
     return image === undefined
         ? (
             <span class="act-picture" aria-hidden="true">
-                <Icon name="thing" />
+                {icon === undefined ? <Icon name="thing" /> : <KindIcon path={icon} />}
             </span>
         )
         : <span class="act-picture drawn" aria-hidden="true" style={{ "--picture-url": `url("${pictureAddress(image)}")` }} />;

@@ -212,8 +212,14 @@ export const systemSchema = z.object({
         error: "write the sheet as groups, each with its fields, such as Abilities: [str (str-mod), dex (dex-mod)]",
     }).optional(),
     "sheet-notes": z.record(z.string().min(1), z.string().min(1)).optional(),
-    "sheet-cards": z.object({ rail: z.array(z.string().min(1)).optional(), order: z.array(z.string().min(1)).optional(), "at-hand": z.array(z.string().min(1)).optional() }, {
-        error: "write it as the groups the dashboard puts in its rail, the order of the others, and the fields and groups at hand in a fight, such as {rail: [Abilities], order: [Skills, Combat], at-hand: [ac, hp, Attacks]}",
+    "sheet-cards": z.object({
+        rail: z.array(z.string().min(1)).optional(),
+        order: z.array(z.string().min(1)).optional(),
+        "at-hand": z.array(z.string().min(1)).optional(),
+        pages: z.record(z.string().min(1), z.string().min(1)).optional(),
+    }, {
+        error:
+            "write it as the groups the dashboard puts in its rail, the order of the others, the fields and groups at hand in a fight, and the system's own pages a group's card links to, such as {rail: [Abilities], order: [Skills, Combat], at-hand: [ac, hp, Attacks], pages: {Spells: spells}}",
     }).strict().optional(),
     "sheet-actions": z.record(z.string().min(1), z.array(z.string().min(1)).min(1), {
         error: `write it as the fields whose items the player acts with on the dashboard, each with its verbs, among ${actVerbs.join(", ")} and those of sheet-verbs, such as {inventory: [use, equip]}`,

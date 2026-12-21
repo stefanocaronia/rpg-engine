@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "فتح بلاغ على GitHub",
   "Open GitHub, on this computer or with the phone:": "افتح GitHub على هذا الحاسوب أو بالهاتف:",
   "Open in {section}": "فتح في {section}",
+  "Open in {section} ({who})": "فتح في {section} ({who})",
   "Open now": "مفتوحة الآن",
   "Open source, under the MIT licence.": "مفتوح المصدر، بموجب ترخيص MIT.",
   "Open the chat": "فتح المحادثة",

@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "Bejelentés írása a GitHubon",
   "Open GitHub, on this computer or with the phone:": "Nyisd meg a GitHubot ezen a gépen vagy a telefonoddal:",
   "Open in {section}": "Megnyitás itt: {section}",
+  "Open in {section} ({who})": "Megnyitás itt: {section} ({who})",
   "Open now": "Jelenleg nyitva",
   "Open source, under the MIT licence.": "Nyílt forráskódú, MIT-licenc alatt.",
   "Open the chat": "Csevegés megnyitása",

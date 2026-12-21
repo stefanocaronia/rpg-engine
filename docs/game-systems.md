@@ -128,17 +128,17 @@ status-line: [level, hp, temp-hp?]
 | `sheet-icons` | a group's icon, an SVG path on a 24 grid |
 | `token-icons` | `{field, icons}`: a token's mark by a field's value |
 | `sheet-headline` | the line under a name, as `"Level {level} {classes}"` |
-| `value-icons` | `{field: {value: path}}`: a text field's icons, before its value in that line and in page code |
-| `sheet-cards` | `{rail, order, at-hand}`: where the dashboard puts groups |
+| `value-icons` | `{field: {value: path}}`: a text field's icons, before its value and its things |
+| `sheet-cards` | `{rail, order, at-hand, pages}`: where groups go; `pages`, the system's page a card links to |
 | `sheet-actions` | list fields to verbs (`attack`, `use`, `equip`, `unequip` or the system's) the player acts with |
 | `sheet-verbs` | the system's verbs: `{label, title, says, says-on, says-at, says-self}` |
 | `sheet-dice` | the free roll's dice by field, as `1d20` or `2d20kh1` |
 | `sheet-odds` | `{better, worse, when}`: dice of better and worse free rolls; a cause on an `item-formulas` field holds row by row, on the item first |
 | `sheet-knowledge` | fields whose checks recall knowledge |
 | `status-line` | the line in `status`; `?` hides a field at zero |
-| `values`, `sheet-values` | closed lists in the system's language; `sheet-values` only on pages with a sheet |
-| `marks` | lists that mark the numbers reading them (`stealth +7 ●●`) |
-| `roll-names` | what the game calls a roll, by language |
+| `values`, `sheet-values` | closed lists in the system's language; `sheet-values` on pages with a sheet |
+| `marks` | lists marking the numbers reading them (`stealth +7 ●●`) |
+| `roll-names` | a roll's names, by language |
 | `oracle` | `{yes: low or high}`: where the oracle's d100 says yes |
 
 ### Play

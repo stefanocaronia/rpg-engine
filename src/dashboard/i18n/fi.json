@@ -1183,6 +1183,7 @@
   "Open a report on GitHub": "Tee ilmoitus GitHubissa",
   "Open GitHub, on this computer or with the phone:": "Avaa GitHub tällä tietokoneella tai puhelimella:",
   "Open in {section}": "Avaa osiossa {section}",
+  "Open in {section} ({who})": "Avaa osiossa {section} ({who})",
   "Open now": "Avoinna nyt",
   "Open source, under the MIT licence.": "Avointa lähdekoodia MIT-lisenssillä.",
   "Open the chat": "Avaa keskustelu",

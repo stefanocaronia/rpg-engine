@@ -81,8 +81,8 @@ export type ViewResult =
         /** The same line in pieces, when a value in it has an icon of the system, as an alignment (D-643). */
         headlineParts?: HeadlinePart[];
         sheet: SheetGroupData[];
-        /** Where the dashboard puts the groups of the sheet, as the system says (D-295), and those at hand in a fight (D-315). */
-        cards?: { rail: string[]; order: string[]; atHand: string[]; };
+        /** Where the dashboard puts the groups of the sheet, as the system says (D-295), those at hand in a fight (D-315), and the system's page a card links to. */
+        cards?: { rail: string[]; order: string[]; atHand: string[]; pages: Record<string, string>; };
         /** The fields whose items the player acts with, each with its verbs, as the system says (D-495). */
         actions?: Record<string, ActVerb[]>;
         text: string;
@@ -174,6 +174,8 @@ export interface PartyMember
     image?: { file: string; version: number; };
     /** The icon on their token, as their class, when the system gives one (D-414). */
     icon?: string;
+    /** Their gender, as their page says it, for what a game system draws of them; none when it does not say. */
+    gender?: "male" | "female" | "other";
     /** Where they are, as far as the player character knows the places: the places that hold them, the nearest first; elsewhere, or in the open (D-254, TRV-13). */
     place?: string[] | "elsewhere" | "open";
     /** The numbers of their line, in its order (DAT-2). */
