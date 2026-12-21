@@ -8,6 +8,7 @@ import { Icon, NotationIcons } from "../parts/icons.tsx";
 import { checkOf, fieldLabel } from "../parts/labels.ts";
 import { AskedTargetLine } from "../parts/target.tsx";
 import { turnWords } from "../play/turns.tsx";
+import { SmallRobot } from "../shell/master.tsx";
 import { t } from "../text.ts";
 import { cardLayout, type CardRoll, labelKey, type PackCard, type TrackChange, trackChanges } from "./card.ts";
 import { type CardButton, deepQuery, ExtensionRoot, figureSize, type PageModule, pagePropsOf, usePageModule } from "./page-code.tsx";
@@ -206,7 +207,7 @@ export function AskCard({ card, name, widget, ownWords = true, onAnswer, onWords
     return (
         // The package's tint of the moment, as the 5e's death save, frames it in its colour, without the robot (D-517).
         <section ref={element} class={`asked ask-card ${state}${card.shows.tint === undefined ? "" : ` tinted tint-${card.shows.tint}`}`} aria-labelledby={`ask-${id}`}>
-            <img class="asked-robot" src="/assets/favicon.svg" alt="" />
+            <SmallRobot className="asked-robot" />
             <div class="asked-body">
                 {card.ended === true && (
                     <button type="button" class="icon-button ask-close" aria-label={t("Close")} data-tip={t("Close")} onClick={() => onClose(element.current?.contains(document.activeElement) === true)}>

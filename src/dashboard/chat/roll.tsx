@@ -7,6 +7,7 @@ import { tossWords } from "../parts/faces.tsx";
 import { OutcomeMark, outcomeWords, seenTarget, targetSigns, targetWords } from "../parts/target.tsx";
 import { rollWho } from "../play/rolls.tsx";
 import { Token } from "../sheet/party.tsx";
+import { SmallRobot } from "../shell/master.tsx";
 import { capitalized, t } from "../text.ts";
 import { rollLine } from "./chat.ts";
 import { FirstDie } from "./drawn-marks.tsx";
@@ -22,7 +23,7 @@ export function ChatRollLine({ roll, party, several }: { roll: ShownRoll; party:
     return (
         <li class={player ? "chat-message from-roll by-player" : "chat-message from-roll by-master"} title={detail}>
             {/* The master's own token for every roll of theirs, whomever it is for: who rolled, not for whom. */}
-            {!player || who.token === undefined || who.token === "die" ? <img class="chat-roll-robot" src="/assets/favicon.svg" alt="" /> : <Token member={who.token} />}
+            {!player || who.token === undefined || who.token === "die" ? <SmallRobot className="chat-roll-robot" /> : <Token member={who.token} />}
             {roll.toss === undefined && <FirstDie notation={roll.notation} />}
             <span class="chat-roll-what" dir="auto">
                 <span class="visually-hidden">{`${player ? (several ? t("The players' roll:") : t("Your roll:")) : t("The master's roll:")} `}</span>

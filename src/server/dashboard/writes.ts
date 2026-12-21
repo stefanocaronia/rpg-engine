@@ -298,6 +298,7 @@ export async function packagesNow(response: ServerResponse, served: Served, npm:
                         systems: list.systems,
                         languages: list.languages,
                         themes: list.themes,
+                        avatars: list.avatars,
                     }
                     : {}),
                 ...(available?.kind === "available" ? { available: available.packages, ...(available.failed === undefined ? {} : { failed: available.failed }) } : {}),
@@ -340,7 +341,7 @@ export async function changePackage(request: IncomingMessage, response: ServerRe
 
 /**
  * Something the player adds on the page (D-485 (1)): a .zip or a .tgz as the request's body, named by its X-File-Name, or { source }: a link, an npm name or a
- * folder of this computer. The engine tells the kind by what it holds; a .zip, an adventure, a theme or a language, is read in memory, a .tgz kept in the
+ * folder of this computer. The engine tells the kind by what it holds; a .zip, an adventure, a theme, an avatar or a language, is read in memory, a .tgz kept in the
  * player's data folder while npm installs it.
  */
 export async function addPackage(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
@@ -362,7 +363,7 @@ export async function addPackage(request: IncomingMessage, response: ServerRespo
 
     if (bytes !== undefined && !/\.(zip|tgz|tar\.gz)$/i.test(file)) {
         sendJson(response, 400, {
-            error: `${file} is neither a .zip nor a .tgz: an adventure, a theme or a language comes as a .zip; an extension, a game system or a language from npm as a .tgz.`,
+            error: `${file} is neither a .zip nor a .tgz: an adventure, a theme, an avatar or a language comes as a .zip; an extension, a game system or a language from npm as a .tgz.`,
             code: "file-kind",
             values: { name: file },
         });
@@ -708,7 +709,7 @@ async function packageWork(
 /** The kind of package a result of package install says it installed. */
 function kindOf(result: string): string
 {
-    const kinds: Record<string, string> = { "adventure-installed": "adventure", "system-installed": "system", "language-installed": "language", "theme-installed": "theme" };
+    const kinds: Record<string, string> = { "adventure-installed": "adventure", "system-installed": "system", "language-installed": "language", "theme-installed": "theme", "avatar-installed": "avatar" };
     return kinds[result] ?? "extension";
 }
 

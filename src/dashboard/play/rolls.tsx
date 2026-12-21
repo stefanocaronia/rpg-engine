@@ -14,6 +14,7 @@ import { rollModifier, rollText, strangerLabel } from "../parts/labels.ts";
 import { rollWindow } from "../parts/layout.ts";
 import { OutcomeMark, outcomeWords, seenTarget, targetSigns, targetWords } from "../parts/target.tsx";
 import { Token, type Tokened } from "../sheet/party.tsx";
+import { SmallRobot } from "../shell/master.tsx";
 import { capitalized, pageLocale, t } from "../text.ts";
 import type { PageRoll } from "./free-rolls.ts";
 
@@ -186,7 +187,7 @@ function RollRow({ roll, name, token, coins, fresh, greeted, several }: {
         <li class={["roll", player ? "by-player" : "by-master", free ? "free" : "", entering ? "entering" : ""].filter((part) => part !== "").join(" ")} data-roll={roll.id} title={said}>
             {marked && <span class="roll-flag" aria-hidden="true">!</span>}
             {token === undefined
-                ? <img class="roll-robot" src="/assets/favicon.svg" alt="" />
+                ? <SmallRobot className="roll-robot" />
                 : token === "die"
                 ? (
                     <span class="token roll-die" aria-hidden="true">

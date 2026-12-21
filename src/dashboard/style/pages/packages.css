@@ -225,6 +225,13 @@
         border-radius: var(--radius-s);
     }
 
+    /* An avatar's small one, still, as large as a tile. */
+    .package-tile.picture .package-avatar {
+        display: block;
+        width: 44px;
+        height: 44px;
+    }
+
     .package-text {
         display: grid;
         gap: 2px;

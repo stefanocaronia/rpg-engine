@@ -94,6 +94,12 @@ light:
   # shadow: "#1e2430"            # the shadows' colour; else the page's, the accent for glow
   # portrait-frame: "#7a4f12"    # the portraits' frame; else gold; never like low, a foe's ring
   # bar: "#2e6b3f"               # the counters' bars and marks on the sheet; else ally for a bar, accent for marks; the turns and the party's strip keep ally
+  # robot-body: "#f4c84c"        # the master's robot, the page's logo: its body
+  # robot-trim: "#dcaa32"        # its antenna and ears
+  # robot-display: "#192d4d"     # the screen of its face
+  # robot-face: "#fff4d5"        # the face on it, which must read on robot-display
+  # robot-screen: "#4268b2"      # the master's screen it holds, the co-author's book
+  # robot-screen-shade: "#29477f" # that screen's side and its die, the book's cover
   # maps:                        # the maps' own colours on this page, the place's and the world's; without it they are the page's paper and ink
   #   paper: "#f1e6cc"           # the sheet, round the floor of a place; required with ink: every other colour of a map is made of the two
   #   ink: "#3f2f1f"             # the lines, the walls, the names, the letters and numbers at the edges; it must read on paper, floor and land
@@ -138,6 +144,12 @@ dark:
   # shadow: "#000000"
   # portrait-frame: "#e0b45c"
   # bar: "#8fd0a0"
+  # robot-body: "#f4c84c"
+  # robot-trim: "#dcaa32"
+  # robot-display: "#192d4d"
+  # robot-face: "#fff4d5"
+  # robot-screen: "#4268b2"
+  # robot-screen-shade: "#29477f"
   # maps:                        # a dark map with light lines; without it the maps stay light on the dark page
   #   paper: "#0f1216"
   #   ink: "#c9d3df"

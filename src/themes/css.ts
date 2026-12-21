@@ -128,6 +128,8 @@ function modeValues(theme: Theme, given: ThemeMode, mode: ThemeModeName, at: (fi
         ...(given.bar === undefined ? [] : [`--bar-fill: ${given.bar};`]),
         // The maps' own colours where the mode gives them: the place's map and the world's read each by its name.
         ...Object.entries(given.maps ?? {}).map(([name, value]) => `--${name}: ${value};`),
+        // The robot's colours where the mode gives them, each its hook.
+        ...Object.entries(given.robot ?? {}).map(([name, value]) => `--${name}: ${value};`),
     ];
 }
 

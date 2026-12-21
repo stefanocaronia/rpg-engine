@@ -1,9 +1,9 @@
 // The themes installed on this computer for every campaign, as packages of data alone: each in a folder of its own named by its id, read and checked; a
 // linked one read from its author's folder.
 import { join } from "node:path";
+import { isNameId, nameId } from "../core/packages/id.ts";
+import { linkedFolder } from "../core/packages/linked.ts";
 import { files } from "../core/store.ts";
-import { nameId } from "./id.ts";
-import { linkedFolder } from "./linked.ts";
 import { readTheme, type Theme } from "./theme.ts";
 
 /**
@@ -21,14 +21,11 @@ export interface InstalledTheme
     variantProblems: string[];
 }
 
-// What an id is made of; a folder being unpacked starts with a dot, and is none.
-const idPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
 /** The themes in this folder, by their id; one refused is listed with its problems, for the player to see why it is not offered. */
 export function installedThemes(folder: string): InstalledTheme[]
 {
     return files().entries(folder)
-        .filter((entry) => entry.isFolder && idPattern.test(entry.name))
+        .filter((entry) => entry.isFolder && isNameId(entry.name))
         .map((entry) => entry.name)
         .sort()
         .flatMap((id) => installedTheme(folder, id) ?? []);
@@ -39,7 +36,7 @@ export function installedTheme(folder: string, id: string): InstalledTheme | und
 {
     const entry = join(folder, id);
 
-    if (!idPattern.test(id) || files().modified(entry) === undefined) {
+    if (!isNameId(id) || files().modified(entry) === undefined) {
         return undefined;
     }
 
@@ -60,7 +57,7 @@ export function installedTheme(folder: string, id: string): InstalledTheme | und
 /** Whether a text is a theme's id: lowercase letters and digits, joined by hyphens. */
 export function isThemeId(text: string): boolean
 {
-    return idPattern.test(text);
+    return isNameId(text);
 }
 
 /** The id of a theme by its name, lowercase letters, digits and hyphens: Old Parchment is old-parchment; a name without such letters, by a print of it. */

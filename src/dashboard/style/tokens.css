@@ -194,6 +194,14 @@
         --tab-chosen: initial;
         --tab-corner: round;
         --tab-radius: initial;
+        /* The master's robot wherever the page draws it (parts/robot.css): its body, the trim of its antenna and ears, the screen of its face and the face
+           on it, the master's screen it holds and that screen's shade, the co-author's book in the same two. The same in both modes until a theme gives them. */
+        --robot-body: #f4c84c;
+        --robot-trim: #dcaa32;
+        --robot-display: #192d4d;
+        --robot-face: #fff4d5;
+        --robot-screen: #4268b2;
+        --robot-screen-shade: #29477f;
         /* The head's picture and the story's size. */
         --head-picture: none;
         --head-picture-repeat: no-repeat;

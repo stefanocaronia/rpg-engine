@@ -1,15 +1,16 @@
-// A theme linked for its author: its folder among the installed ones holds only the path of the author's own folder, which is read where it is, never copied.
+// A package of data alone linked for its author, a theme or an avatar: its folder among the installed ones holds only the path of the author's own folder,
+// which is read where it is, never copied; and a print of such folders, which changes when the author writes a file.
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { files } from "../core/store.ts";
+import { files } from "../store.ts";
 
-/** The file of a linked theme's folder among the installed ones: the absolute path of the author's folder, a line. */
+/** The file of a linked package's folder among the installed ones: the absolute path of the author's folder, a line. */
 export const linkFileName = ".link";
 
-// The folders a print skips: what a repository and its tools keep, never the theme's.
+// The folders a print skips: what a repository and its tools keep, never the package's.
 const skipped = new Set([".git", "node_modules"]);
 
-/** The author's folder a theme's folder among the installed ones links to, as it reads now; undefined when it links none. */
+/** The author's folder a package's folder among the installed ones links to, as it reads now; undefined when it links none. */
 export function linkedFolder(entry: string): string | undefined
 {
     const bytes = files().bytes(join(entry, linkFileName));
@@ -17,10 +18,10 @@ export function linkedFolder(entry: string): string | undefined
     return path === "" ? undefined : path;
 }
 
-/** The authors' folders of the linked themes among those installed in this folder; none when no theme is linked. */
-export function linkedThemeFolders(themes: string): string[]
+/** The authors' folders of the linked packages among those installed in this folder; none when none is linked. */
+export function linkedFolders(installed: string): string[]
 {
-    return files().entries(themes).filter((entry) => entry.isFolder && !entry.name.startsWith(".")).flatMap((entry) => linkedFolder(join(themes, entry.name)) ?? []);
+    return files().entries(installed).filter((entry) => entry.isFolder && !entry.name.startsWith(".")).flatMap((entry) => linkedFolder(join(installed, entry.name)) ?? []);
 }
 
 /** A short print of these folders' files, which changes when one is written, added or taken away: the newest change and how many there are, in each. */

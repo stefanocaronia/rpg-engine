@@ -3,7 +3,6 @@
 export { contrast } from "./contrast.ts";
 export { themeCss } from "./css.ts";
 export { type InstalledTheme, installedTheme, installedThemes, isThemeId, themeId } from "./installed.ts";
-export { folderPrint, linkedThemeFolders, linkFileName } from "./linked.ts";
 export { themeTemplate } from "./template.ts";
 export {
     drawnOrnament,

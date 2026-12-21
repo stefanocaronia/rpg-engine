@@ -15,24 +15,25 @@ import type { LayeredPage, LayerLeftOut, LayersInstalled } from "../shared/books
 import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
 import { readChosen } from "../shared/campaign/chosen.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
+import { avatarInstalledText, avatarLinked, avatarsListed, isAvatarFolder } from "./avatar.ts";
 import { installDataPackage, isDataSpec, readDataSpec } from "./data.ts";
 import { type InstalledSystem, issuesOf, languagesHere, systemsHere, usable } from "./here.ts";
 import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
-import type { Available, Installed, ListedTheme, PackageResult } from "./result.ts";
+import type { Available, Installed, ListedAvatar, ListedTheme, PackageResult } from "./result.ts";
 import { isThemeFolder, themeLinked, themesListed } from "./theme.ts";
 import { removed, uninstalled } from "./uninstall.ts";
 
 export const packageCommand = defineCommand({
     name: "package",
-    description: "The packages of the campaign: extensions such as weather, from npm; adventures, dashboard themes and languages, as a .zip, a folder or a GitHub link "
-        + "with adventure.yaml, theme.yaml or language.yaml; a theme or a language serves every campaign on this computer. "
+    description: "The packages of the campaign: extensions such as weather, from npm; adventures, dashboard themes, avatars of the game master and languages, as a .zip, "
+        + "a folder or a GitHub link with adventure.yaml, theme.yaml, avatar.yaml or language.yaml; a theme, an avatar or a language serves every campaign on this computer. "
         + "list says those on this computer and those the campaign uses; available, those npm has, and updates; RPG Engine itself is updated by the player on the dashboard's Packages page, never by you. install adds or updates one, on this computer and in the campaign, "
         + "only once the player wants it; one not published by RPG Engine (@rpgengine/…) is someone else's: the player is asked in the host's form, or in a window of their computer; "
         + "a .zip or a folder outside the campaign is read only once the player allows it in a window. "
         + "An adventure is installed when you bring its hook into the story, once the player wants it as the next. "
         + "remove takes one out of the campaign; uninstall takes it off this computer; export writes the campaign's world, as it was at its start, as an adventure; "
-        + "new makes a theme, a game system or an extension for its author. "
+        + "new makes a theme, an avatar, a game system or an extension for its author. "
         + "Example: package install weather.",
     group: "campaign",
     positionals: ["action", "name"],
@@ -41,13 +42,15 @@ export const packageCommand = defineCommand({
         action: z.enum(["list", "available", "install", "remove", "uninstall", "export", "new"]).describe("list, available, install, remove, uninstall, export or new"),
         name: z.string().optional().describe(
             "the package: its name alone for one of ours, such as weather; another's npm name with its scope, or npm:name without one, its version if wanted; a folder or a .tgz "
-                + "file on this computer; an adventure's, a theme's or a language's .zip, folder or https link; an adventure's title to remove it; a theme's or a language's name to uninstall it, or theme:<id> and language:<code> when an npm package has that name too",
+                + "file on this computer; an adventure's, a theme's, an avatar's or a language's .zip, folder or https link; an adventure's title to remove it; a theme's, an avatar's or a "
+                + "language's name to uninstall it, or theme:<id>, avatar:<id> and language:<code> when an npm package has that name too",
         ),
         author: z.string().min(1).optional().describe("export: who wrote the adventure, as the player wants it credited"),
         license: z.string().min(1).optional().describe("export: the licence the player gives it, such as CC BY 4.0; without one, all rights are reserved"),
-        link: z.boolean().optional().describe("install, a theme's folder: read where it is instead of copied, for its author to see each change on the dashboard"),
+        link: z.boolean().optional().describe("install, a theme's or an avatar's folder: read where it is instead of copied, for its author to see each change on the dashboard"),
         folder: z.string().min(1).optional().describe("new: where to make it; else a folder of its name here"),
-        kind: z.enum(newKinds).optional().describe("new: what to make, theme (by default), system or extension; name is its title, or its npm name"),
+        kind: z.enum(newKinds).optional().describe("new: what to make, theme (by default), avatar, system or extension; name is its title, or its npm name"),
+        pictures: z.boolean().optional().describe("new, an avatar: a picture for each mood instead of one living drawing"),
     }),
 
     async run(input, context): Promise<PackageResult>
@@ -57,11 +60,15 @@ export const packageCommand = defineCommand({
         const name = input.name?.trim();
 
         if (input.link === true && input.action !== "install") {
-            throw new Refusal(`link goes with install of a theme's folder, as package install <folder> --link; not with ${input.action}. Nothing changed.`, "not-linkable", { name: name ?? "" });
+            throw new Refusal(`link goes with install of a theme's or an avatar's folder, as package install <folder> --link; not with ${input.action}. Nothing changed.`, "not-linkable", { name: name ?? "" });
         }
 
         if (input.kind !== undefined && input.action !== "new") {
             throw new Refusal(`kind goes with new, as package new "Starforged" --kind system; not with ${input.action}. Nothing changed.`, "kind-without-new", { name: name ?? "" });
+        }
+
+        if (input.pictures === true && (input.action !== "new" || input.kind !== "avatar")) {
+            throw new Refusal(`pictures goes with new of an avatar, as package new "Old Wizard" --kind avatar --pictures. Nothing changed.`, "pictures-without-avatar", { name: name ?? "" });
         }
 
         if (input.action === "list") {
@@ -73,17 +80,17 @@ export const packageCommand = defineCommand({
                 throw new Error(
                     input.action === "new"
                         ? 'Give the new package\'s title or npm name, such as package new "Old Parchment" for a theme, or package new "Starforged" --kind system.'
-                        : "Give the theme's folder to link, such as package install ../my-theme --link.",
+                        : "Give the theme's or the avatar's folder to link, such as package install ../my-theme --link.",
                 );
             }
 
             if (input.action === "new") {
-                return packageMade(root, context, input.kind ?? "theme", name, input.folder);
+                return packageMade(root, context, input.kind ?? "theme", name, input.folder, input.pictures === true ? "pictures" : "drawing");
             }
 
             const folder = linkableFolder(context, name);
             await readChosen(root, context, folder, packageRead);
-            return themeLinked(root, context, folder);
+            return isThemeFolder(folder) ? themeLinked(root, context, folder) : avatarLinked(root, context, folder);
         }
 
         if (root === undefined && input.action === "uninstall" && name !== undefined && name !== "") {
@@ -157,6 +164,10 @@ export const packageCommand = defineCommand({
             return themeInstalledText(result);
         }
 
+        if (result.kind === "avatar-installed") {
+            return avatarInstalledText(result);
+        }
+
         if (result.kind === "system-installed") {
             const { system } = result;
             return [
@@ -169,6 +180,7 @@ export const packageCommand = defineCommand({
                     : `It is for a new campaign, chosen in its setup: this one plays ${result.plays}.`,
                 !system.code ? "" : result.plays === undefined ? "Its code runs once config sets it." : codeText(result.loaded),
                 systemThemeText(result.theme),
+                systemThemeText(result.avatar, "avatar"),
             ].filter((line) => line !== "").join(" ");
         }
 
@@ -218,6 +230,7 @@ export const packageCommand = defineCommand({
             result.adventures.length === 0 ? "" : `Its adventures: ${result.adventures.map((one) => `${one.title} ${one.version}${one.since === undefined ? "" : `, since ${one.since}`}`).join("; ")}.`,
             result.languages.length === 0 ? "" : `Languages of the dashboard: ${result.languages.map((one) => `${one.name} (${one.code})${one.version === "" ? "" : ` ${one.version}`}`).join("; ")}.`,
             result.themes.length === 0 ? "" : `Themes of the dashboard, which the player chooses in Settings: ${result.themes.map(themeLine).join("; ")}.`,
+            result.avatars.length === 0 ? "" : `Avatars of the game master, which the player chooses in Settings: ${result.avatars.map(avatarLine).join("; ")}.`,
             "package available says those npm has, and updates.",
         ].filter((line) => line !== "").join("\n");
     },
@@ -324,7 +337,7 @@ function listed(root: string | undefined, context: Context): PackageResult
         ? []
         : installedAdventures(root).map((one) => ({ title: one.title, version: one.version, ...(one.since === undefined ? {} : { since: one.since }), removable: storyTouching(root, one) === undefined }));
     const systems = systemsHere(root ?? context.folder, context);
-    return { kind: "list", installed: here, missing: used.filter((name) => !here.some((one) => one.package === name)), adventures, systems, languages: languagesHere(context), themes: themesListed(context) };
+    return { kind: "list", installed: here, missing: used.filter((name) => !here.some((one) => one.package === name)), adventures, systems, languages: languagesHere(context), themes: themesListed(context), avatars: avatarsListed(context) };
 }
 
 /** The extensions npm has for this rpg-engine's API, ours first, each with the version installed here and whether npm has a newer one (D-442). */
@@ -378,6 +391,13 @@ function themeLine(theme: ListedTheme): string
     return theme.problems === undefined ? `${named}${variants}` : `${named} (not offered: ${theme.problems[0]})`;
 }
 
+/** An avatar as list says it: with its version, the folder a linked one is read from, and why it is not offered while it fails a check. */
+function avatarLine(avatar: ListedAvatar): string
+{
+    const named = `${avatar.name}${avatar.version === undefined ? "" : ` ${avatar.version}`}${avatar.linked === undefined ? "" : `, linked from ${avatar.linked}`}`;
+    return avatar.problems === undefined ? named : `${named} (not offered: ${avatar.problems[0]})`;
+}
+
 /** What install says of a theme: copied, linked from its author's folder, or made from the template and linked, with what keeps it from being offered. */
 function themeInstalledText(result: Extract<PackageResult, { kind: "theme-installed"; }>): string
 {
@@ -404,14 +424,14 @@ const packageRead = {
     instead: "add it on the dashboard's Packages page, or type the same package install in their terminal, in the campaign's folder",
 };
 
-/** The folder of this computer package install links, a theme's: refused when it is a .zip, a link, an npm name or a folder with no theme.yaml at its top. */
+/** The folder of this computer package install links, a theme's or an avatar's: refused when it is a .zip, a link, an npm name or a folder with neither file at its top. */
 function linkableFolder(context: Context, name: string): string
 {
     const folder = resolve(context.folder, name);
 
-    if (/\.zip$/i.test(name) || /^https?:\/\//i.test(name) || !isThemeFolder(folder)) {
+    if (/\.zip$/i.test(name) || /^https?:\/\//i.test(name) || !(isThemeFolder(folder) || isAvatarFolder(folder))) {
         throw new Refusal(
-            `${name} cannot be linked: link takes a theme's folder on this computer, with theme.yaml at its top. Give that folder, or install without link to copy a package. Nothing changed.`,
+            `${name} cannot be linked: link takes a theme's or an avatar's folder on this computer, with theme.yaml or avatar.yaml at its top. Give that folder, or install without link to copy a package. Nothing changed.`,
             "not-linkable",
             { name },
         );

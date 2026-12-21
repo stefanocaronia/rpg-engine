@@ -42,8 +42,8 @@ export interface InstalledLanguage
 }
 
 /**
- * Whether a package is on this computer, by its name as package takes it: an extension, a game system or a language npm installed (D-510); a theme or a
- * language of data alone, theme:<id> and language:<code> too.
+ * Whether a package is on this computer, by its name as package takes it: an extension, a game system or a language npm installed (D-510); a theme, an
+ * avatar or a language of data alone, theme:<id>, avatar:<id> and language:<code> too.
  */
 export function isInstalledPackage(context: Context, name: string): boolean
 {

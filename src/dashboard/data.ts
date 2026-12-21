@@ -1542,3 +1542,309 @@ export type WidgetPart =
     | { rows: { label: WidgetText; value?: WidgetValue; note?: WidgetText; }[]; }
     | { table: { head: WidgetText[]; rows: WidgetValue[][]; }; }
     | { image: { extension: string; file: string; version: number; }; alt: WidgetText; };
+
+/**
+ * The avatars of the game master the page may show, as /api/avatar gives them (D-662): the engine's robot first, then those installed on this computer that
+ * pass their checks; the campaign, its system and the avatar that system names, for the page to show until the player chooses another in Settings.
+ */
+export interface ShownAvatars
+{
+    /** The campaign's id among the player's preferences, which keep the avatar chosen for it; none outside a campaign. */
+    campaign?: string;
+    /** The name of the game system the campaign plays; none before it has one. */
+    system?: string;
+    /** The id of the avatar the campaign's system names as its default, when it is installed and passes its checks; else none, and the robot stands. */
+    default?: string;
+    /** Every avatar the page may show, the robot first, its id robot. */
+    avatars: ShownAvatar[];
+}
+
+/** An avatar as the page shows it: its id, its name, its version and description, and what the page draws, by its form. */
+export type ShownAvatar = {
+    /** Its id: robot for the engine's own, else the folder it is installed in, from its name; what the player's choice keeps. */
+    id: string;
+    /** Its name, as Settings shows it. */
+    name: string;
+    version?: string;
+    /** A line saying what it is, as Settings shows it. */
+    description?: string;
+} & (LivingShownAvatar | PicturesShownAvatar);
+
+/** A living drawing: its tree and CSS, which the page builds element by element in a shadow root, and its small one. */
+export interface LivingShownAvatar
+{
+    form: "drawing";
+    drawing: AvatarDrawing;
+    /** Its small one, a drawing without moods or the address of a picture; none when it gives none, and the drawing stands, in its neutral mood, still. */
+    small?: AvatarDrawing | { picture: string; };
+}
+
+/** A picture for each mood, by their addresses, which the page shows as images: they run nothing. */
+export interface PicturesShownAvatar
+{
+    form: "pictures";
+    /** The address of each mood's picture; two moods may share one. */
+    moods: Record<Mood, string>;
+    /** The address of its small picture; none, and its neutral one stands, scaled. */
+    small?: string;
+    /** The address of its picture for the master away; none, and its neutral one stands, dimmed. */
+    asleep?: string;
+}
+
+/**
+ * A living drawing as the server sends it: never markup, a tree whose names are all on avatarTags and avatarAttributes, and its own CSS, the text of a
+ * sheet the page adopts in the drawing's shadow root alone. Its <style> comes in the layer drawing; each style attribute as a rule keyed by its element's
+ * data-avatar-style, outside any layer.
+ */
+export interface AvatarDrawing
+{
+    root: AvatarNode;
+    css: string;
+}
+
+/** An element of a living drawing: its name, its attributes, its marks, and what it holds; an <image>'s href is the address the server serves its picture at. */
+export interface AvatarNode
+{
+    tag: string;
+    attributes: Record<string, string>;
+    /** What the page moves it by: the group of a mood, mood-<name>, the part that blinks, blink, the part that breathes, breathe. */
+    marks?: AvatarMark[];
+    children?: (AvatarNode | { text: string; })[];
+}
+
+/** A mark of a living drawing's element: the group of a mood, the part that blinks, the part that breathes. */
+export type AvatarMark = `mood-${Mood}` | "blink" | "breathe";
+
+/** The elements the page may build of a living drawing, in the SVG namespace: the server's allow-list, which a test keeps the same. */
+export const avatarTags: readonly string[] = [
+    "svg",
+    "g",
+    "path",
+    "rect",
+    "circle",
+    "ellipse",
+    "line",
+    "polyline",
+    "polygon",
+    "text",
+    "tspan",
+    "title",
+    "desc",
+    "defs",
+    "use",
+    "symbol",
+    "linearGradient",
+    "radialGradient",
+    "stop",
+    "clipPath",
+    "mask",
+    "pattern",
+    "marker",
+    "filter",
+    "feBlend",
+    "feColorMatrix",
+    "feComponentTransfer",
+    "feComposite",
+    "feConvolveMatrix",
+    "feDiffuseLighting",
+    "feDisplacementMap",
+    "feDistantLight",
+    "feDropShadow",
+    "feFlood",
+    "feFuncA",
+    "feFuncB",
+    "feFuncG",
+    "feFuncR",
+    "feGaussianBlur",
+    "feMerge",
+    "feMergeNode",
+    "feMorphology",
+    "feOffset",
+    "fePointLight",
+    "feSpecularLighting",
+    "feSpotLight",
+    "feTile",
+    "feTurbulence",
+    "image",
+    "animate",
+    "animateTransform",
+    "animateMotion",
+    "set",
+    "mpath",
+];
+
+/** The attributes the page may set on a living drawing's elements: the server's allow-list, which a test keeps the same. */
+export const avatarAttributes: readonly string[] = [
+    "id",
+    "class",
+    "role",
+    "aria-hidden",
+    "focusable",
+    "href",
+    "fill",
+    "fill-opacity",
+    "fill-rule",
+    "stroke",
+    "stroke-width",
+    "stroke-opacity",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-miterlimit",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "opacity",
+    "color",
+    "display",
+    "visibility",
+    "overflow",
+    "clip-path",
+    "clip-rule",
+    "mask",
+    "filter",
+    "stop-color",
+    "stop-opacity",
+    "flood-color",
+    "flood-opacity",
+    "lighting-color",
+    "marker-start",
+    "marker-mid",
+    "marker-end",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "font-style",
+    "font-variant",
+    "font-stretch",
+    "text-anchor",
+    "dominant-baseline",
+    "alignment-baseline",
+    "baseline-shift",
+    "letter-spacing",
+    "word-spacing",
+    "text-decoration",
+    "writing-mode",
+    "paint-order",
+    "vector-effect",
+    "shape-rendering",
+    "image-rendering",
+    "text-rendering",
+    "color-interpolation",
+    "color-interpolation-filters",
+    "transform-origin",
+    "pointer-events",
+    "isolation",
+    "mix-blend-mode",
+    "viewBox",
+    "preserveAspectRatio",
+    "version",
+    "x",
+    "y",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "cx",
+    "cy",
+    "r",
+    "rx",
+    "ry",
+    "fx",
+    "fy",
+    "fr",
+    "width",
+    "height",
+    "d",
+    "points",
+    "pathLength",
+    "transform",
+    "gradientTransform",
+    "gradientUnits",
+    "patternTransform",
+    "patternUnits",
+    "patternContentUnits",
+    "spreadMethod",
+    "offset",
+    "clipPathUnits",
+    "maskUnits",
+    "maskContentUnits",
+    "markerWidth",
+    "markerHeight",
+    "markerUnits",
+    "refX",
+    "refY",
+    "orient",
+    "dx",
+    "dy",
+    "rotate",
+    "textLength",
+    "lengthAdjust",
+    "filterUnits",
+    "primitiveUnits",
+    "in",
+    "in2",
+    "result",
+    "stdDeviation",
+    "edgeMode",
+    "type",
+    "values",
+    "mode",
+    "operator",
+    "k1",
+    "k2",
+    "k3",
+    "k4",
+    "kernelMatrix",
+    "order",
+    "divisor",
+    "bias",
+    "targetX",
+    "targetY",
+    "preserveAlpha",
+    "surfaceScale",
+    "diffuseConstant",
+    "specularConstant",
+    "specularExponent",
+    "kernelUnitLength",
+    "scale",
+    "xChannelSelector",
+    "yChannelSelector",
+    "radius",
+    "baseFrequency",
+    "numOctaves",
+    "seed",
+    "stitchTiles",
+    "azimuth",
+    "elevation",
+    "z",
+    "pointsAtX",
+    "pointsAtY",
+    "pointsAtZ",
+    "limitingConeAngle",
+    "tableValues",
+    "slope",
+    "intercept",
+    "amplitude",
+    "exponent",
+    "attributeName",
+    "attributeType",
+    "from",
+    "to",
+    "by",
+    "keyTimes",
+    "keySplines",
+    "keyPoints",
+    "calcMode",
+    "additive",
+    "accumulate",
+    "begin",
+    "end",
+    "dur",
+    "repeatCount",
+    "repeatDur",
+    "restart",
+    "min",
+    "max",
+    "path",
+    "origin",
+    "data-avatar-style",
+];

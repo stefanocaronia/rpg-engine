@@ -286,6 +286,8 @@ export interface GameSystem
     attribution?: string;
     /** Its default theme of the dashboard, a theme's GitHub repository, installed with the system (D-639); none when it names none. */
     theme?: string;
+    /** Its default avatar of the game master, an avatar's GitHub repository, installed with the system (D-662); none when it names none. */
+    avatar?: string;
     /** The kind of each field it declares (SYS-8). */
     fields: Record<string, FieldKind>;
     /** Its coins, as config takes them, "gp 100, sp 10, cp 1", or as campaign.yaml writes them (D-182, DAT-1). */

@@ -12,7 +12,7 @@ import { AdventureView } from "./adventure/adventure.tsx";
 import type { AskCoauthor } from "./adventure/gaps.ts";
 import { useEntryLinks } from "./adventure/links.ts";
 import { useTrial } from "./adventure/trial-line.tsx";
-import { answer, closeCard, readActs, readAsked, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
+import { answer, closeCard, readActs, readAsked, readAvatars, readChoices, readGameTheme, readModules, readPrefs, readView, readWidgets, sendSeen } from "./api.ts";
 import { type AskMaster, AskMasterContext, useDrawings } from "./chat/ask-master.ts";
 import { chatView, lastHeard, questionPlace, unseenWords, waitingQuestion } from "./chat/chat.ts";
 import { type ChatSide, logicalSide } from "./chat/dock.ts";
@@ -58,6 +58,7 @@ import { SettingsView } from "./settings/settings.tsx";
 import { SetupView, useSetup } from "./settings/setup.tsx";
 import { PartyStrip, type Tokened } from "./sheet/party.tsx";
 import { type FreeRoll, MemberSheet } from "./sheet/sheet.tsx";
+import { restoreAvatar, takeAvatars } from "./shell/avatars.ts";
 import { columnLimits, columnShown, frameStyle, sectionScroller, useColumnWidth, useSideEnd, useSideOpen } from "./shell/frame.ts";
 import { useReopen } from "./shell/home.ts";
 import { useLoadingGone } from "./shell/loading.ts";
@@ -204,6 +205,8 @@ function App()
         }, () => undefined);
         // The themes this computer has, and the system's default among them (D-639).
         void readGameTheme().then((theme) => takeSystemStyle(theme), () => undefined);
+        // The master's avatars, and the one the system names (D-662).
+        void readAvatars().then(takeAvatars, () => undefined);
         void modulesNow.then((read) => {
             if (modulesAsked <= moduleReading.current.shown) {
                 return;
@@ -1399,6 +1402,8 @@ takeSharedPrefs(window.rpgEnginePrefs ?? { shared: [], prefs: {} });
 restoreTheme();
 // The theme as this browser last showed it, before the first drawing: the server's answer takes its place where it differs.
 restoreSystemStyle();
+// The master's avatar as this browser last showed it, so that it shows at once.
+restoreAvatar();
 startTooltips();
 noMenuOnHeldLinks();
 

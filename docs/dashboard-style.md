@@ -6,11 +6,11 @@ The dashboard is the table beside the chat where the game is played. It reads li
 
 ## 1. Tokens
 
-Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use, or atop the rule of the one part that draws with it (the coins' metals). One written by hand in a rule of `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
+Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use, or atop the rule of the one part that draws with it. One written by hand in `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
 
 ### Colour
 
-Two seeds, the robot's navy and gold. A token that changes with the theme is `light-dark()`, which takes colours only.
+Two seeds, the robot's navy and gold. A token that changes with the theme is `light-dark()`, colours only.
 
 | Token | Use |
 |---|---|
@@ -63,15 +63,15 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 | `--wait` 500 ms | Rest before a tooltip shows |
 
 - `--ease` for most, `--ease-out` coming in, `--ease-in` leaving, `--ease-bounce` for one pop, in script too.
-- A loop only for what waits for the player: their turn, a check asked, the robot.
+- A loop only for what waits for the player: their turn, a check asked, the master.
 - Motion never makes the player wait.
 - Motion goes inside `@media (prefers-reduced-motion: no-preference)`; script checks `matchMedia` first. Under reduced motion only what leaves animates, at once.
 
 ## 2. Parts
 
-- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (robot, sections, the rest below, dice last; folded to icons by its button; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs. No foot: its links are in Info.
+- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (master, sections, the rest below, dice last; folded to icons by its button; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs. No foot: its links are in Info.
 - **Page**: a `.page-stack` of cards under a `PageHead`, heard, not seen, past a phone. The page never changes section by itself. A long section: tabs, then open cards.
-- **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page, scroll sideways instead. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
+- **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page: they scroll. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
 - **Card**: `<details class="group">` with `CardHeader`, keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card. A theme changes all kinds by `cards` and `--card-*`, never a class.
 - **Buttons**: `.button`; `.gold` for the one main action of a view, `.quiet` secondary, `.danger` for loss. `.icon-button` always with `aria-label` and the same words in `data-tip`; `.tonal` when it floats. What goes somewhere is a link, what does something a button.
 - **Links**: in the accent, thinly underlined; `.md-link` to a game page; `OutLink` out to the web, with the outward arrow after its last word, announced to a screen reader. An address to type elsewhere is text to copy, not a link.
@@ -84,15 +84,16 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
 - **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
 - **Dice**: an outcome against a target says Success or Failure with a tick or cross.
-- **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, Esc closes and returns focus. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
-- **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name. Every control without words has one.
+- **Dialogs and sheets**: `role="dialog"` named by its title; focus on its first control, and back on closing. On a phone, a sheet from the bottom (`PhoneSheet`). One with an action has a quiet button before it: Close where it informs, Cancel where it confirms a change; the X stays. A change to the rules confirms first, Cancel focused; elsewhere the quiet button never takes focus.
+- **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name.
 - **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`: other marks use `::before` or an element.
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
 - **Pictures beside words**: at their top, never centred.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.
 - **Levels**: a structure's known levels from the top, beside a place's map (`place/levels.tsx`); a dashed «?» only where a known passage leads.
 - **Days**: rows of ten, never seven: the game has no weeks.
-- **Loading**: the robot, its die spinning on its screen (`.loading`); no words: the language is not known yet.
+- **Avatar** (`shell/avatar.tsx`): the master, clipped in a shadow root; still when small or with less motion; a living one reads `--robot-*` or any token.
+- **Loading**: the master's avatar, its die spinning (`.loading`); no words: the language is not known yet.
 - **What is still to write**: only in a campaign for writing, a dashed line in `--muted` with a button to ask the co-author; never a problem's colour.
 - **Empty and waiting**: one muted sentence: what will fill the place and who; never a blank, never a spinner alone.
 - **More than one player character**: each is named, never "you".
@@ -110,9 +111,9 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 - **Right to left**: logical properties only; the page mirrors by itself. Maps and dice stay left to right. Numbers, notations and names inside sentences are isolated (`isolated()`, `<bdi>`, `.num`); game text has `dir="auto"`. Arrows that point a way turn; arrow keys follow the reading (`arrowStep`).
 - **Widths**: a phone up to 600 px (one column, sections in a bottom bar); past it the frame, its column beside while the section keeps 400 px. Check 360 and 1280 px in both themes.
-- **No widening**: at 360 nothing widens the page: grids `minmax(0, 1fr)`, long names `overflow-wrap: anywhere`, a row that cannot fit scrolls.
+- **No widening** at 360: grids `minmax(0, 1fr)`, long names `overflow-wrap: anywhere`, a row that cannot fit scrolls.
 - **The phone's screen**: parts keep clear of notches with `--safe-*`; heights that follow the window in `dvh`.
-- **Touch**: under `(pointer: coarse)` controls are at least `--target` (44 px); a smaller-drawn control takes room around it, never overlapping another's. Fields are 44 px and 16 px text. Hover styles inside `@media (hover: hover)`. No tap flash, double-tap zoom, pull to reload or held-control selection; the story stays selectable.
+- **Touch**: under `(pointer: coarse)` controls are at least `--target` (44 px); a smaller-drawn control takes room around it, never overlapping another's. Fields are 44 px. Hover styles inside `@media (hover: hover)`. No tap flash, double-tap zoom, pull to reload or held-control selection; the story stays selectable.
 - **Keyboard**: everything is reachable; a group is one Tab stop with arrows inside; Esc closes; after a change focus goes somewhere sensible, never the body nor under what stays on top. A dimmed control is `aria-disabled`, keeping its focus. Focus ring: the accent, 2 px, offset 2 px.
 - **Screen readers**: each part a landmark named by its heading; icons `aria-hidden` with the control named; what changes by itself in a polite `role="status"`, said once, short.
 - Text zoomed to 200% still fits; nothing depends on hover alone.
@@ -153,6 +154,6 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 
 A theme ([the theme guide](guides/theme.md#themeyaml)) gives colours, corners, faces and the hooks below, light and dark, with variants. It changes values, never rules: every hook is declared in `tokens.css` with today's look; one left `initial` keeps each part's own. The page's own look is Lantern; Settings picks a theme per campaign, the system's default first ([game-systems.md](game-systems.md#theme)).
 
-- **Hooks**, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action.
-- What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the robot, the words, right to left and the phone.
+- **Hooks**, by group: fonts, titles, textures, cards, buttons and tabs, marks, shadows, paper and maps, portraits, the Theme dice, the main action, the robot's colours.
+- What stays the page's: layout, room, sizes, motion, the state layer, focus ring and tooltips, the words, right to left and the phone.
 - A theme's own style sheet, in `theme-style`, may change all of that but the focus ring and the tooltips; Settings never shows it, so the theme can always be turned off at `#/settings`.

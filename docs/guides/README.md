@@ -1,6 +1,6 @@
 # Build
 
-A package adds to RPG Engine without changing it: a game to play, something more for every game, a story, a look, a language. There are five kinds, each with its guide:
+A package adds to RPG Engine without changing it: a game to play, something more for every game, a story, a look, a face for the master, a language. There are six kinds, each with its guide:
 
 | Kind | What it adds | Made of | Shared on |
 |---|---|---|---|
@@ -8,9 +8,10 @@ A package adds to RPG Engine without changing it: a game to play, something more
 | [Extension](extension.md) | commands, fields and widgets for any game | data and TypeScript | npm |
 | [Adventure](adventure.md) | a world to play: places, people, quests | data | GitHub, or a `.zip` |
 | [Theme](theme.md) | how the dashboard looks | data | GitHub, or a `.zip` |
+| [Avatar](avatar.md) | how the game master looks, in each mood | data | GitHub, or a `.zip` |
 | [Language](language.md) | the dashboard in a language, by hand | data | GitHub, or npm |
 
-`rpg package new` makes a new game system, extension or theme that already works: start from there. An adventure starts as a campaign you write in; a language starts from a translation the dashboard has.
+`rpg package new` makes a new game system, extension, theme or avatar that already works: start from there. An adventure starts as a campaign you write in; a language starts from a translation the dashboard has.
 
 ## Packages with code
 
@@ -35,7 +36,7 @@ Code reaches the game through `game`, the object the engine gives it: the engine
 
 ## Packages of data
 
-An adventure, a theme or a language is a folder of files, with no code: no window asks the player. It is shared as a GitHub repository with a topic (`rpg-engine-adventure`, `rpg-engine-theme`, `rpg-engine-language`), which lists it on the Packages page, or as a `.zip`. A player installs it from the Packages page, or with `rpg package install <link, .zip or folder>`.
+An adventure, a theme, an avatar or a language is a folder of files, with no code: no window asks the player. It is shared as a GitHub repository with a topic (`rpg-engine-adventure`, `rpg-engine-theme`, `rpg-engine-avatar`, `rpg-engine-language`), which lists it on the Packages page, or as a `.zip`. A player installs it from the Packages page, or with `rpg package install <link, .zip or folder>`.
 
 ## Working with an AI
 

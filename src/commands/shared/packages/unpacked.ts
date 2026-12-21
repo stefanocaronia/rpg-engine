@@ -1,5 +1,6 @@
-// Where the packages of data alone live on this computer, for every campaign: themes and languages unpacked by the engine, apart from npm's packages.
+// Where the packages of data alone live on this computer, for every campaign: themes, avatars and languages unpacked by the engine, apart from npm's packages.
 import { dirname, join } from "node:path";
+import { type InstalledAvatar, installedAvatars } from "../../../avatars/index.ts";
 import { refuseTwice } from "../../../core/archive-paths.ts";
 import type { PackageEntry } from "../../../core/archive.ts";
 import type { Context } from "../../../core/context.ts";
@@ -9,10 +10,10 @@ import { comparableText } from "../../../core/text.ts";
 import { installedLanguages, type LanguagePack } from "../../../languages/index.ts";
 import { type InstalledTheme, installedThemes } from "../../../themes/index.ts";
 
-/** The most the files a theme or a language keeps may weigh, all together: faces and pictures, or phrases and a Guide. */
+/** The most the files a theme, an avatar or a language keeps may weigh, all together: faces and pictures, or phrases and a Guide. */
 export const largestUnpacked = 20 * 1024 * 1024;
 
-/** The most the .zip of a theme or a language may unpack to, before what it keeps is chosen. */
+/** The most the .zip of a theme, an avatar or a language may unpack to, before what it keeps is chosen. */
 export const largestDataZip = 50 * 1024 * 1024;
 
 // The file beside a theme's or a language's own where it came from: a dot, so that no package brings one of its own.
@@ -24,6 +25,12 @@ const staleAfter = 60 * 60 * 1000;
 export function themesFolder(context: Context): string | undefined
 {
     return context.unpacked === undefined ? undefined : join(context.unpacked, "themes");
+}
+
+/** The folder of the avatars installed on their own; undefined where nothing installs them. */
+export function avatarsFolder(context: Context): string | undefined
+{
+    return context.unpacked === undefined ? undefined : join(context.unpacked, "avatars");
 }
 
 /** The folder of the languages installed as data alone; undefined where nothing installs them. */
@@ -52,16 +59,29 @@ export function findTheme(context: Context, name: string): InstalledTheme | unde
     return themesHere(context).find((one) => one.id === name.trim() || (one.theme !== undefined && comparableText(one.theme.name) === comparableText(name)));
 }
 
-/** A theme or a language of data alone, as a name finds it. */
-export type Unpacked = { kind: "theme"; theme: InstalledTheme; } | { kind: "language"; pack: LanguagePack; };
+/** The avatars installed on this computer, those refused included with why; never the engine's own robot. */
+export function avatarsHere(context: Context): InstalledAvatar[]
+{
+    const folder = avatarsFolder(context);
+    return folder === undefined ? [] : installedAvatars(folder);
+}
+
+/** An installed avatar by its id or its name; undefined when there is none. */
+export function findAvatar(context: Context, name: string): InstalledAvatar | undefined
+{
+    return avatarsHere(context).find((one) => one.id === name.trim() || (one.avatar !== undefined && comparableText(one.avatar.name) === comparableText(name)));
+}
+
+/** A theme, an avatar or a language of data alone, as a name finds it. */
+export type Unpacked = { kind: "theme"; theme: InstalledTheme; } | { kind: "avatar"; avatar: InstalledAvatar; } | { kind: "language"; pack: LanguagePack; };
 
 /**
- * The theme or the language of data alone a name finds: theme:<id or name> and language:<code or name> name one kind alone; an npm name, @scope/name or
- * npm:name, none. Without a prefix a theme first, then a language; undefined when none is here.
+ * The theme, the avatar or the language of data alone a name finds: theme:<id or name>, avatar:<id or name> and language:<code or name> name one kind alone;
+ * an npm name, @scope/name or npm:name, none. Without a prefix a theme first, then an avatar, then a language; undefined when none is here.
  */
 export function findUnpacked(context: Context, name: string): Unpacked | undefined
 {
-    const prefixed = /^(theme|language):(.+)$/i.exec(name.trim());
+    const prefixed = /^(theme|avatar|language):(.+)$/i.exec(name.trim());
     const kind = prefixed?.[1].toLowerCase();
     const asked = prefixed?.[2] ?? name;
 
@@ -69,18 +89,25 @@ export function findUnpacked(context: Context, name: string): Unpacked | undefin
         return undefined;
     }
 
-    const theme = kind === "language" ? undefined : findTheme(context, asked);
-    const pack = kind === "theme" || theme !== undefined ? undefined : findDataLanguage(context, asked);
-    return theme !== undefined ? { kind: "theme", theme } : pack !== undefined ? { kind: "language", pack } : undefined;
+    const theme = kind === undefined || kind === "theme" ? findTheme(context, asked) : undefined;
+    const avatar = theme === undefined && (kind === undefined || kind === "avatar") ? findAvatar(context, asked) : undefined;
+    const pack = theme === undefined && avatar === undefined && (kind === undefined || kind === "language") ? findDataLanguage(context, asked) : undefined;
+    return theme !== undefined ? { kind: "theme", theme } : avatar !== undefined ? { kind: "avatar", avatar } : pack !== undefined ? { kind: "language", pack } : undefined;
 }
 
-/** How a theme or a language of data alone is named to be told from an npm package of the same name: theme:<id>, language:<code>. */
+/** How a theme, an avatar or a language of data alone is named to be told from an npm package of the same name: theme:<id>, avatar:<id>, language:<code>. */
 export function unpackedName(found: Unpacked): string
 {
-    return found.kind === "theme" ? `theme:${found.theme.id}` : `language:${found.pack.code}`;
+    return found.kind === "theme" ? `theme:${found.theme.id}` : found.kind === "avatar" ? `avatar:${found.avatar.id}` : `language:${found.pack.code}`;
 }
 
-/** Where a theme or a language of data alone came from, as it was installed: a GitHub repository's link, another link, a .zip's or a folder's path. */
+/** The name of a theme, an avatar or a language of data alone, as the player knows it. */
+export function unpackedTitle(found: Unpacked): string
+{
+    return found.kind === "theme" ? (found.theme.theme?.name ?? found.theme.id) : found.kind === "avatar" ? (found.avatar.avatar?.name ?? found.avatar.id) : found.pack.name;
+}
+
+/** Where a theme, an avatar or a language of data alone came from, as it was installed: a GitHub repository's link, another link, a .zip's or a folder's path. */
 export function unpackedSource(folder: string): string | undefined
 {
     return files().text(join(folder, sourceFileName))?.trim() || undefined;
@@ -107,7 +134,7 @@ export function findDataLanguage(context: Context, name: string): LanguagePack |
     return installedLanguages(languageFolders(context)).find((pack) => isDataLanguage(context, pack) && [pack.code, pack.name, pack.package].some((one) => comparableText(one) === wanted));
 }
 
-/** The files of a package of data a theme or a language keeps, those `keep` takes; refused, with `code`, when they weigh more than `what` may, or come twice. */
+/** The files of a package of data a theme, an avatar or a language keeps, those `keep` takes; refused, with `code`, when they weigh more than `what` may, or come twice. */
 export function keptFiles(label: string, entries: PackageEntry[], keep: (parts: string[]) => boolean, code: string, what: string): PackageEntry[]
 {
     const kept = entries.filter(([parts]) => keep(parts));

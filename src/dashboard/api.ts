@@ -12,6 +12,7 @@ import type {
     RealStreets,
     ResetPoint,
     SharedPrefs,
+    ShownAvatars,
     ShownModule,
     ShownPlace,
     ShownTheme,
@@ -315,6 +316,17 @@ export interface ShownInstalledTheme
     problems?: string[];
 }
 
+/** An avatar of the game master installed on this computer (D-662): its id, name, version and line, the folder a linked one is read from, why one fails its checks. */
+export interface ShownInstalledAvatar
+{
+    id: string;
+    name: string;
+    version?: string;
+    description?: string;
+    linked?: string;
+    problems?: string[];
+}
+
 /** An adventure of the campaign, with the game date it came in on, and whether it can still go: not once the story touched it (D-476). */
 export interface ShownAdventure
 {
@@ -402,6 +414,7 @@ export interface PackagesView
     missing: string[];
     languages?: ShownLanguage[];
     themes?: ShownInstalledTheme[];
+    avatars?: ShownInstalledAvatar[];
     working?: PackageWork;
 }
 
@@ -443,6 +456,12 @@ export async function readGameTheme(): Promise<ShownTheme>
     return await readJson<ShownTheme>("/api/theme");
 }
 
+/** The game master's avatars this computer has (D-662), the robot first, each as the page draws it, with the system's default among them. */
+export async function readAvatars(): Promise<ShownAvatars>
+{
+    return await readJson<ShownAvatars>("/api/avatar");
+}
+
 /** The player's preferences the computer keeps for every device (D-605), with the keys they may have. */
 export async function readPrefs(): Promise<SharedPrefs>
 {
@@ -466,7 +485,7 @@ export async function readModules(): Promise<ShownModule[]>
 }
 
 /** The kinds of packages. */
-export type PackageKind = "system" | "adventure" | "extension" | "language" | "theme";
+export type PackageKind = "system" | "adventure" | "extension" | "language" | "theme" | "avatar";
 
 /** A package one may add (D-486): what the player needs to trust it, whether it brings code, what to add it by, and whether it is here already. */
 export interface CatalogEntry

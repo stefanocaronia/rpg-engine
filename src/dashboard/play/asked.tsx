@@ -10,6 +10,7 @@ import { AskedTargetLine } from "../parts/target.tsx";
 import { MapSheet } from "../place/sheet.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { sectionScroller } from "../shell/frame.ts";
+import { SmallRobot } from "../shell/master.tsx";
 import { t } from "../text.ts";
 import { asksRoll, shownAnswers } from "./answering.ts";
 import { AnswerButtons, HandNote, HandSwitch, useAnswering, useByHand } from "./answers.tsx";
@@ -392,7 +393,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
         const shown = shownAnswers(asked, byHand, !roomy);
         return (
             <section ref={banner} class={classes} aria-label={writing() ? t("What the co-author asks") : t("What the master asks")}>
-                {who === undefined ? <img class="asked-robot" src="/assets/favicon.svg" alt="" /> : <AskedWho member={who} />}
+                {who === undefined ? <SmallRobot className="asked-robot" /> : <AskedWho member={who} />}
                 <p class="asked-bar-question">
                     {who !== undefined && (
                         <>
@@ -416,7 +417,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
         // Once clicked, the banner folds away while the engine rolls, so that the page does not jump when it goes.
         <section ref={banner} class={classes} aria-labelledby={`asked-${asked.id}`}>
             {toggle}
-            {who === undefined ? <img class="asked-robot" src="/assets/favicon.svg" alt="" /> : <AskedWho member={who} />}
+            {who === undefined ? <SmallRobot className="asked-robot" /> : <AskedWho member={who} />}
             <div class="asked-body">
                 {/* On the player's turn in a fight, the banner says so: the turn's own notice gives way to it (D-315). With more player characters, whom it asks. */}
                 {yourTurn ? <p class="eyebrow asked-turn">{turnWords(who?.name ?? turnName)}</p> : who !== undefined && <p class="eyebrow asked-turn">{t("For {name}", { name: who.name })}</p>}
@@ -483,7 +484,7 @@ function AskedWho({ member }: { member: Member; })
     return (
         <span class="asked-who">
             <Token member={member} side={sideOf(member.role)} />
-            <img class="asked-who-robot" src="/assets/favicon.svg" alt="" />
+            <SmallRobot className="asked-who-robot" />
         </span>
     );
 }
@@ -493,9 +494,10 @@ function foldedRoom(element: HTMLElement): number
 {
     const style = getComputedStyle(element);
     const inner = element.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
-    const robot = element.querySelector<HTMLElement>(".asked-robot, .asked-who");
+    // The robot is a drawing, which has no offsetWidth: its box's width, as the portrait's.
+    const robot = element.querySelector(".asked-robot, .asked-who");
     const gap = Number.parseFloat(style.columnGap) || 0;
-    const beside = matchMedia("(max-width: 600px)").matches ? 0 : (robot?.offsetWidth ?? 0) + questionRoom + 2 * gap;
+    const beside = matchMedia("(max-width: 600px)").matches ? 0 : (robot?.getBoundingClientRect().width ?? 0) + questionRoom + 2 * gap;
     return inner - beside;
 }
 

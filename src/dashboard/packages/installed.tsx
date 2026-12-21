@@ -1,12 +1,14 @@
 // The rows of what is installed: the game systems, the campaign's adventures, the extensions, those the campaign lacks, the themes, the languages.
 import type { ComponentChildren } from "preact";
-import type { ShownAdventure, ShownExtension, ShownInstalledTheme, ShownLanguage, ShownSystem } from "../api.ts";
+import type { ShownAdventure, ShownExtension, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage, ShownSystem } from "../api.ts";
 import { writing } from "../kind.ts";
 import { gameDateLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
 import { phraseLabel, systemTitleLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
+import { AvatarView } from "../shell/avatar.tsx";
+import { avatarsRead } from "../shell/avatars.ts";
 import { gameStyle } from "../shell/system-style.ts";
 import { t } from "../text.ts";
 import { OwnPageLinks } from "./page.tsx";
@@ -347,4 +349,79 @@ export function LanguageRow(
 export function languageTitle(language: ShownLanguage): string
 {
     return phraseLabel(languageName(language.code, pageLanguage()) ?? language.name);
+}
+
+/**
+ * An avatar of the game master installed on this computer (D-662): its small one, its name, its line, its version and GitHub's newer one, and whether this
+ * campaign shows it now; one that fails a check, in red with why, which Settings does not offer.
+ */
+export function AvatarRow(
+    { avatar, newer, needs, shown, fresh, state, onUpdate, onUninstall }: {
+        avatar: ShownInstalledAvatar;
+        newer?: string | undefined;
+        needs: ComponentChildren;
+        shown: boolean;
+        fresh: boolean;
+        state: RowState;
+        onUpdate(): void;
+        onUninstall(): void;
+    },
+)
+{
+    const name = <bdi>{avatar.name}</bdi>;
+    const problems = avatar.problems ?? [];
+    const uninstall = <UninstallButton name={avatar.name} busy={state.busy} onClick={onUninstall} />;
+    // As the page draws it, once the server said: the avatars that pass their checks.
+    const drawn = avatarsRead().avatars.find((one) => one.id === avatar.id);
+
+    if (problems.length > 0) {
+        return (
+            <PackageRow
+                tile="alert"
+                tone="broken"
+                name={name}
+                about={<span class="package-red">{t("It does not pass the page's checks: Settings does not offer it.")}</span>}
+                meta={
+                    <>
+                        {avatar.version !== undefined && `${avatar.version} · `}
+                        {/* The first of what to fix is enough to tell why; its maker reads the rest in the package's list. */}
+                        <bdi class="package-why">{problems[0]}</bdi>
+                    </>
+                }
+                row={`avatar:${avatar.id}`}
+                fresh={fresh}
+                actions={uninstall}
+            >
+                <WorkNote work={state.work} />
+                <SaidNote said={state.said} />
+            </PackageRow>
+        );
+    }
+
+    return (
+        <PackageRow
+            tile="avatar"
+            picture={drawn === undefined ? undefined : <AvatarView avatar={drawn} small className="package-avatar" />}
+            name={name}
+            about={avatar.description}
+            meta={(avatar.version !== undefined || shown) && (
+                <>
+                    <VersionMeta version={avatar.version} />
+                    {shown && `${avatar.version !== undefined ? " · " : ""}${t("the master of this campaign")}`}
+                </>
+            )}
+            needs={needs}
+            row={`avatar:${avatar.id}`}
+            fresh={fresh}
+            actions={
+                <>
+                    {newer !== undefined && <UpdateButton name={avatar.name} version={newer} busy={state.busy} onClick={onUpdate} />}
+                    {uninstall}
+                </>
+            }
+        >
+            <WorkNote work={state.work} />
+            <SaidNote said={state.said} />
+        </PackageRow>
+    );
 }

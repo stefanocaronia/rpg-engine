@@ -1,16 +1,26 @@
 // What the package command gives back
+import type { AvatarForm } from "../../avatars/index.ts";
 import type { Extension } from "../../extensions/index.ts";
 import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
 
 export type PackageResult =
-    | { kind: "list"; installed: Installed[]; missing: string[]; adventures: { title: string; version: string; since?: string; removable: boolean; }[]; systems: InstalledSystem[]; languages: InstalledLanguage[]; themes: ListedTheme[]; }
+    | {
+        kind: "list";
+        installed: Installed[];
+        missing: string[];
+        adventures: { title: string; version: string; since?: string; removable: boolean; }[];
+        systems: InstalledSystem[];
+        languages: InstalledLanguage[];
+        themes: ListedTheme[];
+        avatars: ListedAvatar[];
+    }
     | { kind: "available"; packages: Available[]; failed?: string; }
     | { kind: "installed"; extension: Extension; verified: boolean; commands: string[]; codeLeftOut: boolean; already: boolean; part?: string; tools: string; }
     | { kind: "removed"; name: string; }
     | { kind: "uninstalled"; name: string; wasUsed: boolean; extension: boolean; }
-    | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; }
+    | { kind: "system-installed"; system: InstalledSystem; plays?: string; loaded?: { runs: true; } | { why: string; }; theme?: SystemTheme; avatar?: SystemTheme; }
     | { kind: "language-installed"; language: InstalledLanguage; replaced?: string; missing: number; }
     | {
         kind: "theme-installed";
@@ -23,13 +33,22 @@ export type PackageResult =
         variantProblems?: string[];
         made?: true;
     }
+    | {
+        kind: "avatar-installed";
+        avatar: { id: string; name: string; version?: string; };
+        replaced?: { name: string; version?: string; };
+        /** The author's folder a linked avatar is read from, with what keeps it from being offered, and the form package new just made it in. */
+        linked?: string;
+        problems?: string[];
+        made?: AvatarForm;
+    }
     /** A game system or an extension package new made, by its title, npm name and the name its commands start with, in its folder. */
     | { kind: "package-made"; made: "system" | "extension"; title: string; package: string; name: string; folder: string; }
     | ({ kind: "adventure-installed"; } & AdventureInstalled)
     | ({ kind: "adventure-removed"; } & AdventureRemoved)
     | ({ kind: "exported"; } & AdventureExported);
 
-/** The default theme of a game system just installed (D-639): installed with it, by its name, or its repository and why it could not be. */
+/** The default theme or avatar of a game system just installed (D-639, D-662): installed with it, by its name, or its repository and why it could not be. */
 export type SystemTheme = { installed: string; } | { link: string; why: string; };
 
 /** A package on this computer, as list gives it to the master and to the dashboard; broken when it does not read (D-442); with where its problems are reported. */
@@ -64,4 +83,17 @@ export interface ListedTheme
     problems?: string[];
     /** What keeps a variant of its colours from being offered, while the theme is. */
     variantProblems?: string[];
+}
+
+/** An avatar of the game master on this computer, for every campaign: its id, its name, its form, the folder a linked one is read from, and why it is not offered. */
+export interface ListedAvatar
+{
+    id: string;
+    name: string;
+    version?: string;
+    description?: string;
+    /** A living drawing or a picture for each mood; none while it fails a check. */
+    form?: AvatarForm;
+    linked?: string;
+    problems?: string[];
 }

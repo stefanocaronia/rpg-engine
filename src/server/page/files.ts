@@ -7,7 +7,7 @@ import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { files, type FileStore, isInside, withFiles } from "../../core/store.ts";
 import { decoded, securityHeaders, send, sendTagged } from "./http.ts";
-import { loadingHtml } from "./loading.ts";
+import { type LoadingAvatar, loadingHtml } from "./loading.ts";
 
 // From src/ and from dist/ alike, the built page is in dist/dashboard, one level up.
 export const builtPage = fileURLToPath(new URL("../../../dist/dashboard/", import.meta.url));
@@ -66,6 +66,12 @@ export const pagePolicy = `default-src 'self'; script-src 'self' 'wasm-unsafe-ev
  */
 export const pageHtml = pageShell("/app.js", ["/prefs.js", "/boot.js"]);
 
+/** A campaign's page whose master is an avatar other than the robot (D-662): its loading screen shows that one, or the die alone. */
+export function campaignPageHtml(avatar: LoadingAvatar | undefined): string
+{
+    return avatar === undefined ? pageHtml : pageShell("/app.js", ["/prefs.js", "/boot.js"], avatar);
+}
+
 /** The launcher's page: the same shell, its own entry. */
 export const launcherHtml = pageShell("/launcher/main.js");
 
@@ -111,9 +117,9 @@ export function sendFile(file: string | undefined, path: string, request: Incomi
  * The page's shell, with its policy's import map and style, loading the entry given; `first`, the scripts of the page's own that run before its first drawing.
  * Its loading screen shows over the page, busy until its code has something to show.
  */
-function pageShell(entry: string, first: string[] = []): string
+function pageShell(entry: string, first: string[] = [], avatar?: LoadingAvatar): string
 {
-    const loading = loadingHtml(builtPage);
+    const loading = loadingHtml(builtPage, avatar);
     return [
         "<!doctype html>",
         // The page writes in the player's language, and the story in the campaign's: never a browser's translation over them.

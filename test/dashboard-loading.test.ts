@@ -21,4 +21,14 @@ describe("the loading screen", () => {
         expect(screen).not.toMatch(/<title>|<p[ >]|<script/);
         expect(loadingHtml(makeTempFolder())).toBe("");
     });
+
+    it("shows another avatar's neutral picture over the die, a living drawing's die alone, never the robot that then changes (D-662)", () => {
+        const picture = loadingHtml(pageFolder, { picture: '/avatars/owl.abc/moods/neutral "1".png' });
+        expect(picture).toContain('<div class="loading-art picture"><img class="loading-avatar" src="/avatars/owl.abc/moods/neutral &quot;1&quot;.png" alt="">');
+        expect(picture).not.toContain('<svg class="robot"');
+        const alone = loadingHtml(pageFolder, "die");
+        expect(alone).toContain('<div class="loading-art alone">');
+        expect(alone).toContain('<div class="loading-die">');
+        expect(alone).not.toContain('<svg class="robot"');
+    });
 });

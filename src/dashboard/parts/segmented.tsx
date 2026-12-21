@@ -20,14 +20,16 @@ export interface Option
 
 /**
  * Values to choose one of, as a radio group: the arrows move among them and choose, passing over those that cannot be chosen, one stop of Tab; the chosen
- * one in gold. Named, and described, by the ids given. As `tiles`, each a picture with its name under it, as a gallery of themes.
+ * one in gold. Named, and described, by the ids given. As `tiles`, each a picture with its name under it, as a gallery of themes. `onAgain`, what the chosen one
+ * does when it is pressed again, by a click or a key, as showing the faces of the avatar chosen.
  */
-export function Segmented({ label, described, options, value, onPick, tiles = false }: {
+export function Segmented({ label, described, options, value, onPick, onAgain, tiles = false }: {
     label: string;
     described?: string | undefined;
     options: Option[];
     value?: string | undefined;
     onPick(value: string, byKey: boolean): void;
+    onAgain?(value: string): void;
     tiles?: boolean;
 })
 {
@@ -62,7 +64,7 @@ export function Segmented({ label, described, options, value, onPick, tiles = fa
                     aria-checked={option.value === value}
                     aria-disabled={option.off === true ? true : undefined}
                     tabIndex={index === Math.max(at, 0) ? 0 : -1}
-                    onClick={() => option.value !== value && option.off !== true && onPick(option.value, false)}
+                    onClick={() => (option.value === value ? onAgain?.(value) : option.off !== true && onPick(option.value, false))}
                 >
                     {option.picture}
                     {tiles ? <span class="tile-name">{option.label}</span> : option.label}

@@ -4,8 +4,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { extname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { nameId } from "../core/packages/id.ts";
 import { contrast, distance, isLight, mix, reading } from "./contrast.ts";
-import { nameId } from "./id.ts";
 import { type MapColours, mapTokens } from "./maps.ts";
 
 /** The name of a theme's file in its folder. */
@@ -30,6 +30,12 @@ const requiredColours = ["paper", "panel", "rule", "ink", "muted", "accent", "go
 const optionalColours = ["panel-2", "float", "gold-ink", "warn", "on-low", "action", "on-action", "dice", "on-dice"] as const;
 
 type ColourName = (typeof requiredColours)[number] | (typeof optionalColours)[number];
+
+/** The master robot's colours a mode may give, each the page's hook of its name: its body, trim, face's screen and face, and the screen it holds and its shade. */
+const robotColours = ["robot-body", "robot-trim", "robot-display", "robot-face", "robot-screen", "robot-screen-shade"] as const;
+
+// The robot's face and the screen it is drawn on, as tokens.css gives them: the check measures the one against the other where a theme leaves either.
+const robotDefaults = { "robot-face": "#fff4d5", "robot-display": "#192d4d" };
 
 /** A theme as read, its files checked and its derived colours filled in. */
 export interface Theme
@@ -135,6 +141,8 @@ export interface ThemeMode
     headInk2?: string;
     /** Where the mode gives its maps their own colours, every custom property the maps read, by its name without the dashes, worked out of them. */
     maps?: Record<string, string>;
+    /** The robot's colours the mode gives, by the name of their hook without the dashes. */
+    robot?: Partial<Record<(typeof robotColours)[number], string>>;
 }
 
 /** The shapes of a button or a tab: the page's rounded corners, square, a pill, or cut. */
@@ -393,7 +401,15 @@ function modeColours(asked: ModeColours): Omit<ThemeMode, "pageTexture" | "barTe
         ...optional("headInk", asked["head-ink"]),
         ...optional("headInk2", asked["head-ink-2"]),
         ...(asked.maps === undefined ? {} : { maps: mapTokens(asked.maps, colours) }),
+        ...robotOf(asked),
     };
+}
+
+/** The robot's colours a mode gives, none where it gives none. */
+function robotOf(asked: ModeColours): Pick<ThemeMode, "robot">
+{
+    const given = Object.fromEntries(robotColours.flatMap((name) => (asked[name] === undefined ? [] : [[name, asked[name]]])));
+    return Object.keys(given).length === 0 ? {} : { robot: given };
 }
 
 /** The theme's hooks with the main action's words on its button and a die's numbers on it, measured when a mode gives either apart from the strong colour. */
@@ -574,6 +590,8 @@ const optionalColourKeys = {
     "bar-ink": colour.optional(),
     "head-ink": colour.optional(),
     "head-ink-2": colour.optional(),
+    // The master's robot, in every picture of it.
+    ...Object.fromEntries(robotColours.map((name) => [name, colour.optional()])) as Record<(typeof robotColours)[number], z.ZodOptional<typeof colour>>,
 };
 
 // The colours a mode gives its maps (D-603): the paper and the ink, and those worked out of them unless it gives them.
@@ -719,12 +737,23 @@ function legibilityProblems(mode: ThemeModeName, given: ThemeMode, hooks: Hooks)
     const maps = given.maps;
     // A bar's fill and a mark of the theme's own colour are drawings on the card: 3:1, as the focus ring on the page.
     const barPairs: Pair[] = given.bar === undefined ? [] : [{ ink: "bar", ground: "panel", least: 3, change: "bar" }];
-    const all = [...pairsOf(hooks), ...barPairs, ...(maps === undefined ? [] : mapPairs)];
+    // The robot's face is a drawing on the screen of its face, the page's logo: 3:1, its own or the page's colours.
+    const robotPairs: Pair[] = [{ ink: "robot-face", ground: "robot-display", least: 3, change: "robot-face" }];
+    const all = [...pairsOf(hooks), ...barPairs, ...robotPairs, ...(maps === undefined ? [] : mapPairs)];
     // The maps' few colours by the names theme.yaml gives them, what it left out as worked out.
     const ofMaps: Record<string, string> = maps === undefined
         ? {}
         : { "maps.paper": maps["map-paper"], "maps.ink": maps["map-ink"], "maps.floor": maps["map-floor"], "maps.land": maps["m-land"], "maps.things": maps["map-wood"], "maps.water": maps["map-water"] };
-    const written: Record<string, string> = { ...given.colours, "card-edge": given.cardEdge, "card-grain": given.cardGrain, black: "#000000", ...(given.bar === undefined ? {} : { bar: given.bar }), ...ofMaps };
+    const written: Record<string, string> = {
+        ...given.colours,
+        "card-edge": given.cardEdge,
+        "card-grain": given.cardGrain,
+        black: "#000000",
+        ...(given.bar === undefined ? {} : { bar: given.bar }),
+        ...robotDefaults,
+        ...given.robot,
+        ...ofMaps,
+    };
     const shown = measured(written, mode);
     const failing = all.filter((pair) => !reads(pair, shown));
     const problems = [...new Set(failing.map((pair) => pair.change))].map((change) => {

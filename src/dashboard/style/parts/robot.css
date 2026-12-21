@@ -1,0 +1,36 @@
+/* The master's robot wherever the page draws it, the top's, the loading screen's and the small one of a question or a roll: its parts coloured by their
+   classes from the theme's hooks, over the colours its files keep for the browser's tab. The face's lines are filled or stroked as each mood draws them;
+   the co-author's quill keeps its own purples. */
+@layer parts {
+    .robot .robot-housing {
+        fill: var(--robot-body);
+    }
+
+    .robot :is(.robot-antenna, .robot-ears) {
+        fill: var(--robot-trim);
+    }
+
+    .robot .robot-display {
+        fill: var(--robot-display);
+    }
+
+    .robot :is(.robot-eyes, .robot-mouth, .robot-brows):not([fill="none"]) {
+        fill: var(--robot-face);
+    }
+
+    .robot :is(.robot-eyes, .robot-mouth, .robot-brows)[stroke]:not([stroke="none"]) {
+        stroke: var(--robot-face);
+    }
+
+    .robot :is(.robot-screen-front, .robot-book-spine) {
+        fill: var(--robot-screen);
+    }
+
+    .robot :is(.robot-book-lines, .robot-quill-ink) {
+        stroke: var(--robot-screen);
+    }
+
+    .robot :is(.robot-screen-side, .robot-die, .robot-book-cover) {
+        fill: var(--robot-screen-shade);
+    }
+}

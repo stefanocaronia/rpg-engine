@@ -42,6 +42,8 @@ package of its own, never a folder of the system ([the theme guide](guides/theme
 - Installing the system installs its theme too, unless a theme from that repository is here; a theme that cannot be installed never stops
   the system's, and the result says why.
 - A campaign starts in the system's default theme when it is installed, else in Lantern, the page's own look; the player picks another in Settings.
+- `avatar: https://github.com/<owner>/<repo>` names the system's default avatar of the game master the same way: installed with it, never
+  stopping its install; else the robot.
 
 ### fields
 

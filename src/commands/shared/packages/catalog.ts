@@ -1,8 +1,9 @@
 // The catalog of the packages one may add (D-485, D-486): what npm has for this rpg-engine, extensions, game systems and languages, and the packages of data
-// alone GitHub has by their topic, adventures, themes and languages, each with what the player needs to trust it and whether it is here already.
+// alone GitHub has by their topic, adventures, themes, avatars and languages, each with what the player needs to trust it and whether it is here already.
 import { join } from "node:path";
 import { parse } from "yaml";
 import { type AdventureManifest, readManifest } from "../../../adventures/index.ts";
+import type { InstalledAvatar } from "../../../avatars/index.ts";
 import type { CampaignKind } from "../../../core/campaign-kinds.ts";
 import type { Context, PackageInfo } from "../../../core/context.ts";
 import { DownloadRefused } from "../../../core/download.ts";
@@ -16,10 +17,10 @@ import { isVerified } from "../../../packages/index.ts";
 import { systemFolders } from "../../../systems/index.ts";
 import { type InstalledTheme, previewMapped, type ThemePreview } from "../../../themes/index.ts";
 import { type InstalledAdventure, installedAdventures } from "../books/adventures.ts";
-import { isDataLanguage, isSameSource, languageFolders, themesHere, unpackedSource } from "./unpacked.ts";
+import { avatarsHere, isDataLanguage, isSameSource, languageFolders, themesHere, unpackedSource } from "./unpacked.ts";
 
 /** The kinds of packages the catalog lists. */
-export type CatalogKind = "system" | "adventure" | "extension" | "language" | "theme";
+export type CatalogKind = "system" | "adventure" | "extension" | "language" | "theme" | "avatar";
 
 /** A package one may add, as the page lists it (D-486 (3)). */
 export interface CatalogEntry
@@ -129,6 +130,7 @@ export async function installableSystemsLine(context: Context, kind: CampaignKin
 const githubTopics = [
     { kind: "adventure", topic: "rpg-engine-adventure", file: "adventure.yaml" },
     { kind: "theme", topic: "rpg-engine-theme", file: "theme.yaml" },
+    { kind: "avatar", topic: "rpg-engine-avatar", file: "avatar.yaml" },
     { kind: "language", topic: "rpg-engine-language", file: "language.yaml" },
 ] as const;
 
@@ -234,11 +236,12 @@ interface Here
 {
     adventures: InstalledAdventure[];
     themes: InstalledTheme[];
+    avatars: InstalledAvatar[];
     languages: LanguagePack[];
 }
 
 /**
- * The adventures, themes and languages GitHub has by their topics, the three searches side by side, each repository read from the file at its top; one without
+ * The adventures, themes, avatars and languages GitHub has by their topics, the searches side by side, each repository read from the file at its top; one without
  * one that reads is left out, and a search that fails leaves the others listed.
  */
 async function githubEntries(root: string, context: Context, last: GithubRead): Promise<{ entries: CatalogEntry[]; failed?: string; read: GithubRead; }>
@@ -272,7 +275,7 @@ async function githubEntries(root: string, context: Context, last: GithubRead): 
             return { topic, found: [], failed: why };
         }
     }));
-    const here: Here = { adventures: installedAdventures(root), themes: themesHere(context), languages: installedLanguages(languageFolders(context)).filter((one) => isDataLanguage(context, one)) };
+    const here: Here = { adventures: installedAdventures(root), themes: themesHere(context), avatars: avatarsHere(context), languages: installedLanguages(languageFolders(context)).filter((one) => isDataLanguage(context, one)) };
     const found = searched.flatMap((one) => one.found);
     const entries = found.map((one) => {
         try {
@@ -280,6 +283,8 @@ async function githubEntries(root: string, context: Context, last: GithubRead): 
                 ? adventureEntry(one.repository, readManifest(one.text, one.repository.full_name), here)
                 : one.kind === "theme"
                 ? themeEntry(one.repository, one.text, here)
+                : one.kind === "avatar"
+                ? avatarEntry(one.repository, one.text, here)
                 : languageEntry(one.repository, one.text, here);
         } catch {
             return undefined;
@@ -345,6 +350,23 @@ function themeEntry(repository: Repository, text: string, here: Here): CatalogEn
     return readableEntry(preview === undefined ? entry : { ...entry, preview: previewMapped(preview, (file) => previewAddress(repository, file)) }, read.engine);
 }
 
+/**
+ * An avatar GitHub has, by the name, version and engine its avatar.yaml gives; here only when it was installed from this repository, never one linked for its
+ * author. Its checks are made as it is installed.
+ */
+function avatarEntry(repository: Repository, text: string, here: Here): CatalogEntry | undefined
+{
+    const read = parse(text) as { name?: unknown; version?: unknown; engine?: unknown; description?: unknown; } | null;
+
+    if (typeof read?.name !== "string" || read.name.trim() === "") {
+        return undefined;
+    }
+
+    const found = here.avatars.find((one) => one.linked !== true && isSameSource(unpackedSource(one.entry), repository.html_url));
+    const entry = githubEntry("avatar", repository, read.name, versionOf(read.version), found === undefined ? undefined : (found.avatar?.version ?? ""));
+    return readableEntry(typeof read.description === "string" && read.description.trim() !== "" ? { ...entry, description: read.description } : entry, read.engine);
+}
+
 /** A theme's preview as its theme.yaml writes it, one file for both modes or one for each; its checks are made as it is installed. */
 function previewWritten(given: unknown): ThemePreview | undefined
 {
@@ -385,7 +407,7 @@ function languageEntry(repository: Repository, text: string, here: Here): Catalo
 }
 
 /**
- * A theme or a language as this engine reads it, by the lowest rpg-engine its file asks (D-515 (2)): one that asks a newer engine is no update, and says the
+ * A theme, an avatar or a language as this engine reads it, by the lowest rpg-engine its file asks (D-515 (2)): one that asks a newer engine is no update, and says the
  * engine its version needs; not offered when it is not here, as npm's that no version of reads, since adding it would be refused.
  */
 function readableEntry(entry: CatalogEntry, asked: unknown): CatalogEntry | undefined

@@ -63,6 +63,7 @@ export function addedText(kind: PackageKind | undefined): string
         system: t("The game system is on this computer, for a new campaign."),
         language: t("The language is on this computer, for every campaign."),
         theme: t("The theme is on this computer, for every campaign: choose it in Settings, under Theme."),
+        avatar: t("The avatar is on this computer, for every campaign: choose it in Settings, under Avatar."),
     };
     return kind === undefined ? t("Done.") : texts[kind];
 }
@@ -79,8 +80,12 @@ export function doneText(action: PackageAction, name: string): string
 }
 
 /** What uninstalling does, by kind. */
-export function uninstallText(what: "system" | "extension" | "language" | "theme")
+export function uninstallText(what: "system" | "extension" | "language" | "theme" | "avatar")
 {
+    if (what === "avatar") {
+        return <p>{t("It goes off this computer: where you chose it, the master goes back to the robot.")}</p>;
+    }
+
     if (what === "theme") {
         return <p>{t("It goes off this computer: where you chose it, the page goes back to {name}.", { name: defaultThemeName })}</p>;
     }

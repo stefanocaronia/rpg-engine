@@ -16,10 +16,10 @@ import { campaignWorld } from "../shared/campaign/world.ts";
 import { campaignExamples } from "../shared/examples.ts";
 import { loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code.ts";
 import { listedExtensions, runsCode } from "../shared/packages/extensions.ts";
-import { isSameSource, languageFolders, themesHere, unpackedSource } from "../shared/packages/unpacked.ts";
+import { avatarsHere, isSameSource, languageFolders, themesHere, unpackedSource } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { playerYes } from "./consent.ts";
-import { themeFromLink } from "./data.ts";
+import { avatarFromLink, themeFromLink } from "./data.ts";
 import { installedAs, installedExtensionFolder, type InstalledLanguage, isSystemHere, languagesHere, systemsHere, unreadSystemWhy, usable } from "./here.ts";
 import { pagePhrases, takeOffLanguage } from "./language.ts";
 import type { PackageResult, SystemTheme } from "./result.ts";
@@ -62,7 +62,7 @@ export async function installCampaignSystem(context: Context, tried: Set<string>
         }
 
         const version = result.kind === "system-installed" && result.system.version !== undefined ? ` ${result.system.version}` : "";
-        const theme = result.kind === "system-installed" ? systemThemeText(result.theme) : "";
+        const theme = result.kind === "system-installed" ? [systemThemeText(result.theme), systemThemeText(result.avatar, "avatar")].filter((line) => line !== "").join(" ") : "";
         return `The campaign's game system, ${ours.name}, was not on this computer: RPG Engine installed it, ${ours.package}${version}, one of its own. Its pages and rules are there from now.`
             + (theme === "" ? "" : ` ${theme}`)
             + namesNote(root, context, ours.name);
@@ -293,16 +293,30 @@ async function systemInstalled(root: string, context: Context, spec: string, nam
     appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: system.verified, kind: "system" }));
     const plays = readTextSetting(root, "system");
     const loaded = system.used && system.code ? await loadedNow(context, system.name) : undefined;
-    const link = readableSystems(context.systemFolders).find((one) => one.name === system.name)?.theme;
-    const theme = link === undefined ? undefined : await defaultThemeInstalled(root, context, link);
-    return { kind: "system-installed", system, ...(plays === undefined ? {} : { plays }), ...(loaded === undefined ? {} : { loaded }), ...(theme === undefined ? {} : { theme }) };
+    const read = readableSystems(context.systemFolders).find((one) => one.name === system.name);
+    const theme = read?.theme === undefined ? undefined : await defaultThemeInstalled(root, context, read.theme);
+    const avatar = read?.avatar === undefined ? undefined : await defaultAvatarInstalled(root, context, read.avatar);
+    return {
+        kind: "system-installed",
+        system,
+        ...(plays === undefined ? {} : { plays }),
+        ...(loaded === undefined ? {} : { loaded }),
+        ...(theme === undefined ? {} : { theme }),
+        ...(avatar === undefined ? {} : { avatar }),
+    };
 }
 
 /** What install says of the default theme of a system just installed (D-639): installed with it, or why not, the page keeping its own look; nothing else. */
-export function systemThemeText(theme: SystemTheme | undefined): string
+export function systemThemeText(theme: SystemTheme | undefined, kind: "theme" | "avatar" = "theme"): string
 {
     if (theme === undefined) {
         return "";
+    }
+
+    if (kind === "avatar") {
+        return "installed" in theme
+            ? `Its avatar of the game master, ${theme.installed}, is installed too: the dashboard shows it unless the player picks another in Settings.`
+            : `Its avatar of the game master, ${theme.link}, could not be installed: ${theme.why}; the dashboard keeps the robot. The player can add it later on the Packages page.`;
     }
 
     return "installed" in theme
@@ -323,6 +337,25 @@ async function defaultThemeInstalled(root: string, context: Context, link: strin
     try {
         const result = await themeFromLink(root, context, link);
         return result.kind === "theme-installed" ? { installed: result.theme.name } : undefined;
+    } catch (error) {
+        const why = (error instanceof Error ? error.message : String(error)).replace(/\s*Nothing changed\.$/, "").replace(/\.$/, "");
+        return { link, why };
+    }
+}
+
+/**
+ * Installs the default avatar a game system names (D-662), from its repository, unless an avatar from there is installed already: its name, or why it could
+ * not be, which never stops the system's install; nothing when it was here.
+ */
+async function defaultAvatarInstalled(root: string, context: Context, link: string): Promise<SystemTheme | undefined>
+{
+    if (avatarsHere(context).some((one) => isSameSource(unpackedSource(one.entry), link))) {
+        return undefined;
+    }
+
+    try {
+        const result = await avatarFromLink(root, context, link);
+        return result.kind === "avatar-installed" ? { installed: result.avatar.name } : undefined;
     } catch (error) {
         const why = (error instanceof Error ? error.message : String(error)).replace(/\s*Nothing changed\.$/, "").replace(/\.$/, "");
         return { link, why };

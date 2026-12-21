@@ -54,6 +54,7 @@ status-line: [luck, defense]
 # progression, tables, values                # levels, tables formulas read, closed lists
 # sheet-dice, sheet-actions, sheet-verbs     # the dashboard's free rolls and the player's actions
 # theme: https://github.com/you/your-theme   # its default theme of the dashboard, a theme's repository
+# avatar: https://github.com/you/your-avatar # its default avatar of the game master, an avatar's repository
 # icons, widgets, figures                    # its widgets on the dashboard, which its code's hooks fill
 `;
 }

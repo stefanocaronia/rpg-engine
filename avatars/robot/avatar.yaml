@@ -1,0 +1,6 @@
+# The engine's own avatar: the robot game master, a living drawing made by the same contract as any avatar's.
+name: Robot
+version: 1.0.0
+description: A friendly robot game master, with its screen and a die
+drawing: avatar.svg
+small: small.svg

@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
+import { folderPrint } from "../src/core/packages/linked.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { startDashboard } from "../src/server/dashboard/index.ts";
-import { contrast, drawnOrnament, drawnTexture, folderPrint, readTheme, themeCss, themeFile, themeFilesNamed, themeIconNames, themeKeys, themeTemplate } from "../src/themes/index.ts";
+import { contrast, drawnOrnament, drawnTexture, readTheme, themeCss, themeFile, themeFilesNamed, themeIconNames, themeKeys, themeTemplate } from "../src/themes/index.ts";
 import { inPlay, makeTempFolder, testContext } from "./support.ts";
 
 const fake = fileURLToPath(new URL("./systems/fake", import.meta.url));
@@ -195,6 +196,24 @@ describe("a theme as the engine reads it", () => {
         expect(css(apart.theme!)).toContain("--dice-body: #e8e2c8;\n        --dice-ink: #1f2a1f;");
         const unreadable = readTheme(themeLike((yaml) => yaml.replace('low: "#a3331f"', 'low: "#a3331f"\n  action: "#1f3f6b"\n  on-action: "#2d5a3a"\n  dice: "#e8e2c8"\n  on-dice: "#fbfaf4"')));
         expect(unreadable.problems.map((problem) => problem.split(":1")[0])).toEqual(["light: on-action #2d5a3a does not read: on action #1f3f6b is 1.32", "light: on-dice #fbfaf4 does not read: on dice #e8e2c8 is 1.24"]);
+    });
+
+    it("colours the master's robot where a mode gives it, its face measured on the screen it is drawn on", () => {
+        const plain = readTheme(fakeTheme).theme!;
+        const css = (theme: typeof plain): string => themeCss(theme, "/theme");
+        // Left out, the page's own robot: a theme that does not give it looks as before.
+        expect(css(plain)).not.toContain("--robot-");
+        const given = readTheme(themeLike((yaml) => yaml.replace('low: "#a3331f"', 'low: "#a3331f"\n  robot-body: "#9fd3a8"\n  robot-display: "#0f1410"\n  robot-face: "#9fd3a8"')));
+        expect(given.problems).toEqual([]);
+        expect(given.theme!.modes.light.robot).toEqual({ "robot-body": "#9fd3a8", "robot-display": "#0f1410", "robot-face": "#9fd3a8" });
+        expect(given.theme!.modes.dark.robot).toBeUndefined();
+        expect(css(given.theme!)).toContain("--robot-body: #9fd3a8;");
+        // A face that does not show on the page's own screen, with the nearest that does; the screen measured as tokens.css gives it.
+        const unread = readTheme(themeLike((yaml) => yaml.replace('low: "#a3331f"', 'low: "#a3331f"\n  robot-face: "#2a3a5a"')));
+        expect(unread.problems).toEqual([expect.stringMatching(/^light: robot-face #2a3a5a does not read: on robot-display #192d4d is 1\.\d\d:1, the page needs 3:1; #[0-9a-f]{6} would do$/)]);
+        const tokens = readFileSync(fileURLToPath(new URL("../src/dashboard/style/tokens.css", import.meta.url)), "utf8");
+        expect(tokens).toContain("--robot-display: #192d4d;");
+        expect(tokens).toContain("--robot-face: #fff4d5;");
     });
 
     it("says to change a ground when no one colour reads on all it sits on", () => {
@@ -448,7 +467,8 @@ describe("the hooks a theme may give beyond colours and faces (D-575)", () => {
         const { theme, problems } = readTheme(themeLike((yaml) => `${hooked(yaml)}${rust}`.replace('  title-glow: "#2d5a3a"', '  title-glow: "#2d5a3a"\n  maps: {paper: "#0a0f0b", ink: "#9fd3a8"}'), files));
         expect(problems).toEqual([]);
         expect(theme?.variants.map((variant) => variant.name)).toEqual(["Ledger green", "Rust"]);
-        const light = { ...theme!.modes.light, bar: "#2d5a3a", barTexture: { picture: "images/ruled.svg", fit: "tile" as const }, maps: theme!.modes.dark.maps };
+        const robot = { "robot-body": "#2d5a3a", "robot-trim": "#2d5a3a", "robot-display": "#0f1410", "robot-face": "#9fd3a8", "robot-screen": "#2d5a3a", "robot-screen-shade": "#1f2a1f" };
+        const light = { ...theme!.modes.light, bar: "#2d5a3a", barTexture: { picture: "images/ruled.svg", fit: "tile" as const }, maps: theme!.modes.dark.maps, robot };
         const full = { ...theme!, textFont: "Face", titleFont: "Face", storyFont: "Face", storySize: 1.1, titleCase: "capitals" as const, barShape: "slanted" as const, pipShape: "slanted" as const, modes: { ...theme!.modes, light } };
         const css = themeCss(full, "/theme");
         const layer = css.slice(css.indexOf("@layer theme {"), css.indexOf("@layer guarantees"));

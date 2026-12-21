@@ -1,6 +1,7 @@
-// package new: a theme of the dashboard, made and linked at once, or the skeleton of a game system or an extension, an npm package in TypeScript that its
+// package new: a theme of the dashboard or an avatar of the game master, made and linked at once, or the skeleton of a game system or an extension, an npm package in TypeScript that its
 // author builds, tests, installs in a campaign and publishes.
 import { join, resolve } from "node:path";
+import { type AvatarForm, avatarId } from "../../avatars/index.ts";
 import type { Context } from "../../core/context.ts";
 import { ourSystems } from "../../core/packages/declarations.ts";
 import type { NewPackage } from "../../core/packages/skeleton.ts";
@@ -11,11 +12,12 @@ import { getVersion } from "../../core/version.ts";
 import { extensionTemplate, shortName } from "../../extensions/index.ts";
 import { readableSystems, systemTemplate } from "../../systems/index.ts";
 import { themeId } from "../../themes/index.ts";
+import { avatarMade } from "./avatar.ts";
 import type { PackageResult } from "./result.ts";
 import { themeMade } from "./theme.ts";
 
 /** What package new makes. */
-export const newKinds = ["theme", "system", "extension"] as const;
+export const newKinds = ["theme", "avatar", "system", "extension"] as const;
 
 export type NewKind = (typeof newKinds)[number];
 
@@ -23,12 +25,20 @@ export type NewKind = (typeof newKinds)[number];
 const npmName = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const commandPrefix = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
-/** Makes a new package of this kind, by a title or an npm name, in an empty folder: by default the folder of its name in the one the command runs from. */
-export async function packageMade(root: string | undefined, context: Context, kind: NewKind, given: string, folder: string | undefined): Promise<PackageResult>
+/**
+ * Makes a new package of this kind, by a title or an npm name, in an empty folder: by default the folder of its name in the one the command runs from. An
+ * avatar is a living drawing, or a picture for each mood in `form` pictures.
+ */
+export async function packageMade(root: string | undefined, context: Context, kind: NewKind, given: string, folder: string | undefined, form: AvatarForm = "drawing"): Promise<PackageResult>
 {
     if (kind === "theme") {
         const target = emptyFolder(context, folder ?? themeId(given));
         return themeMade(root, context, given, target);
+    }
+
+    if (kind === "avatar") {
+        const target = emptyFolder(context, folder ?? avatarId(given));
+        return avatarMade(root, context, given, form, target);
     }
 
     const made = newPackage(kind, given);

@@ -72,7 +72,7 @@ RPG Engine takes no pull requests: we write its code with our AI, from your repo
 
 ## Make a package
 
-A package adds to RPG Engine without changing it: a game system, an extension, an adventure, a theme of the dashboard or a language. A game system or an extension may bring code too: commands for the master, work done as time passes or after a roll, widgets and drawings on the dashboard. `rpg package new` makes a game system, an extension or a theme that already works, and [the guides](https://stefanocaronia.github.io/rpg-engine/guides/) take you from there to sharing it.
+A package adds to RPG Engine without changing it: a game system, an extension, an adventure, a theme of the dashboard, an avatar of the game master or a language. A game system or an extension may bring code too: commands for the master, work done as time passes or after a roll, widgets and drawings on the dashboard. `rpg package new` makes a game system, an extension, a theme or an avatar that already works, and [the guides](https://stefanocaronia.github.io/rpg-engine/guides/) take you from there to sharing it.
 
 ## How it works
 

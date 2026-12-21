@@ -42,6 +42,30 @@
         overflow: hidden;
     }
 
+    /* A master of another avatar (D-662): its neutral picture with the die spinning under it; a living drawing, which only the page's code builds, the die
+       alone meanwhile, never the robot that then changes. */
+    .loading-art.picture {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+    }
+
+    .loading-avatar {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: contain;
+    }
+
+    .loading-art:is(.picture, .alone) .loading-die {
+        position: static;
+        width: 56px;
+    }
+
+    .loading-art.alone {
+        width: 56px;
+    }
+
     .loading-frames {
         display: block;
         width: 100%;

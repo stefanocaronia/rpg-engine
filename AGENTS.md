@@ -25,6 +25,7 @@ This file is about **developing** rpg-engine. The instructions for **playing** a
 | `docs/` | the docs for developers and agents: `structure.md`, `architecture.md`, `game-systems.md`, `extensions.md`, `dashboard-style.md`, `commands.md` (generated), `hosts.md` (what works in each AI host, for players too); `guides/`, how to make a package; the player's guide is Help's, `src/dashboard/guide/` | yes | no |
 | `src/` | core, CLI, MCP server, the dashboard's server and page (`src/dashboard/`) | yes | built into `dist/` |
 | `systems/` | `free`, the one game system the engine ships; a campaign plays one, required; the others are packages with repos of their own, the 5e `../rpg-engine-5e` and Ironsworn `../rpg-engine-ironsworn`, a test system for now | yes | yes |
+| `avatars/` | `robot`, the engine's own avatar of the game master, read as any avatar package is | yes | yes |
 | `instructions/` | game instructions for the AI, installed into each campaign | yes | yes |
 | `plugins/` | the engine's plugin for OpenCode, installed into each campaign as `.opencode/plugins/rpg.js` | yes | yes |
 | `test/` | tests, and the fake game system they play, `test/systems/fake` | yes | no |

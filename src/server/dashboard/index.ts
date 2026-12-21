@@ -8,15 +8,15 @@ import { systemTexts } from "../../commands/shared/books/system-texts.ts";
 import { type PageTranslator, pageTranslator } from "../../commands/shared/books/words.ts";
 import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
 import { loadCampaignCode } from "../../commands/shared/packages/code.ts";
-import { themesFolder } from "../../commands/shared/packages/unpacked.ts";
+import { avatarsFolder, themesFolder } from "../../commands/shared/packages/unpacked.ts";
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
+import { folderPrint, linkedFolders } from "../../core/packages/linked.ts";
 import type { SessionStore } from "../../core/session-store.ts";
 import { withFiles } from "../../core/store.ts";
 import { lookUntil } from "../../core/wait.ts";
 import { helperCommand, queueInCodex } from "../../helpers/index.ts";
 import { samePath } from "../../library/index.ts";
 import { loadSystemCode } from "../../systems/index.ts";
-import { folderPrint, linkedThemeFolders } from "../../themes/index.ts";
 import { answers, askPage, builtPage, send } from "../page/index.ts";
 import { type Acts, newActs } from "../player-acts.ts";
 import { choicesNews } from "./choices.ts";
@@ -125,7 +125,7 @@ const heldFor = 60_000;
 // How often the server looks at an import under way, for the pages to tell how far it is (D-491 (11)).
 const importLookEvery = 2000;
 
-// How often the server looks at the folders of the themes linked for their authors, for the pages to show each change (one second).
+// How often the server looks at the folders of the themes and the avatars linked for their authors, for the pages to show each change (one second).
 const themesLookEvery = 1000;
 
 // How long a table waits for a chat to say it gives the page, then for its port to go free, and how often it looks.
@@ -473,8 +473,8 @@ function serve(server: Server, served: Served): Dashboard
     }, importLookEvery);
     importLook.unref();
 
-    // A theme linked for its author is written in a folder of theirs, which the session does not watch: a print of its files is taken now and then, and the
-    // pages hear when it changes, to take the theme again.
+    // A theme or an avatar linked for its author is written in a folder of theirs, which the session does not watch: a print of its files is taken now and
+    // then, and the pages hear when it changes, to take it again.
     let themesSeen = linkedThemesNow(served);
     const themesLook = setInterval(() => {
         const now = linkedThemesNow(served);
@@ -562,13 +562,13 @@ function importNow(served: Served): string
     }
 }
 
-/** A print of the files of the themes linked on this computer, read as they are now; empty when none is linked. */
+/** A print of the files of the themes and the avatars linked on this computer, read as they are now; empty when none is linked. */
 function linkedThemesNow(served: Served): string
 {
-    const themes = themesFolder(served.context);
+    const installed = [themesFolder(served.context), avatarsFolder(served.context)].filter((folder) => folder !== undefined);
 
     try {
-        return themes === undefined ? "" : folderPrint(linkedThemeFolders(themes));
+        return folderPrint(installed.flatMap(linkedFolders));
     } catch {
         return "";
     }

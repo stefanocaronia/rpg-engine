@@ -7,7 +7,7 @@ import { sectionAddress, sectionLabel } from "../address.ts";
 import { changeSetting, readSettings, type SettingChange } from "../api.ts";
 import { chatSide, dockFrom } from "../chat/dock.ts";
 import { tokensShort } from "../chat/memory.tsx";
-import type { MasterShown, PlayerSetting, ShownWidget, WidgetPage, WidgetSpot } from "../data.ts";
+import { type MasterShown, moods, type PlayerSetting, type ShownAvatar, type ShownWidget, type WidgetPage, type WidgetSpot } from "../data.ts";
 import { coinDesignPref, coinDesigns, coinLook, coinMetals, coinPref, diceEdgesPref, diceLook, diceSetPref, diceSets, texturePath } from "../dice/sets.ts";
 import { writing } from "../kind.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
@@ -16,8 +16,11 @@ import { Confirm } from "../parts/confirm.tsx";
 import { CoinFace } from "../parts/faces.tsx";
 import { cardIcons, DieSwatch, Icon, type IconName, iconPath, ThemeSwatch } from "../parts/icons.tsx";
 import { customLabel, itemLabel, leveledItemLabel, phraseLabel, rateParts, settingLabel, valueLabel } from "../parts/labels.ts";
+import { moodLabel } from "../parts/mood.tsx";
 import { type Option, Segmented } from "../parts/segmented.tsx";
 import { ThemePicture } from "../parts/theme-picture.tsx";
+import { AvatarView } from "../shell/avatar.tsx";
+import { avatarValue, campaignAvatarPref, robotAvatarId, useAvatars } from "../shell/avatars.ts";
 import { useSideEnd } from "../shell/frame.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { byHandPref, chatSidePref, conditionsPref, fightTurnsPref, readChoice, soundPref, tokenSymbolsPref, useChoice, usePref, usePrefChange, writeChoice } from "../shell/prefs.ts";
@@ -892,6 +895,73 @@ function gameStyleRows(): PageRow[]
 }
 
 /**
+ * The master's avatar (D-662): the robot, always first, then each installed on this computer, kept for this campaign beside its theme; until the player
+ * chooses, the one the system names where it is installed. Each shown alive; the one chosen, pressed again, shows its faces one after the other.
+ */
+function useAvatarRow(): PageRow | undefined
+{
+    const read = useAvatars();
+    const [face, setFace] = useState<{ id: string; at: number; }>();
+    const campaign = read.campaign;
+
+    if (campaign === undefined || read.avatars.length === 0 || writing()) {
+        return undefined;
+    }
+
+    const choice = campaignAvatarPref(campaign);
+    const value = readChoice(choice);
+    const chosen = read.avatars.find((one) => avatarValue(one.id) === value);
+    const showing = face !== undefined && face.id === chosen?.id ? moods[face.at] : undefined;
+    const options: Option[] = read.avatars.map((one) => {
+        const about = avatarAbout(one);
+        return {
+            value: avatarValue(one.id),
+            label: avatarName(one),
+            picture: (
+                <span class="avatar-stage">
+                    <AvatarView avatar={one} mood={one.id === chosen?.id ? showing ?? "neutral" : "neutral"} className="avatar-tile" />
+                </span>
+            ),
+            ...(about === undefined ? {} : { after: <span class="tile-about" dir="auto">{about}</span> }),
+        };
+    });
+    return {
+        key: "avatar",
+        name: t("Avatar"),
+        about: t("how the master looks on the page: the robot, or an avatar you installed"),
+        options,
+        value,
+        pick: (picked) => {
+            writeChoice(choice, picked);
+            setFace(undefined);
+        },
+        // Each press of the one chosen, its next face, from the neutral one round again.
+        again: () => chosen !== undefined && setFace((was) => ({ id: chosen.id, at: was?.id === chosen.id ? (was.at + 1) % moods.length : 1 })),
+        under: true,
+        tiles: true,
+        note: (
+            <>
+                <span aria-live="polite">
+                    {showing === undefined ? t("Press the one chosen again to see its faces.") : t("Its face: {mood}. Press it again for the next.", { mood: moodLabel(showing) })}
+                </span>{" "}
+                <a class="md-link" href={sectionAddress("packages", "add")}>{t("More avatars in Packages")}</a>
+            </>
+        ),
+    };
+}
+
+/** An avatar's name as Settings shows it: the robot's in the page's language, as it is the engine's own; an installed one's as its author wrote it. */
+function avatarName(avatar: ShownAvatar): string
+{
+    return avatar.id === robotAvatarId ? t("Robot") : avatar.name;
+}
+
+function avatarAbout(avatar: ShownAvatar): string | undefined
+{
+    return avatar.id === robotAvatarId ? t("A friendly robot game master, with its screen and a die") : avatar.description;
+}
+
+/**
  * Out of a phone, where the frame's parts stand, each choice with its picture in the window's own order, left or right as the player sees them: the
  * navigation bar, kept as the start or the end of the way the page is written, so that it follows the page into a language written the other way; the
  * chat, as its head's buttons place it (chat/panel.tsx), the same choice both ways, beside the page only in a window wide enough.
@@ -951,6 +1021,8 @@ interface PageRow
     options: Option[];
     value: string;
     pick(value: string): void;
+    /** What the chosen value does when it is pressed again. */
+    again?(value: string): void;
     under?: boolean;
     /** Its values as a gallery of pictures, each with its name under it. */
     tiles?: boolean;
@@ -978,6 +1050,7 @@ function PageSettings({ onChange }: { onChange(change: SettingChange): Promise<s
     const [chatChosen, setChatChosen] = useChoice(chatSidePref);
     const phone = useMedia(tableSection);
     const themeRows = gameStyleRows();
+    const avatarRow = useAvatarRow();
     const hasWidgets = useContext(WidgetsContext).some((widget) => widget.own.place !== "person" && widget.own.place !== "card");
     const look: PageRow[] = [
         {
@@ -1106,6 +1179,11 @@ function PageSettings({ onChange }: { onChange(change: SettingChange): Promise<s
                         {themeRows.map((row) => <PageSetting key={row.key} row={row} />)}
                     </SettingsCard>
                 )}
+                {avatarRow !== undefined && (
+                    <SettingsCard name="avatar" icon={iconPath("avatar")} title={t("Avatar")}>
+                        <PageSetting row={avatarRow} />
+                    </SettingsCard>
+                )}
                 <SettingsCard name="dice-set" icon={iconPath("dice")} title={t("Dice and coins")}>
                     {dice.map((row) => <PageSetting key={row.key} row={row} />)}
                 </SettingsCard>
@@ -1156,7 +1234,7 @@ function PageSetting({ row }: { row: PageRow; })
                 <span class="setting-name" id={id}>{row.name}</span>
                 <span class="setting-about" id={`${id}-about`}>{row.about}</span>
             </div>
-            <Segmented label={id} described={described} options={row.options} value={row.value} onPick={row.pick} tiles={row.tiles === true} />
+            <Segmented label={id} described={described} options={row.options} value={row.value} onPick={row.pick} onAgain={row.again} tiles={row.tiles === true} />
             {(chosen?.means !== undefined || row.note !== undefined) && (
                 <div class="setting-after">
                     {chosen?.means !== undefined && (

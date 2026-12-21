@@ -77,6 +77,7 @@ const sharedKeys = [
     "rpg-engine.theme",
     "rpg-engine.campaign-theme.",
     "rpg-engine.campaign-variant.",
+    "rpg-engine.campaign-avatar.",
     "rpg-engine.dice-sound",
     "rpg-engine.rolls-by-hand.",
     "rpg-engine.token-symbols",

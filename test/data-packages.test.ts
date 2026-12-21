@@ -214,9 +214,9 @@ describe("a theme as a package of its own", () => {
         expect(readLogFile(folder).some((entry) => entry.type === "package-installed")).toBe(false);
     });
 
-    it("refuses a .zip with none of the three files at its top, and a document", async () => {
+    it("refuses a .zip with none of the four files at its top, and a document", async () => {
         expect((await rpg("package", "install", zipOf({ "notes/one.md": "x", "notes/two.md": "y" }, "", "notes.zip"))).output).toBe(
-            "notes.zip has no adventure.yaml, theme.yaml, language.yaml at its top: it is no adventure, theme or language. A document or a folder of notes is imported by the master, who writes its pages. Nothing changed.",
+            "notes.zip has no adventure.yaml, theme.yaml, avatar.yaml, language.yaml at its top: it is no adventure, theme, avatar or language. A document or a folder of notes is imported by the master, who writes its pages. Nothing changed.",
         );
         expect((await rpg("package", "install", "book.pdf")).output).toContain("is a document, not a package: make an adventure from it with import");
     });
@@ -612,6 +612,7 @@ describe("the catalog of GitHub's packages of data alone", () => {
                 items: [repository("ledger", "A green theme"), repository("broken", "No theme"), repository("ledger", "Another's theme", "eve")],
             },
             "https://api.github.com/search/repositories?q=topic:rpg-engine-language&sort=stars&per_page=20": { items: [repository("lingua-de", "German")] },
+            "https://api.github.com/search/repositories?q=topic:rpg-engine-avatar&sort=stars&per_page=20": { items: [] },
             "https://raw.githubusercontent.com/ada/pozzo/main/adventure.yaml": "title: Il pozzo\nversion: 1.0.0\nabout: A well.\nlanguage: it\n",
             "https://raw.githubusercontent.com/ada/ledger/main/theme.yaml": "name: Ledger\nversion: 2.0.0\n",
             "https://raw.githubusercontent.com/eve/ledger/main/theme.yaml": "name: Ledger\nversion: 9.0.0\n",
@@ -778,11 +779,11 @@ describe("the catalog of GitHub's packages of data alone", () => {
         expect(sources(waiting.catalog)).toEqual(sources(first.catalog));
         expect(waiting.catalog.failed.githubAgain).toBe(again);
         expect(waiting.catalog.failed.github).toMatch(/^GitHub asks to wait before it is searched again/);
-        expect(searches).toHaveLength(3);
+        expect(searches).toHaveLength(4);
 
         // Before its time GitHub is not searched again; after it, it is, and answers.
         const still = await catalog(folder, { ...context, download: limited }, waiting.github);
-        expect(searches).toHaveLength(3);
+        expect(searches).toHaveLength(4);
         expect(sources(still.catalog)).toEqual(sources(first.catalog));
         const later = await catalog(folder, { ...context, now: () => new Date(again + 1), download: github() }, still.github);
         expect(later.catalog.failed).toEqual(first.catalog.failed);

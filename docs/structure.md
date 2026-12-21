@@ -8,6 +8,7 @@ Where things are in the repository, what each module depends on, and where new c
 |---|---|
 | [src/](../src/) | The engine: core, modules, commands, CLI, MCP server, the dashboard's server and page |
 | [systems/](../systems/) | [free](../systems/free/), the one game system the engine ships; the others are packages of their own, as the [5e](https://github.com/stefanocaronia/rpg-engine-5e) |
+| [avatars/](../avatars/) | [robot](../avatars/robot/), the engine's own avatar of the game master, read as any avatar is |
 | [instructions/](../instructions/) | The game master's instructions, installed into each campaign |
 | [plugins/](../plugins/) | The engine's plugin for OpenCode, installed into each campaign as `.opencode/plugins/rpg.js`; it runs the doorbell on OpenCode's events |
 | [test/](../test/) | The tests, with the fake game system ([systems/fake](../test/systems/fake/)), the test theme ([themes/ledger](../test/themes/ledger/)), the test extensions ([extensions/](../test/extensions/)), the demo campaign and the look at the page ([demo/](../test/demo/)), betasim's flows ([betasim/](../test/betasim/)), the fake hosts and recorded flows of the master's drivers ([master/](../test/master/)), the packages' tests against this engine ([downstream/](../test/downstream/)) and the site's build ([site/](../test/site/)) |
@@ -18,7 +19,7 @@ Where things are in the repository, what each module depends on, and where new c
 
 | Path | What it holds |
 |---|---|
-| [src/core/](../src/core/) | Shared utilities every module may use: [registry.ts](../src/core/registry.ts) (commands), [context.ts](../src/core/context.ts), [store.ts](../src/core/store.ts) (files), [log.ts](../src/core/log.ts), [process.ts](../src/core/process.ts) (processes the engine starts), [hosts.ts](../src/core/hosts.ts), [opencode.ts](../src/core/opencode.ts) (the OpenCode servers kept off), [reload.ts](../src/core/reload.ts) (a package's code imported anew); a package's contract in [packages/api.ts](../src/core/packages/api.ts) |
+| [src/core/](../src/core/) | Shared utilities every module may use: [registry.ts](../src/core/registry.ts) (commands), [context.ts](../src/core/context.ts), [store.ts](../src/core/store.ts) (files), [log.ts](../src/core/log.ts), [process.ts](../src/core/process.ts) (processes the engine starts), [hosts.ts](../src/core/hosts.ts), [opencode.ts](../src/core/opencode.ts) (the OpenCode servers kept off), [reload.ts](../src/core/reload.ts) (a package's code imported anew); a package's contract in [packages/api.ts](../src/core/packages/api.ts), what themes and avatars share in [packages/](../src/core/packages/) |
 | `src/<module>/` | One job each, behind its `index.ts` (table below) |
 | [src/commands/](../src/commands/) | The commands, a file each; a topic with helpers of its own is a folder, such as [view/](../src/commands/view/) or [scene/](../src/commands/scene/); helpers several topics use are in [shared/](../src/commands/shared/), a folder per topic. [shared/places/](../src/commands/shared/places/), the places in play, is reached only through its `index.ts`; its layers import one way: `world/` (the world's map) from none, `real/` (a real city's data) and `grid/` (a place's map) from `world/`, `town/` (a town laid out) from both `world/` and `real/`, as [places-boundaries.test.ts](../test/places-boundaries.test.ts) checks |
 | [src/cli/](../src/cli/) | The `rpg` binary ([cli.ts](../src/cli/cli.ts), [command-line.ts](../src/cli/command-line.ts)); `rpg open`, which opens the launcher ([open.ts](../src/cli/open.ts)); `rpg icon` ([icon.ts](../src/cli/icon.ts)); `rpg sign-in` and `rpg sign-out` a service the engine calls itself ([sign-in.ts](../src/cli/sign-in.ts)) |
@@ -46,6 +47,7 @@ Where things are in the repository, what each module depends on, and where new c
 | `adventures` | Adventures as packages of content: their manifest, a `.zip` or folder checked whole, the `.zip` an export writes |
 | `languages` | Languages as packages: the dashboard's phrases, its Guide and a system's words |
 | `themes` | Dashboard themes, packages installed on their own: read, checked, written as CSS; a new theme's template |
+| `avatars` | The game master's avatars, packages installed on their own: read and checked, a living drawing held to an allow-list and sent as data ([drawing/](../src/avatars/drawing/)); the robot; a new avatar's template |
 | `dice` | Dice notation, digital or physical faces, proofs for hidden rolls, random tables, the yes/no oracle, a target to reach |
 | `counters` | Counters such as `5/12` |
 | `money` | Coins and amounts, paying with change |

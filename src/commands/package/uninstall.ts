@@ -9,8 +9,9 @@ import { comparableText } from "../../core/text.ts";
 import { dropConsent, installedExtensions, shortName } from "../../extensions/index.ts";
 import { isPackageName } from "../../packages/index.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
-import { findUnpacked, unpackedName } from "../shared/packages/unpacked.ts";
+import { findUnpacked, unpackedName, unpackedTitle } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
+import { avatarUninstalled } from "./avatar.ts";
 import { installedExtensionFolder, languagesHere, systemsHere } from "./here.ts";
 import { dataLanguageUninstalled } from "./language.ts";
 import type { PackageResult } from "./result.ts";
@@ -34,9 +35,9 @@ export function removed(root: string, context: Context, name: string): PackageRe
 }
 
 /**
- * Takes a package off this computer with npm, and out of the campaign when it uses it (D-442); other campaigns that list it ask to install it again. A theme
- * or a language of data alone goes by its folder, when no npm package has its name: theme:<id> and language:<code> name them alone. Outside a campaign, only a
- * theme goes.
+ * Takes a package off this computer with npm, and out of the campaign when it uses it (D-442); other campaigns that list it ask to install it again. A theme,
+ * an avatar or a language of data alone goes by its folder, when no npm package has its name: theme:<id>, avatar:<id> and language:<code> name them alone.
+ * Outside a campaign, only a theme or an avatar goes.
  */
 export async function uninstalled(campaign: string | undefined, context: Context, name: string): Promise<PackageResult>
 {
@@ -52,13 +53,13 @@ export async function uninstalled(campaign: string | undefined, context: Context
     // A package that reads as nothing, as a system whose system.yaml is broken, is still npm's to take away by its folder, under its npm name.
     const unread = found === undefined && packages !== undefined && isPackageName(npmName)
         && (context.extensionFolders ?? []).some((folder) => files().entries(join(folder, ...npmName.split("/"))).length > 0);
-    const npm = unpacked !== undefined && /^(theme|language):/i.test(name) ? undefined : (found?.package ?? (unread ? npmName : undefined));
+    const npm = unpacked !== undefined && /^(theme|avatar|language):/i.test(name) ? undefined : (found?.package ?? (unread ? npmName : undefined));
 
-    // A theme or a language of data alone goes only when no npm package has its name; when both have it, the player says which.
+    // A theme, an avatar or a language of data alone goes only when no npm package has its name; when both have it, the player says which.
     if (unpacked !== undefined && npm !== undefined) {
         const npmAs = npm.startsWith("@") ? npm : `npm:${npm}`;
         throw new Refusal(
-            `${name} names two packages on this computer: ${npm} from npm, and the ${unpacked.kind} ${unpacked.kind === "theme" ? (unpacked.theme.theme?.name ?? unpacked.theme.id) : unpacked.pack.name}. `
+            `${name} names two packages on this computer: ${npm} from npm, and the ${unpacked.kind} ${unpackedTitle(unpacked)}. `
                 + `Say which: ${npmAs} for the one from npm, ${unpackedName(unpacked)} for the ${unpacked.kind}. Nothing changed.`,
             "ambiguous-name",
             { name, npm: npmAs, unpacked: unpackedName(unpacked) },
@@ -67,6 +68,10 @@ export async function uninstalled(campaign: string | undefined, context: Context
 
     if (unpacked?.kind === "theme") {
         return themeUninstalled(campaign, context, unpacked.theme);
+    }
+
+    if (unpacked?.kind === "avatar") {
+        return avatarUninstalled(campaign, context, unpacked.avatar);
     }
 
     const root = campaign ?? requireCampaign(context.folder);

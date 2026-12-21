@@ -2,7 +2,7 @@
 
 rpg-engine is a set of commands over a campaign folder of markdown and YAML files, served as a command line (`rpg`) and as an MCP server (`rpg mcp`), with a dashboard for the player. This page maps how the parts work together; [structure.md](structure.md) says where they are, the code the rest. [AGENTS.md](../AGENTS.md) holds the development rules.
 
-Comments and tests cite rule codes such as `INH-4` or `CON-1`: `grep -r "INH-4" src test` finds the code and the tests of a rule.
+Comments and tests cite rule codes such as `INH-4`: `grep -r "INH-4" src test` finds a rule's code and tests.
 
 ## 1. A command
 
@@ -92,7 +92,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; never asks for credentials or keeps a token; a conflict pushes nothing | [git/](../src/git/) |
 | Pictures | A page's `image`, by the chat, Codex, `agy`, ElevenLabs or the master's own tool (`pictures-by`), else one the player picks | [images/](../src/images/), [helpers/](../src/helpers/) |
 | Inbox | The player's files in `inbox/`, listed and read by `inbox`; only files really in the folder | [commands/inbox.ts](../src/commands/inbox.ts) |
-| Themes | Dashboard themes, data packages a system may name, checked and turned into CSS | [themes/](../src/themes/) |
+| Themes, avatars | Data packages a system may name: the page's look as CSS, the master's as an SVG sent as a tree | [themes/](../src/themes/), [avatars/](../src/avatars/) |
 | Moods, diaries | Moods from a closed list; a character's thoughts kept in the log, never on their page | [core/mood.ts](../src/core/mood.ts), [commands/thoughts.ts](../src/commands/thoughts.ts) |
 | The player's view | What the player sees: no secret, nor unrevealed sections of non-party characters; `as`, another character's; authors see all | [commands/view/](../src/commands/view/) |
 | Time and events | The game date and calendar; `advance` stops at the first event due (by date, clock or condition) and ends effects | [time/](../src/time/), [triggers/](../src/triggers/) |
@@ -153,13 +153,13 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); another engine's table is never ended.
 - **Its folder:** opens in the file manager or VS Code ([desktop/folder.ts](../src/desktop/folder.ts)).
 - **`rpg open`:** what the desktop icon runs: a waiting window, then the launcher found or started ([desktop/](../src/desktop/)).
-- **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time ([helpers/access.ts](../src/helpers/access.ts)); on Windows it finds the desktop apps' programs too ([helpers/desktop.ts](../src/helpers/desktop.ts)). An unread status is never signed out.
+- **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time ([helpers/access.ts](../src/helpers/access.ts)); on Windows the desktop apps' programs too ([helpers/desktop.ts](../src/helpers/desktop.ts)). An unread status is never signed out.
 - **Separate:** the table and the dashboard never import the launcher; the CLI gives `rpg table` the way to it.
 
 ## 4. Tests
 
-- `npm test` runs vitest on `test/`; `npm run test:downstream` runs our packages' own tests against this engine.
-- Commands are tested through `runCommandLine(args, testContext(folder))`; `*-laws.test.ts` check rules with fast-check on random worlds.
+- `npm test` runs vitest on `test/`; `npm run test:downstream` runs our packages' tests against this engine.
+- Commands are tested by `runCommandLine(args, testContext(folder))`; `*-laws.test.ts` check rules with fast-check on random worlds.
 - Tests play [test/systems/fake](../test/systems/fake/), never published, and `free`; `madeSystem` in [test/support.ts](../test/support.ts) makes a system that lacks something.
 - [test/system-packages.test.ts](../test/system-packages.test.ts) checks every installed system with the kit's `systemChecks`, which a system's repository runs on itself.
 

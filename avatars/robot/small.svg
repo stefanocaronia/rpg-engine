@@ -1,0 +1,14 @@
+<svg class="robot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
+  <title>Robot game master</title>
+  <style>
+    /* Its colours, the theme's for the robot; out of the page, a picture opened by itself, those of its own fills. */
+    .robot-housing { fill: var(--robot-body, #F4C84C); }
+    .robot-antenna { fill: var(--robot-trim, #DCAA32); }
+    .robot-display { fill: var(--robot-display, #192D4D); }
+    .robot-eyes { fill: var(--robot-face, #FFF4D5); }
+  </style>
+  <path class="robot-antenna" fill="#DCAA32" d="M25 1H28V8H25Z"/>
+  <rect class="robot-housing" x="1" y="5" width="30" height="26" rx="5" fill="#F4C84C"/>
+  <rect class="robot-display" x="4" y="10" width="24" height="16" rx="4" fill="#192D4D"/>
+  <g class="robot-eyes" fill="#FFF4D5"><rect x="9" y="16" width="4" height="4" rx="1"/><rect x="19" y="16" width="4" height="4" rx="1"/></g>
+</svg>

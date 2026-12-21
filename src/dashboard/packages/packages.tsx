@@ -31,14 +31,15 @@ import { CardHead } from "../parts/card.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { phraseLabel } from "../parts/labels.ts";
+import { chosenAvatar, useAvatars } from "../shell/avatars.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { shownInstalledTheme } from "../shell/system-style.ts";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
-import { AddField, CatalogList, entryOf, entryTitle, languageEntryOf, newerOf, newerVersion, themeEntryOf, updateCount } from "./catalog.tsx";
+import { AddField, avatarEntryOf, CatalogList, entryOf, entryTitle, languageEntryOf, newerOf, newerVersion, themeEntryOf, updateCount } from "./catalog.tsx";
 import { ChangedPages } from "./changes.tsx";
 import { EngineCard, engineName, type EngineUpdated, focusEngine, keepUpdate, keptUpdate, NeedsEngine, takeEngineWish } from "./engine.tsx";
-import { AdventureRow, ExtensionRow, LanguageRow, languageTitle, MissingRow, SystemRow, ThemeRow } from "./installed.tsx";
+import { AdventureRow, AvatarRow, ExtensionRow, LanguageRow, languageTitle, MissingRow, SystemRow, ThemeRow } from "./installed.tsx";
 import { libraryReading, LibraryTab } from "./library.tsx";
 import { addedText, doneText, engineFailure, failure, uninstallText } from "./outcomes.tsx";
 import { CardSaid, type RowState, type Said, SaidNote, WorkNote } from "./rows.tsx";
@@ -53,7 +54,7 @@ type Sending = PackageWork & { at: string; };
 /** A change that asks first. */
 type Asking =
     | { kind: "adventure"; title: string; }
-    | { kind: "uninstall"; what: "system" | "extension" | "language" | "theme"; name: string; target: string; at: string; }
+    | { kind: "uninstall"; what: "system" | "extension" | "language" | "theme" | "avatar"; name: string; target: string; at: string; }
     | { kind: "library"; path: string; name: string; };
 
 /**
@@ -74,6 +75,8 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
 })
 {
     const [view, setView] = useState<PackagesView>();
+    // The avatars as the page draws them, for their rows' pictures.
+    useAvatars();
     const [problem, setProblem] = useState<string>();
     const [catalog, setCatalog] = useState<{ asking: boolean; read?: Catalog; error?: string; }>({ asking: true });
     const [sending, setSending] = useState<Sending>();
@@ -348,6 +351,8 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
     const languages = view?.languages ?? [];
     const themes = view?.themes ?? [];
     const themeShown = shownInstalledTheme();
+    const avatars = view?.avatars ?? [];
+    const avatarShown = chosenAvatar()?.id;
     // The engine npm has that this page may install: one more update on the Installed tab, and the way for a package that needs it.
     const engineNew = engine.read?.update === true && engine.read.install === "global" && updated === undefined ? engine.read.latest : undefined;
     const updates = (view === undefined ? 0 : updateCount(view, catalog.read)) + (engineNew === undefined ? 0 : 1);
@@ -522,6 +527,38 @@ export function PackagesPage({ version, tab, item, layers = [], sceneOpen = fals
                                     <CardSaid said={said} at="themes" />
                                 </div>
                             </section>
+                            <section class="card" aria-labelledby="packages-avatars">
+                                <CardHead icon={iconPath("avatar")} title={<h3 id="packages-avatars" tabIndex={-1}>{t("Avatars")}</h3>} {...(avatars.length === 0 ? {} : { note: String(avatars.length) })} />
+                                <div class="card-body package-body">
+                                    {avatars.length === 0 && <p class="package-note">{t("None: an avatar is how the master looks on the page, in every campaign; you find them in Add, in the catalog.")}</p>}
+                                    {avatars.length > 0 && (
+                                        <>
+                                            <ul class="package-list">
+                                                {avatars.map((avatar) => {
+                                                    const entry = avatarEntryOf(avatar, catalog.read);
+                                                    return (
+                                                        <AvatarRow
+                                                            key={avatar.id}
+                                                            avatar={avatar}
+                                                            newer={newerVersion(entry)}
+                                                            needs={needs(entry?.newer)}
+                                                            shown={avatar.id === avatarShown}
+                                                            fresh={fresh.includes(`avatar:${avatar.id}`)}
+                                                            state={rowState(`avatar:${avatar.id}`)}
+                                                            onUpdate={() => void update(`avatar:${avatar.id}`, avatar.id, avatar.name, entry)}
+                                                            onUninstall={() => setAsking({ kind: "uninstall", what: "avatar", name: avatar.name, target: `avatar:${avatar.id}`, at: `avatar:${avatar.id}` })}
+                                                        />
+                                                    );
+                                                })}
+                                            </ul>
+                                            <p class="package-note">
+                                                <a class="md-link" href={sectionAddress("settings", "page")}>{t("You choose one in Settings, under Avatar.")}</a>
+                                            </p>
+                                        </>
+                                    )}
+                                    <CardSaid said={said} at="avatars" />
+                                </div>
+                            </section>
                             <section class="card" aria-labelledby="packages-languages">
                                 <CardHead icon={iconPath("language")} title={<h3 id="packages-languages" tabIndex={-1}>{t("Languages")}</h3>} />
                                 <div class="card-body package-body">
@@ -632,6 +669,7 @@ function rowKeys(view: PackagesView): string[]
         ...(view.adventures ?? []).map((one) => `adventure:${one.title}`),
         ...view.installed.map((one) => `extension:${one.package}`),
         ...(view.themes ?? []).map((one) => `theme:${one.id}`),
+        ...(view.avatars ?? []).map((one) => `avatar:${one.id}`),
         ...(view.languages ?? []).map((one) => `language:${one.code}`),
     ];
 }
@@ -655,6 +693,7 @@ const cardOf: Record<PackageKind, string> = {
     adventure: "packages-adventures",
     extension: "packages-extensions",
     theme: "packages-themes",
+    avatar: "packages-avatars",
     language: "packages-languages",
 };
 
@@ -674,6 +713,7 @@ function workPlace(work: PackageWork, view: PackagesView, catalog: Catalog | und
     const system = view.systems?.find((one) => same(one.name, one.package));
     const language = view.languages?.find((one) => same(one.code, one.package));
     const theme = view.themes?.find((one) => same(one.id, one.name));
+    const avatar = view.avatars?.find((one) => same(one.id, one.name, `avatar:${one.id}`));
     const entry = catalog?.entries.find((one) => same(one.source));
 
     if (work.action === "library" || work.action === "engine") {
@@ -694,6 +734,8 @@ function workPlace(work: PackageWork, view: PackagesView, catalog: Catalog | und
         ? `language:${language.code}`
         : theme !== undefined
         ? `theme:${theme.id}`
+        : avatar !== undefined
+        ? `avatar:${avatar.id}`
         : entry !== undefined
         ? `catalog:${entry.source}`
         : "add";

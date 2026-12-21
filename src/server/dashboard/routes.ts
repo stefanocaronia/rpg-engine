@@ -10,7 +10,8 @@ import { view } from "../../commands/view/view.ts";
 import { type Command, isBoolean } from "../../core/registry.ts";
 import { withFiles } from "../../core/store.ts";
 import { notationParts } from "../../dice/index.ts";
-import { fromOwnPage, pageFile, pageHtml, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
+import { campaignPageHtml, fromOwnPage, pageFile, pagePolicy, pageWrites, refusedAt, securityHeaders, send, sendFile, sendJson, vendorModule } from "../page/index.ts";
+import { avatarNow, avatarsAddress, loadingAvatar, sendAvatarFile } from "./avatars.ts";
 import { choicesRequest } from "./choices.ts";
 import { changeElevenLabs, elevenLabsNow } from "./elevenlabs.ts";
 import { catalogPreviewAddress, packagePageFile, pageModulesOf, pageWords, sendCatalogPreview, sendImage, sendInstalledThemeFile, sendPacked, themeNow, themesAddress } from "./files.ts";
@@ -132,6 +133,8 @@ const routes: Record<string, Route> = {
     "/api/packages": { get: ({ response, served, url }) => packagesNow(response, served, url.searchParams.get("npm") === "true") },
     "/api/package-updates": { get: ({ response, served }) => packageUpdatesNow(response, served) },
     "/api/theme": { get: ({ response, served }) => themeNow(response, served) },
+    // The game master's avatars, the robot first, each as the page draws it (D-662).
+    "/api/avatar": { get: ({ response, served }) => avatarNow(response, served) },
     // The player's preferences of the page, the same on every device of theirs, the phone too (D-605).
     "/api/prefs": { get: ({ response, served }) => sendJson(response, 200, sharedPrefs(served)), post: ({ request, response, served }) => changePref(request, response, served) },
     "/api/modules": { get: ({ response, served }) => modulesNow(response, served) },
@@ -172,13 +175,14 @@ const playerCommands: Command<z.ZodObject, unknown>[] = [view];
 // What the page may never ask of these commands: another character's view, which is the character agent's (VIEW-10).
 const masterParameters = ["as"];
 
-/** What the dashboard reads at an address that is no route of its API: the page, the notices, the page's commands, pictures, themes and the page's files. */
+/** What the dashboard reads at an address that is no route of its API: the page, the notices, the page's commands, pictures, themes, avatars and the page's files. */
 async function answerPage({ request, response, served, url }: PageCall): Promise<void>
 {
     const path = url.pathname;
 
     if (path === "/") {
-        send(response, 200, "text/html; charset=utf-8", pageHtml, pagePolicy);
+        // Its loading screen shows the campaign's avatar where it is not the robot (D-662).
+        send(response, 200, "text/html; charset=utf-8", campaignPageHtml(await loadingAvatar(served).catch(() => undefined)), pagePolicy);
     } else if (path === "/favicon.ico") {
         // Browsers ask for it by themselves; the page's icon comes with its logo.
         response.writeHead(204, securityHeaders).end();
@@ -195,6 +199,8 @@ async function answerPage({ request, response, served, url }: PageCall): Promise
         // A language package's phrases or Guide, before the page's own (D-485 (3)).
     } else if (path.startsWith(`${themesAddress}/`)) {
         await sendInstalledThemeFile(path.slice(themesAddress.length + 1), url.searchParams, request, response, served);
+    } else if (path.startsWith(`${avatarsAddress}/`)) {
+        await sendAvatarFile(path.slice(avatarsAddress.length + 1), request, response, served);
     } else if (path.startsWith("/vendor/")) {
         sendFile(vendorModule(path.slice("/vendor/".length)), path, request, response, served.session);
     } else if (path.startsWith("/pkg/")) {

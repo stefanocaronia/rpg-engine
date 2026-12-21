@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Asked, RestDice } from "../data.ts";
 import { DieIcon } from "../parts/icons.tsx";
 import { fieldLabel, signed } from "../parts/labels.ts";
+import { SmallRobot } from "../shell/master.tsx";
 import { numberText, t } from "../text.ts";
 
 export function AskedDice({ asked, spend, flying, onSpend, onDone }: {
@@ -79,7 +80,7 @@ export function AskedDice({ asked, spend, flying, onSpend, onDone }: {
     const gives = shown.gives;
     return (
         <section ref={element} class="asked asked-roll asked-rest" aria-labelledby={`asked-${asked.id}`}>
-            <img class="asked-robot" src="/assets/favicon.svg" alt="" />
+            <SmallRobot className="asked-robot" />
             <div class="asked-body">
                 <h2 class="asked-title">{asked.title}</h2>
                 <p id={`asked-${asked.id}`} class="asked-question" role="alert">{asked.question}</p>

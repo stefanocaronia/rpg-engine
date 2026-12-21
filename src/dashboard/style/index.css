@@ -13,7 +13,9 @@
 @import "parts/cards.css";
 @import "parts/buttons.css";
 @import "parts/fields.css";
+@import "parts/avatar.css";
 @import "parts/top.css";
+@import "parts/robot.css";
 @import "parts/frame.css";
 @import "parts/chips.css";
 @import "parts/dialogs.css";
