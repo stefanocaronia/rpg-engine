@@ -3,7 +3,7 @@ import { requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry, readLog } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
-import { comparableText } from "../core/text.ts";
+import { comparableText, sameName } from "../core/text.ts";
 import { closedSquare, featureAt, firstOpenSquare, type Grid, readSquare, type Square, squareName } from "../grid/index.ts";
 import { distanceBetween } from "../map/index.ts";
 import { bracketsHint, canHold, isInParty, kindNamed, levelOf, locate, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
@@ -59,6 +59,7 @@ import {
     wayPoint,
 } from "./shared/places/index.ts";
 import { effectsOn } from "./shared/scene/effects.ts";
+import { isFoe, isStanding, stillToCome, unactedText } from "./shared/scene/foes.ts";
 import { copyName, copyPlace, inReachOf, inSceneReach, readOpenScene, sceneNowText, scenePlace, updateScene } from "./shared/scene/scene.ts";
 import { checkMoveRoom } from "./shared/sheet/capacity.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "./shared/sheet/stacks.ts";
@@ -214,6 +215,7 @@ function moveInto(
     const changes = riders.map((page) => surroundingsChange(before.get(page.path) ?? [], surroundings(after, now(page))));
     const went = riders.filter((page) => wentThere.has(page.path) || locate(world, page).chain.some((holder) => wentThere.has(holder.path)));
     const sceneNote = scene === undefined ? undefined : followParty(root, context, after, scene, went, target);
+    const turnNotes = scene === undefined ? [] : byTurns(root, context, after, went.map(now));
     // Who else is there matters to characters who arrive (CON-8), not to things.
     // The party's player character arrives where the campaign wants pictures: the place gets one (D-308).
     const arrived = went.some((page) => page.fields.role === "pc") ? picturesNote(root, context, after, target) : undefined;
@@ -231,6 +233,7 @@ function moveInto(
         notes: [
             ...done.notes,
             ...(sceneNote === undefined ? [] : [sceneNote]),
+            ...turnNotes,
             ...(done.moved.length === 0 || journey === undefined ? [] : [journey]),
             ...(arrived === undefined ? [] : [arrived]),
             ...(squares === undefined ? [] : [squares]),
@@ -642,7 +645,7 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
 
         // Who has not yet acted was told to close the scene and lost their turn (T-518): the fight goes on where the party went.
         if (fight) {
-            const notes = [fightGoesOn(scene, went, place), onTheMap ?? noMapNote(world, spot, campaignSystem(root, context))].filter((note) => note !== undefined).join(" ");
+            const notes = [fightGoesOn(world, campaignSystem(root, context), scene, went, place), onTheMap ?? noMapNote(world, spot, campaignSystem(root, context))].filter((note) => note !== undefined).join(" ");
             return `The open scene, ${scene.title}, goes with them: now at ${spot.name}. ${notes}${sceneNowText(scene.now)}`;
         }
 
@@ -660,6 +663,38 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
     return left.length === 0 ? undefined : `${left.join(", ")} left ${place.name}, where the open scene is: if they left the scene, scene leave, who ${who}.`;
 }
 
+/**
+ * Who went in or out of the reach of a scene that goes by turns out of turn (T-564), as in playtests a driver drove off in another's turn: one who went in
+ * without being in the scene, with the call that brings them in; one of the order who went out before their turn of the round, as scene leave names them.
+ * Read after the scene may have followed the party; nothing for a scene without turns.
+ */
+function byTurns(root: string, context: Context, world: World, went: Page[]): string[]
+{
+    const { scene } = readOpenScene(root);
+
+    if (scene?.order === undefined) {
+        return [];
+    }
+
+    const members = scene.with.map((link) => parsePageReference(link).name);
+    const reached = (page: Page): boolean => locate(world, page).chain.some((holder) => holder.type === "place" && inSceneReach(world, scene, holder));
+    const living = went.filter((page) => page.fields.status !== "dead");
+    const names = living.filter((page) => sameName(members, page.name) === undefined && reached(page)).map((page) => page.name);
+    const system = campaignSystem(root, context);
+    const toCome = stillToCome(scene);
+    const gone = living.filter((page) => sameName(toCome, page.name) !== undefined && !reached(page) && isStanding(world, system, scene, page.name)).map((page) => page.name);
+    const unacted = gone.length === 0 ? [] : [unactedText({ names: gone, round: scene.round ?? 1 }).trimStart()];
+
+    if (names.length === 0) {
+        return unacted;
+    }
+
+    const bring = names.length === 1
+        ? `${names[0]} is where ${scene.title} goes by turns, but not in it: if they act, bring them in with scene add, with ${names[0]}`
+        : `${names.join(", ")} are where ${scene.title} goes by turns, but not in it: whoever of them acts, bring in with scene add, with [${names.join(", ")}]`;
+    return [`${bring}, and they take their turn last.`, ...unacted];
+}
+
 /** The places a fight keeps after going out to `spot` (CON-3): those it kept, and the one it left, unless the new place already reaches them; none when empty. */
 function leftBehind(world: World, scene: Scene, place: Page | undefined, spot: Page): string[] | undefined
 {
@@ -668,17 +703,22 @@ function leftBehind(world: World, scene: Scene, place: Page | undefined, spot: P
     return places.length === 0 ? undefined : places.map((one) => `[[${one.name}]]`);
 }
 
-/** The fight that went with the party goes on (T-518): who has not acted this round acts from where they stand, and who stayed behind leaves only once it is over. */
-function fightGoesOn(scene: Scene, went: Page[], place: Page | undefined): string
+/**
+ * The fight that went with the party goes on (T-518): who has not acted this round acts from where they stand; how to end it only once no foe of the round is
+ * left to act, as a master read it as leave to skip three of them (T-564).
+ */
+function fightGoesOn(world: World, system: GameSystem | undefined, scene: Scene, went: Page[], place: Page | undefined): string
 {
-    const order = scene.order ?? [];
-    const now = scene.turn === undefined ? -1 : order.findIndex((name) => comparableText(name) === comparableText(scene.turn ?? ""));
     const moved = new Set(went.map((page) => comparableText(page.name)));
-    const after = order.slice(now + 1).filter((name) => !moved.has(comparableText(name)));
+    // Who acted in the round, kept done by a new order, acts no more in it (T-564).
+    const after = stillToCome(scene).filter((name) => !moved.has(comparableText(name)));
     const round = scene.round === undefined ? "this round" : `round ${scene.round}`;
     const still = after.length === 0 ? "whoever is still in it acts on their turn" : after.length === 1 ? `${after[0]} still acts in ${round},` : `${after.join(", ")} still act in ${round}, each`;
     const behind = place === undefined ? "who stayed behind" : `who stayed behind in ${place.name}`;
-    return `The fight goes on and no one loses a turn: ${still} from where they stand, to follow, act on whom they still see, or stay. Once it is over, scene leave ${behind}, or end the turns with scene order naming no one.`;
+    const end = after.some((name) => isFoe(world, scene, name) && isStanding(world, system, scene, name))
+        ? `Tell each turn with scene next; those ${behind} leave the scene, with scene leave, only after their turn, once they can reach no one of the party.`
+        : `Once it is over, scene leave ${behind}, or end the turns with scene order naming no one.`;
+    return `The fight goes on and no one loses a turn: ${still} from where they stand, to follow, act on whom they still see, or stay. ${end}`;
 }
 
 /**

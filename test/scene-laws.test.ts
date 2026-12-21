@@ -73,6 +73,8 @@ interface Model
     order?: string[];
     round?: number;
     turn?: string;
+    /** Who has had their turn in the round (SCN-6, T-564). */
+    acted?: string[];
 }
 
 describe("the laws of scenes, on runs of actions made at random", () => {
@@ -189,12 +191,12 @@ function sceneByModel(model: Model, input: Input): Model | "refused"
             }
 
             if (order.length === 0) {
-                return { ...after, order: undefined, turn: undefined };
+                return { ...after, order: undefined, turn: undefined, acted: undefined };
             }
 
             // The last foe gone, the copies and who is not of the party, the fight is over and its turns end, the round with them (SCN-5).
             const foes = (names: string[]): number => names.filter((name) => !party.includes(name)).length;
-            return foes(model.order ?? []) > 0 && foes(order) === 0 ? { ...after, order: undefined, turn: undefined, round: undefined } : { ...after, order, ...keptTurnByModel(model, order) };
+            return foes(model.order ?? []) > 0 && foes(order) === 0 ? { ...after, order: undefined, turn: undefined, round: undefined, acted: undefined } : { ...after, order, ...keptTurnByModel(model, order) };
         }
 
         case "order":
@@ -205,9 +207,10 @@ function sceneByModel(model: Model, input: Input): Model | "refused"
                 return "refused";
             }
 
-            const index = model.order.indexOf(model.turn);
-            const last = index === model.order.length - 1;
-            return { ...model, turn: model.order[last ? 0 : index + 1], round: (model.round ?? 1) + (last ? 1 : 0) };
+            // The first of the order who has not acted in the round; none left, a new round from the first (SCN-6, T-564).
+            const acted = [...(model.acted ?? []), model.turn];
+            const next = model.order.find((name) => !acted.includes(name));
+            return next === undefined ? { ...model, turn: model.order[0], round: (model.round ?? 1) + 1, acted: [] } : { ...model, turn: next, acted };
         }
 
         default:
@@ -215,19 +218,24 @@ function sceneByModel(model: Model, input: Input): Model | "refused"
     }
 }
 
-/** The turn after a new order (SCN-5): a first order starts round 1; then the turn stays with its owner, or goes to the next of the old order still in the new one, or to a new round. */
-function keptTurnByModel(model: Model, order: string[]): { round: number; turn: string; }
+/**
+ * The turn after a new order (SCN-6): a first order starts round 1; then who acted in the round stays done (T-564), and the turn stays with its owner, or goes
+ * to the first of the new order who has not acted, or to a new round.
+ */
+function keptTurnByModel(model: Model, order: string[]): { round: number; turn: string; acted: string[]; }
 {
     if (model.order === undefined || model.turn === undefined) {
-        return { round: 1, turn: order[0] };
+        return { round: 1, turn: order[0], acted: [] };
     }
+
+    const acted = model.acted ?? [];
 
     if (order.includes(model.turn)) {
-        return { round: model.round ?? 1, turn: model.turn };
+        return { round: model.round ?? 1, turn: model.turn, acted };
     }
 
-    const after = model.order.slice(model.order.indexOf(model.turn) + 1).find((name) => order.includes(name));
-    return after === undefined ? { round: (model.round ?? 1) + 1, turn: order[0] } : { round: model.round ?? 1, turn: after };
+    const next = order.find((name) => !acted.includes(name));
+    return next === undefined ? { round: (model.round ?? 1) + 1, turn: order[0], acted: [] } : { round: model.round ?? 1, turn: next, acted };
 }
 
 /** New copies, numbered after every name of their creature among those given, the pages being named otherwise (SCN-3). */

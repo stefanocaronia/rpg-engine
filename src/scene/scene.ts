@@ -28,6 +28,8 @@ export interface Scene
     order?: string[];
     round?: number;
     turn?: string;
+    /** Who has had their turn in this round, before the one whose turn it is: a new order in the middle of a round keeps them done (SCN-6, T-564). */
+    acted?: string[];
     /** Who left the scene: their names are never given again to a copy in it, and the log keeps them. */
     left?: string[];
     /** The copies that left, as they were when they left: what overcoming them gives counts when the scene closes (DAT-11). */
@@ -67,6 +69,7 @@ const sceneSchema = z.looseObject({
     // What the engine counts, never the master: written wrongly by hand it is forgotten, never a scene that cannot be read.
     moved: z.object({ round: z.number().int().positive(), turn: z.string(), squares: z.number().nonnegative() }).optional().catch(undefined),
     used: z.record(z.string(), z.array(z.string())).optional().catch(undefined),
+    acted: z.array(z.string()).optional().catch(undefined),
 });
 
 /** The open scene, checked; a scene written wrongly by hand fails with what is wrong. */
@@ -90,9 +93,20 @@ export function copyNames(creature: string, count: number, taken: string[]): str
     return Array.from({ length: count }, (_, index) => `${creature} ${last + index + 1}`);
 }
 
-/** The turn after the current one, and the round: after the last in the order comes the first, in the next round. */
-export function nextTurn(order: string[], turn: string | undefined, round: number): { turn: string; round: number; }
+/**
+ * The turn after the current one, and the round: the first of the order who has not acted in the round, nor has the turn now (SCN-6, T-564); when none is
+ * left, the first, in the next round.
+ */
+export function nextTurn(order: string[], turn: string | undefined, round: number, acted?: string[]): { turn: string; round: number; }
+{
+    const done = actedInRound(order, turn, acted).map(comparableText);
+    const next = order.find((name) => (turn === undefined || comparableText(name) !== comparableText(turn)) && !done.includes(comparableText(name)));
+    return next === undefined ? { turn: order[0], round: round + 1 } : { turn: next, round };
+}
+
+/** Who has acted in the round: as the scene keeps it, or, where it keeps none, as in a scene saved before it did, those before the one whose turn it is. */
+export function actedInRound(order: string[], turn: string | undefined, acted: string[] | undefined): string[]
 {
     const index = turn === undefined ? -1 : order.findIndex((name) => comparableText(name) === comparableText(turn));
-    return index === order.length - 1 ? { turn: order[0], round: round + 1 } : { turn: order[index + 1], round };
+    return acted ?? order.slice(0, Math.max(0, index));
 }

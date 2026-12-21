@@ -180,10 +180,12 @@ describe("rpg move (CON-4)", () => {
         await ok("move", "Annegato 1", "--at", "B2");
         const output = await ok("move", "Ennio", "Lena", "--to", "Laboratorio");
         expect(output).toContain(
-            "The open scene, Scontro all'ossario, goes with them: now at Laboratorio. The fight goes on and no one loses a turn: Annegato 1 still acts in round 1, from where they stand, to follow, act on whom they still see, or stay. Once it is over, scene leave who stayed behind in Ossario, or end the turns with scene order naming no one.",
+            "The open scene, Scontro all'ossario, goes with them: now at Laboratorio. The fight goes on and no one loses a turn: Annegato 1 still acts in round 1, from where they stand, to follow, act on whom they still see, or stay. Tell each turn with scene next; those who stayed behind in Ossario leave the scene, with scene leave, only after their turn, once they can reach no one of the party.",
         );
         expect(output).toContain("Laboratorio has no map");
         expect(output).not.toContain("Close it");
+        // With a foe still to act in the round, no word on ending the turns (T-564).
+        expect(output).not.toContain("naming no one");
         // The copy stays on its square in the place the fight went out of, which the scene keeps (CON-3).
         const state = readFileSync(join(folder, "state.yaml"), "utf8");
         expect(state).toContain('Annegato 1: "[[Ossario]]"');
@@ -191,6 +193,53 @@ describe("rpg move (CON-4)", () => {
         expect(page("places/Ossario.md")).toContain("Annegato 1 B2");
         expect(await ok("validate")).not.toContain("Annegato 1");
         expect(await ok("move", "Annegato 1", "--to", "Laboratorio")).toContain("Laboratorio");
+    });
+
+    it("CON-6: once no foe of the round is left to act, the fight that went with the party says how to end it (T-564)", async () => {
+        await ok("write", "Annegato", "--type", "creature", "--set", "grit=22/22");
+        await ok("scene", "open", "--title", "Scontro all'ossario", "--type", "combat", "--creatures", "Annegato=2");
+        await ok("scene", "hostile", "--who", "Annegato 1", "--who", "Annegato 2");
+        await ok("scene", "order", "--order", "Annegato 1", "--order", "Ennio", "--order", "Lena", "--order", "Annegato 2");
+        await ok("scene", "next");
+        // The one foe after the turn has fallen: none is left to act in the round.
+        await ok("change", "Annegato 2", "grit", "--by=-22");
+        expect(await ok("move", "Ennio", "Lena", "--to", "Laboratorio")).toContain(
+            "or stay. Once it is over, scene leave who stayed behind in Ossario, or end the turns with scene order naming no one.",
+        );
+    });
+
+    it("CON-6: who goes where a scene runs by turns without being in it is named, with the call that brings them in; not in a scene without turns (T-564)", async () => {
+        const named = (who: string): string => `${who} is where Scontro goes by turns, but not in it: if they act, bring them in with scene add, with ${who}, and they take their turn last.`;
+        await ok("write", "Annegato", "--type", "creature", "--set", "grit=22/22");
+        await ok("write", "Furgone", "--type", "item");
+        await ok("move", "Furgone", "--to", "Laboratorio");
+        await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--creatures", "Annegato=1");
+        await ok("scene", "hostile", "--who", "Annegato 1");
+        await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1", "--order", "Lena");
+        expect(await ok("move", "Varro", "--to", "Ossario")).toContain(`\n${named("Varro")}`);
+        expect(await ok("move", "Livia", "--to", "Ossario")).not.toContain("goes by turns");
+        // Into a van with the party, as in the playtest: the scene goes with them, and the driver, never in it, is named.
+        const van = await ok("move", "Ennio", "Lena", "Rosa", "--to", "Furgone");
+        expect(van).toContain("goes with them: now at Laboratorio.");
+        expect(van).toContain(`\n${named("Rosa")}`);
+        expect(van).not.toContain("Ennio is where");
+        await ok("scene", "close", "--summary", "Scappano.");
+        // A scene with no turns, a friend moved in: nothing to say.
+        await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--place", "Mulino", "--creatures", "Annegato=1");
+        expect(await ok("move", "Varro", "--to", "Mulino")).not.toContain("goes by turns");
+    });
+
+    it("CON-6: one of the order moved out of the scene's place before their turn of the round is named; not in their own turn (T-564)", async () => {
+        await ok("write", "Annegato", "--type", "creature", "--set", "grit=22/22");
+        await ok("scene", "open", "--title", "Scontro", "--type", "combat", "--creatures", "Annegato=1");
+        await ok("scene", "order", "--order", "Ennio", "--order", "Annegato 1", "--order", "Lena");
+        expect(await ok("move", "Lena", "--to", "Mulino")).toContain(
+            "\nLena had not acted yet in round 1: tell what they do, rolled first where it can fail, or why they do not act.",
+        );
+        await ok("move", "Lena", "--to", "Ossario");
+        await ok("scene", "next");
+        await ok("scene", "next");
+        expect(await ok("move", "Lena", "--to", "Mulino")).not.toContain("had not acted");
     });
 
     it("CON-6: the scene follows the living party only when it moved, all of it, out of the scene's place", async () => {

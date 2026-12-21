@@ -16,13 +16,14 @@ import { isPlayerDead, makeSave, saveText } from "../shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { clearCopies } from "../shared/places/index.ts";
 import { endEffects, endsWithScene, keptBy } from "../shared/scene/effects.ts";
+import { foesStillToAct, unactedText } from "../shared/scene/foes.ts";
 import { fallenLine, isFallen } from "../shared/scene/loot.ts";
 import { copyPage, rawScene, readOpenScene, saveScene } from "../shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
 import { hasSheet, startingAtZero } from "../shared/sheet/system-fields.ts";
 import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
 import { copyMembers, logCopies, membersText } from "./members.ts";
-import type { Member, Saved, SceneResult } from "./result.ts";
+import type { Member, Saved, SceneResult, Unacted } from "./result.ts";
 
 /** Ends the scene; one that cannot be read is closed too, so that a scene written wrongly by hand never blocks the game. */
 export function close(root: string, world: World, summary: string, context: Context): SceneResult
@@ -52,6 +53,9 @@ export function close(root: string, world: World, summary: string, context: Cont
     const fallen = current === undefined ? "" : fallenLine(fallenOf(world, campaignSystem(root, context), current));
     // A scene that ends may end the story of a quest whose goals are all ticked: the master says whether it did (D-239).
     const quests = world.pages.filter(isTickedOpenQuest).map(tickedQuestNote);
+    // Closed in the middle of a round, the foes whose turn never came, as when the turns end by hand (T-564).
+    const names = current === undefined ? [] : foesStillToAct(world, campaignSystem(root, context), current);
+    const unacted = names.length === 0 ? {} : { unacted: { names, round: current?.round ?? 1 } };
     const ended = endEffects(root, context, world, undefined, (effect) => endsWithScene(effect) || keptByCopy(effect), "scene closed");
 
     if (current !== undefined) {
@@ -87,6 +91,7 @@ export function close(root: string, world: World, summary: string, context: Cont
         ...(fallen === "" ? {} : { fallen }),
         ...(peakEnded(current.type) && firstInChat(context, "after-peak") ? { afterPeak } : {}),
         quests,
+        ...unacted,
         ...bookChapter(root, context),
         ...saved,
     };
@@ -213,6 +218,7 @@ export function closedText(
         fallen?: string;
         afterPeak?: string;
         quests: string[];
+        unacted?: Unacted;
         untold?: number[];
         craft?: string;
     } & Saved,
@@ -236,7 +242,7 @@ export function closedText(
     const rewards = (result.rewards ?? []).map((line) => `\n${line}`).join("");
     const fallen = result.fallen === undefined ? "" : `\n${result.fallen}`;
     const peak = result.afterPeak === undefined ? "" : `\n${result.afterPeak}`;
-    return `Scene closed${rounds}: ${result.title}.${gone} ${advance}${ended}${left}${fallen}${rewards}${quests}${peak}${saved}`;
+    return `Scene closed${rounds}: ${result.title}.${gone} ${advance}${unactedText(result.unacted)}${ended}${left}${fallen}${rewards}${quests}${peak}${saved}`;
 }
 
 /** The scenes the book's next chapter waits for (T-227): written now where the story turns, and once they are many. */

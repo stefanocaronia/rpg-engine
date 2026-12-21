@@ -515,6 +515,8 @@ export interface Fighter
     stranger?: true;
     /** Whose turn it is, which the turn's name alone cannot tell between two strangers seen alike. */
     acting?: true;
+    /** Who comes next, as the engine works it out (SCN-6): after an order set again mid-round, the first who has not acted. */
+    next?: true;
     /** A foe's counter in the system's words, or anyone's as numbers. */
     health?: string;
     /** How hard a foe heard in words is hit: low in the lower half of the system's words, down at the last. */

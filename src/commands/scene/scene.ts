@@ -12,6 +12,7 @@ import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
+import { unactedText } from "../shared/scene/foes.ts";
 import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { refuseSeenNamed } from "../shared/scene/seen.ts";
 import { countersText } from "../shared/sheet/counters.ts";
@@ -19,7 +20,7 @@ import { newDatedLogEntry } from "../shared/time/time.ts";
 import { close, closedText } from "./close.ts";
 import { memberNames, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
-import { type Action, actions, type Brought, type SceneInput, type SceneResult } from "./result.ts";
+import { type Action, actions, type Brought, type SceneInput, type SceneResult, type Unacted } from "./result.ts";
 import { endFight, isPlayerTurn, leave, passTurn, playerName, setOrder, turnAfter, turnText, useOfTurn, withActing } from "./turns.ts";
 
 // The parameters each action takes; any other is refused, so that nothing given is silently ignored.
@@ -161,7 +162,7 @@ export const scene = defineCommand({
                     : `\n${turnText(result.turns)}`;
                 const left = result.left.map((member) => (Object.keys(member.counters).length === 0 ? member.name : `${member.name} (${countersText(member.counters)})`));
                 const acting = result.fightOver === true ? "" : actingText(result.acting);
-                return `${left.join(", ")} left the scene.${turns}${acting}${endedText(result.ended)}`;
+                return `${left.join(", ")} left the scene.${unactedText(result.unacted)}${turns}${acting}${endedText(result.ended)}`;
             }
 
             case "order": {
@@ -179,9 +180,9 @@ export const scene = defineCommand({
             case "next":
                 return `${turnText(result, true)}${noTurnText(result.noTurn)}${turnsMark(result)}${actingText(result.acting)}${endedText(result.ended)}`;
 
-            // Who is in it, so that the master sees a scene the story has left (playtest 19): another place or time makes a new one, a fight breaking out does not (T-319).
+            // The player read the told already: "go on in your messages" had a master tell a surrender twice (T-564).
             case "told-after":
-                return `No turns run in ${result.title}, so no turn passed: what you told is shown to the player as your words. Go on in your messages; `
+                return `No turns run in ${result.title}, so no turn passed: the player has already read what you told, as your words: tell none of it again, and go on from where it ends; `
                     + "if the fight is over, close the scene once its question is settled, or go on with it as another kind, with scene now and type.";
 
             case "now": {
@@ -307,8 +308,8 @@ function fightMapNote(root: string, context: Context, current: Scene, members: s
     return offMapNote(world, place, current, members) ?? noMapNote(world, place, campaignSystem(root, context));
 }
 
-// As turns start: how the fight ends, the scene open (D-593, T-319).
-const fightEndText = "When the fight ends, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
+// As turns start: how the fight ends, the scene open (D-593, T-319); never as leave to skip the foes still to act in a round (T-564).
+const fightEndText = "When the fight ends, with no foe left to act in the round, end its turns with `scene order` naming no one: the scene goes on; close it only when the story moves to another place or time.";
 
 // Who takes a turn, said when some in the scene have none (SCN-6).
 /** Who of the scene has no turn, and who should: " No turn: Il Corvo. Who has a will…" (T-502). */
@@ -384,10 +385,10 @@ function seenAsText(seenAs: { copies: string[]; creature: string; words: string;
 }
 
 /** "Turns ended in Cena da Bertoldo: the scene goes on. Still hostile: Brigante 1, until calm takes the mark off." (D-593). */
-function turnsEndedText(result: { title: string; hostile: string[]; ended: string[]; }): string
+function turnsEndedText(result: { title: string; hostile: string[]; ended: string[]; unacted?: Unacted; }): string
 {
     const hostile = result.hostile.length === 0 ? "" : ` Still hostile: ${result.hostile.join(", ")}, until calm takes the mark off.`;
-    return `Turns ended in ${result.title}: the scene goes on, until its question is settled or the story cuts to another place or time.${hostile}${endedText(result.ended)}`;
+    return `Turns ended in ${result.title}: the scene goes on, until its question is settled or the story cuts to another place or time.${hostile}${unactedText(result.unacted)}${endedText(result.ended)}`;
 }
 
 /** "\nMoved into Ossario: Ennio, Lena.", with what that set off, or nothing when no one moved (CON-6). */

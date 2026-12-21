@@ -591,6 +591,19 @@ describe("the place and the scene for the dashboard (VIEW-6, D-310)", () => {
         expect(JSON.parse(await ok("view", "--json")).openScene.turn).toBe("uomo incappucciato 2");
     });
 
+    it("marks who comes next as the engine does, after an order set again in the middle of a round (SCN-6, T-564)", async () => {
+        await ok("write", "Sgherro", "--type", "character", "--text", "Un sicario.");
+        await ok("write", "Bravo", "--type", "character", "--text", "Un altro sicario.");
+        await ok("scene", "open", "--title", "Agguato", "--type", "combat", "--place", "Guado", "--with", "Kira", "--with", "Sgherro", "--with", "Bravo");
+        await ok("scene", "order", "--order", "Kira", "--order", "Sgherro", "--order", "Bravo");
+        await ok("scene", "next");
+        // Kira acted; set again in Sgherro's turn with Kira last, Bravo comes next, not Kira, who is after Sgherro in the new order.
+        const told = await ok("scene", "order", "--order", "Sgherro", "--order", "Kira", "--order", "Bravo");
+        const fighters = JSON.parse(await ok("view", "--json")).openScene.fighters as { name: string; next?: true; }[];
+        expect(fighters.filter((one) => one.next === true).map((one) => one.name)).toEqual(["Bravo"]);
+        expect(told).toContain("now Sgherro (then Bravo)");
+    });
+
     it("calls who the character does not know by what it sees of them, as the master said, until it learns their name (D-416)", async () => {
         await ok("write", "Brunilde", "--type", "character", "--text", "Una donna del bosco.");
         await ok(

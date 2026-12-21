@@ -15,6 +15,7 @@ import { campaignSystem, campaignWorld, missingSystemHint, occasionsOf } from ".
 import { fieldValues } from "./shared/inputs.ts";
 import { allSaid, packagesEffectAdded } from "./shared/packages/hooks.ts";
 import { checkEffectsReadable, type EffectHolder, endEffects, keptBy, saveEffects, systemNamed } from "./shared/scene/effects.ts";
+import { stillToCome } from "./shared/scene/foes.ts";
 import { keepingConditionNote, secondKeptNote } from "./shared/scene/reminders.ts";
 import { checkNotSystemPage, pageOrCopy, readOpenScene } from "./shared/scene/scene.ts";
 import { effectGiving, effectiveFields, effectsOf, formField, isForm, valuesChanged, withEffects } from "./shared/sheet/effect-layer.ts";
@@ -303,7 +304,7 @@ function withEnd(
     return { end: { date: formatGameDate(addDuration(now, minutes)) } };
 }
 
-/** The start of someone's next turn: in this round, if their turn is still to come, else in the next (EFF-4). */
+/** The start of someone's next turn: in this round, if their turn is still to come, else in the next (EFF-4); who acted in it is done (SCN-6, T-564). */
 function untilTurn(scene: Scene | undefined, name: string): EffectEnd
 {
     const turns = sceneTurns(scene);
@@ -313,7 +314,7 @@ function untilTurn(scene: Scene | undefined, name: string): EffectEnd
         throw new Error(`${name} takes no turn in this scene. The order: ${turns.order.join(", ")}.`);
     }
 
-    const later = turns.order.indexOf(who) > turns.order.indexOf(turns.turn);
+    const later = scene !== undefined && stillToCome(scene).includes(who);
     return { round: later ? turns.round : turns.round + 1, turn: who };
 }
 

@@ -1,7 +1,7 @@
 // The open scene as the party sees it: its fighters in their order, the names in it, and its line in a memory.
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type Page, pagesWithName, parsePageReference } from "../../../pages/index.ts";
-import type { Scene } from "../../../scene/index.ts";
+import { nextTurn, type Scene } from "../../../scene/index.ts";
 import { campaignSystem } from "../../shared/campaign/world.ts";
 import { keptEffectHolders } from "../../shared/scene/effects.ts";
 import { copyPage, inFight, readOpenScene } from "../../shared/scene/scene.ts";
@@ -85,14 +85,29 @@ export function sceneNames(sight: PlaceSight, leftOut?: Page): string[]
     return scene === undefined ? [] : names.map((name) => shownTurn(sight, scene, name));
 }
 
-/** Everyone in a fight, in the order of the turns when there is one, else the characters then the copies; those the view cannot name are left out. */
+/**
+ * Everyone in a fight, in the order of the turns when there is one, else the characters then the copies; those the view cannot name are left out. Who acts
+ * is marked, and who comes next as the engine's own rule has it (SCN-6), so the page never works it out again.
+ */
 function fightersOf(sight: PlaceSight, scene: Scene): Fighter[]
 {
     const names = scene.order ?? [...scene.with.map((link) => parsePageReference(link).name), ...Object.keys(scene.copies)];
+    const next = nextOf(scene);
+    const same = (name: string, other: string | undefined): boolean => other !== undefined && comparableText(name) === comparableText(other);
     return names.flatMap((name) => {
         const fighter = fighterOf(sight, scene, name);
-        return fighter === undefined ? [] : [scene.turn !== undefined && comparableText(name) === comparableText(scene.turn) ? { ...fighter, acting: true as const } : fighter];
+        return fighter === undefined ? [] : [{ ...fighter, ...(same(name, scene.turn) ? { acting: true as const } : {}), ...(same(name, next) ? { next: true as const } : {}) }];
     });
+}
+
+/** Who comes after the one whose turn it is; none with no order, no one acting, or only them in it. */
+function nextOf(scene: Scene): string | undefined
+{
+    if (scene.order === undefined || scene.order.length < 2 || scene.turn === undefined) {
+        return undefined;
+    }
+
+    return nextTurn(scene.order, scene.turn, scene.round ?? 1, scene.acted).turn;
 }
 
 /** One in the fight (D-314): a copy as the character knows its creature, a character as it knows them; the party in full, the others by what anyone sees. */

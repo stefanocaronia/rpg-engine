@@ -25,9 +25,9 @@ export interface SceneInput
 export type SceneResult =
     | ({ action: "open"; title: string; type: string; opened?: string; place?: string; members: Member[]; around: string; part: string; seen?: Record<string, string>; } & Brought)
     | ({ action: "add"; title: string; place?: string; members: Member[]; ordered: boolean; seen?: Record<string, string>; seenAs?: SeenAs; } & Brought)
-    | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; }
+    | { action: "leave"; left: Member[]; turns?: Turns; noTurns: boolean; ended: string[]; acting?: string; fightOver?: true; unacted?: Unacted; }
     | ({ action: "order" | "next"; noTurn: string[]; ended: string[]; acting?: string; part?: string; atTable?: true; started?: true; noMap?: string; unmarked?: string[]; } & Turns)
-    | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; }
+    | { action: "order-ended"; title: string; hostile: string[]; ended: string[]; unacted?: Unacted; }
     | { action: "no-turns"; title: string; inScene: string; }
     | { action: "told-after"; title: string; }
     | { action: "now"; title: string; now?: string; type?: string; members: string[]; }
@@ -46,6 +46,7 @@ export type SceneResult =
         fallen?: string;
         afterPeak?: string;
         quests: string[];
+        unacted?: Unacted;
         chapter?: number;
         craft?: string;
     } & Saved);
@@ -57,8 +58,17 @@ export interface Turns
     round: number;
     turn: string;
     player: boolean;
+    /** Who has had their turn in the round, skipped as the turns go on (T-564). */
+    acted?: string[];
     /** More than one living player character, each handed their turn by name (D-480 (5)). */
     several?: true;
+}
+
+/** The foes of a round whose turn never came, as the turns ended or they left (T-564). */
+export interface Unacted
+{
+    names: string[];
+    round: number;
 }
 
 /** Someone in the scene, with their counters. */

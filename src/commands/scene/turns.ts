@@ -4,8 +4,8 @@ import { appendLogEntry, type LogEntry, readLog } from "../../core/log.ts";
 import { comparableText, sameName } from "../../core/text.ts";
 import { readCounterText } from "../../counters/index.ts";
 import type { Effect } from "../../effects/index.ts";
-import { concernsPlayer, findPage, isInParty, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
-import { nextTurn, type Scene } from "../../scene/index.ts";
+import { concernsPlayer, findPage, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
+import { actedInRound, nextTurn, type Scene } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { newStateChecks } from "../shared/campaign/checks.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
@@ -13,13 +13,14 @@ import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/ca
 import { packagesTurnStarted } from "../shared/packages/hooks.ts";
 import { clearCopies, mapPlaceOf, moveOnMapNote, noMapNote, placeGrid, standing } from "../shared/places/index.ts";
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
+import { foesStillToAct, isFoe, isStanding, stillToCome } from "../shared/scene/foes.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
 import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
 import { counterOfBy, turnUsesOf, useInTurn, usesAtTurn } from "../shared/sheet/turn-uses.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { memberNames } from "./members.ts";
-import type { SceneInput, SceneResult, Turns } from "./result.ts";
+import type { SceneInput, SceneResult, Turns, Unacted } from "./result.ts";
 
 /** Takes out who goes (D-114): a copy vanishes with its numbers, a character leaves the scene without changing place. The turn of who leaves passes on. */
 export function leave(root: string, world: World, who: string[], context: Context, current: Scene): SceneResult
@@ -47,7 +48,7 @@ export function leave(root: string, world: World, who: string[], context: Contex
     const turns = order === undefined || kept === undefined ? undefined : { order, ...kept, player: isPlayerTurn(world, kept.turn), ...severalPlayers(world) };
 
     if (current.order !== undefined) {
-        changes.push([["order"], turns?.order], [["turn"], turns?.turn]);
+        changes.push([["order"], turns?.order], [["turn"], turns?.turn], [["acted"], turns?.acted]);
 
         if (turns !== undefined) {
             changes.push([["round"], turns.round]);
@@ -84,12 +85,23 @@ export function leave(root: string, world: World, who: string[], context: Contex
     const ended = endEffects(root, context, world, remaining, (effect) => keptByGone(effect) || byTurn(effect), (effect) => (keptByGone(effect) ? "who kept it left" : "turn"));
     // The last foe gone with turns still on: the fight is over, and its turns end by themselves, with no order left to forget (SCN-5, T-502).
     const fightOver = current.order !== undefined && foesIn(world, current, current.order, current.hostile) > 0 && foesIn(world, current, order ?? [], hostile) === 0;
+    const unacted = leftBeforeTurn(world, campaignSystem(root, context), current, leaving);
 
     if (fightOver) {
-        return { action: "leave", left, noTurns: false, ended: [...ended, ...endFight(root, world, context)], fightOver: true };
+        return { action: "leave", left, noTurns: false, ended: [...ended, ...endFight(root, world, context)], fightOver: true, ...unacted };
     }
 
-    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended };
+    return { action: "leave", left, turns, noTurns: current.order !== undefined && turns === undefined, ended, ...unacted };
+}
+
+/**
+ * Who of the order leaves before their turn of the round came, the fallen aside (T-564): in playtests foes left behind went with their shots still to come,
+ * and a friend drove off in another's turn. One who leaves on their own turn acts by leaving.
+ */
+function leftBeforeTurn(world: World, system: GameSystem | undefined, current: Scene, leaving: string[]): { unacted?: Unacted; }
+{
+    const names = stillToCome(current).filter((name) => leaving.includes(name) && isStanding(world, system, current, name));
+    return names.length === 0 ? {} : { unacted: { names, round: current.round ?? 1 } };
 }
 
 /**
@@ -102,11 +114,7 @@ function foesIn(world: World, scene: Scene, order: string[], hostile: string[] |
         return (hostile ?? []).length;
     }
 
-    if (scene.type !== "combat") {
-        return 0;
-    }
-
-    return order.filter((name) => name in scene.copies || !isInParty(findPage(world, name) ?? ({ type: "", fields: {} } as unknown as Page))).length;
+    return order.filter((name) => isFoe(world, scene, name)).length;
 }
 
 /** The turns of the open scene ended, as the last foe is gone (SCN-5, SCN-6): the effects that ended with them; none where no turns run. */
@@ -164,12 +172,22 @@ export function setOrder(root: string, world: World, order: string[], context: C
     }
 
     refuseOffMap(world, current, named);
-    const { round, turn } = keptTurn(current, named);
-    updateScene(root, [[["order"], named], [["round"], round], [["turn"], turn]]);
+    const { round, turn, acted } = keptTurn(current, named);
+    updateScene(root, [[["order"], named], [["round"], round], [["turn"], turn], [["acted"], acted]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, order: named }));
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, named), "turn");
     const part = current.order === undefined && current.type !== "combat" ? situationPart("combat", context, campaignSystem(root, context)) : "";
-    const result = { action: "order" as const, order: named, round, turn, player: isPlayerTurn(world, turn), ...severalPlayers(world), noTurn: members.filter((name) => !named.includes(name)), ended };
+    const result = {
+        action: "order" as const,
+        order: named,
+        round,
+        turn,
+        ...(acted === undefined ? {} : { acted }),
+        player: isPlayerTurn(world, turn),
+        ...severalPlayers(world),
+        noTurn: members.filter((name) => !named.includes(name)),
+        ended,
+    };
     // Turns that start: how the fight ends, before the master decides it (T-319); a map to draw, where the place has none (D-606).
     const noMap = current.order === undefined ? noMapNote(world, scenePlace(world, current), campaignSystem(root, context)) : undefined;
     const started = current.order === undefined ? { started: true as const, ...(noMap === undefined ? {} : { noMap }) } : {};
@@ -186,17 +204,20 @@ function endTurns(root: string, world: World, context: Context, current: Scene, 
         return { action: "no-turns", title: current.title, inScene };
     }
 
-    updateScene(root, [[["order"], undefined], [["round"], undefined], [["turn"], undefined], [["moved"], undefined], [["used"], undefined]]);
+    updateScene(root, [[["order"], undefined], [["round"], undefined], [["turn"], undefined], [["moved"], undefined], [["used"], undefined], [["acted"], undefined]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, order: [] }));
     const ended = endEffects(root, context, world, current, countedInRounds, "turns ended");
-    return { action: "order-ended", title: current.title, hostile: current.hostile ?? [], ended };
+    // The foes of the round whose turn was never told, for the master to play them or tell why they do not act (T-564).
+    const names = foesStillToAct(world, campaignSystem(root, context), current);
+    const unacted = names.length === 0 ? {} : { unacted: { names, round: current.round ?? 1 } };
+    return { action: "order-ended", title: current.title, hostile: current.hostile ?? [], ended, ...unacted };
 }
 
 /**
- * The round and turn after a new order. A first order starts round 1. In a running scene the round goes on: the turn stays with its owner,
- * or, if they left the order, passes to the next of the old order still in it, or to a new round when no one after them is.
+ * The round and turn after a new order. A first order starts round 1. In a running scene the round goes on, and who acted in it stays done (T-564): the turn
+ * stays with its owner, or, if they left the order, passes to the first of the new one who has not acted, or to a new round when none is.
  */
-function keptTurn(current: Scene, named: string[]): { round: number; turn: string; }
+function keptTurn(current: Scene, named: string[]): { round: number; turn: string; acted?: string[]; }
 {
     const round = current.round ?? 1;
 
@@ -204,12 +225,15 @@ function keptTurn(current: Scene, named: string[]): { round: number; turn: strin
         return { round: 1, turn: named[0] };
     }
 
+    // Kept as a list even when empty: the new order no longer tells by its places who acted.
+    const acted = actedInRound(current.order, current.turn, current.acted);
+
     if (named.includes(current.turn)) {
-        return { round, turn: current.turn };
+        return { round, turn: current.turn, acted };
     }
 
-    const after = current.order.slice(current.order.indexOf(current.turn) + 1).find((name) => named.includes(name));
-    return after === undefined ? { round: round + 1, turn: named[0] } : { round, turn: after };
+    const next = named.find((name) => !acted.includes(name));
+    return next === undefined ? { round: round + 1, turn: named[0] } : { round, turn: next, acted };
 }
 
 /** One use of a turn by one in the scene (TRN-1–TRN-3), kept in the scene, with its line in the log. */
@@ -282,11 +306,13 @@ function spendOne(root: string, context: Context, world: World, who: { name: str
 export function passTurn(root: string, world: World, context: Context, current: Scene): SceneResult
 {
     const { turn, round, order } = turnAfter(world, current);
-    updateScene(root, [[["round"], round], [["turn"], turn]]);
+    // Who has had their turn in the round, the one whose turn ends included; a new round starts with none (T-564).
+    const acted = round !== (current.round ?? 1) || current.turn === undefined ? undefined : [...actedInRound(current.order ?? [], current.turn, current.acted), current.turn];
+    updateScene(root, [[["round"], round], [["turn"], turn], [["acted"], acted]]);
     appendLogEntry(root, newDatedLogEntry(root, context, "scene-changed", "hidden", { title: current.title, round, turn }));
     const ended = endEffects(root, context, world, current, (effect) => endedByTurn(effect, round, turn, order), "turn");
     const player = isPlayerTurn(world, turn);
-    return { action: "next", order, round, turn, player, ...severalPlayers(world), noTurn: handBackNoTurn(world, current, order, turn, player), ended };
+    return { action: "next", order, round, turn, ...(acted === undefined ? {} : { acted }), player, ...severalPlayers(world), noTurn: handBackNoTurn(world, current, order, turn, player), ended };
 }
 
 /**
@@ -320,7 +346,7 @@ export function turnAfter(world: World, current: Scene): { turn: string; round: 
         throw new Error("The scene has no order of turns: set it with scene order, after rolling for it if the game does.");
     }
 
-    const next = nextTurn(order, current.turn, current.round ?? 1);
+    const next = nextTurn(order, current.turn, current.round ?? 1, current.acted);
     refuseOffMap(world, current, [next.turn]);
     return { ...next, order };
 }
@@ -522,7 +548,9 @@ function putText(one: OffMap): string
  */
 export function turnText(result: Turns, passed = false): string
 {
-    const then = result.order.length > 1 ? nextTurn(result.order, result.turn, 1).turn : undefined;
+    // The last of a round who is also first in the order acts again first in the next: no "then" naming themselves.
+    const after = result.order.length > 1 ? nextTurn(result.order, result.turn, 1, result.acted).turn : undefined;
+    const then = after === result.turn ? undefined : after;
     const now = !result.player ? result.turn : result.several === true ? `${result.turn}, a player character` : `${result.turn}, the player's character`;
     // With more than one, a message that already said what this one does goes on (D-480 (5)); with one, the rest told in one go at their word (D-586 (2)).
     const stop = !result.player

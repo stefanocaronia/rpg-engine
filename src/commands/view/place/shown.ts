@@ -100,6 +100,8 @@ export interface Fighter
     stranger?: true;
     /** Whose turn it is: the one of two strangers seen alike, as two hooded men, whom the turn's name alone cannot tell. */
     acting?: true;
+    /** Who comes next as the engine works it out (SCN-6): after an order set again in the middle of a round, the first who has not acted, not the one after. */
+    next?: true;
     health?: string;
     /** How hard a foe heard in words is hit: low in the lower half of the system's words, down at the last. */
     wound?: "low" | "down";

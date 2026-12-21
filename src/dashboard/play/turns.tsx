@@ -53,7 +53,8 @@ export function TurnBand({ scene, several = false, motion, turnsWay }: { scene: 
 {
     const fighters = scene.fighters;
     const acting = actingIndex(fighters, scene.turn);
-    const next = acting < 0 || fighters.length < 2 ? undefined : fighters[(acting + 1) % fighters.length];
+    // Who comes next as the engine works it out (SCN-6), never by place in the order: after an order set again mid-round they differ.
+    const next = fighters.find((fighter) => fighter.next === true);
     const mine = acting >= 0 && fighters[acting].role === "pc";
     const kinds = ["turn-band retone", mine ? "mine" : acting < 0 ? "" : fighters[acting].role, motion === undefined ? "" : `band-${motion}`];
     return (
