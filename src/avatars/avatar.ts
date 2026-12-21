@@ -49,9 +49,10 @@ export interface AvatarReading
     problems: string[];
 }
 
-// What an avatar's file may weigh at most, and how large a mood's PNG or WebP must be at least.
+// What an avatar's file may weigh at most, and how large a PNG or WebP must be at least: a mood's, shown large, and the small one, shown at 20 to 32 pixels.
 const mostBytes = 1_000_000;
 const leastSide = 256;
+const leastSmallSide = 64;
 const pictureKinds = [".svg", ".png", ".webp"];
 const imageKinds = [".png", ".webp", ".jpg", ".jpeg"];
 
@@ -157,7 +158,7 @@ function livingAvatar(base: AvatarBase, drawingFile: string, given: { small?: st
 
     if (given.small !== undefined && extname(given.small).toLowerCase() === ".svg") {
         small = drawingOf(base.folder, "small", given.small, false, problems);
-    } else if (given.small !== undefined && pictureProblems(base.folder, "small", given.small, problems)) {
+    } else if (given.small !== undefined && pictureProblems(base.folder, "small", given.small, problems, leastSmallSide)) {
         small = { picture: written(given.small) };
     }
 
@@ -175,7 +176,7 @@ function picturesAvatar(base: AvatarBase, given: { moods: Record<Mood, string>; 
     for (const [place, name] of named) {
         if (name !== undefined && !checked.has(written(name))) {
             checked.add(written(name));
-            pictureProblems(base.folder, place, name, problems);
+            pictureProblems(base.folder, place, name, problems, place === "small" ? leastSmallSide : leastSide);
         }
     }
 
@@ -214,7 +215,7 @@ function drawingOf(folder: string, place: string, name: string, needsMoods: bool
 }
 
 /** Adds what keeps a picture of the folder from standing for a mood, small or asleep: its file, its kind by its bytes, square, large enough. Whether it passes. */
-function pictureProblems(folder: string, place: string, name: string, problems: string[]): boolean
+function pictureProblems(folder: string, place: string, name: string, problems: string[], least = leastSide): boolean
 {
     const wrong = fileProblem(folder, name, pictureKinds) ?? kindProblem(folder, name);
     const size = wrong === undefined ? pictureSize(files().bytes(packageFile(folder, written(name)) ?? "") ?? new Uint8Array()) : undefined;
@@ -225,8 +226,8 @@ function pictureProblems(folder: string, place: string, name: string, problems: 
         ? size.kind === "svg" ? `"${name}" gives no square viewBox; give its <svg> one, as viewBox="0 0 512 512"` : `"${name}" does not say its size; save it again from the drawing program`
         : size.width !== size.height
         ? `"${name}" is ${sides}; a mood's picture is square`
-        : size.kind !== "svg" && size.width < leastSide
-        ? `"${name}" is ${sides}; a picture is at least ${leastSide} pixels a side, 512 is good`
+        : size.kind !== "svg" && size.width < least
+        ? `"${name}" is ${sides}; ${least === leastSide ? `a picture is at least ${least} pixels a side, 512 is good` : `the small picture is at least ${least} pixels a side`}`
         : undefined;
     const problem = wrong ?? shape ?? (size?.kind === "svg" ? pageColourProblem(folder, name) : undefined);
 

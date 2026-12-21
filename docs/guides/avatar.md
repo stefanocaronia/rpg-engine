@@ -149,11 +149,14 @@ in `avatar.yaml`, as `happy: moods/happy.png`: a file the yaml does not name is 
 - A picture keeps its own colours: it never gets the page's, so a picture that reads `var(--robot-body)` is refused. For the theme's
   colours, make a living drawing.
 - An animated WebP or SVG plays as it is; when the player asks for less motion the page shows its first frame.
-- `small:`, optional: a picture for 20 to 32 pixels, a head alone. Without it, the neutral picture, small: check that it still reads.
+- `small:`, optional: a picture for 20 to 32 pixels, a head alone, at least 64 pixels a side. Without it, the neutral picture, small:
+  check that it still reads.
 - `asleep:`, optional: the master away. Without it, the neutral picture, dimmed.
 
-With an image model: make the neutral picture first, then ask for each mood as a change of that same picture ("the same character,
-same framing, now afraid"), never 13 separate pictures; cut the ground away; save as WebP, 512 by 512.
+With an image model, 13 separate requests give 13 different characters. Ask first for one picture of all the moods, a sheet: a grid
+of equal square tiles, the same character in the same pose and place in each, only its face changing, on a flat ground of a colour the
+character has none of (magenta for a red dragon). Then either cut the sheet into its tiles and take the ground away, or, for larger
+pictures, ask for each mood again at full size with the sheet as the reference. The avatar holds the 13 files, never the sheet.
 
 ## For an AI making one
 

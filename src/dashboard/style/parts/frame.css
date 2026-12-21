@@ -382,42 +382,35 @@
         }
     }
 
-    /* Its head: the robot, which leads home, 64 pixels while the bar is open, 42 narrowed, as tall as the top's first line then; under it the button that
-       narrows the bar, in the line of where the party is. It grows and shrinks with the bar. */
+    /* Its head: the master, which leads home, a square as wide as the bar inside its edges, 9 pixels over and under it: narrowed, 42 pixels in a row as
+       tall as the top's first line. Under it the button that narrows the bar. The square is the bar's width, so that it grows and shrinks with the bar,
+       frame by frame, and what is under it with it; the head takes the bar's width and never gives one: the names do. */
     .side-top {
         display: grid;
         flex: none;
-        grid-template-rows: 80px max(var(--path-height), 34px);
+        grid-template-rows: minmax(var(--bar-height), auto) max(var(--path-height), 34px);
         align-items: center;
+        contain: inline-size;
     }
 
-    .side-nav.rail .side-top {
-        grid-template-rows: var(--bar-height) max(var(--path-height), 34px);
-    }
-
+    /* In a short window it gives back the room it took, down to the narrowed bar's 42, so that the bar keeps its dice in sight with the sections it has
+       most often: past them it scrolls, as before. */
     .side-top .master-home {
-        align-self: center;
-        justify-self: start;
+        justify-self: center;
+        width: clamp(42px, 100dvh - 520px, 100%);
+        margin-block: 9px;
+    }
+
+    /* Open, its focus ring round the square's corners, where a painted picture reaches. */
+    .side-nav:not(.rail) .side-top .master-home {
+        border-radius: var(--radius-m);
     }
 
     .side-top .master {
-        width: 64px;
-        height: 64px;
-    }
-
-    .side-nav.rail .side-top .master {
-        width: 42px;
-        height: 42px;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .side-top {
-            transition: grid-template-rows var(--medium) var(--ease);
-        }
-
-        .side-top .master {
-            transition: width var(--medium) var(--ease), height var(--medium) var(--ease);
-        }
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
     }
 
     .side-fold {

@@ -107,6 +107,9 @@ describe("an avatar.yaml read and checked", () => {
         ["a picture too small", { "avatar.yaml": pictures({ sad: "s.png" }), "m.svg": square, "s.png": png(100, 100) }, [
             'moods.sad: "s.png" is 100×100; a picture is at least 256 pixels a side, 512 is good',
         ]],
+        ["a small picture too small for a screen that doubles its 32 pixels, while one of 64 passes", { "avatar.yaml": `${pictures()}small: s.png\n`, "m.svg": square, "s.png": png(48, 48) }, [
+            'small: "s.png" is 48×48; the small picture is at least 64 pixels a side',
+        ]],
         ["a picture that is not what its name says", { "avatar.yaml": pictures({ sad: "s.png" }), "m.svg": square, "s.png": "<svg/>" }, [
             'moods.sad: "s.png" is no PNG picture, whatever its name says',
         ]],
