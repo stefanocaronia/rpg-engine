@@ -3,6 +3,7 @@
 //   --log=<file>        where it writes each window's frame and its id and relaunch values on the taskbar, at its end
 //   --title=<text>      the main window's title (none: no main window)
 //   --delay=<ms>        when the main window shows, after the start
+//   --drawn=<ms>:<text> the main window's title from that time on, as of a page once it is drawn
 //   --other=<ms>:<text> another window, shown at that time with that title
 //   --life=<ms>         when it closes, after the start
 // Any other argument, such as --app=<address>, is taken and left.
@@ -30,6 +31,7 @@ static class FakeBrowser
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern ushort RegisterClass(ref WndClass kind);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowEx(uint ex, string kind, string title, uint style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr data);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr DefWindowProc(IntPtr window, uint message, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetWindowText(IntPtr window, string text);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int show);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] static extern bool PeekMessage(out Msg message, IntPtr window, uint min, uint max, uint remove);
@@ -46,7 +48,8 @@ static class FakeBrowser
     static void Main(string[] args)
     {
         SetProcessDPIAware();
-        string log = null, title = null;
+        string log = null, title = null, drawnTitle = null;
+        int drawnAt = 0;
         int delay = 0, life = 6000;
         List<KeyValuePair<int, string>> others = new List<KeyValuePair<int, string>>();
 
@@ -55,6 +58,12 @@ static class FakeBrowser
             if (arg.StartsWith("--log=")) log = arg.Substring(6);
             else if (arg.StartsWith("--title=")) title = arg.Substring(8);
             else if (arg.StartsWith("--delay=")) delay = int.Parse(arg.Substring(8));
+            else if (arg.StartsWith("--drawn="))
+            {
+                string[] parts = arg.Substring(8).Split(new char[] { ':' }, 2);
+                drawnAt = int.Parse(parts[0]);
+                drawnTitle = parts[1];
+            }
             else if (arg.StartsWith("--life=")) life = int.Parse(arg.Substring(7));
             else if (arg.StartsWith("--other="))
             {
@@ -93,6 +102,16 @@ static class FakeBrowser
                 mainShown = true;
             }
 
+            if (drawnTitle != null && mainShown && at >= drawnAt)
+            {
+                foreach (KeyValuePair<IntPtr, string> one in shown)
+                {
+                    if (one.Value == title) SetWindowText(one.Key, drawnTitle);
+                }
+
+                drawnTitle = null;
+            }
+
             Msg message;
 
             while (PeekMessage(out message, IntPtr.Zero, 0, 0, 1))
@@ -110,7 +129,8 @@ static class FakeBrowser
         {
             Rect frame;
 
-            if (DwmGetWindowAttribute(one.Key, 9, out frame, 16) != 0) GetWindowRect(one.Key, out frame);
+            // A window closed meanwhile has no frame, and a call that fails leaves what was there.
+            if (DwmGetWindowAttribute(one.Key, 9, out frame, 16) != 0 && !GetWindowRect(one.Key, out frame)) frame = new Rect();
 
             written.Append("window " + (frame.right - frame.left) + "x" + (frame.bottom - frame.top) + " at " + frame.left + "," + frame.top + " " + one.Value + "\n");
             written.Append("taskbar " + AppModel(one.Key, 5) + " " + one.Value + "\n");

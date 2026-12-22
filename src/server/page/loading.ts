@@ -11,13 +11,13 @@ export type LoadingAvatar = { picture: string; } | "die";
 /** The loading screen of the built page in `built`, its pictures inline; nothing where they are missing, as before a build. */
 export function loadingHtml(built: string, avatar?: LoadingAvatar): string
 {
-    const robot = files().text(join(built, "assets", "master.svg"));
-    const die = files().text(join(built, "assets", "loading-die.svg"));
+    const pictures = loadingPictures(built);
 
-    if (robot === undefined || die === undefined) {
+    if (pictures === undefined) {
         return "";
     }
 
+    const { robot, die } = pictures;
     const spinning = `<div class="loading-die">\n${die.trim()}\n</div>`;
     const art = avatar === undefined
         ? `<div class="loading-art">\n${robot.trim()}\n${spinning}</div>`
@@ -25,6 +25,14 @@ export function loadingHtml(built: string, avatar?: LoadingAvatar): string
         ? `<div class="loading-art alone">\n${spinning}</div>`
         : `<div class="loading-art picture"><img class="loading-avatar" src="${attribute(avatar.picture)}" alt="">\n${spinning}</div>`;
     return `<div id="loading" class="loading" aria-hidden="true">${art}</div>`;
+}
+
+/** The two pictures of the loading screen, the robot's and the die's, as SVG, from the built page; undefined where one is missing. */
+export function loadingPictures(built: string): { robot: string; die: string; } | undefined
+{
+    const robot = files().text(join(built, "assets", "master.svg"));
+    const die = files().text(join(built, "assets", "loading-die.svg"));
+    return robot === undefined || die === undefined ? undefined : { robot, die };
 }
 
 /** A text as an attribute's value between double quotes. */

@@ -1232,13 +1232,17 @@ describe("the launcher's window", () => {
             RPG_WINDOW_HEIGHT: "1200",
             RPG_WINDOW_SHARE: "0.9",
             RPG_WINDOW_WAIT: "8000",
-            RPG_WINDOW_TITLES: "RPG Engine",
+            RPG_WINDOW_TITLES: "RPG Engine\nRPG Engine\u2026",
             RPG_WINDOW_ENDINGS: " · RPG Engine",
             RPG_WINDOW_ADDRESS: "127.0.0.1:5750",
             // The engine's own identity on the taskbar: a window pinned keeps its icon and opens the engine again, as its shortcut does (T-476).
             RPG_WINDOW_APP_ID: "RpgEngine.RpgEngine",
             RPG_WINDOW_RELAUNCH: expect.stringMatching(/^"D:\\Win\\System32\\conhost\.exe" --headless .+ open$/),
             RPG_WINDOW_ICON: expect.stringMatching(/icon\.ico$/),
+            // Held for no page to be drawn, as only the launcher's is, behind the splash.
+            RPG_WINDOW_DRAWN: "",
+            RPG_WINDOW_DRAWN_WAIT: "5000",
+            RPG_WINDOW_SPLASH: "",
         });
         // The values never in the script, which is plain ASCII, as PowerShell reads its input.
         const script = asked?.input ?? "";
@@ -1251,7 +1255,7 @@ describe("the launcher's window", () => {
 
         const launcher = system([chrome], {}, () => true, { printed: "opened\n", ended: true });
         expect(await openInBrowser("http://127.0.0.1:5750/", "launcher", "win32", env, launcher)).toEqual({ opened: "window", placed: false, unseen: true });
-        expect(launcher.run.asked[0]?.env).toMatchObject({ RPG_WINDOW_WIDTH: "960", RPG_WINDOW_HEIGHT: "680", RPG_WINDOW_SHARE: "1", RPG_WINDOW_TITLES: "RPG Engine", RPG_WINDOW_ENDINGS: "" });
+        expect(launcher.run.asked[0]?.env).toMatchObject({ RPG_WINDOW_WIDTH: "960", RPG_WINDOW_HEIGHT: "680", RPG_WINDOW_SHARE: "1", RPG_WINDOW_TITLES: "RPG Engine\nRPG Engine\u2026", RPG_WINDOW_ENDINGS: "" });
         expect(launcher.started).toEqual([]);
     });
 
@@ -1259,8 +1263,8 @@ describe("the launcher's window", () => {
         expect(pageHtml).toContain(`<title>${pageTitle}</title>`);
         expect(launcherHtml).toContain(`<title>${pageTitle}</title>`);
         expect(productName).toBe(pageTitle);
-        expect(windowTitles("launcher", "http://127.0.0.1:5751/?opened=1")).toEqual({ address: "127.0.0.1:5751", exact: ["RPG Engine"], endings: [] });
-        expect(windowTitles("campaign", "http://127.0.0.1:6500")).toEqual({ address: "127.0.0.1:6500", exact: ["RPG Engine"], endings: [" · RPG Engine"] });
+        expect(windowTitles("launcher", "http://127.0.0.1:5751/?opened=1")).toEqual({ address: "127.0.0.1:5751", exact: ["RPG Engine", "RPG Engine\u2026"], endings: [] });
+        expect(windowTitles("campaign", "http://127.0.0.1:6500")).toEqual({ address: "127.0.0.1:6500", exact: ["RPG Engine", "RPG Engine\u2026"], endings: [" · RPG Engine"] });
     });
 
     it("refuses an address that is no page of the engine's on this computer, before any browser is looked for", async () => {
@@ -1795,6 +1799,57 @@ describe("rpg open, rpg icon and rpg launcher", () => {
         expect((await runOpen([], where())).exitCode).toBe(0);
         writeFileSync(join(home, "opening"), `${String(process.pid)} ${String(new Date("2026-11-25T07:59:00Z").getTime())}`);
         expect((await runOpen([], where())).output).toBe("RPG Engine's campaigns are open in a window: http://127.0.0.1:5750");
+    });
+
+    it("shows the robot alone on the screen where the system can, until the launcher's window comes with its page drawn", async () => {
+        const steps: string[] = [];
+        const never = new Promise<never>(() => undefined);
+        const splash = (lost: Promise<void>): OpenWhere["splash"] => () => (steps.push("splash"), { lost, close: () => void steps.push("closed") });
+        const shows = (own: Partial<OpenWhere>): OpenWhere =>
+            where({
+                browser: (url, held) => (steps.push(held === true ? `${url} held` : url), new Promise((done) => setTimeout(() => (steps.push("there"), done("window")), 5))),
+                waiting: () => (steps.push("wait"), Promise.resolve({ url: "http://127.0.0.1:5799/", reached: () => undefined, ended: Promise.resolve() })),
+                splash: splash(never),
+                ...own,
+            });
+
+        expect((await runOpen([], shows({}))).output).toBe("RPG Engine's campaigns are open in a window: http://127.0.0.1:5750");
+        expect(steps).toEqual(["splash", "http://127.0.0.1:5750 held", "there", "closed"]);
+
+        // Not reached: the robot goes, and the window of the wait says why.
+        steps.length = 0;
+        expect(await runOpen([], shows({ reach: () => Promise.resolve({ error: "It did not start." }) }))).toEqual({ output: "It did not start.", exitCode: 1 });
+        expect(steps).toEqual(["splash", "closed", "wait", "http://127.0.0.1:5799/", "there"]);
+
+        // The robot never came, as where Windows lets no script run: the window of the wait opens before the launcher is reached.
+        steps.length = 0;
+        const slow = (): Promise<{ url: string; }> => new Promise((done) => setTimeout(() => (steps.push("reached"), done({ url: "http://127.0.0.1:5750" })), 60));
+        expect((await runOpen([], shows({ splash: splash(Promise.resolve()), reach: slow }))).exitCode).toBe(0);
+        expect(steps).toEqual(["splash", "closed", "wait", "http://127.0.0.1:5799/", "there", "reached"]);
+
+        // A browser that fails never leaves the robot on the screen.
+        steps.length = 0;
+        await expect(runOpen([], shows({ browser: () => Promise.reject(new Error("no")) }))).rejects.toThrow("no");
+        expect(steps).toEqual(["splash", "closed"]);
+    });
+
+    it("holds a window out of the screens until its page is drawn: asked of the browser with the page's mark, and drawn though nobody sees it", async () => {
+        const ran: Record<string, string>[] = [];
+        const env = { ProgramFiles: "C:\\Program Files", LOCALAPPDATA: "C:\\Users\\ann\\AppData\\Local" };
+        const windows: BrowserSystem = {
+            exists: () => true,
+            output: () => Promise.resolve(""),
+            start: () => Promise.resolve(true),
+            run: (_command, _args, given) => (ran.push(given), Promise.resolve({ printed: "placed 960x680 at 0,0", ended: true })),
+        };
+        expect(await openInBrowser("http://127.0.0.1:5750/", "launcher", "win32", env, windows, true)).toEqual({ opened: "window", placed: true });
+        expect(ran[0]?.RPG_WINDOW_ARGUMENTS).toContain("--disable-features=Translate,CalculateNativeWinOcclusion\n--app=http://127.0.0.1:5750/?held=1");
+        expect(ran[0]).toMatchObject({ RPG_WINDOW_DRAWN: "RPG Engine", RPG_WINDOW_SPLASH: "RPG Engine splash" });
+
+        // The page of a held window comes titled as not drawn yet; any other as ever.
+        const launcher = await startLauncher();
+        expect(await (await fetch(`${launcher.url}/?held=1`)).text()).toContain("<title>RPG Engine\u2026</title>");
+        expect(await (await fetch(launcher.url)).text()).toContain("<title>RPG Engine</title>");
     });
 
     it("opens the window at once on a page of the wait, which goes to the launcher once it answers, or says why it did not", async () => {

@@ -69,6 +69,23 @@ export function markedAddress(url: string): string
     return address.href;
 }
 
+/**
+ * Whether the page's window is held out of the screens until it is drawn (src/desktop/window/index.ts: `heldMark`), which it says by its title
+ * (shell/loading.ts); the mark comes off its address, so that a reload is as any other.
+ */
+export function heldWindow(): boolean
+{
+    const address = new URL(window.location.href);
+    const held = address.searchParams.has("held");
+
+    if (held) {
+        address.searchParams.delete("held");
+        window.history.replaceState(window.history.state, "", `${address.pathname}${address.search}${address.hash}`);
+    }
+
+    return held;
+}
+
 /** What an address asks of the page it opens, and the address without it: whether to size the window, and the campaign to open at once. */
 export function addressAsks(href: string): { opened: boolean; open?: string; rest: string; }
 {

@@ -6,7 +6,8 @@ import { existsSync } from "node:fs";
 import { posix, win32 } from "node:path";
 import { isPageAddress } from "../core/page-address.ts";
 import { whenEnded } from "../core/process.ts";
-import { type PlaceCommand, placeCommand, readPlaced, readStuck, stuckCommand, type WindowKind, windowTitles } from "./window/index.ts";
+import { splashTitle } from "./splash/index.ts";
+import { heldMark, pageTitle, type PlaceCommand, placeCommand, readPlaced, readStuck, stuckCommand, type WindowKind, windowTitles } from "./window/index.ts";
 
 /** What the search for a browser asks of the system: whether a file is there, what a command prints (nothing when it fails), and a program started apart. */
 export interface BrowserSystem
@@ -34,9 +35,9 @@ export interface BrowserOpening
 }
 
 /** Opens an address in an application window of a kind, as `openWindow` does; else in a tab of the default browser, which is not marked. */
-export async function openInBrowser(url: string, kind: WindowKind, platform: string, env: NodeJS.ProcessEnv = process.env, system: BrowserSystem = realSystem): Promise<BrowserOpening>
+export async function openInBrowser(url: string, kind: WindowKind, platform: string, env: NodeJS.ProcessEnv = process.env, system: BrowserSystem = realSystem, held = false): Promise<BrowserOpening>
 {
-    const window = await openWindow(url, kind, platform, env, system);
+    const window = await openWindow(url, kind, platform, env, system, held);
 
     if (window.opened === "window") {
         return window;
@@ -61,9 +62,10 @@ export async function openOutside(url: string, platform: string, system: Browser
 /**
  * Opens an address in an application window of a kind, and nothing else: on Windows placed by PowerShell, which starts the browser and waits for its window;
  * elsewhere, or where PowerShell did not start the browser, the browser started with the address marked, so that the page sizes its window. An address that
- * is no page of the engine's on this computer is refused first, with words.
+ * is no page of the engine's on this computer is refused first, with words. Where PowerShell places it, a window `held` shows only once its page is drawn,
+ * in the place of the splash there meanwhile.
  */
-export async function openWindow(url: string, kind: WindowKind, platform: string, env: NodeJS.ProcessEnv = process.env, system: BrowserSystem = realSystem): Promise<BrowserOpening>
+export async function openWindow(url: string, kind: WindowKind, platform: string, env: NodeJS.ProcessEnv = process.env, system: BrowserSystem = realSystem, held = false): Promise<BrowserOpening>
 {
     if (!isPageAddress(url)) {
         throw new Error(`${JSON.stringify(url)} is no address of RPG Engine's pages, which are at http://127.0.0.1 and a port: no browser was started for it.`);
@@ -79,7 +81,9 @@ export async function openWindow(url: string, kind: WindowKind, platform: string
         const systemRoot = env.SystemRoot ?? "C:\\Windows";
         const profile = profileFolder(browser, kind, env);
         const since = Date.now();
-        const place = (): Promise<BrowserOpening | undefined> => placedWindow(system, placeCommand(browser, [...windowProfile(browser, kind, env), `--app=${url}`], kind, systemRoot, windowTitles(kind, url)));
+        const args = [...windowProfile(browser, kind, env, held), `--app=${held ? markedAddress(url, heldMark) : url}`];
+        const hold = held ? { drawn: pageTitle, splash: splashTitle } : undefined;
+        const place = (): Promise<BrowserOpening | undefined> => placedWindow(system, placeCommand(browser, args, kind, systemRoot, windowTitles(kind, url), undefined, hold));
         const first = await place();
 
         // The profile's browser, there before and showing no window that answers, took the window and showed none: ended, and asked again of a new one.
@@ -117,11 +121,13 @@ async function placedWindow(system: BrowserSystem, command: PlaceCommand): Promi
  * from the command line it started with, so a browser of its own for each kind opens every window of it at its place at once, never one moved after. None
  * where Windows gives no local data folder: the window is then placed once it is there.
  */
-export function windowProfile(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv): string[]
+export function windowProfile(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv, held = false): string[]
 {
     const profile = profileFolder(browser, kind, env);
-    // The page speaks the player's language already: the browser never offers to translate it.
-    return profile === undefined ? [] : [`--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"];
+    // The page speaks the player's language already: the browser never offers to translate it. One held out of the screens draws its page all the same, which
+    // the browser would put off for a window nobody sees.
+    const without = held ? "Translate,CalculateNativeWinOcclusion" : "Translate";
+    return profile === undefined ? [] : [`--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", `--disable-features=${without}`];
 }
 
 /** The folder of the browser's profile of the engine's own for a kind of window; none where Windows gives no local data folder. */
@@ -138,8 +144,13 @@ function profileFolder(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv
 /** The address of the window, marked so that the page sizes it as it opens. */
 export function openedAddress(url: string): string
 {
+    return markedAddress(url, "opened");
+}
+
+function markedAddress(url: string, mark: string): string
+{
     const address = new URL(url);
-    address.searchParams.set("opened", "1");
+    address.searchParams.set(mark, "1");
     return address.href;
 }
 

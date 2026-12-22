@@ -12,7 +12,7 @@ import { samePath } from "../../core/paths.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
-import type { FolderApp, WindowOpener } from "../../desktop/index.ts";
+import { type FolderApp, heldMark, heldTitle, pageTitle, type WindowOpener } from "../../desktop/index.ts";
 import type { AccessKeeper, HostAccess } from "../../helpers/index.ts";
 import { type ImageExtension, readImage } from "../../images/index.ts";
 import type { HostOffered } from "../../master/index.ts";
@@ -72,6 +72,9 @@ interface Route
 
 // The launcher's API by exact path: the campaigns and what the page asks of them; and the launcher's engine alone, from memory, which reads no disk, for
 // whoever looks for the launcher to tell one that is there from one that is gone; a 503 while it is starting, as it may still give way to another.
+// The page of a window held out of the screens until it is drawn: its title says it is not yet, and the page takes its own once it is.
+const heldHtml = launcherHtml.replace(`<title>${pageTitle}</title>`, `<title>${heldTitle}</title>`);
+
 const routes: Record<string, Route> = {
     "/api/launcher": { get: async (request, response, served) => sendJson(response, 200, await launcherNow(served)), post: changeLauncher },
     "/api/ping": {
@@ -105,7 +108,7 @@ export async function answerLauncher(request: IncomingMessage, response: ServerR
     } else if (!reads) {
         send(response, 405, "text/plain; charset=utf-8", "The launcher only gives the campaigns of this computer, and takes what its own page asks.");
     } else if (path === "/") {
-        send(response, 200, "text/html; charset=utf-8", launcherHtml, pagePolicy);
+        send(response, 200, "text/html; charset=utf-8", url.searchParams.has(heldMark) ? heldHtml : launcherHtml, pagePolicy);
     } else if (path === "/favicon.ico") {
         response.writeHead(204, securityHeaders).end();
     } else if (path === "/events") {

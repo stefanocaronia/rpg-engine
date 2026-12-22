@@ -5,8 +5,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { userDataFolder } from "../core/context.ts";
 import { getVersion } from "../core/version.ts";
-import { type BrowserOpened, type IconPlaces, openInBrowser } from "../desktop/index.ts";
+import { type BrowserOpened, type IconPlaces, openInBrowser, showSplash, type Splash } from "../desktop/index.ts";
 import { launcherToFront, reachLauncher, serveWaitingPage, type WaitingPage } from "../server/launcher/index.ts";
+import { builtPage, loadingPictures } from "../server/page/index.ts";
 import { iconOnFirstRun, iconsMade, iconsRemoved, type Terminal } from "./icon.ts";
 
 /** What `rpg open` and `rpg icon` take from outside: this computer's folders and system, how the launcher is reached and its page opened; the tests give their own. */
@@ -19,9 +20,12 @@ export interface OpenWhere
     reach?: () => Promise<{ url: string; } | { error: string; }>;
     /** Brings the launcher's window there forward: whether it came, and no other need open. */
     front?: () => Promise<boolean>;
-    browser?: (url: string) => Promise<BrowserOpened>;
+    /** Opens an address in a window; one `held` shows only once its page is drawn. */
+    browser?: (url: string, held?: boolean) => Promise<BrowserOpened>;
     /** The page the window shows while the launcher is reached. */
     waiting?: () => Promise<WaitingPage>;
+    /** Shows the robot alone on the screen while the launcher is reached and its window comes: none where the system has no such thing, as but on Windows. */
+    splash?: () => Splash | undefined;
     terminal?: Terminal;
     places?: IconPlaces;
     now?: () => Date;
@@ -69,9 +73,10 @@ export async function runOpen(args: string[], where: OpenWhere = thisComputer())
     }
 }
 
-// The window opens at once on the page of the wait, while the launcher is reached, and goes to it then: where that page cannot be served, it opens once the
-// launcher is there.
-async function openLauncherPage(where: OpenWhere, opened: () => void): Promise<Said>
+// Where the system can, the robot alone on the screen until the launcher's page is there. Else, and where the robot is lost or the launcher is not reached,
+// the window opens at once on the page of the wait, while the launcher is reached, and goes to it then, or says why not: where that page cannot be served, it
+// opens once the launcher is there.
+async function openLauncherPage(where: OpenWhere, done: () => void): Promise<Said>
 {
     // One launcher window: the one open already comes forward, or closes as the new one opens.
     const front = where.front ?? (() => launcherToFront(where.home, where.version, where.platform));
@@ -80,10 +85,28 @@ async function openLauncherPage(where: OpenWhere, opened: () => void): Promise<S
         return { output: "RPG Engine's campaigns were open already: their window is in front.", exitCode: 0 };
     }
 
-    const browser = where.browser ?? (async (url: string) => (await openInBrowser(url, "launcher", where.platform)).opened);
+    const browser = where.browser ?? (async (url: string, held?: boolean) => (await openInBrowser(url, "launcher", where.platform, undefined, undefined, held)).opened);
+    const splash = (where.splash ?? (() => splashOf(where)))();
+    const reaching = (where.reach ?? (() => reachLauncher(where.home, where.version)))();
+    const there = splash === undefined ? undefined : await Promise.race([reaching, splash.lost]);
+
+    if (splash !== undefined && there !== undefined && !("error" in there)) {
+        // The window comes with its page drawn, as the robot goes.
+        const shown = browser(there.url, true);
+
+        try {
+            await shown;
+        } finally {
+            splash.close();
+        }
+
+        return await opened(where, there, await shown, done);
+    }
+
+    splash?.close();
     const waiting = await (where.waiting ?? serveWaitingPage)().catch(() => undefined);
     const opening = waiting === undefined ? undefined : browser(waiting.url);
-    const reached = await (where.reach ?? (() => reachLauncher(where.home, where.version)))();
+    const reached = await reaching;
     waiting?.reached(reached);
 
     if ("error" in reached) {
@@ -97,8 +120,13 @@ async function openLauncherPage(where: OpenWhere, opened: () => void): Promise<S
         await waiting.ended;
     }
 
-    // The window is there: another click opens again, whatever this process still does.
-    opened();
+    return await opened(where, reached, shown, done);
+}
+
+// What is said once the window is there, or could not be; another click opens again then, whatever this process still does.
+async function opened(where: OpenWhere, reached: { url: string; } | { error: string; }, shown: BrowserOpened, done: () => void): Promise<Said>
+{
+    done();
 
     if ("error" in reached) {
         return { output: reached.error, exitCode: 1 };
@@ -146,6 +174,13 @@ export function sayAndEnd(said: Said, streams: Streams = { out: process.stdout, 
 
     setTimeout(end, wait);
     (said.exitCode === 0 ? streams.out : streams.err).write(`${said.output}\n`, end);
+}
+
+// The robot of the page's loading screen, on Windows alone: a system the tests name for another never draws on this one's screen.
+function splashOf(where: OpenWhere): Splash | undefined
+{
+    const pictures = where.platform === "win32" && process.platform === "win32" ? loadingPictures(builtPage) : undefined;
+    return pictures === undefined ? undefined : showSplash(pictures);
 }
 
 function thisComputer(): OpenWhere

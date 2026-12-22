@@ -38,7 +38,18 @@ namespace RpgEngine
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool AttachThreadInput(uint thread, uint other, bool attach);
 
+        [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public uint Flags; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point point, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+        [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int left, int top, int width, int height, uint flags);
+
         const int restore = 9;
+        const uint keepSize = 0x1, noZOrder = 0x4;
 
         public static string Bring(string title)
         {
@@ -51,6 +62,7 @@ namespace RpgEngine
 
             if (found == IntPtr.Zero) return "none";
             if (IsIconic(found)) ShowWindow(found, restore);
+            else if (MonitorFromWindow(found, 0) == IntPtr.Zero) Centre(found);
             if (SetForegroundWindow(found) && GetForegroundWindow() == found) return "front";
 
             uint own = GetCurrentThreadId(), front = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
@@ -67,6 +79,22 @@ namespace RpgEngine
             }
 
             return GetForegroundWindow() == found ? "front" : "none";
+        }
+
+        // A window on no screen, as one held there whose opening was cut short, or left on a monitor taken away: to the middle of the screen the pointer is on.
+        static void Centre(IntPtr window)
+        {
+            Point pointer;
+            GetCursorPos(out pointer);
+            MonitorInfo monitor = new MonitorInfo();
+            monitor.Size = Marshal.SizeOf(typeof(MonitorInfo));
+            Rect outer;
+
+            if (!GetMonitorInfo(MonitorFromPoint(pointer, 2), ref monitor) || !GetWindowRect(window, out outer)) return;
+
+            Rect work = monitor.Work;
+            int left = work.Left + (work.Right - work.Left - (outer.Right - outer.Left)) / 2, top = work.Top + (work.Bottom - work.Top - (outer.Bottom - outer.Top)) / 2;
+            SetWindowPos(window, IntPtr.Zero, Math.Max(left, work.Left), Math.Max(top, work.Top), 0, 0, keepSize | noZOrder);
         }
 
         static bool Titled(IntPtr window, string title)

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { lookUntil } from "../src/core/wait.ts";
-import { bringToFront, placeCommand, readPlaced, readStuck, realSystem, stuckCommand, type StuckProfile, type WindowKind, type WindowPlace, type WindowsIdentity, windowTitles } from "../src/desktop/index.ts";
+import { bringToFront, heldTitle, type HeldWindow, placeCommand, readPlaced, readStuck, realSystem, stuckCommand, type StuckProfile, type WindowKind, type WindowPlace, type WindowsIdentity, windowTitles } from "../src/desktop/index.ts";
 import { makeTempFolder } from "./support.ts";
 
 // Its windows show on the screen in use: run in CI, and on a desk only when asked (RPG_REAL_WINDOW=1).
@@ -54,6 +54,20 @@ describe.runIf(windowsShown)("the window script on Windows, with a browser of th
         const said = await logged(log);
         expect(said).toContain("taskbar RpgEngine.RpgEngine RPG Engine\n");
         expect(said).toContain("taskbar - Downloads\n");
+    }, 60_000);
+
+    it("shows a held window only once its page is drawn, and closes the splash as it takes its place", async () => {
+        const log = join(makeTempFolder(), "log.txt");
+        const held = { drawn: "RPG Engine", splash: "RPG Engine splash" };
+        const started = Date.now();
+        const placed = await place("launcher", [`--log=${log}`, `--title=${heldTitle}`, "--drawn=2500:RPG Engine", "--other=100:RPG Engine splash", "--life=6000"], undefined, undefined, held);
+        const took = Date.now() - started;
+        const windows = await windowsIn(log);
+
+        expect(placed).toEqual(windows[heldTitle]);
+        expect(took).toBeGreaterThan(2500);
+        // Closed, the splash has no place any more.
+        expect(windows["RPG Engine splash"]).toMatchObject({ width: 0, height: 0 });
     }, 60_000);
 
     it("gives the window the command and picture that open the engine again, and the id alone where the command is too long for Windows", async () => {
@@ -137,9 +151,9 @@ async function check(profile: string, since: number): Promise<StuckProfile | und
  * the whole computer's: a launcher opening a window holds it while it waits for its browser, eight seconds at most, and another run of these tests a few;
  * a wait of eight seconds, the engine's, would fail the test then.
  */
-async function place(kind: WindowKind, args: string[], wait = 20_000, identity?: WindowsIdentity): Promise<WindowPlace | "found" | "opened" | undefined>
+async function place(kind: WindowKind, args: string[], wait = 20_000, identity?: WindowsIdentity, held?: HeldWindow): Promise<WindowPlace | "found" | "opened" | undefined>
 {
-    const command = placeCommand(browser, args, kind, systemRoot, windowTitles(kind, address), identity);
+    const command = placeCommand(browser, args, kind, systemRoot, windowTitles(kind, address), identity, held);
     const ran = await realSystem.run(command.file, command.args, { ...command.env, RPG_WINDOW_WAIT: String(wait) }, command.input);
     return readPlaced(ran.printed);
 }

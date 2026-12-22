@@ -4,7 +4,7 @@ import type { WindowTitles } from "./windows.ts";
 
 export { type ScreenRoom, type WindowKind, type WindowPlace, windowPlace, type WindowSize, windowSizes } from "./sizes.ts";
 export { readStuck, stuckCommand, type StuckProfile } from "./stuck.ts";
-export { type PlaceCommand, placeCommand, readPlaced, type WindowTitles } from "./windows.ts";
+export { type HeldWindow, type PlaceCommand, placeCommand, readPlaced, type WindowTitles } from "./windows.ts";
 
 /**
  * The title of the engine's pages: their shell's (src/server/page/files.ts), which the launcher's page keeps and a campaign's page ends with
@@ -12,10 +12,16 @@ export { type PlaceCommand, placeCommand, readPlaced, type WindowTitles } from "
  */
 export const pageTitle = "RPG Engine";
 
+/** The title of a page whose window is held out of the screens, until it is drawn and takes `pageTitle` (src/dashboard/shell/loading.ts). */
+export const heldTitle = `${pageTitle}…`;
+
+/** The mark on the address of a page whose window is held: its shell comes with `heldTitle`. */
+export const heldMark = "held";
+
 /** The titles a window of a kind may have as it opens: its address while its page loads, then its page's title; a campaign's puts its name before it. */
 export function windowTitles(kind: WindowKind, url: string): WindowTitles
 {
-    return { address: new URL(url).host, exact: [pageTitle], endings: kind === "campaign" ? [` · ${pageTitle}`] : [] };
+    return { address: new URL(url).host, exact: [pageTitle, heldTitle], endings: kind === "campaign" ? [` · ${pageTitle}`] : [] };
 }
 
 /** Opens an address in an application window of a kind: whether one opened. */

@@ -23,14 +23,25 @@ export interface WindowTitles
     address: string;
 }
 
-// How long the script waits for its turn, then for the browser's new window, in ms.
+/**
+ * A window kept out of the screens until its page is drawn, then shown at its place in one move, the splash there meanwhile (desktop/splash) closed as it
+ * takes its place: the title its page has once it is drawn, and the splash's.
+ */
+export interface HeldWindow
+{
+    drawn: string;
+    splash: string;
+}
+
+// How long the script waits for its turn, then for the browser's new window, in ms; and for a held window's page to be drawn, past which it is shown as it is.
 const windowWait = 8000;
+const drawnWait = 5000;
 
 /**
  * PowerShell starting `browser` with `args`, then placing its new window, the one with a title of ours, as a window of `kind` goes, and giving it the engine's
  * identity on the taskbar, so that pinning it keeps the engine's icon and opens the engine again.
  */
-export function placeCommand(browser: string, args: string[], kind: WindowKind, systemRoot: string, titles: WindowTitles, identity: WindowsIdentity = windowsIdentity(systemRoot)): PlaceCommand
+export function placeCommand(browser: string, args: string[], kind: WindowKind, systemRoot: string, titles: WindowTitles, identity: WindowsIdentity = windowsIdentity(systemRoot), held?: HeldWindow): PlaceCommand
 {
     const size = windowSizes[kind];
     return {
@@ -49,6 +60,9 @@ export function placeCommand(browser: string, args: string[], kind: WindowKind, 
             RPG_WINDOW_APP_ID: identity.id,
             RPG_WINDOW_RELAUNCH: identity.relaunch,
             RPG_WINDOW_ICON: identity.icon,
+            RPG_WINDOW_DRAWN: held?.drawn ?? "",
+            RPG_WINDOW_DRAWN_WAIT: String(drawnWait),
+            RPG_WINDOW_SPLASH: held?.splash ?? "",
         },
         input: placing,
     };
@@ -158,14 +172,22 @@ namespace RpgEngine
         const int restore = 9;
         const int frameBounds = 9;
         const uint queryLimited = 0x1000;
-        const uint noZOrder = 0x4, noActivate = 0x10, showWindow = 0x40;
+        const uint keepSize = 0x1, noZOrder = 0x4, noActivate = 0x10, showWindow = 0x40;
+        // Left of every screen, in device-independent pixels: far enough for any row of them, near enough for Windows to count it at any scale.
+        const int outside = -10000;
+        const uint closeWindow = 0x10;
 
-        public static string Open(string browser, string arguments, int width, int height, double share, int wait, string titles, string endings, string address, string appId, string relaunch, string icon)
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string type, string title);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
+
+        public static string Open(string browser, string arguments, int width, int height, double share, int wait, string titles, string endings, string address, string appId, string relaunch, string icon, string drawn, int drawnWait, string splash)
         {
             BeAware();
             Mutex turn = Turn();
             bool held = false;
-            string started = arguments + "\\n" + Asked(width, height, share);
+            bool isHeld = drawn.Length > 0;
+            IntPtr screen = PointerScreen();
+            string started = arguments + "\\n" + Asked(screen, width, height, share, isHeld);
 
             try
             {
@@ -173,7 +195,8 @@ namespace RpgEngine
 
                 if (!held)
                 {
-                    Start(browser, started);
+                    // Nobody will place it: on the screen at once, drawn or not.
+                    Start(browser, arguments + "\\n" + Asked(screen, width, height, share, false));
                     return "opened";
                 }
 
@@ -187,7 +210,8 @@ namespace RpgEngine
                     window = NewWindow(browser, before, wait, Lines(titles), Lines(endings), address);
                     if (window == IntPtr.Zero) return "opened";
                     Mark(window, appId, relaunch, icon);
-                    string placed = Place(window, width, height, share);
+                    if (isHeld) WaitDrawn(window, drawn, drawnWait);
+                    string placed = Place(window, isHeld ? screen : IntPtr.Zero, width, height, share, splash);
                     Front(window);
                     return placed;
                 }
@@ -317,21 +341,46 @@ namespace RpgEngine
             return IntPtr.Zero;
         }
 
+        // The page of a held window drawn, as its title says; or the wait over, or the window closed.
+        static void WaitDrawn(IntPtr window, string drawn, int wait)
+        {
+            DateTime until = DateTime.UtcNow.AddMilliseconds(wait);
+            StringBuilder title = new StringBuilder(512);
+
+            while (DateTime.UtcNow < until && IsWindowVisible(window))
+            {
+                GetWindowText(window, title, title.Capacity);
+                if (title.ToString() == drawn) return;
+                Thread.Sleep(15);
+            }
+        }
+
+        // The screen the pointer is on, where the player clicked.
+        static IntPtr PointerScreen()
+        {
+            Point pointer;
+            GetCursorPos(out pointer);
+            return MonitorFromPoint(pointer, nearestMonitor);
+        }
+
+        static double ScaleOf(IntPtr screen)
+        {
+            uint dpiX, dpiY;
+            return GetDpiForMonitor(screen, 0, out dpiX, out dpiY) == 0 ? Math.Max(dpiX, 96u) / 96.0 : 1.0;
+        }
+
         // Where the window goes and how large it is, asked of the browser as it starts, on the screen the pointer is on, where the player clicked: the frame
         // centred there, Windows 11's invisible border added around it but at its top, in device-independent pixels. Nothing where the screen does not read.
-        static string Asked(int width, int height, double share)
+        // A held window starts out of the screens, as large as it will be.
+        static string Asked(IntPtr screen, int width, int height, double share, bool held)
         {
             try
             {
-                Point pointer;
-                GetCursorPos(out pointer);
-                IntPtr screen = MonitorFromPoint(pointer, nearestMonitor);
-                uint dpiX, dpiY;
-                double scale = GetDpiForMonitor(screen, 0, out dpiX, out dpiY) == 0 ? Math.Max(dpiX, 96u) / 96.0 : 1.0;
+                double scale = ScaleOf(screen);
                 Rect frame = FrameOn(screen, width, height, share, scale);
                 int border = (int)Math.Round(7 * scale);
                 Func<int, int> dip = (pixels) => (int)Math.Round(pixels / scale);
-                return "--window-position=" + dip(frame.Left - border) + "," + dip(frame.Top) + "\\n--window-size=" + dip(frame.Right - frame.Left + 2 * border) + "," + dip(frame.Bottom - frame.Top + border);
+                return "--window-position=" + (held ? outside : dip(frame.Left - border)) + "," + dip(frame.Top) + "\\n--window-size=" + dip(frame.Right - frame.Left + 2 * border) + "," + dip(frame.Bottom - frame.Top + border);
             }
             catch (Exception)
             {
@@ -357,13 +406,23 @@ namespace RpgEngine
             return frame;
         }
 
-        static string Place(IntPtr window, int width, int height, double share)
+        // On the screen it is on, or on the one given; a splash there meanwhile closes as the window takes its place.
+        static string Place(IntPtr window, IntPtr screen, int width, int height, double share, string splash)
         {
             if (IsZoomed(window) || IsIconic(window)) ShowWindow(window, restore);
 
-            double scale = Math.Max(GetDpiForWindow(window), 96u) / 96.0;
-            Rect wanted = FrameOn(MonitorFromWindow(window, nearestMonitor), width, height, share, scale);
+            double scale = screen == IntPtr.Zero ? Math.Max(GetDpiForWindow(window), 96u) / 96.0 : ScaleOf(screen);
+            Rect wanted = FrameOn(screen == IntPtr.Zero ? MonitorFromWindow(window, nearestMonitor) : screen, width, height, share, scale);
             int left = wanted.Left, top = wanted.Top, frameWidth = wanted.Right - wanted.Left, frameHeight = wanted.Bottom - wanted.Top;
+
+            // A held window has its size already, asked as it started: moved alone, at once, as Windows gives it its border only once it is on a screen.
+            if (screen != IntPtr.Zero)
+            {
+                SetWindowPos(window, IntPtr.Zero, left - (int)Math.Round(7 * scale), top, 0, 0, keepSize | noZOrder | noActivate | showWindow);
+                Front(window);
+                IntPtr shown = splash.Length == 0 ? IntPtr.Zero : FindWindow(null, splash);
+                if (shown != IntPtr.Zero) PostMessage(shown, closeWindow, IntPtr.Zero, IntPtr.Zero);
+            }
 
             // Twice: a browser may give the window the place it remembers just after showing it.
             for (int time = 0; time < 2; time++)
@@ -372,12 +431,27 @@ namespace RpgEngine
                 GetWindowRect(window, out outer);
                 int borderLeft = frame.Left - outer.Left, borderTop = frame.Top - outer.Top;
                 int borderRight = outer.Right - frame.Right, borderBottom = outer.Bottom - frame.Bottom;
+                int side = (int)Math.Round(7 * scale);
+
+                // Windows may tell no border of a window that came from out of the screens until it is sized again: where it is as asked, with the border it
+                // was given, it stays, as sized without one it would shrink for a moment.
+                if (screen != IntPtr.Zero && borderLeft == 0 && Near(outer.Left, left - side) && Near(outer.Right, left + frameWidth + side) && Near(outer.Bottom, top + frameHeight + side))
+                {
+                    return "placed " + frameWidth + "x" + frameHeight + " at " + left + "," + top;
+                }
+
                 SetWindowPos(window, IntPtr.Zero, left - borderLeft, top - borderTop, frameWidth + borderLeft + borderRight, frameHeight + borderTop + borderBottom, noZOrder | noActivate | showWindow);
+
                 Thread.Sleep(250);
             }
 
             Rect placed = Frame(window);
             return "placed " + (placed.Right - placed.Left) + "x" + (placed.Bottom - placed.Top) + " at " + placed.Left + "," + placed.Top;
+        }
+
+        static bool Near(int one, int other)
+        {
+            return Math.Abs(one - other) <= 2;
         }
 
         // The window the player asked for comes to the front, as it was opened by a process in the background, which Windows lets bring a window forward
@@ -534,7 +608,7 @@ Add-Type -TypeDefinition @'
 ${appWindow}
 '@
 $share = [double]::Parse($env:RPG_WINDOW_SHARE, [Globalization.CultureInfo]::InvariantCulture)
-[RpgEngine.AppWindow]::Open($env:RPG_WINDOW_BROWSER, $env:RPG_WINDOW_ARGUMENTS, [int]$env:RPG_WINDOW_WIDTH, [int]$env:RPG_WINDOW_HEIGHT, $share, [int]$env:RPG_WINDOW_WAIT, [string]$env:RPG_WINDOW_TITLES, [string]$env:RPG_WINDOW_ENDINGS, [string]$env:RPG_WINDOW_ADDRESS, [string]$env:RPG_WINDOW_APP_ID, [string]$env:RPG_WINDOW_RELAUNCH, [string]$env:RPG_WINDOW_ICON)
+[RpgEngine.AppWindow]::Open($env:RPG_WINDOW_BROWSER, $env:RPG_WINDOW_ARGUMENTS, [int]$env:RPG_WINDOW_WIDTH, [int]$env:RPG_WINDOW_HEIGHT, $share, [int]$env:RPG_WINDOW_WAIT, [string]$env:RPG_WINDOW_TITLES, [string]$env:RPG_WINDOW_ENDINGS, [string]$env:RPG_WINDOW_ADDRESS, [string]$env:RPG_WINDOW_APP_ID, [string]$env:RPG_WINDOW_RELAUNCH, [string]$env:RPG_WINDOW_ICON, [string]$env:RPG_WINDOW_DRAWN, [int]$env:RPG_WINDOW_DRAWN_WAIT, [string]$env:RPG_WINDOW_SPLASH)
 }
 
 `;

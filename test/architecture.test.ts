@@ -179,6 +179,8 @@ describe("architecture", () => {
             "server/trial/index.ts",
             // The player's browser, asked which it is and started apart, for the launcher's window.
             "desktop/browser.ts",
+            // The robot alone on the screen while the launcher opens, drawn by Windows' own PowerShell.
+            "desktop/splash/index.ts",
             // PowerShell, which makes the icon's shortcuts on Windows; gio, which marks it trusted on a Linux desktop.
             "desktop/icon/windows.ts",
             "desktop/icon/linux.ts",

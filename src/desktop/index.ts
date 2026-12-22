@@ -4,7 +4,11 @@ export { appBrowser, type BrowserOpened, type BrowserOpening, type BrowserSystem
 export { type FolderApp, openFolder, vsCodeProgram } from "./folder.ts";
 export { bringToFront } from "./front.ts";
 export { type IconCommand, iconCommand, type IconPlaces, iconSettled, iconToRemake, keptIconImage, makeIcons, noteIconMade, noteIconSettled, removeIcons, type WindowsIdentity, windowsIdentity } from "./icon/index.ts";
+export { showSplash, type Splash, splashCommand, type SplashPictures } from "./splash/index.ts";
 export {
+    heldMark,
+    heldTitle,
+    type HeldWindow,
     oneWindowAtATime,
     pageTitle,
     type PlaceCommand,

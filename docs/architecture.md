@@ -152,7 +152,7 @@ The MCP server serves it on `127.0.0.1` as the chat starts ([server/dashboard/in
 - **The list:** campaigns it remembers, in both folders or with a table's place; with the system's colours and the character's portrait. One it cannot read stays, with why.
 - **Opening:** it starts the campaign's table apart and opens its page in an app window ([desktop/window/](../src/desktop/window/)); another engine's table is never ended.
 - **Its folder:** opens in the file manager or VS Code ([desktop/folder.ts](../src/desktop/folder.ts)).
-- **`rpg open`:** what the desktop icon runs: a waiting window, then the launcher found or started ([desktop/](../src/desktop/)).
+- **`rpg open`:** what the icon runs: a splash or window, then the launcher found or started ([desktop/](../src/desktop/)).
 - **AI apps:** installs and signs in Claude Code, Codex and OpenCode, one at a time ([helpers/access.ts](../src/helpers/access.ts)); on Windows the desktop apps' programs too ([helpers/desktop.ts](../src/helpers/desktop.ts)). An unread status is never signed out.
 - **Separate:** the table and the dashboard never import the launcher; the CLI gives `rpg table` the way to it.
 

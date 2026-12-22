@@ -1,9 +1,10 @@
 // A campaign's sign in the launcher's list: a d20 drawn flat, as an icon, in the strong colour of its theme, else in the page's gold; on its bottom corner,
 // small and round, the portrait of its player character, where they have one, as an avatar on a group. Seen, never heard: the card says both.
 import { useState } from "preact/hooks";
+import { MasterDie } from "../chat/die/die.tsx";
 import type { ListedCampaign } from "./api.ts";
 
-export function CampaignDie({ campaign }: { campaign: ListedCampaign; })
+export function CampaignDie({ campaign, rolling = false }: { campaign: ListedCampaign; rolling?: boolean; })
 {
     const [lost, setLost] = useState<string | undefined>(undefined);
     const portrait = campaign.character?.portrait;
@@ -11,10 +12,22 @@ export function CampaignDie({ campaign }: { campaign: ListedCampaign; })
     const colour = theme === undefined ? undefined : { "--die-body": `light-dark(${theme.light.body}, ${theme.dark.body})` };
     return (
         <span class="launcher-die" style={colour} aria-hidden="true">
-            <DieDrawing />
+            {rolling ? <MasterDie motion="think" /> : <DieDrawing />}
             {portrait !== undefined && portrait !== lost && <img class="launcher-portrait" src={portrait} alt="" onError={() => setLost(portrait)} />}
         </span>
     );
+}
+
+/** The sign of what is being opened, rolling in its place while the words beside it stay: the campaign's d20, or one of the book's violet for an adventure. */
+export function RollingDie({ campaign }: { campaign: ListedCampaign; })
+{
+    return campaign.kind === "writing"
+        ? (
+            <span class="launcher-die launcher-book" aria-hidden="true">
+                <MasterDie motion="think" />
+            </span>
+        )
+        : <CampaignDie campaign={campaign} rolling />;
 }
 
 /** The d20 alone, as the campaigns' heading shows it too. */

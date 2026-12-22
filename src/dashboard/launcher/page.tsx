@@ -9,7 +9,7 @@ import { anyHostReady } from "../chat/chat.ts";
 import { useLookAgain } from "../chat/start.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { LogFile } from "../parts/log-file.tsx";
-import { useLoadingGone } from "../shell/loading.ts";
+import { useDrawnTitle, useLoadingGone } from "../shell/loading.ts";
 import { Master } from "../shell/master.tsx";
 import { productName } from "../shell/product.ts";
 import { ThemeCorner } from "../shell/theme-switch.tsx";
@@ -35,7 +35,7 @@ interface Doing
 const closeWait = 300;
 
 /** The launcher's page; `asked` is the campaign its address asked to open at once, by its folder. */
-export function Launcher({ asked }: { asked?: string | undefined; })
+export function Launcher({ asked, held = false }: { asked?: string | undefined; held?: boolean; })
 {
     const [launcher, setLauncher] = useState<LauncherNow>();
     // The launcher does not answer: said in place of the list.
@@ -58,7 +58,9 @@ export function Launcher({ asked }: { asked?: string | undefined; })
     const writes = useRef<HTMLButtonElement>(null);
     const viewed = useRef(view);
     // The served page's loading screen stays until the campaigns were read, or the launcher did not answer.
-    useLoadingGone(launcher !== undefined || away !== undefined);
+    const shown = launcher !== undefined || away !== undefined;
+    useLoadingGone(shown);
+    useDrawnTitle(held && shown, productName);
 
     const read = (): void => {
         const reading = ++reads.current;
@@ -92,10 +94,6 @@ export function Launcher({ asked }: { asked?: string | undefined; })
             events.close();
             window.removeEventListener("pageshow", back);
         };
-    }, []);
-
-    useEffect(() => {
-        document.title = productName;
     }, []);
 
     // Back from the form, the focus goes to what opened it.

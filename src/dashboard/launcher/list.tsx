@@ -2,7 +2,6 @@
 // (an adventure being written its book, on a ground of the book's violet),
 // its name in the serif, with whom it is played, its game system as a chip and when it was last opened, then where it is; the one whose table answers says
 // so; the one being opened under a veil with the master's die turning. One whose folder is gone, or that does not read, is greyed, says why and can only be taken off the list.
-import { MasterDie } from "../chat/die/die.tsx";
 import { Icon } from "../parts/icons.tsx";
 import { LogFile } from "../parts/log-file.tsx";
 import { campaignWhy } from "../parts/refusals.ts";
@@ -10,7 +9,7 @@ import { pageLocale, t } from "../text.ts";
 import type { ListedCampaign } from "./api.ts";
 import { AdventureBook } from "./book.tsx";
 import { campaignState, openedLabel, opens } from "./campaigns.ts";
-import { CampaignDie } from "./die.tsx";
+import { CampaignDie, RollingDie } from "./die.tsx";
 
 /** What the list is doing with a campaign, and what went wrong with one, each by its folder; with the file of the table's log, where a table did not start. */
 export interface ListStanding
@@ -91,7 +90,7 @@ function CampaignRow({ id, campaign, opened, opening, busy, problem, vsCode, onO
     const writing = campaign.kind === "writing";
     const words = (
         <>
-            {writing ? <AdventureBook /> : <CampaignDie campaign={campaign} />}
+            {opening ? <RollingDie campaign={campaign} /> : writing ? <AdventureBook /> : <CampaignDie campaign={campaign} />}
             <span class="launcher-name">
                 <bdi id={`${id}-name`}>{campaign.name}</bdi>
                 {state === "open" && (
@@ -112,7 +111,7 @@ function CampaignRow({ id, campaign, opened, opening, busy, problem, vsCode, onO
                     : (
                         <>
                             {campaign.system !== undefined && campaign.system !== "" && <bdi class="launcher-chip">{campaign.system}</bdi>}
-                            {opened !== undefined && <span class="launcher-opened">{opened}</span>}
+                            {opening ? <span class="launcher-opened">{t("Opening…")}</span> : opened !== undefined && <span class="launcher-opened">{opened}</span>}
                         </>
                     )}
             </span>
@@ -135,11 +134,6 @@ function CampaignRow({ id, campaign, opened, opening, busy, problem, vsCode, onO
                         onClick={() => !busy && onOpen()}
                     >
                         {words}
-                        {opening && (
-                            <span class="launcher-opening">
-                                <MasterDie motion="think" />
-                            </span>
-                        )}
                     </button>
                 )
                 : <div class="launcher-row unusable">{words}</div>}
