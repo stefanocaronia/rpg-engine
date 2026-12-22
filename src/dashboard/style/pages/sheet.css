@@ -534,7 +534,7 @@
         }
     }
 
-    .items .fold svg.icon {
+    .items .fold svg.turns {
         width: 1em;
         height: 1em;
         align-self: start;
@@ -544,16 +544,16 @@
         stroke-width: 2.25;
     }
 
-    .items .fold[aria-expanded="true"] svg.icon {
+    .items .fold[aria-expanded="true"] svg.turns {
         rotate: 90deg;
     }
 
-    [dir="rtl"] .items .fold[aria-expanded="true"] svg.icon {
+    [dir="rtl"] .items .fold[aria-expanded="true"] svg.turns {
         rotate: -90deg;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .items .fold svg.icon {
+        .items .fold svg.turns {
             transition: rotate var(--short) var(--ease);
         }
     }
