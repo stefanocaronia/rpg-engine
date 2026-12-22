@@ -47,6 +47,21 @@ function stateFile(): string
     return readFileSync(join(folder, "state.yaml"), "utf8");
 }
 
+describe("rpg scene, a challenge", () => {
+    it("asks for its clocks where none is on the table, and is silent once an event to come has one named for the player (T-426)", async () => {
+        const wanted = "No clock is on the table: before the first round write this challenge's goal and its pressure";
+        await ok("write", "La piena", "--type", "event", "--set", "clock=0/4");
+        await ok("write", "Il crollo", "--type", "event", "--set", "clock=4/4", "--set", "clock-name=Il soffitto cede", "--set", "status=happened");
+        expect(await ok("scene", "open", "--title", "Fuga", "--type", "challenge")).toContain(wanted);
+        await ok("scene", "close", "--summary", "Fuori.");
+        await ok("write", "La piena", "--set", "clock-name=L'acqua sale");
+        expect(await ok("scene", "open", "--title", "Fuga", "--type", "challenge")).not.toContain(wanted);
+        await ok("scene", "close", "--summary", "Fuori.");
+        await ok("write", "La piena", "--set", "status=cancelled");
+        expect(await ok("scene", "open", "--title", "Ossario", "--type", "exploration")).not.toContain(wanted);
+    });
+});
+
 describe("rpg scene, the story the player reads (D-656)", () => {
     it("SCN-6: hands the player's character the turn with what happened since their last turn, as the log has it, six at most, and never before a first turn of theirs (T-502)", async () => {
         await ok("write", "Varro#Il patto", "--secret", "--text", "Ha venduto la cripta.");

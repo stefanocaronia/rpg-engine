@@ -10,7 +10,7 @@ import { readAmount } from "../../money/index.ts";
 import { declaredKind, isCounterField, kindNamed, type World } from "../../pages/index.ts";
 import { faceValues, nonBlank } from "../roll/roll.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
-import { clockMarkNote, clockOnTable, clockUnseenNote } from "../shared/campaign/table-marks.ts";
+import { clockLastMoved, clockMarkNote, clockOnTable, clockUnseenNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../shared/campaign/world.ts";
 import { poolExample, restExample } from "../shared/examples.ts";
 import { wholeNumber } from "../shared/inputs.ts";
@@ -112,7 +112,14 @@ export const change = defineCommand({
         const notes = stepNotes(result);
         const mark = "clockMark" in result && result.clockMark !== undefined ? [clockMarkNote(result.clockMark)] : [];
         const unseen = "clockUnseen" in result && result.clockUnseen !== undefined ? [clockUnseenNote(result.clockUnseen)] : [];
-        const lines = [...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.logged)] : []), summary, ...mark, ...unseen, ...notes.filter((line) => !line.includes("\n"))];
+        const lines = [
+            ...("rolled" in result && result.rolled !== undefined ? [rolledText(result.rolled, result.logged)] : []),
+            summary,
+            ...("lastMoved" in result && result.lastMoved !== undefined ? [result.lastMoved] : []),
+            ...mark,
+            ...unseen,
+            ...notes.filter((line) => !line.includes("\n")),
+        ];
         return [lines.join("\n"), ...notes.filter((line) => line.includes("\n")), skippedPagesNote(result.problems)].filter((block) => block !== "").join("\n\n");
     },
 });
@@ -166,6 +173,7 @@ function changeField(
     }
 
     const step = purse !== undefined && coins !== undefined ? moneyStep(input, purse, coins, page, field) : counterStep(input, fields[field], page, field, coins, limits);
+    const lastMoved = clock ? clockLastMoved(root, page) : undefined;
     const outcome = applyStep(root, context, world, holder, field, step, why, system).outcome;
     const by = typeof input.by === "number" ? input.by : Number(input.by);
     const untyped = Number.isFinite(by) && by < 0 ? untypedDamageNote(world, system, holder.page, field) : "";
@@ -175,7 +183,7 @@ function changeField(
     const shield = shieldOf(system, field);
     const shielded = shield === undefined ? 0 : Math.max(readCounter(valueNamed(fields, shield))?.value ?? 0, 0);
     const lost = Number.isFinite(by) && by < 0 ? Math.max(-by - shielded, 0) : 0;
-    return { ...told, ...formCounterChange({ holder, field, fields }, told, lost, form), ...clockMarked(context, holder, field, told), problems: world.problems };
+    return { ...told, ...formCounterChange({ holder, field, fields }, told, lost, form), ...clockMarked(context, holder, field, told), ...(outcome.changed && lastMoved !== undefined ? { lastMoved } : {}), problems: world.problems };
 }
 
 /** A change with the lines of the form it ended, if any (DIE-8). */

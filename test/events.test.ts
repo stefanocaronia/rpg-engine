@@ -71,6 +71,21 @@ describe("clocks (EVT-2)", () => {
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "event-due", visibility: "hidden", date: "day 1, 18:00", data: { event: "La marcia", since: "clock 2/2", date: "day 1, 18:00", was: "day 3, 06:00" } });
     });
 
+    it("says when the clock's step before this one was, once time has passed since, for a clock that moves by the hour (T-426)", async () => {
+        await ok("write", "La marcia", "--type", "event", "--set", "clock=0/6");
+        await ok("advance", "--to", "day 1, 18:00");
+        expect(await ok("change", "La marcia", "clock", "--by", "1")).toBe("La marcia: clock 0/6 → 1/6.");
+        // At the same moment, as in a fight's round, nothing to say.
+        expect(await ok("change", "La marcia", "clock", "--by", "1")).toBe("La marcia: clock 1/6 → 2/6.");
+        await ok("advance", "--by", "35m");
+        expect(await ok("change", "La marcia", "clock", "--by", "1")).toBe("La marcia: clock 2/6 → 3/6.\nIts step before this one was at day 1, 18:00, 35m ago.");
+        // Another event's clock has its own steps, and a clock that did not move says nothing.
+        await ok("write", "La piena", "--type", "event", "--set", "clock=0/4");
+        expect(await ok("change", "La piena", "clock", "--by", "1")).toBe("La piena: clock 0/4 → 1/4.");
+        await ok("advance", "--by", "1h");
+        expect(await ok("change", "La marcia", "clock", "--by", "0")).toBe("Nothing changed: clock on La marcia is 3/6.");
+    });
+
     it("hands the master the mark of a clock on the table at the table's chat, where it is named for the player, and only there (D-586)", async () => {
         const atTable = { ...context, chat: { calls: 0, atTable: true } };
         const table = async (...args: string[]): Promise<string> => (await runCommandLine(args, atTable)).output;

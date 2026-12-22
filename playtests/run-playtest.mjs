@@ -328,8 +328,28 @@ async function playerTurn(prompt, inPlay, images = [])
 /**
  * A turn of the player's chat, which sees only the text and the images given here: its answer as `schema` asks, or its text without one, and the run's cost so
  * far. The buttons on the dashboard are answered in the same chat, so that the player remembers them. Images go as a message of Claude Code's stream.
+ * Asked once more when no answer comes, as when Claude Code ends before it asks its model (T-520): one lost answer never ends the evening.
  */
 async function askPlayer(prompt, schema, images = [])
+{
+    const first = await playerAnswer(prompt, schema, images);
+
+    if (first.answer) {
+        return first;
+    }
+
+    console.error(`The player did not answer and is asked again: ${first.problem}`);
+    const second = await playerAnswer(prompt, schema, images);
+
+    if (!second.answer) {
+        throw new Error(`The player did not answer, asked twice: ${second.problem}`);
+    }
+
+    return second;
+}
+
+/** One run of the player's chat: its answer and cost, or why there is no answer. */
+async function playerAnswer(prompt, schema, images)
 {
     const resume = existsSync(playerChatFile);
     const id = resume ? readFileSync(playerChatFile, "utf8").trim() : randomUUID();
@@ -350,7 +370,8 @@ async function askPlayer(prompt, schema, images = [])
     const answer = schema === undefined ? result?.result : result?.structured_output;
 
     if (!result || result.is_error || !answer) {
-        throw new Error(`The player did not answer: ${run.stdout || run.stderr}`);
+        const said = [run.stderr.trim(), typeof result?.result === "string" ? result.result : output.trim().slice(-500)].filter(Boolean).join("\n");
+        return { problem: `Claude Code ended with code ${run.status}. ${said}` };
     }
 
     return { answer, cost: result.total_cost_usd ?? 0 };

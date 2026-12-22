@@ -9,6 +9,7 @@ import { metPictureNote, picturesNote } from "../shared/campaign/images.ts";
 import { campaignMode, checklistLine } from "../shared/campaign/mode.ts";
 import { situationPart } from "../shared/campaign/parts.ts";
 import { firstSceneUnsaved } from "../shared/campaign/saves.ts";
+import { challengeClocksNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/campaign/world.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { movePages } from "../shared/moves.ts";
@@ -73,6 +74,7 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
     const picture = picturesNote(root, context, after, place === undefined ? undefined : pageWithPath(after, place.path));
     const scenePlacePage = place === undefined ? undefined : pageWithPath(after, place.path);
     const offMap = offMapNote(after, scenePlacePage, created, [...characters.map((page) => page.name), ...Object.keys(copies)]) ?? (positionsMatter(created.type) ? noMapNote(after, scenePlacePage, system) : undefined);
+    const clocks = created.type === "challenge" ? challengeClocksNote(after) : undefined;
     // Who enters without a picture, where the campaign wants one for each one met (D-420).
     const met = metPictureNote(root, context, [...characters, ...copyCreatures(world, copies)]);
     return {
@@ -86,7 +88,16 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
         part,
         ...(seen === undefined ? {} : { seen }),
         moved: brought.moved,
-        notes: [...brought.notes, ...(picture === undefined ? [] : [picture]), ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...ordersNote(root, characters), ...shownAtOnce(copies), ...saved],
+        notes: [
+            ...brought.notes,
+            ...(picture === undefined ? [] : [picture]),
+            ...(met === undefined ? [] : [met]),
+            ...(offMap === undefined ? [] : [offMap]),
+            ...(clocks === undefined ? [] : [clocks]),
+            ...ordersNote(root, characters),
+            ...shownAtOnce(copies),
+            ...saved,
+        ],
     };
 }
 

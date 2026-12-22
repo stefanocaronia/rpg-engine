@@ -1,8 +1,11 @@
 // The marks the master writes in the story at the table's own chat (D-585, D-586): the page draws there what the engine knows, so the master never writes
 // its numbers. A clock is on the table when its event names it for the player with clock-name; the event's own title, often the master's plan, never shows.
+import { readLog } from "../../../core/log.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
-import type { Page } from "../../../pages/index.ts";
+import type { Page, World } from "../../../pages/index.ts";
+import { formatDuration, formatGameDate, minutesBetween, readGameDate } from "../../../time/index.ts";
+import { presentDate } from "../time/time.ts";
 
 /** An event's clock as the player may see it: its value, its maximum and the name written for them; none for a clock behind the screen, or one that does not read. */
 export function clockOnTable(page: Page): { value: number; max: number; name: string; } | undefined
@@ -33,6 +36,30 @@ export function clockMarkNote(page: string): string
 export function clockUnseenNote(page: string): string
 {
     return `The clock of ${page} is behind the screen: the player sees nothing of it. If they should watch it move, give it a clock-name with write, the name the character knows it by.`;
+}
+
+/** When an event's clock last moved before now, for whoever moves it again by the hour or the day (T-426); nothing for its first step, or within the same minute. */
+export function clockLastMoved(root: string, page: string): string | undefined
+{
+    const now = presentDate(root);
+    const last = readLog(root).findLast((entry) => entry.type === "counter-changed" && entry.data.page === page && comparableText(String(entry.data.field)) === "clock");
+    const moved = readGameDate(last?.date);
+
+    if (now === undefined || moved === undefined) {
+        return undefined;
+    }
+
+    const passed = minutesBetween(moved, now);
+    return passed > 0 ? `Its step before this one was at ${formatGameDate(moved)}, ${formatDuration(passed)} ago.` : undefined;
+}
+
+/** What a challenge opened with no clock on the table still wants (T-426), as its instructions say; nothing once an event to come has one. */
+export function challengeClocksNote(world: World): string | undefined
+{
+    const shown = world.pages.some((page) => ["planned", undefined].includes(page.fields.status as string | undefined) && clockOnTable(page) !== undefined);
+    return shown
+        ? undefined
+        : "No clock is on the table: before the first round write this challenge's goal and its pressure, each a planned event with a clock and a clock-name, so that the player sees where it stands.";
 }
 
 /** At the table, how the turns show: the page writes whose turn it was above each told (SCN-12), so the master never writes it, nor the order. */

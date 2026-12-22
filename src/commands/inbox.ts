@@ -5,7 +5,9 @@ import { defineCommand } from "../core/registry.ts";
 import { files } from "../core/store.ts";
 import { readDocument } from "../documents/index.ts";
 import { type InboxFile, inboxFile, inboxFiles, sizeText } from "./shared/campaign/inbox.ts";
+import { campaignMode } from "./shared/campaign/mode.ts";
 import { largestShown, longestDrawing, seenPicture } from "./shared/campaign/seen-picture.ts";
+import { campaignWorld } from "./shared/campaign/world.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 /** What inbox gives: the files listed, one removed, a picture to see, a drawing's code, or a piece of a document's text. */
@@ -14,7 +16,7 @@ type InboxResult =
     | { act: "removed"; file: string; }
     | { act: "picture"; file: string; format: string; size: number; picture: { data: Uint8Array; type: string; }; }
     | { act: "drawing"; file: string; code: string; }
-    | { act: "document"; file: string; piece: number; pieces: number; text: string; unreadable: string[]; }
+    | { act: "document"; file: string; piece: number; pieces: number; text: string; unreadable: string[]; inPlay: boolean; }
     | { act: "big"; file: string; size: number; drawing?: true; }
     | { act: "other"; file: string; };
 
@@ -63,7 +65,7 @@ export const inbox = defineCommand({
         }
 
         if (found.kind === "document") {
-            return documentPiece(found, input.piece ?? 1);
+            return { ...await documentPiece(found, input.piece ?? 1), inPlay: campaignMode(root, campaignWorld(root, context)) === "play" };
         }
 
         return { act: "other", file: found.name };
@@ -103,6 +105,11 @@ export const inbox = defineCommand({
     },
 });
 
+type DocumentPiece = Extract<InboxResult, { act: "document"; }>;
+
+// In play, what a tale or notes the player brings become, said with their last piece: a master took them for an attempt to write the game's facts (T-520).
+const placeInPlay = "Where the player wants it in the game, give it a place as what people tell there, true or not, and say which: what you prepared stays as it is, and where the two agree stays unsaid.";
+
 // How much text a piece of a document gives at a time, about a chapter. The page makes the player's pictures smaller than the largest shown before.
 const pieceLength = 24_000;
 
@@ -122,7 +129,7 @@ function pictureOf(found: InboxFile): InboxResult
 }
 
 /** A piece of a document's text, its parts whole and each with its label, as the page or part of the document it is. */
-async function documentPiece(found: InboxFile, wanted: number): Promise<InboxResult>
+async function documentPiece(found: InboxFile, wanted: number): Promise<Omit<DocumentPiece, "inPlay">>
 {
     const read = await readDocument(found.path, { pictures: false }).catch((error: unknown) => {
         throw new Error(`${error instanceof Error ? error.message : String(error)} Ask the player for it in another form, as a PDF or a text. Nothing changed.`);
@@ -165,7 +172,7 @@ function cut(part: string): string[]
     return cuts;
 }
 
-function documentText(result: Extract<InboxResult, { act: "document"; }>): string
+function documentText(result: DocumentPiece): string
 {
     const unread = result.unreadable.length === 0
         ? ""
@@ -178,5 +185,6 @@ function documentText(result: Extract<InboxResult, { act: "document"; }>): strin
 
     const which = result.pieces === 1 ? "" : `, piece ${result.piece} of ${result.pieces}`;
     const next = result.piece < result.pieces ? `For the next: inbox, file ${result.file}, piece ${result.piece + 1}.` : "";
-    return [`${result.file}${which}, the player's document, to read:`, result.text, [next, unread].filter((line) => line !== "").join(" ")].filter((block) => block !== "").join("\n\n");
+    const place = result.inPlay && next === "" ? placeInPlay : "";
+    return [`${result.file}${which}, the player's document, to read:`, result.text, [next, unread, place].filter((line) => line !== "").join(" ")].filter((block) => block !== "").join("\n\n");
 }
