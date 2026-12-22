@@ -20,6 +20,15 @@ const writtenByTheEngine = /^--guard-/;
 const setInline = new Set([...pageCode.matchAll(/["'`](--[a-z0-9-]+)["'`]\s*:/g)].map((match) => match[1]));
 
 describe("the custom properties of the dashboard's style sheet", () => {
+    it("ends each declaration with its semicolon: a lost one joins it to the next, and the browser drops both without a word", () => {
+        const joined = sheets.flatMap(({ file, text }) =>
+            [...text.replace(/"[^"]*"/g, '""').matchAll(/(?<=[;{}]\s*)([\w-]+)\s*:([^;{}]*)(?=[;}])/g)]
+                .filter(([, , value]) => /[\w-]+\s*:|\)[a-z]/i.test(value.replace(/url\([^)]*\)/g, "")))
+                .map(([, property, value]) => `${file}: ${property}: ${value.trim()}`)
+        );
+        expect(joined).toEqual([]);
+    });
+
     it("reads only what a sheet declares, what the page's code measures as --live-, or a part's input its caller sets", () => {
         const undeclared = reads().filter((read) => !declaredAnywhere.has(read.name) && !read.name.startsWith("--live-") && !setInline.has(read.name) && !writtenByTheEngine.test(read.name));
         expect(undeclared.map(where)).toEqual([]);

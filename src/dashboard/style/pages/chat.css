@@ -2134,6 +2134,17 @@
         border-top: 1px solid var(--rule);
     }
 
+    /* The first and the last take the box's corners, inside its line, so that the chosen one's edge and the focus ring turn with them, never cut. */
+    .app-row:first-child {
+        border-start-start-radius: calc(var(--radius-l) - 1px);
+        border-start-end-radius: calc(var(--radius-l) - 1px);
+    }
+
+    .app-row:last-child {
+        border-end-start-radius: calc(var(--radius-l) - 1px);
+        border-end-end-radius: calc(var(--radius-l) - 1px);
+    }
+
     @media (hover: hover) {
         .app-row:hover:not([aria-checked="true"], [aria-disabled="true"]) {
             background: color-mix(in srgb, var(--ink) 4%, transparent);

@@ -44,7 +44,8 @@
        the regions' inks are copied in themes/theme.ts (paperInks), which measures them on a theme's paper: change them there too. */
     .map-card {
         --m-fog: var(--map-fog);
-        --m-halo: var(--map-halo) --m-river: var(--map-river);
+        --m-halo: var(--map-halo);
+        --m-river: var(--map-river);
         --m-trail: var(--map-trail);
         --m-region-ink: var(--map-region);
     }
@@ -575,11 +576,13 @@
 
     /* Far, a railway is a pale band with a soft edge: a yard's tracks join into one band, lighter than the streets' ink. */
     .rail-edge {
-        stroke: var(--map-rail-edge)inecap: round;
+        stroke: var(--map-rail-edge);
+        stroke-linecap: round;
     }
 
     .rail-band {
-        stroke: var(--map-rail)inecap: round;
+        stroke: var(--map-rail);
+        stroke-linecap: round;
     }
 
     .rail-bed {
