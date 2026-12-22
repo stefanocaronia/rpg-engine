@@ -411,6 +411,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
         shields: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.shields === undefined ? [] : [[counter, limits.shields]]))),
         counterLooks: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.look === undefined ? [] : [[counter, limits.look]]))),
         counterFigures: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.figure === undefined ? [] : [[counter, limits.figure]]))),
+        boosts: Object.fromEntries(Object.entries(data.counters ?? {}).flatMap(([counter, limits]) => (limits.boosts === undefined ? [] : [[counter, [limits.boosts].flat()]]))),
         formulas,
         ...(data.progression === undefined ? {} : { progression: progressionRule(data.progression) }),
         itemFormulas: data["item-formulas"] ?? {},

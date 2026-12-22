@@ -65,6 +65,20 @@ describe("the coins of the system (DAT-1)", () => {
     });
 });
 
+describe("the dice of the sheet (DAT-8)", () => {
+    it("refuses a number rolled with the dice of the sheet's others, and lets dice a rule changes and a plain number pass", async () => {
+        await ok("write", "Ennio", "--set", "stride=4");
+        const wrong = "The sheet of the system fake rolls stride with 2d6!, not with 2d6, the dice of its other numbers: roll it with 2d6!, the rest as it is.";
+        expect(await refused("roll", "2d6+stride", "--who", "Ennio", "--check", "Scatto")).toContain(wrong);
+        expect(await refused("roll", "2d6!+notice", "--who", "Ennio", "--check", "Scatto")).toContain("rolls notice with 2d6, not with 2d6!");
+        expect(await ok("roll", "2d6!+stride", "--who", "Ennio", "--check", "Scatto")).toContain("+ 4");
+        // Two numbers of different dice in one roll: the master says whose they are.
+        expect(await ok("roll", "2d6+stride+notice", "--who", "Ennio", "--check", "Scatto")).toContain("+ 4");
+        expect(await ok("roll", "2d6ro=1+stride", "--who", "Ennio", "--check", "Scatto")).toContain("+ 4");
+        expect(await ok("roll", "2d6+4", "--who", "Ennio", "--check", "Scatto")).toContain("+ 4");
+    });
+});
+
 describe("the character sheet (DAT-2)", () => {
     it("orders the status line as the system says, with its numbers, hides what is marked at zero, and keeps after it the other counters with a maximum", async () => {
         await ok("write", "Ennio", "--set", "ward=0", "--set", "fading=0", "--set", "frecce=18/20", "--set", "anni=30");
@@ -73,6 +87,27 @@ describe("the character sheet (DAT-2)", () => {
         expect(await ok("status")).toContain("guard 7 · stamina-d6 1/1 · fading 1 · rallies 1/1 · frecce 18/20");
         // A number written without a maximum is not something spent: it stays out of the line (D-430).
         expect(await ok("status")).not.toContain("anni");
+    });
+
+    it("says of a plain number no one declares, new on the party's page, that the player does not see it and how it shows; in coins it shows and is paid", async () => {
+        // Each of those written together, so that a debt is not lost behind a height.
+        const told = await ok("write", "Ennio", "--set", "altezza=180", "--set", "debito=600");
+        expect(told).toContain("The player does not see altezza: 180, debito: 600 on Ennio's sheet, which shows no plain number the game system lacks. What they should keep count of shows written in coins if it is money, such as 100 ");
+        expect(told).toContain("or once config status-line adds its name.");
+        // Once, as it comes; never for what the line shows, a count with its maximum, a field of the system or a page the player does not play.
+        expect(await ok("write", "Ennio", "--set", "debito=500")).not.toContain("does not see");
+        expect(await ok("write", "Ennio", "--set", "frecce=18/20", "--set", "might=3")).not.toContain("does not see");
+        await ok("write", "Oste", "--type", "character");
+        expect(await ok("write", "Oste", "--set", "crediti=5")).not.toContain("does not see");
+        // Each way it names works.
+        expect(await ok("status")).not.toContain("debito");
+        await ok("config", "status-line", "--add", "debito");
+        expect(await ok("status")).toContain("debito 500");
+        await ok("config", "status-line", "--remove", "debito");
+        await ok("config", "coins", "corona 240, scellino 12, soldo 1");
+        await ok("write", "Ennio", "--set", "debito=6 corona");
+        expect(await ok("status")).toContain("debito 6 corona");
+        expect(await ok("change", "Ennio", "debito", "--spend", "1 corona")).toContain("debito 6 corona → 5 corona");
     });
 
     it("shows a value written by hand as it reads, never one written as a map", async () => {

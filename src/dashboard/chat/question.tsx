@@ -5,7 +5,7 @@ import type { Asked, ChatAsked, Member } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { AskedTargetLine } from "../parts/target.tsx";
 import { asksRoll } from "../play/answering.ts";
-import { AnswerButtons, AnswerLabel, HandNote, HandSwitch, useAnswering, useByHand } from "../play/answers.tsx";
+import { AnswerButtons, AnswerLabel, HandNote, HandSwitch, PointsLine, useAnswering, useByHand } from "../play/answers.tsx";
 import { t } from "../text.ts";
 import { speaker } from "./chat.ts";
 
@@ -80,6 +80,7 @@ function WaitingQuestion({ asking }: { asking: ChatAsking; })
             <p class="asked-question" dir="auto" role="alert">{asked.question}</p>
             {asked.target !== undefined && <AskedTargetLine target={asked.target} />}
             {byHand && <HandNote asked={asked} who={who} />}
+            <PointsLine asked={asked} answering={answering} />
             <div class="asked-buttons">
                 <AnswerButtons asked={asked} answering={answering} byHand={byHand} />
             </div>

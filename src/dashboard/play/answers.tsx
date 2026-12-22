@@ -2,15 +2,15 @@
 // and the name of their roll, of its other answers and of a toss; the note and the switch of who rolls by hand (D-330); and what sends the answer to the
 // engine. Each place gives them its own frame and room, nothing more.
 import { Fragment } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
-import { answer } from "../api.ts";
+import { answer, givePoints } from "../api.ts";
 import type { Asked, Member } from "../data.ts";
 import { useMedia } from "../parts/card.tsx";
 import { CoinFace } from "../parts/faces.tsx";
 import { notationLabel } from "../parts/game-words.ts";
 import { Icon, NotationIcons } from "../parts/icons.tsx";
-import { checkOf, notationModifier, signed } from "../parts/labels.ts";
+import { checkOf, fieldLabel, notationModifier, signed } from "../parts/labels.ts";
 import { sheetAddress } from "../sheet/party.tsx";
 import { byHandPref, usePref } from "../shell/prefs.ts";
 import { tableSection } from "../shell/table.tsx";
@@ -23,6 +23,9 @@ export interface Answering
     sent: number | "words" | "square" | undefined;
     problem: string | undefined;
     gone: boolean;
+    /** The points of a counter given to the roll (ASK-18), and what gives more or fewer. */
+    points: number;
+    give(points: number): void;
     /** A button by its place, the player's own words, or a square of the map. */
     reply(given: number | string | { square: string; }): Promise<void>;
 }
@@ -35,11 +38,36 @@ export function useAnswering(asked: Asked, answered: boolean | undefined, onAnsw
 {
     const [sent, setSent] = useState<number | "words" | "square">();
     const [problem, setProblem] = useState<string>();
+    // The points as the player sets them here, ahead of the game's answer; then as the game has them, given from another page too.
+    const [points, setPoints] = useState(asked.points?.given ?? 0);
 
     useEffect(() => {
         setSent(undefined);
         setProblem(undefined);
+        setPoints(asked.points?.given ?? 0);
     }, [asked.id]);
+
+    // While a click travels, the game's answer to an earlier one would take the points back.
+    const travelling = useRef(0);
+
+    useEffect(() => {
+        if (travelling.current === 0) {
+            setPoints(asked.points?.given ?? 0);
+        }
+    }, [asked.points?.given]);
+
+    const give = (count: number): void => {
+        setPoints(count);
+        travelling.current += 1;
+        void givePoints(asked.id, count).then((taken) => {
+            travelling.current -= 1;
+
+            if (!taken) {
+                setPoints(asked.points?.given ?? 0);
+                setProblem(t("The answer did not reach the game: try again."));
+            }
+        });
+    };
 
     const reply = async (given: number | string | { square: string; }): Promise<void> => {
         setSent(typeof given === "number" ? given : typeof given === "string" ? "words" : "square");
@@ -59,7 +87,7 @@ export function useAnswering(asked: Asked, answered: boolean | undefined, onAnsw
         onAnswered();
     };
 
-    return { sent, problem, gone: sent !== undefined || answered === true, reply };
+    return { sent, problem, gone: sent !== undefined || answered === true, points, give, reply };
 }
 
 /** Whether the player rolls the checks by hand in this browser, and what changes it (D-330). */
@@ -90,7 +118,7 @@ export function AnswerButtons({ asked, answering, byHand, onlyChecks = false }: 
                         title={asked.toss === true ? undefined : notationLabel(asked.words?.[index] ?? undefined)}
                         onClick={() => void answering.reply(index)}
                     >
-                        <AnswerLabel label={label} asked={asked} index={index} />
+                        <AnswerLabel label={label} asked={asked} index={index} points={asked.points?.adds[index] === true ? answering.points : 0} />
                     </button>
                 );
             })}
@@ -100,9 +128,9 @@ export function AnswerButtons({ asked, answering, byHand, onlyChecks = false }: 
 
 /**
  * What an answer says, on its button or once given: a check with its dice and the name of its roll, a toss with its coins, any other answer in its own
- * words. `index` is its button's place, where the question is still at hand: it names the roll as the game does.
+ * words. `index` is its button's place, where the question is still at hand: it names the roll as the game does; `points`, those given to it (ASK-18).
  */
-export function AnswerLabel({ label, asked, index }: { label: string; asked: Pick<Asked, "title" | "toss" | "names">; index?: number; })
+export function AnswerLabel({ label, asked, index, points = 0 }: { label: string; asked: Pick<Asked, "title" | "toss" | "names">; index?: number; points?: number; })
 {
     const check = checkOf(label, asked.title);
 
@@ -112,7 +140,7 @@ export function AnswerLabel({ label, asked, index }: { label: string; asked: Pic
 
     return asked.toss === true
         ? <TossLabel words={check.check} coins={Number(/^(\d+)d2$/.exec(check.dice)?.[1] ?? 1)} />
-        : <CheckLabel check={check.check} dice={check.dice} name={(index === undefined ? undefined : asked.names?.[index]) ?? keptName(check.dice)} />;
+        : <CheckLabel check={check.check} dice={points === 0 ? check.dice : `${check.dice}+${points}`} name={(index === undefined ? undefined : asked.names?.[index]) ?? keptName(check.dice)} />;
 }
 
 /**
@@ -148,6 +176,42 @@ export function HandNote({ asked, who }: { asked: Asked; who?: Member | undefine
             <Icon name="hand" />
             <span>{said.map((part, index) => <Fragment key={index}>{part}</Fragment>)}</span>
         </p>
+    );
+}
+
+/** The points of a counter to spend on the roll before the dice (ASK-18): the counter with what is left, one less and one more; the buttons show the sum. */
+export function PointsLine({ asked, answering }: { asked: Asked; answering: Answering; })
+{
+    const { points } = asked;
+
+    if (points === undefined) {
+        return null;
+    }
+
+    const name = fieldLabel(points.field);
+    const { points: given, gone, give } = answering;
+    const step = (count: number, label: string, icon: "minus" | "plus", off: boolean) => (
+        <button
+            type="button"
+            class="asked-points-step"
+            aria-label={label}
+            data-tip={label}
+            aria-disabled={gone || off}
+            onClick={() => gone || off || give(count)}
+        >
+            <Icon name={icon} />
+        </button>
+    );
+    return (
+        <div class="asked-points" role="group" aria-label={name}>
+            <span class="asked-points-name">{name}</span>
+            <span class="asked-points-left num" dir="ltr">{points.max === undefined ? points.value - given : `${points.value - given}/${points.max}`}</span>
+            <span class="asked-points-steps">
+                {step(given - 1, t("One less"), "minus", given === 0)}
+                <output class="num" dir="ltr">{signed(given)}</output>
+                {step(given + 1, t("One more"), "plus", given >= points.value)}
+            </span>
+        </div>
     );
 }
 

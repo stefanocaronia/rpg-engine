@@ -200,7 +200,17 @@ function bracketsAt(text: string, open: number, by: "master" | "player"): { foun
 
     const around = emphasisAround(text, open, close);
     const end = Math.min(text.length, close + around + 1);
-    return { found: { start: open - around, end, text: words }, next: end };
+    const wrap = text.slice(open - around, open);
+    // An aside of several lines, each in the emphasis that wraps it: each without its own.
+    const lines = by === "master" && wrap !== "" && (words.includes(`${wrap}\n${wrap}`) || beforeList(words, wrap));
+    return { found: { start: open - around, end, text: lines ? asideWords(`${wrap}${words}${wrap}`, wrap) : words }, next: end };
+}
+
+/** Whether an aside's first line closes its emphasis, and a list right under it opens it again in its first item. */
+function beforeList(words: string, wrap: string): boolean
+{
+    const [first = "", second = ""] = words.split("\n");
+    return first.trimEnd().endsWith(wrap) && opensWith(second.replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/, ""), wrap);
 }
 
 /**
@@ -248,14 +258,14 @@ function asideEnd(text: string, open: number, emphasis: string): number
 }
 
 /**
- * The words of an aside of several paragraphs as markdown, one blank line between them, each paragraph and each item of a list without the emphasis that
- * wraps it.
+ * The words of an aside of several paragraphs as markdown, one blank line between them, each paragraph, each item of a list and each line in an emphasis of
+ * its own without the emphasis that wraps it.
  */
 function asideWords(words: string, emphasis: string): string
 {
     const paragraphs = words.split(/\n[ \t]*\n/).map((paragraph) => paragraph.trim());
     // An item of a list begins with its sign and a space, or with a dash alone at the text's end, as it is being written.
-    const units = paragraphs.map((paragraph) => paragraph.split(/\n(?=[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]|-$))/));
+    const units = paragraphs.map((paragraph) => paragraph.split(/\n(?=[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]|-$))|(?<=[^\s*_][*_]{1,3})\n(?=[*_]{1,3}[^\s*_])/));
 
     return units
         .map((paragraph) => paragraph.map((unit) => unwrapped(unit, emphasis)).filter((unit) => unit !== "").join("\n"))
@@ -271,7 +281,7 @@ function asideWords(words: string, emphasis: string): string
 function unwrapped(unit: string, emphasis: string): string
 {
     const [, item = "", body = ""] = /^((?:[-*+]|\d+[.)])[ \t]+|-$)?([\s\S]*)$/.exec(unit.trim()) ?? [];
-    const alone = emphasis === "" ? 0 : (body.match(new RegExp(`[${emphasis[0]}]+`, "g")) ?? []).filter((run) => run.length === emphasis.length).length;
+    const alone = emphasis === "" ? 0 : (body.match(new RegExp(`[${emphasis[0]}]+`, "g")) ?? []).filter((run) => holds(run, emphasis)).length;
     const opens = opensWith(body, emphasis);
     const closes = closesWith(body, emphasis);
     let words = body;
@@ -287,16 +297,22 @@ function unwrapped(unit: string, emphasis: string): string
     return words.trim() === "" ? "" : `${item}${words.trim()}`;
 }
 
-/** Whether a stretch opens with the emphasis, and not with a stronger one of the same sign. */
+/** Whether a stretch opens with the emphasis, alone or with another right inside it, and not with a stronger one of the same sign. */
 function opensWith(part: string, emphasis: string): boolean
 {
-    return emphasis !== "" && part.startsWith(emphasis) && part[emphasis.length] !== emphasis[0];
+    return emphasis !== "" && part.startsWith(emphasis) && holds(/^(?:\*+|_+)/.exec(part)?.[0] ?? "", emphasis);
 }
 
-/** Whether a stretch closes with the emphasis, and not with a stronger one of the same sign. */
+/** Whether a stretch closes with the emphasis, alone or with another right inside it, and not with a stronger one of the same sign. */
 function closesWith(part: string, emphasis: string): boolean
 {
-    return emphasis !== "" && part.endsWith(emphasis) && part[part.length - emphasis.length - 1] !== emphasis[0];
+    return emphasis !== "" && part.endsWith(emphasis) && holds(/(?:\*+|_+)$/.exec(part)?.[0] ?? "", emphasis);
+}
+
+/** Whether a run of one sign is the emphasis, or the emphasis and the other one together: three signs are italics and bold, as in `***Roll:** 1d10*`. */
+function holds(run: string, emphasis: string): boolean
+{
+    return run.length === emphasis.length || run.length === 3;
 }
 
 /** Whether brackets that open at `open`, the emphasis before them aside, open a paragraph. */

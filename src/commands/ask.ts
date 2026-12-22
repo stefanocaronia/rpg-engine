@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { campaignKind, readSettings, requireCampaign } from "../campaign/index.ts";
-import type { CardAsked, Context, Player, Rows, Said, SpendAsked, Spending } from "../core/context.ts";
+import type { CardAsked, Context, Player, Points, PointsAsked, Rows, Said, SpendAsked, Spending } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
@@ -9,8 +9,9 @@ import { diceProblem, mostCoins, rollDice, type Target, targetOutcome, targetTex
 import { closedSquare, readSquare } from "../grid/index.ts";
 import { findPage, loadWorld, locate, type Page, playerCharacters, type World } from "../pages/index.ts";
 import { rollName } from "../systems/index.ts";
+import { change } from "./change/change.ts";
 import { placeOnMap } from "./move.ts";
-import { hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
+import { diceKey, hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
@@ -546,8 +547,10 @@ async function rollChosen(root: string, context: Context, question: string, chec
     // A package's words for its buttons, its rule and its card, for the page (D-507).
     const buttons = told.roll === undefined && typeof told.decline !== "object" ? {} : { buttons: [...checks.map(() => told.roll ?? null), ...change.map(() => (typeof told.decline === "object" ? told.decline : null))] };
     const own = { ...buttons, ...(told.rule === undefined ? {} : { rule: told.rule }), ...(told.card === undefined ? {} : { card: told.card }), ...(decline === undefined ? { forced: true as const } : {}) };
+    // A package's card draws its own attempt, and has no place for them.
+    const points = told.card === undefined ? pointsFor(root, context, who, checks, target) : undefined;
     const reach = target === undefined ? {} : { target: targetBeforeRoll(root, target) };
-    const rows = { who, fields: [...checks.map((check) => check.field ?? null), ...change.map(() => null)], ...own, ...reach };
+    const rows = { who, fields: [...checks.map((check) => check.field ?? null), ...change.map(() => null)], ...own, ...reach, ...(points === undefined ? {} : { points: points.page }) };
     const chosen = await chooseAnswer(context, question, words.roll, labels, rows, shown);
 
     const asked = askedText(question, "checks", checks, target);
@@ -573,7 +576,9 @@ async function rollChosen(root: string, context: Context, question: string, chec
         return chosen === checks.length ? { kind: "changed" } : { kind: "unanswered", asked };
     }
 
-    const diceRoll = rollDice(check.notation, { random: context.random });
+    // The points come off before the dice are rolled, as the player gave them before (ASK-18).
+    const boost = points?.spend(checks.indexOf(check), `${check.label}: ${question}`);
+    const diceRoll = rollDice(boost === undefined ? check.notation : `${check.notation}+${boost.spent}`, { random: context.random });
     const says = told.says === undefined ? {} : { says: told.says(diceRoll.faces) };
     const tones = tonesOf(told.tones?.(diceRoll.faces), diceRoll.faces);
     const reached = target === undefined ? {} : { target: loggedTarget(root, targetOutcome(target, diceRoll)) };
@@ -583,7 +588,7 @@ async function rollChosen(root: string, context: Context, question: string, chec
     // What the packages' code makes of the roll, as the 5e's death save (D-448).
     const rolled = { who, notation: diceRoll.notation, total: diceRoll.total, faces: diceRoll.faces, dice: diceRoll.dice, text: diceRoll.text, id: entry.id };
     const turn = ownTurnNote(campaignWorld(root, context), readOpenScene(root).scene, system, campaignSystemWords(root, context), who);
-    const notes = [...allSaid(packagesRolled(root, context, { ...rolled, check: check.label, why: question, ...reached }, told.asker)), turn].filter((line) => line !== "");
+    const notes = [boost?.said ?? "", ...allSaid(packagesRolled(root, context, { ...rolled, check: check.label, why: question, ...reached }, told.asker)), boost?.said.includes(turn) === true ? "" : turn].filter((line) => line !== "");
     // A check of what the character knows is told as knowledge (sheet-knowledge).
     const knowledge = knowledgeNote(campaignSystem(root, context), check.field === undefined ? [] : [check.field]);
     return {
@@ -600,6 +605,66 @@ async function rollChosen(root: string, context: Context, question: string, chec
         ...(notes.length === 0 ? {} : { notes }),
         ...atTable(context, entry.id),
     };
+}
+
+/**
+ * The points the player may spend on a roll before the dice (ASK-18): those of the first counter of the system that boosts one of the checks and has some
+ * left; what the page is given, and what spends them once a check is chosen. Undefined when there is none, or when a roll must stay low, which they would harm.
+ */
+function pointsFor(root: string, context: Context, who: string, checks: Option[], target: Target | undefined): { page: Points; spend(index: number, why: string): { spent: number; said: string; } | undefined; } | undefined
+{
+    if (target?.operator.startsWith("<") === true) {
+        return undefined;
+    }
+
+    const world = campaignWorld(root, context);
+    const boosts = campaignSystem(root, context)?.boosts ?? {};
+    const counters = Object.entries(boosts).map(([field, dice]) => ({ field, adds: checks.map((check) => dice.some((one) => takesPoints(check.notation ?? "", one))) }));
+    const found = counters.find(({ field, adds }) => adds.includes(true) && (counterOn(world, who, field)?.value ?? 0) > 0);
+
+    if (found === undefined) {
+        return undefined;
+    }
+
+    const { field, adds } = found;
+    let given = 0;
+
+    const shown = (): PointsAsked | undefined => {
+        const counter = counterOn(campaignWorld(root, context), who, field);
+        return counter === undefined || counter.value <= 0
+            ? undefined
+            : { field, value: counter.value, ...(counter.max === undefined ? {} : { max: counter.max }), given: Math.min(given, counter.value), adds };
+    };
+
+    return {
+        page: {
+            shown,
+            give: (count) => {
+                given = count;
+            },
+        },
+        spend: (index, why) => {
+            const spent = adds[index] === true ? shown()?.given ?? 0 : 0;
+
+            if (spent === 0) {
+                return undefined;
+            }
+
+            const changed = change.run({ page: who, field, spend: spent, why }, { ...context, actor: "player" });
+
+            if (changed instanceof Promise) {
+                throw new Error(`The points of ${field} were not spent: ask again.`);
+            }
+
+            return { spent, said: `The player spent ${spent} of ${field} before the dice, already in the total and taken off: do not take it off again. ${change.format(changed)}` };
+        },
+    };
+}
+
+/** Whether a check rolls these dice, whatever it adds to them, as 1d10+8 rolls 1d10, and has room for one number more. */
+function takesPoints(notation: string, dice: string): boolean
+{
+    return diceProblem(`${notation}+1`) === undefined && diceKey(notation) === diceKey(dice);
 }
 
 /** Whether the call came from the table's own chat, whose page draws the player's roll where the master marks it; there, the roll's mark is owed. */
@@ -979,7 +1044,18 @@ async function chooseAnswer(context: Context, question: string, title: string, l
         stop.abort();
     }
 
-    const ways = [...(page === undefined ? [] : [page.choose(question, title, labels, stop.signal, rows)]), ...(player === undefined ? [] : [player.choose(question, title, formLabels, stop.signal)])];
+    // The app's form shows no points: a check clicked there spends none given on the page before (ASK-18).
+    const formed = async (): Promise<Answer> => {
+        const answer = await player?.choose(question, title, formLabels, stop.signal);
+
+        if (typeof answer === "number") {
+            rows?.points?.give(0);
+        }
+
+        return answer;
+    };
+
+    const ways = [...(page === undefined ? [] : [page.choose(question, title, labels, stop.signal, rows)]), ...(player === undefined ? [] : [formed()])];
     const answer = await firstAnswer(ways, page === undefined ? "unavailable" : "absent");
     outer?.removeEventListener("abort", cancel);
     stop.abort();
@@ -1072,7 +1148,11 @@ function playerCharacter(world: World, who: string | undefined): string
 
     if (who === undefined || who.trim() === "") {
         if (players.length !== 1) {
-            throw new Error(players.length === 0 ? "There is no player character yet (role pc): ask rolls only theirs." : `Give who rolls: ${players.map((page) => page.name).join(" or ")}.`);
+            throw new Error(
+                players.length === 0
+                    ? "There is no player character yet, and ask rolls only theirs: write their page first, type character and role pc, even with no more than that, then ask again."
+                    : `Give who rolls: ${players.map((page) => page.name).join(" or ")}.`,
+            );
         }
 
         return players[0].name;

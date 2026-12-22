@@ -2057,6 +2057,34 @@ describe("what the master asks, on the page (D-279; ASK-1, ASK-3, ASK-8, ASK-9)"
         }
     });
 
+    it("keeps the points the player gives to a roll with its question, on every page, until its answer (ASK-18)", async () => {
+        const page = await openPage();
+        let given = 0;
+        const points = { shown: () => ({ field: "favor", value: 3, given, adds: [true] }), give: (count: number) => void (given = count) };
+        const shown = async (): Promise<unknown> => (JSON.parse((await send("GET", "/api/asked")).body) as { asked: { points?: unknown; }; }).asked.points;
+
+        try {
+            const choosing = dashboard.player.choose("Q", "Roll", ["Roll: Athletics (1d20+5)"], undefined, { who: "Ettore", fields: [null], points });
+            const asked = await waitAsked();
+            expect(await shown()).toEqual({ field: "favor", value: 3, given: 0, adds: [true] });
+            expect((await send("POST", "/api/answer", { asked: asked.id, points: 2 })).status).toBe(202);
+            expect(await shown()).toEqual({ field: "favor", value: 3, given: 2, adds: [true] });
+            expect((await send("POST", "/api/answer", { asked: "another", points: 1 })).status).toBe(409);
+            expect((await send("POST", "/api/answer", { asked: asked.id, points: -1 })).status).toBe(400);
+            expect(given).toBe(2);
+            expect((await send("POST", "/api/answer", { asked: asked.id, choice: 0 })).status).toBe(202);
+            await choosing;
+            // A question that takes no points refuses them.
+            const plain = dashboard.player.choose("Q", "Roll", ["Roll: Athletics (1d20+5)"], undefined, { who: "Ettore", fields: [null] });
+            const next = await waitAsked();
+            expect((await send("POST", "/api/answer", { asked: next.id, points: 1 })).status).toBe(409);
+            expect((await send("POST", "/api/answer", { asked: next.id, choice: 0 })).status).toBe(202);
+            await plain;
+        } finally {
+            page.close();
+        }
+    });
+
     it("keeps a package's card as its call left it until another question comes or the player closes it, never one read too late (D-507)", async () => {
         const page = await openPage();
         const later: ((shows: unknown) => void)[] = [];

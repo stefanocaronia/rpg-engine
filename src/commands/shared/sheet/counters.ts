@@ -1,8 +1,9 @@
-import { comparableText, sameName } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { type Coin, formatAmount, readAmount } from "../../../money/index.ts";
 import { declaredKind, isDeclaredUncounted, isEmptyField, isStandardField, type Page, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
+import { coinExamples } from "../examples.ts";
 import { effectiveFields, effectsOf } from "./effect-layer.ts";
 import { experienceOf, experienceText } from "./experience.ts";
 import { counterOf } from "./sheet.ts";
@@ -26,6 +27,29 @@ export function pageCounters(world: World, page: Page, coins?: Coin[]): Record<s
             return purse !== undefined && coins !== undefined ? [[field, formatAmount(purse, coins)]] : counter(field, value) ? [[field, value]] : [];
         }),
     );
+}
+
+/**
+ * What write says of a plain number new on the page of the party that no one declares, as a debt written 6000: their line leaves it out, as an age (D-430), so
+ * the player does not see it; how it shows, as money or as a count.
+ */
+export function unseenNumberNotes(world: World, existing: Page | undefined, page: Page, names: string[], coins: Coin[] | undefined, system: GameSystem | undefined): string[]
+{
+    const shown = new Set(Object.keys(lineCounters(world, page, coins, system)).map(comparableText));
+    // A number its base gives too, as a creature's of a companion, is no count of theirs.
+    const given = (name: string): boolean => valueNamed(effectiveFields(world, { ...page, fields: Object.fromEntries(Object.entries(page.fields).filter(([field]) => field !== name)) }), name) !== undefined;
+    const unseen = names.filter((name) => {
+        const counter = readCounter(page.fields[name]);
+        return counter !== undefined && counter.max === undefined && isEmptyField(existing?.fields[name]) && !isStandardField(page.type, name) && declaredKind(world, name) === undefined && !shown.has(comparableText(name)) && !given(name);
+    });
+
+    if (unseen.length === 0) {
+        return [];
+    }
+
+    const written = unseen.map((name) => `${name}: ${String(page.fields[name])}`).join(", ");
+    const money = coins === undefined || coins.length === 0 ? "" : `written in coins if it is money, such as 100 ${coinExamples(coins).coin}, or `;
+    return [`The player does not see ${written} on ${page.name}'s sheet, which shows no plain number the game system lacks. What they should keep count of shows ${money}once config status-line adds its name.`];
 }
 
 /**

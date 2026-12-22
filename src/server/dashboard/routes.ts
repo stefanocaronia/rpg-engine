@@ -25,7 +25,7 @@ import { act, keepProblems, listenForBell, notes, setupWord, story } from "./new
 import { pastChatsNow } from "./past-chats.ts";
 import { type Admit, changePhone, fromPhone, phoneNow, sendPhoneCode } from "./phone/index.ts";
 import { givePicture } from "./pictures.ts";
-import { answerAsked, closeCard, listenForChanges, pageSeen, rollNamesOf, spendShown } from "./player.ts";
+import { answerAsked, closeCard, listenForChanges, pageSeen, pointsShown, rollNamesOf, spendShown } from "./player.ts";
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { changeTrial, trialNow } from "./trial.ts";
 import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes.ts";
@@ -223,6 +223,8 @@ function askedNow(response: ServerResponse, served: Served): void
     const rows = asked?.rows === undefined ? {} : { who: asked.rows.who, ...(asked.rows.fields.some((field) => field !== null) ? { fields: asked.rows.fields } : {}) };
     // The dice of a rest as they are now, read again at each look (ASK-14).
     const spend = asked?.spending === undefined ? undefined : spendShown(asked.spending, served);
+    // The points the player may spend on the roll, as the counter is now (ASK-18).
+    const points = asked?.rows?.points === undefined ? undefined : pointsShown(asked.rows.points, served);
     sendJson(response, 200, {
         // How the card of a package's last question was left, while no other question is asked (D-507).
         ...(asked === undefined && served.card !== undefined ? { card: served.card.shown } : {}),
@@ -241,6 +243,7 @@ function askedNow(response: ServerResponse, served: Served): void
                 ...(asked.rows?.buttons === undefined ? {} : { buttons: asked.rows.buttons }),
                 ...(asked.rows?.rule === undefined ? {} : { rule: asked.rows.rule }),
                 ...(asked.rows?.target === undefined ? {} : { target: asked.rows.target }),
+                ...(points === undefined ? {} : { points }),
                 // Its card, or that one comes, until its widget answers: the page waits for it rather than show the question twice (D-507).
                 ...(asked.card !== undefined ? { card: asked.card } : asked.rows?.card === undefined ? {} : { card: { widget: asked.rows.card.widget, key: asked.rows.card.key, coming: true } }),
                 ...(asked.square ? { square: true } : {}),

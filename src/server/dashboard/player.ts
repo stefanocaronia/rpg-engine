@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 import { findCampaign, readTextSetting } from "../../campaign/index.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
-import { type CardAsked, type Picked, type Player, playerWait, type Rows, type Said, type SpendAsked, type Spending } from "../../core/context.ts";
+import { type CardAsked, type Picked, type Player, playerWait, type Points, type PointsAsked, type Rows, type Said, type SpendAsked, type Spending } from "../../core/context.ts";
 import { withFiles } from "../../core/store.ts";
 import { rollName } from "../../systems/index.ts";
 import { readBody, securityHeaders, sendJson } from "../page/index.ts";
@@ -215,15 +215,19 @@ export async function answerAsked(request: IncomingMessage, response: ServerResp
         z.object({ asked: z.string(), text: z.string().trim().min(1).max(mostSaid) }).strict(),
         z.object({ asked: z.string(), square: z.string().regex(/^[A-Za-z]{1,3}\d{1,3}$/) }).strict(),
         z.object({ asked: z.string(), spend: z.string().trim().min(1).max(100) }).strict(),
+        z.object({ asked: z.string(), points: z.number().int().min(0).max(1000) }).strict(),
     ]).safeParse(body);
     const asked = served.asked;
 
     if (!parsed.success) {
         sendJson(response, 400, {
-            error: `Send which button was clicked, { asked, choice }, the player's words, { asked, text }, up to ${mostSaid} characters, a square of the map, { asked, square }, or a die of a rest to spend, { asked, spend }.`,
+            error:
+                `Send which button was clicked, { asked, choice }, the player's words, { asked, text }, up to ${mostSaid} characters, a square of the map, { asked, square }, a die of a rest to spend, { asked, spend }, or how many points to spend on the roll, { asked, points }.`,
         });
     } else if ("spend" in parsed.data) {
         await spendOne(response, served, parsed.data.asked, parsed.data.spend);
+    } else if ("points" in parsed.data) {
+        givePoints(response, served, parsed.data.asked, parsed.data.points);
     } else if (
         asked === undefined || asked.id !== parsed.data.asked || ("choice" in parsed.data && parsed.data.choice >= asked.labels.length) || ("square" in parsed.data && asked.square !== true)
         // The dice of a rest take no words, which the master would never hear (ASK-14).
@@ -372,6 +376,31 @@ async function spendOne(response: ServerResponse, served: Served, id: string, fi
         sendJson(response, 202, {});
     } else {
         sendJson(response, 409, { error: refused });
+    }
+}
+
+/** How many points the player spends on the roll (ASK-18): kept with the question, which stays, and taken off once a check is chosen. */
+function givePoints(response: ServerResponse, served: Served, id: string, count: number): void
+{
+    const points = served.asked?.id === id ? served.asked.rows?.points : undefined;
+
+    if (points === undefined) {
+        sendJson(response, 409, { error: "The master no longer asks this." });
+        return;
+    }
+
+    points.give(count);
+    served.notify();
+    sendJson(response, 202, {});
+}
+
+/** The points a roll takes as they are now (ASK-18); none when the campaign does not read, as the question then waits for nothing to show. */
+export function pointsShown(points: Points, served: Served): PointsAsked | undefined
+{
+    try {
+        return withFiles(served.session, () => points.shown());
+    } catch {
+        return undefined;
     }
 }
 

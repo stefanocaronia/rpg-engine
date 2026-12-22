@@ -793,13 +793,28 @@ export async function sendSeen(page: string, seen: boolean): Promise<void>
 
 /**
  * The player's answer to what the master asks, a button by its place, their own words (ASK-10), a square of the map (ASK-11) or a die of a rest to spend
- * (ASK-14): true when it counted, false when the master no longer asks it.
+ * (ASK-14): true when it counted, false when the master no longer asks it. It goes after the points given to the roll, however fast the click.
  */
 export async function answer(asked: string, reply: number | string | { square: string; } | { spend: string; }): Promise<boolean>
 {
+    await giving;
     const body = typeof reply === "number" ? { asked, choice: reply } : typeof reply === "string" ? { asked, text: reply } : { asked, ...reply };
     const response = await fetch("/api/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return response.status === 202;
+}
+
+// The points given to a roll reach the game one after another, before its answer.
+let giving: Promise<unknown> = Promise.resolve();
+
+/** How many points of a counter the player spends on the roll asked (ASK-18), which the question keeps until its answer: whether the game took them. */
+export function givePoints(asked: string, points: number): Promise<boolean>
+{
+    const sent = giving.then(async () => {
+        const response = await fetch("/api/answer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asked, points }) });
+        return response.status === 202;
+    }).catch(() => false);
+    giving = sent;
+    return sent;
 }
 
 /** The choices the master prepared for the player (D-556), and whether the player rolls their own dice. */

@@ -13,7 +13,7 @@ import { sectionScroller } from "../shell/frame.ts";
 import { SmallRobot } from "../shell/master.tsx";
 import { t } from "../text.ts";
 import { asksRoll, shownAnswers } from "./answering.ts";
-import { AnswerButtons, HandNote, HandSwitch, useAnswering, useByHand } from "./answers.tsx";
+import { AnswerButtons, HandNote, HandSwitch, PointsLine, useAnswering, useByHand } from "./answers.tsx";
 import { turnWords } from "./turns.tsx";
 
 // How far below the top the banner stays, as in the style sheet; how many characters the player's own words may have, as the server takes them.
@@ -428,6 +428,7 @@ export function AskedBanner({ asked, yourTurn, who, turnName, map, place, answer
                 </p>
                 {asked.target !== undefined && <AskedTargetLine target={asked.target} />}
                 {byHand && <HandNote asked={asked} who={who} />}
+                <PointsLine asked={asked} answering={answering} />
                 <div class="asked-buttons">
                     {/* Where to go is chosen on the map, over the whole page (ASK-11). */}
                     {asked.square && map !== undefined && (

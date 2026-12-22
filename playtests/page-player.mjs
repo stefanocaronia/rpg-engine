@@ -145,7 +145,7 @@ export function pagePlayer({ folder, askPlayer, moments })
         const choices = asked.labels.join(" · ") + (asked.square ? " · a square of the map" : "");
         // What reached the master: a click, an answer sent around the page, or one the server refused, as when the question had already changed.
         const how = clicked === true ? "" : clicked === false ? " (not on the page: see page/console.txt)" : ` (not delivered: ${clicked}; the master got another answer or none)`;
-        record(folder, "Page", `(${asked.title}: ${asked.question})\n\n${choices} → ${reply.square ?? reply.label ?? `«${reply.words}»`}${how}`);
+        record(folder, "Page", `(${asked.title}: ${asked.question})\n\n${choices} → ${reply.square ?? reply.label ?? `«${reply.words}»`}${reply.points === undefined ? "" : ` (+${reply.points} ${asked.points.field})`}${how}`);
     };
 
     // The buttons, as the chat shows them: the player reads the master's words so far, then presses one or writes what they do.
@@ -153,11 +153,15 @@ export function pagePlayer({ folder, askPlayer, moments })
         const prompt = [
             notYetRead(folder, await chatSince(false)),
             `(The chat shows the master's question: «${asked.question}», with these buttons: ${asked.labels.join(" · ")}. Press one, giving its text exactly, or write what you do instead.)`,
+            pointsInWords(asked),
         ].filter(Boolean).join("\n\n");
-        const schema = { type: "object", required: ["answer"], properties: { answer: { type: "string", description: "one button's text exactly, or your own words" } } };
-        const given = (await askPlayer(prompt, schema)).answer.trim();
+        const points = asked.points === undefined ? {} : { points: { type: "integer", minimum: 0, maximum: asked.points.value, description: "how many points you add to the roll before pressing; 0 for none" } };
+        const schema = { type: "object", required: ["answer"], properties: { answer: { type: "string", description: "one button's text exactly, or your own words" }, ...points } };
+        const said = await askPlayer(prompt, schema);
+        const given = said.answer.trim();
         const index = asked.labels.findIndex((label) => label.trim() === given);
-        return index >= 0 ? { index, label: asked.labels[index] } : { words: given };
+        const spent = asked.points?.adds[index] === true ? Math.min(asked.points.value, Math.max(0, Math.trunc(Number(said.points) || 0))) : 0;
+        return index >= 0 ? { index, label: asked.labels[index], ...(spent === 0 ? {} : { points: spent }) } : { words: given };
     };
 
     // Where the character goes: the map as the page draws it, in words, and the squares it can still reach in a fight.
@@ -233,6 +237,11 @@ export function pagePlayer({ folder, askPlayer, moments })
             delete reply.square;
             reply.index = 0;
             reply.label = asked.labels[0];
+        }
+
+        // The points added to the roll before the dice, one press of the card's plus each (ASK-18).
+        for (let count = 0; count < (reply.points ?? 0); count++) {
+            await banner.locator(".asked-points-step").last().click();
         }
 
         await buttons.nth(Math.max(0, first) + (reply.index ?? 0)).click();
@@ -880,4 +889,14 @@ async function getJson(address)
 function record(folder, label, text)
 {
     appendFileSync(join(folder, "dialogue.md"), `**${label}**\n\n${text}\n\n`);
+}
+
+/** The points of a counter the card of a roll lets the player add before the dice (ASK-18), in words; none when it shows none. */
+function pointsInWords(asked)
+{
+    const { points } = asked;
+    const which = asked.labels.filter((_, index) => points?.adds[index] === true);
+    return points === undefined
+        ? undefined
+        : `(On the card you may also spend ${points.field} on ${which.join(" or ")}: you have ${points.value}${points.max === undefined ? "" : ` of ${points.max}`}, each adds 1 to the total, and they are gone once spent.)`;
 }

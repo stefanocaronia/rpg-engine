@@ -252,6 +252,67 @@
         gap: 8px;
     }
 
+    /* The points of a counter spent on the roll before the dice (ASK-18): its name and what is left, then one less and one more around what they add. */
+    .asked-points {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-size: var(--text-small);
+    }
+
+    .asked-points-name {
+        font-weight: 600;
+    }
+
+    .asked-points-left {
+        color: var(--muted);
+    }
+
+    .asked-points-steps {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--rule);
+        border-radius: var(--button-radius, var(--radius-m));
+        background: var(--panel-2);
+    }
+
+    .asked-points-steps output {
+        min-width: 28px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .asked-points-step {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    .asked-points-step[aria-disabled="true"] {
+        cursor: default;
+        opacity: 0.4;
+    }
+
+    .asked-points-step svg.icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    @media (pointer: coarse) {
+        .asked-points-step {
+            width: var(--target);
+            height: var(--target);
+        }
+    }
+
     .asked-buttons button {
         display: inline-flex;
         align-items: center;

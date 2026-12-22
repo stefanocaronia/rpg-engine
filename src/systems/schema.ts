@@ -178,6 +178,9 @@ const packageLinkSchema = (kind: "theme" | "avatar") =>
         return `https://github.com/${found[1]}/${found[2]}`;
     });
 
+// The dice of a roll with nothing added, as 1d10 or 1d10!oio.
+const boostedDiceSchema = z.string().regex(/^\d*d(?:\d+|%|F)[^\s+-]*$/i, { error: "write the dice of the rolls it adds to, with nothing added, such as 1d20" });
+
 export const systemSchema = z.object({
     title: z.string().min(1),
     language: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/),
@@ -401,6 +404,8 @@ export const systemSchema = z.object({
             look: z.enum(["marks", "bar"]).optional(),
             // One of its figures that draws it in its cell of item-columns, its text kept for a screen reader.
             figure: z.string().min(1).optional(),
+            // The dice of the rolls its points add to, 1 each, as the player spends them on the card of a roll asked, before the dice (ASK-18).
+            boosts: z.union([boostedDiceSchema, z.array(boostedDiceSchema).min(1)]).optional(),
         }).strict(),
     ).optional(),
     ...packagePartsShape,

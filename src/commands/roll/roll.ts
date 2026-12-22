@@ -10,10 +10,12 @@ import {
     askOracle,
     checkTargetDice,
     DiceError,
+    diceProblem,
     type DiceRoll,
     type FaceSource,
     type OracleYes,
     outcomeText,
+    parseNotation,
     readTarget,
     rollDice,
     sha256,
@@ -328,6 +330,7 @@ export function withSheetValues(notation: string, roller: { world: World; page: 
         // "sleight of hand": a name of several words, which a notation cannot hold.
         const words = /^\s+[A-Za-z]/.test(notation.slice(offset + whole.length));
         checkNotScore(roller, system, fields, name);
+        checkSheetDice(roller, system, notation, name);
         const value = sheetValue(roller, fields, name, who, words, system);
         taken[name] = value;
         const negative = (sign === "-") !== (value < 0);
@@ -667,6 +670,45 @@ function checkNotScore(roller: { world: World; page: Page; } | undefined, system
         const worked = `${entry.beside} ${signedText(roller.world, entry.beside, modifier)}`;
         throw new Error(`${name} ${String(read(name))} is a score: the system ${system?.name ?? ""} works out ${worked} from it, which is what a roll adds, such as ${sheetDiceOf(system, entry.beside)}+${entry.beside}. Nothing rolled.`);
     }
+}
+
+/**
+ * Refuses a number of the sheet rolled with the dice the system gives others of it, as an initiative on a plain die rolled with the dice of a check (DAT-8): a
+ * slip between two of the sheet's own dice. Dice the system gives no number, as those a rule changes, pass.
+ */
+function checkSheetDice(roller: { page: Page; } | undefined, system: GameSystem | undefined, notation: string, name: string): void
+{
+    const dice = Object.entries(system?.sheetDice ?? {}).map(([field, text]) => ({ field: comparableText(field), text, key: diceKey(text) }));
+    const own = dice.find((entry) => entry.field === comparableText(name));
+    const thrown = own === undefined || diceProblem(namesAsZero(notation)) !== undefined ? undefined : diceKey(namesAsZero(notation));
+
+    if (roller === undefined || own === undefined || thrown === undefined || thrown === own.key) {
+        return;
+    }
+
+    const others = dice.find((entry) => entry.key === thrown && diceSidesOf(entry.text) === diceSidesOf(own.text));
+    // Two numbers of different dice in one roll: whose they are is the master's to say.
+    const mixed = [...notation.matchAll(namePattern)].some((match) => dice.some((entry) => entry.key === thrown && entry.field === comparableText(match[3])));
+
+    if (others !== undefined && !mixed) {
+        throw new Error(
+            `The sheet of the system ${
+                system?.name ?? ""
+            } rolls ${name} with ${own.text}, not with ${others.text}, the dice of its other numbers: roll it with ${own.text}, the rest as it is. Where a rule changes its dice this time, give the number in place of its name. Nothing rolled.`,
+        );
+    }
+}
+
+/** The dice of a notation, without its numbers, to tell whether two throw the same. */
+export function diceKey(notation: string): string
+{
+    return JSON.stringify(parseNotation(notation).filter((term) => term.kind === "dice"));
+}
+
+/** How many dice, of how many sides, the terms of a notation throw. */
+function diceSidesOf(notation: string): string
+{
+    return parseNotation(notation).flatMap((term) => (term.kind === "dice" ? [`${term.count}d${term.sides}`] : [])).join("+");
 }
 
 /** The whole number a field holds on the sheet of who rolls; refused, with the numbers it has, when there is no sheet or it holds none. */

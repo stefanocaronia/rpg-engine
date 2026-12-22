@@ -101,6 +101,8 @@ sheet-knowledge: [wit-bonus]
 # Two six-sided dice and a bonus; a better roll keeps two of three dice, the higher, a worse one the lower.
 sheet-dice:
   2d6: [might-bonus, grace-bonus, wit-bonus, notice, blow]
+  # A number the sheet rolls with dice of its own, as an initiative.
+  2d6!: [stride]
 sheet-odds:
   better: 3d6kh2
   worse: 3d6kl2
@@ -255,6 +257,7 @@ fields:
   ward: counter
   resolve: counter
   resolve-loss: counter
+  favor: counter
   # Nerve goes below 0, down to -6; scars lower its most (FOR-6).
   nerve: counter
   scars: list
@@ -334,6 +337,8 @@ counters:
   resolve: {min: -3, max: 3}
   nerve: {min: -6, max: 10 - count(scars)}
   resolve-loss: {max: 5}
+  # Points a player adds to a roll before the dice (ASK-18).
+  favor: {boosts: 1d20}
   stamina-d6: {max: "sum(vocations, stamina-die = d6)"}
   stamina-d4: {max: "sum(vocations, stamina-die = d4)"}
   # A Warden's rallies, as many as the row of its table gives: all back with a night's sleep, one with a breather from Iron Lung.

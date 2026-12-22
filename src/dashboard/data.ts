@@ -724,6 +724,8 @@ export interface Asked
     rule?: string;
     /** What the roll must reach (ASK-16): behind the screen only that there is one, unless the number is a field of who rolls (D-287). */
     target?: AskedTarget;
+    /** The points of a counter the player may spend on the roll before the dice, 1 more each (ASK-18): how many they give now, and by button whether they add. */
+    points?: { field: string; value: number; max?: number; given: number; adds: boolean[]; };
     /** The card of a package's widget it is asked in, as it shows before the dice; it comes a moment after the question, once the widget answers (D-507). */
     card?: AskedCard;
 }

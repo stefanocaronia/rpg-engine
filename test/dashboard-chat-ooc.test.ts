@@ -155,6 +155,22 @@ describe("the words out of the game in the chat", () => {
         expect(masterBlocks("[OOC: a note.\n\nThe door opens.")).toEqual([{ kind: "ooc", text: "a note." }, { kind: "text", text: "The door opens." }]);
     });
 
+    it("takes an aside of the master's in several lines as one block, each line without its italics, bold words that open or close it kept (T-581)", () => {
+        expect(masterBlocks("The net closes.\n\n*[OOC: We stop here.*\n*It is worth **60 points**.*\n*We start from the arm.]*")).toEqual([
+            { kind: "text", text: "The net closes." },
+            { kind: "ooc", text: "We stop here.\nIt is worth **60 points**.\nWe start from the arm." },
+        ]);
+        // A list right under the first line, with no blank line between; and one whose own italics are not the aside's.
+        expect(masterBlocks("*[OOC: today is **Saturday**. Still open:*\n- *Fausto brings the 100.*\n- *Ada waits for the bottle.]*")).toEqual([
+            { kind: "ooc", text: "today is **Saturday**. Still open:\n- Fausto brings the 100.\n- Ada waits for the bottle." },
+        ]);
+        expect(masterBlocks("*[OOC: Take one:\n- *the rope*\n- *the lamp*]*")).toEqual([{ kind: "ooc", text: "Take one:\n- *the rope*\n- *the lamp*" }]);
+        // Italics and bold that open together, at the head of an item, or close together at its end.
+        expect(masterBlocks("*[OOC: It is a check.*\n\n- ***Roll:** 1d10 + 16.*\n- *Time: **two hours***\n\n1. ***The range.** Short.*\n\n*How do you want it?]*")).toEqual([
+            { kind: "ooc", text: "It is a check.\n\n- **Roll:** 1d10 + 16.\n- Time: **two hours**\n\n1. **The range.** Short.\n\nHow do you want it?" },
+        ]);
+    });
+
     it("never takes the brackets of a link, of a picture, of a page's name or of code for words out of the game", () => {
         const link = "Read [OOC: the rules](https://example.org/rules) first.";
         expect(masterBlocks(link)).toEqual([{ kind: "text", text: link }]);

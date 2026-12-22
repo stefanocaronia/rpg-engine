@@ -78,6 +78,7 @@ import {
 } from "../shared/places/index.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
 import { bondNotes } from "../shared/sheet/bonds.ts";
+import { unseenNumberNotes } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
 import { joiningNotes } from "../shared/sheet/sheet.ts";
@@ -490,6 +491,8 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     const firsts = changed && page.type === "character" ? firstItemNotes(world, now, existing, page) : [];
     // A count inside a text, or a field named as goods, as torches: 7: what a stack counts (STK-10, STK-13).
     const counts = changed ? [...countedTextNotes(existing, page), ...goodsFieldProblems(now, page, changedFieldNames(fields)).map((problem) => `${problem.message} Fix: ${problem.fix}.`)] : [];
+    // A number of the party's the player would not see, as a debt written with no coin (DAT-2).
+    const unseen = changed && isPartyMember(page) && counts.length === 0 ? unseenNumberNotes(now, existing, page, changedFieldNames(fields), coins, system) : [];
     const map = changed
         ? [
             ...positioned.placed.notes,
@@ -536,6 +539,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
             ...carried,
             ...firsts,
             ...counts,
+            ...unseen,
             ...map,
             ...real,
             ...sheet,

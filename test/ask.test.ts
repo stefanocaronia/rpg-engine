@@ -179,7 +179,7 @@ describe("what ask refuses (ASK-1, ASK-2)", () => {
         expect(await refused({ ...wall, who: undefined })).toBe("Give who rolls: Bruna or Ettore.");
         await rpg("write", "Bruna", "--set", "role=npc");
         await rpg("write", "Ettore", "--set", "role=npc");
-        expect(await refused({ ...wall, who: undefined })).toBe("There is no player character yet (role pc): ask rolls only theirs.");
+        expect(await refused({ ...wall, who: undefined })).toBe("There is no player character yet, and ask rolls only theirs: write their page first, type character and role pc, even with no more than that, then ask again.");
     });
 });
 
@@ -593,6 +593,80 @@ describe("at the table's own chat, the player's roll told with its mark before t
         const rest = { question: "Riposo breve sotto il mulino: quanti dadi vita spendi?", recipe: "breather", who: "Bruna" };
         expect(ask.format(await ask.run(ask.input.parse(rest), { ...atTable(), page: resting }))).toContain("The player spent 1 of Bruna's dice");
         expect(owed).toHaveLength(2);
+    });
+});
+
+describe("the dice of the sheet in a check asked (DAT-8)", () => {
+    it("are refused before the player sees it, when the number is rolled with those of the sheet's others", async () => {
+        await rpg("write", "Bruna", "--set", "stride=4");
+        const input = ask.input.parse({ question: "Chi si muove prima?", options: ["Scatto 2d6+stride"], who: "Bruna" });
+        await expect(async () => await ask.run(input, { ...context, page: { choose: async () => 0 } })).rejects.toThrow("rolls stride with 2d6!, not with 2d6, the dice of its other numbers: roll it with 2d6!, the rest as it is.");
+    });
+});
+
+describe("points spent on a roll before the dice (ASK-18)", () => {
+    /** A player who gives `points` to the roll on the page, then clicks a button: what the page was given to show, and what the master hears. */
+    const giving = async (args: Record<string, unknown>, points: number, index: number | { said: string; }): Promise<{ page: unknown; told: string; }> => {
+        let page: unknown;
+        const way: Player = {
+            choose: async (_question, _title, _labels, _signal, rows) => {
+                rows?.points?.give(points);
+                page = rows?.points?.shown();
+                return index;
+            },
+        };
+        const told = ask.format(await ask.run(ask.input.parse(args), { ...context, page: way }));
+        return { page, told };
+    };
+
+    const favor = async (): Promise<string> => (await rpg("show", "Bruna")).output;
+
+    beforeEach(async () => {
+        await rpg("write", "Bruna", "--set", "favor=3");
+    });
+
+    it("takes them off as the player's before the dice, adds 1 each and tells the master they are in the total already", async () => {
+        const { page, told } = await giving({ ...wall, target: ">= 11" }, 2, 0);
+        expect(page).toEqual({ field: "favor", value: 3, given: 2, adds: [true, true] });
+        expect(told).toContain("Bruna, Atletica: 1d20+5+2 = 11 [4] + 5 + 2, rolled by the player; target >= 11: succeeded");
+        expect(told).toContain("The player spent 2 of favor before the dice, already in the total and taken off: do not take it off again. Bruna: favor 3 → 1");
+        expect(await favor()).toContain("favor: 1");
+        expect(readLogFile(folder).slice(-2).map(({ type, by }) => ({ type, by }))).toEqual([{ type: "counter-changed", by: "player" }, { type: "roll", by: "player" }]);
+    });
+
+    it("spends nothing on a change of mind, on the player's own words or when none is given, and never more than the page has", async () => {
+        await giving(wall, 2, 2);
+        await giving(wall, 2, { said: "Passo dal cancello" });
+        expect((await giving(wall, 0, 0)).told).toContain("1d20+5 = 9 [4] + 5");
+        expect(await favor()).toContain("favor: 3");
+        expect((await giving(wall, 9, 0)).told).toContain("1d20+5+3 = 12");
+        expect(await favor()).toContain("favor: 0");
+        // A check clicked in the app's form, which shows no points, spends none given on the page before.
+        await rpg("change", "Bruna", "favor", "--by", "3");
+        const page: Player = {
+            choose: async (_question, _title, _labels, _signal, rows) => {
+                rows?.points?.give(2);
+                return "absent";
+            },
+        };
+        const form: Player = {
+            choose: async () => {
+                await new Promise((done) => setTimeout(done, 5));
+                return 0;
+            },
+        };
+        expect(ask.format(await ask.run(ask.input.parse(wall), { ...context, page, player: form }))).not.toContain("favor");
+        expect(await favor()).toContain("favor: 3");
+        await rpg("change", "Bruna", "favor", "--by=-3");
+        // Nothing left, nothing to show.
+        expect((await giving(wall, 1, 0)).page).toBeUndefined();
+    });
+
+    it("offers them only to the dice the system names, and never to a roll that must stay low", async () => {
+        expect((await giving({ ...wall, options: ["Atletica 1d20+5", "Fortuna 2d6"] }, 1, 1)).page).toEqual({ field: "favor", value: 3, given: 1, adds: [true, false] });
+        expect((await giving({ ...wall, options: ["Danni 2d6"] }, 1, 0)).page).toBeUndefined();
+        expect((await giving({ ...wall, target: "<= 12" }, 1, 0)).page).toBeUndefined();
+        expect(await favor()).toContain("favor: 3");
     });
 });
 

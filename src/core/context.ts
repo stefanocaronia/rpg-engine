@@ -434,6 +434,25 @@ export interface Rows
     toss?: true;
     /** What the roll must reach (ASK-16): behind the screen only that there is one, unless the number is a field of who rolls (D-287). */
     target?: AskedTarget;
+    /** The points the player may spend on the roll before the dice (ASK-18). */
+    points?: Points;
+}
+
+/** The points of a counter a player spends on a roll before the dice, 1 more each (ASK-18): what the page shows now, none once it has none left; and how many it gives. */
+export interface Points
+{
+    shown(): PointsAsked | undefined;
+    give(count: number): void;
+}
+
+/** The counter as it is, nothing spent yet; how many of its points the player gives; and by button, whether they add to it. */
+export interface PointsAsked
+{
+    field: string;
+    value: number;
+    max?: number;
+    given: number;
+    adds: boolean[];
 }
 
 /** A target as the page may see it before the roll (ASK-16): screened, or its comparison, number, natural faces and the field it was read from. */
