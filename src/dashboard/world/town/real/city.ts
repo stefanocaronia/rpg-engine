@@ -1,10 +1,10 @@
-// A real city on the map (CIT-12): its streets, water, parks and railways as OpenStreetMap gave them, drawn where an invented town has its blocks (CIT-8),
+// A real city on the map (CIT-12): its streets, squares, water, parks and railways as OpenStreetMap gave them, drawn where an invented town has its blocks (CIT-8),
 // at the level its zoom asks for (D-619, D-622). Made ready once for each version of them: its lines in paths of a square of the map for each kind, in km,
 // so that near only the squares in sight are drawn; its areas one path a kind; each named way's pieces joined into runs, so that its name is written once.
 // Pure, so the tests read it.
-import type { MapPoint, RealStreets } from "../../data.ts";
-import { type Box, visiblePart } from "../map/screen.ts";
-import { blocksFrom } from "./blocks.ts";
+import type { MapPoint, RealStreets } from "../../../data.ts";
+import { type Box, visiblePart } from "../../map/screen.ts";
+import { blocksFrom } from "../blocks.ts";
 
 /** A real city made ready to draw. */
 export interface RealCity
@@ -15,7 +15,7 @@ export interface RealCity
     lines: Map<string, RealPiece[]>;
     /** The water's shores as the engine works them out, with no side on a tile's cut or the extract's edge, a path for each square of the map, in km. */
     shores: RealPiece[];
-    /** The areas of each kind, the water and the parks, one path a kind: the pieces their tiles cut them in fill as one, with no edge on the cuts, and a hole stays a hole. */
+    /** The areas of each kind, the water, the parks and the squares, one path a kind: the pieces their tiles cut them in fill as one, with no edge on the cuts, and a hole stays a hole. */
     areas: Map<string, string>;
     /** The named ways and waters, the most important first, each with its pieces joined where they meet. */
     names: RealName[];

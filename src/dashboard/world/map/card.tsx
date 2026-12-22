@@ -6,7 +6,7 @@ import { Icon, type IconName } from "../../parts/icons.tsx";
 import { OutLink } from "../../parts/out-link.tsx";
 import { pageDirection, t } from "../../text.ts";
 import { PlaceCard } from "../place-card.tsx";
-import { useRealCities } from "../town/real-streets.ts";
+import { useRealCities } from "../town/real/streets.ts";
 import { trailCourse, waterOf, wayShapes } from "./courses.ts";
 import { Drawing } from "./drawing.tsx";
 import { type Lifted, liftedOf, paintedFocus } from "./fog.ts";

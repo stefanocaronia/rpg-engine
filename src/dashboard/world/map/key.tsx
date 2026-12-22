@@ -5,7 +5,7 @@ import { biomeLabel, biomes, fabricLabel, placeKindLabel, placeKinds } from "../
 import { t } from "../../text.ts";
 import { fabricLook, fabrics } from "../town/blocks.ts";
 import { TownPatterns } from "../town/drawing.tsx";
-import { isWaterKind, type RealCity } from "../town/real.ts";
+import { isWaterKind, type RealCity } from "../town/real/city.ts";
 import type { MapLayout } from "./layout.ts";
 import { biomeLook, PlaceSymbol } from "./symbols.tsx";
 import { wayLook, wayRank } from "./ways.tsx";

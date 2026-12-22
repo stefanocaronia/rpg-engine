@@ -2,7 +2,7 @@
 // engine's drawing of what it stands as; each drawing fenced, so that one that fails gives way to the next, down to a neutral box, while the map lives.
 import { Component, type ComponentChildren } from "preact";
 import type { ShownGrid } from "../data.ts";
-import { type SquareCode, SquareCodes } from "../packages/page-code.tsx";
+import { type SquareCode, squareCodeFor, SquareCodes } from "../packages/page-code.tsx";
 import { standsAs } from "./map.ts";
 import { size } from "./paper.tsx";
 import { Lying, Neutral, Thing } from "./things.tsx";
@@ -52,12 +52,12 @@ export function Drawn({ feature, ...at }: { feature: Feature; } & DrawnAt)
 
     return (
         <SquareCodes.Consumer>
-            {(codes: ReadonlyMap<string, SquareCode> | undefined) => {
-                const code = codes?.get(feature.kind);
+            {(codes: ReadonlyMap<string, SquareCode[]> | undefined) => {
+                const code = squareCodeFor(codes, feature);
                 return code === undefined ? strokes : (
                     <FallsBack
-                        key={code.owner}
-                        what={`${feature.kind} (${code.owner}'s page code)`}
+                        key={`${code.package} ${code.version}`}
+                        what={`${feature.kind} (${code.package} ${code.version}'s page code)`}
                         instead={draw === undefined ? `the engine's ${standsAs(feature)}` : "the game's strokes"}
                         to={strokes}
                     >

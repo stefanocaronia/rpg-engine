@@ -10,7 +10,7 @@ import { drawMaterials } from "../src/map/index.ts";
 type Feature = ShownGrid["legend"][number];
 type At = { x: number; y: number; w: number; h: number; cells: number[][]; squares?: string[]; tone?: number; };
 type SquareProps = { kind: string; box: [number, number]; squares: string[]; tone: number; material(name: string): string; words(text: string): string; };
-type SquareCode = { owner: string; draw: (props: SquareProps) => ComponentChildren; page(): object; };
+type SquareCode = { package: string; version: string; draw: (props: SquareProps) => ComponentChildren; page(): object; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
 const { Drawn, FallsBack, pathReads } = await import(new URL("../src/dashboard/place/drawn.tsx", import.meta.url).href) as {
@@ -23,9 +23,10 @@ const { mapMaterials, materialClass } = await import(new URL("../src/dashboard/p
     mapMaterials: string[];
     materialClass: (name: string, tone: number) => string;
 };
-const { SquareCodes, squareCodesOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
+const { SquareCodes, squareCodeFor, squareCodesOf } = await import(new URL("../src/dashboard/packages/page-code.tsx", import.meta.url).href) as {
     SquareCodes: { Consumer: unknown; };
-    squareCodesOf: (loaded: { module: ShownModule; loaded: unknown; }[]) => Map<string, SquareCode>;
+    squareCodesOf: (loaded: { module: ShownModule; loaded: unknown; }[]) => Map<string, SquareCode[]>;
+    squareCodeFor: (codes: ReadonlyMap<string, SquareCode[]>, feature: { kind: string; drawers?: string[]; }) => SquareCode | undefined;
 };
 
 /** An element as drawn, its components worked out: its tag, its attributes, what it holds. */
@@ -40,7 +41,7 @@ interface Drawing
  * What a node draws, its function components called, the outermost `broken` fences fallen back, down to the SVG's elements and their words; the packages'
  * drawings of kinds of square, `codes`, as the page's context gives them.
  */
-function drawn(node: ComponentChildren, broken = 0, codes?: ReadonlyMap<string, SquareCode>): Drawing[]
+function drawn(node: ComponentChildren, broken = 0, codes?: ReadonlyMap<string, SquareCode[]>): Drawing[]
 {
     if (Array.isArray(node)) {
         return node.flatMap((one: ComponentChildren) => drawn(one, broken, codes));
@@ -211,7 +212,7 @@ describe("a package's page code draws a kind the game declares (GRD-7)", () => {
         vi.restoreAllMocks();
     });
 
-    const scooter: Feature = { symbol: "z", name: "scooter", kind: "scooter", like: "vehicle", footprint: [1, 2], box: [24, 48], draw: [{ d: "M6 4h12v40h-12z", material: "metal" }] };
+    const scooter: Feature = { symbol: "z", name: "scooter", kind: "scooter", like: "vehicle", footprint: [1, 2], box: [24, 48], draw: [{ d: "M6 4h12v40h-12z", material: "metal" }], drawers: ["street-life"] };
     const page = { words: (text: string) => `«${text}»` };
     // A scooter in its paint, the words of its package and what it was given, as a package draws it.
     const given: SquareProps[] = [];
@@ -221,7 +222,7 @@ describe("a package's page code draws a kind the game declares (GRD-7)", () => {
         return h("path", { d: "M6 4h12v40h-12z", class: props.material("bodywork"), "aria-label": props.words("scooter") });
     };
 
-    const codes = (draw: SquareCode["draw"], kind = "scooter"): Map<string, SquareCode> => new Map([[kind, { owner: "street-life 1.0.0", draw, page: () => page }]]);
+    const codes = (draw: SquareCode["draw"], kind = "scooter"): Map<string, SquareCode[]> => new Map([[kind, [{ package: "street-life", version: "1.0.0", draw, page: () => page }]]]);
 
     it("draws in the kind's box, over its strokes, given the kind, its box, the squares one takes, its tone and the map's paint for it", () => {
         given.length = 0;
@@ -236,7 +237,7 @@ describe("a package's page code draws a kind the game declares (GRD-7)", () => {
     it("draws a kind of no size one a square, the next square the next tone, each with its square", () => {
         given.length = 0;
         const at = { x: 0, y: 0, w: 120, h: 40, cells: [[0, 0], [40, 0], [80, 0]], squares: ["A1", "B1", "C1"], tone: 3 };
-        expect(pathClasses(all(drawn(Drawn({ feature: rack, ...at }), 0, codes(paint, "rope-rack"))))).toEqual(["lm-draw bodywork tone-3", "lm-draw bodywork tone-0", "lm-draw bodywork tone-1"]);
+        expect(pathClasses(all(drawn(Drawn({ feature: { ...rack, drawers: ["street-life"] }, ...at }), 0, codes(paint, "rope-rack"))))).toEqual(["lm-draw bodywork tone-3", "lm-draw bodywork tone-0", "lm-draw bodywork tone-1"]);
         expect(given.map((props) => props.squares)).toEqual([["A1"], ["B1"], ["C1"]]);
     });
 
@@ -279,7 +280,15 @@ describe("a package's page code draws a kind the game declares (GRD-7)", () => {
         expect(pathClasses(all(item.children))).toEqual(["lm-draw bodywork tone-0"]);
     });
 
-    it("takes the nearest package's where two draw one, an extension's over its system's; none of a module coming or broken", () => {
+    it("draws the strokes of a nearer layer, never the code of a package under it: only the kind's drawers may draw it", () => {
+        const at = { x: 0, y: 0, w: 40, h: 80, cells: [[0, 0], [0, 40]] };
+        const redrawn = (drawers?: string[]): Feature => ({ ...scooter, drawers });
+        expect(pathClasses(all(drawn(Drawn({ feature: redrawn(), ...at }), 0, codes(paint))))).toEqual(["lm-draw metal"]);
+        expect(pathClasses(all(drawn(Drawn({ feature: redrawn(["night-life"]), ...at }), 0, codes(paint))))).toEqual(["lm-draw metal"]);
+        expect(pathClasses(all(drawn(Drawn({ feature: redrawn(["night-life", "street-life"]), ...at }), 0, codes(paint))))).toEqual(["lm-draw bodywork tone-0"]);
+    });
+
+    it("takes the nearest package's of the kind's drawers; none of a module coming or broken", () => {
         const module = (name: string, kind: "system" | "extension"): ShownModule => ({ package: name, kind, version: "1.0.0", address: `/pkg/${name}/page.js`, figures: {} });
         const [system, street, night] = [() => null, () => null, () => null];
         const loaded = [
@@ -290,10 +299,16 @@ describe("a package's page code draws a kind the game declares (GRD-7)", () => {
             { module: module("broken", "extension"), loaded: new Error("gone") },
         ];
         const drawings = squareCodesOf(loaded);
-        expect([...drawings].map(([kind, code]) => [kind, code.owner, code.draw])).toEqual([
-            ["scooter", "street-life 1.0.0", street],
-            ["kiosk", "black-city 1.0.0", system],
-            ["bin", "night-life 1.0.0", night],
+        expect([...drawings].map(([kind, found]) => [kind, found.map((code) => [code.package, code.draw])])).toEqual([
+            ["scooter", [["street-life", street], ["black-city", system]]],
+            ["bin", [["street-life", street], ["night-life", night]]],
+            ["kiosk", [["black-city", system]]],
         ]);
+        const drawer = (kind: string, ...drawers: string[]): string | undefined => squareCodeFor(drawings, { kind, drawers })?.package;
+        expect(drawer("scooter", "night-life", "street-life", "black-city")).toBe("street-life");
+        expect(drawer("bin", "night-life", "street-life")).toBe("night-life");
+        // The system's code under an extension that redrew the kiosk with strokes.
+        expect(drawer("kiosk", "night-life", "street-life")).toBeUndefined();
+        expect(squareCodeFor(drawings, { kind: "scooter" })).toBeUndefined();
     });
 });

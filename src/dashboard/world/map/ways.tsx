@@ -3,7 +3,7 @@
 import type { VNode } from "preact";
 import type { MapPoint } from "../../data.ts";
 import { blocksFrom, streetLeast, streetWeights, wayWidths } from "../town/blocks.ts";
-import type { RealWayParts } from "../town/real-drawing.tsx";
+import type { RealWayParts } from "../town/real/drawing.tsx";
 import { cutLine, waterWidths, type WayShape } from "./courses.ts";
 import { fading, pathOf, riverOutline } from "./screen.ts";
 import { worldNearest } from "./view.ts";

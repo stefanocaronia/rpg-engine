@@ -161,7 +161,7 @@ describe("the kinds of square in play (GRD-2, GRD-7, CAM-2, CAM-3)", () => {
         expect(await legend()).toEqual([
             { symbol: "#", name: "wall", kind: "wall", blocks: true },
             { symbol: ".", name: "floor", kind: "floor" },
-            { symbol: "F", name: "forca", kind: "gallows", blocks: true, footprint: [1, 2], like: "pillar", draw: [{ d: box, material: "wood" }], box: [40, 80] },
+            { symbol: "F", name: "forca", kind: "gallows", blocks: true, footprint: [1, 2], like: "pillar", draw: [{ d: box, material: "wood" }], box: [40, 80], drawers: ["@rpgengine/props"] },
             { symbol: "t", name: "tavolo", kind: "table" },
         ]);
         await ok("config", "square-kinds", `gallows: {like: statue, draw: [{d: ${box}, material: dark-wood}]}`);
@@ -176,6 +176,20 @@ describe("the kinds of square in play (GRD-2, GRD-7, CAM-2, CAM-3)", () => {
         expect(howToDrawMap("Draw it", { root: folder } as World, undefined)).toContain("one character a square, a square 1.5 m a side, # wall");
         // Only the kinds the map uses.
         expect(JSON.stringify(await legend())).not.toContain("well");
+    });
+
+    it("names the packages whose page code may draw a kind, the nearest first: who declares it and those over it, never one below, none where the campaign does (CAM-2, GRD-7)", async () => {
+        const drawers = async (): Promise<unknown[]> => (await legend()).filter((one) => one.symbol === "F" || one.symbol === "t").map((one) => one.drawers);
+        const strokes = `draw: [{d: ${box}, material: wood}]`;
+        extension("low", `  gallows: {like: pillar}\n  table: {${strokes}}\n`);
+        await ok("write", "Piazza", "--type", "place", "--text", square, "--add", "contains=[[Kira]]");
+        expect(await drawers()).toEqual([["@rpgengine/low"], ["@rpgengine/low"]]);
+        extension("high", `  table: {${strokes}}\n`);
+        const listed = join(folder, "campaign.yaml");
+        writeFileSync(listed, readFileSync(listed, "utf8").replace(/extensions:\n(.*\n)extensions:\n(.*\n)/, "extensions:\n$1$2"));
+        expect(await drawers()).toEqual([["@rpgengine/high", "@rpgengine/low"], ["@rpgengine/high"]]);
+        await ok("config", "square-kinds", "gallows: {like: statue}");
+        expect(await drawers()).toEqual([undefined, ["@rpgengine/high"]]);
     });
 
     it("refuses with config what the map does not take, writing nothing (CAM-3, GRD-7)", async () => {
@@ -212,6 +226,6 @@ describe("the kinds of square in play (GRD-2, GRD-7, CAM-2, CAM-3)", () => {
             "The map leaves out one of the kinds of square of the game system fake: square-kinds.rubble: rubble is ground or a structure, which the page draws by its neighbours, and a game adds or redraws only things: take it away.",
         );
         await ok("write", "Piazza", "--type", "place", "--text", square.replace("table", "rubble"), "--add", "contains=[[Kira]]");
-        expect((await legend()).map((one) => Object.keys(one).length)).toEqual([4, 3, 6, 3]);
+        expect((await legend()).map((one) => Object.keys(one).length)).toEqual([4, 3, 7, 3]);
     });
 });

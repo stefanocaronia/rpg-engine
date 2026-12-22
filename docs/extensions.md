@@ -199,7 +199,7 @@ A package may draw in the page with its code, in the dashboard's style.
 | `cards` | `{page, title, icon, order, widget?, rail?}` cards at a page's end; `rail: true` on the sheet, at its rail's; `item`: a thing's page, `who` the thing |
 | `pages` | `{title, icon, nav?}` pages at `#/pkg/<package>/<name>/<who?>`; `nav: "tab"` for a tab |
 | `groups` | system only: components for its `sheet` groups, as `{Stats: StatsDial}` |
-| `squares` | by a declared `square-kinds` name, SVG on its box in the map's SVG: no shadow root, no `style` nor `<style>`; an extension's over its system's |
+| `squares` | by `square-kinds` name, SVG on its box in the map's, no shadow root, `style` or `<style>`; the nearest package's, never below the winning entry |
 
 | Prop | For | Meaning |
 |---|---|---|

@@ -1,4 +1,4 @@
-// What a real city's map holds from OpenStreetMap (CIT-10): its ways with their names and kinds, its water, parks and railways, as lines in whole metres from
+// What a real city's map holds from OpenStreetMap (CIT-10): its ways with their names and kinds, its squares, water, parks and railways, as lines in whole metres from
 // the city's anchor, read from the vector tiles of a PMTiles archive (Protomaps Basemap's layers). Only the layers roads, water and landuse are read: never
 // landcover, which is another source's, nor pois, where the parks keep their names. Nodes ways share land on the same metres, so that a route could be worked out over them one day.
 import { circlePolygon } from "../cells.ts";
@@ -9,12 +9,12 @@ import { type Archive, openArchive, type RangeReader } from "./pmtiles.ts";
 import { type Bounds, boundsAround, type LatLon, toMetres } from "./projection.ts";
 import { clipLines } from "./queries.ts";
 
-/** The kinds of a real line: the town's kinds of way (CIT-4), then water, parks and railways. The ways first, the most important first. */
-export const realKinds = ["avenue", "street", "alley", "stairs", "river", "canal", "water", "park", "rail"] as const;
+/** The kinds of a real line: the town's kinds of way (CIT-4), then water, parks, squares, the ground of a square to walk on, and railways. The ways first, the most important first. */
+export const realKinds = ["avenue", "street", "alley", "stairs", "river", "canal", "water", "park", "square", "rail"] as const;
 
 export type RealKind = (typeof realKinds)[number];
 
-/** How much of a city an extract holds: every way, or for a large one the main ways alone, with water, parks and railways. */
+/** How much of a city an extract holds: every way, or for a large one the main ways alone, with squares, water, parks and railways. */
 export type Detail = "all" | "main";
 
 /**
@@ -117,7 +117,7 @@ export function kindOfFeature(feature: TileFeature, detail: Detail): RealKind | 
     const { kind, kind_detail: detailKind, is_tunnel: tunnel } = feature.properties;
 
     if (feature.layer === "landuse") {
-        return feature.area && (kind === "park" || kind === "garden") ? "park" : undefined;
+        return !feature.area ? undefined : kind === "park" || kind === "garden" ? "park" : kind === "pedestrian" ? "square" : undefined;
     }
 
     if (feature.layer === "water") {
@@ -191,11 +191,18 @@ async function describedBy(archive: Archive, asked: Asked): Promise<Pick<Source,
 /** Points to the whole metre, a point repeated one after the other dropped. */
 function wholeMetres(points: Point[]): Point[]
 {
-    return points.reduce<Point[]>((kept, metres) => {
+    const kept: Point[] = [];
+
+    for (const metres of points) {
         const point = { east: Math.round(metres.east) + 0, north: Math.round(metres.north) + 0 };
         const last = kept[kept.length - 1];
-        return last !== undefined && last.east === point.east && last.north === point.north ? kept : [...kept, point];
-    }, []);
+
+        if (last === undefined || last.east !== point.east || last.north !== point.north) {
+            kept.push(point);
+        }
+    }
+
+    return kept;
 }
 
 /** A feature's lines in whole metres from the anchor, repeated points dropped. */

@@ -486,7 +486,8 @@ export interface ShownGrid
     lines: string[];
     /**
      * A kind with a size gives the squares of one of it, across and along, as the engine counts them: its pieces are drawn one a footprint. A game's own kind
-     * stands as the engine's thing `like`; a kind a game draws has its strokes, each in a material of the map, on a `box` 20 to a metre, front at the top (GRD-7).
+     * stands as the engine's thing `like`; a kind a game draws has its strokes, each in a material of the map, on a `box` 20 to a metre, front at the top;
+     * `drawers` are the packages whose page code may draw it instead, the nearest to the campaign first (GRD-7).
      */
     legend: {
         symbol: string;
@@ -498,6 +499,7 @@ export interface ShownGrid
         like?: string;
         draw?: { d: string; material: string; }[];
         box?: [number, number];
+        drawers?: string[];
     }[];
     /** How its ground looks (D-325): floor, cave, paving, a biome, or plain. */
     ground: string;

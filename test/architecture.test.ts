@@ -47,6 +47,8 @@ describe("architecture", () => {
             "core/session-store.ts",
             "core/store.ts",
             "core/version.ts",
+            // The engine's own command line, a link to it followed.
+            "core/engine-script.ts",
             "instructions/index.ts",
             "systems/code.ts",
             "systems/folders.ts",

@@ -1,3 +1,12 @@
 title: the demo's street paint
 about: the scooters of the demo's street drawn by page code, each in its own paint
 language: en
+square-kinds:
+  scooter:
+    like: vehicle
+    size: {width: 0.8 m, length: 1.8 m}
+    draw:
+      - {d: "M6 0h4v9h-4zM6 27h4v9h-4z", material: ink}
+      - {d: "M3 10c0 -4 10 -4 10 0v16c0 4 -10 4 -10 0z", material: metal}
+      - {d: "M5 15h6v10h-6z", material: cloth}
+      - {d: "M1 8h14", material: line}

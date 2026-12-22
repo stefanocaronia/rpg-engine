@@ -72,9 +72,10 @@ export interface ShownGrid
     lines: string[];
     /**
      * Each symbol of the map, those every map has too, by the kind it is drawn as; never one not found yet. A thing with a size takes `footprint` squares,
-     * across and along; a game's own kind stands as the engine's thing `like`; a kind the game draws has its strokes in `draw`, and any kind of the game's own its `box`, 20 to a metre (GRD-7).
+     * across and along; a game's own kind stands as the engine's thing `like`; a kind the game draws has its strokes in `draw`, and any kind of the game's own its `box`, 20 to a metre, and in `drawers`
+     * the packages whose page code may draw it, the nearest to the campaign first (GRD-7).
      */
-    legend: ({ symbol: string; name: string; kind: string; blocks?: true; difficult?: true; } & KindLook)[];
+    legend: ({ symbol: string; name: string; kind: string; blocks?: true; difficult?: true; drawers?: string[]; } & KindLook)[];
     /** How its ground looks (D-325): floor, cave, paving, a biome, or plain. */
     ground: string;
     exits: { square: string; to?: string; }[];

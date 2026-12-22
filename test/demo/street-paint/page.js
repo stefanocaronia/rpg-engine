@@ -1,4 +1,4 @@
-// The demo's street paint (GRD-7): its page code draws the campaign's scooter on the place map, over the campaign's strokes, each scooter in one of the
+// The demo's street paint (GRD-7): its page code draws its scooter on the place map, over its strokes, each scooter in one of the
 // map's four car paints by its tone. With broken-paint in the page's address it throws, to look at what the map draws in its place.
 import { h } from "preact";
 

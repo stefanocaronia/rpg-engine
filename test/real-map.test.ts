@@ -296,6 +296,9 @@ describe("the extract (CIT-10)", () => {
             [feature("water", "ocean", "", true), "water"],
             [feature("landuse", "garden", "", true), "park"],
             [feature("landuse", "industrial", "", true), undefined],
+            // A square's ground, as OpenStreetMap maps it; its name is on the way across it, among the roads.
+            [feature("landuse", "pedestrian", "", true), "square"],
+            [feature("landuse", "pedestrian", "", false), undefined],
         ];
 
         for (const [one, kind] of cases) {

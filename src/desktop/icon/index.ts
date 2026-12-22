@@ -6,6 +6,7 @@ import { basename, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { userDataFolder } from "../../core/context.ts";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
+import { lastingEngineArguments } from "../../core/engine-script.ts";
 import { linuxIcons } from "./linux.ts";
 import { macIcons } from "./macos.ts";
 import { shortcutCommand, windowsAppId, windowsIcons } from "./windows.ts";
@@ -90,7 +91,7 @@ export function windowsIdentity(systemRoot: string, command = iconCommand(""), h
 /** What the icon starts: the `rpg` running now, the same Node and script, as `rpg open`, in `folder`, the player's home, with this process's PATH. */
 export function iconCommand(folder: string, path = process.env.PATH ?? ""): IconCommand
 {
-    return { node: process.execPath, args: [...process.execArgv, process.argv[1] ?? "", "open"], folder, path };
+    return { node: process.execPath, args: lastingEngineArguments("open"), folder, path };
 }
 
 /**

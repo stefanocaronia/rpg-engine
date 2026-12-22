@@ -248,8 +248,8 @@ function layLines(real: RealTown & { anchor: LatLon; }, files: (RealFile | undef
         const points = line.points.map((point) => ({ east: point.east + east, north: point.north + north }));
         return { line: { ...line, points }, way: { line: points, water: line.closed ? 0 : (waterWidths[line.kind] ?? 0) } };
     });
-    // Parks are ground like any other; rivers and canals are kept clear of, on either bank (CIT-3).
-    const kept = ways.filter((one) => one.line.kind !== "park");
+    // Parks and squares are ground like any other; rivers and canals are kept clear of, on either bank (CIT-3).
+    const kept = ways.filter((one) => one.line.kind !== "park" && one.line.kind !== "square");
     const rivers = kept.filter((one) => one.way.water > 0).map((one) => one.way);
     const near = lineGrid(kept.filter((one) => one.way.water === 0), (one) => one.way.line, gridMetres);
     const ground: RealGround = {

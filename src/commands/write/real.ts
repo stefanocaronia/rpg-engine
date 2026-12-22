@@ -286,7 +286,7 @@ function cameText(name: string, lines: { kind: string; name?: string; }[], main:
     const named = new Set(ways.flatMap((line) => (line.name === undefined ? [] : [comparableText(line.name)])));
     const others = lines.length - ways.length;
     const part = main ? " Over 3 km across, it holds its main ways alone: each quarter written in it brings its own streets." : "";
-    return `${name} takes its streets from OpenStreetMap: ${ways.length} ways, ${named.size} streets by name, ${others} lines of water, parks and railways (© OpenStreetMap contributors, ODbL).${part}`;
+    return `${name} takes its streets from OpenStreetMap: ${ways.length} ways, ${named.size} streets by name, ${others} lines of water, parks, squares and railways (© OpenStreetMap contributors, ODbL).${part}`;
 }
 
 /** Once, as a city becomes real with places already written: they keep their points, and how to bring one where it really is (CIT-11). */

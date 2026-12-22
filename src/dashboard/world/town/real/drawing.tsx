@@ -2,10 +2,10 @@
 // streets as the town's own are drawn, ink lines far and paved between edges near, so that real and invented ways join as on a road map. Its lines stay in km
 // under one transform, made once for each version of them: moving the map changes the transform, and which squares of lines are in sight, alone.
 import type { VNode } from "preact";
-import { waterWidths } from "../map/courses.ts";
-import type { MapView } from "../map/view.ts";
-import { streetLeast, streetWeights, wayWidths } from "./blocks.ts";
-import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrder, shoresIn } from "./real.ts";
+import { waterWidths } from "../../map/courses.ts";
+import type { MapView } from "../../map/view.ts";
+import { streetLeast, streetWeights, wayWidths } from "../blocks.ts";
+import { isWaterKind, type KmBox, piecesIn, type RealCity, realShown, realWayOrder, shoresIn } from "./city.ts";
 
 // How heavy a real city's ways are far, against an invented town's: a real city has many more of them; from how near, in pixels a km, they are paved, later
 // than an invented town's, as a real city's streets would make a paving of the whole town.
@@ -75,7 +75,7 @@ export interface RealWayParts
 
 /**
  * A real city's ways in two passes for each of water and land, as WaysJoined draws a town's: what goes under every way met, the edges, and what goes over, the
- * paving and the water; far, the ways as ink lines by kind. Only the kinds the zoom shows (realShown), and only their squares in sight.
+ * paving and the water; a square's ground with the streets', so that they open on it with no edge between; far, the ways as ink lines by kind. Only the kinds the zoom shows (realShown), and only their squares in sight.
  */
 export function realWayParts(city: RealCity, view: MapView, sight: KmBox, weight: number, transform: string): RealWayParts
 {
@@ -91,14 +91,22 @@ export function realWayParts(city: RealCity, view: MapView, sight: KmBox, weight
         ];
     const water = [...city.lines.keys()].filter(isWaterKind).map((kind) => ({ kind, className: "real-water-line", width: Math.max(2, (waterWidths[kind] ?? 14) / 1000 * s) }));
     const ways = realWayOrder().filter((kind) => city.lines.has(kind) && realShown(kind, s)).map((kind) => ({ kind, wide: Math.max(streetLeast[kind] ?? 0, (wayWidths[kind] ?? 0.01) * s) }));
+    // A square is there as soon as its streets are paved: its edge under every way, its ground over their edges and under their pavings.
+    const square = near ? city.areas.get("square") : undefined;
+    const ground = (className: string): VNode[] =>
+        square === undefined ? [] : [
+            <g key={className} transform={transform}>
+                <path class={className} d={square} vector-effect="non-scaling-stroke" />
+            </g>,
+        ];
     const over = near
         ? ways.flatMap(({ kind, wide }) => [{ kind, className: `street-paving ${kind}`, width: wide }, ...(kind === "stairs" ? [{ kind, className: "street-steps", width: wide }] : [])])
         : ways.map(({ kind }) => ({ kind, className: `${kind}-ink`, width: (streetWeights[kind] ?? 1.3) * weight * farShare }));
     return {
         water: { under: [], over: pass("water", water) },
         land: {
-            under: near ? pass("edges", ways.map(({ kind, wide }) => ({ kind, className: "street-edge", width: wide + Math.max(2, wide * 0.16) }))) : [],
-            over: pass("pavings", over),
+            under: near ? [...ground("real-square-edge"), ...pass("edges", ways.map(({ kind, wide }) => ({ kind, className: "street-edge", width: wide + Math.max(2, wide * 0.16) })))] : [],
+            over: [...ground("real-square"), ...pass("pavings", over)],
         },
     };
 }

@@ -1,16 +1,20 @@
-// A real city on the page's map (CIT-12): its streets, water, parks and railways in place of the blocks, one path a kind; a street's pieces joined, so
+// A real city on the page's map (CIT-12): its streets, squares, water, parks and railways in place of the blocks, one path a kind; a street's pieces joined, so
 // that its name is written once; the kinds the zoom shows (D-619, D-622); names that keep off each other and off the page's own. The lines are the demo's,
 // invented around an anchor in the open sea (test/demo/real-city.ts): never a real place.
 import { describe, expect, it } from "vitest";
 import type { MapPoint, RealStreets } from "../src/dashboard/data.ts";
 import { blocksFrom } from "../src/dashboard/world/town/blocks.ts";
-import { alleysFrom, boxesAlong, joinPieces, piecesIn, placeRealNames, realCity, realShown, sightOf } from "../src/dashboard/world/town/real.ts";
+import { alleysFrom, boxesAlong, joinPieces, piecesIn, placeRealNames, realCity, realShown, sightOf } from "../src/dashboard/world/town/real/city.ts";
 import { demoRealLines } from "./demo/real-city.ts";
 
 type Node = { type: unknown; props: Record<string, unknown> & { children?: unknown; }; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
 const { TownDrawing } = await import(new URL("../src/dashboard/world/town/drawing.tsx", import.meta.url).href) as { TownDrawing: (props: Record<string, unknown>) => Node; };
+const { pavedFrom, realWayParts } = await import(new URL("../src/dashboard/world/town/real/drawing.tsx", import.meta.url).href) as {
+    pavedFrom: number;
+    realWayParts: (city: unknown, view: unknown, sight: unknown, weight: number, transform: string) => Record<"water" | "land", Record<"under" | "over", unknown[]>>;
+};
 
 /** The demo's lines as view gives them, in km of the map around a centre. */
 function streetsAt(centre: MapPoint): RealStreets
@@ -65,7 +69,7 @@ describe("a real city on the map (CIT-12)", () => {
 
     it("makes a path a kind of line for each square of the map, and one a kind of area, the areas' pieces together so that their cuts take no edge", () => {
         expect([...city.lines.keys()].sort()).toEqual(["alley", "avenue", "rail", "river", "stairs", "street"]);
-        expect([...city.areas.keys()].sort()).toEqual(["park", "water"]);
+        expect([...city.areas.keys()].sort()).toEqual(["park", "square", "water"]);
         // The engine's shores apart from the lines, so that no way, name or key entry is made of them.
         expect(city.shores).toHaveLength(1);
         expect(city.shores[0].d.startsWith("M")).toBe(true);
@@ -122,6 +126,18 @@ describe("a real city on the map (CIT-12)", () => {
         // Far, the alleys' names wait with their lines.
         const far = placeRealNames(city, alleysFrom - 1, screenOf({ ...centre, s: alleysFrom - 1 }).screen, size, [], new Set(), sightOf({ ...centre, s: alleysFrom - 1 }, size));
         expect(far.some((one) => one.kind === "alley")).toBe(false);
+    });
+
+    it("draws a square in its own shape once the streets are paved: its edge under every way's, its ground over their edges and under their pavings", () => {
+        const classesOf = (s: number, pass: "under" | "over"): string[] => {
+            const view = { ...centre, s };
+            return nodesOf(realWayParts(city, view, sightOf(view, screenOf(view).size), 1, "").land[pass]).map((node) => String(node.props.class ?? "")).filter((one) => one !== "");
+        };
+
+        expect(classesOf(600, "under").slice(0, 2)).toEqual(["real-square-edge", "street-edge"]);
+        expect(classesOf(600, "over")[0]).toBe("real-square");
+        expect(classesOf(600, "over")[1]).toContain("street-paving");
+        expect([...classesOf(pavedFrom - 1, "under"), ...classesOf(pavedFrom - 1, "over")].some((one) => one.startsWith("real-square"))).toBe(false);
     });
 
     it("draws a real city's ground in place of the blocks, nothing while its streets come, the blocks for an invented town", () => {

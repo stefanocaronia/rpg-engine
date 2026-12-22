@@ -5,8 +5,8 @@ import type { MapPoint } from "../../data.ts";
 import type { MapView } from "../map/view.ts";
 import { type Block, blocksOf, fabricLook, fabrics, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "./blocks.ts";
 import { area, centroid, circle, distance } from "./polygons.ts";
-import { RealGround } from "./real-drawing.tsx";
-import { type RealCity, sightOf } from "./real.ts";
+import { type RealCity, sightOf } from "./real/city.ts";
+import { RealGround } from "./real/drawing.tsx";
 
 /**
  * The hatching of each fabric, once in the map's defs, alone for the quarters' tiles and on the fabric's tone for the blocks, which so take one path: the

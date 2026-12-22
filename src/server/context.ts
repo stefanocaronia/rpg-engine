@@ -8,6 +8,7 @@ import { libraryRunner } from "../commands/shared/books/library-reader.ts";
 import { systemConfirm } from "../confirm/index.ts";
 import { type Context, defaultContext, packagesFolder } from "../core/context.ts";
 import { downloadBytes } from "../core/download.ts";
+import { engineArguments } from "../core/engine-script.ts";
 import { SessionStore } from "../core/session-store.ts";
 import { openOutside } from "../desktop/index.ts";
 import { systemPageReader } from "../documents/index.ts";
@@ -37,8 +38,8 @@ export async function servedContext(chat: ChatSide, folder = process.cwd()): Pro
         pictures: hostPictures(chat.host, () => chosenPictureMaker(context.folder), undefined, undefined, undefined, undefined, () => context.chat?.atTable === true),
         writer: hostWriter(chat.host),
         reader: hostReader(chat.host),
-        // The command line that started this server runs the import apart, `rpg import` in the campaign's folder, with the chat's own helper.
-        importRunner: (root) => spawn(process.execPath, [process.argv[1] ?? "", "import"], { cwd: root, detached: true, stdio: "ignore", windowsHide: true, env: importEnvironment(chat) }).unref(),
+        // The engine's own command line runs the import apart, `rpg import` in the campaign's folder, with the chat's own helper.
+        importRunner: (root) => spawn(process.execPath, engineArguments("import"), { cwd: root, detached: true, stdio: "ignore", windowsHide: true, env: importEnvironment(chat) }).unref(),
         helpers: computerHelpers(),
         // An adventure's trials, played apart by this engine's own command line (D-638).
         trials: trialRunner(),

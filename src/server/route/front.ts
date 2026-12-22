@@ -3,6 +3,7 @@
 import type { Readable } from "node:stream";
 import { findCampaign } from "../../campaign/index.ts";
 import { userDataFolder } from "../../core/context.ts";
+import { engineArguments } from "../../core/engine-script.ts";
 import { readLines, startLineProcess } from "../../core/process.ts";
 import { notedCampaign, notesFolder, pruneNotes } from "./notes.ts";
 import { type ChildServer, mcpRouter } from "./router.ts";
@@ -43,8 +44,8 @@ function route(input: Readable, folder: string): void
     });
 }
 
-/** A child `rpg mcp` in a folder, as this process was started; its end, as when its folder is gone, is told to the router. */
+/** A child `rpg mcp` in a folder, by the engine's own command line; its end, as when its folder is gone, is told to the router. */
 function startChild(folder: string): ChildServer
 {
-    return startLineProcess(process.execPath, [...process.execArgv, process.argv[1] ?? "", "mcp"], { cwd: folder, env: { ...process.env, [routedMark]: "1" } });
+    return startLineProcess(process.execPath, engineArguments("mcp"), { cwd: folder, env: { ...process.env, [routedMark]: "1" } });
 }

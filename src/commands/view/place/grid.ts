@@ -6,7 +6,7 @@ import { kindLook } from "../../../map/index.ts";
 import { type Page, parsePageReference } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import type { GridRules } from "../../../systems/index.ts";
-import { campaignSystem } from "../../shared/campaign/world.ts";
+import { campaignSystem, squareDrawers } from "../../shared/campaign/world.ts";
 import { defaultSquare, gameKinds, isTurnOf, type Measures, measuresOf, movedThisTurn, placeLook, sideOf, type Standing, standing, walkingSpeed } from "../../shared/places/index.ts";
 import { copyPage, inSceneReach, readOpenScene } from "../../shared/scene/scene.ts";
 import { knowsWay } from "../levels.ts";
@@ -32,6 +32,7 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
     const system = campaignSystem(sight.root, sight.context);
     const measures = measuresOf(sight.root, system);
     const kinds = gameKinds(system);
+    const drawersOf = squareDrawers(sight.root, sight.context);
     const standings = standing(sight.world, place, here).filter((one) => !afar || (one.page !== undefined && sight.party.includes(one.page)));
     const self = standings.find((one): one is Standing & { square: Square; } => one.page === sight.knowledge.pc && one.square !== undefined);
     const at = standings.flatMap((one): ShownGrid["at"] => {
@@ -82,6 +83,7 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
             ...(feature.blocks ? { blocks: true as const } : {}),
             ...(feature.difficult ? { difficult: true as const } : {}),
             ...kindLook(feature.kind, kinds, system?.grid?.square ?? defaultSquare),
+            ...(Object.hasOwn(kinds, feature.kind) ? drawersIn(drawersOf(feature.kind)) : {}),
         })),
         ground,
         exits: grid.exits.filter((exit) => !hidden.has(grid.lines[exit.square.row]?.[exit.square.column] ?? "")).map(
@@ -93,6 +95,12 @@ export function shownGrid(sight: PlaceSight, place: Page, written: Grid, afar = 
         at,
         ...(reach.length === 0 ? {} : { reach }),
     };
+}
+
+/** The packages whose page code may draw a kind (GRD-7), for the page; nothing without one. */
+function drawersIn(packages: string[]): { drawers?: string[]; }
+{
+    return packages.length === 0 ? {} : { drawers: packages };
 }
 
 /** How big one on the map is, when more than a square, and how far from the player character, in the player's units (GRD-4, D-328). */

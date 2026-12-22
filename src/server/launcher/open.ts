@@ -1,4 +1,5 @@
 // A campaign opened from the launcher: its table, started apart when none answers, looked for through its place until it serves its page.
+import { engineArguments } from "../../core/engine-script.ts";
 import { startApart } from "../../core/process.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { lookUntil } from "../../core/wait.ts";
@@ -107,8 +108,8 @@ export async function openCampaign(root: string, starter: TableStarter): Promise
     return lookUntil(look, late, { within: startWait, every, now: starter.now, wait: starter.wait });
 }
 
-/** Starts `rpg table` in a campaign's folder, apart from this process: the same Node and script as this one. */
+/** Starts `rpg table` in a campaign's folder, apart from this process, by the engine's own command line. */
 export function startTable(root: string): void
 {
-    startApart(process.execPath, [...process.execArgv, process.argv[1] ?? "", "table"], { cwd: root });
+    startApart(process.execPath, engineArguments("table"), { cwd: root });
 }

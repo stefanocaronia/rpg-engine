@@ -130,22 +130,22 @@ export function useNavPages(shown: ShownModule[]): NavPage[]
 }
 
 /**
- * The kinds of square the packages' page code draws (GRD-7), by the kind's name, from their modules as they stand: where two draw one, the nearer to the
- * campaign, an extension's over its system's, the later of two extensions; none of a module coming or broken.
+ * The kinds of square the packages' page code draws (GRD-7), by the kind's name, each with every package that draws it, from their modules as they stand: the
+ * map says which of them may (squareCodeFor); none of a module coming or broken.
  */
-export function squareCodesOf(loaded: { module: ShownModule; loaded: LoadedModule; }[]): Map<string, SquareCode>
+export function squareCodesOf(loaded: { module: ShownModule; loaded: LoadedModule; }[]): Map<string, SquareCode[]>
 {
-    const codes = new Map<string, SquareCode>();
-    const ordered = [...loaded].sort((first, second) => Number(first.module.kind !== "system") - Number(second.module.kind !== "system"));
+    const codes = new Map<string, SquareCode[]>();
 
-    for (const { module, loaded: one } of ordered) {
+    for (const { module, loaded: one } of loaded) {
         if (one === undefined || one instanceof Error) {
             continue;
         }
 
         for (const [kind, draw] of Object.entries(one.squares ?? {})) {
             if (typeof draw === "function") {
-                codes.set(kind, { owner: `${module.package} ${module.version}`, draw, page: () => pagePropsOf(codeOfModule(module)) });
+                const code = { package: module.package, version: module.version, draw, page: () => pagePropsOf(codeOfModule(module)) };
+                codes.set(kind, [...(codes.get(kind) ?? []), code]);
             }
         }
     }
@@ -153,16 +153,24 @@ export function squareCodesOf(loaded: { module: ShownModule; loaded: LoadedModul
     return codes;
 }
 
-/** A package's page code that draws a kind of square: whose it is, for the console, its component, and what the page gives its drawings now. */
+/** The page code that draws a kind of the map: the first of its drawers, the nearest to the campaign, that has one; undefined where none may, or does. */
+export function squareCodeFor(codes: ReadonlyMap<string, SquareCode[]> | undefined, feature: { kind: string; drawers?: string[]; }): SquareCode | undefined
+{
+    const drawing = codes?.get(feature.kind) ?? [];
+    return (feature.drawers ?? []).flatMap((name) => drawing.filter((code) => code.package === name))[0];
+}
+
+/** A package's page code that draws a kind of square: whose it is, its component, and what the page gives its drawings now. */
 export interface SquareCode
 {
-    owner: string;
+    package: string;
+    version: string;
     draw: ComponentType<SquareProps>;
     page(): PageProps;
 }
 
 /** The kinds of square the packages' page code draws, by the kind's name, for the maps (GRD-7). */
-export const SquareCodes = createContext<ReadonlyMap<string, SquareCode>>(new Map());
+export const SquareCodes = createContext<ReadonlyMap<string, SquareCode[]>>(new Map());
 
 /** The page modules of the campaign's packages for what is drawn inside, and the kinds of square they draw once they came, drawn again as they come. */
 export function ModulesProvider({ modules: shown, children }: { modules: ShownModule[]; children: ComponentChildren; })

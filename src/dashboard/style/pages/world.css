@@ -529,6 +529,18 @@
         stroke: var(--map-street);
     }
 
+    /* A square of a real city: the streets' paving in the square's own shape. */
+    .real-square-edge {
+        fill: none;
+        stroke: var(--map-street-edge);
+        stroke-width: 2;
+        stroke-linejoin: round;
+    }
+
+    .real-square {
+        fill: var(--map-street);
+    }
+
     .street-steps {
         stroke: var(--map-street-edge);
         stroke-dasharray: 1 3;

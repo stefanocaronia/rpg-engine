@@ -1,5 +1,6 @@
 // The launcher found where its place says it is, asked to quit, or started apart from this process: what `rpg open` and a campaign's table do to reach it.
 import { homedir } from "node:os";
+import { engineArguments } from "../../core/engine-script.ts";
 import { isRunning, startApart } from "../../core/process.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
 import { lookUntil } from "../../core/wait.ts";
@@ -156,10 +157,10 @@ export async function askToClose(place: LauncherPlace): Promise<void>
     await askPage(place.url, "POST", "/api/launcher", { close: { token: place.token } });
 }
 
-/** Starts `rpg launcher` apart from this process, in the player's home: the same Node and script as this one. */
+/** Starts `rpg launcher` apart from this process, in the player's home, by the engine's own command line. */
 export function startLauncher(): void
 {
-    startApart(process.execPath, [...process.execArgv, process.argv[1] ?? "", "launcher"], { cwd: homedir() });
+    startApart(process.execPath, engineArguments("launcher"), { cwd: homedir() });
 }
 
 function windowToFront(title: string): Promise<boolean>

@@ -73,6 +73,7 @@ const streets: SyntheticFeature[] = [
     road(undefined, "minor_road", "service", [[530, -638], [720, -638]]),
     road(undefined, "minor_road", "service", [[530, -662], [720, -662]]),
     road("Piazza Larga", "minor_road", "pedestrian", [[600, 700], [700, 700]]),
+    square("landuse", "pedestrian", 600, 660, 80),
     // Castello's, a town 5 km east and 3 km south.
     road("Via del Castello", "minor_road", "residential", [[4800, -3000], [5200, -3000]]),
 ];
@@ -518,6 +519,22 @@ describe("places in a real city (CIT-11, CIT-12)", () => {
             const inWater = lines.some((line) => line.kind === "water" && line.closed && line.hole !== true && insideArea(point, line.points));
             expect(inWater && !lines.some((line) => line.hole === true && insideArea(point, line.points)), `Bottega ${index}`).toBe(false);
         }
+    });
+});
+
+describe("a square of a real city (CIT-10, CIT-12)", () => {
+    beforeEach(campaign);
+
+    it("comes with its own shape, and is ground like any other: never a way, nor something a place keeps clear of", async () => {
+        await borgo();
+        const world = loadWorld(folder);
+        const [laid] = realLaid(world, mapKey(world, world.pages.find((page) => page.name === "Borgo") as Page));
+        const squares = laid.ways.filter((one) => one.line.kind === "square");
+        expect(squares).toHaveLength(1);
+        expect(squares[0].line).toMatchObject({ closed: true });
+        const near = laid.ground.near({ east: 650, north: 700 }, 60).map((way) => laid.lineOf.get(way));
+        expect(near.map((line) => line?.name)).toContain("Piazza Larga");
+        expect(near.some((line) => line?.kind === "square")).toBe(false);
     });
 });
 

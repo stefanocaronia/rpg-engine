@@ -8,8 +8,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { DocumentReader, PictureMaker, PicturesReady, TextWriter } from "../core/context.ts";
+import { engineScript } from "../core/engine-script.ts";
 import { isAlive } from "../core/process-mark.ts";
 import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
 import { chatBrief } from "./briefs.ts";
@@ -314,10 +314,6 @@ function placeOf(folder: string): string
     return `${folder} is the folder this brief calls "this folder". Every path of the brief is inside it: read and write each by its full path, as `
         + `${join(folder, "notes", "notes.md")}. Nothing outside it can be read or written.`;
 }
-
-// This engine's own command line, the file beside this module: never the script that started this process, which may be another program's, and which the
-// hook would then start again at every tool, each start with a run of its own.
-const engineScript = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "../cli/cli.ts" : "../cli/cli.js", import.meta.url));
 
 // The hook of a run's working folder: before every tool, this engine's own rpg --fence with the fence file, by full paths; an rpg of the PATH may be older,
 // or not found from the home agy is given.

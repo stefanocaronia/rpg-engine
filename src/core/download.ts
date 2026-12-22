@@ -20,7 +20,7 @@ export class DownloadRefused extends Error
 
 /**
  * The bytes at an https address, at most `most`, asked with the headers given, as a User-Agent and a Range for a map's archive (CIT-10, CIT-13); it throws,
- * saying why, when the address is not https, does not answer, or gives more.
+ * saying why, when the address is not https, does not answer, gives more, or gives the whole file where a Range asked for a part.
  */
 export async function downloadBytes(url: string, most: number, signal?: AbortSignal, headers?: Record<string, string>): Promise<Uint8Array>
 {
@@ -41,6 +41,15 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
         throw new DownloadRefused(`${url} answered ${response.status}: check the address, or download it and give the file.`, response.status, againAt(response));
     }
 
+    // A server that does not know ranges answers 200 with the file from its start: right only for a part from the start of a file no longer than it.
+    const wanted = /^bytes=(\d+)-/.exec(headers?.Range ?? "")?.[1];
+    const whole = wanted !== undefined && response.status !== 206;
+
+    if (whole && Number(wanted) > 0) {
+        await response.body.cancel();
+        throw rangeIgnored(url);
+    }
+
     const chunks: Uint8Array[] = [];
     let size = 0;
 
@@ -59,7 +68,7 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
     }
 
     if (size > most) {
-        throw new Error(`${url} is more than ${most / 1024 / 1024} MB, more than may be taken from it.`);
+        throw whole ? rangeIgnored(url) : new Error(`${url} is more than ${most / 1024 / 1024} MB, more than may be taken from it.`);
     }
 
     const bytes = new Uint8Array(size);
@@ -71,6 +80,11 @@ export async function downloadBytes(url: string, most: number, signal?: AbortSig
     }
 
     return bytes;
+}
+
+function rangeIgnored(url: string): Error
+{
+    return new Error(`${url} gives only the whole file, never a part of it (its server ignores byte ranges): use a server that answers them, or download the file and give its full path.`);
 }
 
 // When a site that refused for too many requests answers again: Retry-After in seconds, or GitHub's reset of a spent limit, in seconds since 1970.

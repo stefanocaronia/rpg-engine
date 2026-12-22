@@ -3,8 +3,8 @@
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { type AppAccount, packagesFolder, type TrialRunner } from "../../core/context.ts";
+import { engineArguments } from "../../core/engine-script.ts";
 import { type HostId, hostIds } from "../../core/hosts.ts";
 import { childrenEnded } from "../../core/process.ts";
 import { files, FileStore, withFiles } from "../../core/store.ts";
@@ -12,9 +12,6 @@ import { hostCommand, hostHelper, lookAtHelper, playerWriter } from "../../helpe
 
 /** The argument of the command line that plays a trial, as cli.ts takes it: not a command, only what trial start starts. */
 export const trialArgument = "--trial";
-
-// This engine's own command line, the file beside this module: never the script that started this process, which may be another program's.
-const engineScript = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "../../cli/cli.ts" : "../../cli/cli.js", import.meta.url));
 
 // How long the apps the table started have to end by themselves once the trial ended, before this process's exit stops them.
 const programsWait = 30_000;
@@ -54,7 +51,7 @@ export function trialRunner(environment: NodeJS.ProcessEnv = process.env): Trial
                 return { failed: "this is a run of RPG Engine's own helper, which starts no trial" };
             }
 
-            const child = spawn(process.execPath, [engineScript, trialArgument, trial], { cwd: folder, detached: true, stdio: "ignore", windowsHide: true, env: trialEnvironment(environment) });
+            const child = spawn(process.execPath, engineArguments(trialArgument, trial), { cwd: folder, detached: true, stdio: "ignore", windowsHide: true, env: trialEnvironment(environment) });
             child.on("error", () => undefined);
             child.unref();
             return child.pid === undefined ? { failed: "its process could not start" } : { pid: child.pid };

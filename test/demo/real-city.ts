@@ -1,5 +1,5 @@
 // A real city for the demo (CIT-9–CIT-12), with no web: Altamarea, its file of streets made here as OpenStreetMap's would be, of invented lines and names
-// around an anchor in the open sea, so that the page draws a real city's streets, water, parks and railways. Never a real place, nor a real street.
+// around an anchor in the open sea, so that the page draws a real city's streets, squares, water, parks and railways. Never a real place, nor a real street.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { osmFolderName } from "../../src/campaign/index.ts";
@@ -37,7 +37,7 @@ export function writeDemoRealCity(folder: string): void
 
 /**
  * The city's lines, in metres from its centre: a grid of streets bent a little, cut at every crossing as OpenStreetMap cuts them; two avenues, one across
- * the grid; lanes into the blocks; a flight of stairs; a river with its water in two pieces, cut where a tile would; a park with a pond and an island in it; a railway with a
+ * the grid; a square in two pieces, cut where a tile would, with a fountain in it, off the Corso; lanes into the blocks; a flight of stairs; a river with its water in two pieces, cut where a tile would; a park with a pond and an island in it; a railway with a
  * siding.
  */
 export function demoRealLines(): RealLine[]
@@ -62,6 +62,12 @@ export function demoRealLines(): RealLine[]
     for (let east = -600; east < 600; east += 120) {
         way("avenue", [{ east, north: east * 0.8 - 40 }, { east: east + 120, north: (east + 120) * 0.8 - 40 }], "Viale delle Saline");
     }
+
+    // A square by the Corso, its ground in two pieces, a hole for its fountain, its name on the way across it.
+    area("square", [{ east: -190, north: 12 }, { east: -140, north: 16 }, { east: -140, north: 84 }, { east: -186, north: 78 }]);
+    area("square", [{ east: -140, north: 16 }, { east: -96, north: 20 }, { east: -112, north: 88 }, { east: -140, north: 84 }]);
+    area("square", [{ east: -160, north: 46 }, { east: -150, north: 46 }, { east: -150, north: 56 }, { east: -160, north: 56 }], undefined, true);
+    way("street", [{ east: -196, north: 34 }, { east: -106, north: 40 }], "Piazza del Faro");
 
     // A lane into each block from its south side, every third one named; a flight of stairs by the lighthouse.
     for (const east of steps.slice(0, -1)) {

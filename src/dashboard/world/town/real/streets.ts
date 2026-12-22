@@ -1,9 +1,9 @@
 // The real cities' streets as the page asks for them (CIT-12): once for each version the map gives, kept while the page lives, so that moving the map, a
 // change of the game or another tab never asks them again; a version that changes asks anew.
 import { useEffect, useState } from "preact/hooks";
-import { readStreets } from "../../api.ts";
-import type { WorldMap } from "../../data.ts";
-import { type RealCity, realCity } from "./real.ts";
+import { readStreets } from "../../../api.ts";
+import type { WorldMap } from "../../../data.ts";
+import { type RealCity, realCity } from "./city.ts";
 
 // The cities read, by name and version; undefined while asked, null when the server gave none.
 const kept = new Map<string, RealCity | null | undefined>();

@@ -21,6 +21,7 @@ import {
     rulesetSetting,
     systemContentFolders,
     type SystemLayer,
+    systemPageModule,
     type SystemSetting,
     type SystemWords,
     systemWords,
@@ -399,6 +400,33 @@ function systemOf(root: string, context: Context): { system?: GameSystem; refuse
         const played = found.system === undefined ? undefined : withSettings(found.system, (setting) => readTextSetting(root, setting));
         return played === undefined ? found : { ...found, system: { ...played, parts: layeredParts(played.parts, campaignExtensions(root, context).extensions) } };
     });
+}
+
+/**
+ * The packages whose page code may draw a kind of square the game declares (GRD-7), the nearest to the campaign first: the one whose entry wins (CAM-2) and
+ * those over it, never one below, whose drawing a nearer entry took the place of; none where the campaign's own entry wins.
+ */
+export function squareDrawers(root: string, context: Context): (kind: string) => string[]
+{
+    const { system, refused } = systemOf(root, context);
+
+    const declares = (data: CampaignData, from: string, kind: string): boolean => {
+        const kinds = data["square-kinds"];
+        return typeof kinds === "object" && kinds !== null && Object.hasOwn(kinds, kind) && !refused.some((one) => one.from === from);
+    };
+
+    const campaign = readCampaignData(root);
+    const nearest = [...campaignExtensions(root, context).extensions].reverse();
+    const own = system === undefined ? undefined : systemPageModule(system.folder)?.package;
+
+    return (kind) => {
+        if (declares(campaign, campaignFileName, kind)) {
+            return [];
+        }
+
+        const winner = nearest.findIndex((extension) => declares(extension.adds, extensionLayer(extension.name), kind));
+        return winner === -1 ? [...nearest.map((extension) => extension.package), ...(own === undefined ? [] : [own])] : nearest.slice(0, winner + 1).map((extension) => extension.package);
+    };
 }
 
 /** The name of an extension's layer of additions, as messages give it. */

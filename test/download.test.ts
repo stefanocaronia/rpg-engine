@@ -36,6 +36,18 @@ describe("a download", () => {
         await expect(downloadBytes("https://example.org/a.zip", 1024)).rejects.toThrow("is more than");
     });
 
+    it("asks for a part of a file, and says when the server gives the whole file instead, with what to do (CIT-10)", async () => {
+        const part = { Range: "bytes=4-7" };
+        vi.stubGlobal("fetch", () => Promise.resolve(new Response(new Uint8Array([4, 5, 6, 7]), { status: 206 })));
+        expect(await downloadBytes("https://example.org/a.pmtiles", 4, undefined, part)).toEqual(new Uint8Array([4, 5, 6, 7]));
+        const ignored = "https://example.org/a.pmtiles gives only the whole file, never a part of it (its server ignores byte ranges): use a server that answers them, or download the file and give its full path.";
+        answering(new Uint8Array(2048));
+        await expect(downloadBytes("https://example.org/a.pmtiles", 4, undefined, part)).rejects.toThrow(ignored);
+        await expect(downloadBytes("https://example.org/a.pmtiles", 1024, undefined, { Range: "bytes=0-1023" })).rejects.toThrow(ignored);
+        // The first part of a file no longer than it is the whole file.
+        expect(await downloadBytes("https://example.org/a.pmtiles", 4096, undefined, { Range: "bytes=0-4095" })).toHaveLength(2048);
+    });
+
     it("says what to do when the answer stops half way", async () => {
         const broken = new ReadableStream<Uint8Array>({
             start: (controller) => {

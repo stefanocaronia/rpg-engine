@@ -650,7 +650,7 @@ const cordaiMap = [
 
 /**
  * A street of cars (D-660): sidewalks, the asphalt, a zebra crossing, street lamps, a hydrant, a grate, three cars parked in a row, a fence with a double
- * gate, a car park of two rows of two, a warehouse's wall and its shutter; the campaign's own things (GRD-7): three scooters, bins drawn as barrels, planters.
+ * gate, a car park of two rows of two, a warehouse's wall and its shutter; three scooters, the demo's package's (GRD-7), and the campaign's own bins, drawn as barrels, and planters.
  */
 const banchinaMap = [
     "HHHHHHH++HHHHHHHHH",
@@ -689,8 +689,8 @@ const banchinaMap = [
 ];
 
 /**
- * The campaign's own things on its streets' maps (GRD-7), drawn in the map's materials on a box 20 to a metre, front at the top: a handcart and a scooter
- * of their size, one a footprint; coils of rope and bins drawn as the engine's barrels; the bench, an engine's thing, drawn as slats; a rope rack and a
+ * The campaign's own things on its streets' maps (GRD-7), drawn in the map's materials on a box 20 to a metre, front at the top: a handcart of
+ * its size, one a footprint; coils of rope and bins drawn as the engine's barrels; the bench, an engine's thing, drawn as slats; a rope rack and a
  * planter of no size, one a square along their pieces.
  */
 const streetKinds = `
@@ -715,14 +715,6 @@ square-kinds:
       - {d: "M2 15h7v10h-7zM31 15h7v10h-7z", material: dark-wood}
       - {d: "M8 18h24v4h-24z", material: wood}
       - {d: "M12 22c0 9 5 9 5 0M20 22c0 12 5 12 5 0M14 18c0 -8 5 -8 5 0M23 18c0 -6 4 -6 4 0", material: line}
-  scooter:
-    like: vehicle
-    size: {width: 0.8 m, length: 1.8 m}
-    draw:
-      - {d: "M6 0h4v9h-4zM6 27h4v9h-4z", material: ink}
-      - {d: "M3 10c0 -4 10 -4 10 0v16c0 4 -10 4 -10 0z", material: metal}
-      - {d: "M5 15h6v10h-6z", material: cloth}
-      - {d: "M1 8h14", material: line}
   bin:
     like: barrel
   planter:
