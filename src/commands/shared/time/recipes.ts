@@ -46,9 +46,9 @@ export function effectsAtRecipe(page: Page, recipe: Recipe): { ending: Effect[];
 /**
  * The counters of a page that the recipe brings back, as the page reads them, with the value each goes to (DAT-4, DAT-9): "max", which a counter without a
  * maximum cannot take, or a value. Those it names, then the uses whose occasion it ends, as much as their refill gives, then those it regains, when no choice
- * is left to the player.
+ * is left to the player. `regained` is how many times it regains: several rests in one advance bring it back together (RST-1).
  */
-export function recipeTargets(world: World, recipe: Recipe, page: Page): { field: string; target: "max" | number; }[]
+export function recipeTargets(world: World, recipe: Recipe, page: Page, regained = 1): { field: string; target: "max" | number; }[]
 {
     const fields = effectiveFields(world, page);
     const named = Object.entries(fields).flatMap(([field, value]) => {
@@ -68,16 +68,16 @@ export function recipeTargets(world: World, recipe: Recipe, page: Page): { field
         const counter = amount === 0 || isDeclaredUncounted(world, field) ? undefined : readCounter(value);
         return counter === undefined || counter.value <= 0 ? [] : [{ field, target: Math.max(0, counter.value - amount) }];
     });
-    return [...named, ...refilled, ...lowered, ...regainsOf(world, recipe, fields).flatMap((pool) => pool.targets)];
+    return [...named, ...refilled, ...lowered, ...regainsOf(world, recipe, fields, regained).flatMap((pool) => pool.targets)];
 }
 
 /**
  * What a recipe's regain leaves to the player (DAT-4): "which hit-dice come back, up to 2 of hit-dice-d10 1/3, hit-dice-d6 0/2", when fewer
  * come back than are spent, in more than one counter.
  */
-export function recipeChoices(world: World, recipe: Recipe, page: Page): string[]
+export function recipeChoices(world: World, recipe: Recipe, page: Page, regained = 1): string[]
 {
-    return regainsOf(world, recipe, effectiveFields(world, page)).flatMap((pool) => (pool.choice === undefined ? [] : [pool.choice]));
+    return regainsOf(world, recipe, effectiveFields(world, page), regained).flatMap((pool) => (pool.choice === undefined ? [] : [pool.choice]));
 }
 
 /**
@@ -135,14 +135,14 @@ function carriedItems(world: World, holder: Page, seen: Set<Page>): Page[]
  * The regains of a recipe on these fields (DAT-4): for each, the counters it names that are spent and how many come back in all. When all that is spent comes
  * back, or only one counter is spent, they are targets; otherwise the player chooses.
  */
-function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>): { targets: { field: string; target: number; }[]; choice?: string; }[]
+function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>, times: number): { targets: { field: string; target: number; }[]; choice?: string; }[]
 {
     return Object.entries(recipe.regain).flatMap(([name, formula]) => {
         const spent = Object.entries(fields).flatMap(([field, value]) => {
             const counter = isDeclaredUncounted(world, field) || !matches(name, field) ? undefined : readCounter(value);
             return counter?.max === undefined || counter.value >= counter.max ? [] : [{ field, value: counter.value, max: counter.max }];
         });
-        const budget = Math.max(0, Math.floor(formulaValue(world, fields, formula) ?? 0));
+        const budget = times * Math.max(0, Math.floor(formulaValue(world, fields, formula) ?? 0));
         const missing = spent.reduce((total, counter) => total + counter.max - counter.value, 0);
 
         if (spent.length === 0 || budget === 0) {

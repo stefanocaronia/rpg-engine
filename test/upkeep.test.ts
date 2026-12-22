@@ -164,6 +164,53 @@ describe("one night's sleep in 20 hours (D-449, RST-1)", () => {
     });
 });
 
+describe("several rests passed in one advance (RST-1)", () => {
+    beforeEach(async () => {
+        await ok("config", "rigor", "smooth");
+        // Warden 4 regains two stamina dice a night.
+        await ok("write", "Ettore", "--set", "vocations=[[Warden]] 4", "--set", "grit=5/21", "--set", "stamina-d6=0/4", "--set", "resolve-loss=4/5");
+    });
+
+    it("counts one for each whole 20 hours of the advance, in one line for each field, and says how many and over which stretch", async () => {
+        await ok("advance", "--by", "2d");
+        const rested = await ok("change", "Ettore", "--recipe", "night's sleep");
+        expect(rested).toContain("stamina-d6 0/4 → 4/4");
+        expect(rested).toContain("resolve-loss 4/5 → 2/5");
+        expect(rested).toContain("Counted 2 times for Ettore, one in 20h of the last advance (day 1, 18:00 → day 3, 18:00): if they rested fewer, take back with change what is too much.");
+        expect(rested).not.toContain("The game date did not move");
+        // The hours counted are spent: another at once gives nothing.
+        await ok("change", "Ettore", "stamina-d6", "--to", "0");
+        expect(await ok("change", "Ettore", "--recipe", "night's sleep")).toContain("gains nothing from another before day 4, 14:00");
+    });
+
+    it("counts one for an advance shorter than two of them, and for hours advanced before something else passed", async () => {
+        await ok("advance", "--by", "1d 12h");
+        const rested = await ok("change", "Ettore", "--recipe", "night's sleep");
+        expect(rested).toContain("stamina-d6 0/4 → 2/4");
+        expect(rested).not.toContain("Counted");
+        await ok("advance", "--by", "3d");
+        await ok("advance", "--by", "7h");
+        expect(await ok("change", "Ettore", "--recipe", "night's sleep")).toContain("resolve-loss 3/5 → 2/5");
+    });
+
+    it("leaves to the player all that comes back of several kinds of dice, the rests together (DAT-4)", async () => {
+        await ok("write", "Ettore", "--set", "vocations=[[Warden]] 4, [[Scout]] 4", "--set", "stamina-d4=0/4");
+        await ok("advance", "--by", "20h");
+        expect(await ok("change", "Ettore", "--recipe", "night's sleep")).toContain("up to 4 of stamina-d6 0/4, stamina-d4 0/4");
+        await ok("advance", "--by", "1d 16h");
+        await ok("change", "Ettore", "stamina-d6", "--to", "1");
+        expect(await ok("change", "Ettore", "--recipe", "night's sleep")).toMatch(/stamina-d6 1\/4 → 4\/4; stamina-d4 0\/4 → 4\/4/);
+    });
+
+    it("gives nothing, however long, to who is at 0 of what it needs", async () => {
+        await ok("change", "Ettore", "grit", "--to", "0");
+        await ok("advance", "--by", "5d");
+        const rested = await ok("change", "Ettore", "--recipe", "night's sleep");
+        expect(rested).toContain("At 0 grit when it began, Ettore gains nothing from it.");
+        expect(rested).not.toContain("Counted");
+    });
+});
+
 describe("stamina dice in a breather (D-449)", () => {
     beforeEach(async () => {
         // Warden 3: three stamina-d6, each with might +1; grit 6 + 9 + 1.

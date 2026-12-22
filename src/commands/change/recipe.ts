@@ -17,7 +17,7 @@ import { carriedCounters, effectsAtRecipe, notBroughtBack, partyPages, recipeCho
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { counterStep } from "./amounts.ts";
 import { applyStep, holderNamed, pageHolder, stepNotes, type StepOutcome } from "./holder.ts";
-import { logRecipeApplied, shortRestNote, tooSoonNote } from "./recipe-pace.ts";
+import { logRecipeApplied, restsNote, restsPassed, shortRestNote, tooSoonNote } from "./recipe-pace.ts";
 
 /**
  * What a recipe did to a page: the effects it ended, the steps it wrote, what it leaves to the player or, for a companion, to the master (D-206), and the
@@ -40,6 +40,8 @@ export interface RecipeOutcome
     resting: string;
     /** Whether the recipe gave the page nothing, at 0 of what it needs or too soon after the last (RST-1). */
     barred: boolean;
+    /** How many rests it counted, as five days passed in one advance (RST-1). */
+    rests: number;
 }
 
 /**
@@ -125,29 +127,44 @@ function recipeOn(root: string, context: Context, world: World, system: GameSyst
     const tooSoon = atZero ? undefined : tooSoonNote(root, recipe, name);
     const barred = atZero || tooSoon !== undefined;
 
-    for (const { field, target } of barred ? [] : recipeTargets(current, recipe, pageCalled(current, name))) {
-        const holder = pageHolder(current, pageCalled(current, name));
-        const step = counterStep({ to: target }, effectiveFields(current, holder.page)[field], name, field, undefined);
+    const rests = barred ? 0 : restsPassed(root, recipe, name);
 
-        if (String(step.after) !== String(step.before)) {
-            const applied = applyStep(root, context, current, holder, field, step, why, system);
-            steps.push(applied.outcome);
-            current = applied.world;
+    for (let rest = 0; rest < rests; rest++) {
+        const before = current;
+
+        // What it regains comes back at the first for all of them, so that the player's choice counts them together.
+        for (const { field, target } of recipeTargets(current, recipe, pageCalled(current, name), rest === 0 ? rests : 0)) {
+            const holder = pageHolder(current, pageCalled(current, name));
+            const step = counterStep({ to: target }, effectiveFields(current, holder.page)[field], name, field, undefined);
+
+            if (String(step.after) !== String(step.before)) {
+                const applied = applyStep(root, context, current, holder, field, step, why, system);
+                addStep(steps, applied.outcome);
+                current = applied.world;
+            }
+        }
+
+        if (current === before) {
+            break;
         }
     }
+
+    const choices = recipeChoices(current, recipe, pageCalled(current, name), Math.max(1, rests));
+    const counted = steps.length === 0 && choices.length === 0 ? "" : restsNote(root, recipe, name, rests);
 
     const outcome = {
         page: name,
         pc: pageCalled(current, name).fields.role === "pc",
         ended: ending.map((effect) => effect.name),
         steps,
-        choices: recipeChoices(current, recipe, pageCalled(current, name)),
+        choices,
         spendable: barred ? [] : spendableDice(current, recipe, pageCalled(current, name)),
         notBroughtBack: notBroughtBack(current, system, recipe, pageCalled(current, name)),
         carried: carriedCounters(current, pageCalled(current, name)),
         kept: keptRolls(current, pageCalled(current, name)).map(([field, values]) => `${field} ${values.join(", ")}`),
         barred,
-        resting: [atZero ? `At 0 ${recipe.needs ?? ""} when it began, ${name} gains nothing from it.` : tooSoon ?? "", restingEffectsNote(pageCalled(current, name))].filter((note) => note !== "").join(" "),
+        rests,
+        resting: [atZero ? `At 0 ${recipe.needs ?? ""} when it began, ${name} gains nothing from it.` : tooSoon ?? counted, restingEffectsNote(pageCalled(current, name))].filter((note) => note !== "").join(" "),
     };
 
     if (!barred) {
@@ -155,6 +172,19 @@ function recipeOn(root: string, context: Context, world: World, system: GameSyst
     }
 
     return { outcome, world: current };
+}
+
+/** A step of a further rest goes with the one before it on the same field, as exhaustion 3 → 2 and 2 → 1: one line, 3 → 1. */
+function addStep(steps: StepOutcome[], step: StepOutcome): void
+{
+    const same = steps.findIndex((earlier) => earlier.field === step.field && earlier.effect === step.effect);
+    const earlier = steps[same];
+
+    if (earlier === undefined) {
+        steps.push(step);
+    } else {
+        steps[same] = { ...step, before: earlier.before, due: [...earlier.due, ...step.due] };
+    }
 }
 
 /** The page with this name, which a recipe has just checked or written. */
@@ -214,8 +244,8 @@ export function recipeText(result: { recipe: string; system: string; outcomes: R
     });
     const rules = result.rules.length === 0 ? "" : `For the rest, read ${result.rules.map((rule) => `rules "${rule}"`).join(" and ")}.`;
     const title = `${result.recipe.charAt(0).toUpperCase()}${result.recipe.slice(1)} (a recipe of the system ${result.system}):`;
-    // A refused rest has no hours to advance (D-500).
-    const hours = result.outcomes.every((outcome) => outcome.barred)
+    // A refused rest has no hours to advance (D-500), nor have several counted on the hours already passed (RST-1).
+    const hours = result.outcomes.every((outcome) => outcome.barred || outcome.rests > 1)
         ? ""
         : result.short ?? `The game date did not move: apply a rest once its hours${result.lasts === undefined ? "" : ` (${result.lasts})`} have passed; if they have not yet, advance them now.`;
     const text = [title, ...lines, rules, hours].filter((line) => line !== "").join("\n");
