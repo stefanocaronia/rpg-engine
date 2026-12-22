@@ -1,4 +1,4 @@
-<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,1e1ebddd,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
+<!-- Translated from en.md, paragraph by paragraph, by npm run translate: cdcc612c,399391de,b9b941d4 f2f35057,5d444eaa,3661674f 128c5761,5e6cbafc,cd16e5a6,df844d16,54eb7440,cb3f91d5 5faea867,7780116a,257e14ef,8b9540c8,e6bcc348,b21fdaf2,b215d13b,dc851a2f,4e73872a,3321ea83,ca43d254,38b42932,07c079ea,07097f5a,5776f364,99bad4f2,b3bfa381,d81788dc,06d7d789,95f63083,762d8cc4,cb3f91d5 09eaf555,63d0c1fb,5a20c405,46692547,2429eeb8,6b9ce13c,6e4bdfd4,84538436,e2bbbecf,b0846f60,d476cb45,5145bf8e,bdf76e0b,ed46bb4c,6b0f127a,dacddf54,f1889524,64f26156,26b982a6,9f64dfc4,d7cd4a76,3242ef0b,32cb68d5,25225259,26be1138,b639004d,f8693a91,6a5febbd,8f855240,3b069856,67f31729,abbef715,42a0e1fa,0be8176a,b3b2f076,cb3f91d5 ec2eeb06,d286e13a,28f29e3a,539337ac,9df7b51c,f828b9c4,a68499ba,4c3296ed,cb3f91d5 5c9936b5,4cb1181b,c29efa25,6970b493,25f5a468,e6d01ec3,cb3f91d5 7157db71,74001149,ac5a03da,47fbf52f,7eb5985a,ac9efa50,e8375d12,24ec2f8b,19399b78,cb3f91d5 3cb2d6e9,77e6d9ff. Change the English, then run it again. -->
 # RPG Engine: den komplette veiledningen
 
 **RPG Engine** lar deg spille et bordrollespill med en **KI som spilleder**. Du spiller i **dashbordet**, et vindu på datamaskinen din med karakterarket, terningene, kartene, dagboken og **chatten** med spillederen.
@@ -67,7 +67,7 @@ Kampanjen er en mappe med samme navn, inne i mappen `RPG Engine` i brukermappen 
 
 ### 2.4 Koble til AI-en din
 
-Spillederen kjører i en **KI-app** på datamaskinen din, med din egen konto. En nettchat som claude.ai eller ChatGPT er ikke nok: spillederen må kunne nå filene til kampanjen.
+Spillederen kjører i en **KI-app** på datamaskinen din, med din egen konto. Du åpner den aldri selv: RPG Engine starter den, og du spiller på siden til appen. En nettchat som claude.ai eller ChatGPT er ikke nok: spillederen må kunne nå filene til kampanjen.
 
 - **Claude Code**: et betalt Claude-abonnement (Pro eller høyere).
 - **Codex**: en ChatGPT-konto, gratis eller betalt.

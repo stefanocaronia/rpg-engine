@@ -66,7 +66,7 @@ The campaign is a folder with its name, inside the `RPG Engine` folder of your u
 
 ### 2.4 Connect your AI
 
-The master runs in an **AI app** on your computer, with your account. A web chat like claude.ai or ChatGPT is not enough: the master must reach the campaign's files.
+The master runs in an **AI app** on your computer, with your account. You never open it yourself: RPG Engine starts it, and you play in its page. A web chat like claude.ai or ChatGPT is not enough: the master must reach the campaign's files.
 
 - **Claude Code**: a paid Claude plan (Pro or higher).
 - **Codex**: a ChatGPT account, free or paid.

@@ -74,7 +74,7 @@ export function ChoiceFields({ shown, choice, author = false, onChoice, onWish }
     const trial = host === undefined ? undefined : hostFacts(host.id)?.trial;
     return (
         <div class="chat-fields">
-            <span id="chat-host-label" class="chat-label">{t("Your AI app")}</span>
+            <span id="chat-host-label" class="chat-label">{author ? t("The AI that is the co-author") : t("The AI that plays the master")}</span>
             <AppChoice hosts={shown.hosts} value={host?.id} label="chat-host-label" described="chat-host-notes" onPick={(value) => onChoice(choiceOf(shown, value))} />
             {host !== undefined && state !== "ready" && <ChatNeed host={host} onWish={onWish} />}
             {/* An app on trial at the table, said as soon as it is chosen; while it is not ready, its needs say it already. */}

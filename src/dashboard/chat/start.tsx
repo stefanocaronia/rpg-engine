@@ -64,7 +64,9 @@ export function ChatStart({ shown, sending, closed = false, onOpen, onWish }: {
                 {/* What this place is, until a chat has been played in it. */}
                 {shown.messages.length === 0 && host !== undefined && (
                     <p class="chat-about">
-                        {writing() ? t("The co-author answers here, in your AI app on this computer: open the chat to write.") : t("The master answers here, in your AI app on this computer: open the chat to play.")}
+                        {writing()
+                            ? t("You write here, in this chat. Choose which AI is the co-author: RPG Engine starts it, and you have nothing else to open.")
+                            : t("You play here, in this chat. Choose which AI is the master: RPG Engine starts it, and you have nothing else to open.")}
                     </p>
                 )}
                 {closed && left !== undefined && <p class="chat-about">{t("{host} is disconnected. The story is saved: take it up when you like.", { host: left })}</p>}

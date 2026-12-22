@@ -858,7 +858,7 @@ function App()
     const askCoauthor: AskCoauthor | undefined = master.table === true
         ? {
             waits: chatClosed
-                ? t("The co-author answers here, in your AI app on this computer: open the chat to write.")
+                ? t("The chat with the co-author is closed: open it to ask them.")
                 : chatBusy
                 ? t("The co-author is answering…")
                 : undefined,
@@ -879,8 +879,8 @@ function App()
         ? {
             waits: chatClosed
                 ? author
-                    ? t("The co-author answers here, in your AI app on this computer: open the chat to write.")
-                    : t("The master answers here, in your AI app on this computer: open the chat to play.")
+                    ? t("The chat with the co-author is closed: open it to ask them.")
+                    : t("The chat with the master is closed: open it to ask them.")
                 : chatBusy
                 ? author ? t("The co-author is answering…") : t("The master is answering…")
                 : undefined,
