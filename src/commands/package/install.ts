@@ -290,7 +290,7 @@ async function systemInstalled(root: string, context: Context, spec: string, nam
         });
     }
 
-    appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: system.verified, kind: "system" }));
+    appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: system.from === "engine", kind: "system" }));
     const plays = readTextSetting(root, "system");
     const loaded = system.used && system.code ? await loadedNow(context, system.name) : undefined;
     const read = readableSystems(context.systemFolders).find((one) => one.name === system.name);
@@ -436,7 +436,7 @@ async function languageInstalled(root: string, context: Context, spec: string, d
     }
 
     const language = languagesHere(context).find((one) => one.package === described.name) as InstalledLanguage;
-    appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: language.verified, kind: "language" }));
+    appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: described.name, version: described.version, verified: language.from === "engine", kind: "language" }));
     return { kind: "language-installed", language, ...(replaced === undefined ? {} : { replaced: replaced.package }), missing: checked.missing };
 }
 

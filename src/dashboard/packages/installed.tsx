@@ -4,7 +4,7 @@ import type { ShownAdventure, ShownExtension, ShownInstalledAvatar, ShownInstall
 import { writing } from "../kind.ts";
 import { gameDateLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
-import { phraseLabel, systemTitleLabel } from "../parts/labels.ts";
+import { phraseLabel, systemNameLabel, systemTitleLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
 import { AvatarView } from "../shell/avatar.tsx";
@@ -12,7 +12,7 @@ import { avatarsRead } from "../shell/avatars.ts";
 import { gameStyle } from "../shell/system-style.ts";
 import { t } from "../text.ts";
 import { OwnPageLinks } from "./page.tsx";
-import { PackageRow, pageLanguage, ReportLink, type RowState, SaidNote, Trust, UninstallButton, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
+import { Origin, PackageRow, pageLanguage, ReportLink, type RowState, SaidNote, UninstallButton, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
 
 /**
  * A game system here: the campaign's, chosen in its setup and locked; another, for a new campaign, which can go off this computer when npm installed it; npm's
@@ -37,8 +37,8 @@ export function SystemRow(
         <PackageRow
             tile="dice"
             tone={system.used ? undefined : "dim"}
-            name={<span class="system-chip">{system.name}</span>}
-            badges={<Trust verified={system.verified} code={system.code} />}
+            name={systemNameLabel(system.name)}
+            badges={<Origin {...system} />}
             about={systemTitleLabel(system.title)}
             meta={
                 <>
@@ -55,17 +55,12 @@ export function SystemRow(
                     {newer !== undefined && <UpdateButton name={system.name} version={newer} busy={state.busy} onClick={() => onUpdate(target)} />}
                     {system.used
                         ? (
-                            <span class="package-lock">
+                            <span class="package-lock" role="img" aria-label={t("In use · chosen in the setup")} data-tip={t("In use · chosen in the setup")}>
                                 <Icon name="lock" />
-                                {t("In use · chosen in the setup")}
+                                {t("In use")}
                             </span>
                         )
-                        : (
-                            <>
-                                <span class="package-quiet">{writing() ? t("Not in this adventure") : t("Not in this campaign")}</span>
-                                {system.package !== undefined && <UninstallButton name={system.name} busy={state.busy} onClick={() => onUninstall(target)} />}
-                            </>
-                        )}
+                        : system.package !== undefined && <UninstallButton name={system.name} busy={state.busy} onClick={() => onUninstall(target)} />}
                 </>
             }
         >
@@ -85,6 +80,7 @@ export function AdventureRow({ adventure, fresh, state, onTakeOut }: { adventure
             tile="world"
             tone="cover"
             name={adventure.title}
+            badges={<Origin {...adventure} />}
             meta={since === undefined ? adventure.version : <span title={gameDateLabel(adventure.since ?? "")}>{`${since} · ${adventure.version}`}</span>}
             row={`adventure:${adventure.title}`}
             fresh={fresh}
@@ -163,7 +159,7 @@ export function ExtensionRow(
         <PackageRow
             tile="packages"
             name={name}
-            badges={<Trust verified={extension.verified} code={false} />}
+            badges={<Origin {...extension} />}
             about={`${phraseLabel(extension.about.replace(/\.$/, ""))}.`}
             meta={
                 <>
@@ -255,6 +251,7 @@ export function ThemeRow(
                 tile="alert"
                 tone="broken"
                 name={name}
+                badges={<Origin {...theme} />}
                 about={<span class="package-red">{t("It does not pass the page's checks: Settings does not offer it.")}</span>}
                 meta={
                     <>
@@ -280,6 +277,7 @@ export function ThemeRow(
             tile="theme"
             picture={theme.preview !== undefined || sample !== undefined ? <ThemePicture preview={theme.preview} sample={sample} /> : undefined}
             name={name}
+            badges={<Origin {...theme} />}
             meta={(theme.version !== undefined || shown) && (
                 <>
                     <VersionMeta version={theme.version} />
@@ -321,7 +319,7 @@ export function LanguageRow(
         <PackageRow
             tile="language"
             name={name}
-            badges={<Trust verified={language.verified} code={false} />}
+            badges={<Origin from={language.from} author={language.author} />}
             meta={
                 <>
                     <VersionMeta version={language.version} />
@@ -380,6 +378,7 @@ export function AvatarRow(
                 tile="alert"
                 tone="broken"
                 name={name}
+                badges={<Origin {...avatar} />}
                 about={<span class="package-red">{t("It does not pass the page's checks: Settings does not offer it.")}</span>}
                 meta={
                     <>
@@ -403,6 +402,7 @@ export function AvatarRow(
             tile="avatar"
             picture={drawn === undefined ? undefined : <AvatarView avatar={drawn} small className="package-avatar" />}
             name={name}
+            badges={<Origin {...avatar} />}
             about={avatar.description}
             meta={(avatar.version !== undefined || shown) && (
                 <>

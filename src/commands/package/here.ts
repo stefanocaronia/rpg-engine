@@ -8,18 +8,17 @@ import { files, isInside } from "../../core/store.ts";
 import { comparableText } from "../../core/text.ts";
 import { type Extension, findExtension, installedExtensions, readExtension, shortName } from "../../extensions/index.ts";
 import { installedLanguages } from "../../languages/index.ts";
-import { isPackageName, issuesPage, isVerified, verifiedScope } from "../../packages/index.ts";
+import { isPackageName, issuesPage, type PackageOrigin, packageOrigin, verifiedScope } from "../../packages/index.ts";
 import { findSystem, readableSystems, systemFolders, systemHasCode, systemInFolder, systemWords } from "../../systems/index.ts";
-import { findUnpacked, isDataLanguage, languageFolders } from "../shared/packages/unpacked.ts";
+import { findUnpacked, isDataLanguage, languageFolders, unpackedSource } from "../shared/packages/unpacked.ts";
 
 /** A game system on this computer (D-485): shipped with the engine, or a package npm installed; the campaign plays one, chosen in its setup. */
-export interface InstalledSystem
+export interface InstalledSystem extends PackageOrigin
 {
     name: string;
     title: string;
     version?: string;
     package?: string;
-    verified: boolean;
     used: boolean;
     /** Whether it brings code, which runs from the next start of the game's server. */
     code: boolean;
@@ -28,13 +27,12 @@ export interface InstalledSystem
 }
 
 /** A language package on this computer (D-485 (3)), for every campaign: one for each language. */
-export interface InstalledLanguage
+export interface InstalledLanguage extends PackageOrigin
 {
     code: string;
     name: string;
     package: string;
     version: string;
-    verified: boolean;
     /** A package of data alone, which the engine unpacked from a link, a .zip or a folder, never npm. */
     unpacked?: true;
     /** Where its problems are reported, as its package.json says. */
@@ -66,13 +64,12 @@ export function systemsHere(root: string, context: Context): InstalledSystem[]
         const manifest = packageOf(folders.find((one) => one.name === system.name)?.folder ?? system.folder);
         // The engine's own have no package of their own here; one npm installed is ours only by our scope, and never from a folder (D-441).
         const shipped = isInside(engineSystemsFolder, system.folder);
-        const linked = installedFromFolder(system.folder);
         return {
             name: system.name,
             title: language === undefined ? system.title : titleIn(system.folder, system.title, language),
             ...(manifest === undefined ? {} : { version: manifest.version }),
             ...(manifest === undefined || shipped ? {} : { package: manifest.name }),
-            verified: shipped || (manifest !== undefined && isVerified(manifest.name, linked)),
+            ...(shipped ? packageOrigin({ by: "engine" }) : npmOrigin(manifest?.name ?? system.name, system.folder)),
             used: comparableText(system.name) === comparableText(plays),
             code: systemHasCode(system.folder),
             // The engine's own are reported where the engine is: its package.json is in the folder above its systems.
@@ -81,7 +78,7 @@ export function systemsHere(root: string, context: Context): InstalledSystem[]
     });
 }
 
-/** The language packages on this computer, one for each language (D-485 (3)): npm's, and those of data alone, never verified. */
+/** The language packages on this computer, one for each language (D-485 (3)): npm's, and those of data alone. */
 export function languagesHere(context: Context): InstalledLanguage[]
 {
     return installedLanguages(languageFolders(context)).map((pack) => {
@@ -91,7 +88,7 @@ export function languagesHere(context: Context): InstalledLanguage[]
             name: pack.name,
             package: pack.package,
             version: pack.version,
-            verified: !unpacked && isVerified(pack.package, installedFromFolder(pack.folder)),
+            ...(unpacked ? packageOrigin({ by: "data", source: unpackedSource(pack.folder) }) : npmOrigin(pack.package, pack.folder)),
             ...(unpacked ? { unpacked: true as const } : {}),
             ...issuesOf(pack.folder),
         };
@@ -165,24 +162,32 @@ function titleIn(folder: string, title: string, language: string): string
     }
 }
 
+/** Whose a package npm installed in this folder is, by its name, with the author its package.json gives. */
+export function npmOrigin(name: string, folder: string): PackageOrigin
+{
+    return packageOrigin({ by: "npm", name, linked: installedFromFolder(folder), author: manifestOf(folder).author });
+}
+
 /** Where the package in this folder takes reports of its problems, as its package.json says; nothing when it says none or has none that reads. */
 export function issuesOf(folder: string): { issues?: string; }
 {
-    try {
-        const issues = issuesPage(JSON.parse(files().text(join(folder, "package.json")) ?? "") as { bugs?: unknown; repository?: unknown; });
-        return issues === undefined ? {} : { issues };
-    } catch {
-        return {};
-    }
+    const issues = issuesPage(manifestOf(folder));
+    return issues === undefined ? {} : { issues };
 }
 
 /** The name and the version a package.json in this folder gives; undefined when it has none that reads. */
 function packageOf(folder: string): { name: string; version: string; } | undefined
 {
+    const { name, version } = manifestOf(folder);
+    return typeof name === "string" && typeof version === "string" ? { name, version } : undefined;
+}
+
+/** What the package.json in this folder says; nothing when there is none that reads. */
+function manifestOf(folder: string): { name?: unknown; version?: unknown; author?: unknown; bugs?: unknown; repository?: unknown; }
+{
     try {
-        const read = JSON.parse(files().text(join(folder, "package.json")) ?? "") as { name?: unknown; version?: unknown; };
-        return typeof read.name === "string" && typeof read.version === "string" ? { name: read.name, version: read.version } : undefined;
+        return JSON.parse(files().text(join(folder, "package.json")) ?? "{}") as object | null ?? {};
     } catch {
-        return undefined;
+        return {};
     }
 }

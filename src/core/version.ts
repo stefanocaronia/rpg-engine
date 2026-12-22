@@ -12,8 +12,18 @@ export function isNewerVersion(version: string, than: string): boolean
 /** Version of the installed rpg-engine package, read from its package.json. */
 export function getVersion(): string
 {
-    const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string; };
-    return packageJson.version;
+    return packageJson().version;
+}
+
+/** The repository of rpg-engine, as its package.json writes it. */
+export function getRepository(): unknown
+{
+    return packageJson().repository;
+}
+
+function packageJson(): { version: string; repository?: unknown; }
+{
+    return JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string; repository?: unknown; };
 }
 
 /** The rpg-engine a package of data asks for, as its YAML writes it ("0.22"), when it is newer than this one; undefined when this one reads it. */

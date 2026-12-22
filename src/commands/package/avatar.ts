@@ -11,7 +11,8 @@ import { linkFileName } from "../../core/packages/linked.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
-import { avatarsFolder, avatarsHere, keptFiles, placeTrial, writeTrial } from "../shared/packages/unpacked.ts";
+import { packageOrigin } from "../../packages/index.ts";
+import { avatarsFolder, avatarsHere, keptFiles, placeTrial, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
 import type { ListedAvatar, PackageResult } from "./result.ts";
@@ -129,6 +130,7 @@ export function avatarsListed(context: Context): ListedAvatar[]
     return avatarsHere(context).map((one) => ({
         id: one.id,
         name: one.avatar?.name ?? one.id,
+        ...packageOrigin({ by: "data", source: one.linked === true ? one.folder : unpackedSource(one.entry) }),
         ...(one.avatar?.version === undefined ? {} : { version: one.avatar.version }),
         ...(one.avatar?.description === undefined ? {} : { description: one.avatar.description }),
         ...(one.avatar === undefined ? {} : { form: one.avatar.form }),

@@ -1,6 +1,7 @@
 // What the package command gives back
 import type { AvatarForm } from "../../avatars/index.ts";
 import type { Extension } from "../../extensions/index.ts";
+import type { PackageOrigin } from "../../packages/index.ts";
 import type { ThemePreview } from "../../themes/index.ts";
 import type { AdventureExported, AdventureInstalled, AdventureRemoved } from "../shared/books/adventures.ts";
 import type { InstalledLanguage, InstalledSystem } from "./here.ts";
@@ -10,7 +11,7 @@ export type PackageResult =
         kind: "list";
         installed: Installed[];
         missing: string[];
-        adventures: { title: string; version: string; since?: string; removable: boolean; }[];
+        adventures: ({ title: string; version: string; since?: string; removable: boolean; } & PackageOrigin)[];
         systems: InstalledSystem[];
         languages: InstalledLanguage[];
         themes: ListedTheme[];
@@ -51,9 +52,12 @@ export type PackageResult =
 /** The default theme or avatar of a game system just installed (D-639, D-662): installed with it, by its name, or its repository and why it could not be. */
 export type SystemTheme = { installed: string; } | { link: string; why: string; };
 
-/** A package on this computer, as list gives it to the master and to the dashboard; broken when it does not read (D-442); with where its problems are reported. */
+/**
+ * A package on this computer, as list gives it to the master and to the dashboard, with whose it is and whether it brings code, the page's included; broken
+ * when it does not read (D-442); with where its problems are reported.
+ */
 export type Installed =
-    | { name: string; package: string; version: string; title: string; about: string; verified: boolean; used: boolean; issues?: string; }
+    | ({ name: string; package: string; version: string; title: string; about: string; code: boolean; used: boolean; issues?: string; } & PackageOrigin)
     | { name: string; package: string; broken: string; issues?: string; };
 
 /** A package on npm for this rpg-engine, with the version installed here, if any, and whether it is newer (D-442). */
@@ -72,7 +76,7 @@ export interface Available
 }
 
 /** A theme of the dashboard on this computer, for every campaign: its id, its name, the folder a linked one is read from, and why it is not offered while it fails a check. */
-export interface ListedTheme
+export interface ListedTheme extends PackageOrigin
 {
     id: string;
     name: string;
@@ -86,7 +90,7 @@ export interface ListedTheme
 }
 
 /** An avatar of the game master on this computer, for every campaign: its id, its name, its form, the folder a linked one is read from, and why it is not offered. */
-export interface ListedAvatar
+export interface ListedAvatar extends PackageOrigin
 {
     id: string;
     name: string;

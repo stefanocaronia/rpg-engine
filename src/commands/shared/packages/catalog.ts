@@ -13,7 +13,7 @@ import { comparableText } from "../../../core/text.ts";
 import { isNewerVersion, newerEngineAsked } from "../../../core/version.ts";
 import { installedExtensions, readExtension, shortName } from "../../../extensions/index.ts";
 import { installedLanguages, type LanguagePack } from "../../../languages/index.ts";
-import { isVerified } from "../../../packages/index.ts";
+import { isVerified, type PackageOrigin, packageOrigin } from "../../../packages/index.ts";
 import { systemFolders } from "../../../systems/index.ts";
 import { type InstalledTheme, previewMapped, type ThemePreview } from "../../../themes/index.ts";
 import { type InstalledAdventure, installedAdventures } from "../books/adventures.ts";
@@ -23,14 +23,12 @@ import { avatarsHere, isDataLanguage, isSameSource, languageFolders, themesHere,
 export type CatalogKind = "system" | "adventure" | "extension" | "language" | "theme" | "avatar";
 
 /** A package one may add, as the page lists it (D-486 (3)). */
-export interface CatalogEntry
+export interface CatalogEntry extends PackageOrigin
 {
     kind: CatalogKind;
     title: string;
     description?: string;
-    author?: string;
     version?: string;
-    verified: boolean;
     /** Whether it brings code that runs, which asks the player's yes in a window of their computer when it is not ours (D-478). */
     code: boolean;
     /** What the player adds it by: an npm name or a GitHub link. */
@@ -147,7 +145,7 @@ const kinds = new Set<string>(["system", "extension", "language"]);
 export async function catalog(root: string, context: Context, last: GithubRead = { found: [] }): Promise<{ catalog: Catalog; github: GithubRead; }>
 {
     const [npm, github] = await Promise.all([npmEntries(context), githubEntries(root, context, last)]);
-    const entries = [...npm.entries, ...github.entries].sort((first, second) => Number(second.verified) - Number(first.verified) || first.title.localeCompare(second.title));
+    const entries = [...npm.entries, ...github.entries].sort((first, second) => Number(second.from === "engine") - Number(first.from === "engine") || first.title.localeCompare(second.title));
     const failed = {
         ...(npm.failed === undefined ? {} : { npm: npm.failed }),
         ...(github.failed === undefined ? {} : { github: github.failed }),
@@ -171,17 +169,16 @@ async function npmEntries(context: Context): Promise<{ entries: CatalogEntry[]; 
 
 function npmEntry(found: PackageInfo, installed: string | undefined): CatalogEntry
 {
-    const ours = isVerified(found.name, false);
+    const origin = packageOrigin({ by: "npm", name: found.name, linked: false, author: found.author });
     return {
         kind: found.kind as CatalogKind,
         title: shortName(found.name).replace(/^system-/, ""),
         ...(found.description === undefined ? {} : { description: found.description }),
-        ...(found.author === undefined ? {} : { author: found.author }),
+        ...origin,
         version: found.version,
-        verified: ours,
         code: found.code === true,
         // Ours by its name alone, as package install reads it; another's by its npm name, never mistaken for one of ours.
-        source: ours ? shortName(found.name) : found.name.startsWith("@") ? found.name : `npm:${found.name}`,
+        source: origin.from === "engine" ? shortName(found.name) : found.name.startsWith("@") ? found.name : `npm:${found.name}`,
         ...(installed === undefined ? {} : { installed }),
         update: installed !== undefined && isNewerVersion(found.version, installed),
         ...(found.newer === undefined ? {} : { newer: found.newer }),
@@ -226,7 +223,6 @@ interface Repository
     full_name: string;
     default_branch: string;
     description?: string | null;
-    owner?: { login?: string; };
     stargazers_count?: number;
     html_url: string;
 }
@@ -320,11 +316,10 @@ function adventureEntry(repository: Repository, manifest: AdventureManifest, her
 {
     const installed = here.adventures.find((one) => comparableText(one.title) === comparableText(manifest.title))?.version;
     const levels = manifest.levels === undefined ? undefined : manifest.levels.from === manifest.levels.to ? String(manifest.levels.from) : `${manifest.levels.from}-${manifest.levels.to}`;
-    const author = manifest.author ?? repository.owner?.login;
     return {
         ...githubEntry("adventure", repository, manifest.title, manifest.version, installed),
         description: manifest.about,
-        ...(author === undefined ? {} : { author }),
+        ...packageOrigin({ by: "data", source: repository.html_url, author: manifest.author }),
         ...(levels === undefined ? {} : { levels }),
         ...(manifest.length === undefined ? {} : { length: manifest.length }),
         language: manifest.language,
@@ -427,16 +422,15 @@ function readableEntry(entry: CatalogEntry, asked: unknown): CatalogEntry | unde
     return { ...rest, ...(entry.installed === "" ? {} : { version: entry.installed }), update: false, ...(newer ? { newer: { version, engine } } : {}) };
 }
 
-/** What every package GitHub has gives: never verified, never code, added by its link; its version here, and whether GitHub's is newer: only when both are known. */
+/** What every package GitHub has gives: whose it is by its repository, never code, added by its link; its version here, and whether GitHub's is newer: only when both are known. */
 function githubEntry(kind: CatalogKind, repository: Repository, title: string, version: string | undefined, installed: string | undefined): CatalogEntry
 {
     return {
         kind,
         title,
         ...(typeof repository.description === "string" ? { description: repository.description } : {}),
-        ...(repository.owner?.login === undefined ? {} : { author: repository.owner.login }),
+        ...packageOrigin({ by: "data", source: repository.html_url }),
         ...(version === undefined ? {} : { version }),
-        verified: false,
         code: false,
         source: repository.html_url,
         ...(installed === undefined ? {} : { installed }),

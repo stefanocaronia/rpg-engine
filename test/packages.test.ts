@@ -253,7 +253,7 @@ describe("rpg package install", () => {
         context = { ...context, terminal: true, confirm: windowAnswering("no", asked) };
         expect((await rpg("package", "install", "@test/rumors")).output).toBe("The player did not want @test/rumors 2.0.0. Nothing changed.");
         expect(asked).toEqual([
-            "A package not ours: Install @test/rumors 2.0.0? Not verified by RPG Engine: @test/rumors 2.0.0, from npm, asked from the command line. Its code runs on this computer with your permissions, and in the dashboard, where it can see the whole campaign, its secrets included, and press buttons and speak to the master for you. RPG Engine takes no responsibility for it: install it only if you trust who made it.",
+            "A community package: Install @test/rumors 2.0.0? Not verified by RPG Engine: @test/rumors 2.0.0, from npm, asked from the command line. Its code runs on this computer with your permissions, and in the dashboard, where it can see the whole campaign, its secrets included, and press buttons and speak to the master for you. RPG Engine takes no responsibility for it: install it only if you trust who made it.",
         ]);
         context = { ...context, confirm: windowAnswering("yes", asked) };
         expect((await rpg("package", "install", "@test/rumors")).exitCode).toBe(0);
@@ -367,7 +367,7 @@ describe("rpg package list, available, remove and uninstall (D-442)", () => {
             /^Extensions on this computer: omens \(broken: .*; install it again\); skies \d+\.\d+\.\d+, used by the campaign\.\nThe campaign lists, not installed here: @other\/tarot; install each with package install\.\nGame systems: [^\n]*, the engine's own[^\n]*\.\npackage available says those npm has, and updates\.$/,
         );
         const listed = JSON.parse((await rpg("package", "list", "--json")).output) as { installed: Record<string, unknown>[]; };
-        expect(listed.installed.find((one) => one.name === "skies")).toMatchObject({ package: "@rpgengine/skies", about: expect.stringMatching(/^the sky changes/), verified: true, used: true });
+        expect(listed.installed.find((one) => one.name === "skies")).toMatchObject({ package: "@rpgengine/skies", about: expect.stringMatching(/^the sky changes/), from: "engine", code: true, used: true });
     });
 
     it("gives each package where its problems are reported, by its package.json, from what is on this computer: ours and the engine's systems at our issues", async () => {
@@ -515,10 +515,10 @@ describe("the packages on the dashboard's page (D-475)", () => {
         const listed = JSON.parse((await send("GET", "/api/packages")).body);
         expect(listed.systems.map((one: { name: string; used: boolean; }) => [one.name, one.used])).toEqual(expect.arrayContaining([["free", true], ["fake", false]]));
         const offered = JSON.parse((await send("GET", "/api/catalog")).body);
-        expect(offered.entries).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "extension", title: "skies", source: "skies", verified: true, installed: skiesVersion })]));
+        expect(offered.entries).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "extension", title: "skies", source: "skies", from: "engine", installed: skiesVersion })]));
         expect(offered.failed).toMatchObject({ github: expect.stringContaining("reach GitHub") });
         const after = JSON.parse((await send("GET", "/api/packages")).body);
-        expect(after.installed).toMatchObject([{ name: "skies", used: true, verified: true }]);
+        expect(after.installed).toMatchObject([{ name: "skies", used: true, from: "engine" }]);
         expect(dashboard.news().lines.join("\n")).toContain("The player, on the dashboard, added skies: Installed skies");
         expect((await send("POST", "/api/package", { action: "remove", name: "skies" })).status).toBe(202);
         expect(JSON.parse((await send("GET", "/api/packages")).body).installed).toMatchObject([{ name: "skies", used: false }]);
@@ -560,7 +560,7 @@ describe("the packages on the dashboard's page (D-475)", () => {
         dashboard = await startDashboard({ ...context, files: session, confirm: windowAnswering("yes") }, session, { ports: [0], page: folder }) as Dashboard;
         port = Number(new URL(dashboard.url).port);
         expect((await send("POST", "/api/add", { source: "@test/rumors" })).status).toBe(202);
-        expect(JSON.parse((await send("GET", "/api/packages")).body).installed).toMatchObject([{ name: "rumors", used: true, verified: false }]);
+        expect(JSON.parse((await send("GET", "/api/packages")).body).installed).toMatchObject([{ name: "rumors", used: true, from: "community", code: true }]);
     });
 });
 

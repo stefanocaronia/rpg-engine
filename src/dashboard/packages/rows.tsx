@@ -1,12 +1,13 @@
 // The pieces every row of the Packages page is made of: the row itself, whose a package is, its version, its buttons, the work under way and what happened.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-import type { PackageKind, PackageWork } from "../api.ts";
+import type { PackageKind, PackageWork, ShownOrigin } from "../api.ts";
 import { writing } from "../kind.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
 import { Command } from "../settings/settings.tsx";
-import { pageLocale, t } from "../text.ts";
+import { productName } from "../shell/product.ts";
+import { isolated, pageLocale, t } from "../text.ts";
 
 /** What happened to the player's last change, said where it was made: a row, a card, or the field. */
 export interface Said
@@ -83,38 +84,37 @@ export function PackageRow(
     );
 }
 
-/** Whose a package is: ours, a shield with its tick; someone else's with code, in red with the shield's mark and the word, never the colour alone. */
-export function Trust({ verified, code, author }: { verified: boolean; code: boolean; author?: string | undefined; })
+/**
+ * Whose a package is, each with its icon: the engine's, the product's name; the community's, with who made it; or local, the player's own folder or file.
+ * The community's code is a warning of its own beside it, its words in its tooltip and its name.
+ */
+export function Origin({ from, author, code = false }: ShownOrigin & { code?: boolean; })
 {
-    if (verified) {
-        return (
-            <span class="package-trust">
-                <Icon name="verified" />
-                {t("Verified")}
-            </span>
-        );
-    }
-
-    // Someone else's without code is only text and pictures: who wrote it is said with its facts.
-    if (!code && author !== undefined) {
-        return null;
-    }
-
+    const warned = from === "community" && code;
     return (
-        <span class={code ? "package-trust risky" : "package-trust"}>
-            <Icon name="unverified" />
-            {author === undefined ? t("Someone else's") : t("Someone else's · {author}", { author })}
-        </span>
+        <>
+            <span class="package-origin">
+                <Icon name={originIcons[from]} />
+                {from === "engine" ? productName : from === "local" ? t("Local") : author === undefined ? t("Community") : `${t("Community")} · ${isolated(author)}`}
+            </span>
+            {warned && (
+                <span class="package-code" role="img" aria-label={t("Third-party code")} data-tip={t("Third-party code")}>
+                    <Icon name="alert" />
+                </span>
+            )}
+        </>
     );
 }
 
-/** The version here, said as one; npm's newer one is said beside Update (`UpdateOffer`), never in the meta, where it would read as the one installed. */
+const originIcons = { engine: "verified", community: "community", local: "folder" } as const satisfies Record<ShownOrigin["from"], IconName>;
+
+/** The version here, said as one; npm's newer one is said on the button that brings it (`UpdateButton`), never in the meta, where it would read as the one installed. */
 export function VersionMeta({ version }: { version: string | undefined; })
 {
     return version === undefined ? null : <>{t("Version {version}", { version })}</>;
 }
 
-/** npm's newer version in words, as an app store says it: beside Update, or alone where the page cannot install it. */
+/** npm's newer version in words, as an app store says it: where the page cannot install it. */
 export function UpdateOffer({ version }: { version: string; })
 {
     return <span class="package-offer">{t("Version {version} is available", { version })}</span>;
@@ -141,13 +141,10 @@ export function ReportLink({ issues, name, after }: { issues: string | undefined
 export function UpdateButton({ id, name, version, busy, onClick }: { id?: string; name: string; version: string; busy: boolean; onClick(): void; })
 {
     return (
-        <span class="package-updating">
-            <UpdateOffer version={version} />
-            <button type="button" id={id} class="button package-button accent" aria-label={t("Update {name} to {version}", { name, version })} aria-disabled={busy} onClick={() => !busy && onClick()}>
-                <Icon name="update" />
-                {t("Update")}
-            </button>
-        </span>
+        <button type="button" id={id} class="button package-button accent" aria-label={t("Update {name} to {version}", { name, version })} aria-disabled={busy} onClick={() => !busy && onClick()}>
+            <Icon name="update" />
+            {t("Update to {version}", { version })}
+        </button>
     );
 }
 

@@ -31,6 +31,9 @@ export interface InstalledAdventure
 {
     title: string;
     version: string;
+    /** The link or the path it was added from, and the author its adventure.yaml names. */
+    from?: string;
+    author?: string;
     /** The game date it came in on, when the game had one. */
     since?: string;
     /** The files it wrote, from the campaign's folder. */
@@ -182,7 +185,7 @@ export function installAdventure(root: string, context: Context, adventure: Adve
     writeKinds(root, kinds);
     // Before the adventure's own line: a line after it is the story going on (ADV-6).
     logLayerCounters(root, context, world, layers.changed.map((one) => one.page));
-    const brought = Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints };
+    const brought = { ...(manifest.author === undefined ? {} : { author: manifest.author }), ...(Object.keys(layers.prints).length === 0 ? {} : { layers: layers.prints }) };
     appendLogEntry(root, newDatedLogEntry(root, context, "adventure-installed", "public", { title: manifest.title, version: manifest.version, from, shift, files: plan.paths, ...brought }));
     files().remove(mark);
     return {
@@ -411,9 +414,10 @@ function adventuresOfLog(log: LogEntry[]): InstalledAdventure[]
         const title = String(data.title ?? "");
 
         if (entry.type === "adventure-installed") {
-            const { shift, layers } = entry.data as { shift?: unknown; layers?: unknown; };
+            const { shift, layers, from, author } = entry.data as { shift?: unknown; layers?: unknown; from?: unknown; author?: unknown; };
+            const came = { ...(typeof from === "string" ? { from } : {}), ...(typeof author === "string" ? { author } : {}) };
             const since = entry.date === undefined ? {} : { since: entry.date };
-            found.push({ title, version: String(data.version ?? ""), ...since, files: textsIn(data.files), layers: layerPrints(layers), shift: Number(shift ?? 0), entry: entry.id });
+            found.push({ title, version: String(data.version ?? ""), ...came, ...since, files: textsIn(data.files), layers: layerPrints(layers), shift: Number(shift ?? 0), entry: entry.id });
         } else if (entry.type === "adventure-removed") {
             const removed = found.findIndex((one) => comparableText(one.title) === comparableText(title));
 

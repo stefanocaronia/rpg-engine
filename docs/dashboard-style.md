@@ -88,7 +88,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Tooltips**: one for the page (`.page-tip`), in the top layer, reading `data-tip`; at a touch only for a mark that is not a control. For the eye alone: its words are also the control's name.
 - **State layer**: every `button`, `summary` and `a[href]` lights by itself on hover, focus and press through `::after`: other marks use `::before` or an element.
 - **Portraits**: round, on `--disc`, with the pip of its side; never tinted.
-- **Pictures beside words**: at their top, never centred.
+- **Pictures and icons beside words**: top-aligned, never centred.
 - **Paper**: maps and found documents are light paper with dark ink in both themes; a document's text stays text, ornaments `aria-hidden`.
 - **Levels**: a structure's known levels from the top, beside a place's map (`place/levels.tsx`); a dashed «?» only where a known passage leads.
 - **Days**: rows of ten, never seven: the game has no weeks.

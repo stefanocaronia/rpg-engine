@@ -34,7 +34,7 @@ export async function playerYes(context: Context, name: string, pack: string, lo
         ? `Not verified by RPG Engine: ${name}${holds}, ${isTarball(name) ? "a file" : "a folder"} of this computer, asked from ${from}. ${can} RPG Engine takes no responsibility for it: install it only if you trust who made it.${replaces}`
         : `Not verified by RPG Engine: ${name}, from npm, asked from ${from}. ${can} RPG Engine takes no responsibility for it: install it only if you trust who made it.`;
     const question = `Install ${name}? ${warning}`;
-    const title = "A package not ours";
+    const title = local ? "A package from this computer" : "A community package";
     const answer = context.player === undefined ? "unavailable" : await context.player.choose(question, title, ["Install it, at my risk", "Do not install it"], context.signal);
 
     if (answer === 0) {

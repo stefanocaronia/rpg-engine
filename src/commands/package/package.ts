@@ -9,7 +9,7 @@ import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
 import { isNewerVersion } from "../../core/version.ts";
 import { installedExtensions, readExtension, shortName } from "../../extensions/index.ts";
-import { isVerified } from "../../packages/index.ts";
+import { isVerified, packageOrigin } from "../../packages/index.ts";
 import type { KindsInstalled } from "../shared/books/adventure-kinds.ts";
 import type { LayeredPage, LayerLeftOut, LayersInstalled } from "../shared/books/adventure-layers.ts";
 import { type AdventureExported, type AdventureInstalled, type AdventureRemoved, exportAdventure, installedAdventures, removeAdventure, storyTouching } from "../shared/books/adventures.ts";
@@ -17,7 +17,7 @@ import { readChosen } from "../shared/campaign/chosen.ts";
 import { listedExtensions } from "../shared/packages/extensions.ts";
 import { avatarInstalledText, avatarLinked, avatarsListed, isAvatarFolder } from "./avatar.ts";
 import { installDataPackage, isDataSpec, readDataSpec } from "./data.ts";
-import { type InstalledSystem, issuesOf, languagesHere, systemsHere, usable } from "./here.ts";
+import { type InstalledSystem, issuesOf, languagesHere, npmOrigin, systemsHere, usable } from "./here.ts";
 import { installed, systemThemeText } from "./install.ts";
 import { madeText, newKinds, packageMade } from "./new.ts";
 import type { Available, Installed, ListedAvatar, ListedTheme, PackageResult } from "./result.ts";
@@ -154,7 +154,7 @@ export const packageCommand = defineCommand({
         if (result.kind === "language-installed") {
             const { language } = result;
             return [
-                `Installed ${language.name} (${language.code}) ${language.version}, the dashboard's words made by hand${language.verified ? "" : ", by someone else"}, for every campaign on this computer.`,
+                `Installed ${language.name} (${language.code}) ${language.version}, the dashboard's words made by hand${language.from === "engine" ? "" : ", by someone else"}, for every campaign on this computer.`,
                 result.replaced === undefined ? "" : `It takes the place of ${result.replaced}.`,
                 result.missing === 0 ? "" : `The ${result.missing} phrases it lacks stay as the dashboard has them, its own or translated on the fly.`,
             ].filter((line) => line !== "").join(" ");
@@ -171,7 +171,7 @@ export const packageCommand = defineCommand({
         if (result.kind === "system-installed") {
             const { system } = result;
             return [
-                `Installed the game system ${system.name}${system.version === undefined ? "" : ` ${system.version}`}, ${system.title}${system.verified ? "" : ", not verified: at the player's risk"}.`,
+                `Installed the game system ${system.name}${system.version === undefined ? "" : ` ${system.version}`}, ${system.title}${system.from === "engine" ? "" : ", not verified: at the player's risk"}.`,
                 // In a setup with no system yet, the one just installed is chosen next (D-513 (1)).
                 system.used
                     ? "The campaign plays it."
@@ -221,7 +221,7 @@ export const packageCommand = defineCommand({
         }
 
         const installedLines = result.installed.map((one) =>
-            "broken" in one ? `${one.name} (broken: ${one.broken}; install it again)` : `${one.name} ${one.version}${one.verified ? "" : " (not verified)"}${one.used ? ", used by the campaign" : ""}`
+            "broken" in one ? `${one.name} (broken: ${one.broken}; install it again)` : `${one.name} ${one.version}${one.from === "engine" ? "" : " (not verified)"}${one.used ? ", used by the campaign" : ""}`
         );
         return [
             `Extensions on this computer: ${installedLines.length === 0 ? "none" : installedLines.join("; ")}.`,
@@ -325,7 +325,8 @@ function listed(root: string | undefined, context: Context): PackageResult
                 version: extension.version,
                 title: extension.title,
                 about: extension.about,
-                verified: isVerified(extension.package, extension.linked),
+                ...npmOrigin(extension.package, found.folder),
+                code: extension.code !== undefined || extension.page !== undefined,
                 used: used.includes(extension.package),
                 ...issues,
             };
@@ -335,7 +336,13 @@ function listed(root: string | undefined, context: Context): PackageResult
     });
     const adventures = root === undefined
         ? []
-        : installedAdventures(root).map((one) => ({ title: one.title, version: one.version, ...(one.since === undefined ? {} : { since: one.since }), removable: storyTouching(root, one) === undefined }));
+        : installedAdventures(root).map((one) => ({
+            title: one.title,
+            version: one.version,
+            ...packageOrigin({ by: "data", source: one.from, author: one.author }),
+            ...(one.since === undefined ? {} : { since: one.since }),
+            removable: storyTouching(root, one) === undefined,
+        }));
     const systems = systemsHere(root ?? context.folder, context);
     return { kind: "list", installed: here, missing: used.filter((name) => !here.some((one) => one.package === name)), adventures, systems, languages: languagesHere(context), themes: themesListed(context), avatars: avatarsListed(context) };
 }
@@ -379,7 +386,7 @@ function codeText(loaded: { runs: true; } | { why: string; } | undefined): strin
 /** A game system as list says it: its name and version, from which package, and whether the campaign plays it. */
 function systemLine(system: InstalledSystem): string
 {
-    const from = system.package === undefined ? ", the engine's own" : ` from ${system.package}${system.verified ? "" : " (not verified)"}`;
+    const from = system.package === undefined ? ", the engine's own" : ` from ${system.package}${system.from === "engine" ? "" : " (not verified)"}`;
     return `${system.name}${system.version === undefined ? "" : ` ${system.version}`}${from}${system.used ? ", played by the campaign" : ""}`;
 }
 

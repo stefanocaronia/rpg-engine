@@ -245,10 +245,10 @@ The `package` command; `--json` returns data.
 | `uninstall <name>` | takes it off the computer |
 | `new "<title>" --kind extension` | a skeleton with example, tests and CI; `--kind system` too |
 
-- A bare name is ours, under `@rpgengine/`, verified. Others need their scope or `npm:name`; folders and `.tgz` files are never verified.
+- A bare name is ours, under `@rpgengine/`. Others need their scope or `npm:name`. Packages shows whose: RPG Engine, community or local.
 - It installs the newest version this engine reads; offline, from npm's cache.
 - `status` tells the master of updates, at most daily; it never updates.
-- A package not ours installs and runs only after the player's yes in the host's form or an OS window, valid for that version and files; another version or a changed file asks again.
+- Community and local packages install and run only after the player's yes in the host's form or an OS window, valid for that version and files; another version or a changed file asks again.
 - The same command installs every kind, told by the file at its top: a game system (`system.yaml`), a language (`language.yaml`, from npm too), an adventure (`adventure.yaml`), a theme (`theme.yaml`).
 - **Data packages** (adventures, themes, languages) come from a GitHub link, a `.zip` or a folder. A GitHub repository carries the topic `rpg-engine-adventure`, `rpg-engine-theme` or `rpg-engine-language`; its link reads the default branch, or the branch or tag after `/tree/`.
 - A theme or a language is unpacked once for every campaign on the computer, and updated only from the repository it came from. Its `engine` in the yaml, quoted (`engine: "0.22"`), is the lowest RPG Engine that reads it.

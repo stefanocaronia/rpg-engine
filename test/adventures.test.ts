@@ -698,7 +698,7 @@ describe("the adventures on the dashboard's page (D-483)", () => {
         const added = await send("POST", "/api/add", readFileSync(adventureZip()), { "content-type": "application/zip", "x-file-name": encodeURIComponent("Il pozzo.adventure.zip") });
         expect(added.status).toBe(202);
         const listed = JSON.parse((await send("GET", "/api/packages")).body.toString("utf8")) as { adventures: { title: string; }[]; };
-        expect(listed.adventures).toMatchObject([{ title: "Il pozzo", version: "1.0.0" }]);
+        expect(listed.adventures).toMatchObject([{ title: "Il pozzo", version: "1.0.0", from: "local", author: "Ada" }]);
         expect(dashboard.news().lines.join(" ")).toContain("The player, on the dashboard, added an adventure: Installed the adventure Il pozzo 1.0.0");
 
         const twice = await send("POST", "/api/add", new TextEncoder().encode("not a zip"), { "x-file-name": "broken.zip" });

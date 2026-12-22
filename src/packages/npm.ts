@@ -153,9 +153,16 @@ export function issuesPage(manifest: { bugs?: unknown; repository?: unknown; }):
         return bugs;
     }
 
-    const repository = typeof manifest.repository === "string" ? manifest.repository : fieldOf(manifest.repository, "url");
-    const github = repository === undefined ? null : githubRepository.exec(repository.trim());
-    return github === null ? undefined : `https://github.com/${github[1]}/${github[2]}/issues`;
+    const github = gitHubPlace(manifest.repository);
+    return github === undefined ? undefined : `https://github.com/${github.owner}/${github.name}/issues`;
+}
+
+/** The owner and the name of a repository on GitHub, by its link or as a package.json's `repository` writes it; undefined for anything else. */
+export function gitHubPlace(repository: unknown): { owner: string; name: string; } | undefined
+{
+    const written = typeof repository === "string" ? repository : fieldOf(repository, "url");
+    const found = written === undefined ? null : githubRepository.exec(written.trim());
+    return found === null ? undefined : { owner: found[1], name: found[2] };
 }
 
 // A repository on GitHub as package.json may write it: a git, https or ssh address, github:owner/name, or owner/name alone, which npm reads as GitHub's.

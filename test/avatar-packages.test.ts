@@ -315,8 +315,8 @@ describe("the avatars on the dashboard", () => {
         expect(answer.avatars[1]).toMatchObject({ form: "pictures", asleep: "/avatars/masks/asleep.png" });
         expect(answer.avatars[1].moods?.sad).toBe("/avatars/masks/m.svg");
         expect(JSON.parse((await send("GET", "/api/packages")).body).avatars).toEqual([
-            { id: "masks", name: "Masks", form: "pictures" },
-            { id: "wizard", name: "Wizard", version: "1.0.0", form: "drawing" },
+            { id: "masks", name: "Masks", from: "local", form: "pictures" },
+            { id: "wizard", name: "Wizard", from: "community", author: "ada", version: "1.0.0", form: "drawing" },
         ]);
     });
 
@@ -377,7 +377,7 @@ describe("the catalog's avatars", () => {
 
         const listed = (await catalog(folder, { ...context, download })).catalog;
         expect(listed.entries.filter((one) => one.kind === "avatar")).toEqual([
-            expect.objectContaining({ kind: "avatar", title: "Wizard", description: "An old wizard", author: "ada", version: "1.1.0", verified: false, code: false, source: "https://github.com/ada/wizard" }),
+            expect.objectContaining({ kind: "avatar", title: "Wizard", description: "An old wizard", author: "ada", version: "1.1.0", from: "community", code: false, source: "https://github.com/ada/wizard" }),
         ]);
         expect(listed.entries.find((one) => one.kind === "avatar")?.installed).toBeUndefined();
     });

@@ -10,8 +10,9 @@ import { linkFileName } from "../../core/packages/linked.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
+import { packageOrigin } from "../../packages/index.ts";
 import { type InstalledTheme, previewMapped, readTheme, themeFileName, themeFilesNamed, themeId, themeTemplate } from "../../themes/index.ts";
-import { keptFiles, placeTrial, themesFolder, themesHere, writeTrial } from "../shared/packages/unpacked.ts";
+import { keptFiles, placeTrial, themesFolder, themesHere, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
 import type { ListedTheme, PackageResult } from "./result.ts";
@@ -129,6 +130,7 @@ export function themesListed(context: Context): ListedTheme[]
     return themesHere(context).map((one) => ({
         id: one.id,
         name: one.theme?.name ?? one.id,
+        ...packageOrigin({ by: "data", source: one.linked === true ? one.folder : unpackedSource(one.entry) }),
         ...(one.theme?.version === undefined ? {} : { version: one.theme.version }),
         // Where the dashboard serves its preview, among its installed themes' files (D-640).
         ...(one.theme?.preview === undefined ? {} : { preview: previewMapped(one.theme.preview, (file) => `/themes/${one.id}/${file.split("/").map(encodeURIComponent).join("/")}`) }),

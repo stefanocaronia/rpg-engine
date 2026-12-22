@@ -272,19 +272,25 @@ export async function changeSaves(change: SavesChange): Promise<string | undefin
     }
 }
 
+/** Whose a package is, as the server says it: RPG Engine's, the community's from npm or a link, or local, from a folder or a file of this computer; who made it, when known. */
+export interface ShownOrigin
+{
+    from: "engine" | "community" | "local";
+    author?: string;
+}
+
 /** An extension on this computer (D-475): with whether the campaign uses it, or broken when it does not read; with where its problems are reported. */
 export type ShownExtension =
-    | { name: string; package: string; version: string; title: string; about: string; verified: boolean; used: boolean; issues?: string; }
+    | ({ name: string; package: string; version: string; title: string; about: string; code: boolean; used: boolean; issues?: string; } & ShownOrigin)
     | { name: string; package: string; broken: string; issues?: string; };
 
 /** A game system on this computer (D-485): the campaign plays one, chosen in its setup; one npm installed has its package. */
-export interface ShownSystem
+export interface ShownSystem extends ShownOrigin
 {
     name: string;
     title: string;
     version?: string;
     package?: string;
-    verified: boolean;
     used: boolean;
     code: boolean;
     /** Where its problems are reported, as its package says. */
@@ -292,13 +298,12 @@ export interface ShownSystem
 }
 
 /** A language package on this computer (D-485 (3)): the dashboard's words made by hand, for every campaign. */
-export interface ShownLanguage
+export interface ShownLanguage extends ShownOrigin
 {
     code: string;
     name: string;
     package: string;
     version: string;
-    verified: boolean;
     /** A package of data alone, from a link, a .zip or a folder, never npm (D-574). */
     unpacked?: true;
     /** Where its problems are reported, as its package says. */
@@ -306,7 +311,7 @@ export interface ShownLanguage
 }
 
 /** A theme installed on this computer for every campaign (D-574): its id and name, its version if it gives one; why it is not offered, when it fails a check. */
-export interface ShownInstalledTheme
+export interface ShownInstalledTheme extends ShownOrigin
 {
     id: string;
     name: string;
@@ -317,7 +322,7 @@ export interface ShownInstalledTheme
 }
 
 /** An avatar of the game master installed on this computer (D-662): its id, name, version and line, the folder a linked one is read from, why one fails its checks. */
-export interface ShownInstalledAvatar
+export interface ShownInstalledAvatar extends ShownOrigin
 {
     id: string;
     name: string;
@@ -328,7 +333,7 @@ export interface ShownInstalledAvatar
 }
 
 /** An adventure of the campaign, with the game date it came in on, and whether it can still go: not once the story touched it (D-476). */
-export interface ShownAdventure
+export interface ShownAdventure extends ShownOrigin
 {
     title: string;
     version: string;
@@ -488,14 +493,12 @@ export async function readModules(): Promise<ShownModule[]>
 export type PackageKind = "system" | "adventure" | "extension" | "language" | "theme" | "avatar";
 
 /** A package one may add (D-486): what the player needs to trust it, whether it brings code, what to add it by, and whether it is here already. */
-export interface CatalogEntry
+export interface CatalogEntry extends ShownOrigin
 {
     kind: PackageKind;
     title: string;
     description?: string;
-    author?: string;
     version?: string;
-    verified: boolean;
     code: boolean;
     source: string;
     /** Its version here; empty for a theme installed without one. */

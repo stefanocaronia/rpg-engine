@@ -71,7 +71,8 @@ export async function readDataSpec(spec: string, context: Context): Promise<Data
         const repository = gitHubRepository(spec);
         // Its kind is known only once it is read: the most an adventure may weigh, and a theme's, an avatar's or a language's .zip refused before it is unpacked.
         const bytes = await context.download(repository?.zip ?? spec, largestAdventure, context.signal);
-        return zipDataPackage(bytes, spec, repository?.link ?? spec);
+        // A link to one commit stays whole as where it came from: GitHub serves a fork's commit under the repository it was forked from.
+        return zipDataPackage(bytes, spec, repository === undefined || namesCommit(spec) ? spec.trim() : repository.link);
     }
 
     const path = resolve(spec);
@@ -88,6 +89,12 @@ export async function readDataSpec(spec: string, context: Context): Promise<Data
 
     const found = filesIn(path, () => true).map((one): [string, Uint8Array] => [relative(path, one).split(sep).join("/"), files().bytes(one) ?? new Uint8Array()]);
     return { ...dataPackageOf(path, found), source: path };
+}
+
+/** Whether a GitHub link names one commit, by its hash, after /tree/. */
+export function namesCommit(link: string): boolean
+{
+    return /\/tree\/[0-9a-f]{7,40}\/?(?:[#?].*)?$/i.test(link.trim());
 }
 
 /**

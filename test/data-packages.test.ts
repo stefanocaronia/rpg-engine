@@ -368,7 +368,7 @@ describe("a language as a package of data alone", () => {
             [".source", "guide.md", "language.yaml", "phrases.json", "systems", "systems/fake", "systems/fake/words", "systems/fake/words/de.yaml"],
         );
         const listed = JSON.parse((await rpg("package", "list", "--json")).output) as { languages: Record<string, unknown>[]; };
-        expect(listed.languages).toEqual([{ code: "de", name: "Deutsch", package: "language-de", version: "1.2.0", verified: false, unpacked: true }]);
+        expect(listed.languages).toEqual([{ code: "de", name: "Deutsch", package: "language-de", version: "1.2.0", from: "local", unpacked: true }]);
         expect(readLogFile(folder).at(-1)).toMatchObject({ type: "package-installed", data: { package: "language-de", version: "1.2.0", kind: "language" } });
     });
 
@@ -492,7 +492,7 @@ describe("the themes on the dashboard", () => {
         expect(added.status).toBe(202);
         expect(JSON.parse(added.body)).toEqual({ kind: "theme" });
         expect(dashboard.news().lines.join(" ")).toContain("The player, on the dashboard, added ledger.zip: Installed the theme Ledger for every campaign");
-        expect(JSON.parse((await send("GET", "/api/packages")).body).themes).toEqual([{ id: "ledger", name: "Ledger" }]);
+        expect(JSON.parse((await send("GET", "/api/packages")).body).themes).toEqual([{ id: "ledger", name: "Ledger", from: "local" }]);
 
         const given = JSON.parse((await send("GET", "/api/theme")).body) as { system: string; themes: { id: string; name: string; css: string; icons: Record<string, string>; }[]; };
         expect(given).toMatchObject({ system: "free", themes: [{ id: "ledger", name: "Ledger", icons: { party: "M5 4h14v16H5Z M9 9h6 M9 13h6" } }] });
@@ -506,7 +506,7 @@ describe("the themes on the dashboard", () => {
         writeFileSync(join(author, "shots", "light.png"), onePixel);
         await runCommandLine(["package", "install", author], { ...context, files: session });
         const preview = { light: "/themes/ledger/shots/light.png", dark: "/themes/ledger/shots/dark.png" };
-        expect(JSON.parse((await send("GET", "/api/packages")).body).themes).toEqual([{ id: "ledger", name: "Ledger", preview }]);
+        expect(JSON.parse((await send("GET", "/api/packages")).body).themes).toEqual([{ id: "ledger", name: "Ledger", from: "local", preview }]);
         expect((JSON.parse((await send("GET", "/api/theme")).body) as { themes: { preview: unknown; }[]; }).themes[0].preview).toEqual(preview);
         expect((await send("GET", preview.light)).status).toBe(200);
         const picture = await send("GET", preview.dark);
@@ -652,7 +652,7 @@ describe("the catalog of GitHub's packages of data alone", () => {
             ["theme", "https://github.com/ada/ledger", "2.0.0", "1.0.0", true],
             ["theme", "https://github.com/eve/ledger", "9.0.0", undefined, false],
         ]);
-        expect(fromGitHub.find((one) => one.kind === "theme")).toMatchObject({ description: "A green theme", author: "ada", verified: false, code: false, stars: 3 });
+        expect(fromGitHub.find((one) => one.kind === "theme")).toMatchObject({ description: "A green theme", author: "ada", from: "community", code: false, stars: 3 });
         expect(fromGitHub.find((one) => one.kind === "language")).toMatchObject({ language: "de" });
         expect(read.failed.github).toBeUndefined();
     });

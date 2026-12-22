@@ -8,8 +8,8 @@ import { Icon, type IconName } from "../parts/icons.tsx";
 import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
-import { arrowStep, foldedText, isolated, pageDirection, t } from "../text.ts";
-import { PackageRow, pageLanguage, type RowState, SaidNote, Trust, WorkNote } from "./rows.tsx";
+import { arrowStep, foldedText, isolated, t } from "../text.ts";
+import { Origin, PackageRow, pageLanguage, type RowState, SaidNote, WorkNote } from "./rows.tsx";
 
 // The rows of the catalog shown before "Show more": fewer on a phone, where the installed come after it.
 const shownWide = 5;
@@ -329,28 +329,21 @@ function CatalogRow(
 )
 {
     const here = hereState(entry, view);
-    const asksYes = !entry.verified && entry.code;
+    const asksYes = entry.from !== "engine" && entry.code;
     // An extension made for another game system than the campaign's says so in the place of Add: it would be refused once downloaded (D-548).
     const elsewhere = entry.kind === "extension" && entry.system !== undefined && view.system !== null && foldedText(entry.system) !== foldedText(view.system.name);
     const facts = [
-        entry.author !== undefined && !entry.verified && !entry.code ? t("by {author}", { author: entry.author }) : "",
         entry.levels === undefined ? "" : levelsText(entry.levels),
         entry.length ?? "",
         // An adventure's language; a language's own is its title.
         entry.language === undefined || entry.kind === "language" ? "" : languageName(entry.language, pageLanguage()) ?? entry.language,
         entry.stars === undefined || entry.stars === 0 ? "" : `★ ${entry.stars}`,
-        asksYes ? t("has code: asks your yes") : "",
         entry.kind === "system" && here === "none" && view.system !== null
             ? (writing() ? t("for a new adventure: this one stays in {system}", { system: systemNameLabel(view.system.name) }) : t("for a new campaign: this one stays in {system}", { system: systemNameLabel(view.system.name) }))
             : "",
     ].filter((fact) => fact !== "");
     const version = entry.update && entry.installed !== undefined && entry.installed !== "" && entry.version !== undefined
-        ? (
-            <span class="package-update">
-                <Icon name="update" />
-                {`${isolated(entry.installed)} ${pageDirection() === "rtl" ? "←" : "→"} ${isolated(entry.version)}`}
-            </span>
-        )
+        ? entry.installed
         : entry.version;
     const action = (word: string, label: string, icon: IconName, onClick: () => void, accent = false) => (
         <button
@@ -373,7 +366,7 @@ function CatalogRow(
             badges={
                 <>
                     {named && <span class="package-kind">{kindLabel(entry.kind)}</span>}
-                    <Trust verified={entry.verified} code={entry.code} author={entry.author} />
+                    <Origin {...entry} />
                 </>
             }
             about={entry.description === undefined || entry.kind === "adventure" ? entry.description : phraseLabel(entry.description)}
@@ -387,7 +380,7 @@ function CatalogRow(
             needs={needs}
             focusable
             actions={entry.update && entry.kind !== "adventure"
-                ? action(t("Update"), t("Update {name} to {version}", { name: entryTitle(entry), version: entry.version ?? "" }), "update", onUpdate, true)
+                ? action(entry.version === undefined ? t("Update") : t("Update to {version}", { version: entry.version }), t("Update {name} to {version}", { name: entryTitle(entry), version: entry.version ?? "" }), "update", onUpdate, true)
                 : here === "used" || (here === "here" && entry.kind !== "extension")
                 ? (
                     <span class="package-here">
