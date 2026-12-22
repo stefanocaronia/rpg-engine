@@ -112,7 +112,7 @@
     }
 
     .person-panel:not(.compact, .figured) .person-word {
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
     }
 
     .person-panel.quiet .person-word,
@@ -231,7 +231,7 @@
     }
 
     .person-panel.compact .person-word {
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     /* One of the party at their dying point (D-461): the picture greyed, as on the card, darker and faded when dead; the pip of their state in the tint of
@@ -294,7 +294,7 @@
         display: grid;
         gap: 2px;
         color: var(--low);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 

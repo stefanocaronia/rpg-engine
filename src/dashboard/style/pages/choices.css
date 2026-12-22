@@ -45,7 +45,7 @@
 
     .choices-notice-words small {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 400;
     }
 
@@ -127,7 +127,7 @@
 
     .choices-head h2 {
         margin: 2px 0 4px;
-        font-size: 1.4rem;
+        font-size: var(--text-page);
         overflow-wrap: anywhere;
     }
 
@@ -160,7 +160,7 @@
         background: var(--float);
         color: var(--ink);
         font: inherit;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         text-align: start;
         cursor: pointer;
@@ -175,7 +175,7 @@
         padding: 0 4px;
         border: 1.5px solid var(--muted);
         border-radius: 999px;
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 
@@ -247,7 +247,7 @@
     .choice-item-head h3 {
         min-width: 0;
         margin: 0;
-        font-size: 1.125rem;
+        font-size: var(--text-title);
         overflow-wrap: anywhere;
     }
 
@@ -260,7 +260,7 @@
         border-radius: 999px;
         background: var(--tinted);
         color: var(--accent);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 
@@ -283,13 +283,13 @@
     .choice-note {
         margin: -2px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .choices-problem {
         margin: 0;
         color: var(--low);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -373,7 +373,7 @@
 
     .choice-card.chosen {
         border-color: var(--gold);
-        box-shadow: inset 0 0 0 1px var(--gold);
+        box-shadow: var(--line-inside) var(--gold);
     }
 
     .choice-card.chosen .choice-mark {
@@ -413,11 +413,11 @@
     }
 
     .choice-card.chosen:has(.choice-read[aria-current="true"]) {
-        box-shadow: inset var(--chosen-bar-width) 0 0 var(--chosen-bar), inset 0 0 0 1px var(--gold);
+        box-shadow: inset var(--chosen-bar-width) 0 0 var(--chosen-bar), var(--line-inside) var(--gold);
     }
 
     .choice-card.chosen:has(.choice-read[aria-current="true"]):dir(rtl) {
-        box-shadow: inset calc(-1 * var(--chosen-bar-width)) 0 0 var(--chosen-bar), inset 0 0 0 1px var(--gold);
+        box-shadow: inset calc(-1 * var(--chosen-bar-width)) 0 0 var(--chosen-bar), var(--line-inside) var(--gold);
     }
 
     .choices-body.reading .choice-about {
@@ -452,7 +452,7 @@
         margin-inline-end: 10px;
         color: var(--gold-ink);
         font-family: var(--number-font, inherit);
-        font-size: 1.6rem;
+        font-size: var(--text-number);
         font-weight: 800;
         line-height: 1;
     }
@@ -471,7 +471,7 @@
     .choice-hand label {
         flex-basis: 100%;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .choice-hand input {
@@ -511,7 +511,7 @@
         flex-basis: 100%;
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Empty, it keeps its place for a screen reader without a gap of its own. */
@@ -549,7 +549,7 @@
         border: 1px solid var(--gold);
         border-radius: var(--radius-m);
         background: var(--float);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -628,7 +628,7 @@
 
     .choices-after {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .choices-done {

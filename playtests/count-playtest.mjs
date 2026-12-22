@@ -3,6 +3,7 @@
 // It prints a table to paste in the report, and writes the details next to the results folder, in numbers.json.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { costMeter } from "./chat-cost.mjs";
 
 const [results, scenarioWorld] = process.argv.slice(2);
 
@@ -85,18 +86,22 @@ function countSession(folder, before)
         contextFirstTurn: 0,
         contextLargest: { tokens: 0, turn: "" },
     };
+    const costSoFar = costMeter();
     let previousCost = 0;
     let handshakePending = true;
 
     for (const turn of turns) {
-        const result = turn.events.find((event) => event.type === "result");
+        // A turn in which the chat gave way to a new one, as after a save loaded, has a result for each.
+        const results = turn.events.filter((event) => event.type === "result");
+        const duration = results.reduce((sum, result) => sum + (result.duration_ms ?? 0), 0);
+        const steps = results.reduce((sum, result) => sum + (result.num_turns ?? 0), 0);
         const assistant = turn.events.filter((event) => event.type === "assistant" && !event.parent_tool_use_id);
         // The master's own calls: those of the character agent it calls are counted apart (D-490).
         const toolUses = assistant.flatMap((event) => event.message.content.filter((block) => block.type === "tool_use"));
         const toolResults = new Map(turn.events.filter((event) => event.type === "user").flatMap(contentOf).filter((block) => block.type === "tool_result").map((block) => [block.tool_use_id, block]));
         const text = assistant.flatMap((event) => event.message.content).filter((block) => block.type === "text").map((block) => block.text.trim()).join("\n\n");
         counts.characterAgent.push(...characterCalls(turn, toolUses.filter(isCharacterCall), worldPages));
-        counts.apiRounds += result?.num_turns ?? 0;
+        counts.apiRounds += steps;
         counts.callsPerTurn.push({ turn: turn.label, calls: toolUses.length });
 
         if (toolUses.length === 0) {
@@ -134,7 +139,7 @@ function countSession(folder, before)
             countRpgCall(counts, turn.label, name, use.input ?? {}, outputText, { eventPages, playerCharacters }, Boolean(output?.is_error));
         }
 
-        counts.denials.push(...(result?.permission_denials ?? []).map((denial) => ({ turn: turn.label, ...denial })));
+        counts.denials.push(...results.flatMap((result) => result.permission_denials ?? []).map((denial) => ({ turn: turn.label, ...denial })));
         counts.masterWords.push({ turn: turn.label, words: words(text) });
         counts.masterWordsOutsideBrackets.push({ turn: turn.label, words: words(outsideBrackets(text)) });
 
@@ -142,11 +147,11 @@ function countSession(folder, before)
             counts.firstMessageQuestionMarks = (text.match(/\?/g) ?? []).length;
         }
 
-        const cost = result?.total_cost_usd ?? previousCost;
+        const cost = costSoFar(results);
         counts.costs.push({ turn: turn.label, cost: round(cost - previousCost) });
         previousCost = cost;
-        counts.durations.push(result?.duration_ms ?? 0);
-        counts.speed.push({ turn: turn.label, seconds: (result?.duration_ms ?? 0) / 1000, steps: result?.num_turns ?? 0, calls: toolUses.length });
+        counts.durations.push(duration);
+        counts.speed.push({ turn: turn.label, seconds: duration / 1000, steps, calls: toolUses.length });
 
         for (const event of assistant) {
             const usage = event.message.usage ?? {};

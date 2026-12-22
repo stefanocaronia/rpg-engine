@@ -2,7 +2,7 @@
 // from the dashboard's chat as a person does and reads only what the page shows (D-658). How to prepare and run it: README.md in this folder.
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,6 +13,7 @@ import { codexReader } from "./codex-turn.mjs";
 import { notYetRead, turnBegins } from "./one-answer.mjs";
 import { pagePlayer, readMoments } from "./page-player.mjs";
 import { tableChat } from "./table-chat.mjs";
+import { builtEngine, testedCode } from "./tested-engine.mjs";
 
 const usage = [
     "Usage, from the repo (see playtests/README.md):",
@@ -27,8 +28,9 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 const out = resolve(options.out);
 const playerFolder = join(out, "player");
 const playerChatFile = join(out, "player-session.txt");
-// Never an API key, which pays by the call: the master and the player run on the user's plan (D-493).
-const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|ANTHROPIC)/i.test(name)));
+// Never an API key, which pays by the call: the master and the player run on the user's plan (D-493). Once the engine under test is built, its rpg is first
+// on the PATH.
+let environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|ANTHROPIC)/i.test(name)));
 // Antigravity and Codex play the master at the table, as Claude Code does (acp-turn.mjs, codex-turn.mjs); a local model of Ollama plays it through Codex's
 // exec, with no page (codex-master.mjs), as the table offers only the models Codex lists.
 const codexHost = options["master-host"] === "codex";
@@ -73,30 +75,33 @@ try {
     fail(error.message);
 }
 
-/** Checks the repo, the build, the folders and the campaign, then alternates player and master; end.json and the campaign's copy are written however it ends. */
+/** Checks the folders, the code under test, its build and the campaign, then alternates player and master; end.json and the campaign's copy are written however it ends. */
 async function playSession()
 {
-    const tested = testedCode();
     const moments = codexExec ? [] : readMoments(options.moments);
     const campaign = resolve(options.campaign);
     const folder = join(out, `session-${Number(options.session)}`);
     checkFolders(campaign);
+    const tested = testedCode(repo, { uncommitted: options.uncommitted, environment });
+    console.log(`Testing ${tested.commit}${tested.uncommitted === undefined ? "" : ` with ${tested.uncommitted.length} files not committed, whoever changed them:\n${tested.uncommitted.join("\n")}`}`);
     const memory = [options.prepared ? readFileSync(options.prepared, "utf8").trim() : "", options.from ? earlierEvenings() : ""].filter(Boolean).join("\n\n");
-    const rpg = checkBuild();
+    const engine = builtEngine(repo, tested, out, environment);
+    const rpg = engine.cli;
+    environment = engine.environment;
     // How the table starts Claude Code, from the build just made, so that /context is asked as the master will start.
-    const program = await import(pathToFileURL(join(repo, "dist", "master", "claude-code", "program.js")).href);
+    const program = await import(pathToFileURL(join(engine.folder, "dist", "master", "claude-code", "program.js")).href);
     const hostFiles = initHostFiles(rpg);
 
     if (options.from) {
         copySave(campaign, hostFiles);
     }
 
-    checkCampaign(campaign, hostFiles);
+    checkCampaign(campaign, hostFiles, rpg);
     checkRestart(folder, campaign);
 
     if (options.check) {
         mkdirSync(out, { recursive: true });
-        await checkMaster(campaign, join(out, "check-context.md"), program);
+        await checkMaster(campaign, join(out, "check-context.md"), program, engine.folder);
         console.log(`Checked: ${campaign} is ready for session ${options.session}, the master isolated (${join(out, "check-context.md")}). Nothing was played.`);
         return;
     }
@@ -108,13 +113,17 @@ async function playSession()
         writeFileSync(join(folder, "tested.diff"), tested.diff);
     }
 
+    // The profile as it is now, whatever happens to its file while the session is played.
+    copyFileSync(options.profile, join(folder, "profile.md"));
+    options.profile = join(folder, "profile.md");
     const masterSession = { id: randomUUID(), started: false };
     const claudeVersion = claude(["--version"], out, "").stdout.trim();
     const host = codexExec ? { codex: codexVersion(environment), home: codexHomeUsed } : undefined;
-    const code = { commit: tested.commit, ...(tested.tree === undefined ? {} : { tree: tested.tree, uncommitted: "the working tree, as tested.diff shows it against the commit" }) };
     writeJson(join(folder, "meta.json"), {
         started: new Date().toISOString(),
-        ...code,
+        commit: tested.commit,
+        tree: tested.tree,
+        ...(tested.uncommitted === undefined ? {} : { uncommitted: tested.uncommitted }),
         rpg,
         claude: claudeVersion,
         node: process.version,
@@ -125,7 +134,7 @@ async function playSession()
     });
 
     if (host === undefined) {
-        await checkMaster(campaign, join(folder, "context.md"), program);
+        await checkMaster(campaign, join(folder, "context.md"), program, engine.folder);
     } else {
         writeFileSync(join(folder, "context.md"), `Codex ${host.codex}, with CODEX_HOME ${host.home}, signed in there by the player, the campaign trusted for the run, so it reads the campaign's AGENTS.md and .codex/config.toml (the rpg server).\n`);
     }
@@ -133,7 +142,7 @@ async function playSession()
     const progress = { stop: "error", count: 0, masterCost: 0, playerRunCost: 0 };
     // Antigravity's lines read as the table reads its calls, by the build's own reading; Codex's by its protocol's items.
     const reader = antigravityHost
-        ? { name: "acp", read: acpReader((await import(pathToFileURL(join(repo, "dist", "master", "antigravity", "tools.js")).href)).toolOf) }
+        ? { name: "acp", read: acpReader((await import(pathToFileURL(join(engine.folder, "dist", "master", "antigravity", "tools.js")).href)).toolOf) }
         : codexHost && !codexExec
         ? { name: "codex", read: codexReader(options["master-model"]) }
         : undefined;
@@ -217,12 +226,8 @@ async function playTurns({ campaign, folder, rpg, masterSession, progress, memor
             const master = chat ? await chat.turn(player.message, streamFile) : hostTurn(campaign, host, masterSession, player.message, streamFile);
             await page?.turnEnds(count);
             record(folder, `M${count}`, master.text);
-            progress.masterCost = master.cost;
-            const stop = stopReason(master, player.endSession, count >= hard);
 
-            if (stop) {
-                progress.stop = stop;
-                progress.detail = master.isolation || master.error || undefined;
+            if (stopsAfter(master, progress, player.endSession, count >= hard)) {
                 return;
             }
 
@@ -236,7 +241,11 @@ async function playTurns({ campaign, folder, rpg, masterSession, progress, memor
             // The rest of the master's message: what a question in this turn already showed the player is not sent again.
             const rest = notYetRead(folder, master.text);
             const woken = said && chat ? await pageTurn(chat, page, folder, `${count}-bell`) : undefined;
-            progress.masterCost = woken?.cost ?? progress.masterCost;
+
+            if (woken !== undefined && stopsAfter(woken, progress, false, false)) {
+                return;
+            }
+
             const unread = [rest, woken === undefined ? "" : notYetRead(folder, woken.text)].filter(Boolean).join("\n\n") || "(The master's message ends there.)";
             // The page as it is after the turn the page started, if any.
             const seen = page?.takeSeen() ?? [];
@@ -275,6 +284,20 @@ async function pageTurn(chat, page, folder, label)
     await page.turnEnds(label);
     record(folder, `M${label}, started from the dashboard`, woken?.text ?? "(No turn began: the sentence did not reach the master.)");
     return woken;
+}
+
+/** Whether the session ends after this master turn, the player's or one the page started: `progress` then says why, and always the cost so far. */
+function stopsAfter(master, progress, playerEnded, atHardCap)
+{
+    const stop = stopReason(master, playerEnded, atHardCap);
+    progress.masterCost = master.cost;
+
+    if (stop) {
+        progress.stop = stop;
+        progress.detail = master.isolation || master.error || undefined;
+    }
+
+    return stop !== "";
 }
 
 /** Why the session ends after this master turn, if it does: a broken isolation voids the run; then errors, the budget, the player's goodbye, the hard cap. */
@@ -382,60 +405,6 @@ function withImages(prompt, images)
 {
     const pictures = images.map((path) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(path).toString("base64") } }));
     return JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: prompt }, ...pictures] } }) + "\n";
-}
-
-/**
- * The code under test, so the report can name exactly what it tested: the commit, refusing uncommitted changes; with --uncommitted, the commit and the working
- * tree as a git tree, untracked files included, with its diff against the commit, made through an index of its own so that the repo's stays as it is.
- */
-function testedCode()
-{
-    const commit = git("rev-parse", "HEAD");
-    const changes = git("status", "--porcelain");
-
-    if (!changes) {
-        return { commit };
-    }
-
-    if (!options.uncommitted) {
-        throw new Error(`The repo has uncommitted changes, so the run could not name the commit it tests. Commit them, or pass --uncommitted, then run again:\n${changes}`);
-    }
-
-    const folder = mkdtempSync(join(tmpdir(), "rpg-tested-"));
-
-    try {
-        const index = { GIT_INDEX_FILE: join(folder, "index") };
-        copyFileSync(resolve(repo, git("rev-parse", "--git-path", "index")), index.GIT_INDEX_FILE);
-        gitWith(index, "add", "--all");
-        return { commit, tree: gitWith(index, "write-tree"), diff: gitWith(index, "diff", "--cached", "--binary", commit) + "\n" };
-    } finally {
-        rmSync(folder, { recursive: true, force: true });
-    }
-}
-
-/** Builds dist/ from the commit and checks that the rpg command the campaign's .mcp.json starts is this build; returns its cli.js. */
-function checkBuild()
-{
-    const build = spawnSync("npm run build", { cwd: repo, shell: true, encoding: "utf8", env: environment });
-
-    if (build.status !== 0) {
-        throw new Error(`npm run build failed in ${repo}: fix the build, commit, and run again.\n${build.stdout}${build.stderr}`);
-    }
-
-    const linked = join(npmText("root -g"), "rpg-engine");
-
-    if (!existsSync(linked) || !isSame(realpathSync(linked), repo)) {
-        throw new Error(`The global rpg is not this repo's build: run npm link in ${repo}.`);
-    }
-
-    const onPath = (spawnSync(process.platform === "win32" ? "where" : "which", ["rpg"], { encoding: "utf8", env: environment }).stdout ?? "").split(/\r?\n/)[0].trim();
-    const npmBin = process.platform === "win32" ? npmText("prefix -g") : join(npmText("prefix -g"), "bin");
-
-    if (!onPath || !isSame(dirname(onPath), npmBin)) {
-        throw new Error(`The rpg command on the PATH is ${onPath || "missing"}, not npm's global one in ${npmBin}: run npm link in ${repo} and remove any other rpg from the PATH.`);
-    }
-
-    return realpathSync(join(linked, "dist", "cli", "cli.js"));
 }
 
 /** The output, and the campaign when given, sit outside the home folder and the repo and apart from each other: Claude Code loads the instructions of every folder above its own. */
@@ -611,7 +580,7 @@ function initHostFiles(rpg)
 }
 
 /** The campaign's instructions are this commit's start lines and nothing else: the host files are as rpg init writes them, and no other Claude Code settings or local instructions sit beside them. */
-function checkCampaign(campaign, hostFiles)
+function checkCampaign(campaign, hostFiles, rpg)
 {
     const text = (name) => existsSync(join(campaign, name)) ? readFileSync(join(campaign, name), "utf8") : undefined;
 
@@ -624,7 +593,7 @@ function checkCampaign(campaign, hostFiles)
         const expected = name === characterAgent && voicedByMaster(campaign) ? undefined : wanted;
 
         if (text(name) !== expected) {
-            throw new Error(`${join(campaign, name)} is not what this commit's rpg init writes: copy it from a campaign made now with rpg init, or start a new run.`);
+            throw new Error(`${join(campaign, name)} is not what the rpg init under test writes: make the campaign, or that file, with node ${rpg} init, or start a new run.`);
         }
     }
 
@@ -644,9 +613,9 @@ function checkCampaign(campaign, hostFiles)
  * What Antigravity will load as the master, found without starting it: its program, the campaign's server file, and the player's own servers, which it starts
  * beside the campaign's (D-578); a tool of one of them called in play voids the run (acp-turn.mjs). Written to `contextFile`.
  */
-async function checkAntigravity(campaign, contextFile)
+async function checkAntigravity(campaign, contextFile, engine)
 {
-    const { antigravity } = await import(pathToFileURL(join(repo, "dist", "master", "antigravity", "index.js")).href);
+    const { antigravity } = await import(pathToFileURL(join(engine, "dist", "master", "antigravity", "index.js")).href);
     const found = antigravity.program(environment, process.platform, homedir());
 
     if (found === undefined) {
@@ -678,9 +647,9 @@ async function checkAntigravity(campaign, contextFile)
  * plugins, skills, rules, personality, notify and memories the table leaves out (src/master/codex); a server of the player's started voids the run
  * (codex-turn.mjs). Written to `contextFile`.
  */
-async function checkCodex(campaign, contextFile)
+async function checkCodex(campaign, contextFile, engine)
 {
-    const { codex } = await import(pathToFileURL(join(repo, "dist", "master", "codex", "index.js")).href);
+    const { codex } = await import(pathToFileURL(join(engine, "dist", "master", "codex", "index.js")).href);
     const found = codex.program(environment, process.platform, homedir());
 
     if (found === undefined) {
@@ -717,13 +686,13 @@ function voicedByMaster(campaign)
     return /^voices:\s*master\s*$/m.test(readFileSync(join(campaign, "campaign.yaml"), "utf8"));
 }
 
-/** The checks of the master the table will start: Claude Code's /context, or what Antigravity or Codex will load. */
-async function checkMaster(campaign, contextFile, program)
+/** The checks of the master the table will start, by the build in the folder `engine`: Claude Code's /context, or what Antigravity or Codex will load. */
+async function checkMaster(campaign, contextFile, program, engine)
 {
     if (antigravityHost) {
-        await checkAntigravity(campaign, contextFile);
+        await checkAntigravity(campaign, contextFile, engine);
     } else if (codexHost) {
-        await checkCodex(campaign, contextFile);
+        await checkCodex(campaign, contextFile, engine);
     } else {
         checkIsolation(campaign, contextFile, program);
     }
@@ -911,34 +880,6 @@ function savedSession(values)
 function record(folder, label, text)
 {
     appendFileSync(join(folder, "dialogue.md"), `**${label}**\n\n${text}\n\n`);
-}
-
-function git(...args)
-{
-    return gitWith({}, ...args);
-}
-
-/** git with some variables of its own, such as another index. */
-function gitWith(variables, ...args)
-{
-    const run = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8", env: { ...environment, ...variables }, maxBuffer: 256 * 1024 * 1024 });
-
-    if (run.status !== 0) {
-        throw new Error(`git ${args.join(" ")} failed in ${repo}: ${run.stderr || run.error?.message}`);
-    }
-
-    return run.stdout.trim();
-}
-
-function npmText(command)
-{
-    const run = spawnSync(`npm ${command}`, { shell: true, encoding: "utf8", env: environment });
-
-    if (run.status !== 0 || !run.stdout.trim()) {
-        throw new Error(`npm ${command} failed: ${run.stderr || run.error?.message}`);
-    }
-
-    return run.stdout.trim();
 }
 
 function writeJson(path, value)

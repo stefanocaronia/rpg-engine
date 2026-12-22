@@ -6,8 +6,11 @@ import { commandAction, type ToolKind } from "../chat.ts";
 /** The subagents the master may start: a character played apart, and the painter of the pictures, Antigravity's way to make one. */
 export const allowedAgents = ["rpg-character", "image-generator"];
 
-/** Antigravity's tools that read the web, as the master is told where the table refuses another. */
-export const webTools = "search_web, and read_url_content for a page";
+/**
+ * Antigravity's tools that read the web, as the master is told where the table refuses another: a search alone, as `agy acp` gives the master no tool that
+ * opens a page (agy 1.5.27, T-580).
+ */
+export const webTools = "search_web, which tells what a search finds about a page and never opens it";
 
 // A tool of the rpg server, by the names a host gives one: mcp__rpg__status, rpg.status, rpg_status, rpg/status, or the title "rpg: status"; and as agy
 // 1.5.17 names one with many sessions in a process, mcp_rpg_status, with a suffix of eight hex digits or none (Chesspal, 2026-11-26; not seen here yet).
@@ -19,8 +22,8 @@ const actingKinds = ["execute", "edit", "delete", "move"];
 // Antigravity's own tools, by the names the table and its hook saw it give; write_to_file and the other writers are from its other modes, and of a kind
 // never allowed; the readers beside read_file are held to the folders as it is. ask_question asks the player in Antigravity's own way, and update_steps
 // keeps a plan of the turn (agy 1.5.18, Chesspal): the table shows neither. Any other is read by the protocol's kind. An MCP tool, a reading and the
-// subagents are read from their input, by the name Antigravity gives, never by a title. read_url_content, a page of the web read, is so named by its
-// fields, never seen in a recorded turn: to be confirmed. search_web comes of the protocol's kind search, held to the folder as a read, and the painter's
+// subagents are read from their input, by the name Antigravity gives, never by a title. read_url_content, a page of the web read, is a tool of its other
+// modes: known here, so that a master given it one day may use it. search_web comes of the protocol's kind search, held to the folder as a read, and the painter's
 // generate_image, asked in the master's session, of kind other (agy 1.5.27, T-243): by their names, a search of the web and a picture.
 const builtInKinds: Record<string, ToolKind> = {
     run_command: "shell",

@@ -4,6 +4,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { costMeter } from "./chat-cost.mjs";
 
 // How long the table may take to say its link, a turn to end, and the table to end once asked, in milliseconds.
 const linkWait = 60_000;
@@ -23,10 +24,10 @@ export async function tableChat({ cli, campaign, environment, folder, page, host
 {
     const trace = join(folder, "turns", "trace.jsonl");
     mkdirSync(join(folder, "turns"), { recursive: true });
-    // The run's environment, without the MCP variables of a Claude Code session it may have been started from and without a key that pays by the call (D-493),
-    // and, unless Codex is the master, with a Codex home of its own, which the table, setting up every host, would otherwise write in.
+    // The run's environment, without the MCP variables of a Claude Code session it may have been started from and without a key that pays by the call (D-493);
+    // Codex, the master or not, in the player's own home, signed in, as at any table.
     const kept = Object.fromEntries(Object.entries(environment).filter(([name]) => !/^MCP_/i.test(name) && name.toUpperCase() !== "OPENAI_API_KEY"));
-    const tableEnvironment = { ...kept, CODEX_HOME: codexHome ?? join(folder, "codex-home"), RPG_MASTER_TRACE: trace };
+    const tableEnvironment = { ...kept, ...(codexHome === undefined ? {} : { CODEX_HOME: codexHome }), RPG_MASTER_TRACE: trace };
     const table = spawn(process.execPath, [cli, "table"], { cwd: campaign, env: tableEnvironment, stdio: ["ignore", "pipe", "pipe"] });
     const errors = [];
     table.stderr.on("data", (data) => errors.push(String(data)));
@@ -65,7 +66,7 @@ export async function tableChat({ cli, campaign, environment, folder, page, host
     }
 
     // The lines of the trace already given to a turn; the chat's opening goes with the first.
-    const read = { lines: 0, init: undefined };
+    const read = { lines: 0, init: undefined, cost: costMeter() };
 
     // The lines since the last turn, in the turn's file; the turn's text as the page shows it. Another host than Claude Code has its lines as they were
     // beside the turn's, as <label>.acp.jsonl or <label>.codex.jsonl.
@@ -85,7 +86,7 @@ export async function tableChat({ cli, campaign, environment, folder, page, host
         const parsed = events.map((event) => event.event);
         read.init = parsed.findLast((event) => event.type === "system" && event.subtype === "init") ?? read.init;
         const text = await page.read(label);
-        return turnResult(parsed, text, state, read.init, model);
+        return turnResult(parsed, text, state, read, model);
     };
 
     return {
@@ -160,12 +161,13 @@ function writeLines(file, lines)
     writeFileSync(file, lines.join("\n") + (lines.length > 0 ? "\n" : ""));
 }
 
-/** What a turn gives the run: the page's text, the session's cost so far, what broke the master's isolation and what went wrong, if anything. */
-function turnResult(events, text, state, init, model)
+/** What a turn gives the run: the page's text, the session's cost so far, over all its chats, what broke the master's isolation and what went wrong, if anything. */
+function turnResult(events, text, state, read, model)
 {
-    const result = events.findLast((event) => event.type === "result");
+    const results = events.filter((event) => event.type === "result");
+    const result = results.at(-1);
     const error = stateProblem(state) || (!result ? "no result in the table's trace" : result.is_error ? String(result.result ?? result.subtype ?? "the turn failed") : "");
-    return { text, cost: result?.total_cost_usd ?? 0, isolation: isolationProblem(init, model), error };
+    return { text, cost: read.cost(results), isolation: isolationProblem(read.init, model), error };
 }
 
 /** What the chat's state says went wrong at a turn's end: the chat ended, or the turn did not; "" when it is idle. */

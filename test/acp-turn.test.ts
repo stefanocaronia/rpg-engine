@@ -94,6 +94,18 @@ describe("Antigravity's turns in a playtest's counts", () => {
         ]);
     });
 
+    it("follow the master into the new chat a save loaded opens: its words there are the master's, not a subagent's", () => {
+        const read = acpReader(toolOf);
+        const turn = (chat: string): Turn =>
+            read([
+                entry("in", { id: 5, method: "session/prompt", params: { sessionId: chat, prompt: [] } }, 0),
+                update({ sessionUpdate: "agent_message_chunk", messageId: "m1", content: { type: "text", text: chat } }, chat),
+                out({ id: 5, result: { stopReason: "end_turn" } }, 1),
+            ]);
+        const parents = ["first", "second"].map((chat) => turn(chat).events.find((event) => event.type === "assistant")?.parent_tool_use_id);
+        expect(parents).toEqual([undefined, undefined]);
+    });
+
     it("void the run on a tool of another server, and fail the turn on the host's error or on no answer", () => {
         const read = acpReader(toolOf);
         const other = read([

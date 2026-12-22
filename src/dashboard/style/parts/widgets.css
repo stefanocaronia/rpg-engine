@@ -99,7 +99,7 @@
         border: 1px solid var(--low);
         border-radius: var(--radius-s);
         color: var(--low);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         text-align: start;
         overflow-wrap: anywhere;
     }
@@ -173,7 +173,7 @@
 
     .widget-lead-words {
         min-width: 0;
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
         font-weight: 700;
         overflow-wrap: anywhere;
     }
@@ -181,7 +181,7 @@
     .widget-lead-value {
         /* The game's face of the big numbers, when it gives one (D-528). */
         font-family: var(--number-font, inherit);
-        font-size: 1.6rem;
+        font-size: var(--text-number);
         font-weight: 700;
         white-space: nowrap;
     }
@@ -230,7 +230,7 @@
         display: flex;
         flex-direction: column;
         background: linear-gradient(180deg, color-mix(in srgb, var(--veil) 80%, transparent), color-mix(in srgb, var(--veil) 50%, transparent) 52px, transparent 104px);
-        text-shadow: 0 1px 2px color-mix(in srgb, var(--veil) 70%, transparent);
+        text-shadow: var(--veil-shade);
     }
 
     .widget-card.backdropped .widget-body {
@@ -253,7 +253,7 @@
 
     .widget-lead.on-backdrop > .widget-lead-value {
         margin-inline-start: auto;
-        font-size: 2rem;
+        font-size: var(--text-display);
         line-height: 1.1;
     }
 
@@ -269,7 +269,7 @@
 
     .widget-track-label {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -290,7 +290,7 @@
 
     .widget-table th {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
     }
 

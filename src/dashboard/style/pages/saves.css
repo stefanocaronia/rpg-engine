@@ -136,7 +136,7 @@
         border-radius: var(--radius-xs);
         background: var(--gold);
         color: var(--on-gold);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
@@ -154,13 +154,13 @@
     .save-title {
         margin: 0;
         overflow-wrap: anywhere;
-        font-size: 1rem;
+        font-size: var(--text-lead);
         font-weight: 650;
     }
 
     .save-place {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* A line breaks only between the place and the date, never inside either. */
@@ -170,13 +170,13 @@
 
     .save-at {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .save-note {
         margin: 0 14px 12px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-style: italic;
     }
 
@@ -197,7 +197,7 @@
 
     .saves-over h3 {
         margin: 0;
-        font-size: 1.1rem;
+        font-size: var(--text-title);
     }
 
     .saves-over p {
@@ -225,7 +225,7 @@
             inset-inline-start: 6px;
             inset-inline-end: 6px;
             white-space: normal;
-            font-size: 0.72rem;
+            font-size: var(--text-eyebrow);
         }
 
         .save-what {
@@ -249,7 +249,7 @@
     .over-choice legend {
         margin-bottom: 6px;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .over-choice label {
@@ -279,7 +279,7 @@
 
     .over-choice label > span > span {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .confirm .save-card.shown {
@@ -291,7 +291,6 @@
     .confirm .save-card.shown .save-badge {
         top: 6px;
         inset-inline-start: 6px;
-        font-size: 0.65rem;
     }
 
     .confirm .save-card.shown .save-picture {

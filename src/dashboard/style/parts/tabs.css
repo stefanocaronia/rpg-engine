@@ -120,7 +120,7 @@
             min-height: 40px;
             min-width: 0;
             padding: 0 10px;
-            font-size: 0.9rem;
+            font-size: var(--text-row);
             font-weight: 600;
         }
     }
@@ -136,7 +136,7 @@
         border-radius: 999px;
         background: var(--tinted);
         color: var(--accent);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }

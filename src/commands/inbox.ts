@@ -108,7 +108,7 @@ export const inbox = defineCommand({
 type DocumentPiece = Extract<InboxResult, { act: "document"; }>;
 
 // In play, what a tale or notes the player brings become, said with their last piece: a master took them for an attempt to write the game's facts (T-520).
-const placeInPlay = "Where the player wants it in the game, give it a place as what people tell there, true or not, and say which: what you prepared stays as it is, and where the two agree stays unsaid.";
+const placeInPlay = "What it says of the world, when the player wants it in the game, becomes what someone there tells, as far as the teller knows it: what you prepared stays as it is, and how much of the tale is true stays unsaid.";
 
 // How much text a piece of a document gives at a time, about a chapter. The page makes the player's pictures smaller than the largest shown before.
 const pieceLength = 24_000;

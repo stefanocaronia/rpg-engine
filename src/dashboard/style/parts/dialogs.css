@@ -17,7 +17,7 @@
 
     .confirm h2 {
         margin: 0 0 12px;
-        font-size: 1.2rem;
+        font-size: var(--text-title-large);
         overflow-wrap: anywhere;
     }
 
@@ -27,7 +27,7 @@
 
     .confirm .confirm-note {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* The last step of a question that loses something: the button full, apart from Cancel. */

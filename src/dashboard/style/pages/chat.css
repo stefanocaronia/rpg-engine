@@ -105,7 +105,7 @@
         margin: 0;
         color: color-mix(in srgb, var(--ink) 88%, transparent);
         font-family: var(--serif);
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
     }
 
     .chat-begin .button {
@@ -150,7 +150,7 @@
         gap: 6px;
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chat-undone-note svg.icon {
@@ -180,7 +180,7 @@
     .chat-message.from-master.work {
         color: var(--muted);
         font-family: var(--font);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         line-height: 1.45;
     }
 
@@ -296,7 +296,7 @@
         border-end-start-radius: 0;
         background: var(--bubble);
         font-family: var(--font);
-        font-size: 1rem;
+        font-size: var(--text-lead);
     }
 
     .chat-messages.writing .chat-message.from-master:not(.work)::before,
@@ -355,7 +355,7 @@
     /* What became of the master's model: no trouble and nothing to do, a smaller line with the muted sign of a note. */
     .chat-message.from-table.about-model {
         padding-block: 6px;
-        font-size: 0.875rem;
+        font-size: var(--text-row);
     }
 
     .chat-message.from-table.about-model svg.icon {
@@ -408,14 +408,14 @@
 
     .chat-trial-master {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 500;
     }
 
     .chat-trial-problem {
         margin: 4px 0 0;
         color: var(--low);
-        font-size: 0.875rem;
+        font-size: var(--text-row);
         font-weight: 600;
     }
 
@@ -439,7 +439,7 @@
         padding: 12px 14px 14px;
         border-color: var(--accent);
         background: var(--float);
-        box-shadow: inset 0 0 0 1px var(--accent);
+        box-shadow: var(--line-inside) var(--accent);
     }
 
     .chat-question-title {
@@ -448,7 +448,7 @@
 
     .chat-message.from-asked .asked-question {
         margin: 2px 0 6px;
-        font-size: 1.05rem;
+        font-size: var(--text-title);
     }
 
     .chat-message.from-asked.here .asked-question {
@@ -478,7 +478,7 @@
         gap: 2px 8px;
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chat-question-way .button {
@@ -522,7 +522,7 @@
 
     .chat-question-left {
         margin: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* A roll the player may see, in one line: who rolled, small, the player's character by their portrait and the master by the robot; the die; for whom
@@ -534,7 +534,7 @@
         gap: 6px;
         width: fit-content;
         max-width: 100%;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
     }
 
     .chat-message.from-roll.by-player {
@@ -571,7 +571,7 @@
 
     .chat-message.from-roll .outcome {
         flex: none;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .chat-message.from-roll .outcome svg.icon {
@@ -710,7 +710,7 @@
     .chat-message.from-player.off-game {
         border: 1px dashed var(--ooc-edge);
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-style: italic;
         font-weight: 400;
     }
@@ -741,7 +741,7 @@
         /* Over the edge it breaks, the chat's ground; under it, the bubble's. */
         background: linear-gradient(var(--panel) 50%, var(--ooc-ground) 50%);
         color: var(--muted);
-        font-size: 0.62rem;
+        font-size: var(--text-eyebrow);
         font-style: normal;
         font-weight: 700;
         letter-spacing: 0.08em;
@@ -853,7 +853,7 @@
         box-shadow: var(--overlay);
         color: var(--ink);
         font: inherit;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
@@ -886,7 +886,7 @@
         margin: 0;
         padding: 4px 16px;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -974,7 +974,7 @@
     .chat-renew .button {
         min-height: 30px;
         padding-inline: 10px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     @media (pointer: coarse) {
@@ -1021,7 +1021,7 @@
         margin: 0;
         padding: 8px 16px 0;
         color: var(--low);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -1083,7 +1083,7 @@
     }
 
     .chat-command-about {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Under why the chat ended, from where its words start: the file to attach to a report. */
@@ -1284,7 +1284,7 @@
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
         background: var(--float);
-        font-size: 0.875rem;
+        font-size: var(--text-row);
     }
 
     .chat-file:has(.chat-file-thumb) {
@@ -1315,7 +1315,7 @@
     .chat-file-count {
         flex: none;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         white-space: nowrap;
     }
 
@@ -1338,7 +1338,7 @@
         margin: 0;
         padding: 0;
         color: var(--muted);
-        font-size: 0.875rem;
+        font-size: var(--text-row);
         list-style: none;
     }
 
@@ -1387,7 +1387,7 @@
         min-height: 28px;
         padding-inline: 8px 2px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     /* The app, the model and the effort in one line: cut with dots where the panel is narrow, whole in its tooltip. */
@@ -1451,7 +1451,7 @@
         align-items: flex-start;
         gap: 8px;
         padding: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         white-space: normal;
     }
 
@@ -1592,7 +1592,7 @@
     .chat-hint {
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         overflow-wrap: anywhere;
     }
 
@@ -1825,7 +1825,7 @@
     }
 
     .chat-page.chat-dock .page-head h2 {
-        font-size: 1.125rem;
+        font-size: var(--text-title);
     }
 
     /* Where the chat stands: three small pictures of the window, one among them, never mirrored. */
@@ -2008,7 +2008,7 @@
             max-height: calc(6lh + 22px);
             padding-block: 11px;
             padding-inline: 6px;
-            font-size: 1rem;
+            font-size: var(--text-lead);
             line-height: 1.375;
         }
 
@@ -2099,7 +2099,7 @@
         display: inline-block;
         margin-inline-start: 6px;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 600;
     }
 
@@ -2160,7 +2160,7 @@
 
     .app-row[aria-checked="true"] {
         background: color-mix(in srgb, var(--gold) 20%, var(--float));
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, var(--rule));
+        box-shadow: var(--line-inside) color-mix(in srgb, var(--gold) 55%, var(--rule));
     }
 
     .app-row[aria-checked="true"] .app-radio {
@@ -2181,7 +2181,7 @@
         border: 1px solid var(--rule);
         border-radius: var(--radius-s);
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 600;
         line-height: 1.5;
         white-space: nowrap;
@@ -2198,7 +2198,7 @@
         align-items: center;
         gap: 6px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 600;
     }
 
@@ -2317,7 +2317,7 @@
 
     .chat-need .chat-app-needs {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Signed in: a line with the ally's check, over the fields that come. */
@@ -2373,7 +2373,7 @@
     .chat-app-needs {
         grid-column: 1;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chat-app-act {
@@ -2393,19 +2393,19 @@
     }
 
     .chat-app-act .chat-need-wait {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chat-app-act .chat-hint,
     .chat-app-act .chat-need-said {
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     /* Once, under the apps, small: that the project is no maker's. */
     .chat-independent {
         margin: 0;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         text-align: start;
     }
 
@@ -2481,7 +2481,7 @@
         border-radius: var(--radius-s);
         background: color-mix(in srgb, var(--ink) 7%, transparent);
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 600;
         white-space: nowrap;
     }
@@ -2504,7 +2504,7 @@
         box-shadow: var(--overlay);
         color: var(--ink);
         /* Its own text, whatever its button stands in: the open chat's foot is small and on one line. */
-        font-size: 1rem;
+        font-size: var(--text-lead);
         line-height: 1.4;
         text-align: start;
         white-space: normal;
@@ -2560,7 +2560,7 @@
         color: var(--muted);
         pointer-events: none;
         translate: 0 -50%;
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
     }
 
@@ -2631,7 +2631,7 @@
         padding: 8px 10px 4px;
         background: var(--float);
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -2678,7 +2678,7 @@
         margin: 0;
         padding: 4px 10px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .model-thinking {
@@ -2813,7 +2813,7 @@
         padding-block: 0 6px;
         padding-inline: 42px 16px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     /* On a phone the list is a sheet from the window's foot. */

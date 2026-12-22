@@ -57,9 +57,10 @@ export function toolOf(name: string, input: unknown): { name: string; kind: Tool
     return { name, kind: builtInTools.find((tool) => tool.name === name)?.kind ?? "other" };
 }
 
-export function userMessage(text: string): Message
+/** The player's words, with the id the host names again in the result of the turn that answers them. */
+export function userMessage(text: string, uuid: string): Message
 {
-    return { type: "user", message: { role: "user", content: [{ type: "text", text }] } };
+    return { type: "user", uuid, message: { role: "user", content: [{ type: "text", text }] } };
 }
 
 export function controlRequest(id: string, request: Message): Message

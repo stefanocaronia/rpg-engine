@@ -24,6 +24,22 @@
         /* A field's height on a computer; the width of the bar at the start of a list's open row. */
         --field-height: 38px;
         --chosen-bar-width: 4px;
+        /* The sizes of the words, by their use; the body's own, 15px, is base.css's, and what says nothing inherits it. Past the greatest a size is one moment's
+           own, as a roll's total; the story's sizes follow --story-scale where they are read; a drawing's words are in its own units. */
+        --text-eyebrow: 0.72rem;
+        --text-small: 0.8rem;
+        --text-secondary: 0.85rem;
+        --text-row: 0.9rem;
+        --text-lead: 1rem;
+        --text-title: 1.125rem;
+        --text-title-large: 1.25rem;
+        --text-page: 1.4rem;
+        --text-number: 1.6rem;
+        --text-display: 1.9rem;
+        /* A line of 1px drawn inside an edge, its colour after it; the shadow of a found document on the page, of its ink; the shade of words on a picture. */
+        --line-inside: inset 0 0 0 1px;
+        --doc-shadow: 0 1px 2px color-mix(in srgb, var(--doc-ink) 20%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--doc-ink) 60%, transparent);
+        --veil-shade: 0 1px 2px color-mix(in srgb, var(--veil) 70%, transparent);
         /* The screen's own edges where the page reaches them (viewport-fit=cover): a notch, the round corners, the bar of the gestures. Nothing on a computer. */
         --safe-top: env(safe-area-inset-top, 0px);
         --safe-bottom: env(safe-area-inset-bottom, 0px);

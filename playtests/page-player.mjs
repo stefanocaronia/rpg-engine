@@ -524,15 +524,25 @@ export function pagePlayer({ folder, askPlayer, moments })
             state.page = await state.browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
             state.page.on("console", (message) => ["error", "warning"].includes(message.type()) && note(`${message.type()}: ${message.text()}`));
             state.page.on("pageerror", (error) => note(`pageerror: ${error.message}`));
+            // The table takes up the campaign's last chat as its page starts to listen: from then on openChat knows whether one is there.
+            const listening = state.page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/events"), { timeout: controlWait });
             await state.page.goto(link);
+            await listening;
             record(folder, "Page", `The dashboard is open at ${link}.`);
         },
         /**
          * Opens the chat from the page, as the player does: the app, the model and the effort chosen, then a new chat. Where a control of the page will not be
-         * played, the chat is opened by the page's own request instead, and said in page/console.txt.
+         * played, the chat is opened by the page's own request instead, and said in page/console.txt. The chat of the evening before, which the table took up
+         * by itself, is closed first: each session is a new master chat.
          */
         async openChat({ host, model, effort })
         {
+            const closed = await post("/api/master", { close: true });
+
+            if (!closed.startsWith("2")) {
+                throw new Error(`The chat of the evening before did not close: ${closed}`);
+            }
+
             await chatInSight();
             const chosen = await chooseAndOpen({ host, model, effort }).catch(async (error) => {
                 note(`run: the chat not opened from the page (${error.message}); opened through /api/master`);

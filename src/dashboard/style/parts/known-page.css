@@ -23,12 +23,12 @@
     }
 
     .known-band .reader-head h3 {
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
     }
 
     .known-opening {
         margin-top: 4px;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
     }
 
     .known-opening .markdown p {
@@ -46,7 +46,7 @@
         gap: 6px;
         margin: 6px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -102,7 +102,7 @@
         grid-template-columns: 18px minmax(0, 1fr);
         align-items: baseline;
         gap: 8px;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
         overflow-wrap: anywhere;
     }
 
@@ -127,7 +127,7 @@
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
         gap: 10px;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
         overflow-wrap: anywhere;
     }
 
@@ -137,7 +137,7 @@
 
     .known-meta {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .known-meta::before {
@@ -166,7 +166,7 @@
 
     .known-last {
         margin: 0;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
     }
 
     /* The parts under the band, one under the other, a rule between them. */
@@ -185,7 +185,7 @@
         align-items: center;
         gap: 8px;
         margin: 0;
-        font-size: 1.05rem;
+        font-size: var(--text-lead);
         font-weight: 700;
     }
 
@@ -197,7 +197,7 @@
 
     .known-count {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
     }
 
@@ -216,14 +216,14 @@
     .known-when {
         margin: 0;
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 600;
         line-height: 1.5;
     }
 
     .known-fact h5 {
         margin: 0 0 2px;
-        font-size: 0.95rem;
+        font-size: var(--text-lead);
         font-weight: 700;
     }
 
@@ -239,7 +239,7 @@
     /* A thing's change of hands, a line by its date. */
     .known-move {
         margin: 0;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
         line-height: 1.5;
     }
 
@@ -350,13 +350,13 @@
     .known-scene-meta {
         margin: 0;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .known-scene-title {
         margin: 1px 0 0;
         font-family: var(--serif);
-        font-size: 1.05rem;
+        font-size: var(--text-lead);
         font-weight: 600;
         overflow-wrap: anywhere;
     }
@@ -370,14 +370,14 @@
 
     .known-scene-line {
         margin: 2px 0 0;
-        font-size: 0.9rem;
+        font-size: var(--text-row);
         line-height: 1.45;
     }
 
     .known-seen {
         margin: 2px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* A small label of a scene: now, the first meeting. */
@@ -389,7 +389,7 @@
         background: var(--tinted);
         color: var(--accent);
         font-family: var(--font);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
@@ -402,7 +402,7 @@
         min-height: 28px;
         border-radius: var(--radius-s);
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
         line-height: 28px;
         cursor: pointer;
@@ -429,7 +429,7 @@
     }
 
     .player-notes.about-page .note-title {
-        font-size: 1rem;
+        font-size: var(--text-lead);
     }
 
     .player-notes.about-page .note-text {

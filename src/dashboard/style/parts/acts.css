@@ -27,7 +27,7 @@
         border-radius: var(--radius-l);
         background: var(--float);
         box-shadow: var(--overlay);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .act-line.said,
@@ -81,7 +81,7 @@
     .act-state {
         display: block;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .act-line.lost .act-state {
@@ -96,7 +96,7 @@
         border: 1px solid var(--rule);
         border-radius: var(--radius-m);
         background: none;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
     }
 

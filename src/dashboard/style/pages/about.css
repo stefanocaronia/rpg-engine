@@ -21,7 +21,7 @@
 
     .about-hero h3 {
         margin: 0 0 4px;
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
     }
 
     .about-hero p {
@@ -33,7 +33,7 @@
         min-height: 1lh;
         margin-bottom: 6px;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-variant-numeric: tabular-nums;
     }
 
@@ -54,7 +54,7 @@
         border-radius: var(--radius-m);
         background: var(--panel-2);
         color: var(--ink);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         text-decoration: none;
     }
@@ -111,21 +111,21 @@
 
     .about-card .about-credits {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         line-height: 1.5;
     }
 
 
     .about-system .system-chip {
         margin-inline: 0 8px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* The copyright under the cards, small, as the page has no foot (D-654). */
     .about-copyright {
         margin: 0;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         text-align: center;
     }
 

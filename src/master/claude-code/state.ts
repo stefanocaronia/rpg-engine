@@ -1,4 +1,5 @@
 // The chat's state as Claude Code's driver keeps it, beside what every driver keeps: the model asked and confirmed, the requests' ids, the turn.
+import { randomUUID } from "node:crypto";
 import type { Failure, ToolKind } from "../chat.ts";
 import { contextFull, modelNotConfirmed, serverFailed } from "../failures.ts";
 import { isObject, type Message } from "../lines.ts";
@@ -44,6 +45,8 @@ interface Running
 /** A turn: the host's messages and tools in it. */
 export interface Turn extends SharedTurn
 {
+    /** The id the player's words were written with: none in a turn the host began by itself. */
+    words?: string;
     /** The id of the host's message being streamed, the ids of those whose text came in pieces, the whole texts told. */
     message?: string;
     streamed: Set<string>;
@@ -201,14 +204,15 @@ export function modelRefused(state: State, failure: Failure): void
 /** Writes the player's words. */
 export function writeWords(state: State, turn: Turn, text: string): void
 {
-    write(state, userMessage(text));
+    turn.words = randomUUID();
+    write(state, userMessage(text, turn.words));
     turn.held = undefined;
 }
 
-/** Asks the host to stop the turn in course. */
+/** Asks the host to stop the turn in course, and to drop the player's words that wait behind a turn of its own. */
 export function writeStop(state: State): void
 {
-    write(state, controlRequest(nextRequest(state), { subtype: "interrupt" }));
+    write(state, controlRequest(nextRequest(state), { subtype: "interrupt", cancel_queued: true }));
 }
 
 /** Asks the host how the game's server stands; a host that does not answer is waited for a while, then the chat is ready. */

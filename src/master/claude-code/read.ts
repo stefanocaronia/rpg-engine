@@ -7,7 +7,7 @@ import { webLine } from "../web.ts";
 import { pathOutside } from "./paths.ts";
 import { serverFile, serverName } from "./program.ts";
 import { controlAnswer, controlError, toolLoaders, toolOf, webTools } from "./protocol.ts";
-import { changeRefused, effortRefused, modelConfirmed, modelReady, modelRefused, roomAnswered, serverAnswered, type State, type Turn, writeStop } from "./state.ts";
+import { changeRefused, effortRefused, modelConfirmed, modelReady, modelRefused, newTurn, roomAnswered, serverAnswered, type State, type Turn, writeStop } from "./state.ts";
 
 // How Claude Code marks the message of its own it answers a turn with, instead of the model's, where the player is not signed in.
 const authenticationFailed = "authentication_failed";
@@ -144,11 +144,18 @@ function readSystem(state: State, message: Message): void
     }
 }
 
-/** The master's prose in pieces: a new block of text, then its deltas. */
+/** The master's prose in pieces: a new block of text, then its deltas. A message begun while no turn runs opens a turn of the host's own. */
 function readStreamEvent(state: State, message: Message): void
 {
-    const turn = masterTurn(state, message);
     const event = isObject(message.event) ? message.event : undefined;
+
+    if (state.turn === undefined && state.ready && event?.type === "message_start" && !ofSubagent(message)) {
+        // As Claude Code goes on by itself to tell a background task's end, or where a hook of the player's wakes it.
+        state.turn = newTurn();
+        tell(state, { type: "turnStart", by: "host" });
+    }
+
+    const turn = masterTurn(state, message);
 
     if (turn === undefined || event === undefined) {
         return;
@@ -268,12 +275,20 @@ function refusal(state: State, name: string, kind: ToolKind, input: unknown): Fa
     return outside === undefined ? undefined : readOutside(name, outside);
 }
 
-/** The turn's end: done, interrupted when the table asked it, else failed with the host's words. */
+/**
+ * The turn's end: done, interrupted when the table asked it, else failed with the host's words. The end of a turn of the host's own, begun as the player's
+ * words were written, leaves theirs open, whose answer comes next; unless it was asked to stop, which dropped the words too.
+ */
 function readResult(state: State, message: Message): void
 {
     const turn = state.turn;
 
     if (turn === undefined || turn.held !== undefined) {
+        return;
+    }
+
+    if (!endsTurn(message, turn) && !turn.interrupted) {
+        turn.failure = undefined;
         return;
     }
 
@@ -286,6 +301,21 @@ function readResult(state: State, message: Message): void
     } else {
         endTurn(state, "failed", hostSaid(typeof message.result === "string" && message.result.trim() !== "" ? message.result : String(message.subtype)));
     }
+}
+
+/**
+ * Whether a result ends the turn, by what the host says it answers: the ids of the player's words, or, where it names none, as an older Claude Code, what
+ * began it, which is named only where it was not the player's words. A turn of the host's own ends with any.
+ */
+function endsTurn(result: Message, turn: Turn): boolean
+{
+    if (turn.words === undefined) {
+        return true;
+    }
+
+    const answered = Array.isArray(result.user_message_uuids) ? result.user_message_uuids : [result.user_message_uuid].filter((id) => id !== undefined);
+    const origin = isObject(result.origin) ? result.origin.kind : undefined;
+    return answered.length > 0 ? answered.includes(turn.words) : origin === undefined || origin === "human";
 }
 
 /** The tokens of the master's context as a message of theirs leaves it: what it read anew, what it wrote to the cache and what it read from there; none of a subagent's. */

@@ -1,6 +1,6 @@
 // The dashboard's style sheet as a theme's author meets it (docs/dashboard-style.md): every custom property it reads declared, a theme's hooks once in
-// tokens.css with no second default at the parts, what the page's code sets named --live-, no colour, corner or transition written by hand in a part or a
-// page, the soft grounds mixed as the theme check measures them, and the parts the guide names present.
+// tokens.css with no second default at the parts, what the page's code sets named --live-, no colour, corner, transition, size of the words or shadow written by
+// hand in a part or a page, the soft grounds mixed as the theme check measures them, and the parts the guide names present.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,8 @@ const pageCode = filesIn(join(root, "src/dashboard"), /\.tsx?$/).map((file) => r
 const tokens = sheets.find((sheet) => sheet.file === "tokens.css")?.text ?? "";
 const tokenValues = new Map([...tokens.matchAll(/^\s*(--[a-z0-9-]+)\s*:\s*([^;]+);/gm)].map((match) => [match[1], match[2].trim()]));
 const declaredAnywhere = new Set(sheets.flatMap((sheet) => [...sheet.text.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1])));
+// The sheets that draw figures, whose words are in the drawing's own units: the maps, and a token's number.
+const drawings = ["pages/world.css", "pages/place-map.css", "parts/token.css"];
 // What the engine writes for a theme beyond tokens.css's names: the guarantees' colours of /api/theme.
 const writtenByTheEngine = /^--guard-/;
 // What the page's code sets inline on an element, as { "--fill": share }: a part's input from its caller, or a measure named --live-.
@@ -74,6 +76,28 @@ describe("the values of the parts and the pages", () => {
         expect(timed.map(said)).toEqual([]);
     });
 
+    // What is left to a hand: a sign in proportion to the words beside it (em), a drawing's own units, a size past the scale's greatest, as a roll's total, and
+    // the story's, which its scale multiplies.
+    it("sizes its words by the scale's tokens", () => {
+        const greatest = parseFloat(tokenValues.get("--text-display") ?? "");
+        const sized = partDeclarations().filter(({ property, value, file }) =>
+            /^font(-size)?$/.test(property) && byHand(value).some((word) => {
+                const [, size, unit] = /^([\d.]+)(rem|px|pt|vw|%)(?:\/|$)/.exec(word) ?? [];
+                return size !== undefined && !(unit === "px" && drawings.includes(file)) && !(unit === "rem" && Number(size) > greatest);
+            })
+        );
+        expect(greatest).toBeGreaterThan(1);
+        expect(sized.map(said)).toEqual([]);
+    });
+
+    // In place stay only lines, rings and the edge of a small drawn thing, blurred 3px at most, of a token's colour or plain black or white.
+    it("casts no shadow by hand: a wide one is a token or a custom property of the part that draws with it, the inner line of 1px --line-inside", () => {
+        const cast = partDeclarations().filter(({ property, value }) => /shadow$|^filter$/.test(property) && shadowsOf(value).some((shadow) => shadow.blur > 3 || shadow.insideLine || shadow.tinted));
+        expect(cast.map(said)).toEqual([]);
+        expect(shadowsOf("0 14px 32px -12px var(--ink), inset 0 0 0 1px rgb(42 29 16 / 0.4)")).toEqual([{ blur: 32, insideLine: false, tinted: false }, { blur: 0, insideLine: true, tinted: true }]);
+        expect(shadowsOf("drop-shadow(0 12px 8px rgb(0 0 0 / 0.4))")).toEqual([{ blur: 8, insideLine: false, tinted: false }]);
+    });
+
     it("has every part the guide names", () => {
         const guide = readFileSync(join(root, "docs/dashboard-style.md"), "utf8");
         const parts = guide.slice(guide.indexOf("## 2. Parts"), guide.indexOf("## 3."));
@@ -98,14 +122,32 @@ function partDeclarations(): { property: string; value: string; file: string; }[
         .flatMap((sheet) => [...sheet.text.matchAll(/(?<![-\w])([a-z][a-z-]*)\s*:\s*([^;{}]+);/g)].map((match) => ({ property: match[1], value: match[2].trim(), file: sheet.file })));
 }
 
-/** The words of a value written by hand: what is left without its var() and the calc() made of them. */
+/** Each shadow of a value: how wide its blur, in pixels, whether it is the inner line of 1px, and whether its colour is an rgb() neither black nor white. */
+function shadowsOf(value: string): { blur: number; insideLine: boolean; tinted: boolean; }[]
+{
+    const plain = value.replace(/rgb\(\s*(\d+) (\d+) (\d+)[^)]*\)/g, (_all, ...parts) => (["0 0 0", "255 255 255"].includes(parts.slice(0, 3).join(" ")) ? "§" : "tinted"));
+    let left = plain;
+
+    for (let before = ""; before !== left;) {
+        before = left;
+        left = left.replace(/(?:var|calc|color-mix|light-dark)\([^()]*\)/g, "§").replace(/drop-shadow\(([^()]*)\)/g, "$1,");
+    }
+
+    return left.split(",").map((each) => each.trim()).filter((each) => each !== "").map((each) => ({
+        blur: parseFloat(each.replace("inset ", "").split(/\s+/)[2] ?? "") || 0,
+        insideLine: each.startsWith("inset 0 0 0 1px"),
+        tinted: each.includes("tinted"),
+    }));
+}
+
+/** The words of a value written by hand: what is left without its var() and the calc() or clamp() made of them. */
 function byHand(value: string): string[]
 {
     let left = value;
 
     for (let before = ""; before !== left;) {
         before = left;
-        left = left.replace(/var\([^()]*\)/g, "§").replace(/calc\([^()]*\)/g, (sum) => (sum.includes("§") ? "§" : sum));
+        left = left.replace(/var\([^()]*\)/g, "§").replace(/(?:calc|clamp)\([^()]*\)/g, (sum) => (sum.includes("§") ? "§" : sum));
     }
 
     return left.split(/[\s,]+/).filter((word) => word !== "" && word !== "§");

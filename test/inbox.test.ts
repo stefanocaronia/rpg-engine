@@ -110,7 +110,7 @@ describe("inbox", () => {
     });
 
     it("says in play that a tale the player brings has a place in the game, changing nothing prepared, and nothing of it before play (T-520)", async () => {
-        const place = "Where the player wants it in the game, give it a place as what people tell there, true or not, and say which: what you prepared stays as it is, and where the two agree stays unsaid.";
+        const place = "What it says of the world, when the player wants it in the game, becomes what someone there tells, as far as the teller knows it: what you prepared stays as it is, and how much of the tale is true stays unsaid.";
         put("leggenda.md", "La campana suona da sola.");
         expect(await ok("inbox", "leggenda.md")).toMatch(new RegExp(`${place}$`));
         const before = makeTempFolder();
@@ -122,7 +122,7 @@ describe("inbox", () => {
             writeFileSync(join(before, "inbox", "leggenda.md"), "La campana suona da sola.");
             const read = await runCommandLine(["inbox", "leggenda.md"], setup);
             expect(read.output).toContain("La campana suona da sola.");
-            expect(read.output).not.toContain("give it a place");
+            expect(read.output).not.toContain("becomes what someone there tells");
         } finally {
             removeFolder(before);
         }
@@ -132,7 +132,7 @@ describe("inbox", () => {
         put("scheda.pdf", tinyPdf([{ text: "Ennio, guerriero di Guadoscuro" }, { text: "Forza 16, Destrezza 12" }]));
         const sheet = await ok("inbox", "inbox/scheda.pdf");
         expect(sheet).toMatch(
-            /^inbox\/scheda\.pdf, the player's document, to read:\n\n\[p\. 1\]\nEnnio, guerriero di Guadoscuro\n\n\[p\. 2\]\nForza 16, Destrezza 12\n\nWhere the player wants it in the game, give it a place as what people tell there/,
+            /^inbox\/scheda\.pdf, the player's document, to read:\n\n\[p\. 1\]\nEnnio, guerriero di Guadoscuro\n\n\[p\. 2\]\nForza 16, Destrezza 12\n\nWhat it says of the world, when the player wants it in the game, becomes what someone there tells/,
         );
         const long = Array.from({ length: 140 }, (_, index) => `Paragrafo ${index + 1}. ${"parola ".repeat(60)}`).join("\n\n");
         put("romanzo.txt", long);
@@ -144,8 +144,8 @@ describe("inbox", () => {
         expect(last).toContain("Paragrafo 140.");
         expect(last).not.toContain("For the next");
         // What becomes of it in the game is said once, with its last piece (T-520).
-        expect(first).not.toContain("give it a place");
-        expect(last).toContain("give it a place");
+        expect(first).not.toContain("becomes what someone there tells");
+        expect(last).toContain("becomes what someone there tells");
         expect(await refused("inbox", "romanzo.txt", "--piece", String(pieces + 1))).toBe(`inbox/romanzo.txt has ${pieces} pieces: give piece 1 to ${pieces}. Nothing changed.`);
     });
 

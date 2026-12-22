@@ -1,12 +1,12 @@
 # The dashboard's style
 
-How the player's dashboard looks, moves and speaks: the tokens and parts of its style sheet, [src/dashboard/style/](../src/dashboard/style/index.css). A new part gets its line.
+How the player's dashboard looks, moves and speaks: the tokens and parts of [src/dashboard/style/](../src/dashboard/style/index.css). A new part gets its line.
 
 The dashboard is the table beside the chat where the game is played. It reads like a video game's interface, not an office app: clear first, then good to look at, then a little delight. It never names a game's concepts: a game system brings them as data.
 
 ## 1. Tokens
 
-Every colour, corner, shadow and duration is a custom property, declared once in `tokens.css` with its use, or atop the rule of the one part that draws with it. One written by hand in `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
+Every colour, corner, size of words, shadow and duration is a custom property, declared once in `tokens.css` with its use, or atop the rule of the one part that draws with it. One written by hand in `parts/` or `pages/` fails a test. A paler or darker tone is `color-mix()` of a token.
 
 ### Colour
 
@@ -41,15 +41,15 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 ### Type
 
 - The system sans for everything (`--font`, body 15px/1.4). The serif (`--serif`) is the story's voice only: the campaign's name, the master's words and questions, the scene's line, map names, documents.
-- Sizes: eyebrow `0.72rem` uppercase 700 (`.eyebrow`); small `0.8rem`; secondary `0.85rem`; body; card title `1.125rem`; title over a picture or in a dialog `1.25rem`; page title `1.4rem`; a number that is its box's point `1.6rem` and up, 800 for the player's big moments.
-- Weights: 400 text, 600 a word that stands out and serif titles, 650 controls, 700 titles, names and numbers.
+- Sizes, `--text-*`: `eyebrow` uppercase 700 (`.eyebrow`), the smallest; `small`; `secondary`; `row`, a list's line or a tab; body; `lead`; `title`, a card's; `title-large`, over a picture or in a dialog; `page`; `number`, its box's point; `display`. Larger, only a roll's total. Signs beside words in `em`, a map's words in `px`.
+- Weights: 400 text, 600 a word standing out, serif titles, 650 controls, 700 titles, names and numbers, 800 the player's big moments.
 - Numbers that line up are `.num`. List items start with a capital, in the DOM; abbreviations of fields are all capitals.
 
 ### Room, corners, depth
 
 - Room in steps of 2 px up to 12, then 16 (`--gap`) and 24.
 - Corners: `--radius-xs` 4 (tooltips, thin bars), `--radius-s` 6 (chips), `--radius-m` 8 (buttons, fields), `--radius-l` 12 (cards, notices), `--radius-xl` 16 (banners, dialogs). Round only tokens and dots; a pill only for a choice among peers, a switch's track, or a small state or count label, never a button or card (a theme may).
-- Depth on the light page: cards `--lift, --raise`; what floats `--overlay`; the phone's foot bar `--raise-up`; a small edge `--shade`; light from above `--glow`. On the dark page depth is the surface's tone; only what floats casts a shadow.
+- Depth on the light page: cards `--lift, --raise`; what floats `--overlay`; the phone's foot bar `--raise-up`; a small edge `--shade`; light from above `--glow`; an inner line `--line-inside`; a document `--doc-shadow`. On the dark page depth is the surface's tone; only what floats casts a shadow.
 
 ### Motion
 
@@ -69,7 +69,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 ## 2. Parts
 
-- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (master, sections, the rest below, dice last; folded to icons by its button; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs. No foot: its links are in Info.
+- **Frame** (`shell/frame.ts`): past a phone the window never scrolls: the side bar full height (master, sections, the rest below, dice last; folded to icons by its button; at the start or end, per Settings), a two-line bar beside it (campaign; place, time, weather), the pane and the column (a handle hides it, its edge resizes it). Each pane scrolls alone under a fixed head: name, then tabs.
 - **Page**: a `.page-stack` of cards under a `PageHead`, heard, not seen, past a phone. The page never changes section by itself. A long section: tabs, then open cards.
 - **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page: they scroll. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
 - **Card**: `<details class="group">` with `CardHeader`, keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card. A theme changes all kinds by `cards` and `--card-*`, never a class.
@@ -102,7 +102,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 - To the player in the second person ("your character", "the master"). Short, plain, in the game's words; never the machine's ("error", "server", "API"). What happened, a colon, what to do.
 - Buttons and tabs in one or two words, verb first, sentence case.
-- Steps the player takes outside the page are a numbered list, framed in the accent, not a notice that goes away.
+- Steps the player takes outside the page are a numbered list, framed in the accent, not a passing notice.
 - Every phrase through `t()`, in English with `{placeholders}`, never glued from pieces; Italian is curated in `i18n/it.json`. A game's words come from its system (`systemWord`, `labels.ts`).
 - What the engine says by a code the page says in its own words (`parts/refusals.ts`); an app's own words stay as they came, apart.
 - The page shows only what the character knows: an unknown page is never a link, hinted or counted.
@@ -123,12 +123,12 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 Rules for a package's page code, unchecked:
 
-1. Colours, corners, durations and curves only from the tokens; no colour or font of its own.
+1. Colours, corners, durations and curves only from the tokens; no font of its own.
 2. No words inside a figure, which is `aria-hidden`: words and numbers are the kit's parts (`Text`, `Value`).
-3. Motion only with reduced motion off, with the tokens' lengths; it never makes the player wait.
+3. Motion only with reduced motion off and with the tokens' lengths.
 4. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>`, pictures from its own folder.
 5. Its buttons are the kit's, reachable by keyboard and named.
-6. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px, before it ships.
+6. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px.
 
 ## 6. The style sheet's files
 

@@ -39,7 +39,7 @@
 
     .page-head h2 {
         margin: 0;
-        font-size: 1.4rem;
+        font-size: var(--text-page);
         line-height: 1.2;
     }
 
@@ -68,7 +68,7 @@
 
     .upcoming h2 {
         margin: 0 0 8px;
-        font-size: 1.3rem;
+        font-size: var(--text-title-large);
     }
 
     .upcoming p {

@@ -367,7 +367,7 @@ describe("Antigravity's hook at the table (T-306)", () => {
     const inbox = join(folder, "inbox");
     const limits: TableLimits = { folder, allowed: ["rpg", "web", "fetch", "agent", "image"], readable: [inbox] };
     const refusal = (name: string, args: Record<string, unknown> = {}): string | undefined => refusalBefore(name, args, session, limits);
-    const web = " The web stays open to read: search_web, and read_url_content for a page.";
+    const web = " The web stays open to read: search_web, which tells what a search finds about a page and never opens it.";
 
     it("is told the table's limits in agy's environment, which the hook reads back; none in another environment", async () => {
         const { host, until } = play(flows.prose(), { allowed: limits.allowed, readable: limits.readable, environment: { PATH: "/bin" } });
@@ -399,7 +399,7 @@ describe("Antigravity's hook at the table (T-306)", () => {
 
         // The web stays open where the master may have meant to read something with the tool refused (T-538), never where it wrote or planned.
         for (const name of ["run_command", "invoke_subagent", "call_mcp_tool"]) {
-            expect(refusal(name, { CommandLine: "curl https://example.com", TypeName: "browser", ServerName: "fetch" })).toMatch(/ The web stays open to read: search_web, and read_url_content for a page[.]$/);
+            expect(refusal(name, { CommandLine: "curl https://example.com", TypeName: "browser", ServerName: "fetch" })).toMatch(new RegExp(`${web}$`));
         }
 
         expect(refusal("write_to_file", { TargetFile: join(folder, "notes.md") })).not.toContain("web");

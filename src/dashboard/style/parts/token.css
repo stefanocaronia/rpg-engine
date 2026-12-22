@@ -5,7 +5,7 @@
        disc's dark edge is under the picture, seen only where there is none; the picture is round itself, so that the pip of the side may stand out of it (D-414). */
     .token {
         --size: 44px;
-        --coin-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55), 0 1px 1px rgb(0 0 0 / 0.35), 0 3px 6px -1px rgb(0 0 0 / 0.45);
+        --coin-shadow: var(--line-inside) rgb(0 0 0 / 0.55), 0 1px 1px rgb(0 0 0 / 0.35), 0 3px 6px -1px rgb(0 0 0 / 0.45);
         position: relative;
         display: inline-grid;
         place-items: center;
@@ -49,12 +49,13 @@
 
     /* A foe the master marked (D-415): a thin red ring close round the coin, a hair of the page between them so that it reads in grey too, and a breath of red past it. */
     .token.hostile {
+        --hostile-glow: 0 0 6px 3px color-mix(in srgb, var(--low) 30%, transparent);
         box-shadow:
-            inset 0 0 0 1px rgb(0 0 0 / 0.55),
+            var(--line-inside) rgb(0 0 0 / 0.55),
             0 1px 1px rgb(0 0 0 / 0.35),
             0 0 0 1.5px var(--pip-ring, var(--panel)),
             0 0 0 3px var(--low),
-            0 0 6px 3px color-mix(in srgb, var(--low) 30%, transparent);
+            var(--hostile-glow);
     }
 
     .token.large {
@@ -144,7 +145,7 @@
         height: var(--pip);
         border-radius: calc(var(--pip) / 2);
         background: var(--disc);
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), 0 0 0 1.5px var(--pip-ring, var(--panel));
+        box-shadow: var(--line-inside) rgb(255 255 255 / 0.3), 0 0 0 1.5px var(--pip-ring, var(--panel));
     }
 
     .token .token-number svg {
@@ -190,20 +191,20 @@
         height: var(--pip);
         border-radius: 50%;
         background: var(--pip-paper);
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 0 0 1.5px var(--pip-ring, var(--panel));
+        box-shadow: var(--line-inside) rgb(0 0 0 / 0.35), 0 0 0 1.5px var(--pip-ring, var(--panel));
     }
 
     .token .status-pip.strong {
         --pip-paper: var(--status-ink);
         --pip-ink: var(--status-paper);
         --pip-back: var(--status-ink);
-        box-shadow: inset 0 0 0 1px var(--status-paper), 0 0 0 1.5px var(--pip-ring, var(--panel));
+        box-shadow: var(--line-inside) var(--status-paper), 0 0 0 1.5px var(--pip-ring, var(--panel));
     }
 
     .token .status-pip.stacked {
         --behind: 3px;
         box-shadow:
-            inset 0 0 0 1px rgb(0 0 0 / 0.35),
+            var(--line-inside) rgb(0 0 0 / 0.35),
             0 0 0 1.5px var(--pip-ring, var(--panel)),
             var(--behind) calc(var(--behind) * -1) 0 0 var(--pip-back),
             var(--behind) calc(var(--behind) * -1) 0 1px rgb(0 0 0 / 0.35),
@@ -212,7 +213,7 @@
 
     .token .status-pip.strong.stacked {
         box-shadow:
-            inset 0 0 0 1px var(--status-paper),
+            var(--line-inside) var(--status-paper),
             0 0 0 1.5px var(--pip-ring, var(--panel)),
             var(--behind) calc(var(--behind) * -1) 0 0 var(--status-paper),
             var(--behind) calc(var(--behind) * -1) 0 1px var(--pip-back),
@@ -320,7 +321,7 @@
         border-radius: 999px;
         background: var(--accent);
         color: var(--paper);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 700;
         line-height: 14px;
         text-align: center;

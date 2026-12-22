@@ -6,7 +6,7 @@
         padding-bottom: 4px;
         border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 650;
         letter-spacing: 0.07em;
         text-transform: uppercase;
@@ -55,7 +55,7 @@
         overflow-x: auto;
         border-radius: var(--radius-s);
         background: var(--panel-2);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Code within a line, as a field's name the co-author writes: on the ground of a code block, as small. */

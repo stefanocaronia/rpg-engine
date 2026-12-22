@@ -104,7 +104,7 @@
 
     .plate-title {
         overflow: hidden;
-        font-size: 1.125rem;
+        font-size: var(--text-title);
         font-weight: 700;
         line-height: 1.25;
         text-overflow: ellipsis;
@@ -123,7 +123,7 @@
         border: 1px dashed var(--muted);
         border-radius: var(--radius-xs);
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 600;
         white-space: nowrap;
     }
@@ -148,7 +148,7 @@
         padding-inline: 5px 7px;
         border-radius: var(--radius-s);
         background: var(--panel-2);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
@@ -206,7 +206,7 @@
 
     .die-chip.dropped {
         background: transparent;
-        box-shadow: inset 0 0 0 1px var(--rule);
+        box-shadow: var(--line-inside) var(--rule);
         color: var(--muted);
     }
 
@@ -244,7 +244,7 @@
 
     .die-modifier {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
@@ -286,7 +286,7 @@
         padding-block: 0;
         padding-inline: 7px 10px;
         border-radius: var(--radius-m);
-        font-size: 1.3rem;
+        font-size: var(--text-title-large);
     }
 
     /* On the plate a die that does not count is grey, as it turns on the floor before it burns (D-366). */
@@ -316,11 +316,11 @@
     }
 
     .plate-dice .die-chip s {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .plate-dice .die-modifier {
-        font-size: 1.125rem;
+        font-size: var(--text-title);
     }
 
     .plate-total {
@@ -344,7 +344,7 @@
         grid-area: rare;
         margin: 2px -20px -16px;
         padding: 8px 20px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 700;
         letter-spacing: 0.1em;
         text-align: center;
@@ -387,7 +387,7 @@
         margin: 2px -20px -16px;
         padding: 8px 20px;
         background: color-mix(in srgb, var(--ally) 14%, var(--float));
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 700;
     }
 
@@ -396,7 +396,7 @@
     }
 
     .plate-outcome .outcome {
-        font-size: 0.95rem;
+        font-size: var(--text-lead);
         letter-spacing: 0.06em;
         text-transform: uppercase;
     }
@@ -409,8 +409,9 @@
 
     /* A rare face (D-281): gold for the highest, red for the lowest, and its words, so that the colour is not all that says it. */
     .dice-result.highest {
+        --plate-glow: 0 0 32px -6px color-mix(in srgb, var(--gold) 60%, transparent);
         border-color: var(--gold);
-        box-shadow: var(--plate-shadow), 0 0 32px -6px color-mix(in srgb, var(--gold) 60%, transparent);
+        box-shadow: var(--plate-shadow), var(--plate-glow);
     }
 
     .dice-result.highest .plate-rare {
@@ -495,7 +496,7 @@
     .plate-total.plate-says {
         max-width: 9em;
         color: var(--ink);
-        font-size: 1.15rem;
+        font-size: var(--text-title);
         font-weight: 700;
         line-height: 1.2;
         letter-spacing: normal;
@@ -546,7 +547,7 @@
 
     .die-more {
         margin-inline-start: 2px;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 
@@ -616,7 +617,7 @@
         background: var(--float);
         box-shadow: var(--overlay);
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .tray-note .icon-button {
@@ -666,7 +667,7 @@
         background: transparent;
         color: var(--muted);
         font: inherit;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
         cursor: pointer;
     }
@@ -742,7 +743,7 @@
     .tray-dice .chosen .tray-die {
         border-color: var(--accent);
         background: var(--chosen-ground);
-        box-shadow: var(--overlay), inset 0 0 0 1px var(--accent);
+        box-shadow: var(--overlay), var(--line-inside) var(--accent);
     }
 
     .tray-count {
@@ -751,7 +752,7 @@
         border-radius: var(--radius-xs);
         background: var(--accent);
         color: var(--paper);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
     }
 
@@ -809,7 +810,7 @@
     .tray-modifier-label {
         display: block;
         color: var(--muted);
-        font-size: 0.62rem;
+        font-size: var(--text-eyebrow);
         font-weight: 650;
         letter-spacing: 0.08em;
         line-height: 1;
@@ -940,7 +941,7 @@
 
         .plate-dice .die-chip {
             height: 36px;
-            font-size: 1.15rem;
+            font-size: var(--text-title);
         }
     }
 

@@ -55,6 +55,9 @@ export interface FakeOptions
 // How many of the host's lines it writes in a tick, so that the driver reads them as a stream.
 const linesPerTick = 3;
 
+/** In a flow's line, the id the driver wrote the player's last words with. */
+export const wordsId = "<the words' id>";
+
 // How the game's server stands where a flow did not record it: started, as Claude Code 2.1.332 answers it (2026-11-28/t311, status-ok).
 const serverConnected: Message = { type: "control_response", response: { subtype: "success", request_id: "", response: { mcpServers: [{ name: "rpg", status: "connected" }] } } };
 
@@ -76,6 +79,7 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
     const serverAnswers = takeAnswers(entries, isServerRequest);
     const models = options.models ?? { haiku: "claude-haiku-5-5" };
     let position = 0;
+    let wordsWritten = "";
     let scheduled = false;
     // A model asked and not answered yet: the player's words must wait for its answer.
     let modelPending = false;
@@ -93,7 +97,7 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
                 modelPending = false;
             }
 
-            lineListener?.(entry.raw ?? JSON.stringify(entry.msg));
+            lineListener?.(entry.raw ?? JSON.stringify(entry.msg).replaceAll(wordsId, wordsWritten));
         }
 
         if (!fake.stopped && entries[position]?.dir === "out") {
@@ -201,6 +205,10 @@ export function fakeHost(flow: FlowEntry[], options: FakeOptions = {}): FakeHost
         if (expected === undefined || expected.type !== message.type) {
             fake.problems.push(`unexpected line: ${JSON.stringify(message)}`);
             return;
+        }
+
+        if (message.type === "user") {
+            wordsWritten = String(message.uuid);
         }
 
         if (message.type === "user" && wordsOf(message) !== wordsOf(expected)) {

@@ -39,6 +39,7 @@
     }
 
     .rolls-below::after {
+        --below-glow: 0 0 10px 1px color-mix(in srgb, var(--accent) 55%, transparent);
         content: "";
         position: absolute;
         inset-inline-end: 32%;
@@ -47,7 +48,7 @@
         height: 4px;
         border-radius: var(--radius-xs);
         background: var(--accent);
-        box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 55%, transparent);
+        box-shadow: var(--below-glow);
         opacity: 0.8;
     }
 
@@ -225,7 +226,7 @@
         border-start-start-radius: calc(var(--radius-m) - 1px);
         background: var(--gold);
         color: var(--on-gold);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
         line-height: 1;
         clip-path: polygon(0 0, 100% 0, 0 100%);
@@ -244,7 +245,7 @@
     }
 
     .roll-check {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* The target the roll had to reach, as ≥ 15, after its check, quiet (ASK-16). */
@@ -265,7 +266,7 @@
         grid-column: 3;
         justify-self: end;
         margin-top: 4px;
-        font-size: 0.75rem;
+        font-size: var(--text-small);
     }
 
     .roll-total {
@@ -273,7 +274,7 @@
         grid-column: 3;
         line-height: 1.1;
         min-width: 2ch;
-        font-size: 1.5rem;
+        font-size: var(--text-number);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         text-align: end;
@@ -287,7 +288,7 @@
     /* What an extension's roll says in place of a total that means nothing: words, smaller, at most two lines. */
     .roll-total.roll-says {
         max-width: 12ch;
-        font-size: 0.95rem;
+        font-size: var(--text-lead);
         font-weight: 600;
         text-wrap: balance;
     }
@@ -306,7 +307,7 @@
     .roll-toss {
         display: block;
         overflow: hidden;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;

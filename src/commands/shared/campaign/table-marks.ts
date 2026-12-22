@@ -59,7 +59,7 @@ export function challengeClocksNote(world: World): string | undefined
     const shown = world.pages.some((page) => ["planned", undefined].includes(page.fields.status as string | undefined) && clockOnTable(page) !== undefined);
     return shown
         ? undefined
-        : "No clock is on the table: before the first round write this challenge's goal and its pressure, each a planned event with a clock and a clock-name, so that the player sees where it stands.";
+        : "No clock is on the table: before the first round write this challenge's goal and its pressure, each a planned event with a clock and a clock-name, the pressure one that every round can move.";
 }
 
 /** At the table, how the turns show: the page writes whose turn it was above each told (SCN-12), so the master never writes it, nor the order. */

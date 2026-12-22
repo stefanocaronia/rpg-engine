@@ -31,7 +31,8 @@ function turnOf(entries, state, toolOf)
 
         if (entry.dir === "in") {
             if (message.method === "session/prompt") {
-                state.session ??= message.params?.sessionId;
+                // The chat may give way to a new one, as after a save loaded: the master is then in its session.
+                state.session = message.params?.sessionId;
                 state.prompts.set(message.id, Date.parse(entry.t));
                 text = undefined;
             }

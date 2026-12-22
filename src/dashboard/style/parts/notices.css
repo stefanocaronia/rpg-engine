@@ -90,7 +90,7 @@
     .log-file {
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         overflow-wrap: anywhere;
     }
 }

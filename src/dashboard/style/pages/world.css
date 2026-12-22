@@ -60,7 +60,7 @@
 
     .map-sub {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .map-to-list {
@@ -74,7 +74,7 @@
         background: none;
         color: var(--accent);
         font: inherit;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         cursor: pointer;
     }
@@ -709,7 +709,7 @@
 
     .map-tab-mark {
         font-family: var(--number-font, var(--font));
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 
@@ -1150,7 +1150,7 @@
     .place-card h3 {
         margin-inline-end: 36px;
         font-family: var(--serif);
-        font-size: 1.35rem;
+        font-size: var(--text-page);
     }
 
     .pc-here {
@@ -1158,7 +1158,7 @@
         align-items: center;
         gap: 8px;
         margin: 6px 0 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -1185,7 +1185,7 @@
         gap: 4px;
         margin: 0;
         padding: 0;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         list-style: none;
     }
 
@@ -1203,7 +1203,7 @@
     .pc-ways {
         margin: 0;
         padding: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         list-style: none;
     }
 
@@ -1289,7 +1289,7 @@
         gap: 6px 12px;
         margin: 0;
         padding: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         list-style: none;
     }
 
@@ -1371,7 +1371,7 @@
     .pr-kind {
         grid-area: kind;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .pr-kind .key-swatch {
@@ -1384,7 +1384,7 @@
     .pr-far {
         grid-area: far;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     @media (max-width: 600px) {

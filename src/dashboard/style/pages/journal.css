@@ -45,7 +45,7 @@
         border-radius: 999px;
         background: var(--tinted);
         color: var(--accent);
-        font-size: 0.75rem;
+        font-size: var(--text-small);
         font-weight: 700;
         line-height: 20px;
         text-align: center;
@@ -56,7 +56,7 @@
         padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 5vw, 3rem) clamp(1.5rem, 4vw, 2.5rem);
         border-radius: var(--radius-s);
         background: var(--doc-paper);
-        box-shadow: 0 1px 2px color-mix(in srgb, var(--doc-ink) 20%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--doc-ink) 60%, transparent);
+        box-shadow: var(--doc-shadow);
         color: var(--doc-ink);
     }
 
@@ -81,7 +81,7 @@
         margin: 0;
         color: var(--doc-ink);
         font-family: var(--serif);
-        font-size: clamp(1.4rem, 3vw, 1.85rem);
+        font-size: clamp(var(--text-page), 3vw, var(--text-display));
         font-weight: 400;
         line-height: 1.2;
     }
@@ -93,7 +93,7 @@
         gap: 4px 14px;
         margin: 4px 0 0;
         color: var(--doc-note);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .diary-meta .mood-word .mood-face {
@@ -128,7 +128,7 @@
         margin: 1.5rem 0 0.75rem;
         color: var(--doc-note);
         font-family: var(--serif);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 400;
         letter-spacing: 0.16em;
         text-transform: uppercase;
@@ -152,7 +152,7 @@
         gap: 4px 10px;
         margin: 0 0 4px;
         color: var(--doc-note);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .diary-time {
@@ -394,7 +394,7 @@
         padding-inline: 16px 56px;
         overflow: hidden;
         color: var(--on-veil);
-        font-size: 1.3rem;
+        font-size: var(--text-title-large);
         line-height: 1.15;
         text-wrap: balance;
         -webkit-box-orient: vertical;
@@ -431,7 +431,7 @@
         .quest-cover .quest-name {
             margin-bottom: 10px;
             padding: 0 14px;
-            font-size: 1.15rem;
+            font-size: var(--text-title);
         }
 
         .followed-picture {
@@ -452,7 +452,7 @@
     .chapter-type {
         padding: 1px 8px;
         border-radius: var(--radius-xs);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
@@ -468,7 +468,7 @@
     .quest-badge.planned {
         background: color-mix(in srgb, var(--veil) 62%, transparent);
         color: var(--on-veil);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-veil) 55%, transparent);
+        box-shadow: var(--line-inside) color-mix(in srgb, var(--on-veil) 55%, transparent);
         backdrop-filter: blur(4px);
     }
 
@@ -522,7 +522,7 @@
     .quest-from {
         margin: -4px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .quest-text {
@@ -566,7 +566,7 @@
         border: 1.5px solid var(--muted);
         border-radius: var(--radius-xs);
         color: var(--on-gold);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
     }
 
@@ -603,7 +603,7 @@
         flex: 1 1 200px;
         align-items: center;
         gap: 8px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .quest-bar-label {
@@ -617,7 +617,7 @@
         overflow: hidden;
         border-radius: var(--radius-xs);
         background: var(--panel-2);
-        box-shadow: inset 0 0 0 1px var(--rule);
+        box-shadow: var(--line-inside) var(--rule);
     }
 
     .quest-bar-track span {
@@ -626,7 +626,7 @@
         border-radius: var(--radius-xs);
         background: var(--gold);
         /* The gold's own edge, as the gold chips have it: the bar shows on the light page too. */
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold), var(--ink) 35%);
+        box-shadow: var(--line-inside) color-mix(in srgb, var(--gold), var(--ink) 35%);
     }
 
     .quest-bar-value {
@@ -638,7 +638,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .quest-deadline {
@@ -648,7 +648,7 @@
         padding: 2px 8px;
         border-radius: var(--radius-s);
         background: var(--panel-2);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
         white-space: nowrap;
     }
@@ -723,7 +723,7 @@
 
     .note-title {
         font-family: var(--serif);
-        font-size: 1.15rem;
+        font-size: var(--text-title);
         font-weight: 650;
     }
 
@@ -762,7 +762,7 @@
         margin-inline-end: -8px;
         padding-top: 6px;
         border-top: 1px solid var(--rule);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .note-when {
@@ -812,7 +812,7 @@
     .note-said {
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .note-said:empty {
@@ -910,12 +910,12 @@
     }
 
     .tracked .followed-name {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         white-space: normal;
     }
 
     .tracked .followed-next {
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .tracked-time {
@@ -926,7 +926,7 @@
 
     .tracked-time .quest-deadline {
         padding: 1px 6px;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .tracked-time .quest-deadline-left {
@@ -954,7 +954,7 @@
 
     .tracked .quest-goals {
         gap: 4px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .tracked .quest-tick {
@@ -972,7 +972,7 @@
         background: none;
         color: var(--accent);
         font: inherit;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 600;
         cursor: pointer;
     }
@@ -1147,7 +1147,7 @@
         min-width: 0;
         margin: 0;
         font-family: var(--serif);
-        font-size: 1.1rem;
+        font-size: var(--text-title);
     }
 
     .chapter-now {
@@ -1163,18 +1163,18 @@
     .chapter-when {
         margin: 2px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chapter-summary {
         margin: 8px 0 0;
         font-family: var(--serif);
-        font-size: 1rem;
+        font-size: var(--text-lead);
     }
 
     .chapter-facts {
         margin-top: 8px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .chapter-facts summary {
@@ -1200,7 +1200,7 @@
         margin-block: 6px 2px;
         margin-inline: -18px 0;
         color: var(--ink);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 700;
         list-style: none;
     }
@@ -1304,7 +1304,7 @@
 
     .book-index-title {
         font-family: var(--serif);
-        font-size: 1rem;
+        font-size: var(--text-lead);
         line-height: 1.3;
     }
 
@@ -1317,7 +1317,7 @@
     .book-index-line {
         color: var(--muted);
         font-family: var(--serif);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-style: italic;
         line-height: 1.35;
     }
@@ -1344,7 +1344,7 @@
         padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.25rem, 6vw, 3rem) clamp(1.5rem, 4vw, 2.5rem);
         border-radius: var(--radius-s);
         background: var(--doc-paper);
-        box-shadow: 0 1px 2px color-mix(in srgb, var(--doc-ink) 20%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--doc-ink) 60%, transparent);
+        box-shadow: var(--doc-shadow);
         color: var(--doc-ink);
         scroll-margin-top: calc(var(--top-space) + var(--live-asked-space, 0px) + var(--gap));
     }
@@ -1365,7 +1365,7 @@
         margin: 0;
         color: var(--doc-note);
         font-family: var(--serif);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         letter-spacing: 0.16em;
         text-transform: uppercase;
     }
@@ -1374,7 +1374,7 @@
         margin: 6px 0 0;
         color: var(--doc-ink);
         font-family: var(--serif);
-        font-size: clamp(1.4rem, 3vw, 1.85rem);
+        font-size: clamp(var(--text-page), 3vw, var(--text-display));
         font-weight: 400;
         line-height: 1.25;
         text-wrap: balance;
@@ -1384,7 +1384,7 @@
         display: block;
         margin-top: 8px;
         color: var(--doc-rule);
-        font-size: 1.125rem;
+        font-size: var(--text-title);
     }
 
     .book-text {
@@ -1447,7 +1447,7 @@
         margin: 2.25rem auto 0;
         padding-top: 1rem;
         border-top: 1px solid color-mix(in srgb, var(--doc-rule) 50%, transparent);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .book-turn a {
@@ -1486,7 +1486,7 @@
         max-width: 36rem;
         color: var(--muted);
         font-family: var(--serif);
-        font-size: 1.0625rem;
+        font-size: calc(1.0625rem * var(--story-scale));
     }
 
     /* The past chats (D-652): the reader on the chat's own ground (chat.css), so that the bubbles mix with it as in the game; under each row of the list
@@ -1588,7 +1588,7 @@
         overflow: hidden;
         color: var(--muted);
         font-family: var(--serif);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-style: italic;
         line-height: 1.35;
         -webkit-box-orient: vertical;

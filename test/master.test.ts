@@ -5,7 +5,24 @@ import { describe, expect, it } from "vitest";
 import { hostIds } from "../src/core/hosts.ts";
 import { isHostName, type MasterChat, masterDriver, type MasterEvent, masterHosts, type MasterOptions, openMaster, type ToolKind } from "../src/master/index.ts";
 import { checklist, type Scenario } from "./master/checklist.ts";
-import { type FakeHost, fakeHost, type FakeOptions, type FlowEntry, isModelRequest, isPlayerWords, isServerRequest, listen, loadFlow, manualClock, playerWords, sessionOf, ticksUntil, turnEnds, wholeTexts } from "./master/fake-host.ts";
+import {
+    type FakeHost,
+    fakeHost,
+    type FakeOptions,
+    type FlowEntry,
+    isModelRequest,
+    isPlayerWords,
+    isServerRequest,
+    listen,
+    loadFlow,
+    manualClock,
+    playerWords,
+    sessionOf,
+    ticksUntil,
+    turnEnds,
+    wholeTexts,
+    wordsId,
+} from "./master/fake-host.ts";
 import { makeTempFolder } from "./support.ts";
 
 type Message = Record<string, unknown>;
@@ -770,6 +787,100 @@ describe("the master in Claude Code", () => {
 
             expect(turnEnds(events).map((event) => event.type === "turnEnd" && event.reason)).toEqual(["interrupted", "interrupted"]);
             expect(host.written.filter((line) => line.type === "control_request").map((line) => line.request_id)).toEqual(["table-1", "table-2", "table-3", "table-4", "table-5"]);
+        });
+    });
+
+    describe("a turn the host begins by itself (T-266)", () => {
+        const hostTurn = { type: "turnStart", by: "host" };
+        const own = { origin: { kind: "task-notification", producer: "session-task" } };
+
+        it("gives the player each answer to their own words, written as the host began a turn of its own, in the lines Claude Code 2.1.332 wrote as a hook woke it", async () => {
+            const flow = loadFlow("claude-code/own-turn");
+            const { chat, host, events, until } = play(flow);
+            const answers: string[] = [];
+
+            for (const [index, words] of playerWords(flow).entries()) {
+                // The host's turn is begun, with no word of it yet, as the second words are written.
+                await ticks(20);
+                const from = events.length;
+                expect(chat.send(words)).toBe(true);
+                await until((all) => turnEnds(all).length === index + 1);
+                answers.push(texts(events.slice(from)).map((event) => `${String(event.block)} ${event.text}`).join(", "));
+            }
+
+            expect(answers).toEqual(["0 ALFA", "0 LANTERNA, 1 BRAVO", "0 CHARLIE"]);
+            expect(events).not.toContainEqual(hostTurn);
+            expect(host.problems).toEqual([]);
+        });
+
+        it("tells a turn of the host's own as one, ended by its own result, the player's words refused meanwhile and answered after", async () => {
+            const { chat, events, until } = play([
+                ...turn("Hello", delta("a")),
+                init(),
+                messageStart("m2"),
+                delta("The hook rang.", "m2"),
+                asks("p1", "mcp__rpg__status"),
+                answered("p1"),
+                result("success", own),
+                ...turn("Again", delta("b")),
+            ]);
+            let sent: boolean | undefined;
+            chat.onEvent((event) => {
+                events.push(event);
+
+                if (event.type === "turnStart") {
+                    sent = chat.send("Again");
+                }
+            });
+            chat.send("Hello");
+            await until((all) => turnEnds(all).length === 2);
+            expect(sent).toBe(false);
+            expect(events.slice(events.findIndex((event) => event.type === "turnStart")).map(summary)).toEqual(["turnStart", "The hook rang.", "permission", "done"]);
+            expect(chat.send("Again")).toBe(true);
+            await until((all) => turnEnds(all).length === 3);
+            expect(texts(events).at(-1)?.text).toBe("b");
+        });
+
+        it("ends the player's turn by the id of their words, where the host names what it answered: taken up within a turn of its own, or after it", async () => {
+            const both = { user_message_uuid: "later", user_message_uuids: [wordsId, "later"] };
+
+            for (const [ending, reasons] of [[[result("success", { ...own, ...both })], ["done"]], [[result("success", { user_message_uuid: "other" }), delta("b"), result("success", { user_message_uuid: wordsId })], ["done"]]] as const) {
+                const { chat, host, events, until } = play([said("Hello"), init(), delta("a"), ...ending]);
+                chat.send("Hello");
+                await until((all) => turnEnds(all).length === 1);
+                expect(turnEnds(events).map(summary)).toEqual(reasons);
+                expect(host.done()).toBe(true);
+            }
+        });
+
+        it("fails no turn of the player's for an error of the host's own turn before it", async () => {
+            const limit = out({ type: "assistant", parent_tool_use_id: null, is_api_error_message: true, error: "overloaded", message: { id: "e", role: "assistant", content: [text("Overloaded")] } });
+            const { chat, events, until } = play([said("Hello"), init(), limit, result("success", { ...own, is_error: true, result: "Overloaded" }), init(), delta("b"), result()]);
+            chat.send("Hello");
+            await until((all) => turnEnds(all).length === 1);
+            expect(events.map(summary)).toEqual(["session", "b", "done"]);
+        });
+
+        it("stops at once the host's own turn and the player's words that wait behind it, which never run", async () => {
+            const stop: FlowEntry[] = [
+                { dir: "in", msg: { type: "control_request", request_id: "i", request: { subtype: "interrupt" } } },
+                out({ type: "control_response", response: { subtype: "success", request_id: "i", response: {} } }),
+                result("error_during_execution", own),
+            ];
+
+            for (const [words, flow] of [["Hello", [said("Hello"), init(), delta("a")]], [undefined, [init(), messageStart("m1"), delta("a")]]] as [string | undefined, FlowEntry[]][]) {
+                const { chat, host, events, until } = play([...flow, ...stop]);
+
+                if (words !== undefined) {
+                    chat.send(words);
+                }
+
+                await until((all) => all.some((event) => event.type === "text"));
+                chat.interrupt();
+                await until((all) => turnEnds(all).length === 1);
+                expect(turnEnds(events)).toEqual([{ type: "turnEnd", reason: "interrupted" }]);
+                expect(host.written.at(-1)?.request).toEqual({ subtype: "interrupt", cancel_queued: true });
+            }
         });
     });
 

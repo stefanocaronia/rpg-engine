@@ -78,7 +78,7 @@
     .package-note {
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* The one field that adds: its label, the field and its two buttons, which go under it on a phone; what it is, then the work or what happened. */
@@ -88,7 +88,7 @@
     }
 
     .package-label {
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
     }
 
@@ -145,7 +145,7 @@
 
     .package-count {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
     }
 
@@ -254,12 +254,12 @@
 
     .package-about {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .package-meta {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
     }
 
@@ -268,7 +268,7 @@
         border: 1px solid var(--rule);
         border-radius: 999px;
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 650;
     }
 
@@ -280,7 +280,7 @@
         min-width: 0;
         overflow-wrap: anywhere;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
     }
 
@@ -307,7 +307,7 @@
     }
 
     .package-offer {
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
     }
 
@@ -345,7 +345,7 @@
         align-items: center;
         gap: 5px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
     }
 
@@ -357,7 +357,7 @@
 
     .package-quiet {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .package-list {
@@ -426,7 +426,7 @@
         gap: 8px;
         min-height: 40px;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         white-space: nowrap;
         cursor: pointer;
     }
@@ -440,7 +440,7 @@
         display: grid;
         gap: 6px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .package-progress strong {
@@ -495,7 +495,7 @@
         border: 1px solid var(--accent);
         border-radius: var(--radius-m);
         background: color-mix(in srgb, var(--accent) 6%, transparent);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .package-window svg.icon {
@@ -511,7 +511,7 @@
         justify-items: start;
         gap: 4px;
         margin: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         overflow-wrap: anywhere;
     }
@@ -532,7 +532,7 @@
     .package-why {
         margin: 0;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 400;
         overflow-wrap: anywhere;
     }
@@ -594,7 +594,7 @@
         margin: 0;
         padding: 0;
         list-style: none;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         overflow-wrap: anywhere;
     }
 
@@ -661,7 +661,7 @@
         align-items: center;
         gap: 0 8px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         overflow-wrap: anywhere;
     }
 
@@ -712,7 +712,7 @@
     /* A folder's path under its name, on its own line, broken between its folders. */
     .library-path {
         display: block;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         overflow-wrap: anywhere;
     }
 
@@ -722,7 +722,7 @@
         margin: 4px 0 0;
         padding-inline-start: 18px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         overflow-wrap: anywhere;
     }
 
@@ -736,7 +736,7 @@
         border: 1px solid var(--rule);
         border-radius: var(--radius-m);
         background: var(--float);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .package-offline > svg.icon {
@@ -785,7 +785,7 @@
         display: grid;
         gap: 4px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
     }
 
@@ -807,7 +807,7 @@
         display: flex;
         align-items: flex-start;
         gap: 8px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .package-rights svg.icon {

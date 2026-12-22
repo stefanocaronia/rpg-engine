@@ -28,6 +28,10 @@
         --l-accent: var(--map-accent);
         --l-asphalt: var(--map-asphalt);
         --l-paint: var(--map-paint);
+        /* The shadow of a piece taken in hand, at rest, at its lowest and at its highest as it breathes: of the documents' ink, dark on a theme's dark maps too. */
+        --held: drop-shadow(0 3px 2px color-mix(in srgb, var(--doc-ink) 40%, transparent)) drop-shadow(0 12px 8px color-mix(in srgb, var(--doc-ink) 42%, transparent));
+        --held-low: drop-shadow(0 2px 2px color-mix(in srgb, var(--doc-ink) 42%, transparent)) drop-shadow(0 8px 6px color-mix(in srgb, var(--doc-ink) 38%, transparent));
+        --held-high: drop-shadow(0 4px 3px color-mix(in srgb, var(--doc-ink) 36%, transparent)) drop-shadow(0 14px 10px color-mix(in srgb, var(--doc-ink) 40%, transparent));
         margin-bottom: var(--gap);
         border: 1px solid var(--rule);
         border-radius: var(--radius-l);
@@ -543,7 +547,7 @@
     }
 
     .lm-token.acting > g[filter] {
-        filter: drop-shadow(0 3px 2px rgb(42 29 16 / 0.4)) drop-shadow(0 12px 8px rgb(42 29 16 / 0.42));
+        filter: var(--held);
     }
 
     /* It breathes in place while it acts, slowly, as if held over the board; still where motion is reduced. */
@@ -571,11 +575,11 @@
     @keyframes lm-breathe-shadow {
         0%,
         100% {
-            filter: drop-shadow(0 2px 2px rgb(42 29 16 / 0.42)) drop-shadow(0 8px 6px rgb(42 29 16 / 0.38));
+            filter: var(--held-low);
         }
 
         50% {
-            filter: drop-shadow(0 4px 3px rgb(42 29 16 / 0.36)) drop-shadow(0 14px 10px rgb(42 29 16 / 0.4));
+            filter: var(--held-high);
         }
     }
 
@@ -633,13 +637,13 @@
     .map-sheet-head h2 {
         flex: 1;
         font-family: var(--serif);
-        font-size: 1.1rem;
+        font-size: var(--text-title);
     }
 
     /* The player's own sentence, not the story's voice: the page's letters. */
     .act-sheet .map-sheet-head h2 {
         font-family: inherit;
-        font-size: 1.25rem;
+        font-size: var(--text-title-large);
     }
 
     .map-sheet-body {
@@ -788,7 +792,7 @@
     .act-facts {
         margin: 2px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .act-back svg.icon {
@@ -941,7 +945,7 @@
     .act-who-one:has(input:checked) {
         border-color: var(--accent);
         background: var(--chosen-ground);
-        box-shadow: inset 0 0 0 1px var(--accent);
+        box-shadow: var(--line-inside) var(--accent);
     }
 
     .act-who-one input[type="radio"] {
@@ -977,7 +981,7 @@
         gap: 6px;
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .act-note svg.icon {
@@ -989,7 +993,7 @@
     .act-problem {
         margin: 0;
         color: var(--low);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -1250,7 +1254,7 @@
         margin: 0;
         padding: 10px 16px;
         list-style: none;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .lm-where {
@@ -1275,14 +1279,14 @@
 
     .lm-key-note {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .lm-key-square {
         padding: 0 5px;
         border-radius: var(--radius-xs);
         background: var(--cell);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
         font-weight: 600;
     }
@@ -1313,7 +1317,7 @@
 
     .lm-where-far {
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     /* The ground's look, from the place's kind or its biome (D-325). */

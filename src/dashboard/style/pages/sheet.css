@@ -25,7 +25,7 @@
         gap: 6px;
         margin: 0;
         color: var(--accent);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -36,7 +36,7 @@
 
     .story-box label {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .story-box textarea {
@@ -62,7 +62,7 @@
         flex: 1;
         min-width: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .sheet-main > .widget-cards {
@@ -95,14 +95,14 @@
     }
 
     .band h2 {
-        font-size: 1.9rem;
+        font-size: var(--text-display);
         letter-spacing: var(--title-spacing, -0.01em);
         line-height: 1.1;
     }
 
     .headline {
         margin: 4px 0 2px;
-        font-size: 1rem;
+        font-size: var(--text-lead);
         font-weight: 600;
     }
 
@@ -158,7 +158,7 @@
         gap: 4px;
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Where someone is, after the place's pin, without a preposition that each language would bend to the name (D-403). */
@@ -324,9 +324,9 @@
     .items-frame.stacked .items td::before {
         content: attr(data-label);
         color: var(--muted);
-        font-size: 0.66rem;
+        font-size: var(--text-eyebrow);
         font-weight: 650;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.02em;
         text-transform: uppercase;
     }
 
@@ -351,8 +351,8 @@
     }
 
     .items.dense thead th {
-        font-size: 0.66rem;
-        letter-spacing: 0.01em;
+        font-size: var(--text-eyebrow);
+        letter-spacing: -0.02em;
     }
 
     .items.dense .item-roll {
@@ -610,7 +610,7 @@
         padding: 0 8px 6px;
         border-top: 0;
         color: var(--muted);
-        font-size: 0.72rem;
+        font-size: var(--text-eyebrow);
         font-weight: 650;
         letter-spacing: 0.07em;
         text-transform: uppercase;

@@ -78,7 +78,7 @@
         overflow: hidden;
         padding-inline: 4px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 400;
         line-height: 1.35;
         -webkit-line-clamp: 2;

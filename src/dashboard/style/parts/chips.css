@@ -21,7 +21,7 @@
         background: transparent;
         color: var(--muted);
         font: inherit;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 650;
         cursor: pointer;
     }
@@ -102,7 +102,7 @@
 
     .segmented button:is([aria-checked="true"], [aria-pressed="true"]) {
         background: var(--gold);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold), var(--ink) 35%);
+        box-shadow: var(--line-inside) color-mix(in srgb, var(--gold), var(--ink) 35%);
         color: var(--on-gold);
     }
 
@@ -224,7 +224,7 @@
         padding: 3px 9px;
         border-radius: var(--radius-s);
         background: var(--tinted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -333,7 +333,7 @@
         border-radius: var(--radius-s);
         background: var(--tinted);
         color: var(--accent);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
     }
 
@@ -423,7 +423,7 @@
         background: transparent;
         color: var(--ink);
         font: inherit;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 600;
         cursor: pointer;
     }

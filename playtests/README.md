@@ -6,6 +6,8 @@ A playtest plays a scenario as a real user does, from the dashboard's chat (D-65
 |---|---|
 | `run-playtest.mjs` | plays one session of a scenario, or asks the questionnaire |
 | `table-chat.mjs` | the campaign's table, `rpg table`, started for the session: the chat opened on its page, each turn written there and read back, its lines from the table's trace |
+| `tested-engine.mjs` | the code under test, named, copied beside the results and built there |
+| `chat-cost.mjs` | what the master costs over all the chats of a session |
 | `page-player.mjs` | the page in Chrome: the chat opened and written in as a person does, what it shows read as the player's text, the master's questions answered by clicking, the scenario's moments, what the page showed |
 | `acp-turn.mjs` | with `--master-host antigravity`, the table's trace of Antigravity written again in Claude Code's shape, for the counts |
 | `codex-turn.mjs` | with `--master-host codex`, the table's trace of Codex written again in Claude Code's shape, for the counts |
@@ -49,7 +51,7 @@ Only scenarios live here, never results or quotes from a dialogue. The results o
 
 ## Prepare
 
-1. Commit everything, and `npm link` once: the run refuses uncommitted changes, builds `dist/` from the commit and checks that the global `rpg` is that build. A run of several sessions checks again before each: while it plays, nothing else may change the checkout, so run it from a worktree of its own when other work goes on there.
+1. Commit everything: the run refuses uncommitted changes, copies the code under test into `<out>/engine/`, builds it there and plays with that copy's `rpg`, so other work may go on in the checkout and its `dist/` is never touched. `--uncommitted` tests the working tree as it is as the run starts, the files of any other session included: the run lists them, and `meta.json` keeps the list; to test your own alone, run from a worktree of your own. Each session of a run takes the code as it is then: compare the `tree` of their `meta.json`.
 2. Make the campaign as the scenario's `start.md` says, in a folder outside the repo and the home folder, with no `&`: one folder per run, `<runs>\<date>\<n>\`, where `<runs>` is a folder of yours, such as `<runs>\2026-10-03\1\guadoscuro`. The master sees the path, and Claude Code loads the instructions of every folder above it. Every run starts from a new campaign.
 3. Put the output folder next to the campaign, such as `<runs>\2026-10-03\1\results`: a run folder can then be deleted or archived whole.
 4. Try it first on a throwaway campaign and output folder, with `--max 1 --hard 2`; or add `--check` to the command of session 1, which makes every check below, `/context` included, and plays nothing.
@@ -66,7 +68,7 @@ node playtests/run-playtest.mjs --profile playtests/players/marco.md --out <runs
 
 Then count the numbers, for B12 and the report: `node playtests/count-playtest.mjs <results folder> playtests/01-guadoscuro/world`.
 
-Each session is a new master chat; the player keeps one chat for the whole run. The organizer's notes reach only the player and are kept in `dialogue.md`: the opening of each evening and, once, at `--max` player messages, that it is getting late. A player who ends the evening before that note writes the message again, once, without ending it: the first stays in `dialogue.md`, and the master never reads it. A session stops when the player ends it, at `--hard` messages (default `--max` + 10), on an error, or when the master's session passes `--budget` dollars (default 15).
+Each session is a new master chat; the player keeps one chat for the whole run. The organizer's notes reach only the player and are kept in `dialogue.md`: the opening of each evening and, once, at `--max` player messages, that it is getting late. A player who ends the evening before that note writes the message again, once, without ending it: the first stays in `dialogue.md`, and the master never reads it. A session stops when the player ends it, at `--hard` messages (default `--max` + 10), on an error, or when the master passes `--budget` dollars in the session (default 15), all its chats counted, as a save loaded opens a new one; it is looked at between two turns, and counts Claude Code's costs alone.
 
 A run only goes forward: each session is played once, in the same output folder, and each later session continues the player's chat of the one before, even after a questionnaire. A session that fails is not resumed: start a new run, with a new campaign and a new output folder.
 
@@ -86,9 +88,9 @@ Cost: a run of 50 + 15 messages is about 6–9 $ at list prices, or quota with a
 
 Before the first turn the run stops unless:
 
-- the repo has no uncommitted changes, unless `--uncommitted` says to test them, `npm run build` succeeds, and the `rpg` on the PATH is npm's global link to this repo's `dist/cli/cli.js`;
+- the repo has no uncommitted changes, unless `--uncommitted` says to test them, and the copy of its code builds;
 - the campaign and the output folder are outside the home folder and the repo, and neither holds the other;
-- the campaign's `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` are what this commit's `rpg init` writes (the start lines, the import, auto memory off), and it has nothing else in `.claude/` and no `CLAUDE.local.md`;
+- the campaign's `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` are what the `rpg init` under test writes (the start lines, the import, auto memory off), and it has nothing else in `.claude/` and no `CLAUDE.local.md`;
 - session 1 has a new output folder and a campaign never played: nothing in its `log.jsonl` after `campaign-created`, and no page with `role: pc`; with `--prepared`, no scene opened and no roll;
 - a later session continues the player's chat and the campaign of the session before, which stopped in play (player, hard cap or budget), not on an error or a broken isolation;
 - a run from a save has a new output folder and a new campaign folder, and starts after a session that stopped in play;
@@ -98,7 +100,7 @@ At every turn it checks, from Claude Code's start in the table's trace, that `rp
 
 ## What the master gets
 
-The master is Claude Code as the table starts it for any player (`src/master/claude-code/`): the campaign's settings alone, only its MCP servers, the tools the table allows, every permission asked of the table. The table runs with the run's environment, without the `CLAUDE*`, `ANTHROPIC*` and `MCP_*` variables of the shell and without `OPENAI_API_KEY`, so that a Claude Code session the run is started from cannot leak into it, and with a Codex home of its own in the session's folder, which the table, setting up every host, would otherwise write in.
+The master is Claude Code as the table starts it for any player (`src/master/claude-code/`): the campaign's settings alone, only its MCP servers, the tools the table allows, every permission asked of the table. The table runs with the run's environment, without the `CLAUDE*`, `ANTHROPIC*` and `MCP_*` variables of the shell and without `OPENAI_API_KEY`, so that a Claude Code session the run is started from cannot leak into it. Codex, even where it is not the master, is the player's own, signed in, as at any table.
 
 `--master-host antigravity` plays Antigravity as the master at the table, as the table starts it for any player (`src/master/antigravity/`), with the page as for Claude Code and a `--master-model` it lists, never a default, as it offers Claude's models too. It starts the player's own servers too (`~/.gemini/config/mcp_config.json`), which `context.md` names: a call of one voids the run. Its lines as they were beside each turn (`M3.acp.jsonl`) and, in Claude Code's shape, in the turn's file, each call named as the table reads it; no cost, the plan's quota instead. Its checks are the campaign's `AGENTS.md` and `.agents/` files as `rpg init` writes them, nothing else in `.agents/` and no `GEMINI.md`; `--check` starts nothing of it.
 
@@ -114,10 +116,10 @@ Per session, in `session-N/`:
 
 - `dialogue.md`: P1, M1, the organizer's notes, P2…
 - `turns/M*.jsonl`: each master turn as Claude Code wrote it to the table, from the table's trace without its partial messages, subagents included: tool calls, whole results, cost. Every count comes from here. `turns/trace.jsonl`: the table's whole trace.
-- `context.md`, `meta.json` (commit, the `rpg` build, versions, models, options), `end.json` (why it stopped: player, hard cap, budget, error or isolation; messages; costs); `table.txt`, `table-log.txt` and `table-stop.txt`, the table's link, what it said and how it ended.
+- `profile.md`, the player's profile as the session began; `context.md`, `meta.json` (the commit and the tree of the code under test, the files not committed, the `rpg` build, versions, models, options), `end.json` (why it stopped: player, hard cap, budget, error or isolation; messages; costs); `table.txt`, `table-log.txt` and `table-stop.txt`, the table's link, what it said and how it ended.
 - `campaign-after/`: the campaign after the session, `log.jsonl` included.
 - `page/`: the chat's form and the chat once open (`chat-start.png`, `chat-opened.png`); after each master turn the chat as the player read it (`M3-chat.png`), and a screenshot and the accessibility tree of Party, Scene and, in a fight, Combat (`M3-scene.png`, `M3-scene.aria.yaml`); those of each moment; `asked.jsonl`, each question on the page with the player's answer and how long it took to show and to be answered; `console.txt`, the page's errors and warnings and what the run had to do itself. In `dialogue.md`, **Page** says what happened on the page, and **Page seen** what the player noticed on it.
 - With `--uncommitted`, `tested.diff`.
 - `questionnaire-answers.md`, when the questionnaire followed the session.
 
-Per run: `player-session.txt`, `player-turns.jsonl`.
+Per run: `player-session.txt`, `player-turns.jsonl`, and `engine/`, the code under test, built: its `node_modules` is a link to the checkout's, never to be deleted through.

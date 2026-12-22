@@ -91,7 +91,7 @@
         border-radius: var(--radius-s);
         background: var(--cell);
         font-family: var(--number-font, inherit);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         font-weight: 700;
     }
 
@@ -211,7 +211,7 @@
         padding-block: 4px;
         padding-inline-start: 13px;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .level-pass::before,
@@ -281,7 +281,7 @@
         margin-inline-start: auto;
         min-height: 32px;
         padding-inline: 10px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* A level with no map: the strip alone in its card, no wider than reads well. */

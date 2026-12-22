@@ -22,7 +22,7 @@
     .settings-kept {
         margin: -6px 0 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Settings grouped by scope on the Dashboard tab: this campaign vs all campaigns. */
@@ -116,7 +116,7 @@
     .setting-about {
         margin: 0;
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     /* Under the row: what the chosen value means, tied to it by the gold mark; what is not chosen yet; a note; what a change said. */
@@ -125,7 +125,7 @@
         flex-basis: 100%;
         grid-column: 1 / -1;
         min-width: 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .setting-after > * {
@@ -187,7 +187,7 @@
         flex-basis: 100%;
         grid-column: 1 / -1;
         margin: 4px 0 0;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .setting-part > .setting-said:empty {
@@ -246,7 +246,7 @@
         padding: 1px 6px;
         border-radius: var(--radius-s);
         background: var(--cell);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
         overflow-wrap: anywhere;
     }
 
@@ -263,7 +263,7 @@
         background: var(--panel);
         color: var(--ink);
         font: inherit;
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-weight: 650;
         cursor: pointer;
     }
@@ -307,7 +307,7 @@
 
     .phone-notes {
         margin-top: 4px;
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .phone-offline .button {
@@ -364,7 +364,7 @@
 
     .phone-device-when {
         color: var(--muted);
-        font-size: 0.85rem;
+        font-size: var(--text-secondary);
     }
 
     .phone-devices .button {
@@ -566,7 +566,7 @@
     .language-page {
         grid-column: 1;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
     }
 
     .language-page {
@@ -578,7 +578,7 @@
         grid-row: 1;
         grid-column: 2;
         color: var(--muted);
-        font-size: 0.8rem;
+        font-size: var(--text-small);
         font-variant-numeric: tabular-nums;
     }
 
@@ -633,7 +633,7 @@
 
         .setting-parts .segmented button {
             padding: 0 4px;
-            font-size: 0.8rem;
+            font-size: var(--text-small);
         }
 
         .language-choice {
