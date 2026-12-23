@@ -13,7 +13,7 @@ import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
 import { holdUnfenced, noteTrusted, trustedAt, unfencedChatOpen } from "./codex.ts";
 import { refuseCampaignLinks } from "./find-campaign.ts";
-import { campaignKind, readTextSetting } from "./settings.ts";
+import { campaignKind, readTextSetting } from "./settings/index.ts";
 
 /** The files of the AI hosts at the top of a campaign, which are not the game's: a save leaves them as they are (SAV-2), Gemini CLI's of an older campaign too. */
 export const hostFileNames = ["AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", "opencode.json"];

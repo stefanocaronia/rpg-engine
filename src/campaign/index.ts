@@ -60,5 +60,5 @@ export {
     unansweredSettings,
     unitSystems,
     voiceWays,
-} from "./settings.ts";
+} from "./settings/index.ts";
 export { type CampaignState, changeState, changeStateAt, readState, readStateValues } from "./state.ts";

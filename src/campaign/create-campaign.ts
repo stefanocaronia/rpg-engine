@@ -6,7 +6,7 @@ import { isObject } from "../core/objects.ts";
 import { files } from "../core/store.ts";
 import { campaignFileName, findCampaign, inboxFolderName, refuseCampaignLinks, sessionsFolderName } from "./find-campaign.ts";
 import { hostFileChanges, type HostInstructions, rpgServer, writeHostFile } from "./host-files.ts";
-import { type CampaignSettings, settingsSchema } from "./settings.ts";
+import { type CampaignSettings, settingsSchema } from "./settings/index.ts";
 
 /**
  * Creates a campaign in `folder`: campaign.yaml, state.yaml, the sessions folder, the inbox for the player's pictures, the .mcp.json through which AI hosts such as Claude Code find the rpg tools,

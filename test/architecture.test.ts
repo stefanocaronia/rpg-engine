@@ -204,7 +204,7 @@ describe("architecture", () => {
             "commands/install.ts",
             "server/dashboard/index.ts",
             // The values of the campaign's setting of who makes the pictures, kept in campaigns' files.
-            "campaign/settings.ts",
+            "campaign/settings/ways.ts",
             "helpers/chosen.ts",
             "commands/config/dashboard.ts",
             // Each host's own folders and files, in a campaign and on the computer.
