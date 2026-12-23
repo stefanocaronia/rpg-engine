@@ -129,7 +129,8 @@ describe("the notes of the outputs (D-532)", () => {
 
     it("a day paid by the lodging says once in a chat that it is the day's bed and board", async () => {
         const run = chat();
-        const meaning = "What lodging pays is the day's bed and board: while it is set, never charge rooms and meals again; for nights paid one by one, or board earned by work, clear it while it lasts.";
+        const meaning =
+            "What lodging pays is the day's bed and board: while it is set, never charge rooms and meals again, and give back what was already paid for them that day; for nights paid one by one, or board earned by work, clear it while it lasts.";
         await ok("config", "rigor", "rules");
         await ok("advance", "--to", "day 1, 18:00");
         await ok("write", "Guadoscuro", "--type", "place", "--set", "kind=village", "--add", "contains=[[Bruna]]");

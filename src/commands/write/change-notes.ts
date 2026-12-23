@@ -3,10 +3,11 @@ import { campaignKind } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { comparableText } from "../../core/text.ts";
 import type { Coin } from "../../money/index.ts";
-import { equippedNotes, type FieldChange, findPage, goodsFieldProblems, hidesSections, isPartyMember, isPlayerCharacter, type Page, parsePageReference, partContent, type World } from "../../pages/index.ts";
+import { equippedNotes, type FieldChange, findPage, goodsFieldProblems, hidesSections, isPartyMember, isPlayerCharacter, type Page, parsePageReference, partContent, textParts, type World } from "../../pages/index.ts";
 import type { Scene } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { questPictureNote } from "../shared/campaign/images.ts";
+import { campaignMode } from "../shared/campaign/mode.ts";
 import { adventurePart, nextAdventureLead, partyPart, situationPart } from "../shared/campaign/parts.ts";
 import { adventureUnderWay, logQuestChange, newQuestNotes, tickedQuestNotes } from "../shared/campaign/quests.ts";
 import { deathNotes, isPlayerDead, partyDeathNotes } from "../shared/campaign/saves.ts";
@@ -19,6 +20,7 @@ import { bondNotes } from "../shared/sheet/bonds.ts";
 import { unseenNumberNotes } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
+import { changedParts } from "../shared/sheet/followers.ts";
 import { joiningNotes } from "../shared/sheet/sheet.ts";
 import { changedFieldNames } from "./checks.ts";
 import { paintedNotes } from "./hexes.ts";
@@ -136,7 +138,22 @@ function sectionNotes({ root, now, existing, page, section, secret }: PageWrite)
 
     // A section of someone not of the party is the master's until revealed (VIEW-3); nothing is revealed while an adventure is written.
     const kept = campaignKind(root) !== "writing" && hidesSections(now, page) && partContent(page.body, section)?.secret === false;
-    return [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, secret), ...(kept ? [keptSectionNote(page.name, section)] : [])];
+    return [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, secret), ...(kept ? [keptSectionNote(page.name, section)] : []), ...otherPartsNote(root, now, existing, page, section)];
+}
+
+/**
+ * The sections and secrets of a page that a write of another left as they were, in a campaign in play: a new section does not correct them, and what someone wanted
+ * yesterday stays true on their page beside what they did today (T-584). None for a creature, whose parts are its rules.
+ */
+function otherPartsNote(root: string, now: World, existing: Page | undefined, page: Page, section: string): string[]
+{
+    if (existing === undefined || page.type === "creature" || campaignKind(root) !== "game" || campaignMode(root, now) !== "play") {
+        return [];
+    }
+
+    const written = new Set([section, ...changedParts(existing.body, page.body)].map(comparableText));
+    const others = textParts(page.body).map((part) => part.name).filter((name) => name !== "" && !written.has(comparableText(name)));
+    return others.length === 0 ? [] : [`Left as they were on ${page.name}: ${others.join(", ")}. Rewrite now those that this makes untrue.`];
 }
 
 /** What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5). */

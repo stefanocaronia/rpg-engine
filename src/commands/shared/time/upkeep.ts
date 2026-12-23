@@ -300,7 +300,7 @@ function expensePaid(root: string, context: Context, world: World, member: Page,
 /** What a lifestyle paid by the day stands for, by the system's field. */
 function lifestyleMeaning(field: string): string
 {
-    return `What ${field} pays is the day's bed and board: while it is set, never charge rooms and meals again; for nights paid one by one, or board earned by work, `
+    return `What ${field} pays is the day's bed and board: while it is set, never charge rooms and meals again, and give back what was already paid for them that day; for nights paid one by one, or board earned by work, `
         + "clear it while it lasts.";
 }
 

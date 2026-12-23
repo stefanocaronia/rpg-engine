@@ -67,6 +67,21 @@ describe("the character agent (D-490)", () => {
         expect(await voices("claude-code", false)).not.toContain("## Voices");
     });
 
+    it("knows a secret of its own page only once revealed: show tells the master which it does not, where the agent voices the characters (T-584)", async () => {
+        inPlay(folder);
+        await runCommandLine(["write", "Vedova", "--type", "character", "--set", "role=npc", "--text", "Una capitana.\n\n> [!secret] Cosa vuole\n> La tessera.\n\n> [!secret] Se perde\n> Si arrende."], context);
+        const shown = (claudeCode: boolean): Promise<string> => runCommandLine(["show", "Vedova"], { ...context, host: () => "claude-code", characterAgents: { claudeCode } }).then((result) => result.output);
+        const note = "Secrets of their own page that the agent voicing them does not know: Vedova";
+        expect(await shown(true)).toContain(`${note} (Cosa vuole, Se perde). Before you call it, reveal to them those that they know of themselves.`);
+        expect(await shown(false)).not.toContain(note);
+        await runCommandLine(["reveal", "Vedova#Cosa vuole", "--to", "Vedova"], context);
+        expect(await shown(true)).toContain(`${note} (Se perde).`);
+        const entering = await runCommandLine(["scene", "open", "--title", "Il patto", "--type", "social", "--with", "Vedova"], { ...context, host: () => "claude-code", characterAgents: { claudeCode: true } });
+        expect(entering.output).toContain(`${note} (Se perde).`);
+        await runCommandLine(["reveal", "Vedova#Se perde", "--to", "Vedova"], context);
+        expect(await shown(true)).not.toContain(note);
+    });
+
     it("is an OpenCode subagent too, with only the rpg server's view, written and taken away as Claude Code's", async () => {
         const path = join(folder, ".opencode", "agents", "rpg-character.md");
         const agent = readFileSync(path, "utf8");

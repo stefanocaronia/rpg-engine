@@ -12,6 +12,7 @@ import { firstSceneUnsaved } from "../shared/campaign/saves.ts";
 import { challengeClocksNote } from "../shared/campaign/table-marks.ts";
 import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/campaign/world.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
+import { ownSecretsNote } from "../shared/characters/voices.ts";
 import { movePages } from "../shared/moves.ts";
 import { noMapNote, offMapNote, partyLead, playersApart, readJourney, surroundings, surroundingsText } from "../shared/places/index.ts";
 import { inReachOf, saveScene, sceneMembers, updateScene } from "../shared/scene/scene.ts";
@@ -95,6 +96,7 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
             ...(offMap === undefined ? [] : [offMap]),
             ...(clocks === undefined ? [] : [clocks]),
             ...ordersNote(root, characters),
+            ...ownSecretsNote(root, context, after, characters),
             ...shownAtOnce(copies),
             ...saved,
         ],
@@ -164,7 +166,13 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
         ...(seen === undefined ? {} : { seen }),
         ...seenAsCreature({ ...current.seen, ...seen }, copies),
         moved: brought.moved,
-        notes: [...brought.notes, ...(met === undefined ? [] : [met]), ...(offMap === undefined ? [] : [offMap]), ...(there.some(isCompanion) ? [] : ordersNote(root, characters))],
+        notes: [
+            ...brought.notes,
+            ...(met === undefined ? [] : [met]),
+            ...(offMap === undefined ? [] : [offMap]),
+            ...(there.some(isCompanion) ? [] : ordersNote(root, characters)),
+            ...ownSecretsNote(root, context, brought.world, characters),
+        ],
     };
 }
 

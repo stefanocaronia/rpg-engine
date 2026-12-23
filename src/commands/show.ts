@@ -36,6 +36,7 @@ import { firstInChat } from "./shared/campaign/parts.ts";
 import { largestShown, longestDrawing, type SeenPicture, seenPicture } from "./shared/campaign/seen-picture.ts";
 import { campaignSystem, campaignWorld, missingSystemHint } from "./shared/campaign/world.ts";
 import { keepsDiary, thoughtsIn, thoughtsShown } from "./shared/characters/thoughts.ts";
+import { ownSecretsNote } from "./shared/characters/voices.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
 import { surroundings, surroundingsText } from "./shared/places/index.ts";
 import { holdsItems, isFallen, lootAdvice } from "./shared/scene/loot.ts";
@@ -172,6 +173,7 @@ export const show = defineCommand({
             linkedFrom: isCopy ? [] : backlinks(world, page).map((link) => ({ page: link.page.name, places: link.places })),
             problems: world.problems,
             loot: reference.section === undefined ? (lootNote(world, system, page, chain) ?? fallenCopiesNote(root, world, system, page)) : undefined,
+            unknownOwn: reference.section === undefined && !isCopy ? ownSecretsNote(root, context, world, [page]) : [],
             // What the character knows is view's, once in a chat (D-530): show holds what they have not found out.
             // A campaign for writing has no player to ask (D-627).
             knows: campaignKind(root) === "game" && firstInChat(context, "show-knows") ? knowsNote : undefined,
@@ -237,7 +239,7 @@ export const show = defineCommand({
             : result.inherited.filter((group) => group.text !== "").map((group) => `Text inherited from ${group.from}:\n\n${group.text}`);
         const diary = result.diary.lines.length > 0 ? `Diary, in their words, the last lines${result.diary.hidden ? " (hidden from the player)" : ""}:\n${result.diary.lines.map((line) => `- ${line}`).join("\n")}` : "";
         const links = result.linkedFrom.length > 0 ? `Linked from:\n${result.linkedFrom.map((link) => `- ${link.page}: ${link.places.join(", ")}`).join("\n")}` : "";
-        const notes = [result.loot ?? "", result.knows ?? ""].filter((note) => note !== "").join("\n");
+        const notes = [result.loot ?? "", ...result.unknownOwn, result.knows ?? ""].filter((note) => note !== "").join("\n");
         const picture = result.seen === undefined ? "" : pictureText(result.page, result.seen);
         return [header, sheet, fields, worked, ...inheritedFields, result.text, ...inheritedText, diary, links, skippedPagesNote(result.problems), notes, picture].filter((block) => block !== "")
             .join("\n\n");

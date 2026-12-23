@@ -37,7 +37,7 @@ export function rollPageTable(root: string, context: Context, reference: string,
 
     if (table === undefined) {
         throw new Error(
-            `${page.name}#${section} holds no table: write one under its heading, the die in the first header cell and each row's numbers in the first column, such as | d8 | Encounter |, |---|---|, | 1–2 | Wolves |. Nothing rolled.`,
+            `${page.name}#${section} holds no table: write one under its heading, the die in the first header cell and each row's numbers in the first column, such as | d8 | Encounter |, |---|---|, | 1–2 | Wolves |; or, where its text says what each number brings, roll that die with notation and read it there. Nothing rolled.`,
         );
     }
 
