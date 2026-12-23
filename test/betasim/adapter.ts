@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import type { Page } from "playwright-core";
 import { parse } from "yaml";
 import { runCommandLine } from "../../src/cli/command-line.ts";
-import { ask } from "../../src/commands/ask.ts";
+import { ask } from "../../src/commands/ask/ask.ts";
 import { type Context, defaultContext } from "../../src/core/context.ts";
 import { SessionStore } from "../../src/core/session-store.ts";
 import { withFiles } from "../../src/core/store.ts";

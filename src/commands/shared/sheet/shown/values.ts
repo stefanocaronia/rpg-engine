@@ -91,13 +91,6 @@ export function experienceNeed(world: World, fields: Record<string, unknown>, fi
     return experience === undefined ? undefined : levelNeed(experience);
 }
 
-/** "Healing Word, Guiding Bolt; always, from Life Domain: Bless, Cure Wounds": a list with what the parts add to it, apart and not counted with it (PRO-7). */
-function listWithGiven(world: World, field: string, written: string[], always: { from: string[]; items: string[]; }): string
-{
-    const given = `always, from ${always.from.join(" and ")}: ${always.items.join(", ")}`;
-    return written.length === 0 ? given : `${valueText(world, field, written)}; ${given}`;
-}
-
 /** A value as the sheet shows it: a modifier with its sign (FOR-8), the items of a list one after the other. */
 export function valueText(world: World, field: string, value: unknown): string
 {
@@ -118,4 +111,11 @@ export function valueText(world: World, field: string, value: unknown): string
 export function linkText(text: string): string
 {
     return text.replace(/\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g, (_, page: string, section: string | undefined, label: string | undefined) => label ?? section ?? page);
+}
+
+/** "Healing Word, Guiding Bolt; always, from Life Domain: Bless, Cure Wounds": a list with what the parts add to it, apart and not counted with it (PRO-7). */
+function listWithGiven(world: World, field: string, written: string[], always: { from: string[]; items: string[]; }): string
+{
+    const given = `always, from ${always.from.join(" and ")}: ${always.items.join(", ")}`;
+    return written.length === 0 ? given : `${valueText(world, field, written)}; ${given}`;
 }

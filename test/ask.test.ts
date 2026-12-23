@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { ask } from "../src/commands/ask.ts";
+import { ask } from "../src/commands/ask/ask.ts";
 import type { Context, Picked, Player, Rows, SpendAsked } from "../src/core/context.ts";
 import { storyWords } from "../src/core/text.ts";
 import { makeTempFolder, readLogFile, removeFolder, testContext } from "./support.ts";

@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readAdventureZip } from "../src/adventures/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { ask } from "../src/commands/ask.ts";
+import { ask } from "../src/commands/ask/ask.ts";
 import { commands } from "../src/commands/index.ts";
 import type { Context, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";

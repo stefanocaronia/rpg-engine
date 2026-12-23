@@ -2,7 +2,7 @@
 // (D-657, VIEW-4), and the damage dice change rolls at the table with their mark.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { ask } from "../src/commands/ask.ts";
+import { ask } from "../src/commands/ask/ask.ts";
 import type { Context, Player } from "../src/core/context.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 

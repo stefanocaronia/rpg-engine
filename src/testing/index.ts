@@ -8,7 +8,7 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 import { runCommandLine } from "../cli/command-line.ts";
-import { ask } from "../commands/ask.ts";
+import { ask } from "../commands/ask/ask.ts";
 import { campaignSystem } from "../commands/shared/campaign/world.ts";
 import { campaignWidgets, type ShownWidget } from "../commands/shared/packages/widgets.ts";
 import type { Context, Player } from "../core/context.ts";

@@ -5,7 +5,7 @@ import { request } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { ask } from "../src/commands/ask.ts";
+import { ask } from "../src/commands/ask/ask.ts";
 import { change } from "../src/commands/change/change.ts";
 import { packageCommand } from "../src/commands/package/package.ts";
 import { campaignPageModules } from "../src/commands/shared/packages/extensions.ts";

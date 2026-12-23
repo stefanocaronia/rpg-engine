@@ -7,7 +7,7 @@ import { comparableText, linkTargetName } from "../core/text.ts";
 import { parseNotation } from "../dice/index.ts";
 import { findPage, isPartyMember, livingPlayers, type Page, type World } from "../pages/index.ts";
 import type { GameSystem } from "../systems/index.ts";
-import { readOption } from "./ask.ts";
+import { readOption } from "./shared/asking/options.ts";
 import { situationPart } from "./shared/campaign/parts.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { textList, textsOf } from "./shared/inputs.ts";

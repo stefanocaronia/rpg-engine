@@ -4,7 +4,7 @@
 import type { Context } from "../../../core/context.ts";
 import type { AskingQuestion, CounterChange, PackageCode, RolledFor } from "../../../core/packages/api.ts";
 import type { CodePackage } from "../../../extensions/index.ts";
-import type { Told } from "../../ask.ts";
+import type { Told } from "../asking/told.ts";
 import { campaignSystem } from "../campaign/world.ts";
 import { askedName, campaignSystemPackage, cappedLines, codeRefused, firstLine, gameOf, gameViewOf, loadedCode, packageLabel, toldOf } from "./code.ts";
 import { campaignExtensions } from "./extensions.ts";

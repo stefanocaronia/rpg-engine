@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseDocument } from "yaml";
 import { chosenPictureMaker } from "../../src/campaign/index.ts";
 import { runCommandLine } from "../../src/cli/command-line.ts";
-import { ask } from "../../src/commands/ask.ts";
+import { ask } from "../../src/commands/ask/ask.ts";
 import { readLibraryHere } from "../../src/commands/shared/books/library-reader.ts";
 import { makeSave } from "../../src/commands/shared/campaign/saves.ts";
 import { view } from "../../src/commands/view/view.ts";

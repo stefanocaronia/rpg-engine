@@ -1,6 +1,6 @@
 import type { Command } from "../core/registry.ts";
 import { advance } from "./advance.ts";
-import { ask } from "./ask.ts";
+import { ask } from "./ask/ask.ts";
 import { book } from "./book.ts";
 import { change } from "./change/change.ts";
 import { chats } from "./chats.ts";

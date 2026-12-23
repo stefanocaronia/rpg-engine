@@ -74,6 +74,24 @@ interface Answer
     data: Record<string, unknown>;
 }
 
+/** Whether a shown roll flies in the dashboard's tray, kept in the log only when the master says it (VIEW-13). */
+export function trayOf(input: { tray?: boolean; }): { tray?: boolean; }
+{
+    return input.tray === undefined ? {} : { tray: input.tray };
+}
+
+/**
+ * A roll with whether it was rolled at the table, and what to say when the player asks whether a roll was real, once in a chat, as the core's rule left the
+ * instructions for it (D-530).
+ */
+export function withRealNote(context: Context, given: Extract<RollOutput, { kind: "roll"; }>): RollOutput
+{
+    const output = context.chat?.atTable === true ? { ...given, atTable: true as const } : given;
+    return firstInChat(context, "roll-real")
+        ? { ...output, real: "Asked whether a roll was real: for a shown one, its numbers and reason; for a hidden one, its fingerprint. Never claim physical dice you did not roll." }
+        : output;
+}
+
 /** The row of a page's table that the roll lands on, with the table and the row for the log. */
 function tableAnswer(root: string, context: Context, table: string, source: FaceSource): Answer
 {
@@ -107,22 +125,4 @@ function tossAnswer(count: number, source: FaceSource): Answer
 function tableHeading(table: string): string
 {
     return table.slice(table.lastIndexOf("#") + 1).trim();
-}
-
-/** Whether a shown roll flies in the dashboard's tray, kept in the log only when the master says it (VIEW-13). */
-export function trayOf(input: { tray?: boolean; }): { tray?: boolean; }
-{
-    return input.tray === undefined ? {} : { tray: input.tray };
-}
-
-/**
- * A roll with whether it was rolled at the table, and what to say when the player asks whether a roll was real, once in a chat, as the core's rule left the
- * instructions for it (D-530).
- */
-export function withRealNote(context: Context, given: Extract<RollOutput, { kind: "roll"; }>): RollOutput
-{
-    const output = context.chat?.atTable === true ? { ...given, atTable: true as const } : given;
-    return firstInChat(context, "roll-real")
-        ? { ...output, real: "Asked whether a roll was real: for a shown one, its numbers and reason; for a hidden one, its fingerprint. Never claim physical dice you did not roll." }
-        : output;
 }

@@ -48,9 +48,12 @@ import {
 import type { Scene } from "../../../scene/index.ts";
 import { type GameSystem, givenCode, loadSystemCode, systemHasCode, systemPackage, systemPageModule } from "../../../systems/index.ts";
 import { formatGameDate, type GameDate } from "../../../time/index.ts";
-import { askedRoll, type AskResult, type Button, isCheckDice, type Told, tonesOf } from "../../ask.ts";
 import { change } from "../../change/change.ts";
 import { writePackageFields } from "../../write/write.ts";
+import { isCheckDice } from "../asking/options.ts";
+import { askedRoll } from "../asking/roll.ts";
+import { type Button, type Told, tonesOf } from "../asking/told.ts";
+import type { AskResult } from "../asking/types.ts";
 import { playedOnly } from "../campaign/play-only.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld } from "../campaign/world.ts";
 import { type Knowledge, knowsPage, playerKnowledge } from "../characters/knowledge.ts";

@@ -118,6 +118,12 @@ export function sheetValue(roller: { world: World; page: Page; } | undefined, fi
     return number;
 }
 
+/** The dice of a notation, without its numbers, to tell whether two throw the same. */
+export function diceKey(notation: string): string
+{
+    return JSON.stringify(parseNotation(notation).filter((term) => term.kind === "dice"));
+}
+
 /** Refuses a score the system shows with a modifier beside it, such as str with str-mod (DAT-2): a roll adds the modifier, and 1d20+str would add the score. */
 function checkNotScore(roller: { world: World; page: Page; } | undefined, system: GameSystem | undefined, fields: Record<string, unknown> | undefined, name: string): void
 {
@@ -159,12 +165,6 @@ function checkSheetDice(roller: { page: Page; } | undefined, system: GameSystem 
             } rolls ${name} with ${own.text}, not with ${others.text}, the dice of its other numbers: roll it with ${own.text}, the rest as it is. Where a rule changes its dice this time, give the number in place of its name. Nothing rolled.`,
         );
     }
-}
-
-/** The dice of a notation, without its numbers, to tell whether two throw the same. */
-export function diceKey(notation: string): string
-{
-    return JSON.stringify(parseNotation(notation).filter((term) => term.kind === "dice"));
 }
 
 /** How many dice, of how many sides, the terms of a notation throw. */

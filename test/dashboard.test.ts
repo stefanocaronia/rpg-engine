@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { savedPort, savePort } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
-import { ask } from "../src/commands/ask.ts";
+import { ask } from "../src/commands/ask/ask.ts";
 import type { ViewResult } from "../src/commands/view/result.ts";
 import type { Context, PicturesReady, Player, Rows } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";

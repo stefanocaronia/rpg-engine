@@ -86,7 +86,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Effects | Lines in `effects` over a page's fields, ending at a date, turn, scene or rest | [effects/](../src/effects/) |
 | Formulas and sheet | Computed fields and limits; the character sheet as data, the same in chat and dashboard | [core/formula/](../src/core/formula/), [commands/shared/sheet/](../src/commands/shared/sheet/) |
 | Progression | Levels, features, uses a rest refills, experience | [progression/](../src/progression/) |
-| Rolls and asking | Dice, hidden rolls with proofs, tables, the oracle; questions with buttons | [dice/](../src/dice/), [commands/roll/](../src/commands/roll/), [commands/ask.ts](../src/commands/ask.ts) |
+| Rolls and asking | Dice, hidden rolls with proofs, tables, the oracle; questions with buttons | [dice/](../src/dice/), [commands/roll/](../src/commands/roll/), [commands/ask/](../src/commands/ask/) |
 | Scenes | The open scene in `state.yaml`: who, turns, hostility | [scene/](../src/scene/) |
 | Saves | A zip at each scene's end; load as the campaign allows | [saves/](../src/saves/) |
 | Git | Where the campaign asks: commits at start, save, load and scene end, pull with rebase, push; never asks for credentials or keeps a token; a conflict pushes nothing | [git/](../src/git/) |
