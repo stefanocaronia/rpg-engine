@@ -16,7 +16,7 @@ import { outsideNews, whileClosedNews } from "../commands/shared/campaign/outsid
 import { tableNewChatText, wentBackTo } from "../commands/shared/campaign/saves.ts";
 import { campaignWorld } from "../commands/shared/campaign/world.ts";
 import { campaignExamples } from "../commands/shared/examples.ts";
-import { packageCommands } from "../commands/shared/packages/code.ts";
+import { packageCommands } from "../commands/shared/packages/code/index.ts";
 import type { CampaignKind } from "../core/campaign-kinds.ts";
 import { type Context, defaultContext, type LaterLines, type Player, playerWait } from "../core/context.ts";
 import { type Examples, neutralExamples, withExamples } from "../core/examples.ts";

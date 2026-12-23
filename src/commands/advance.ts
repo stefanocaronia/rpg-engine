@@ -7,7 +7,7 @@ import { addDuration, formatDuration, formatGameDate, type GameDate, lastGameDay
 import { newStateChecks } from "./shared/campaign/checks.ts";
 import { firstInChat } from "./shared/campaign/parts.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
-import { timePassedLines } from "./shared/packages/code.ts";
+import { timePassedLines } from "./shared/packages/code/index.ts";
 import { calendarText, nextAfter, passedLines, passTime, type TimePassed, unreadNotes } from "./shared/time/advance.ts";
 import { dueEvents, dueText, isDated, plannedEvents } from "./shared/time/events.ts";
 import { newDatedLogEntry, presentDate } from "./shared/time/time.ts";

@@ -11,7 +11,7 @@ import { FileStore, withFiles } from "../../../core/store.ts";
 import { comparableText } from "../../../core/text.ts";
 import { systemApiProblem, systemFolders, systemPackage } from "../../../systems/index.ts";
 import { campaignSystem, refusedExtensionLayers } from "../campaign/world.ts";
-import { extensionCodeRefusal, firstLine } from "./code.ts";
+import { extensionCodeRefusal, firstLine } from "./code/index.ts";
 import { campaignExtensions } from "./extensions.ts";
 
 /** What fixes a package that stops the game: the engine updated, the package updated, installed, installed again, or taken out of the campaign. */

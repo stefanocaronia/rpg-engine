@@ -7,7 +7,7 @@ import type { World } from "../../../pages/index.ts";
 import { importLine } from "../../import/import.ts";
 import { houseRulesLine } from "../books/rules.ts";
 import { installableSystemsLine } from "../packages/catalog.ts";
-import { packageCodeProblems } from "../packages/code.ts";
+import { packageCodeProblems } from "../packages/code/index.ts";
 import { extensionsLine } from "../packages/extensions.ts";
 import { packageUpdates } from "../packages/updates.ts";
 import { adventureData, adventureGaps, type Gap, type GapCode, openingOf, takesLevels } from "./gaps.ts";

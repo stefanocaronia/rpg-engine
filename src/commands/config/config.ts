@@ -43,7 +43,7 @@ import { campaignCoins } from "../shared/campaign/money.ts";
 import { askedBy, heldSystemSettings, offerRefusal, playedEngineSetting, unofferedLines, valuePart } from "../shared/campaign/offers.ts";
 import { lengthPart, mentorPart, stylePart } from "../shared/campaign/parts.ts";
 import { campaignSystem, campaignWorld, installedSystemName, playersOfTheGame, systemSetting, valuesText } from "../shared/campaign/world.ts";
-import { loadNewSystemCode } from "../shared/packages/code.ts";
+import { loadNewSystemCode } from "../shared/packages/code/index.ts";
 import { checkWidgetSpots } from "../shared/packages/widgets.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { campaignCalendar, newDatedLogEntry } from "../shared/time/time.ts";

@@ -6,7 +6,7 @@ import type { AskingQuestion, CounterChange, PackageCode, RolledFor } from "../.
 import type { CodePackage } from "../../../extensions/index.ts";
 import type { Told } from "../asking/told.ts";
 import { campaignSystem } from "../campaign/world.ts";
-import { askedName, campaignSystemPackage, cappedLines, codeRefused, firstLine, gameOf, gameViewOf, loadedCode, packageLabel, toldOf } from "./code.ts";
+import { askedName, campaignSystemPackage, cappedLines, codeRefused, firstLine, gameOf, gameViewOf, loadedCode, packageLabel, toldOf } from "./code/index.ts";
 import { campaignExtensions } from "./extensions.ts";
 
 /**

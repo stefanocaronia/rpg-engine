@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { commands } from "../src/commands/index.ts";
 import { tonesOf } from "../src/commands/shared/asking/told.ts";
-import { gameOf } from "../src/commands/shared/packages/code.ts";
+import { gameOf } from "../src/commands/shared/packages/code/index.ts";
 import { campaignPageModules } from "../src/commands/shared/packages/extensions.ts";
 import { packageStops } from "../src/commands/shared/packages/stops.ts";
 import { campaignWidgets, widgetCard } from "../src/commands/shared/packages/widgets.ts";

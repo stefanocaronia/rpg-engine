@@ -2,7 +2,7 @@
 
 An extension is an npm package adding what a game system lacks: rules as text, master's instructions, a calendar, code. A campaign plays one system and any number of extensions. Ours: [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather), [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking).
 
-- Read by [src/extensions/](../src/extensions/); run through [code.ts](../src/commands/shared/packages/code.ts) and [widgets.ts](../src/commands/shared/packages/widgets.ts).
+- Read by [src/extensions/](../src/extensions/); run through [code/](../src/commands/shared/packages/code/) and [widgets.ts](../src/commands/shared/packages/widgets.ts).
 - Extensions and game systems share one code contract, [core/packages/api.ts](../src/core/packages/api.ts).
 
 ## 1. The package

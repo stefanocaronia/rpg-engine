@@ -8,7 +8,7 @@ import { addDuration, formatGameDate, type GameDate, minutesBetween } from "../.
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList, textsOf } from "../shared/inputs.ts";
 import { movePages } from "../shared/moves.ts";
-import { timePassedLines } from "../shared/packages/code.ts";
+import { timePassedLines } from "../shared/packages/code/index.ts";
 import {
     hoursText,
     isVehicleOnly,

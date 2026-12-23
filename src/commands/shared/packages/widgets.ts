@@ -16,7 +16,7 @@ import { findImage } from "../../../images/index.ts";
 import { isInParty } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
-import { campaignPackages, gameViewOf, packageCode } from "./code.ts";
+import { campaignPackages, gameViewOf, packageCode } from "./code/index.ts";
 import { campaignExtensions, packageWords, pageAddress, runsCode } from "./extensions.ts";
 import { type MarksMap, sceneMap, type ShownMap, shownMap } from "./marks.ts";
 

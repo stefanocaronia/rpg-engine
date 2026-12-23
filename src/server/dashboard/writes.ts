@@ -16,7 +16,7 @@ import { playedOnly } from "../../commands/shared/campaign/play-only.ts";
 import { exportsFolderName, resetPoints } from "../../commands/shared/campaign/saves.ts";
 import { campaignSystem, campaignWorld } from "../../commands/shared/campaign/world.ts";
 import { catalog } from "../../commands/shared/packages/catalog.ts";
-import { packageCommands } from "../../commands/shared/packages/code.ts";
+import { packageCommands } from "../../commands/shared/packages/code/index.ts";
 import { gated } from "../../commands/shared/packages/stops.ts";
 import { newerPackages } from "../../commands/shared/packages/updates.ts";
 import { readOpenScene } from "../../commands/shared/scene/scene.ts";

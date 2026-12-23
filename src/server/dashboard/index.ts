@@ -7,7 +7,7 @@ import { importShown } from "../../commands/import/import.ts";
 import { systemTexts } from "../../commands/shared/books/system-texts.ts";
 import { type PageTranslator, pageTranslator } from "../../commands/shared/books/words.ts";
 import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
-import { loadCampaignCode } from "../../commands/shared/packages/code.ts";
+import { loadCampaignCode } from "../../commands/shared/packages/code/index.ts";
 import { avatarsFolder, themesFolder } from "../../commands/shared/packages/unpacked.ts";
 import type { Context, HandWritten, Player, SystemTexts } from "../../core/context.ts";
 import { folderPrint, linkedFolders } from "../../core/packages/linked.ts";

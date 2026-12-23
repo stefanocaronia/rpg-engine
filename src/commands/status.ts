@@ -25,7 +25,7 @@ import { writingStatus } from "./shared/campaign/writing.ts";
 import { livingMood, masterMood } from "./shared/characters/moods.ts";
 import { quotedOrders } from "./shared/characters/orders.ts";
 import { installableSystemsLine } from "./shared/packages/catalog.ts";
-import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code.ts";
+import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code/index.ts";
 import { extensionsLine } from "./shared/packages/extensions.ts";
 import { type PackageStop, packageStops, stopsText } from "./shared/packages/stops.ts";
 import { packageUpdates } from "./shared/packages/updates.ts";

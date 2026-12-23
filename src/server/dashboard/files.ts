@@ -8,7 +8,7 @@ import { findCampaign } from "../../campaign/index.ts";
 import { imageFolders } from "../../commands/shared/campaign/images.ts";
 import { systemDefaultTheme } from "../../commands/shared/campaign/theme.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
-import { campaignPackages } from "../../commands/shared/packages/code.ts";
+import { campaignPackages } from "../../commands/shared/packages/code/index.ts";
 import { campaignPageModules, type PageModule, pagePrintMark } from "../../commands/shared/packages/extensions.ts";
 import { languageFolders, themesFolder, themesHere } from "../../commands/shared/packages/unpacked.ts";
 import { campaignPrint, realPath } from "../../core/files.ts";

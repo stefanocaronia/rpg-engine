@@ -4,7 +4,7 @@ import { defineCommand } from "../core/registry.ts";
 import { stateCheckProblems } from "./shared/campaign/checks.ts";
 import { campaignProblems, unwrittenNamesLine } from "./shared/campaign/problems.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
-import { packageCodeProblems } from "./shared/packages/code.ts";
+import { packageCodeProblems } from "./shared/packages/code/index.ts";
 
 export const validate = defineCommand({
     name: "validate",

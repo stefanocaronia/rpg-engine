@@ -14,7 +14,7 @@ import { readableSystems } from "../../systems/index.ts";
 import { campaignMode } from "../shared/campaign/mode.ts";
 import { campaignWorld } from "../shared/campaign/world.ts";
 import { campaignExamples } from "../shared/examples.ts";
-import { loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code.ts";
+import { loadCampaignCode, loadNewSystemCode, packageCommandNames, packagesInstalled } from "../shared/packages/code/index.ts";
 import { playerYes } from "../shared/packages/consent.ts";
 import { listedExtensions, runsCode } from "../shared/packages/extensions.ts";
 import { avatarsHere, isSameSource, languageFolders, themesHere, unpackedSource } from "../shared/packages/unpacked.ts";

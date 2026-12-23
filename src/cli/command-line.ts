@@ -3,7 +3,7 @@ import { z } from "zod";
 import { campaignKind, chosenPictureMaker, findCampaign } from "../campaign/index.ts";
 import { commands } from "../commands/index.ts";
 import { libraryRunner } from "../commands/shared/books/library-reader.ts";
-import { loadCampaignCode, packageCommands } from "../commands/shared/packages/code.ts";
+import { loadCampaignCode, packageCommands } from "../commands/shared/packages/code/index.ts";
 import { systemConfirm } from "../confirm/index.ts";
 import { type Context, defaultContext, packagesFolder } from "../core/context.ts";
 import { downloadBytes } from "../core/download.ts";
