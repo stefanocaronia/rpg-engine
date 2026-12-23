@@ -1,7 +1,7 @@
 import type { Context } from "../../core/context.ts";
 import { closedSquare, readSquare } from "../../grid/index.ts";
 import { findPage, loadWorld, locate, type Page, type World } from "../../pages/index.ts";
-import { placeOnMap } from "../move.ts";
+import { placeOnMap } from "../move/move.ts";
 import { isSaid, logAnswer, said } from "../shared/asking/buttons.ts";
 import { playerCharacter } from "../shared/asking/characters.ts";
 import type { AskResult } from "../shared/asking/types.ts";

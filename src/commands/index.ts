@@ -16,7 +16,7 @@ import { install } from "./install.ts";
 import { instructions } from "./instructions.ts";
 import { mode } from "./mode.ts";
 import { mood } from "./mood.ts";
-import { move } from "./move.ts";
+import { move } from "./move/move.ts";
 import { packageCommand } from "./package/package.ts";
 import { rename } from "./rename.ts";
 import { reveal } from "./reveal.ts";
