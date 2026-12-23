@@ -7,10 +7,10 @@ import { Refusal } from "../../../core/refusal.ts";
 import { files } from "../../../core/store.ts";
 import { comparableText, textPrint, valueText } from "../../../core/text.ts";
 import { introductionText, layerFolder, layerParts, layersFolderName, layerTakes, type Page, type PageType, pageWithPath, readFields, splitPageFile, systemOriginal, type World, worldFolderName } from "../../../pages/index.ts";
-import { followersOfWrite, logCounterChanges } from "../../write/inheritance.ts";
 import { campaignCoins } from "../campaign/money.ts";
 import { campaignWorld } from "../campaign/world.ts";
 import { checkNotCopied, readOpenScene } from "../scene/scene.ts";
+import { followersOfWrite, logCounterChanges } from "../sheet/followers.ts";
 
 /** A page of the game system a layer changed, or changes no more, as the master hears it. */
 export interface LayeredPage

@@ -5,9 +5,9 @@ import type { Coin } from "../../money/index.ts";
 import { type FieldChange, findPage, type Page, pageCalled, pageWithPath, removeLayer, systemLabel, type TextMode, type World, writeLayer } from "../../pages/index.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { checkNotCopied, type readOpenScene } from "../shared/scene/scene.ts";
+import { followersOfWrite, logCounterChanges } from "../shared/sheet/followers.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { checkLayerFieldWrite } from "./checks.ts";
-import { followersOfWrite, logCounterChanges } from "./inheritance.ts";
 
 /** What a write did to a layer, as write says it. */
 export interface LayerResult
