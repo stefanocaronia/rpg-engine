@@ -76,8 +76,11 @@ describe("the character agent (D-490)", () => {
         expect(await shown(false)).not.toContain(note);
         await runCommandLine(["reveal", "Vedova#Cosa vuole", "--to", "Vedova"], context);
         expect(await shown(true)).toContain(`${note} (Se perde).`);
-        const entering = await runCommandLine(["scene", "open", "--title", "Il patto", "--type", "social", "--with", "Vedova"], { ...context, host: () => "claude-code", characterAgents: { claudeCode: true } });
+        // Once in a chat: some are the master's, and stay unknown.
+        const chat = { ...context, host: () => "claude-code", characterAgents: { claudeCode: true }, told: new Set<string>() };
+        const entering = await runCommandLine(["scene", "open", "--title", "Il patto", "--type", "social", "--with", "Vedova"], chat);
         expect(entering.output).toContain(`${note} (Se perde).`);
+        expect((await runCommandLine(["show", "Vedova"], chat)).output).not.toContain(note);
         await runCommandLine(["reveal", "Vedova#Se perde", "--to", "Vedova"], context);
         expect(await shown(true)).not.toContain(note);
     });

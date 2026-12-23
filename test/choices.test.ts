@@ -67,7 +67,7 @@ describe("the choices command", () => {
     it("gives no link to the table's own chat, which is part of the dashboard's page", async () => {
         context = { ...context, chat: { calls: 0, atTable: true } };
         const output = await ok("choices", "--title", "Livello 2", "--items", JSON.stringify(level));
-        expect(output).toContain("Tell the player so in one line, out of the story, without listing them. Then go on with the story");
+        expect(output).toContain("Tell the player so in one line, out of the story, without listing them; what they gain without choosing, tell it too, a line each. Then go on with the story");
         expect(output).not.toContain("http://127.0.0.1:5760");
     });
 

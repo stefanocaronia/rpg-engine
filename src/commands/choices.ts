@@ -103,7 +103,7 @@ export const choices = defineCommand({
         const kept = result.replaced
             ? ` They take the place of the set of the same title, keeping ${result.kept} of the player's answers${result.reopened ? "; the player had confirmed it, and it waits for them again" : ""}.`
             : "";
-        return `The choices of ${result.who}, ${result.title}, wait on the player's dashboard.${kept} Tell the player so in one line, out of the story, without listing them. `
+        return `The choices of ${result.who}, ${result.title}, wait on the player's dashboard.${kept} Tell the player so in one line, out of the story, without listing them; what they gain without choosing, tell it too, a line each. `
             + "Then go on with the story; their answers reach you at the head of a later call. "
             + "Called again with this title, choices takes the place of this set, keeping the answers of the items that stay the same.";
     },

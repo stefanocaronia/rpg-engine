@@ -5,6 +5,7 @@ import { hostOfClient } from "../../../core/hosts.ts";
 import { comparableText, sameName } from "../../../core/text.ts";
 import { voicesInstructions } from "../../../instructions/index.ts";
 import { isPlayerCharacter, type Page, secretNames, type World } from "../../../pages/index.ts";
+import { firstInChat } from "../campaign/parts.ts";
 import { knownLinks } from "./knowledge.ts";
 
 /** Whether the character agent voices the characters (D-490, D-580): in a host that has agents, in a chat that has it, unless the master voices every character. */
@@ -23,7 +24,8 @@ export function voicesPart(root: string, context: Context): string
 
 /**
  * The secrets of the characters' own pages that the agent voicing them does not know yet, since only reveal gives them (VIEW-10): said where the master reads the page and
- * where they enter a scene, or a foe answers without knowing what they want (T-584). None for a player character, whose player knows what they know.
+ * where they enter a scene, or a foe answers without knowing what they want (T-584); each once in a chat, as some are the master's and never the character's.
+ * None for a player character, whose player knows what they know.
  */
 export function ownSecretsNote(root: string, context: Context, world: World, pages: Page[]): string[]
 {
@@ -32,7 +34,7 @@ export function ownSecretsNote(root: string, context: Context, world: World, pag
     }
 
     const unknown = pages.filter((page) => page.type === "character" && !isPlayerCharacter(page)).flatMap((page) => {
-        const names = unknownOwnSecrets(world, page);
+        const names = unknownOwnSecrets(world, page).filter((name) => firstInChat(context, `own-secret ${comparableText(`${page.name}#${name}`)}`));
         return names.length === 0 ? [] : [`${page.name} (${names.join(", ")})`];
     });
     return unknown.length === 0 ? [] : [`Secrets of their own page that the agent voicing them does not know: ${unknown.join("; ")}. Before you call it, reveal to them those that they know of themselves.`];

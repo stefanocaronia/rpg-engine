@@ -173,8 +173,7 @@ export const show = defineCommand({
             linkedFrom: isCopy ? [] : backlinks(world, page).map((link) => ({ page: link.page.name, places: link.places })),
             problems: world.problems,
             loot: reference.section === undefined ? (lootNote(world, system, page, chain) ?? fallenCopiesNote(root, world, system, page)) : undefined,
-            // Once in a chat for each character; as they enter a scene, each time.
-            unknownOwn: reference.section === undefined && !isCopy && page.type === "character" && firstInChat(context, `show-own-secrets ${comparableText(page.name)}`) ? ownSecretsNote(root, context, world, [page]) : [],
+            unknownOwn: reference.section === undefined && !isCopy ? ownSecretsNote(root, context, world, [page]) : [],
             // What the character knows is view's, once in a chat (D-530): show holds what they have not found out.
             // A campaign for writing has no player to ask (D-627).
             knows: campaignKind(root) === "game" && firstInChat(context, "show-knows") ? knowsNote : undefined,

@@ -40,7 +40,8 @@ export async function tableChat({ cli, campaign, environment, folder, page, host
             writeFileSync(join(folder, "table-stop.txt"), `${asked.status}\n${asked.stdout}${asked.stderr}`);
         }
 
-        await Promise.race([ended, new Promise((done) => setTimeout(done, stopWait))]);
+        // The wait never keeps a run that is over alive.
+        await Promise.race([ended, new Promise((done) => setTimeout(done, stopWait).unref())]);
         writeFileSync(join(folder, "table-log.txt"), errors.join(""));
 
         if (table.exitCode === null) {
