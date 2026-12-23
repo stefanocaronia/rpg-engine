@@ -54,6 +54,7 @@ import {
     worded,
     wordsToSend,
 } from "../src/dashboard/chat/chat.ts";
+import { makeDraft } from "../src/dashboard/chat/draft.ts";
 import type { ChatMessage, ChatSaid, MasterShown } from "../src/dashboard/data.ts";
 import { setWriting } from "../src/dashboard/kind.ts";
 import { nextOn } from "../src/dashboard/parts/choosing.ts";
@@ -780,5 +781,19 @@ describe("a picture being drawn, asked from the page (T-328)", () => {
         expect(drawsNow(at("ended"), false, { answering: false })).toBe(false);
         expect(drawsNow(at("turn", { renewing: true }), false, { answering: true })).toBe(false);
         expect(drawsNow(at("idle"), false, undefined)).toBe(false);
+    });
+});
+
+describe("the words the player is writing", () => {
+    it("are kept and told to what reads them, until it lets go", () => {
+        const draft = makeDraft();
+        const heard: string[] = [];
+        const leave = draft.follow(() => heard.push(draft.read()));
+        draft.write("I look");
+        draft.write("");
+        leave();
+        draft.write("under the table");
+        expect(heard).toEqual(["I look", ""]);
+        expect(draft.read()).toBe("under the table");
     });
 });

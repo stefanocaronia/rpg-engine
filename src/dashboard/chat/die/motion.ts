@@ -58,28 +58,25 @@ export function grounded(time: number): boolean
     return phase === undefined || phase.part >= backDown;
 }
 
-/** The faces of the die turned by `turn`, as SVG polygons in a box from -12 to 12, lit from above on the left; their edges drawn in the ground's colour. */
-export function faces(turn: Turn): string
+/** A face of the die in sight: its corners as an SVG polygon's points, in a box from -12 to 12, and how much light it takes, as an opacity. */
+export interface Face
+{
+    points: string;
+    lit: string;
+}
+
+/** The faces in sight of the die turned by `turn`, lit from above on the left. */
+export function facesInSight(turn: Turn): Face[]
 {
     const seen = corners.map((corner) => [dot(turn[0]!, corner), dot(turn[1]!, corner), dot(turn[2]!, corner)]);
-    let drawn = "";
-
-    for (const face of triangles) {
+    return triangles.flatMap((face) => {
         const points = face.map((index) => seen[index]!);
         const normal = normalized(cross(minus(points[1]!, points[0]!), minus(points[2]!, points[0]!)));
-
-        if (normal[2]! <= 0) {
-            continue;
-        }
-
-        // Solid faces, from the die's shade to its colour by how much light they take: the shade under, the colour over it, so that a light ground never
-        // shows through. Attributes only, as the page allows no inline style.
-        const lit = 0.3 + 0.7 * Math.max(0, dot(normal, light));
-        const at = points.map((point) => `${(point[0]! * scale).toFixed(2)},${(-point[1]! * scale).toFixed(2)}`).join(" ");
-        drawn += `<polygon class="shade" points="${at}"/><polygon class="face" points="${at}" fill-opacity="${lit.toFixed(3)}"/>`;
-    }
-
-    return drawn;
+        return normal[2]! <= 0 ? [] : [{
+            points: points.map((point) => `${(point[0]! * scale).toFixed(2)},${(-point[1]! * scale).toFixed(2)}`).join(" "),
+            lit: (0.3 + 0.7 * Math.max(0, dot(normal, light))).toFixed(3),
+        }];
+    });
 }
 
 /**
@@ -93,10 +90,16 @@ export function spinFrames(count: number): string
     let drawn = "";
 
     for (let frame = 0; frame < count; frame++) {
-        drawn += `<g transform="translate(0 ${String(frame * 24)})">${faces(multiply(shown, about(axis, (frame / count) * step)))}</g>\n`;
+        drawn += `<g transform="translate(0 ${String(frame * 24)})">${drawnFaces(multiply(shown, about(axis, (frame / count) * step)))}</g>\n`;
     }
 
     return drawn;
+}
+
+// Each face twice, as the page draws it (die.tsx).
+function drawnFaces(turn: Turn): string
+{
+    return facesInSight(turn).map(({ points, lit }) => `<polygon class="shade" points="${points}"/><polygon class="face" points="${points}" fill-opacity="${lit}"/>`).join("");
 }
 
 /** The product of two rotations: `first` after `second`. */

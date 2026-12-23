@@ -2,7 +2,7 @@
 // hops, three then one now and then, on the ground between them; a d20 that shows its front faces and turns without changing its shape.
 import { describe, expect, it } from "vitest";
 import { turnMotion } from "../src/dashboard/chat/chat.ts";
-import { faces, grounded, hopAt, landingTime, motionHold, nextMotion, restingTurn, turnBy } from "../src/dashboard/chat/die/motion.ts";
+import { facesInSight, grounded, hopAt, landingTime, motionHold, multiply, nextMotion, restingTurn, turnBy } from "../src/dashboard/chat/die/motion.ts";
 import type { MasterShown } from "../src/dashboard/data.ts";
 
 const inTurn = (more: Partial<NonNullable<MasterShown["chat"]>> = {}): MasterShown["chat"] => ({ host: "claudeCode", model: "sonnet", state: "turn", ...more });
@@ -63,12 +63,13 @@ describe("the master's die", () => {
     });
 
     it("draws the d20's front faces and turns it without changing its shape", () => {
-        const front = faces(restingTurn).match(/<polygon class="face"/g) ?? [];
-        expect(front.length).toBeGreaterThanOrEqual(8);
-        expect(front.length).toBeLessThanOrEqual(12);
-        // Solid faces, never see-through: each its shade under its colour, and no inline style, which the page does not allow.
-        expect(faces(restingTurn).match(/<polygon class="shade"/g)).toHaveLength(front.length);
-        expect(faces(restingTurn)).not.toContain("style=");
+        // At most half its faces, the polygons the page keeps for it (die.tsx).
+        for (let time = 0; time < 9000; time += 137) {
+            const sides = facesInSight(multiply(turnBy("note", 0, time), restingTurn));
+            expect(sides.length).toBeGreaterThanOrEqual(8);
+            expect(sides.length).toBeLessThanOrEqual(10);
+            sides.forEach(({ points, lit }) => expect([points, Number(lit) >= 0.3 && Number(lit) <= 1]).toEqual([expect.stringMatching(/^(-?\d+\.\d\d,-?\d+\.\d\d ?){3}$/), true]));
+        }
 
         for (const motion of ["think", "read", "note", "story", "roll", "landed", "write", "draw", "wait"] as const) {
             const turn = turnBy(motion, 300, 1700);

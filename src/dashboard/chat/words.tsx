@@ -24,6 +24,7 @@ import { offGameWords, sendsWords, takesSignBack, typedSign, typesKey, wordsToSe
 import type { TypedSign } from "./chat.ts";
 import { type ChatCommand, commandsMatching, type TypedCommand, typedCommand } from "./commands/list.ts";
 import { CommandMenu, commandMenuId, commandOptionId } from "./commands/menu.tsx";
+import { type Draft, useDraft } from "./draft.ts";
 import { AttachedFiles } from "./files.tsx";
 import { MemoryRing, type MemoryShown } from "./memory.tsx";
 import { playerRuns } from "./ooc.ts";
@@ -38,8 +39,8 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ text, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, speakers, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
-    text: string;
+export function ChatWords({ draft, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, speakers, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
+    draft: Draft;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
     answers: boolean;
@@ -75,6 +76,7 @@ export function ChatWords({ text, state, answers, sending, holds = false, host, 
     onClose(): void;
 })
 {
+    const text = useDraft(draft, (written) => written);
     const words = sending || holds ? undefined : wordsToSend(text, state, answers, attached.length);
     // The file picker, which the button before the words opens.
     const picker = useRef<HTMLInputElement>(null);

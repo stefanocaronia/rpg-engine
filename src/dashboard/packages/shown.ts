@@ -46,7 +46,8 @@ export function usePackagesShown(): PackagesShown
                 held.current = read;
             } else {
                 held.current = undefined;
-                setWidgets(read);
+                // The same ones read again, as at most changes of the game, draw nothing anew.
+                setWidgets((before) => (JSON.stringify(before) === JSON.stringify(read) ? before : read));
             }
         }, () => undefined);
         const modulesAsked = ++moduleReading.current.asked;

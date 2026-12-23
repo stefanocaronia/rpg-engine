@@ -8,6 +8,7 @@ import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { attachable, attachableFolder, type Attached, type AttachedFile, type FolderFile, mostAttached } from "./attach.ts";
 import { hostState } from "./chat.ts";
+import { type Draft, makeDraft } from "./draft.ts";
 import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, rollsIn, sightOf, turnInSight } from "./fight-turns.ts";
 import type { PickedSpeaker } from "./speakers.ts";
 
@@ -27,8 +28,7 @@ export interface MasterChat
     /** Something the player asked is on its way. */
     sending: boolean;
     /** The player's words as they write them, kept while the chat changes place in the page. */
-    draft: string;
-    setDraft(text: string): void;
+    draft: Draft;
     /** The files the player attached to their words, kept as the words are, and sent with them (D-589 (4)). */
     attached: Attached[];
     /** Attaches the files the player chose, dropped or pasted; one the page refuses, or past the most, is said as what went wrong. */
@@ -85,7 +85,7 @@ export function useMasterChat(): MasterChat
     const [now, setNow] = useState<MasterNow>();
     const [problem, setProblem] = useState<string>();
     const [sending, setSending] = useState(false);
-    const [draft, setDraft] = useState("");
+    const [draft] = useState(makeDraft);
     const [picked, setPicked] = useState<PickedSpeaker>();
     const [attached, setAttached] = useState<Attached[]>([]);
     // The files as the last change left them, for what reads them between two drawings; and the id of the next one.
@@ -129,7 +129,6 @@ export function useMasterChat(): MasterChat
         problem,
         sending,
         draft,
-        setDraft,
         read: async () => {
             const number = ++order.current.asked;
             take(number, await readMaster().catch(() => undefined));

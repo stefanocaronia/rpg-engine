@@ -36,12 +36,14 @@ import {
     heldLine,
     proposedEffort,
     turnDoing,
+    type TurnMotion,
     turnMotion,
     turnWords,
     waitingQuestion,
 } from "./chat.ts";
 import { runCommand } from "./commands/run.ts";
 import { MasterDie } from "./die/die.tsx";
+import { type Draft, useDraft } from "./draft.ts";
 import { type ChatGame, ChatLog } from "./log.tsx";
 import { MemoryFigure, memoryOf, renewDue } from "./memory.tsx";
 import { ModelPicker } from "./models.tsx";
@@ -285,7 +287,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {holding === undefined && !renews && turn !== undefined && (
                     <p class={waits ? "chat-turn waits" : "chat-turn"}>
                         {/* The master's die, moving by what they do; waiting for the player it hops, and rests while they write. */}
-                        <MasterDie motion={draws ? "draw" : (turnMotion(shown.chat, waiting) ?? "think")} quiet={waits && chat.draft.trim() !== ""} />
+                        <TurnDie motion={draws ? "draw" : (turnMotion(shown.chat, waiting) ?? "think")} waits={waits} draft={chat.draft} />
                         <span class="chat-turn-words">{turn}</span>
                     </p>
                 )}
@@ -307,7 +309,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                 {commandSaid !== undefined && <p class={commandSaid.problem ? "chat-problem" : "chat-problem done"} role={commandSaid.problem ? "alert" : "status"} dir="auto">{commandSaid.text}</p>}
                 {view === "open" && shown.chat !== undefined && (
                     <ChatWords
-                        text={chat.draft}
+                        draft={chat.draft}
                         state={shown.chat.state}
                         answers={shown.chat.answers === true && asking?.words !== false && holding === undefined}
                         sending={chat.sending}
@@ -327,7 +329,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                                 setCommandSaid(undefined);
                             }
 
-                            chat.setDraft(text);
+                            chat.draft.write(text);
                         }}
                         onAttach={(files) => void chat.attach(files)}
                         onAttachFolders={(folders) => chat.attachFolders(folders)}
@@ -336,7 +338,7 @@ export function ChatPage({ chat, place = "section", entering = false, tools, ask
                             const went = await chat.say(words, false, undefined, speaker);
 
                             if (went) {
-                                chat.setDraft("");
+                                chat.draft.write("");
                                 const field = root.current?.querySelector<HTMLElement>("#chat-words");
 
                                 // The field keeps the focus for the next words; on a phone it lets go of it, so that the keyboard leaves the window to the answer.
@@ -463,6 +465,13 @@ function FirstAnswer({ due }: { due: boolean; })
     return due && long
         ? <p class="chat-turn-note">{writing() ? t("The co-author is reading the adventure: the first answer can take a couple of minutes.") : t("The master is setting the scene: the first answer can take a couple of minutes.")}</p>
         : null;
+}
+
+/** The die of the master's turn: waiting for the player, quiet while they write. */
+function TurnDie({ motion, waits, draft }: { motion: TurnMotion; waits: boolean; draft: Draft; })
+{
+    const written = useDraft(draft, (words) => words.trim() !== "");
+    return <MasterDie motion={motion} quiet={waits && written} />;
 }
 
 /**
