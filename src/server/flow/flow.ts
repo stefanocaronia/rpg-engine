@@ -3,6 +3,7 @@
 // appended whole, so that a table cut short leaves at most a last line that does not read.
 import { join } from "node:path";
 import { sessionsFolderName } from "../../campaign/index.ts";
+import { isObject } from "../../core/objects.ts";
 import { FileStore } from "../../core/store.ts";
 import type { LineMark, MarkedClock, MarkedTurns, ModelMark, PageMessage, StoryMarks } from "../dashboard/index.ts";
 
@@ -116,7 +117,7 @@ export function flowTimes(root: string, name: string): Map<number, string>
         try {
             const parsed: unknown = JSON.parse(line);
 
-            if (isRecord(parsed) && Number.isSafeInteger(parsed.id) && typeof parsed.at === "string" && !times.has(parsed.id as number)) {
+            if (isObject(parsed) && Number.isSafeInteger(parsed.id) && typeof parsed.at === "string" && !times.has(parsed.id as number)) {
                 times.set(parsed.id as number, parsed.at);
             }
         } catch {
@@ -136,7 +137,7 @@ export function flowSessions(root: string, name: string): string[]
         try {
             const parsed: unknown = JSON.parse(line);
 
-            if (isRecord(parsed) && typeof parsed.session === "string" && parsed.id === undefined) {
+            if (isObject(parsed) && typeof parsed.session === "string" && parsed.id === undefined) {
                 sessions.add(parsed.session);
             }
         } catch {
@@ -156,7 +157,7 @@ function isTurnEnd(line: string): boolean
 {
     try {
         const parsed: unknown = JSON.parse(line);
-        return isRecord(parsed) && parsed.turn === turnEnded.turn && parsed.id === undefined;
+        return isObject(parsed) && parsed.turn === turnEnded.turn && parsed.id === undefined;
     } catch {
         return false;
     }
@@ -173,7 +174,7 @@ function flowMessage(line: string): PageMessage | undefined
         return undefined;
     }
 
-    if (!isRecord(parsed) || !Number.isSafeInteger(parsed.id) || (parsed.id as number) < 1 || !senders.includes(parsed.from as string) || typeof parsed.text !== "string") {
+    if (!isObject(parsed) || !Number.isSafeInteger(parsed.id) || (parsed.id as number) < 1 || !senders.includes(parsed.from as string) || typeof parsed.text !== "string") {
         return undefined;
     }
 
@@ -198,7 +199,7 @@ function flowMessage(line: string): PageMessage | undefined
 
     if (from === "roll") {
         const roll = parsed.roll;
-        return isRecord(roll) && typeof roll.id === "string" && typeof roll.at === "string" ? { id, from, text, roll: roll as unknown as Extract<PageMessage, { from: "roll"; }>["roll"] } : undefined;
+        return isObject(roll) && typeof roll.id === "string" && typeof roll.at === "string" ? { id, from, text, roll: roll as unknown as Extract<PageMessage, { from: "roll"; }>["roll"] } : undefined;
     }
 
     if (from === "master") {
@@ -220,7 +221,7 @@ function flowMessage(line: string): PageMessage | undefined
 /** The values a master's message keeps of its marks, as the file keeps them; none where it holds none, or they are not well formed. */
 function keptMarks(value: unknown): StoryMarks | undefined
 {
-    if (!isRecord(value)) {
+    if (!isObject(value)) {
         return undefined;
     }
 
@@ -240,13 +241,13 @@ function keptMarks(value: unknown): StoryMarks | undefined
 
 function isMarkedClock(clock: unknown): boolean
 {
-    return isRecord(clock) && typeof clock.page === "string" && typeof clock.name === "string" && Number.isSafeInteger(clock.value) && Number.isSafeInteger(clock.max)
+    return isObject(clock) && typeof clock.page === "string" && typeof clock.name === "string" && Number.isSafeInteger(clock.value) && Number.isSafeInteger(clock.max)
         && (clock.max as number) >= 1;
 }
 
 function isMarkedTurns(turns: unknown): boolean
 {
-    return isRecord(turns) && Array.isArray(turns.order) && turns.order.length > 0 && turns.order.every((name) => typeof name === "string") && typeof turns.turn === "string"
+    return isObject(turns) && Array.isArray(turns.order) && turns.order.length > 0 && turns.order.every((name) => typeof name === "string") && typeof turns.turn === "string"
         && (turns.round === undefined || Number.isSafeInteger(turns.round));
 }
 
@@ -275,7 +276,7 @@ function lineMark(parsed: Record<string, unknown>): LineMark
         return { code };
     }
 
-    return isRecord(values) && Object.values(values).every((value) => typeof value === "string") ? { code, values: { ...values } as Record<string, string> } : {};
+    return isObject(values) && Object.values(values).every((value) => typeof value === "string") ? { code, values: { ...values } as Record<string, string> } : {};
 }
 
 function modelMark(code: "model" | "model-kept", parsed: Record<string, unknown>): ModelMark
@@ -291,11 +292,6 @@ function modelMark(code: "model" | "model-kept", parsed: Record<string, unknown>
             ...(dropped === true ? { dropped } : {}),
         }
         : {};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function optionalText(value: unknown): boolean

@@ -7,10 +7,10 @@ import type { Context, SystemTexts } from "../../../core/context.ts";
 import { translationFolder } from "../../../core/files.ts";
 import { codeAndBase } from "../../../core/language.ts";
 import { files } from "../../../core/store.ts";
-import { textPrint } from "../../../core/text.ts";
+import { languageName, textPrint } from "../../../core/text.ts";
 import { baseChain, findPage, linksIn, type Page, systemOriginal, versionTranslations, type World } from "../../../pages/index.ts";
 import { campaignSystem, ownTranslationFolder } from "../campaign/world.ts";
-import { answerOf, isGarbled, languageName } from "./words.ts";
+import { answerOf, isGarbled } from "./words.ts";
 
 // How much of the system's text goes in one request, in characters, and at most how many pages.
 const batchLetters = 12_000;

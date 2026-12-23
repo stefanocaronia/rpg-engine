@@ -663,7 +663,7 @@ function checkNotScore(roller: { world: World; page: Page; } | undefined, system
     const entry = system?.sheet.flatMap((group) => group.entries).find((candidate) =>
         candidate.beside !== undefined && comparableText(candidate.field) === comparableText(name) && roller !== undefined && declaredKind(roller.world, candidate.beside) === "modifier"
     );
-    const read = (field: string): unknown => Object.entries(fields ?? {}).find(([key]) => comparableText(key) === comparableText(field))?.[1];
+    const read = (field: string): unknown => valueNamed(fields ?? {}, field);
     const modifier = entry?.beside === undefined ? undefined : numberOf(read(entry.beside));
 
     if (roller !== undefined && entry?.beside !== undefined && modifier !== undefined) {

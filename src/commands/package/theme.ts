@@ -1,24 +1,21 @@
 // A theme of the dashboard as a package of its own: unpacked for every campaign on this computer, or linked for its author, checked as it is read,
 // listed and taken away by its name or its id; a new one made from the template. Data alone, so no player's yes.
 import { basename, join } from "node:path";
-import { parse } from "yaml";
 import { manifestFileName } from "../../adventures/index.ts";
 import { topFile } from "../../core/archive.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { linkFileName } from "../../core/packages/linked.ts";
+import { pathInAddress } from "../../core/paths.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
 import { packageOrigin } from "../../packages/index.ts";
 import { type InstalledTheme, previewMapped, readTheme, themeFileName, themeFilesNamed, themeId, themeTemplate } from "../../themes/index.ts";
-import { keptFiles, placeTrial, themesFolder, themesHere, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
+import { isLicence, keptFiles, looseName, placeTrial, themesFolder, themesHere, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
 import type { ListedTheme, PackageResult } from "./result.ts";
-
-// A licence at a theme's top, beside the files its theme.yaml names.
-const licence = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
 /**
  * Installs a theme for every campaign on this computer, in the folder of its id, taking the place of one with the same; refused whole when it fails a check.
@@ -29,7 +26,7 @@ export function themeInstalled(root: string, context: Context, data: DataPackage
     const folder = installedThemesFolder(context);
     const text = (bytes: Uint8Array | undefined): string | undefined => (bytes === undefined ? undefined : new TextDecoder().decode(bytes));
     const named = new Set(themeFilesNamed(text(topFile(data.entries, themeFileName)?.[1]) ?? "", (name) => text(data.entries.find(([parts]) => parts.join("/") === name)?.[1])));
-    const keep = (parts: string[]): boolean => isThemeYaml(parts) || named.has(parts.join("/")) || (parts.length === 1 && licence.test(parts[0]));
+    const keep = (parts: string[]): boolean => isThemeYaml(parts) || named.has(parts.join("/")) || isLicence(parts);
     const kept = keptFiles(data.label, data.entries, keep, "theme-refused", "a theme").map(([parts, bytes]): [string[], Uint8Array] => [isThemeYaml(parts) ? [themeFileName] : parts, bytes]);
     // Checked where it is written, in a folder of its own that no list reads, then put where its id puts it.
     const trial = writeTrial(folder, context, kept, data.source);
@@ -66,7 +63,7 @@ export function themeLinked(root: string | undefined, context: Context, folder: 
 {
     const themes = installedThemesFolder(context);
     const reading = readTheme(folder);
-    const name = reading.theme?.name ?? looseName(folder) ?? basename(folder);
+    const name = reading.theme?.name ?? looseName(folder, themeFileName) ?? basename(folder);
     const id = themeId(name);
     const before = themesHere(context).find((one) => one.id === id);
     const trial = writeTrial(themes, context, [[[linkFileName], new TextEncoder().encode(`${folder}\n`)]], folder);
@@ -133,7 +130,7 @@ export function themesListed(context: Context): ListedTheme[]
         ...packageOrigin({ by: "data", source: one.linked === true ? one.folder : unpackedSource(one.entry) }),
         ...(one.theme?.version === undefined ? {} : { version: one.theme.version }),
         // Where the dashboard serves its preview, among its installed themes' files (D-640).
-        ...(one.theme?.preview === undefined ? {} : { preview: previewMapped(one.theme.preview, (file) => `/themes/${one.id}/${file.split("/").map(encodeURIComponent).join("/")}`) }),
+        ...(one.theme?.preview === undefined ? {} : { preview: previewMapped(one.theme.preview, (file) => `/themes/${one.id}/${pathInAddress(file)}`) }),
         ...(one.linked === true ? { linked: one.folder } : {}),
         ...(one.problems.length === 0 ? {} : { problems: one.problems }),
         ...(one.variantProblems.length === 0 ? {} : { variantProblems: one.variantProblems }),
@@ -156,17 +153,6 @@ function installedThemesFolder(context: Context): string
     }
 
     return folder;
-}
-
-/** The name a theme.yaml gives, read without any check, for a theme linked while it fails one; undefined when it gives none. */
-function looseName(folder: string): string | undefined
-{
-    try {
-        const read = parse(files().text(join(folder, themeFileName)) ?? "") as { name?: unknown; } | null;
-        return typeof read?.name === "string" && read.name.trim() !== "" ? read.name.trim() : undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 /** Whether a path of a package is its theme.yaml, at its top, in any case. */

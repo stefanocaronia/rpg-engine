@@ -1,6 +1,7 @@
 // What a campaign or an extension adds to its system, merged over it (CAM-1, CAM-2)
+import { isObject } from "../core/objects.ts";
 import { comparableText } from "../core/text.ts";
-import { isMap, nameIn } from "./maps.ts";
+import { nameIn } from "./maps.ts";
 
 /** What campaign.yaml adds to the game system, as it writes it: checked when the system is read with it (CAM-3). */
 export type CampaignData = Partial<Record<(typeof campaignDataNames)[number], unknown>>;
@@ -25,26 +26,26 @@ export const campaignDataNames = ["fields", "tables", "computed", "counters", "r
  */
 export function withCampaignData(raw: unknown, data: CampaignData): Record<string, unknown>
 {
-    const base = isMap(raw) ? raw : {};
+    const base = isObject(raw) ? raw : {};
     const merged: Record<string, unknown> = { ...base };
 
     for (const key of ["fields", "tables", "computed", "counters", "condition-icons", "square-kinds"] as const) {
         const added = mapOf(data[key], key);
-        merged[key] = added === undefined ? base[key] : { ...withoutNames(isMap(base[key]) ? base[key] : {}, Object.keys(added)), ...added };
+        merged[key] = added === undefined ? base[key] : { ...withoutNames(isObject(base[key]) ? base[key] : {}, Object.keys(added)), ...added };
     }
 
     const recipes = mapOf(data.recipes, "recipes");
 
     if (recipes !== undefined) {
-        const own = isMap(base.recipes) ? base.recipes : {};
+        const own = isObject(base.recipes) ? base.recipes : {};
         merged.recipes = { ...own, ...Object.fromEntries(Object.entries(recipes).map(([recipe, added]) => [nameIn(own, recipe) ?? recipe, recipeWith(own[nameIn(own, recipe) ?? ""], added, recipe)])) };
     }
 
     const travel = mapOf(data.travel, "travel");
 
     if (travel !== undefined) {
-        const own = isMap(base.travel) ? base.travel : {};
-        const byName = (key: string): unknown => (isMap(travel[key]) ? { ...withoutNames(isMap(own[key]) ? own[key] : {}, Object.keys(travel[key])), ...travel[key] } : own[key]);
+        const own = isObject(base.travel) ? base.travel : {};
+        const byName = (key: string): unknown => (isObject(travel[key]) ? { ...withoutNames(isObject(own[key]) ? own[key] : {}, Object.keys(travel[key])), ...travel[key] } : own[key]);
         merged.travel = Object.fromEntries(Object.entries({ ...own, ...travel, paces: byName("paces"), terrain: byName("terrain"), vehicles: byName("vehicles"), kinds: byName("kinds") }).filter(([, value]) => value !== undefined));
     }
 
@@ -52,8 +53,8 @@ export function withCampaignData(raw: unknown, data: CampaignData): Record<strin
 
     if (names !== undefined) {
         // A campaign's own names, as a language of its world, join the system's list, on the sheet or everywhere (D-435).
-        const onSheet = isMap(base["sheet-values"]) ? { ...base["sheet-values"] } : {};
-        const everywhere = isMap(base.values) ? { ...base.values } : {};
+        const onSheet = isObject(base["sheet-values"]) ? { ...base["sheet-values"] } : {};
+        const everywhere = isObject(base.values) ? { ...base.values } : {};
 
         for (const [field, added] of Object.entries(names)) {
             if (!Array.isArray(added)) {
@@ -89,13 +90,13 @@ export function withCampaignData(raw: unknown, data: CampaignData): Record<strin
 /** A system's recipe with a campaign's over it (CAM-2): what both set and regain, the campaign's first, and the occasions and rules of both. */
 function recipeWith(own: unknown, added: unknown, name: string): Record<string, unknown>
 {
-    if (!isMap(added)) {
+    if (!isObject(added)) {
         throw new Error(`recipes.${name}: give it as what it sets, regains, ends and the rules to read, such as {set: {bulwark-dice: max}}.`);
     }
 
-    const base = isMap(own) ? own : {};
+    const base = isObject(own) ? own : {};
     const map = (key: string): Record<string, unknown> | undefined =>
-        isMap(base[key]) || isMap(added[key]) ? { ...withoutNames(isMap(base[key]) ? base[key] : {}, Object.keys(isMap(added[key]) ? added[key] : {})), ...(isMap(added[key]) ? added[key] : {}) } : undefined;
+        isObject(base[key]) || isObject(added[key]) ? { ...withoutNames(isObject(base[key]) ? base[key] : {}, Object.keys(isObject(added[key]) ? added[key] : {})), ...(isObject(added[key]) ? added[key] : {}) } : undefined;
 
     const list = (key: string): unknown[] | undefined => {
         const items = [...(Array.isArray(base[key]) ? base[key] : []), ...(Array.isArray(added[key]) ? added[key] : [])];
@@ -113,7 +114,7 @@ function mapOf(value: unknown, key: string): Record<string, unknown> | undefined
         return undefined;
     }
 
-    if (!isMap(value)) {
+    if (!isObject(value)) {
         throw new Error(`${key}: give it as a map by name, such as {bulwark-dice: ...}.`);
     }
 

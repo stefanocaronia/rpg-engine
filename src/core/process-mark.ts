@@ -2,6 +2,7 @@
 // left by a process that is gone is taken over.
 import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { isRunning } from "./process.ts";
 
 /** Takes the mark for this process: true once it holds it, as it may already; false while another live process does. */
 export function claimMark(file: string): boolean
@@ -49,7 +50,7 @@ export function markHolder(file: string): number | undefined
         return undefined;
     }
 
-    return Number.isInteger(holder) && holder > 0 && isAlive(holder) ? holder : undefined;
+    return isRunning(holder) ? holder : undefined;
 }
 
 /** Lets the mark go, when this process holds it. */
@@ -60,23 +61,12 @@ export function releaseMark(file: string): void
     }
 }
 
-/** Whether a process of this computer is still running. */
-export function isAlive(pid: number): boolean
-{
-    try {
-        process.kill(pid, 0);
-        return true;
-    } catch (error) {
-        return (error as NodeJS.ErrnoException).code === "EPERM";
-    }
-}
-
 function dropStaleMark(file: string): void
 {
     try {
         const stale = readFileSync(file, "utf8");
 
-        if (!isAlive(Number(stale)) && readFileSync(file, "utf8") === stale) {
+        if (!isRunning(Number(stale)) && readFileSync(file, "utf8") === stale) {
             rmSync(file, { force: true });
         }
     } catch {

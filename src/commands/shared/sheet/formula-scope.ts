@@ -15,6 +15,7 @@ import {
     type WorkedOut,
     workOut,
 } from "../../../core/formula.ts";
+import { rememberedByObject } from "../../../core/memo.ts";
 import { comparableText } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { readEffects } from "../../../effects/index.ts";
@@ -222,31 +223,10 @@ function withAlwaysIn(world: World, fields: Record<string, unknown>, list: strin
 }
 
 /** A system's computed fields and tables by the name as it is compared, built once for each system: a formula reads many names (D-194). */
-export function formulaIndex(formulas: SystemFormulas): { computed: Map<string, [string, Formula]>; tables: Map<string, Table>; }
-{
-    const known = indexes.get(formulas);
-
-    if (known !== undefined) {
-        return known;
-    }
-
-    const computed = new Map<string, [string, Formula]>();
-    const tables = new Map<string, Table>();
-
-    for (const entry of formulas.computed) {
-        computed.set(comparableText(entry[0]), entry);
-    }
-
-    for (const [name, table] of Object.entries(formulas.tables)) {
-        tables.set(comparableText(name), table);
-    }
-
-    const index = { computed, tables };
-    indexes.set(formulas, index);
-    return index;
-}
-
-const indexes = new WeakMap<SystemFormulas, { computed: Map<string, [string, Formula]>; tables: Map<string, Table>; }>();
+export const formulaIndex = rememberedByObject((formulas: SystemFormulas): { computed: Map<string, [string, Formula]>; tables: Map<string, Table>; } => ({
+    computed: new Map(formulas.computed.map((entry) => [comparableText(entry[0]), entry])),
+    tables: new Map(Object.entries(formulas.tables).map(([name, table]) => [comparableText(name), table])),
+}));
 
 /** The English name the system's words give a name written in the campaign's language, Grappled for Afferrato (D-403); the name itself when they give none. */
 function systemName(words: Record<string, string> | undefined, name: string): string

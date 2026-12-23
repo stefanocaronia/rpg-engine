@@ -4,9 +4,10 @@ import type { FieldKind } from "../core/field-kind.ts";
 import { translationFolder } from "../core/files.ts";
 import type { Formula, SystemFormulas } from "../core/formula.ts";
 import { frozen } from "../core/frozen.ts";
+import { rememberedByObject } from "../core/memo.ts";
 import type { ProgressionRule } from "../core/progression-rule.ts";
 import { files } from "../core/store.ts";
-import { comparableText, textPrint, valueNamed } from "../core/text.ts";
+import { comparableText, groupedByName, textPrint, valueNamed } from "../core/text.ts";
 import { readFields, splitPageFile } from "./file.ts";
 import { layeredPages, type LayerMark } from "./layers.ts";
 import { linkedPages, links } from "./markdown.ts";
@@ -17,13 +18,16 @@ import { type PageType, pageTypes, typeOfFolder, worldFolderName } from "./types
 const forbiddenCharacters = /[\\/:*?"<>|#^[\]\u0000-\u001f]/;
 const longestName = 120;
 
-// Built once for each world, which is never changed in place: who lists each name in their contents or inventory, so that locating a page costs as much as its chain.
-const holderIndexes = new WeakMap<World, Map<string, Page[]>>();
-
-// The pages of a game system by comparable name, built once for each world read: a name costs a lookup, however many pages the system has (SYS-3).
-const systemNames = new WeakMap<SystemPages, Map<string, Page>>();
+// The indexes, built once for each world, which is never changed in place, and for each system read: a name costs a lookup, however many pages there are.
+const namesOf = rememberedByObject((world: World) => groupedByName(world.pages, (page) => [page.name]));
+const aliasesOf = rememberedByObject((world: World) => groupedByName(world.pages, (page) => textsIn(page.fields.aliases).map((alias) => alias.trim())));
+const pathsOf = rememberedByObject((world: World) => new Map(world.pages.map((page) => [page.path, page])));
+// Who lists each name in their contents or inventory, so that locating a page costs as much as its chain.
+const holderIndexOf = rememberedByObject((world: World) => groupedByName(world.pages, (page) => heldNames(page, world)));
+// The pages of a game system by name (SYS-3): a package names each page once (SYS-2), and were it to repeat one, the first would be read.
+const systemNamesOf = rememberedByObject((system: SystemPages) => groupedByName(system.pages, (page) => [page.name]));
 // The same pages by their names in the campaign's language, each of which may name more than one, as Scudo the item and the spell (SYS-13).
-const systemTitles = new WeakMap<SystemPages, Map<string, Page[]>>();
+const systemTitlesOf = rememberedByObject((system: SystemPages) => groupedByName(system.pages, titlesOf));
 
 /** A page of the world: one thing with a name. It describes only itself; who has it or knows it is written on their own pages. */
 export interface Page
@@ -255,24 +259,8 @@ export function systemFirstFix(world: World, what = "a page"): string | undefine
  */
 export function pagesWithName(world: World, name: string): Page[]
 {
-    let names = namesByWorld.get(world);
-
-    if (names === undefined) {
-        names = new Map();
-
-        for (const page of world.pages) {
-            const key = comparableText(page.name);
-            names.set(key, [...(names.get(key) ?? []), page]);
-        }
-
-        namesByWorld.set(world, names);
-    }
-
-    return names.get(comparableText(name)) ?? [];
+    return namesOf(world).get(comparableText(name)) ?? [];
 }
-
-const namesByWorld = new WeakMap<World, Map<string, Page[]>>();
-const aliasesByWorld = new WeakMap<World, Map<string, Page[]>>();
 
 /** The pages of the campaign with this name, else the one page with it among its aliases, as a renamed page under its old name (D-417); none when two pages share the alias. */
 export function pagesWithNameOrAlias(world: World, name: string): Page[]
@@ -291,17 +279,8 @@ export function otherPagesWithAlias(world: World, page: Page, name: string): Pag
 /** The page of the campaign at this path, from an index built once for each world (D-194). */
 export function pageWithPath(world: World, path: string): Page | undefined
 {
-    let paths = pathsByWorld.get(world);
-
-    if (paths === undefined) {
-        paths = new Map(world.pages.map((page) => [page.path, page]));
-        pathsByWorld.set(world, paths);
-    }
-
-    return paths.get(path);
+    return pathsOf(world).get(path);
 }
-
-const pathsByWorld = new WeakMap<World, Map<string, Page>>();
 
 /** The pages, of the campaign or of its game system, named as this one with a note in parentheses, such as Acolyte (background) beside Acolyte (SYS-2). */
 export function namesakes(world: World, page: Page): Page[]
@@ -313,24 +292,7 @@ export function namesakes(world: World, page: Page): Page[]
 /** The page of the campaign's game system with this name, ignoring case; undefined when there is none (SYS-3). */
 export function systemPageNamed(world: World, name: string): Page | undefined
 {
-    if (world.system === undefined) {
-        return undefined;
-    }
-
-    let names = systemNames.get(world.system);
-
-    if (names === undefined) {
-        names = new Map();
-
-        // A package names each page once (SYS-2): were it to repeat one, the first would be read.
-        for (const page of [...world.system.pages].reverse()) {
-            names.set(comparableText(page.name), page);
-        }
-
-        systemNames.set(world.system, names);
-    }
-
-    return names.get(comparableText(name));
+    return world.system === undefined ? undefined : systemNamesOf(world.system).get(comparableText(name))?.[0];
 }
 
 /**
@@ -442,6 +404,12 @@ export function locate(world: World, page: Page): { chain: Page[]; alsoIn: Page[
     return { chain, alsoIn };
 }
 
+/** The nearest place that holds a page, through whatever holds it; undefined in none. */
+export function nearestPlace(world: World, page: Page): Page | undefined
+{
+    return locate(world, page).chain.find((holder) => holder.type === "place");
+}
+
 /**
  * The containers that list a page and can hold it, itself left out, in the order of the world's pages. A page of the game system is in none (SYS-6), nor an item of the campaign
  * that an entry counts, a kind (STK-3).
@@ -454,24 +422,18 @@ export function validHoldersOf(world: World, page: Page): Page[]
 /** Whether an item of the campaign is counted by some entry of a container, as [[Lembas]] 3: a kind, which is nowhere (STK-1, STK-3). */
 export function isCountedItem(world: World, page: Page): boolean
 {
-    let counted = countedByWorld.get(world);
-
-    if (counted === undefined) {
-        const names = world.pages.flatMap((holder) => {
-            const field = containerFieldOf(holder.type);
-            return field === undefined ? [] : textsIn(holder.fields[field]).flatMap((entry) => {
-                const read = readEntry(entry);
-                return read.shape === "stack" ? [comparableText(read.page)] : [];
-            });
-        });
-        counted = new Set(names);
-        countedByWorld.set(world, counted);
-    }
-
-    return page.system === undefined && page.type === "item" && counted.has(comparableText(page.name));
+    return page.system === undefined && page.type === "item" && countedIn(world).has(comparableText(page.name));
 }
 
-const countedByWorld = new WeakMap<World, Set<string>>();
+const countedIn = rememberedByObject((world: World): Set<string> => {
+    return new Set(world.pages.flatMap((holder) => {
+        const field = containerFieldOf(holder.type);
+        return field === undefined ? [] : textsIn(holder.fields[field]).flatMap((entry) => {
+            const read = readEntry(entry);
+            return read.shape === "stack" ? [comparableText(read.page)] : [];
+        });
+    }));
+});
 
 /** Whether a page is a player character: a character with role pc. */
 export function isPlayerCharacter(page: Page): boolean
@@ -483,6 +445,12 @@ export function isPlayerCharacter(page: Page): boolean
 export function playerCharacters(world: World): Page[]
 {
     return world.pages.filter(isPlayerCharacter);
+}
+
+/** The player characters alive, in the order of the pages. */
+export function livingPlayers(world: World): Page[]
+{
+    return playerCharacters(world).filter((page) => page.fields.status !== "dead");
 }
 
 /** Whether a page is one of the player's party: their character or a companion. */
@@ -506,23 +474,7 @@ export function concernsPlayer(world: World, page: Page): boolean
 /** The pages whose container field, by their type, or one of their deep lists lists the page named `name`, in the order of the world's pages (CON-1, SYS-15). */
 export function holdersOf(world: World, name: string): Page[]
 {
-    let index = holderIndexes.get(world);
-
-    if (index === undefined) {
-        index = new Map();
-
-        for (const page of world.pages) {
-            for (const listed of new Set(heldNames(page, world).map(comparableText))) {
-                const holders = index.get(listed) ?? [];
-                holders.push(page);
-                index.set(listed, holders);
-            }
-        }
-
-        holderIndexes.set(world, index);
-    }
-
-    return index.get(comparableText(name)) ?? [];
+    return holderIndexOf(world).get(comparableText(name)) ?? [];
 }
 
 /**
@@ -595,25 +547,7 @@ export function pageCalled(world: World, name: string, fits: (page: Page) => boo
 /** The pages of the game system whose name in the campaign's language is the whole of `title`, ignoring case and accents (SYS-13, D-542); never a link's target. */
 export function systemPagesTitled(world: World, title: string): Page[]
 {
-    if (world.system === undefined) {
-        return [];
-    }
-
-    let titles = systemTitles.get(world.system);
-
-    if (titles === undefined) {
-        titles = new Map();
-
-        for (const page of world.system.pages) {
-            for (const key of new Set(titlesOf(page).map(comparableText))) {
-                titles.set(key, [...(titles.get(key) ?? []), page]);
-            }
-        }
-
-        systemTitles.set(world.system, titles);
-    }
-
-    return titles.get(comparableText(title.trim())) ?? [];
+    return world.system === undefined ? [] : systemTitlesOf(world.system).get(comparableText(title.trim())) ?? [];
 }
 
 /** A system page's names in the campaign's language: its title, then the aliases its translation gives; none for a page without a translation. */
@@ -881,21 +815,7 @@ function readPages(root: string, system?: string): { pages: Page[]; problems: st
 /** The pages of the campaign that have `name` among their aliases, in the world's order: from an index built once for each world, as pagesWithName's. */
 function pagesWithAlias(world: World, name: string): Page[]
 {
-    let aliases = aliasesByWorld.get(world);
-
-    if (aliases === undefined) {
-        aliases = new Map();
-
-        for (const page of world.pages) {
-            for (const key of new Set(textsIn(page.fields.aliases).map((alias) => comparableText(alias.trim())))) {
-                aliases.set(key, [...(aliases.get(key) ?? []), page]);
-            }
-        }
-
-        aliasesByWorld.set(world, aliases);
-    }
-
-    return aliases.get(comparableText(name.trim())) ?? [];
+    return aliasesOf(world).get(comparableText(name.trim())) ?? [];
 }
 
 /** The pages that have `name` among their aliases. */

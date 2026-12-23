@@ -1,5 +1,6 @@
 // The pages of the campaign's game system as commands meet them: read-only, in no place, and never hidden by a page of the campaign (SYS-4, SYS-6).
 import type { FieldKind } from "../core/field-kind.ts";
+import { rememberedByObject } from "../core/memo.ts";
 import { comparableText, languageName, withArticle } from "../core/text.ts";
 import type { PageType } from "./types.ts";
 import type { Page, World } from "./world.ts";
@@ -147,23 +148,6 @@ export function kindMessage(page: Page): string
 }
 
 /** The kinds a system declares, by the name as it is compared, the first written winning: built once for each system, as every field read asks (D-194). */
-function kindsOf(fields: Record<string, FieldKind>): Map<string, FieldKind>
-{
-    let kinds = kindsByFields.get(fields);
-
-    if (kinds === undefined) {
-        kinds = new Map();
-
-        for (const [name, kind] of Object.entries(fields)) {
-            if (!kinds.has(comparableText(name))) {
-                kinds.set(comparableText(name), kind);
-            }
-        }
-
-        kindsByFields.set(fields, kinds);
-    }
-
-    return kinds;
-}
-
-const kindsByFields = new WeakMap<Record<string, FieldKind>, Map<string, FieldKind>>();
+const kindsOf = rememberedByObject((fields: Record<string, FieldKind>): Map<string, FieldKind> => {
+    return new Map(Object.entries(fields).toReversed().map(([name, kind]) => [comparableText(name), kind]));
+});

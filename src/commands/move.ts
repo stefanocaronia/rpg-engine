@@ -6,7 +6,7 @@ import { defineCommand } from "../core/registry.ts";
 import { comparableText, sameName } from "../core/text.ts";
 import { closedSquare, featureAt, firstOpenSquare, type Grid, readSquare, type Square, squareName } from "../grid/index.ts";
 import { distanceBetween } from "../map/index.ts";
-import { bracketsHint, canHold, isInParty, kindNamed, levelOf, locate, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
+import { bracketsHint, canHold, isInParty, kindNamed, levelOf, locate, nearestPlace, type Page, pageCalled, pagesWithName, pageTypeNames, parsePageReference, stackName, type World, writePage } from "../pages/index.ts";
 import type { Scene } from "../scene/index.ts";
 import type { GameSystem } from "../systems/index.ts";
 import { formatGameDate, type GameDate, minutesBetween, readGameDate } from "../time/index.ts";
@@ -615,7 +615,7 @@ function followParty(root: string, context: Context, world: World, scene: Scene,
     const place = scene.place === undefined ? undefined : pageCalled(scene.place);
 
     const outside = (page: Page): boolean => {
-        const where = locate(world, page).chain.find((holder) => holder.type === "place");
+        const where = nearestPlace(world, page);
         return place === undefined || where === undefined || !inSceneReach(world, scene, where);
     };
 
@@ -729,7 +729,7 @@ function journeyNote(root: string, world: World, scene: Scene | undefined, syste
 {
     const roads = roadsOf(world);
     const member = riders.find(isInParty);
-    const place = member === undefined ? undefined : locate(world, member).chain.find((holder) => holder.type === "place");
+    const place = member === undefined ? undefined : nearestPlace(world, member);
     // Right in a way of a town with no journey, from the point of its line where they stand (POS-4).
     const inWay = member === undefined || readJourney(root) !== undefined ? undefined : wayPoint(root, world, member);
     // The town is that of their place, or outside any, of the stop of the way they stand in.

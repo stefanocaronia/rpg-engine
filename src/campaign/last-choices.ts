@@ -1,6 +1,7 @@
 // The player's last choices of the setup's settings on this computer (D-37, T-134): what the setup of a new campaign suggests, never chooses.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { isObject } from "../core/objects.ts";
 
 /** The settings whose last choice a new campaign's setup suggests: how the player likes to play, never what belongs to one game, as how well they know it. */
 const rememberedSettings: readonly string[] = ["difficulty", "lethality", "saves", "rigor", "dice", "master-rolls", "units", "companions", "preparation", "length"];
@@ -75,9 +76,4 @@ function choicesOf(read: unknown): Record<string, string>
 {
     const entries = isObject(read) ? Object.entries(read) : [];
     return Object.fromEntries(entries.filter((entry): entry is [string, string] => rememberedSettings.includes(entry[0]) && typeof entry[1] === "string"));
-}
-
-function isObject(read: unknown): read is Record<string, unknown>
-{
-    return read !== null && typeof read === "object" && !Array.isArray(read);
 }

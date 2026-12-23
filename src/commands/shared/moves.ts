@@ -1,8 +1,9 @@
 // Moving pages in play (D-151, CON-4, CON-5, CON-9), as move and scene do it: the move, its lines in the log, the events it sets off and what links to what moved.
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
-import { applyMove, concernsPlayer, isInParty, links, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../pages/index.ts";
+import { applyMove, concernsPlayer, isInParty, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../pages/index.ts";
 import { withSquares } from "./places/index.ts";
+import { unequippedNotes } from "./sheet/stacks.ts";
 import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "./time/events.ts";
 import { newDatedLogEntry, readPresent } from "./time/time.ts";
 
@@ -55,14 +56,8 @@ export function afterMoves(root: string, context: Context, world: World, after: 
     const fired = fireEvents(root, context, world, after, present);
     const now = (page: Page): Page => fired.world.pages.find((other) => other.path === page.path) ?? page;
     const linked = linkedStoryNotes(fired.world, moving.filter((page) => !isInParty(page)).map(now), fired.due.map((event) => event.name), present);
-    const unequipped = parts.flatMap((part) => unequippedNotes(part.plan));
+    const unequipped = parts.flatMap((part) => unequippedNotes(part.plan.edits));
     return { moved: moving.map(now), world: fired.world, due: fired.due.map((event) => event.name), notes: [...unequipped, nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== "") };
-}
-
-/** "Gara has Spada equipped no more.": who no longer holds what it had equipped (CON-12). */
-function unequippedNotes(plan: MovePlan): string[]
-{
-    return plan.edits.filter((edit) => edit.field === "equipped").map((edit) => `${edit.holder.name} has ${edit.remove.map((entry) => links(entry)[0]?.page ?? entry).join(", ")} equipped no more.`);
 }
 
 /**

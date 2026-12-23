@@ -11,15 +11,15 @@ import { campaignSystem } from "../../commands/shared/campaign/world.ts";
 import { campaignPackages } from "../../commands/shared/packages/code.ts";
 import { campaignPageModules, type PageModule, pagePrintMark } from "../../commands/shared/packages/extensions.ts";
 import { languageFolders, themesFolder, themesHere } from "../../commands/shared/packages/unpacked.ts";
-import { realPath } from "../../core/files.ts";
+import { campaignPrint, realPath } from "../../core/files.ts";
 import { folderPrint } from "../../core/packages/linked.ts";
+import { pathInAddress } from "../../core/paths.ts";
 import { files, isInside, withFiles } from "../../core/store.ts";
 import { findHiddenImage, findImage } from "../../images/index.ts";
 import { languagePackFor, packGuide, packPhrases } from "../../languages/index.ts";
 import { drawnOrnament, drawnTexture, installedTheme, isPreviewPicture, isThemeId, previewMapped, type Theme, themeCss, themeFile } from "../../themes/index.ts";
 import { decoded, picturePolicy, readBody, securityHeaders, send, sendJson, sendTagged } from "../page/index.ts";
 import type { Served } from "./index.ts";
-import { campaignPrefId } from "./prefs.ts";
 
 const imageTypes: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -120,7 +120,7 @@ function sampleOf({ paper, ink, accent, gold }: Theme["modes"]["light"]["colours
 /** The address of a file of a theme, from the theme's own, each part of its path written as an address writes it. */
 function fileAddress(address: string, file: string): string
 {
-    return `${address}/${file.split("/").map(encodeURIComponent).join("/")}`;
+    return `${address}/${pathInAddress(file)}`;
 }
 
 /** The address of a theme's own style sheet, which changes with what it holds; undefined when it names none. */
@@ -142,7 +142,7 @@ const lanternPreview = { light: "/assets/lantern-preview-light.png", dark: "/ass
 export async function themeNow(response: ServerResponse, served: Served): Promise<void>
 {
     const root = findCampaign(served.context.folder);
-    const campaign = root === undefined ? undefined : campaignPrefId(root);
+    const campaign = root === undefined ? undefined : campaignPrint(root);
     await served.session.ready();
     const system = root === undefined ? undefined : withFiles(served.session, () => campaignSystem(root, served.context));
     const chosen = root === undefined ? undefined : withFiles(served.session, () => systemDefaultTheme(root, served.context));
@@ -356,6 +356,5 @@ function previewUrl(repository: string, branch: string, file: string): string | 
         return undefined;
     }
 
-    const encoded = (text: string): string => text.split("/").map(encodeURIComponent).join("/");
-    return `https://raw.githubusercontent.com/${repository}/${encoded(branch)}/${encoded(file)}`;
+    return `https://raw.githubusercontent.com/${repository}/${pathInAddress(branch)}/${pathInAddress(file)}`;
 }

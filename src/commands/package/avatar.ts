@@ -1,7 +1,6 @@
 // The game master's avatar as a package of its own (D-662): unpacked for every campaign on this computer, or linked for its author, checked as it is read,
 // listed and taken away by its name or its id; a new one made from the robot. Data alone, so no player's yes.
 import { basename, join } from "node:path";
-import { parse } from "yaml";
 import { manifestFileName } from "../../adventures/index.ts";
 import { avatarFileName, avatarFilesNamed, type AvatarForm, avatarId, avatarTemplate, type InstalledAvatar, readAvatar, robotId } from "../../avatars/index.ts";
 import { topFile } from "../../core/archive.ts";
@@ -12,13 +11,10 @@ import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { getVersion } from "../../core/version.ts";
 import { packageOrigin } from "../../packages/index.ts";
-import { avatarsFolder, avatarsHere, keptFiles, placeTrial, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
+import { avatarsFolder, avatarsHere, isLicence, keptFiles, looseName, placeTrial, unpackedSource, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
 import type { ListedAvatar, PackageResult } from "./result.ts";
-
-// A licence at an avatar's top, beside the files its avatar.yaml names.
-const licence = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
 /**
  * Installs an avatar for every campaign on this computer, in the folder of its id, taking the place of one with the same; refused whole when it fails a
@@ -30,7 +26,7 @@ export function avatarInstalled(root: string, context: Context, data: DataPackag
     const text = (bytes: Uint8Array | undefined): string | undefined => (bytes === undefined ? undefined : new TextDecoder().decode(bytes));
     const read = (name: string): string | undefined => text(data.entries.find(([parts]) => parts.join("/") === name)?.[1]);
     const named = new Set(avatarFilesNamed(text(topFile(data.entries, avatarFileName)?.[1]) ?? "", read));
-    const keep = (parts: string[]): boolean => isAvatarYaml(parts) || named.has(parts.join("/")) || (parts.length === 1 && licence.test(parts[0]));
+    const keep = (parts: string[]): boolean => isAvatarYaml(parts) || named.has(parts.join("/")) || isLicence(parts);
     const kept = keptFiles(data.label, data.entries, keep, "avatar-refused", "an avatar").map(([parts, bytes]): [string[], Uint8Array] => [isAvatarYaml(parts) ? [avatarFileName] : parts, bytes]);
     // Checked where it is written, in a folder of its own that no list reads, then put where its id puts it.
     const trial = writeTrial(folder, context, kept, data.source);
@@ -67,7 +63,7 @@ export function avatarLinked(root: string | undefined, context: Context, folder:
 {
     const avatars = installedAvatarsFolder(context);
     const reading = readAvatar(folder);
-    const name = reading.avatar?.name ?? looseName(folder) ?? basename(folder);
+    const name = reading.avatar?.name ?? looseName(folder, avatarFileName) ?? basename(folder);
     const id = ownId(name);
     const before = avatarsHere(context).find((one) => one.id === id);
     const trial = writeTrial(avatars, context, [[[linkFileName], new TextEncoder().encode(`${folder}\n`)]], folder);
@@ -190,17 +186,6 @@ function installedAvatarsFolder(context: Context): string
     }
 
     return folder;
-}
-
-/** The name an avatar.yaml gives, read without any check, for an avatar linked while it fails one; undefined when it gives none. */
-function looseName(folder: string): string | undefined
-{
-    try {
-        const read = parse(files().text(join(folder, avatarFileName)) ?? "") as { name?: unknown; } | null;
-        return typeof read?.name === "string" && read.name.trim() !== "" ? read.name.trim() : undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 /** Whether a path of a package is its avatar.yaml, at its top, in any case. */

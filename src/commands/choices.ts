@@ -5,7 +5,7 @@ import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, linkTargetName } from "../core/text.ts";
 import { parseNotation } from "../dice/index.ts";
-import { findPage, isPartyMember, type Page, playerCharacters, type World } from "../pages/index.ts";
+import { findPage, isPartyMember, livingPlayers, type Page, type World } from "../pages/index.ts";
 import type { GameSystem } from "../systems/index.ts";
 import { readOption } from "./ask.ts";
 import { situationPart } from "./shared/campaign/parts.ts";
@@ -188,7 +188,7 @@ function itemsInText(value: unknown): unknown
 function chooser(world: World, who: string | undefined): string
 {
     if (who === undefined || who.trim() === "") {
-        const living = playerCharacters(world).filter((page) => page.fields.status !== "dead");
+        const living = livingPlayers(world);
 
         if (living.length !== 1) {
             throw new Error(`Name who chooses: ${living.length === 0 ? "the campaign has no living player character" : living.map((page) => page.name).join(" or ")}.`);

@@ -4,13 +4,12 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { campaignFileName, findCampaign, readListSetting, readTextSetting } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { Refusal } from "../../../core/refusal.ts";
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, languageName } from "../../../core/text.ts";
 import { documentAt, documentKinds } from "../../../documents/index.ts";
 import { dropUnlisted, foldersIn, isWithin, type LibraryBook, libraryFolders, libraryReader, type LibraryScope, type LibraryState, libraryState, mostBooks, samePath, saveLibraryFolders } from "../../../library/index.ts";
 import { bookHeadings, findPages, hasAllWords, pageExcerpt, type PageFinding, pageTitle, type SearchedBook } from "../../../rules/index.ts";
 import { layeredSystemWords, systemContentFolders } from "../../../systems/index.ts";
 import { windowYes } from "../../package/consent.ts";
-import { languageName } from "../campaign/world.ts";
 
 /** What rules shows of the player's books (LIB-7). */
 export interface LibraryAnswer

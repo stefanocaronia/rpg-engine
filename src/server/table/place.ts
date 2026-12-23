@@ -1,12 +1,12 @@
 // Where a campaign's table is found (D-582): a small file for each campaign in the engine's data folder on this computer, never in a campaign, with the
 // socket the chats knock at and the token they knock with. A place nobody answers at is stale: whoever finds it takes it away.
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readDataFile, removeDataFile, writeDataFile } from "../../core/data-file.ts";
-import { realPath } from "../../core/files.ts";
+import { campaignPrint, realPath } from "../../core/files.ts";
 import { isPageAddress } from "../../core/page-address.ts";
 import { samePath } from "../../core/paths.ts";
 
@@ -30,7 +30,7 @@ const longestSocketPath = 100;
  */
 export function tableSocket(home: string, root: string, platform: string, temporary: string = tmpdir()): string
 {
-    const key = tableKey(root);
+    const key = campaignPrint(root);
 
     if (platform === "win32") {
         return `\\\\.\\pipe\\rpg-table-${key}`;
@@ -66,7 +66,7 @@ export function writePlace(home: string, place: TablePlace): void
 /** A file of a campaign's table beside its place, by what ends its name, as ".chat.json". */
 export function tableFile(home: string, root: string, ending: string): string
 {
-    return join(tablesFolder(home), `${tableKey(root)}${ending}`);
+    return join(tablesFolder(home), `${campaignPrint(root)}${ending}`);
 }
 
 /** Writes a file of the tables' folder as JSON: the folder and the file are only the player's where the system has modes. */
@@ -184,13 +184,4 @@ function placeFile(home: string, root: string): string
 function refusalFile(home: string, root: string): string
 {
     return tableFile(home, root, ".refused.json");
-}
-
-/**
- * A campaign's key, from its folder as its ports read it: the same however the path is written, through a link too, as where a chat's process says its
- * folder by its real path (macOS, /var for /private/var) and the table was started by the other.
- */
-function tableKey(root: string): string
-{
-    return createHash("sha256").update(realPath(root).replaceAll("\\", "/").toLowerCase()).digest("hex").slice(0, 16);
 }

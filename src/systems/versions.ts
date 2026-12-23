@@ -1,10 +1,11 @@
 // A system's versions of its rules: which one is chosen, and its data over the common data (VER-1 to VER-3)
 import { join } from "node:path";
+import { isObject } from "../core/objects.ts";
 import { files } from "../core/store.ts";
 import { comparableText } from "../core/text.ts";
 import { readYamlValues } from "../core/yaml-file.ts";
 import { systemFileName } from "./game-system.ts";
-import { isMap, nameIn } from "./maps.ts";
+import { nameIn } from "./maps.ts";
 
 // The folder that holds a system's versions of its rules, each in a folder named after it (VER-1).
 const versionsFolderName = "versions";
@@ -15,7 +16,7 @@ const versionsFolderName = "versions";
  */
 export function chosenVersion(own: unknown, file: string, name: string, asked: string | undefined): { name: string; title?: string; folder: string; data: Record<string, unknown>; } | undefined
 {
-    const versions = isMap(own) && isMap(own.versions) ? Object.keys(own.versions).filter((key) => key !== "about") : [];
+    const versions = isObject(own) && isObject(own.versions) ? Object.keys(own.versions).filter((key) => key !== "about") : [];
     const folder = join(file, "..");
     // A version is a folder of versions/ itself, never one a path leads to out of the system.
     const astray = versions.find((version) => /[\\/]/.test(version) || version.trim() === "." || version.trim() === "..");
@@ -42,8 +43,8 @@ export function chosenVersion(own: unknown, file: string, name: string, asked: s
     const versionFile = join(at, systemFileName);
     const data = files().exists(versionFile) ? (readYamlValues(versionFile, 'what the version changes, such as "title: ..."') ?? {}) : {};
 
-    if (!isMap(data) || data.versions !== undefined) {
-        const why = isMap(data) ? "a version lists no versions of its own" : "write it as the keys of system.yaml the version changes, such as title: the second rules";
+    if (!isObject(data) || data.versions !== undefined) {
+        const why = isObject(data) ? "a version lists no versions of its own" : "write it as the keys of system.yaml the version changes, such as title: the second rules";
         throw new Error(`The game system ${name} cannot be read, because ${versionFile} is not valid: ${why}.`);
     }
 
@@ -63,7 +64,7 @@ export function withVersion(below: Record<string, unknown>, over: Record<string,
         }
 
         taken.add(named);
-        return [named, isMap(value) && isMap(over[named]) ? withVersion(value, over[named]) : over[named]];
+        return [named, isObject(value) && isObject(over[named]) ? withVersion(value, over[named]) : over[named]];
     });
     return Object.fromEntries([...merged, ...Object.entries(over).filter(([key]) => !taken.has(key))]);
 }

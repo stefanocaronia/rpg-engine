@@ -3,7 +3,8 @@ import { readSettings, requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
-import { type ChatBatch, chatBatch, keepChatAnswer, languageName, shipsLanguage, type WordsSystem } from "./shared/books/words.ts";
+import { languageName } from "../core/text.ts";
+import { type ChatBatch, chatBatch, keepChatAnswer, shipsLanguage, type WordsSystem } from "./shared/books/words.ts";
 import { campaignSystem } from "./shared/campaign/world.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 

@@ -1,5 +1,6 @@
 // What validate says of pages about what the system works out (FOR-7, PRO-5)
 import { diceFields, fieldsRead, type Formula, listItems, parseRollFormula, type RollFormula, tablesRead } from "../../../core/formula.ts";
+import { rememberedByObject } from "../../../core/memo.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
@@ -17,25 +18,18 @@ import { signedText } from "./worked-text.ts";
  * out and the page's value is never read; a written maximum that is not the one the system works out from the page without its effects; what the classes of a
  * page cannot give (PRO-1, PRO-4). Found once for each world.
  */
-export function workedOutProblems(world: World): Problem[]
-{
+export const workedOutProblems = rememberedByObject((world: World): Problem[] => {
     const formulas = world.system?.formulas;
 
     if (formulas === undefined) {
         return [];
     }
 
-    const known = checkedWorlds.get(world);
-
-    if (known !== undefined) {
-        return known;
-    }
-
     const computedNames = new Set(formulas.computed.map(([name]) => comparableText(name)));
     const counterNames = new Set(Object.keys(formulas.counters).map(comparableText));
     const lists = new Set([...(world.system?.progression === undefined ? [] : [world.system.progression.list]), ...Object.keys(world.system?.itemFormulas ?? {})].map(comparableText));
     const relevant = (field: string): boolean => computedNames.has(comparableText(field)) || counterNames.has(comparableText(field)) || lists.has(comparableText(field));
-    const problems = world.pages.filter((page) => Object.keys(page.fields).some(relevant)).flatMap((page) => {
+    return world.pages.filter((page) => Object.keys(page.fields).some(relevant)).flatMap((page) => {
         const fields = inheritedFields(world, page);
         const scope = formulaScope(world, fields);
         const progressed = new Set(givenFields(world, scope).map((worked) => comparableText(worked.field)));
@@ -59,9 +53,7 @@ export function workedOutProblems(world: World): Problem[]
         });
         return [...written, ...limits, ...progressionProblems(world, page, fields), ...itemFormulaProblems(world, page, fields)];
     });
-    checkedWorlds.set(world, problems);
-    return problems;
-}
+});
 
 /**
  * The counters the sheet or the party's line shows that who keeps the sheet does not write, whose maximum the system works out above zero from other fields
@@ -92,8 +84,6 @@ export function unwrittenCounterProblems(world: World, system: GameSystem | unde
         });
     });
 }
-
-const checkedWorlds = new WeakMap<World, Problem[]>();
 
 /**
  * A formula an item's page gives that who lists it can have no value from (PRO-5): one that does not read, that reads itself, a table the system lacks or a name

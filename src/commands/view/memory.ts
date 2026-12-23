@@ -1,6 +1,6 @@
 // Another character's view, for the agent voicing them
 import { firstSentence, withArticle } from "../../core/text.ts";
-import { isPlayerCharacter, locate, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, type World } from "../../pages/index.ts";
+import { isPlayerCharacter, livingPlayers, locate, type Page, pagesWithNameOrAlias, parsePageReference, type World } from "../../pages/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { discoveredSecrets, knownIntroduction, knowsPage, scenesLivedBy } from "../shared/characters/knowledge.ts";
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
@@ -24,7 +24,7 @@ export function memoryOf(sight: PlaceSight): Extract<ViewResult, { kind: "memory
     const { root, context, world, knowledge } = sight;
     const self = knowledge.pc;
     // A lone player character's player is never away.
-    const away = isPlayerCharacter(self) && self.fields.status !== "dead" && playerCharacters(world).filter((one) => one.fields.status !== "dead").length > 1;
+    const away = isPlayerCharacter(self) && self.fields.status !== "dead" && livingPlayers(world).length > 1;
     // The player's standing orders, for a living companion and a player character played as one (D-563).
     const orders = (away || self.fields.role === "companion") && self.fields.status !== "dead" ? standingOrders(root) : [];
     const own = shownPage(root, context, world, knowledge, self, true);

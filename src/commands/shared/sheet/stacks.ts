@@ -157,7 +157,13 @@ export function unequipKinds(world: World, kinds: Page[]): { world: World; notes
     }
 
     const after = applyMove(world, { edits, moving: [] });
-    return { world: after, notes: edits.map((edit) => `${edit.holder.name} has ${edit.remove.map((entry) => links(entry)[0]?.page ?? entry).join(", ")} equipped no more.`) };
+    return { world: after, notes: unequippedNotes(edits) };
+}
+
+/** "Gara has Spada equipped no more.": who no longer holds what it had equipped (CON-12, STK-11). */
+export function unequippedNotes(edits: MovePlan["edits"]): string[]
+{
+    return edits.filter((edit) => edit.field === "equipped").map((edit) => `${edit.holder.name} has ${edit.remove.map((entry) => links(entry)[0]?.page ?? entry).join(", ")} equipped no more.`);
 }
 
 /** "Ettore: Torch 7 → 6": a stack step as the outputs tell it (STK-12), with where it went when it is gone. */

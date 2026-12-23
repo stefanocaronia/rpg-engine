@@ -1,6 +1,7 @@
 // What the engine gives ElevenLabs' picture tools and reads back from them, as their schemas and answers were on 9 December 2026: creative_generate_image
 // starts one picture with the model the engine chose and gives its flow and sessions; creative_get_flow_run_status says when it is done, with its picture's
 // address; creative_get_generations gives the address where the status had none.
+import { isObject } from "../../core/objects.ts";
 
 /** A tool as the server lists it: its name and the schema of its arguments. */
 export interface ToolShape
@@ -43,7 +44,7 @@ export function imageArguments(tool: ToolShape, brief: string): { args: Record<s
 /** The run a generation started; undefined where its answer has no flow or no session. */
 export function runOf(values: unknown): Run | undefined
 {
-    const record = isRecord(values) ? values : {};
+    const record = isObject(values) ? values : {};
     const sessions = Array.isArray(record.session_ids) ? record.session_ids.filter((one): one is string => typeof one === "string") : [];
     return typeof record.flow_id === "string" && sessions.length > 0 ? { flow: record.flow_id, sessions } : undefined;
 }
@@ -51,8 +52,8 @@ export function runOf(values: unknown): Run | undefined
 /** How the run stands, from the status's answer: its first generation's address once all are completed, or why one failed. */
 export function runState(values: unknown): RunState
 {
-    const record = isRecord(values) ? values : {};
-    const generations = Array.isArray(record.generations) ? record.generations.filter(isRecord) : [];
+    const record = isObject(values) ? values : {};
+    const generations = Array.isArray(record.generations) ? record.generations.filter(isObject) : [];
 
     if (record.has_failures === true) {
         const failed = generations.find((one) => typeof one.status === "string" && one.status !== "completed");
@@ -72,21 +73,21 @@ export function runState(values: unknown): RunState
 /** The full picture's address in the generations' answer. */
 export function fullAddress(values: unknown): string | undefined
 {
-    const record = isRecord(values) ? values : {};
-    const first = (Array.isArray(record.generations) ? record.generations : []).find(isRecord);
+    const record = isObject(values) ? values : {};
+    const first = (Array.isArray(record.generations) ? record.generations : []).find(isObject);
     return typeof first?.full_res_url === "string" ? first.full_res_url : undefined;
 }
 
 /** A tool's answer as words and JSON: its structured content, else the JSON of its text. */
 export function readResult(result: { content?: unknown; structuredContent?: unknown; }): ToolAnswer
 {
-    const text = (Array.isArray(result.content) ? result.content : []).flatMap((item: unknown) => (isRecord(item) && typeof item.text === "string" ? [item.text] : [])).join("\n");
+    const text = (Array.isArray(result.content) ? result.content : []).flatMap((item: unknown) => (isObject(item) && typeof item.text === "string" ? [item.text] : [])).join("\n");
     return { text: text.trim() === "" ? "no words" : text.trim(), values: result.structuredContent ?? parsed(text) };
 }
 
 function enumOf(property: unknown): unknown[] | undefined
 {
-    return isRecord(property) && Array.isArray(property.enum) ? property.enum : undefined;
+    return isObject(property) && Array.isArray(property.enum) ? property.enum : undefined;
 }
 
 function parsed(text: string): unknown
@@ -96,9 +97,4 @@ function parsed(text: string): unknown
     } catch {
         return undefined;
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

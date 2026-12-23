@@ -106,7 +106,7 @@ function changes(change: FieldChange, field: string): boolean
 /** The list as the change leaves it: set whole, then what it adds and removes. */
 function bondedAfter(before: string[], change: FieldChange, field: string): string[]
 {
-    const named = (values: Record<string, unknown> | undefined): unknown => Object.entries(values ?? {}).find(([name]) => comparableText(name) === comparableText(field))?.[1];
+    const named = (values: Record<string, unknown> | undefined): unknown => valueNamed(values ?? {}, field);
     const set = named(change.set);
     const start = set === undefined ? before : linksIn(set);
     const removed = linksIn(named(change.remove)).map(comparableText);

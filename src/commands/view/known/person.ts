@@ -1,8 +1,9 @@
 // What the player characters know and lived of someone outside them, for the dashboard's page of that person (VIEW-14, T-505): never where they are now, a field
 // of their page, nor what the master writes of them unrevealed.
+import { objectOf } from "../../../core/objects.ts";
 import { hidesSections, isPartyMember, isPlayerCharacter, locate, type Page } from "../../../pages/index.ts";
 import { knowsPage } from "../../shared/characters/knowledge.ts";
-import { deathIn, earliest, fieldsOf, firstKnown, type KnownDeath, type KnownPart, knownParts, type KnownQuest, type KnownScene, type Learned, type Lived, questsNaming, scenesWith, writtenSet } from "./lived.ts";
+import { deathIn, earliest, firstKnown, type KnownDeath, type KnownPart, knownParts, type KnownQuest, type KnownScene, type Learned, type Lived, questsNaming, scenesWith, writtenSet } from "./lived.ts";
 import { strangersOf } from "./strangers.ts";
 
 /** What the player characters know of someone outside them, besides the page's text (VIEW-14): only what the log, the book and the pages hold. */
@@ -61,7 +62,7 @@ function takenFrom(lived: Lived, page: Page): PersonKnown["fromThem"]
     const taken = new Map<Page, string | undefined>();
 
     for (const entry of lived.log) {
-        const from = entry.type === "moved" && entry.visibility === "public" ? fieldsOf(entry.data.from) : {};
+        const from = entry.type === "moved" && entry.visibility === "public" ? objectOf(entry.data.from) : {};
 
         for (const [name, holder] of Object.entries(from)) {
             const thing = lived.pageOf(name);

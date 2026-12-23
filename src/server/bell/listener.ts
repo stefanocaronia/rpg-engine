@@ -6,6 +6,7 @@ import { findCampaign } from "../../campaign/index.ts";
 import { chatFolders } from "../../chats/index.ts";
 import { copyChatsFrom } from "../../commands/shared/campaign/chats.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
+import { isRunning } from "../../core/process.ts";
 import { samePath } from "../../library/index.ts";
 import { copyAfterTurn } from "../chats.ts";
 import { askDashboard, campaignPorts, type DashboardAt, dashboardAt } from "../dashboard/ports.ts";
@@ -187,22 +188,11 @@ function watchProcessEnd(pid: number, every = 2000): { ended: Promise<void>; sto
     let timer: NodeJS.Timeout | undefined;
     const ended = new Promise<void>((done) => {
         timer = setInterval(() => {
-            if (!processRuns(pid)) {
+            if (!isRunning(pid)) {
                 done();
             }
         }, every);
         timer.unref();
     });
     return { ended, stop: () => clearInterval(timer) };
-}
-
-// A process another user runs answers EPERM: it runs.
-function processRuns(pid: number): boolean
-{
-    try {
-        process.kill(pid, 0);
-        return true;
-    } catch (error) {
-        return (error as NodeJS.ErrnoException).code === "EPERM";
-    }
 }

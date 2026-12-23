@@ -2,6 +2,7 @@
 // its road that have one (POS-4), or on the edge of the town its road leaves (CIT-5); the lengths left out between two stops with a point (CIT-4); the regions
 // (POS-6). Each on its map, with the coordinates its map uses (POS-8).
 import { readLength } from "../../../../core/length.ts";
+import { rememberedByObject } from "../../../../core/memo.ts";
 import { comparableText } from "../../../../core/text.ts";
 import { distanceBetween, pointAlong } from "../../../../map/index.ts";
 import { environmentAt, isEmptyField, locate, mapKey, type Page, pagesWithName, type Position, readPosition, readStops, sameFrame, type Stops, type World } from "../../../../pages/index.ts";
@@ -94,19 +95,7 @@ interface ReadRoad
     pages: (Page | undefined)[];
 }
 
-const known = new WeakMap<World, Placed>();
-
-function placedOf(world: World): Placed
-{
-    let placed = known.get(world);
-
-    if (placed === undefined) {
-        placed = readPlaced(world);
-        known.set(world, placed);
-    }
-
-    return placed;
-}
+const placedOf = rememberedByObject(readPlaced);
 
 /**
  * The places' own positions; then each stop without one between the stops of its road that have one, the first road that gives one (POS-4); then on the edge

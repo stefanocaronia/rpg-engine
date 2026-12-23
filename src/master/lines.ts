@@ -1,11 +1,9 @@
 // A host's lines, one JSON object each way, as every driver reads them; and JSON-RPC 2.0's messages, as Codex and the agents of the Agent Client Protocol speak it.
+import { isObject } from "../core/objects.ts";
+
+export { isObject };
 
 export type Message = Record<string, unknown>;
-
-export function isObject(value: unknown): value is Message
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** A line of the host as an object; undefined for one that is no JSON object. */
 export function parsedLine(line: string): Message | undefined

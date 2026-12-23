@@ -1,9 +1,21 @@
 // What every route of a server of the player's pages uses to read a request and to send its answer, and whether a port of this machine is taken.
 import { createHash } from "node:crypto";
-import { type IncomingMessage, request, type ServerResponse } from "node:http";
+import { type IncomingMessage, request, type Server, type ServerResponse } from "node:http";
 import { connect } from "node:net";
 
 export const securityHeaders = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'self'" };
+
+/** The port of this machine the server listens on, or undefined when it cannot have this one, as when another program has it. */
+export function listen(server: Server, port: number): Promise<number | undefined>
+{
+    return new Promise((done) => {
+        server.once("error", () => done(undefined));
+        server.listen(port, "127.0.0.1", () => {
+            const address = server.address();
+            done(typeof address === "object" && address !== null ? address.port : port);
+        });
+    });
+}
 
 /** A request's body as bytes, up to `most`; undefined when it is more. */
 export async function readBytes(request: IncomingMessage, most: number): Promise<Uint8Array | undefined>

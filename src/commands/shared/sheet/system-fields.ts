@@ -1,5 +1,5 @@
 // What the system says of a page's fields: their key, counters, uses, item lists, who keeps the sheet
-import { comparableText, sameName } from "../../../core/text.ts";
+import { comparableText, sameName, standsFor } from "../../../core/text.ts";
 import { declaredKind, inheritedFields, isEmptyField, type Page, type World } from "../../../pages/index.ts";
 
 /** The name under which the fields hold a field, in any case. */
@@ -23,7 +23,7 @@ export function itemList(world: World, field: string): string | undefined
 /** Whether a counter of the system comes back with a rest (DAT-9): who keeps the sheet has it full until it spends it. */
 export function isUse(world: World, field: string): boolean
 {
-    return (world.system?.uses ?? []).some((name) => name.endsWith("*") ? comparableText(field).startsWith(comparableText(name.slice(0, -1))) : comparableText(name) === comparableText(field));
+    return (world.system?.uses ?? []).some((name) => standsFor(name, field));
 }
 
 /**

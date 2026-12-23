@@ -39,7 +39,6 @@ export function streetsShown(sight: PlaceSight, town: string): StreetsShown | un
         return undefined;
     }
 
-    const km = (point: Point): { x: number; y: number; } => ({ x: Math.round(point.east) / 1000, y: Math.round(point.north) / 1000 });
     // A street a known road page is comes with that road, on the map, never twice (CIT-12).
     const own = found.laid.ways.map((one) => one.line).filter((line) => line.name === undefined || !found.roads.has(comparableText(line.name)));
     const lines = found.cells.flatMap((cell) => clipLines(own, cell));
@@ -113,10 +112,15 @@ export function trailWalks(sight: PlaceSight): (from: TrailStep, to: TrailStep) 
             return undefined;
         }
 
-        const km = (point: Point): { x: number; y: number; } => ({ x: Math.round(point.east) / 1000, y: Math.round(point.north) / 1000 });
         const points = course.map(km).filter((point, index, all) => index === 0 || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
         return points.slice(1, -1);
     };
+}
+
+/** A point of a town's plane in km, to the metre. */
+function km(point: Point): { x: number; y: number; }
+{
+    return { x: Math.round(point.east) / 1000, y: Math.round(point.north) / 1000 };
 }
 
 /** A point of a road on the map, in km, with the name of the stop there and the km from the point before. */

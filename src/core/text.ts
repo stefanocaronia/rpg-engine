@@ -67,6 +67,32 @@ export function sameName(names: string[], name: string): string | undefined
     return names.find((candidate) => comparableText(candidate) === comparableText(name.trim()));
 }
 
+/** Items by each of their names, as names are compared, each name's in the order given. */
+export function groupedByName<Item>(items: Item[], namesOf: (item: Item) => string[]): Map<string, Item[]>
+{
+    const groups = new Map<string, Item[]>();
+
+    for (const item of items) {
+        for (const key of new Set(namesOf(item).map(comparableText))) {
+            const group = groups.get(key);
+
+            if (group === undefined) {
+                groups.set(key, [item]);
+            } else {
+                group.push(item);
+            }
+        }
+    }
+
+    return groups;
+}
+
+/** Whether a name of the game system stands for a field, as names are compared: the field's own, or one ending in * for every field that begins so, as slots-*. */
+export function standsFor(name: string, field: string): boolean
+{
+    return name.endsWith("*") ? comparableText(field).startsWith(comparableText(name.slice(0, -1))) : comparableText(name) === comparableText(field);
+}
+
 /**
  * Whether two names are one, as names are compared, or one is the other's word in `words`, a table from names to their words in another language: Prone and
  * Prono by {Prone: Prono}.

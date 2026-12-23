@@ -1,5 +1,6 @@
 // The shapes of input several commands take, as a command line and an MCP client send them.
 import { z } from "zod";
+import { isObject } from "../../core/objects.ts";
 
 /** A list, or one text, as an MCP client may send it. */
 export const textList = z.union([z.string(), z.array(z.string())]);
@@ -38,7 +39,7 @@ function objectInText(text: string): Record<string, unknown> | undefined
 
     try {
         const value: unknown = JSON.parse(text);
-        return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+        return isObject(value) ? value : undefined;
     } catch {
         return undefined;
     }

@@ -1,5 +1,6 @@
 // The CSS of a theme, written by the engine alone: its faces, then one layer, theme, of custom properties and nothing else, which the page's rules read; and
 // in the layer guarantees, the colours its focus ring and tooltip draw with.
+import { pathInAddress } from "../core/paths.ts";
 import { mix } from "./contrast.ts";
 import { pageMixes } from "./theme.ts";
 import type { Theme, ThemeMode, ThemeModeName, ThemeTexture } from "./theme.ts";
@@ -23,7 +24,7 @@ const mapInk = "#3f2f1f";
 /** The CSS of a theme: its @font-face rules, the layer theme with the values of both modes, the colours of the guarantees; its files at this address, such as /theme. */
 export function themeCss(theme: Theme, address: string): string
 {
-    const at = (file: string): string => `${address}/${file.split("/").map(encodeURIComponent).join("/")}`;
+    const at = (file: string): string => `${address}/${pathInAddress(file)}`;
     const faces = theme.fonts.map((font) => `@font-face { font-family: "${font.family}"; src: url("${at(font.file)}"); font-weight: ${font.weight}; font-display: swap; }`);
     const common = [
         ...face("--font", theme.textFont, textFaces),

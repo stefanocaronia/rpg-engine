@@ -4,7 +4,7 @@ import { appendLogEntry, type LogEntry, readLog } from "../../core/log.ts";
 import { comparableText, sameName } from "../../core/text.ts";
 import { readCounterText } from "../../counters/index.ts";
 import type { Effect } from "../../effects/index.ts";
-import { concernsPlayer, findPage, isPlayerCharacter, type Page, parsePageReference, playerCharacters, type World, writePage } from "../../pages/index.ts";
+import { concernsPlayer, findPage, isPlayerCharacter, livingPlayers, type Page, parsePageReference, type World, writePage } from "../../pages/index.ts";
 import { actedInRound, nextTurn, type Scene } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { newStateChecks } from "../shared/campaign/checks.ts";
@@ -15,11 +15,12 @@ import { clearCopies, mapPlaceOf, moveOnMapNote, noMapNote, placeGrid, standing 
 import { countedInRounds, endedByTurn, endEffects, keptBy, systemNamed } from "../shared/scene/effects.ts";
 import { foesStillToAct, isFoe, isStanding, stillToCome } from "../shared/scene/foes.ts";
 import { turnEffectsNote } from "../shared/scene/reminders.ts";
-import { copyCounters, copyPage, readOpenScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
+import { copyCounters, copyPage, readOpenScene, sceneMembers, scenePlace, updateScene } from "../shared/scene/scene.ts";
+import { playerName } from "../shared/scene/seen.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
 import { counterOfBy, turnUsesOf, useInTurn, usesAtTurn } from "../shared/sheet/turn-uses.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
-import { memberNames } from "./members.ts";
+import { memberNamed } from "./members.ts";
 import type { SceneInput, SceneResult, Turns, Unacted } from "./result.ts";
 
 /** Takes out who goes (D-114): a copy vanishes with its numbers, a character leaves the scene without changing place. The turn of who leaves passes on. */
@@ -29,16 +30,8 @@ export function leave(root: string, world: World, who: string[], context: Contex
         throw new Error('Give who leaves the scene, such as who "Annegato 2".');
     }
 
-    const members = memberNames(current);
-    const leaving = who.map((name) => {
-        const member = sameName(members, parsePageReference(name).name);
-
-        if (member === undefined) {
-            throw new Error(`${name} is not in the scene. In it: ${members.length === 0 ? "no one" : members.join(", ")}.`);
-        }
-
-        return member;
-    }).filter((name, index, all) => all.indexOf(name) === index);
+    const members = sceneMembers(current);
+    const leaving = [...new Set(who.map((name) => memberNamed(members, name)))];
     const copies = Object.fromEntries(Object.entries(current.copies).filter(([name]) => leaving.includes(name)));
     const staying = Object.keys(current.copies).filter((name) => !leaving.includes(name));
     const changes: [string[], unknown][] = [[["with"], current.with.filter((link) => !leaving.includes(parsePageReference(link).name))]];
@@ -140,7 +133,7 @@ function handBackNoTurn(world: World, current: Scene, order: string[], turn: str
         return [];
     }
 
-    return memberNames(current).filter((name) => !order.includes(name) && findPage(world, name)?.fields.status !== "dead");
+    return sceneMembers(current).filter((name) => !order.includes(name) && findPage(world, name)?.fields.status !== "dead");
 }
 
 /**
@@ -149,7 +142,7 @@ function handBackNoTurn(world: World, current: Scene, order: string[], turn: str
  */
 export function setOrder(root: string, world: World, order: string[], context: Context, current: Scene): SceneResult
 {
-    const members = memberNames(current);
+    const members = sceneMembers(current);
     const inScene = members.length === 0 ? "no one yet" : members.join(", ");
 
     if (order.length === 0) {
@@ -255,10 +248,10 @@ export function useOfTurn(root: string, world: World, input: SceneInput, context
         throw new Error("The scene has no order of turns, so no turn to use: set it with scene order first, after rolling for it if the game does.");
     }
 
-    const name = memberNames(current).find((member) => comparableText(member) === comparableText(parsePageReference(who).name));
+    const name = sceneMembers(current).find((member) => comparableText(member) === comparableText(parsePageReference(who).name));
 
     if (name === undefined) {
-        throw new Error(`${who} is not in the scene ${current.title}: bring them in with scene add, or give one of ${memberNames(current).join(", ")}.`);
+        throw new Error(`${who} is not in the scene ${current.title}: bring them in with scene add, or give one of ${sceneMembers(current).join(", ")}.`);
     }
 
     const copy = current.copies[name];
@@ -412,13 +405,6 @@ function turnLine(turn: string, pc: boolean, player: string): string
         : `Write nothing between the calls of this turn: tell it in scene next's told, what ${turn} does and how it ends, as ${player} sees and hears it. What they try that can fail, an attack above all, is rolled before you tell it, whatever they aim at.`;
 }
 
-/** The player's character by name, as the master tells what they see and hear; with more than one alive, the party. */
-export function playerName(world: World): string
-{
-    const living = playerCharacters(world).filter((page) => page.fields.status !== "dead");
-    return living.length === 1 ? living[0].name : "the party";
-}
-
 /**
  * Whether the player still sees the one whose turn begins by the words of seen (D-568), and how the master changes them as the turn tells more (T-502): by
  * its own name, a copy's too (VIEW-4), or naming it, a copy by its creature. Given on the turn of the one it names, which the master tells next: on the
@@ -570,7 +556,7 @@ export function turnText(result: Turns, passed = false): string
 /** Whether more than one player character is alive, each handed their turn by name (D-480 (5)). */
 function severalPlayers(world: World): { several?: true; }
 {
-    return playerCharacters(world).filter((page) => page.fields.status !== "dead").length > 1 ? { several: true } : {};
+    return livingPlayers(world).length > 1 ? { several: true } : {};
 }
 
 /** Whether the turn is the player's character's, which only the player plays; a dead one's is no one's. */

@@ -1,5 +1,5 @@
 // What travel did, as its output tells it (TRV-10, TRV-13): where the journey stopped, what is left, what is around, and how to go on.
-import { environmentAt, locate, type Page, playerCharacters, type Position, type World } from "../../pages/index.ts";
+import { environmentAt, livingPlayers, nearestPlace, type Page, playerCharacters, type Position, type World } from "../../pages/index.ts";
 import { formatGameDate, type GameDate } from "../../time/index.ts";
 import { durationText, hoursText, lengthText, type Measures, nearPlaces, pointText, type Roads } from "../shared/places/index.ts";
 import type { TimePassed } from "../shared/time/advance.ts";
@@ -58,12 +58,11 @@ export function aroundLines(world: World, roads: Roads, from: Position, point: P
 /** "Corrado stays in Roccalba: …": who travels leaves out the player character where they start, which who may not have meant (playtest 05). */
 export function stayingNote(world: World, travellers: Page[]): string
 {
-    const placeOf = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
-    const start = travellers[0] === undefined ? undefined : placeOf(travellers[0]);
+    const start = travellers[0] === undefined ? undefined : nearestPlace(world, travellers[0]);
     // Every player character left behind where they start (VIEW-12).
     const players = playerCharacters(world);
-    const living = players.filter((pc) => pc.fields.status !== "dead");
-    const staying = (living.length > 0 ? living : players.slice(0, 1)).filter((pc) => !travellers.includes(pc) && start !== undefined && placeOf(pc)?.path === start.path);
+    const living = livingPlayers(world);
+    const staying = (living.length > 0 ? living : players.slice(0, 1)).filter((pc) => !travellers.includes(pc) && start !== undefined && nearestPlace(world, pc)?.path === start.path);
 
     if (start === undefined || staying.length === 0) {
         return "";

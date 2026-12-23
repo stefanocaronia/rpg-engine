@@ -7,6 +7,7 @@ import { stringify } from "yaml";
 import type { Context } from "../../../core/context.ts";
 import { codeAndBase } from "../../../core/language.ts";
 import { files } from "../../../core/store.ts";
+import { languageName } from "../../../core/text.ts";
 import { languagePackFor, packPhrases } from "../../../languages/index.ts";
 import { layeredSystemWords, systemContentFolders, type SystemWords, systemWords } from "../../../systems/index.ts";
 import { languageFolders } from "../packages/unpacked.ts";
@@ -178,16 +179,6 @@ export function keepChatAnswer(home: string, page: string, language: string, sys
 
     const kept = [...Object.keys(keptPhrases), ...Object.keys(keptWords)];
     return { kept: kept.length, dropped: [...phrases, ...words].map((entry) => entry.id).filter((id) => !kept.includes(id)) };
-}
-
-/** A language's name in English, as Vietnamese for vi; its code where the runtime does not know it. */
-export function languageName(language: string): string
-{
-    try {
-        return new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language;
-    } catch {
-        return language;
-    }
 }
 
 /** The game system's words in a language translated on the fly, in the player's data folder; none where it has none there. */

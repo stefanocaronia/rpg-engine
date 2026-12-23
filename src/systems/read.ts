@@ -6,6 +6,7 @@ import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, t
 import { frozen } from "../core/frozen.ts";
 import { readParts } from "../core/instruction-parts.ts";
 import { readLength, readSpeed } from "../core/length.ts";
+import { isObject } from "../core/objects.ts";
 import { declaredWidgets, packagePartsIssues } from "../core/packages/declarations.ts";
 import { pageTypeNames } from "../core/page-types.ts";
 import type { ProgressionRule } from "../core/progression-rule.ts";
@@ -14,7 +15,6 @@ import { readYamlValues } from "../core/yaml-file.ts";
 import { type SystemLayer, withCampaignData } from "./campaign-data.ts";
 import { systemApiProblem, systemHasCode } from "./code.ts";
 import { actVerbs, type CheckAtom, type CheckOperator, type Down, type GameSystem, type GridRules, plainRoll, rulesetSetting, type SheetGroup, type SheetVerb, type SquareKind, systemFileName, type Travel } from "./game-system.ts";
-import { isMap } from "./maps.ts";
 import { type gridSchema, sheetEntryPattern, systemSchema, type travelSchema } from "./schema.ts";
 import { chosenVersion, withVersion } from "./versions.ts";
 
@@ -33,7 +33,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
     const version = chosenVersion(own, file, name, ruleset);
     const read = version === undefined ? file : `${file} with its version ${version.name}`;
     const path = layers.length === 0 ? read : `${read} with the additions of ${layers.map((layer) => layer.from).join(", ")}`;
-    const raw = version === undefined || !isMap(own) ? own : withVersion(own, version.data);
+    const raw = version === undefined || !isObject(own) ? own : withVersion(own, version.data);
     let merged: unknown = raw;
 
     try {

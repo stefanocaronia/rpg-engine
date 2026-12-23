@@ -4,7 +4,8 @@
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { parse, stringify } from "yaml";
-import { claimMark, isAlive, releaseMark } from "../core/process-mark.ts";
+import { claimMark, releaseMark } from "../core/process-mark.ts";
+import { isRunning } from "../core/process.ts";
 
 /** The folder of an adventure where its trials are kept, apart from its world: never exported, never in its repository. */
 export const trialsFolderName = ".trials";
@@ -101,7 +102,7 @@ export function writeTrial(folder: string, state: TrialState): void
 /** Whether a trial is still made or played: not done, and its process alive. */
 export function trialAlive(state: TrialState): boolean
 {
-    return state.phase !== "done" && state.pid !== undefined && isAlive(state.pid);
+    return state.phase !== "done" && state.pid !== undefined && isRunning(state.pid);
 }
 
 /** The file of a trial's dialogue, master and player by turn. */

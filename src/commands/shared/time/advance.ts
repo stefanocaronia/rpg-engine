@@ -2,7 +2,7 @@
 import { changeState } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { appendLogEntry } from "../../../core/log.ts";
-import { isEmptyField, locate, type Page, playerCharacters, type World } from "../../../pages/index.ts";
+import { isEmptyField, livingPlayers, nearestPlace, type Page, playerCharacters, type World } from "../../../pages/index.ts";
 import { addDuration, formatCalendarDay, formatGameDate, type GameDate, minutesBetween } from "../../../time/index.ts";
 import { situationPart } from "../campaign/parts.ts";
 import { campaignSystem, campaignWorld } from "../campaign/world.ts";
@@ -155,10 +155,9 @@ export function nextAfter(events: DatedEvent[], date: GameDate): string | undefi
  */
 export function aroundLead(world: World): string | undefined
 {
-    const players = playerCharacters(world);
-    const living = players.filter((page) => page.fields.status !== "dead");
-    const placeOf = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
-    const groups = living.length === 0 ? players.slice(0, 1).map((page) => [page]) : [...new Set(living.map(placeOf))].map((place) => living.filter((page) => placeOf(page) === place));
+    const living = livingPlayers(world);
+    const placeOf = (page: Page): Page | undefined => nearestPlace(world, page);
+    const groups = living.length === 0 ? playerCharacters(world).slice(0, 1).map((page) => [page]) : [...new Set(living.map(placeOf))].map((place) => living.filter((page) => placeOf(page) === place));
     const lines = groups.flatMap((group) => {
         const around = surroundingsText(surroundings(world, group[0]));
         return around === "" ? [] : [`${group.map((page) => page.name).join(" and ")}: ${around}`];

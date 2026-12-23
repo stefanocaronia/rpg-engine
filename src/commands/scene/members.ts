@@ -3,7 +3,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { sameName } from "../../core/text.ts";
 import { isPartyMember, type Page, parsePageReference, type World } from "../../pages/index.ts";
-import type { Scene, SceneCopy } from "../../scene/index.ts";
+import type { SceneCopy } from "../../scene/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { effectShown } from "../shared/scene/effects.ts";
 import { copyCounters } from "../shared/scene/scene.ts";
@@ -12,10 +12,16 @@ import { effectsOf } from "../shared/sheet/effect-layer.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { Member } from "./result.ts";
 
-/** The names of everyone in the scene: its characters and its copies. */
-export function memberNames(current: Scene): string[]
+/** The member of the scene a name or a link gives; refused, with who is in it, when it gives none. */
+export function memberNamed(members: string[], name: string): string
 {
-    return [...current.with.map((link) => parsePageReference(link).name), ...Object.keys(current.copies)];
+    const member = sameName(members, parsePageReference(name).name);
+
+    if (member === undefined) {
+        throw new Error(`${name} is not in the scene. In it: ${members.length === 0 ? "no one" : members.join(", ")}.`);
+    }
+
+    return member;
 }
 
 /** Names as given, each text that is no member but names some with commas, as "Bruno, Ottone", read as those members (T-357). */

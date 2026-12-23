@@ -1,4 +1,5 @@
 // The calls of the character agent where the host starts it as a subagent that has every rpg tool, as Codex and Antigravity do (D-580): it may only look.
+import { isObject } from "../core/objects.ts";
 
 /** The answer to a subagent's call of any tool but view. */
 export const subagentRefusal = "You voice one character here: only view is yours, with as and your character's name. Answer with what you know.";
@@ -31,9 +32,4 @@ function codexTurn(value: unknown): Record<string, unknown> | undefined
     } catch {
         return undefined;
     }
-}
-
-function isObject(value: unknown): value is Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

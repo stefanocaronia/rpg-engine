@@ -1,6 +1,7 @@
 import { frozen } from "../core/frozen.ts";
+import { rememberedByObject } from "../core/memo.ts";
 import type { Problem } from "../core/problem.ts";
-import { comparableText, withArticle } from "../core/text.ts";
+import { comparableText, groupedByName, withArticle } from "../core/text.ts";
 import { readEnvironment } from "./environment.ts";
 import { baseChain, baseFieldOf, baseProblem, derivedPages, hidesSections, shownPart } from "./inheritance.ts";
 import { type Link, links, readSection, repeatedNames, unreadSecretLines } from "./markdown.ts";
@@ -30,17 +31,11 @@ interface Listing
  */
 export function checkWorld(world: World, options: { missingPages?: boolean; } = {}): Problem[]
 {
-    let problems = checked.get(world);
-
-    if (problems === undefined) {
-        problems = frozen(worldProblems(world));
-        checked.set(world, problems);
-    }
-
+    const problems = checked(world);
     return options.missingPages === false ? problems.filter((problem) => !missingPageProblems.has(problem)) : problems;
 }
 
-const checked = new WeakMap<World, Problem[]>();
+const checked = rememberedByObject((world: World): Problem[] => frozen(worldProblems(world)));
 // The problems of links to pages that do not exist, as linkProblems makes them.
 const missingPageProblems = new WeakSet<Problem>();
 
@@ -50,7 +45,7 @@ const missingPage = "which does not exist";
 /** The names the campaign's pages link to, in their fields and their text, that no page has, as validate finds them: each with the page that links it. */
 export function missingLinks(world: World): { page: Page; name: string; }[]
 {
-    const pagesByName = groupBy(world.pages, (page) => [page.name]);
+    const pagesByName = groupedByName(world.pages, (page) => [page.name]);
     return world.pages.filter((page) => page.system === undefined).flatMap((page) => brokenLinks(world, pagesByName, page).filter((found) => found.broken === missingPage).map((found) => ({ page, name: found.link.page })));
 }
 
@@ -85,14 +80,14 @@ export function goodsFieldProblems(world: World, page: Page, names?: string[]): 
 /** What a character has equipped and does not hold (CON-12), as write says it after a change of its inventory or of what it has equipped. */
 export function equippedNotes(world: World, character: Page): string[]
 {
-    return equippedProblems(world, groupBy(world.pages, (page) => [page.name]), character).map((problem) => `${problem.message} Fix: ${problem.fix}.`);
+    return equippedProblems(world, groupedByName(world.pages, (page) => [page.name]), character).map((problem) => `${problem.message} Fix: ${problem.fix}.`);
 }
 
 function worldProblems(world: World): Problem[]
 {
     // Built once, so that the checks cost as much as reading the pages, however many there are.
-    const pagesByName = groupBy(world.pages, (page) => [page.name]);
-    const listingsByName = groupBy(world.pages.flatMap((page) => holdingListingsOf(world, page)), (listing) => linksIn(listing.entry));
+    const pagesByName = groupedByName(world.pages, (page) => [page.name]);
+    const listingsByName = groupedByName(world.pages.flatMap((page) => holdingListingsOf(world, page)), (listing) => linksIn(listing.entry));
     return [
         ...world.problems.map((message) => ({ message })),
         ...[...pagesByName.values()].filter((pages) => pages.length > 1).map(repeatedPageProblem),
@@ -152,19 +147,6 @@ function onceForEachPage(check: (page: Page) => Problem[]): (page: Page) => Prob
 }
 
 const pageAlone = { fields: onceForEachPage(fieldProblems), environment: onceForEachPage(environmentProblems), sections: onceForEachPage(sectionProblems) };
-
-function groupBy<Item>(items: Item[], namesOf: (item: Item) => string[]): Map<string, Item[]>
-{
-    const groups = new Map<string, Item[]>();
-
-    for (const item of items) {
-        for (const key of new Set(namesOf(item).map(comparableText))) {
-            groups.set(key, [...(groups.get(key) ?? []), item]);
-        }
-    }
-
-    return groups;
-}
 
 /** The entries of a page's container field, by its type (CON-1). */
 function listingsOf(holder: Page): Listing[]
@@ -243,7 +225,7 @@ function fieldProblems(page: Page): Problem[]
 function repeatedFieldProblems(page: Page): Problem[]
 {
     const free = Object.keys(page.fields).filter((field) => !isEmptyField(page.fields[field]) && misspelledStandardField(page.type, field) === undefined && !isStandardField(page.type, field));
-    return [...groupBy(free, (field) => [field]).values()].filter((names) => names.length > 1).map((names) => ({
+    return [...groupedByName(free, (field) => [field]).values()].filter((names) => names.length > 1).map((names) => ({
         path: page.path,
         message: `${page.name} writes the field ${names[0]} ${names.length} times: ${names.join(", ")}. Only the last one, ${names.at(-1)}, is read.`,
         fix: `write ${page.name}, unset ${names.slice(0, -1).join(", unset ")}`,

@@ -7,6 +7,12 @@ export function pathKey(path: string): string
     return process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path);
 }
 
+/** A file's path as an address writes it, each of its parts encoded. */
+export function pathInAddress(path: string): string
+{
+    return path.split("/").map(encodeURIComponent).join("/");
+}
+
 /** Whether two paths are the same, however written: in any case on Windows. */
 export function samePath(one: string, other: string): boolean
 {

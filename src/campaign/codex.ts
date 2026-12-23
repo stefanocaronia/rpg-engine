@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs
 import { join } from "node:path";
 import { readDataFile, writeDataFile } from "../core/data-file.ts";
 import { pathKey } from "../core/paths.ts";
-import { isAlive } from "../core/process-mark.ts";
+import { isRunning } from "../core/process.ts";
 
 /** When rpg last trusted a key of Codex's hooks, as milliseconds; undefined where it never did, as for a trust the player gave in Codex. */
 export function trustedAt(home: string, key: string): number | undefined
@@ -95,7 +95,7 @@ function renew(mark: string, role: string, stop: () => void): void
 function live(folder: string, name: string): boolean
 {
     const stats = statSync(join(folder, name), { throwIfNoEntry: false });
-    return stats !== undefined && Date.now() - stats.mtimeMs < lastsFor && isAlive(Number(name.split(".")[1]));
+    return stats !== undefined && Date.now() - stats.mtimeMs < lastsFor && isRunning(Number(name.split(".")[1]));
 }
 
 // The marks of processes that ended, or no longer renewed, go, so that a number Windows gives again to another process finds none.

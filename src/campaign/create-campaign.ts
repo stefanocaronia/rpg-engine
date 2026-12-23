@@ -2,6 +2,7 @@ import { type Dirent, existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { stringify } from "yaml";
 import { z } from "zod";
+import { isObject } from "../core/objects.ts";
 import { files } from "../core/store.ts";
 import { campaignFileName, findCampaign, inboxFolderName, refuseCampaignLinks, sessionsFolderName } from "./find-campaign.ts";
 import { hostFileChanges, type HostInstructions, rpgServer, writeHostFile } from "./host-files.ts";
@@ -78,11 +79,6 @@ function mcpConfig(root: string, again: string): { mcpServers?: Record<string, u
     }
 
     return config as { mcpServers?: Record<string, unknown>; };
-}
-
-function isObject(value: unknown): value is Record<string, unknown>
-{
-    return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /** A campaign cannot sit inside another one, nor hold one. */

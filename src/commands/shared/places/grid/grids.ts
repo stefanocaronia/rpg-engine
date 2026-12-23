@@ -6,7 +6,7 @@ import type { Problem } from "../../../../core/problem.ts";
 import { comparableText } from "../../../../core/text.ts";
 import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
 import { type DeclaredKind, playedKinds, squareKindIssues, squareKinds } from "../../../../map/index.ts";
-import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
+import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, nearestPlace, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
 import type { Scene } from "../../../../scene/index.ts";
 import type { GameSystem } from "../../../../systems/index.ts";
 import { copyPlace, inSceneReach, sceneMembers, scenePlace } from "../../scene/scene.ts";
@@ -229,7 +229,7 @@ export function mapPlaceOf(world: World, scene: Scene | undefined, name: string)
         return { place: holder };
     }
 
-    const holdersPlace = page === undefined ? undefined : locate(world, page).chain.find((one) => one.type === "place");
+    const holdersPlace = page === undefined ? undefined : nearestPlace(world, page);
 
     if (holdersPlace !== undefined) {
         return { place: holdersPlace, held: true };

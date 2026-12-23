@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { appendLogEntry, type LogEntry, readLog } from "../core/log.ts";
+import { objectOf } from "../core/objects.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, withArticle } from "../core/text.ts";
 import {
@@ -13,6 +14,7 @@ import {
     levelOf,
     levelsOf,
     links,
+    livingPlayers,
     locate,
     type Page,
     pageNamed,
@@ -262,10 +264,10 @@ function statusOf(world: World, item: string, map: boolean): PageStatus
 function knowsStatus(world: World, log: LogEntry[], learner: Page, one: PageStatus): boolean
 {
     const same = (name: unknown, page: Page): boolean => typeof name === "string" && pageNamed(world, parsePageReference(name).name)?.path === page.path;
-    const written = log.findLastIndex((entry) => ["page-created", "page-updated"].includes(entry.type) && same(entry.data.page, one.page) && fieldsOf(entry.data.set).status !== undefined);
+    const written = log.findLastIndex((entry) => ["page-created", "page-updated"].includes(entry.type) && same(entry.data.page, one.page) && objectOf(entry.data.set).status !== undefined);
     return log.some((entry, index) =>
         index > written && entry.type === "learned" && same(entry.data.page, learner)
-        && Object.entries(fieldsOf(entry.data.status)).some(([name, value]) => same(name, one.page) && value === one.value)
+        && Object.entries(objectOf(entry.data.status)).some(([name, value]) => same(name, one.page) && value === one.value)
     );
 }
 
@@ -273,11 +275,6 @@ function knowsStatus(world: World, log: LogEntry[], learner: Page, one: PageStat
 function statusText(one: PageStatus): string
 {
     return `how ${one.page.name} stands: ${one.value}`;
-}
-
-function fieldsOf(value: unknown): Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
 /**
@@ -418,7 +415,7 @@ function playerCharacter(world: World): Page
 {
     // A dead one learns nothing more, beside the living (VIEW-12).
     const all = playerCharacters(world);
-    const living = all.filter((page) => page.fields.status !== "dead");
+    const living = livingPlayers(world);
     const players = living.length > 0 ? living : all;
 
     if (players.length !== 1) {

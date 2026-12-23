@@ -1,6 +1,7 @@
 // Roads in play (D-256, D-260): the roads of the world as stretches, the stop a journey starts or ends at, how fast one goes on each stretch, the quickest way,
 // and the words that tell them.
 import { formatSpeed, readSpeed, speedHelp } from "../../../../core/length.ts";
+import { rememberedByObject } from "../../../../core/memo.ts";
 import type { Problem } from "../../../../core/problem.ts";
 import { comparableText, sameName } from "../../../../core/text.ts";
 import { levelPassageKinds, quickestAmong, type Speed, type Start, type Step, streetKinds, type Stretch, stretchesOf, type Way } from "../../../../map/index.ts";
@@ -42,19 +43,7 @@ export interface RoadEnd
 export type FoundWay = Way & { start: Start; goal: Page; };
 
 /** The roads of the world (ROA-1, ROA-4): every place of the campaign with stops that read; a stretch counts only between two places of the campaign. */
-export function roadsOf(world: World): Roads
-{
-    let roads = known.get(world);
-
-    if (roads === undefined) {
-        roads = readRoads(world);
-        known.set(world, roads);
-    }
-
-    return roads;
-}
-
-const known = new WeakMap<World, Roads>();
+export const roadsOf = rememberedByObject(readRoads);
 
 /**
  * Who travels when no one is named (TRV-6): the living members of the party who are in the same place as the player character, the character first; in no place,

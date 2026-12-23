@@ -7,7 +7,7 @@ import { type LogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText } from "../../core/text.ts";
 import type { Coin } from "../../money/index.ts";
-import { isPartyMember, isPlayerCharacter, locate, ownField, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
+import { isPartyMember, isPlayerCharacter, livingPlayers, locate, ownField, type Page, pagesWithNameOrAlias, parsePageReference, playerCharacters, secretNames, systemPagesTitled, titledMessage, type World } from "../../pages/index.ts";
 import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
@@ -472,7 +472,7 @@ export function playerSightNow(root: string, context: Context): SightNow | undef
     return {
         master: { mood: masterMood(root), ...(moment === undefined ? {} : { moment }) },
         party: sight.party.map(member),
-        ...(players.filter((page) => page.fields.status !== "dead").length > 1 ? { foreground: knowledge.pc.name } : {}),
+        ...(livingPlayers(world).length > 1 ? { foreground: knowledge.pc.name } : {}),
         ...(place === undefined ? {} : { place }),
         ...(openScene === undefined ? {} : { openScene }),
     };

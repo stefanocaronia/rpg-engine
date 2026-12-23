@@ -1,6 +1,7 @@
 // A real city as the engine lays it out (CIT-9, CIT-12): its centre, found once; its lines from its file and from its quarters', in metres of its map, the
 // region's centre being the city's anchor; the ground a place keeps clear of, by a grid. Outside a real city, nothing.
 import { readLength } from "../../../../core/length.ts";
+import { rememberedByObject } from "../../../../core/memo.ts";
 import { comparableText } from "../../../../core/text.ts";
 import {
     cutOpen,
@@ -135,20 +136,10 @@ export function realLaid(world: World, map: string): LaidReal[]
     });
 }
 
-const cities = new WeakMap<World, Region[]>();
-
 /** The towns of a world with `real`, worked out once for it: only their files change under it. */
-export function realCitiesOf(world: World): Region[]
-{
-    let found = cities.get(world);
-
-    if (found === undefined) {
-        found = regionsOf(world).filter((region) => realOf(region.page) !== undefined && builtRegionOf(world, region.page)?.page === region.page);
-        cities.set(world, found);
-    }
-
-    return found;
-}
+export const realCitiesOf = rememberedByObject((world: World): Region[] => {
+    return regionsOf(world).filter((region) => realOf(region.page) !== undefined && builtRegionOf(world, region.page)?.page === region.page);
+});
 
 /** The ways of a real city with a name, by it: a street of many pieces is one (CIT-11); none for a town that is not real, whatever the others of its map have. */
 export function realWaysNamed(world: World, town: Page, name: string): RealWay[]

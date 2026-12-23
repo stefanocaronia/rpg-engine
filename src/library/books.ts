@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, type Stats, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { pathKey } from "../core/paths.ts";
 import { claimMark, markHolder, releaseMark } from "../core/process-mark.ts";
 import { bookLanguage } from "./language.ts";
 
@@ -235,12 +236,6 @@ export function replaceFile(written: string, file: string): void
             Atomics.wait(pause, 0, 0, 10);
         }
     }
-}
-
-/** A path as the same file, however it is written: in any case on Windows, where a path is the same in any case. */
-export function pathKey(path: string): string
-{
-    return process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path);
 }
 
 /** Whether a path is the entry or lies inside it. */

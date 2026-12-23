@@ -14,6 +14,7 @@ import {
     kindMessage,
     levelOf,
     locate,
+    nearestPlace,
     type Page,
     pagesWithName,
     parsePageReference,
@@ -265,7 +266,7 @@ export function partyAwayText(world: World, scene: Scene): string
 
     // More than one name goes as a list, which the tools take as it is.
     const names = away.length === 1 ? away[0].name : `[${away.map((page) => page.name).join(", ")}]`;
-    const where = away.map((page) => `${page.name} is in ${locate(world, page).chain.find((holder) => holder.type === "place")?.name ?? "no place"}`).join(", ");
+    const where = away.map((page) => `${page.name} is in ${nearestPlace(world, page)?.name ?? "no place"}`).join(", ");
     return `in the files ${where}: if they are in ${place.name}, move, page ${names}, to ${place.name}; if they left the scene, scene leave, who ${names}`;
 }
 

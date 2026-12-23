@@ -2,6 +2,7 @@
 // their knows, the scenes as the journal numbers them with who was in each and how they were seen, the quests that name a page, and how it died.
 import type { Context } from "../../../core/context.ts";
 import { type LogEntry, readLog } from "../../../core/log.ts";
+import { objectOf } from "../../../core/objects.ts";
 import { comparableText } from "../../../core/text.ts";
 import { goalsIn, links, type Page, pagesWithNameOrAlias, parsePageReference, sectionsAbove, textsIn, type World } from "../../../pages/index.ts";
 import { campaignBook } from "../../shared/campaign/book.ts";
@@ -204,19 +205,13 @@ export function deathIn(lived: Lived, page: Page, scenes: LoggedScene[], told = 
 function learnedStatus(lived: Lived, entry: LogEntry, page: Page): unknown
 {
     const learner = entry.type === "learned" ? lived.pageOf(entry.data.page) : undefined;
-    return learner !== undefined && lived.players.has(learner) ? Object.entries(fieldsOf(entry.data.status)).find(([name]) => lived.pageOf(name) === page)?.[1] : undefined;
+    return learner !== undefined && lived.players.has(learner) ? Object.entries(objectOf(entry.data.status)).find(([name]) => lived.pageOf(name) === page)?.[1] : undefined;
 }
 
 /** The value a line that created or changed this page set a field to; undefined for any other line. */
 export function writtenSet(lived: Lived, entry: LogEntry, page: Page, field: string): unknown
 {
-    return (entry.type === "page-created" || entry.type === "page-updated") && lived.pageOf(entry.data.page) === page ? fieldsOf(entry.data.set)[field] : undefined;
-}
-
-/** A value of the log as an object of fields; empty for anything else. */
-export function fieldsOf(value: unknown): Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    return (entry.type === "page-created" || entry.type === "page-updated") && lived.pageOf(entry.data.page) === page ? objectOf(entry.data.set)[field] : undefined;
 }
 
 /** The links each line of the log gave a player character's knows, in the log's order: a reveal's learned line, or a write that added or set knows. */
@@ -226,7 +221,7 @@ function knowsLines(log: LogEntry[], world: World, players: Set<Page>, pageOf: (
         const written = entry.type === "learned"
             ? textList(entry.data.knows)
             : entry.type === "page-created" || entry.type === "page-updated"
-            ? [...textList(fieldsOf(entry.data.add).knows), ...textList(fieldsOf(entry.data.set).knows)]
+            ? [...textList(objectOf(entry.data.add).knows), ...textList(objectOf(entry.data.set).knows)]
             : [];
         const learner = written.length === 0 ? undefined : pageOf(entry.data.page);
         return learner === undefined || !players.has(learner) ? [] : written.flatMap(links).map((link) => ({ index, link: knownLink(world, link) }));
@@ -246,7 +241,7 @@ function loggedScenes(lived: Omit<Lived, "scenes">): LoggedScene[]
 
     for (const [index, entry] of log.entries()) {
         if (entry.type === "scene-changed" && open !== undefined) {
-            open.seen.push(...Object.entries(fieldsOf(entry.data.seen)).flatMap(([name, words]) => (typeof words === "string" ? [[name, words] as [string, string]] : [])));
+            open.seen.push(...Object.entries(objectOf(entry.data.seen)).flatMap(([name, words]) => (typeof words === "string" ? [[name, words] as [string, string]] : [])));
             continue;
         }
 

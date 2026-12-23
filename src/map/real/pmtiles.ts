@@ -2,6 +2,7 @@
 // tile on the Hilbert curve, the search in the root directory and in the leaves, runs of one tile. Who reads the ranges is given: the web or a file of the disk.
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { largestRange } from "../../core/download.ts";
+import { objectOf } from "../../core/objects.ts";
 
 /** Reads `length` bytes of an archive from `offset`. */
 export type RangeReader = (offset: number, length: number) => Promise<Uint8Array>;
@@ -118,7 +119,7 @@ export async function openArchive(given: RangeReader): Promise<Archive>
             try {
                 const bytes = slice(first, header.metadataOffset, header.metadataLength) ?? (await read(header.metadataOffset, header.metadataLength));
                 const value: unknown = JSON.parse(new TextDecoder().decode(decompress(bytes, header.internalCompression)));
-                return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+                return objectOf(value);
             } catch {
                 // Metadata that does not come or does not read only leaves the extract without the build's date and schema.
                 return {};

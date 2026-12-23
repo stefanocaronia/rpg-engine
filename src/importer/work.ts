@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parse, stringify } from "yaml";
-import { claimMark, isAlive, markHolder, releaseMark } from "../core/process-mark.ts";
+import { claimMark, markHolder, releaseMark } from "../core/process-mark.ts";
+import { isRunning } from "../core/process.ts";
 import { textSize } from "../core/text.ts";
 
 /** A document as the importer takes it: its parts, each with how it is cited, and its pictures. */
@@ -297,7 +298,7 @@ export function openingImport(root: string): OpeningImport | undefined
         return undefined;
     }
 
-    if (typeof opening?.title === "string" && typeof opening.pid === "number" && isAlive(opening.pid)) {
+    if (typeof opening?.title === "string" && typeof opening.pid === "number" && isRunning(opening.pid)) {
         return opening;
     }
 

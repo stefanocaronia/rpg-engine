@@ -7,12 +7,14 @@ import { findCampaign } from "../../campaign/index.ts";
 import { systemDefaultAvatar } from "../../commands/shared/campaign/avatar.ts";
 import { campaignSystem } from "../../commands/shared/campaign/world.ts";
 import { avatarsFolder, avatarsHere } from "../../commands/shared/packages/unpacked.ts";
+import { campaignPrint } from "../../core/files.ts";
 import { packageFile } from "../../core/packages/file.ts";
 import { folderPrint } from "../../core/packages/linked.ts";
+import { pathInAddress } from "../../core/paths.ts";
 import { files, withFiles } from "../../core/store.ts";
 import { decoded, type LoadingAvatar, picturePolicy, send, sendJson, sendTagged } from "../page/index.ts";
 import type { Served } from "./index.ts";
-import { campaignPrefId, sharedPrefs } from "./prefs.ts";
+import { sharedPrefs } from "./prefs.ts";
 
 /** Where the page finds the pictures of the avatars, by their id: avatars/<id>/<file>, a linked one's id with a print of its files, avatars/<id>.<print>/<file>. */
 export const avatarsAddress = "/avatars";
@@ -32,7 +34,7 @@ export async function avatarNow(response: ServerResponse, served: Served): Promi
         const chosen = root === undefined ? undefined : systemDefaultAvatar(root, served.context);
         const avatars = [robotAvatar(), ...avatarsHere(served.context)].flatMap((one) => shownAvatar(one) ?? []);
         return {
-            ...(root === undefined ? {} : { campaign: campaignPrefId(root) }),
+            ...(root === undefined ? {} : { campaign: campaignPrint(root) }),
             ...(system === undefined ? {} : { system: system.name }),
             ...(chosen === undefined ? {} : { default: chosen.id }),
             avatars,
@@ -86,7 +88,7 @@ export async function loadingAvatar(served: Served): Promise<LoadingAvatar | und
 
     await served.session.ready();
     return withFiles(served.session, () => {
-        const kept = sharedPrefs(served).prefs[`rpg-engine.campaign-avatar.${campaignPrefId(root)}`];
+        const kept = sharedPrefs(served).prefs[`rpg-engine.campaign-avatar.${campaignPrint(root)}`];
         const picked = kept?.startsWith("avatar:") === true ? avatarOf(served, kept.slice("avatar:".length)) : undefined;
         const chosen = kept === robotId ? undefined : picked?.avatar !== undefined ? picked : systemDefaultAvatar(root, served.context);
         const shown = chosen === undefined ? undefined : shownAvatar(chosen) as { moods?: Record<string, string>; } | undefined;
@@ -116,7 +118,7 @@ function shownAvatar(found: InstalledAvatar): object | undefined
 
     // A linked avatar's address changes with its files, so that the page takes a picture its author changed, not the one it holds.
     const address = found.linked === true ? `${avatarsAddress}/${found.id}.${folderPrint([found.folder])}` : `${avatarsAddress}/${found.id}`;
-    const at = (file: string): string => `${address}/${file.split("/").map(encodeURIComponent).join("/")}`;
+    const at = (file: string): string => `${address}/${pathInAddress(file)}`;
     return {
         id: found.id,
         name: avatar.name,

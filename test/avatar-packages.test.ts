@@ -12,10 +12,10 @@ import { packageCommand } from "../src/commands/package/package.ts";
 import { systemDefaultAvatar } from "../src/commands/shared/campaign/avatar.ts";
 import { catalog } from "../src/commands/shared/packages/catalog.ts";
 import type { Context, PackageInfo, PackageManager } from "../src/core/context.ts";
+import { campaignPrint } from "../src/core/files.ts";
 import { moods } from "../src/core/mood.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
-import { campaignPrefId } from "../src/server/dashboard/prefs.ts";
 import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
 
 const robot = readFileSync(join(robotFolder, "avatar.svg"), "utf8");
@@ -292,7 +292,7 @@ describe("the avatars on the dashboard", () => {
 
     it("gives the robot first, as a tree and CSS and never markup, then each installed avatar that passes, and the system's default once it is here", async () => {
         const first = await avatars();
-        expect(first).toMatchObject({ campaign: campaignPrefId(folder), system: "free", avatars: [{ id: "robot", name: "Robot", form: "drawing", drawing: { root: { tag: "svg" } } }] });
+        expect(first).toMatchObject({ campaign: campaignPrint(folder), system: "free", avatars: [{ id: "robot", name: "Robot", form: "drawing", drawing: { root: { tag: "svg" } } }] });
         // The robot's colours are its own style's, read from the theme's hooks (D-662).
         expect(first.avatars[0]?.drawing?.css).toMatch(/^@layer drawing \{[^]*\.robot-housing \{ fill: var\(--robot-body, #F4C84C\); \}/);
         expect(first.default).toBeUndefined();

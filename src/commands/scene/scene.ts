@@ -5,7 +5,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { leastStoryWords, sameName, storyWords } from "../../core/text.ts";
-import { findPage, isEmptyField, isInParty, linkListItems, parsePageReference, type World } from "../../pages/index.ts";
+import { findPage, isEmptyField, isInParty, linkListItems, type World } from "../../pages/index.ts";
 import { type Scene, sceneTypes } from "../../scene/index.ts";
 import { commitCampaign } from "../shared/campaign/git.ts";
 import { turnsMarkNote } from "../shared/campaign/table-marks.ts";
@@ -13,15 +13,15 @@ import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { textList } from "../shared/inputs.ts";
 import { noMapNote, offMapNote } from "../shared/places/index.ts";
 import { unactedText } from "../shared/scene/foes.ts";
-import { openScene, scenePlace, updateScene } from "../shared/scene/scene.ts";
-import { refuseSeenNamed } from "../shared/scene/seen.ts";
+import { openScene, sceneMembers, scenePlace, updateScene } from "../shared/scene/scene.ts";
+import { playerName, refuseSeenNamed } from "../shared/scene/seen.ts";
 import { countersText } from "../shared/sheet/counters.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { close, closedText } from "./close.ts";
-import { memberNames, membersText, namedMembers } from "./members.ts";
+import { memberNamed, membersText, namedMembers } from "./members.ts";
 import { addTo, openNew } from "./open.ts";
 import { type Action, actions, type Brought, type SceneInput, type SceneResult, type Unacted } from "./result.ts";
-import { endFight, isPlayerTurn, leave, passTurn, playerName, setOrder, turnAfter, turnText, useOfTurn, withActing } from "./turns.ts";
+import { endFight, isPlayerTurn, leave, passTurn, setOrder, turnAfter, turnText, useOfTurn, withActing } from "./turns.ts";
 
 // The parameters each action takes; any other is refused, so that nothing given is silently ignored.
 const actionParameters: Record<Action, string[]> = {
@@ -113,7 +113,7 @@ export const scene = defineCommand({
         }
 
         // Names written as one text with commas, as "Bruno, Ottone", are the scene's members they name (T-357).
-        const members = memberNames(current);
+        const members = sceneMembers(current);
         input.who = input.who === undefined ? undefined : namedMembers(input.who, members);
         input.order = input.order === undefined ? undefined : namedMembers(input.order, members);
 
@@ -257,7 +257,7 @@ function tellNow(root: string, input: SceneInput, context: Context, current: Sce
         appendLogEntry(root, newDatedLogEntry(root, context, "scene-now", "public", { title: current.title, now }));
     }
 
-    return { action: "now", title: current.title, ...(now === "" ? {} : { now }), ...(type === undefined ? {} : { type }), members: memberNames(current) };
+    return { action: "now", title: current.title, ...(now === "" ? {} : { now }), ...(type === undefined ? {} : { type }), members: sceneMembers(current) };
 }
 
 /**
@@ -270,18 +270,8 @@ function markHostile(root: string, who: string[], hostile: boolean, context: Con
         throw new Error(`Give who ${hostile ? "attacks the party" : "stops attacking"}, such as who "Annegato 2".`);
     }
 
-    const members = memberNames(current);
-    const marked = [
-        ...new Set(who.map((name) => {
-            const member = sameName(members, parsePageReference(name).name);
-
-            if (member === undefined) {
-                throw new Error(`${name} is not in the scene. In it: ${members.length === 0 ? "no one" : members.join(", ")}.`);
-            }
-
-            return member;
-        })),
-    ];
+    const members = sceneMembers(current);
+    const marked = [...new Set(who.map((name) => memberNamed(members, name)))];
     const before = current.hostile ?? [];
     const now = hostile ? [...before, ...marked.filter((name) => !before.includes(name))] : before.filter((name) => !marked.includes(name));
     updateScene(root, [[["hostile"], now.length === 0 ? undefined : now]]);

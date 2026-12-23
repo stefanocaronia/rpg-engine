@@ -6,7 +6,7 @@ import { featureAt, type Grid } from "../../grid/index.ts";
 import { type Level, levelOf, levelsOf, locate, type Page, pagesWithName, type World } from "../../pages/index.ts";
 import { campaignSystem } from "../shared/campaign/world.ts";
 import { knowsPage } from "../shared/characters/knowledge.ts";
-import { kindOf, measuredStops, placeGrid, roadsOf } from "../shared/places/index.ts";
+import { kindOf, measuredStops, placeGrid, roadsOf, standsOn } from "../shared/places/index.ts";
 import type { PlaceSight } from "./place/index.ts";
 
 /** The levels of the structure where the player character stands, as it knows them (LVL-4). */
@@ -205,11 +205,7 @@ function joiningRoads(world: World, place: Page, to: Page): Page[]
 {
     const roads = roadsOf(world);
 
-    const inside = (name: string, holder: Page): boolean => {
-        const page = pagesWithName(world, name)[0];
-        return page !== undefined && (page === holder || locate(world, page).chain.includes(holder));
-    };
-
+    const inside = (name: string, holder: Page): boolean => standsOn(world, pagesWithName(world, name)[0], holder);
     const joining = roads.stretches.filter((stretch) => (inside(stretch.from, place) && inside(stretch.to, to)) || (inside(stretch.from, to) && inside(stretch.to, place)));
     return [...new Set(joining.map((stretch) => stretch.road))].flatMap((name) => roads.pages.get(name) ?? []);
 }
@@ -231,12 +227,6 @@ function knownHere(sight: PlaceSight): Level | undefined
 {
     const here = levelOf(sight.world, sight.stand ?? sight.knowledge.pc);
     return here !== undefined && knowsPage(sight.knowledge, here.page) && knowsPage(sight.knowledge, here.structure) ? here : undefined;
-}
-
-/** Whether a page stands on a level: the level itself, or anything its chain climbs to it. */
-function standsOn(world: World, page: Page | undefined, level: Page): boolean
-{
-    return page !== undefined && (page === level || locate(world, page).chain.includes(level));
 }
 
 /** A passage without the side it leaves out, so that the JSON has no key for it. */

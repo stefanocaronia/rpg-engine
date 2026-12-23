@@ -1,5 +1,6 @@
 // Where the packages of data alone live on this computer, for every campaign: themes, avatars and languages unpacked by the engine, apart from npm's packages.
 import { dirname, join } from "node:path";
+import { parse } from "yaml";
 import { type InstalledAvatar, installedAvatars } from "../../../avatars/index.ts";
 import { refuseTwice } from "../../../core/archive-paths.ts";
 import type { PackageEntry } from "../../../core/archive.ts";
@@ -132,6 +133,23 @@ function findDataLanguage(context: Context, name: string): LanguagePack | undefi
 {
     const wanted = comparableText(name);
     return installedLanguages(languageFolders(context)).find((pack) => isDataLanguage(context, pack) && [pack.code, pack.name, pack.package].some((one) => comparableText(one) === wanted));
+}
+
+/** Whether a path of a package is its licence, at its top. */
+export function isLicence(parts: string[]): boolean
+{
+    return parts.length === 1 && /^(licen[cs]e|copying)(\.(md|txt))?$/i.test(parts[0]);
+}
+
+/** The name a theme.yaml or an avatar.yaml of a folder gives, read without any check, for one linked while it fails its own; undefined when it gives none. */
+export function looseName(folder: string, fileName: string): string | undefined
+{
+    try {
+        const read = parse(files().text(join(folder, fileName)) ?? "") as { name?: unknown; } | null;
+        return typeof read?.name === "string" && read.name.trim() !== "" ? read.name.trim() : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 /** The files of a package of data a theme, an avatar or a language keeps, those `keep` takes; refused, with `code`, when they weigh more than `what` may, or come twice. */

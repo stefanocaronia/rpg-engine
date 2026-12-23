@@ -1,13 +1,12 @@
 // The player's preferences of the page, the same on every device of theirs, the phone too (D-605): light or dark, the game's style and its colours, the dice,
 // the coins, the tokens and the rest Settings offers, kept in their data folder on this computer, never in a campaign. Each browser keeps a copy; where the
 // chat stands beside the page, and how wide, stays each screen's own, as what the page keeps of its cards and its rolls.
-import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { z } from "zod";
 import { findCampaign } from "../../campaign/index.ts";
 import { readDataFile, writeDataFile } from "../../core/data-file.ts";
-import { realPath } from "../../core/files.ts";
+import { campaignPrint } from "../../core/files.ts";
 import { readBody, send, sendJson } from "../page/index.ts";
 import type { Served } from "./index.ts";
 
@@ -19,19 +18,13 @@ export interface SharedPrefs
     prefs: Record<string, string>;
 }
 
-/** A campaign's id for its preferences, from its folder, the same however its path is written. */
-export function campaignPrefId(root: string): string
-{
-    return createHash("sha256").update(realPath(root).replaceAll("\\", "/").toLowerCase()).digest("hex").slice(0, 16);
-}
-
 /** The preferences this computer keeps for every device, with the keys they may have; none kept without a data folder. */
 export function sharedPrefs(served: Served): SharedPrefs
 {
     const home = served.context.home;
     const root = findCampaign(served.context.folder);
     return {
-        ...(root === undefined ? {} : { campaign: campaignPrefId(root) }),
+        ...(root === undefined ? {} : { campaign: campaignPrint(root) }),
         shared: sharedKeys,
         prefs: home === undefined ? {} : keptFrom(readDataFile(join(home, fileName))),
     };

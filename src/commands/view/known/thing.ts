@@ -1,8 +1,9 @@
 // What the player characters know and lived of a thing, for the dashboard's page of it (VIEW-14, T-505): its parts, its quests, who of the party holds it and its
 // public moves; never where it is when out of the party, but what those moves said.
+import { objectOf } from "../../../core/objects.ts";
 import { isCountedItem, isPartyMember, locate, type Page } from "../../../pages/index.ts";
 import { shownName } from "../page.ts";
-import { earliest, fieldsOf, firstKnown, type KnownPart, knownParts, type KnownQuest, type Learned, type Lived, questsNaming } from "./lived.ts";
+import { earliest, firstKnown, type KnownPart, knownParts, type KnownQuest, type Learned, type Lived, questsNaming } from "./lived.ts";
 
 /** What the player characters know of a thing, besides its text (VIEW-14). */
 export interface ThingKnown
@@ -30,7 +31,7 @@ export function thingKnown(lived: Lived, page: Page): ThingKnown | undefined
     const named = (name: unknown): string | undefined => shownName(lived.world, lived.knowledge, name);
     // Its public moves, with where each took it from, by the name its line keeps it under.
     const moves = kind ? [] : lived.log.flatMap((entry, index) => {
-        const from = entry.type === "moved" && entry.visibility === "public" ? Object.entries(fieldsOf(entry.data.from)).find(([name]) => lived.pageOf(name) === page) : undefined;
+        const from = entry.type === "moved" && entry.visibility === "public" ? Object.entries(objectOf(entry.data.from)).find(([name]) => lived.pageOf(name) === page) : undefined;
         return from === undefined ? [] : [{ index, date: entry.date, from: from[1], to: entry.data.to }];
     });
     const holder = kind ? undefined : locate(lived.world, page).chain.find(isPartyMember);

@@ -2,7 +2,7 @@
 // its own.
 import type { Context } from "../../../core/context.ts";
 import { appendLogEntry } from "../../../core/log.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
+import { standsFor, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { rollDice } from "../../../dice/index.ts";
 import { concernsPlayer, findPage, isPartyMember, type Page, withPage, type World, writePage } from "../../../pages/index.ts";
@@ -185,5 +185,5 @@ function writeCounters(root: string, context: Context, world: World, page: Page,
 /** What a recipe's spend says of a counter: by its name, or by a name ending in *, such as stamina-*. */
 function spendRule(recipe: Recipe, field: string): Recipe["spend"][string] | undefined
 {
-    return Object.entries(recipe.spend).find(([pattern]) => pattern.endsWith("*") ? comparableText(field).startsWith(comparableText(pattern.slice(0, -1))) : comparableText(pattern) === comparableText(field))?.[1];
+    return Object.entries(recipe.spend).find(([name]) => standsFor(name, field))?.[1];
 }

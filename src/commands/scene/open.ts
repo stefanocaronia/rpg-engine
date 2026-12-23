@@ -2,7 +2,7 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { comparableText, sameName, withArticle } from "../../core/text.ts";
-import { findPage, isInParty, isPartyMember, locate, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
+import { findPage, isInParty, isPartyMember, locate, nearestPlace, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
 import { copyNames, type Scene, type SceneCopy, sceneTypes } from "../../scene/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { metPictureNote, picturesNote } from "../shared/campaign/images.ts";
@@ -14,10 +14,10 @@ import { campaignSystem, missingSystemHint, systemPagesHint } from "../shared/ca
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { movePages } from "../shared/moves.ts";
 import { noMapNote, offMapNote, partyLead, playersApart, readJourney, surroundings, surroundingsText } from "../shared/places/index.ts";
-import { inReachOf, saveScene, updateScene } from "../shared/scene/scene.ts";
+import { inReachOf, saveScene, sceneMembers, updateScene } from "../shared/scene/scene.ts";
 import { newDatedLogEntry, readPresent } from "../shared/time/time.ts";
 import { endOfSceneSave } from "./close.ts";
-import { characterMember, copyMembers, logCopies, memberNames } from "./members.ts";
+import { characterMember, copyMembers, logCopies } from "./members.ts";
 import type { Brought, Saved, SceneInput, SceneResult, SeenAs } from "./result.ts";
 
 // The most copies of one creature a scene takes.
@@ -122,7 +122,7 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
         throw new Error("Give who enters the scene: with (characters) or creatures (such as Annegato=1); or seen, what the character sees of who is already in it.");
     }
 
-    const members = memberNames(current);
+    const members = sceneMembers(current);
     const characters = [...new Set((input.with ?? []).map((name) => characterPage(world, name)))];
     const already = characters.filter((page) => sameName(members, page.name) !== undefined);
 
@@ -207,7 +207,7 @@ function bringParty(root: string, context: Context, world: World, characters: Pa
 function elsewhereNote(world: World, place: Page, others: Page[]): string[]
 {
     const still = others.flatMap((page) => {
-        const where = locate(world, page).chain.find((holder) => holder.type === "place");
+        const where = nearestPlace(world, page);
         return where === undefined ? [] : [`${page.name} in ${where.name}`];
     });
     return still.length === 0 ? [] : [`Still elsewhere by their pages: ${still.join(", ")}. If they are here in the story, bring them in with move, to ${place.name}.`];
@@ -442,11 +442,6 @@ function togetherPlace(world: World, movers: string[]): Page | undefined
 {
     const lead = playersApart(world, movers) === undefined ? partyLead(world, movers, "") : undefined;
     return lead === undefined ? undefined : nearestPlace(world, lead);
-}
-
-function nearestPlace(world: World, page: Page): Page | undefined
-{
-    return locate(world, page).chain.find((holder) => holder.type === "place");
 }
 
 /**

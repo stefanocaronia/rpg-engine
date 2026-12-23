@@ -1,5 +1,5 @@
 // The recipes of a game system (D-185, DAT-4): which pages a rest goes to, the effects it ends, the fields it brings back, and what it leaves to the master.
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, standsFor } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import type { Effect } from "../../../effects/index.ts";
 import { findPage, heldNames, isDeclaredUncounted, isInParty, locate, type Page, playerCharacters, type World } from "../../../pages/index.ts";
@@ -63,7 +63,7 @@ export function recipeTargets(world: World, recipe: Recipe, page: Page, regained
     });
     // What it lowers, as exhaustion after a long rest, never below 0 (D-449).
     const lowered = Object.entries(fields).flatMap(([field, value]) => {
-        const formula = Object.entries(recipe.lower).find(([name]) => matches(name, field))?.[1];
+        const formula = Object.entries(recipe.lower).find(([name]) => standsFor(name, field))?.[1];
         const amount = formula === undefined ? 0 : Math.max(0, formulaValue(world, fields, formula) ?? 0);
         const counter = amount === 0 || isDeclaredUncounted(world, field) ? undefined : readCounter(value);
         return counter === undefined || counter.value <= 0 ? [] : [{ field, target: Math.max(0, counter.value - amount) }];
@@ -92,7 +92,7 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
 
     return Object.entries(fields).flatMap(([field, value]) => {
         // What the recipe sets or lowers, or leaves to the player among what it regains, is not left to the master.
-        const handled = targetOf(recipe, field) !== undefined || regainOf(recipe, field) !== undefined || Object.keys(recipe.lower).some((name) => matches(name, field));
+        const handled = targetOf(recipe, field) !== undefined || regainOf(recipe, field) !== undefined || Object.keys(recipe.lower).some((name) => standsFor(name, field));
         const counter = isDeclaredUncounted(world, field) || handled ? undefined : readCounter(value);
 
         if (counter?.max === undefined || counter.value === (atZero(field) ? 0 : counter.max)) {
@@ -139,7 +139,7 @@ function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>
 {
     return Object.entries(recipe.regain).flatMap(([name, formula]) => {
         const spent = Object.entries(fields).flatMap(([field, value]) => {
-            const counter = isDeclaredUncounted(world, field) || !matches(name, field) ? undefined : readCounter(value);
+            const counter = isDeclaredUncounted(world, field) || !standsFor(name, field) ? undefined : readCounter(value);
             return counter?.max === undefined || counter.value >= counter.max ? [] : [{ field, value: counter.value, max: counter.max }];
         });
         const budget = times * Math.max(0, Math.floor(formulaValue(world, fields, formula) ?? 0));
@@ -161,17 +161,12 @@ function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>
 /** The regain of a recipe that names a field, by its name or by a name ending in *. */
 function regainOf(recipe: Recipe, field: string): string | undefined
 {
-    return Object.keys(recipe.regain).find((name) => matches(name, field));
-}
-
-function matches(name: string, field: string): boolean
-{
-    return name.endsWith("*") ? comparableText(field).startsWith(comparableText(name.slice(0, -1))) : comparableText(name) === comparableText(field);
+    return Object.keys(recipe.regain).find((name) => standsFor(name, field));
 }
 
 /** What a recipe asks of a field: "max", a value, or nothing; a name ending in * stands for every field that begins so, such as slots-*. */
 function targetOf(recipe: Recipe, field: string): "max" | number | undefined
 {
-    const entry = Object.entries(recipe.set).find(([name]) => name.endsWith("*") ? comparableText(field).startsWith(comparableText(name.slice(0, -1))) : comparableText(name) === comparableText(field));
+    const entry = Object.entries(recipe.set).find(([name]) => standsFor(name, field));
     return entry?.[1];
 }

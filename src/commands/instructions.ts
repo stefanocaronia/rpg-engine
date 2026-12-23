@@ -126,61 +126,31 @@ function sceneText(folder: string, context: Context): string
 /** How to run the table for more than one living player character (D-480), where the campaign has them. */
 function partyText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    try {
-        return root === undefined ? "" : partyPart(context, campaignSystem(root, context), campaignWorld(root, context));
-    } catch {
-        return "";
-    }
+    return campaignPart(folder, (root) => partyPart(context, campaignSystem(root, context), campaignWorld(root, context)));
 }
 
 /** When and how to call the character agent (D-490): in play, in an AI app with subagents, when the chat has it as an agent of the campaign; none elsewhere. */
 function voicesText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    try {
-        return root === undefined || campaignMode(root, campaignWorld(root, context)) !== "play" ? "" : voicesPart(root, context);
-    } catch {
-        return "";
-    }
+    return campaignPart(folder, (root) => (campaignMode(root, campaignWorld(root, context)) === "play" ? voicesPart(root, context) : ""));
 }
 
 /** The mentor's part, for the way the player wants the game taught (D-347); none when off, outside a campaign, or in one that does not read. */
 function mentorText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    try {
-        return root === undefined ? "" : mentorPart(root, context, readSettings(root).mentor);
-    } catch {
-        return "";
-    }
+    return campaignPart(folder, (root) => mentorPart(root, context, readSettings(root).mentor));
 }
 
 /** How the master writes, as the player chose it (D-395), in session zero and in play; none in the setup, outside a campaign, or in one that does not read. */
 function styleText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    try {
-        return root === undefined || campaignMode(root, campaignWorld(root, context)) === "setup" ? "" : stylePart(root, context);
-    } catch {
-        return "";
-    }
+    return campaignPart(folder, (root) => (campaignMode(root, campaignWorld(root, context)) === "setup" ? "" : stylePart(root, context)));
 }
 
 /** How long the campaign plays (D-558), past the setup; none when open, unchosen, or outside a campaign. */
 function lengthText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    try {
-        return root === undefined || campaignMode(root, campaignWorld(root, context)) === "setup" ? "" : lengthPart(root, context);
-    } catch {
-        return "";
-    }
+    return campaignPart(folder, (root) => (campaignMode(root, campaignWorld(root, context)) === "setup" ? "" : lengthPart(root, context)));
 }
 
 /** Whether the player rolls their own dice (ASK-8): then the buttons are for choices alone. */
@@ -198,16 +168,20 @@ function physicalDice(folder: string): boolean
 /** The part of the mode the campaign is in, with its layers (MOD-5); none outside a campaign, or in one that does not read, where status says why. */
 function modeText(folder: string, context: Context): string
 {
-    const root = findCampaign(folder);
-
-    if (root === undefined) {
-        return "";
-    }
-
-    try {
+    return campaignPart(folder, (root) => {
         const mode = campaignMode(root, campaignWorld(root, context));
         // In play, the parts of the values the campaign plays of its system's settings follow (DAT-18).
         return [modePart(mode, campaignSystem(root, context)) ?? "", mode === "play" ? valueParts(root, context) : ""].filter((part) => part !== "").join("\n\n");
+    });
+}
+
+/** What the campaign of a folder adds to the instructions; nothing outside one, or in one that does not read. */
+function campaignPart(folder: string, part: (root: string) => string): string
+{
+    const root = findCampaign(folder);
+
+    try {
+        return root === undefined ? "" : part(root);
     } catch {
         return "";
     }

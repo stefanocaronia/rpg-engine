@@ -17,7 +17,7 @@ import { lookUntil } from "../../core/wait.ts";
 import { helperCommand, queueInCodex } from "../../helpers/index.ts";
 import { samePath } from "../../library/index.ts";
 import { loadSystemCode } from "../../systems/index.ts";
-import { answers, askPage, builtPage, send } from "../page/index.ts";
+import { answers, askPage, builtPage, listen, send } from "../page/index.ts";
 import { type Acts, newActs } from "../player-acts.ts";
 import { choicesNews } from "./choices.ts";
 import type { EngineAsked } from "./engine.ts";
@@ -393,18 +393,6 @@ function codexQueue(): CodexQueue
 {
     let found: boolean | undefined;
     return { ready: () => (found ??= helperCommand("codex") !== undefined), send: queueInCodex };
-}
-
-/** The port the server listens on, or undefined when it cannot have this one, as when another program has it. */
-function listen(server: Server, port: number): Promise<number | undefined>
-{
-    return new Promise((done) => {
-        server.once("error", () => done(undefined));
-        server.listen(port, "127.0.0.1", () => {
-            const address = server.address();
-            done(typeof address === "object" && address !== null ? address.port : port);
-        });
-    });
 }
 
 function serve(server: Server, served: Served): Dashboard

@@ -3,7 +3,7 @@ import type { Context } from "../../../core/context.ts";
 import { type Formula, listItemNames, listItems, numberOf } from "../../../core/formula.ts";
 import type { CounterFigureData } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
+import { comparableText, standsFor, valueNamed } from "../../../core/text.ts";
 import { type Counter, readCounter } from "../../../counters/index.ts";
 import { DiceError, type NotationPart, notationParts, parseNotation } from "../../../dice/index.ts";
 import {
@@ -763,7 +763,7 @@ function remindedFields(system: GameSystem): string[]
 function isSystemUse(system: GameSystem, field: string): boolean
 {
     const counted = Object.keys(system.formulas.counters).some((name) => comparableText(name) === comparableText(field));
-    return counted && system.uses.some((name) => name.endsWith("*") ? comparableText(field).startsWith(comparableText(name.slice(0, -1))) : comparableText(name) === comparableText(field));
+    return counted && system.uses.some((name) => standsFor(name, field));
 }
 
 function isWorkedOut(system: GameSystem, field: string): boolean

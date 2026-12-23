@@ -132,8 +132,8 @@ export function levelMapProblems(world: World): Problem[]
     });
 }
 
-/** Whether a page stands on a level: the level itself, or anything its chain climbs to it. */
-function standsOn(world: World, page: Page | undefined, level: Page): boolean
+/** Whether a page stands on a level, or in another place: the place itself, or anything its chain climbs to it. */
+export function standsOn(world: World, page: Page | undefined, level: Page): boolean
 {
     return page !== undefined && (page === level || locate(world, page).chain.includes(level));
 }

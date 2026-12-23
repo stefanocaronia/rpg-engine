@@ -2,7 +2,7 @@
 // through, and where it crosses water, the nearest passage. It moves no one and lets no time pass: the master moves the party, and the time, by scenes.
 import { comparableText } from "../../core/text.ts";
 import { cellOwner, crossingsAlong, distanceBetween, distanceToLine, type Point, pointAlong } from "../../map/index.ts";
-import { locate, mapKey, type Page, type World } from "../../pages/index.ts";
+import { locate, mapKey, nearestPlace, type Page, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import {
     chainOnMap,
@@ -41,7 +41,7 @@ const mostRealCrossed = 5;
  */
 export function townRoute(world: World, system: GameSystem | undefined, measures: Measures, origin: Page, destination: Page): { lines: string[]; close: string; } | undefined
 {
-    const from = origin.type === "place" ? origin : locate(world, origin).chain.find((holder) => holder.type === "place");
+    const from = origin.type === "place" ? origin : nearestPlace(world, origin);
     const town = from === undefined ? undefined : sharedTown(world, from, destination);
 
     if (from === undefined || town === undefined || sameSpot(world, from, destination) !== undefined) {

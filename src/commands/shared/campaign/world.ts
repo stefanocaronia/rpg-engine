@@ -5,7 +5,7 @@ import type { Context } from "../../../core/context.ts";
 import { ourSystems } from "../../../core/packages/declarations.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { files, isInside } from "../../../core/store.ts";
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, languageName } from "../../../core/text.ts";
 import { type Extension, extensionWords } from "../../../extensions/index.ts";
 import { languagePackFor, packSystemFolder } from "../../../languages/index.ts";
 import { squareKindsIssues } from "../../../map/index.ts";
@@ -356,16 +356,6 @@ export function playedRules(root: string, context: Context, system: GameSystem):
     }
 
     return playedSettingValue(root, context, setting) === undefined ? ", the version of its rules still to ask" : `, ${system.version.title ?? system.version.name}`;
-}
-
-/** A language as messages name it, such as English for en. */
-export function languageName(code: string): string
-{
-    try {
-        return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
-    } catch {
-        return code;
-    }
 }
 
 /** What the game system counts itself, for a rigor's meaning (UPK-1, UPK-3, UPK-4): the day's food, its expenses, and what burns, by its first name. */

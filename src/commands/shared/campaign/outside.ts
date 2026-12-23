@@ -6,6 +6,7 @@ import { campaignFileName } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
 import { filesIn } from "../../../core/files.ts";
 import { appendLogEntry, logFileName, readLog } from "../../../core/log.ts";
+import { objectOf } from "../../../core/objects.ts";
 import type { OutsideChange } from "../../../core/session-store.ts";
 import { files } from "../../../core/store.ts";
 import { readFields, splitPageFile, type World, worldFolderName } from "../../../pages/index.ts";
@@ -136,8 +137,7 @@ function itemOf(root: string, change: OutsideChange): OutsideItem[]
 
 function keysOf(text: string): Record<string, unknown>
 {
-    const values: unknown = parse(text) ?? {};
-    return typeof values === "object" && values !== null && !Array.isArray(values) ? values as Record<string, unknown> : {};
+    return objectOf(parse(text));
 }
 
 /** The fields whose value differs, in the order the page has them now, then those gone. */

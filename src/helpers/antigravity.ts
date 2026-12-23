@@ -7,11 +7,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { DocumentReader, PictureMaker, PicturesReady, TextWriter } from "../core/context.ts";
 import { engineScript } from "../core/engine-script.ts";
-import { isAlive } from "../core/process-mark.ts";
-import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
+import { realPath } from "../core/files.ts";
+import { endingOf, endingOfPid, isRunning, stopGently, whenEnded } from "../core/process.ts";
 import { chatBrief } from "./briefs.ts";
 import { chatEnvironment, isOwn, knownReady } from "./programs.ts";
 
@@ -328,16 +328,6 @@ function modelOf(model: string | undefined): { model?: string; }
     return model === undefined ? {} : { model };
 }
 
-// A folder by its real path, where it has one.
-function realPath(folder: string): string
-{
-    try {
-        return realpathSync(folder);
-    } catch {
-        return resolve(folder);
-    }
-}
-
 // The drives of this computer, every file of which the writer is denied: on Windows each letter that is there, elsewhere the root.
 function computerRoots(): string[]
 {
@@ -502,11 +492,11 @@ async function sweepOne(root: string): Promise<void>
 
         const owner = ownerOf(root);
 
-        if (owner === undefined ? Date.now() - statSync(root).mtimeMs < unownedAge : isAlive(owner.engine)) {
+        if (owner === undefined ? Date.now() - statSync(root).mtimeMs < unownedAge : isRunning(owner.engine)) {
             return;
         }
 
-        if (owner?.agy !== undefined && isAlive(owner.agy)) {
+        if (owner?.agy !== undefined && isRunning(owner.agy)) {
             await stopGently(endingOfPid(owner.agy));
         }
 

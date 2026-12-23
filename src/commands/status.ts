@@ -2,7 +2,7 @@ import { z } from "zod";
 import { campaignKind, customSettings, readOneSetting, readSettings, requireCampaign, settingMeaning } from "../campaign/index.ts";
 import type { Context } from "../core/context.ts";
 import { defineCommand } from "../core/registry.ts";
-import { isInParty, isPartyMember, isPlayerCharacter, locate, type Page, pagesWithName, parsePageReference, playerCharacters, type World } from "../pages/index.ts";
+import { isInParty, isPartyMember, isPlayerCharacter, livingPlayers, locate, nearestPlace, type Page, pagesWithName, parsePageReference, playerCharacters, type World } from "../pages/index.ts";
 import { type Scene, sceneTypes } from "../scene/index.ts";
 import { type GameSystem, rulesetSetting } from "../systems/index.ts";
 import type { GameDate } from "../time/index.ts";
@@ -181,15 +181,14 @@ async function campaignStatus(root: string, context: Context)
     const characters = world.pages.filter((page) => page.type === "character");
     const players = playerCharacters(world);
     // The player characters the party follows: the living, else the first one (VIEW-12).
-    const living = players.filter((page) => page.fields.status !== "dead");
+    const living = livingPlayers(world);
     const followed = living.length > 0 ? living : players.slice(0, 1);
     const place = followed.length > 0 ? placeOf(world, followed[0]) : undefined;
     const placesOfPlayers = new Set(followed.map((player) => placeOf(world, player)).filter((at) => at !== undefined));
     // The player character someone is with, in the same place; and what holds around each place of theirs.
     const withPlayer = (page: Page): Page | undefined => (isPlayerCharacter(page) ? undefined : followed.find((player) => placeOf(world, player) !== undefined && placeOf(world, player) === placeOf(world, page)));
-    const nearestPlace = (page: Page): Page | undefined => locate(world, page).chain.find((holder) => holder.type === "place");
-    const around = [...new Set(followed.map(nearestPlace))].flatMap((at) => {
-        const there = followed.filter((player) => nearestPlace(player) === at);
+    const around = [...new Set(followed.map((player) => nearestPlace(world, player)))].flatMap((at) => {
+        const there = followed.filter((player) => nearestPlace(world, player) === at);
         const text = surroundingsText(surroundings(world, there[0]));
         return text === "" ? [] : [{ who: there.map(characterName), text }];
     });
@@ -276,7 +275,7 @@ async function campaignStatus(root: string, context: Context)
         // The player's standing orders to the companions, in play, for those who come later too (D-563).
         orders: mode === "play" ? settings.orders ?? [] : [],
         // Whether to ask for the places' pictures, or to have this one made (D-308).
-        pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(followed[0])),
+        pictures: picturesNote(root, context, world, followed[0] === undefined ? undefined : nearestPlace(world, followed[0])),
         // The player's document being made an adventure, or ready to install (D-489).
         importing: importLine(root),
         // The player's own files, attached in the chat or put in the inbox, for the master to look at (D-589 (4)).

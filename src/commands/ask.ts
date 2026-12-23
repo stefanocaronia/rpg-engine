@@ -7,7 +7,7 @@ import { comparableText, valueNamed } from "../core/text.ts";
 import { readCounter } from "../counters/index.ts";
 import { diceProblem, mostCoins, rollDice, type Target, targetOutcome, targetText, tossCoins } from "../dice/index.ts";
 import { closedSquare, readSquare } from "../grid/index.ts";
-import { findPage, loadWorld, locate, type Page, playerCharacters, type World } from "../pages/index.ts";
+import { findPage, livingPlayers, loadWorld, locate, type Page, playerCharacters, type World } from "../pages/index.ts";
 import { rollName } from "../systems/index.ts";
 import { change } from "./change/change.ts";
 import { placeOnMap } from "./move.ts";
@@ -1143,7 +1143,7 @@ function playerCharacter(world: World, who: string | undefined): string
 {
     // A dead one rolls nothing, beside the living (VIEW-12).
     const all = playerCharacters(world);
-    const living = all.filter((page) => page.fields.status !== "dead");
+    const living = livingPlayers(world);
     const players = living.length > 0 ? living : all;
 
     if (who === undefined || who.trim() === "") {

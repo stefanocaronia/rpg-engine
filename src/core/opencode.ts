@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { isObject } from "./objects.ts";
 
 /** The game's own server, the campaign's opencode.json's: the one the engine keeps. */
 const gameServer = "rpg";
@@ -99,9 +100,4 @@ function stringEnd(text: string, start: number): number
     }
 
     return index + 1;
-}
-
-function isObject(value: unknown): value is Record<string, unknown>
-{
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

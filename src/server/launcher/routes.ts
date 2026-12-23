@@ -7,6 +7,7 @@ import type { ChosenFolder, FolderAsked } from "../../confirm/index.ts";
 import { type CampaignKind, campaignKinds } from "../../core/campaign-kinds.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostIds, hosts } from "../../core/hosts.ts";
+import { objectOf } from "../../core/objects.ts";
 import { ourSystems } from "../../core/packages/declarations.ts";
 import { samePath } from "../../core/paths.ts";
 import { type RefusalBody, refusalWords } from "../../core/refusal.ts";
@@ -338,7 +339,7 @@ function changeAccess(wish: { signIn: z.infer<typeof signInAsked>; } | { install
  */
 function refusal(body: unknown): RefusalBody
 {
-    const keys = typeof body === "object" && body !== null && !Array.isArray(body) ? Object.keys(body) : [];
+    const keys = Object.keys(objectOf(body));
     const part = keys.length === 1 ? parts[keys[0] ?? ""] : undefined;
     const issue = part?.safeParse((body as Record<string, unknown>)[keys[0] ?? ""]).error?.issues[0];
 

@@ -1,3 +1,4 @@
+import { rememberedByObject } from "../core/memo.ts";
 import { comparableText } from "../core/text.ts";
 import type { RuleSection } from "./book.ts";
 
@@ -113,20 +114,10 @@ function titlesIn(text: string): string[]
 }
 
 /** The words of a section's title, of the titles above it and of its own text, each once: cut once for each section, which never changes (D-194). */
-function wordsOf(section: RuleSection): { title: string[]; above: string[]; text: string[]; }
-{
-    let words = wordsBySection.get(section);
-
-    if (words === undefined) {
-        const distinct = (text: string): string[] => [...new Set(searchWords(text))];
-        words = { title: distinct(section.path.at(-1) ?? ""), above: distinct(section.path.slice(0, -1).join(" ")), text: distinct(section.ownText) };
-        wordsBySection.set(section, words);
-    }
-
-    return words;
-}
-
-const wordsBySection = new WeakMap<RuleSection, { title: string[]; above: string[]; text: string[]; }>();
+const wordsOf = rememberedByObject((section: RuleSection): { title: string[]; above: string[]; text: string[]; } => {
+    const distinct = (text: string): string[] => [...new Set(searchWords(text))];
+    return { title: distinct(section.path.at(-1) ?? ""), above: distinct(section.path.slice(0, -1).join(" ")), text: distinct(section.ownText) };
+});
 
 // A form of a word may change this many of its last letters, and must keep at least the first four (all of a shorter word).
 const formLetters = 3;

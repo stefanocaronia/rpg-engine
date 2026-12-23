@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { userDataFolder } from "../core/context.ts";
+import { isRunning } from "../core/process.ts";
 import { getVersion } from "../core/version.ts";
 import { type BrowserOpened, type IconPlaces, openInBrowser, showSplash, type Splash } from "../desktop/index.ts";
 import { launcherToFront, reachLauncher, serveWaitingPage, type WaitingPage } from "../server/launcher/index.ts";
@@ -202,7 +203,7 @@ function holdOpening(where: OpenWhere): (() => void) | undefined
         mkdirSync(where.home, { recursive: true });
         const [pid, time] = readFileSync(file, "utf8").split(" ").map(Number);
 
-        if (pid !== undefined && time !== undefined && now - time < openingFor && running(pid)) {
+        if (pid !== undefined && time !== undefined && now - time < openingFor && isRunning(pid)) {
             return undefined;
         }
 
@@ -232,16 +233,6 @@ function holdOpening(where: OpenWhere): (() => void) | undefined
 
         taken = true;
     };
-}
-
-function running(pid: number): boolean
-{
-    try {
-        process.kill(pid, 0);
-        return true;
-    } catch (error) {
-        return (error as NodeJS.ErrnoException).code === "EPERM";
-    }
 }
 
 // Where nobody reads a console, as for the icon: why the launcher did not open, in the data folder, the last time alone.

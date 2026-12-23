@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { type HostId, hostIds } from "../core/hosts.ts";
+import { isObject } from "../core/objects.ts";
 import { samePath } from "../core/paths.ts";
 import { files } from "../core/store.ts";
 import { holdUnfenced, noteTrusted, trustedAt, unfencedChatOpen } from "./codex.ts";
@@ -963,11 +964,6 @@ function jsonObject(path: string, text: string, cannot: string, then = "try agai
     }
 
     return settings;
-}
-
-function isObject(value: unknown): value is Record<string, unknown>
-{
-    return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function settingsText(settings: object): string

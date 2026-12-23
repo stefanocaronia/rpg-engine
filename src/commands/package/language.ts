@@ -6,15 +6,14 @@ import { appendLogEntry } from "../../core/log.ts";
 import { Refusal } from "../../core/refusal.ts";
 import { files } from "../../core/store.ts";
 import { installedLanguages, languageFileName, type LanguagePack, languagePackProblems, readLanguagePack } from "../../languages/index.ts";
-import { dataLanguagesFolder, isDataLanguage, keptFiles, languageFolders, placeTrial, writeTrial } from "../shared/packages/unpacked.ts";
+import { dataLanguagesFolder, isDataLanguage, isLicence, keptFiles, languageFolders, placeTrial, writeTrial } from "../shared/packages/unpacked.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import type { DataPackage } from "./data.ts";
 import { languagesHere } from "./here.ts";
 import type { PackageResult } from "./result.ts";
 
-// The files at a language's top it uses, as their readers name them; and its licence.
+// The files at a language's top it uses, as their readers name them.
 const topFiles = [languageFileName, "phrases.json", "guide.md"];
-const licence = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
 /**
  * Installs a language of data alone for every campaign on this computer, in the folder of its code: texts the dashboard shows, never code, so no yes is asked;
@@ -130,7 +129,7 @@ function isSameFolder(first: string, second: string): boolean
 function isLanguageFile(parts: string[]): boolean
 {
     if (parts.length === 1) {
-        return topFiles.includes(parts[0].toLowerCase()) || licence.test(parts[0]);
+        return topFiles.includes(parts[0].toLowerCase()) || isLicence(parts);
     }
 
     return parts.length === 4 && parts[0].toLowerCase() === "systems" && parts[2].toLowerCase() === "words" && /\.yaml$/i.test(parts[3]);

@@ -11,6 +11,7 @@ import {
     isPlayerCharacter,
     type Link,
     links,
+    livingPlayers,
     locate,
     type Page,
     pagesWithNameOrAlias,
@@ -55,8 +56,7 @@ export interface Knowledge
 /** The player character: the first living character with role pc, else the first dead one; undefined before there is one. */
 export function playerCharacter(world: World): Page | undefined
 {
-    const players = playerCharacters(world);
-    return players.find((page) => page.fields.status !== "dead") ?? players[0];
+    return livingPlayers(world)[0] ?? playerCharacters(world)[0];
 }
 
 /**
@@ -355,7 +355,7 @@ function foregroundCharacter(root: string, world: World, wanted?: string): Page 
         return page;
     }
 
-    const living = players.filter((page) => page.fields.status !== "dead");
+    const living = livingPlayers(world);
     const { scene } = readOpenScene(root);
     const named = (page: Page, name: string | undefined): boolean => name !== undefined && pagesWithNameOrAlias(world, parsePageReference(name).name)[0] === page;
     return living.find((page) => named(page, scene?.turn)) ?? living.find((page) => (scene?.with ?? []).some((link) => named(page, link))) ?? living[0] ?? players[0];

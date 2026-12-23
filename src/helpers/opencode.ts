@@ -8,8 +8,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { DocumentReader, PicturesReady, TextWriter } from "../core/context.ts";
 import { playerServersOff } from "../core/opencode.ts";
-import { isAlive } from "../core/process-mark.ts";
-import { endingOf, endingOfPid, stopGently, whenEnded } from "../core/process.ts";
+import { endingOf, endingOfPid, isRunning, stopGently, whenEnded } from "../core/process.ts";
 import { chatEnvironment, helperCommand, isOwn, isProgramWord, knownReady } from "./programs.ts";
 
 // The same limits as Claude's: a brief in three minutes, a run of the importer in thirty.
@@ -346,7 +345,7 @@ async function sweepRuns(program: string): Promise<void>
             const file = join(runsFolder(), name);
             const mark = markOf(file);
 
-            if (mark === undefined || mark.program !== program || isAlive(mark.engine) || !isOwn(file)) {
+            if (mark === undefined || mark.program !== program || isRunning(mark.engine) || !isOwn(file)) {
                 continue;
             }
 
@@ -369,7 +368,7 @@ async function sweepRun(program: string, file: string, mark: RunMark): Promise<v
         return;
     }
 
-    if (mark.child !== undefined && isAlive(mark.child)) {
+    if (mark.child !== undefined && isRunning(mark.child)) {
         await stopGently(endingOfPid(mark.child));
     }
 

@@ -2,7 +2,7 @@
 // through the regions; where it starts and ends.
 import { readLength } from "../../core/length.ts";
 import { directionHelp, directionName, distanceBetween, pointAlong, pointFrom, readDirection, type Start } from "../../map/index.ts";
-import { bracketsHint, locate, mapKey, mapOf, type Page, pageNamed, parsePageReference, type Position, type World } from "../../pages/index.ts";
+import { bracketsHint, locate, mapKey, mapOf, nearestPlace, type Page, pageNamed, parsePageReference, type Position, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { missingSystemHint } from "../shared/campaign/world.ts";
 import {
@@ -163,7 +163,7 @@ export function openPlan(setting: Setting, input: { to?: string; across?: boolea
     }
 
     if (from === undefined) {
-        const place = locate(world, movers[0]).chain.find((holder) => holder.type === "place");
+        const place = nearestPlace(world, movers[0]);
         const root = mapOf(world, movers[0]).root;
         const reference = root === undefined ? "a place with one" : `a place of the map of ${root.name}`;
         throw new Error(`${movers[0].name} is where the map has no position: give one to the place they are in, such as write ${place?.name ?? "<place>"}, set position="12 km NE of [[<${reference}>]]". Nothing changed.`);

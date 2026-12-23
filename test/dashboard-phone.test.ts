@@ -6,10 +6,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
+import { campaignPrint } from "../src/core/files.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
 import { deviceCookie, deviceName, doorPhrases } from "../src/server/dashboard/phone/index.ts";
-import { campaignPrefId } from "../src/server/dashboard/prefs.ts";
 import { pageHtml } from "../src/server/page/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
@@ -338,7 +338,7 @@ describe("the player's preferences, the same on every device (D-605)", () => {
     const prefs = async (at: number, headers: Record<string, string> = {}): Promise<unknown> => (await readPrefs(at, headers)).prefs;
 
     it("keeps them in the player's data folder, and gives them to the computer and to the phone, before the page's first drawing too", async () => {
-        const campaign = campaignPrefId(folder);
+        const campaign = campaignPrint(folder);
         expect(campaign).toMatch(/^[0-9a-f]{16}$/);
         expect(await readPrefs(port)).toMatchObject({ campaign, prefs: {} });
         expect((await call(port, "POST", "/api/prefs", own(), { key: `rpg-engine.campaign-theme.${campaign}`, value: "theme:phosphor" })).status).toBe(202);

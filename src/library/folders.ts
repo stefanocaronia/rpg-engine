@@ -2,7 +2,8 @@
 // campaign turns on those it uses. A folder taken off the computer takes its books' text with it.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isWithin, pathKey, replaceFile } from "./books.ts";
+import { pathKey } from "../core/paths.ts";
+import { isWithin, replaceFile } from "./books.ts";
 
 /**
  * The folders and books on this computer's library, as the player added them; none when there is no list yet. Refused when the list does not read, as one

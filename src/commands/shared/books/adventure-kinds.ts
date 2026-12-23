@@ -4,6 +4,7 @@ import { stringify } from "yaml";
 import { type AdventureManifest, manifestFileName } from "../../../adventures/index.ts";
 import { campaignFileName, changeMapSetting, readCampaignData, readTextSetting } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
+import { isObject } from "../../../core/objects.ts";
 import { Refusal } from "../../../core/refusal.ts";
 import { comparableText } from "../../../core/text.ts";
 import { mostSquareKinds } from "../../../map/index.ts";
@@ -49,7 +50,7 @@ export function planKinds(root: string, context: Context, manifest: AdventureMan
     const data = readCampaignData(root);
     const held = data[setting];
 
-    if (held !== undefined && held !== null && !isMap(held)) {
+    if (held !== undefined && held !== null && !isObject(held)) {
         throw new Error(
             `${manifest.title} brings kinds of square, and "${setting}" in ${campaignFileName} is not entries by name: write it by hand as ${setting}: {name: value}, or take it away, `
                 + "and install it again. Nothing changed.",
@@ -70,7 +71,7 @@ export function planKinds(root: string, context: Context, manifest: AdventureMan
         );
     }
 
-    const campaign = isMap(held) ? held : {};
+    const campaign = isObject(held) ? held : {};
 
     for (const [name, entry] of Object.entries(own)) {
         const there = Object.keys(campaign).find((one) => comparableText(one) === comparableText(name));
@@ -111,7 +112,7 @@ export function kindsToExport(root: string, context: Context): KindsExported
 {
     const held = readCampaignData(root)[setting];
 
-    if (!isMap(held) || Object.keys(held).length === 0) {
+    if (!isObject(held) || Object.keys(held).length === 0) {
         return { carried: {}, unread: [] };
     }
 
@@ -133,10 +134,5 @@ function sorted(value: unknown): unknown
         return value.map(sorted);
     }
 
-    return isMap(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value;
-}
-
-function isMap(value: unknown): value is Record<string, unknown>
-{
-    return value !== null && typeof value === "object" && !Array.isArray(value);
+    return isObject(value) ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value;
 }

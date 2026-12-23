@@ -1,5 +1,6 @@
 // The kinds of square a game adds to a place's map, or whose drawing it changes (GRD-7): only things, each standing as one of the engine's, its drawing in
 // strokes of the map's materials; checked against the engine's lists, and what the page draws them with.
+import { isObject } from "../core/objects.ts";
 import { drawMaterials, groundKinds, thingKinds, thingSizes } from "./looks.ts";
 import { pathReads } from "./path.ts";
 
@@ -34,7 +35,7 @@ const unitsPerMetre = 20;
 /** What is wrong with a package's or the campaign's square-kinds as written (GRD-7), each as a sentence that says how to fix it; only what the engine's lists decide. */
 export function squareKindsIssues(declared: unknown): string[]
 {
-    if (!isMap(declared)) {
+    if (!isObject(declared)) {
         return [];
     }
 
@@ -47,7 +48,7 @@ export function squareKindIssues(name: string, entry: unknown): string[]
 {
     const where = `square-kinds.${name}`;
 
-    if (!isMap(entry)) {
+    if (!isObject(entry)) {
         return [];
     }
 
@@ -58,7 +59,7 @@ export function squareKindIssues(name: string, entry: unknown): string[]
     const engine = thingKinds.includes(name);
     const strokes = Array.isArray(entry.draw)
         ? entry.draw.flatMap((stroke, index) => {
-            const { d, material } = isMap(stroke) ? stroke : {};
+            const { d, material } = isObject(stroke) ? stroke : {};
             return [
                 ...(typeof d !== "string" || pathReads(d)
                     ? []
@@ -117,9 +118,4 @@ function sizeOf(kind: string): { width: number; length: number; } | undefined
 function squaresOf(metres: number, square: number): number
 {
     return Math.max(1, Math.round(metres / square));
-}
-
-function isMap(value: unknown): value is Record<string, unknown>
-{
-    return value !== null && typeof value === "object" && !Array.isArray(value);
 }

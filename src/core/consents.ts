@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { installedFromFolder } from "./files.ts";
+import { objectOf } from "./objects.ts";
 import { files } from "./store.ts";
 
 /** The file of the yeses, beside the folder of the packages npm installed. */
@@ -108,7 +109,7 @@ function readConsents(file: string): Consents
 {
     try {
         const read = JSON.parse(files().text(file) ?? "{}") as unknown;
-        return typeof read === "object" && read !== null && !Array.isArray(read) ? (read as Consents) : {};
+        return objectOf(read) as Consents;
     } catch {
         return {};
     }

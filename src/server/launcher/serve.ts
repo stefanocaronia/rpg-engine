@@ -15,7 +15,7 @@ import { type FolderApp, oneWindowAtATime, openFolder, openWindow, realSystem, v
 import { accessKeeper, hostCommand } from "../../helpers/index.ts";
 import { askModels, type HostOffered, hostProgram, hostsOffered, modelKeeper } from "../../master/index.ts";
 import { npmPackages } from "../../packages/index.ts";
-import { answers, builtPage, sendJson } from "../page/index.ts";
+import { answers, builtPage, listen, sendJson } from "../page/index.ts";
 import { probeTable, programsWait, type TablePlace } from "../table/index.ts";
 import { type CampaignShown, listCampaigns } from "./campaigns.ts";
 import { copyListedChats } from "./chats.ts";
@@ -379,18 +379,6 @@ function atWork(server: Server, port: number, options: LauncherOptions): Launche
     writeLauncher(options.home, place);
     log(`The launcher serves its page at ${url}.`);
     return { url, place, ended, end, settle: () => void (served.settled = true) };
-}
-
-/** The port the server listens on, or undefined when it cannot have this one, as when another program has it. */
-function listen(server: Server, port: number): Promise<number | undefined>
-{
-    return new Promise((done) => {
-        server.once("error", () => done(undefined));
-        server.listen(port, "127.0.0.1", () => {
-            const address = server.address();
-            done(typeof address === "object" && address !== null ? address.port : port);
-        });
-    });
 }
 
 /**

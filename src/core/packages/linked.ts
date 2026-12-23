@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { files } from "../store.ts";
+import { isNameId } from "./id.ts";
 
 /** The file of a linked package's folder among the installed ones: the absolute path of the author's folder, a line. */
 export const linkFileName = ".link";
@@ -11,11 +12,33 @@ export const linkFileName = ".link";
 const skipped = new Set([".git", "node_modules"]);
 
 /** The author's folder a package's folder among the installed ones links to, as it reads now; undefined when it links none. */
-export function linkedFolder(entry: string): string | undefined
+function linkedFolder(entry: string): string | undefined
 {
     const bytes = files().bytes(join(entry, linkFileName));
     const path = bytes === undefined ? "" : new TextDecoder().decode(bytes).trim();
     return path === "" ? undefined : path;
+}
+
+/** The ids of the packages in this folder, each the name of its own, in order. */
+export function installedIds(folder: string): string[]
+{
+    return files().entries(folder).filter((entry) => entry.isFolder && isNameId(entry.name)).map((entry) => entry.name).sort();
+}
+
+/** Where the package of this id is among those installed in a folder: the folder its files are read from, the author's when it is linked, and why it is gone; undefined when there is none. */
+export function installedPlace(installed: string, id: string, kind: "theme" | "avatar"): { place: { id: string; entry: string; folder: string; linked?: true; }; gone?: string; } | undefined
+{
+    const entry = join(installed, id);
+
+    if (!isNameId(id) || files().modified(entry) === undefined) {
+        return undefined;
+    }
+
+    const linked = linkedFolder(entry);
+    const place = linked === undefined ? { id, entry, folder: entry } : { id, entry, folder: linked, linked: true as const };
+    return linked === undefined || files().modified(linked) !== undefined
+        ? { place }
+        : { place, gone: `the folder it is linked to, ${linked}, is gone: link it again with package install <its folder> --link, or take it away with package uninstall ${kind}:${id}` };
 }
 
 /** The authors' folders of the linked packages among those installed in this folder; none when none is linked. */

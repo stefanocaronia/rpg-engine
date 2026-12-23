@@ -1,6 +1,6 @@
 // What a told may not name: who the player's character knows only by what it sees of them in the open scene (D-568, D-657, VIEW-4).
 import { comparableText } from "../../../core/text.ts";
-import { findPage, parsePageReference, playerCharacters, type World } from "../../../pages/index.ts";
+import { findPage, livingPlayers, parsePageReference, type World } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 
 /**
@@ -16,7 +16,7 @@ export function refuseSeenNamed(world: World, scene: Scene | undefined, told: st
     for (const [key, said] of Object.entries(scene.seen)) {
         for (const name of namesSeenAs(world, scene, key)) {
             if (!holdsName(said, name.name, false) && holdsName(told, name.name, name.proper)) {
-                const pc = knower(world);
+                const pc = playerName(world);
                 throw new Error(
                     `Not passed: told names ${name.name}, whom ${pc} knows only as «${said}». Tell it with those words, or reveal ${name.page} first if ${pc} now knows what it is; then call again.`,
                 );
@@ -85,9 +85,9 @@ function same(one: string, other: string): boolean
     return comparableText(one) === comparableText(other);
 }
 
-/** The player's character by name, as the refusal says who knows; with more than one alive, the party. */
-function knower(world: World): string
+/** The player's character by name, as the master tells what they see, hear and know; with more than one alive, the party. */
+export function playerName(world: World): string
 {
-    const living = playerCharacters(world).filter((page) => page.fields.status !== "dead");
+    const living = livingPlayers(world);
     return living.length === 1 ? living[0].name : "the party";
 }

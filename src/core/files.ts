@@ -86,6 +86,12 @@ export function realPath(path: string): string
     }
 }
 
+/** A campaign's print, from its folder: the same however the path is written, through a link too, as /var for /private/var on macOS. */
+export function campaignPrint(root: string): string
+{
+    return createHash("sha256").update(realPath(root).replaceAll("\\", "/").toLowerCase()).digest("hex").slice(0, 16);
+}
+
 /**
  * Whether a package of npm's folder came from a folder or a file of this computer, never from npm (D-441, D-452): npm's package.json names it as file:, or it
  * is a link to the folder. Such a package is never verified, whatever its name.

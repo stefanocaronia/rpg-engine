@@ -1,6 +1,7 @@
 // GitHub for a campaign's repository (D-598): the player's sign-in to the engine's OAuth app by the device flow, their account, and a private repository
 // made for the campaign. Each failure is a refusal with a code, for the dashboard to say in the player's language.
 import type { GitHubServer } from "../core/context.ts";
+import { objectOf } from "../core/objects.ts";
 import { Refusal } from "../core/refusal.ts";
 
 /** The real GitHub, with the engine's OAuth app, registered by its maintainer with the device flow on and tokens that do not expire (D-598). */
@@ -145,7 +146,7 @@ async function ask(url: string, request: { method?: string; form?: Record<string
     }
 
     const read = await response.json().catch(() => ({})) as unknown;
-    return { status: response.status, body: typeof read === "object" && read !== null && !Array.isArray(read) ? read as Record<string, unknown> : {} };
+    return { status: response.status, body: objectOf(read) };
 }
 
 /** GitHub's own refusal, in its words. */

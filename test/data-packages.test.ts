@@ -13,11 +13,11 @@ import { type Catalog, catalog } from "../src/commands/shared/packages/catalog.t
 import { languageFolders } from "../src/commands/shared/packages/unpacked.ts";
 import type { Context, PackageManager } from "../src/core/context.ts";
 import { DownloadRefused } from "../src/core/download.ts";
+import { campaignPrint } from "../src/core/files.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { getVersion } from "../src/core/version.ts";
 import { languagePackFor } from "../src/languages/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
-import { campaignPrefId } from "../src/server/dashboard/prefs.ts";
 import { inPlay, makeTempFolder, readLogFile, testContext } from "./support.ts";
 
 const ledgerTheme = fileURLToPath(new URL("./themes/ledger/", import.meta.url));
@@ -484,7 +484,7 @@ describe("the themes on the dashboard", () => {
 
     it("adds one from a .zip the page sends, lists it, and gives its CSS at its own address while the system has none", async () => {
         expect(JSON.parse((await send("GET", "/api/theme")).body)).toEqual({
-            campaign: campaignPrefId(folder),
+            campaign: campaignPrint(folder),
             system: "free",
             lantern: { preview: { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" } },
         });
