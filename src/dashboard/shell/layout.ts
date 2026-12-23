@@ -75,7 +75,7 @@ export function useLayout({ section, setup, stopped, author, chat }: LaidOut): L
         dock,
         dockSide,
         dockRoom,
-        chatPane: framed && inSection && dockSide === undefined && !stopped,
+        chatPane: framed && inSection && dockSide === undefined,
         setupChat,
         chatAt: chatShown ? "shown" : chat && !inSetup ? "tab" : "away",
     };
