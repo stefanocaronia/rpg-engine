@@ -2,6 +2,7 @@
 // (D-511). They show as they come, so that a slow hook never holds the page back, and stay as they were when a reading of them fails.
 import { useRef, useState } from "preact/hooks";
 import type { ShownModule, ShownWidget } from "../data.ts";
+import { unlessSame } from "../game/unchanged.ts";
 import { readModules, readWidgets } from "./api.ts";
 import { codeOfModule, preloadModules } from "./page-code.tsx";
 
@@ -46,8 +47,7 @@ export function usePackagesShown(): PackagesShown
                 held.current = read;
             } else {
                 held.current = undefined;
-                // The same ones read again, as at most changes of the game, draw nothing anew.
-                setWidgets((before) => (JSON.stringify(before) === JSON.stringify(read) ? before : read));
+                setWidgets(unlessSame(read));
             }
         }, () => undefined);
         const modulesAsked = ++moduleReading.current.asked;
@@ -58,7 +58,7 @@ export function usePackagesShown(): PackagesShown
 
             moduleReading.current.shown = modulesAsked;
             preloadModules(read.map(codeOfModule));
-            setModules((before) => (JSON.stringify(before) === JSON.stringify(read) ? before : read));
+            setModules(unlessSame(read));
             setModulesRead(true);
         }, () => undefined);
     };

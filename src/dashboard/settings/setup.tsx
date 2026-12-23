@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { changeSetting, readSetup, sendSetupWord, type SetupView as Setup } from "../api.ts";
 import type { PlayerSetting } from "../data.ts";
+import { unlessSame } from "../game/unchanged.ts";
 import { Icon } from "../parts/icons.tsx";
 import { phraseLabel, settingLabel, systemNameLabel, valueLabel } from "../parts/labels.ts";
 import { Master } from "../shell/master.tsx";
@@ -24,7 +25,7 @@ export function useSetup(version: number): Setup | undefined
 
     useEffect(() => {
         const reading = ++reads.current;
-        void readSetup().then((read) => reading === reads.current && setSetup(read), () => reading === reads.current && setSetup(undefined));
+        void readSetup().then((read) => reading === reads.current && setSetup(unlessSame<Setup | undefined>(read)), () => reading === reads.current && setSetup(undefined));
     }, [version]);
 
     return setup;

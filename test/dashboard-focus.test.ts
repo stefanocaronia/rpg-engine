@@ -1,8 +1,9 @@
-// Whose place and whose sheet the page reads next, from one reading to the next (D-480 (7), D-651), and who is who in what it shows.
+// Whose place and whose sheet the page reads next, from one reading to the next (D-480 (7), D-651), who is who in what it shows, and what reading it again the same leaves as it was.
 import { describe, expect, it } from "vitest";
 import type { Asked, Member, View } from "../src/dashboard/data.ts";
 import { makeFocus } from "../src/dashboard/game/focus.ts";
 import { castOf, nothingRead } from "../src/dashboard/game/shown.ts";
+import { unlessSame } from "../src/dashboard/game/unchanged.ts";
 
 const member = (name: string, role: "pc" | "companion" = "pc"): Member => ({ name, role }) as Member;
 const party = [member("Ada"), member("Bruno"), member("Lupa", "companion")];
@@ -67,5 +68,15 @@ describe("who is who on the page", () => {
         const shown = { ...nothingRead, party, chosen: "Lupa", ...(scene === undefined ? {} : { openScene: scene }) };
         expect(castOf({ ...shown, foreground: "Ada" })).toMatchObject({ several: true, many: true, turnName: "Bruno", lead: { name: "Ada" }, actor: { name: "Ada" }, member: { name: "Lupa" } });
         expect(castOf(shown)).toMatchObject({ several: false, turnName: undefined, turnOf: { name: "Bruno" } });
+    });
+});
+
+describe("what is read again", () => {
+    it("stays the one held where it says the same, so that nothing is drawn anew, and takes its place where it changed", () => {
+        const held = { read: { quests: ["Il vino"] }, done: true };
+        expect(unlessSame({ read: { quests: ["Il vino"] }, done: true })(held)).toBe(held);
+        const changed = { read: { quests: [] as string[] }, done: true };
+        expect(unlessSame(changed)(held)).toBe(changed);
+        expect(unlessSame<object | undefined>(undefined)(held)).toBeUndefined();
     });
 });

@@ -7,6 +7,7 @@ import { sectionAddress } from "../address.ts";
 import { type JournalView as Journal, pictureAddress, readJournal } from "../api.ts";
 import type { ChatGame } from "../chat/log.tsx";
 import type { JournalFact, ShownChapter, ShownQuest } from "../data.ts";
+import { unlessSame } from "../game/unchanged.ts";
 import { writing } from "../kind.ts";
 import { WidgetCards } from "../packages/widgets.tsx";
 import { CardHeader, useOpen } from "../parts/card.tsx";
@@ -666,16 +667,24 @@ function Star()
 // The journal of the campaign's last version, read once for all that show it: the quests followed, how they end, the Journal itself.
 let journalRead: { version: number; read: Promise<Journal | undefined>; } | undefined;
 
-/** The journal, read again whenever the campaign changes; only the last reading counts. */
-function useJournal(version: number): { read?: Journal; problem?: string; done: boolean; }
+/** The journal as last read, or why it could not be; `done` once a reading ended. */
+interface ReadJournal
 {
-    const [state, setState] = useState<{ read?: Journal; problem?: string; done: boolean; }>({ done: false });
+    read?: Journal;
+    problem?: string;
+    done: boolean;
+}
+
+/** The journal, read again whenever the campaign changes; only the last reading counts. */
+function useJournal(version: number): ReadJournal
+{
+    const [state, setState] = useState<ReadJournal>({ done: false });
     const reads = useRef(0);
 
     useEffect(() => {
         const reading = ++reads.current;
         void journalOf(version).then(
-            (read) => reading === reads.current && setState({ read, done: true }),
+            (read) => reading === reads.current && setState(unlessSame<ReadJournal>({ read, done: true })),
             (error: unknown) => reading === reads.current && setState({ problem: error instanceof Error ? error.message : String(error), done: true }),
         );
     }, [version]);

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { attachFile, changeMaster, type HostWish, type MasterWish, readMaster, type SayNote } from "../api.ts";
 import type { ChatChoice, MasterNow, MasterShown, TurnSight } from "../data.ts";
+import { unlessSame } from "../game/unchanged.ts";
 import { writing } from "../kind.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
@@ -103,8 +104,7 @@ export function useMasterChat(): MasterChat
     const take = (number: number, read: MasterNow | undefined): void => {
         if (read !== undefined && number > order.current.shown) {
             order.current.shown = number;
-            // The same chat read again, as at every change of the campaign, draws nothing anew.
-            setNow((before) => (JSON.stringify(before) === JSON.stringify(read) ? before : read));
+            setNow(unlessSame<MasterNow | undefined>(read));
         }
     };
 
