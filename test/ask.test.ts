@@ -1,5 +1,5 @@
 // Asking the player with buttons (MECCANICHE, ASK-1–ASK-7; D-148).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -187,7 +187,7 @@ describe("laws of ask (ASK-3, ASK-4)", () => {
     it("rolls exactly when a check is clicked, and logs what it reports", async () => {
         const notations = ["1d20+5", "1d20-1", "2d20kh1+3", "1d8+2", "4d6dl1", "1d4"];
         await fc.assert(
-            fc.asyncProperty(fc.uniqueArray(fc.constantFrom(...notations), { minLength: 1, maxLength: 4 }), fc.nat(4), async (picked, click) => {
+            fc.property(fc.uniqueArray(fc.constantFrom(...notations), { minLength: 1, maxLength: 4 }), fc.nat(4), async (picked, click) => {
                 const options = picked.map((notation, index) => `Prova${index} ${notation}`);
                 const index = click % (options.length + 1);
                 const before = readLogFile(folder).length;

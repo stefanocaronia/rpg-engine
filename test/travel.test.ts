@@ -1,5 +1,5 @@
 // Roads and travel (MECCANICHE, ROA-1–ROA-7, TRV-1–TRV-11): the cases of the table, through the commands.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -322,7 +322,7 @@ describe("what a review found (TRV-7–TRV-9)", () => {
 describe("the laws of travel (TRV-7–TRV-9)", () => {
     it("TRV-7–TRV-9: travelling day by day arrives where one journey would, after the same stops, with the time of each stretch passed once", async () => {
         await fc.assert(
-            fc.asyncProperty(fc.array(fc.integer({ min: 1, max: 40 }), { minLength: 1, maxLength: 4 }), fc.integer({ min: 2, max: 12 }), async (lengths, hours) => {
+            fc.property(fc.array(fc.integer({ min: 1, max: 40 }), { minLength: 1, maxLength: 4 }), fc.integer({ min: 2, max: 12 }), async (lengths, hours) => {
                 const run = makeTempFolder();
 
                 try {

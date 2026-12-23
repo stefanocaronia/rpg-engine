@@ -1,5 +1,5 @@
 // The mode of the campaign and the checklists that open each (MECCANICHE, MOD-1–MOD-7; D-77, D-221, D-241): a table of cases, then laws on campaigns made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -300,7 +300,7 @@ describe("the laws of the mode, on campaigns made at random", () => {
     it("MOD-2–MOD-4: from setup, a mode is entered exactly when the model's checklists before it are complete, and a refusal changes nothing", async () => {
         const outcomes = new Set<boolean>();
         await fc.assert(
-            fc.asyncProperty(campaigns, async (made) => {
+            fc.property(campaigns, async (made) => {
                 const root = makeTempFolder();
 
                 try {

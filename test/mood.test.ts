@@ -1,6 +1,6 @@
 // The moods (MECCANICHE, MOOD-1–MOOD-6; D-305): the master's and the characters', where they are kept, who sees them; a law on runs of moods made at random: the
 // view gives the master's last mood and moment and the party's moods, never anyone else's, and a moment never changes the master's mood.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -150,8 +150,8 @@ describe("the law of moods, on runs made at random", () => {
     beforeAll(campaign);
     afterAll(() => removeFolder(folder));
 
-    it("MOOD-4, MOOD-6: the view gives the master's last mood and last moment, and the party's last moods, never the NPC's", () => {
-        fc.assert(
+    it("MOOD-4, MOOD-6: the view gives the master's last mood and last moment, and the party's last moods, never the NPC's", async () => {
+        await fc.assert(
             fc.property(runOfMoods, (run) => {
                 for (const name of who) {
                     mood.run({ who: name, mood: "neutral" }, context);

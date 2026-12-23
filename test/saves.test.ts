@@ -1,6 +1,6 @@
 // The saves (MECCANICHE, SAV-1–SAV-6; D-54, D-55): the module on files and names made at random, a table of what each mode of saves allows, and a law on runs of
 // writes, saves and loads: loading gives back exactly the game's files of then.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -14,9 +14,9 @@ import { inPlay, makeTempFolder, readLogFile, removeFolder, testContext } from "
 const runs = { numRuns: 500 };
 
 describe("the laws of the saves module, on files and names made at random", () => {
-    it("SAV-2: a zip gives back every file it was made of, byte for byte, whatever its path and content", () => {
+    it("SAV-2: a zip gives back every file it was made of, byte for byte, whatever its path and content", async () => {
         const paths = fc.array(fc.constantFrom("world", "characters", "Città d'Oro", "rules", "mappa.png", "Kira.md", "ü"), { minLength: 1, maxLength: 3 }).map((parts) => parts.join("/"));
-        fc.assert(
+        await fc.assert(
             fc.property(fc.dictionary(paths, fc.uint8Array({ maxLength: 200 }), { maxKeys: 6 }), (files) => {
                 const prefixes = Object.keys(files).some((path) => Object.keys(files).some((other) => other.startsWith(`${path}/`)));
                 fc.pre(!prefixes);
@@ -32,8 +32,8 @@ describe("the laws of the saves module, on files and names made at random", () =
         expect(Object.keys(unpackFiles(zip, 2000))).toEqual(["world/a.md", "world/b.md"]);
     });
 
-    it("SAV-4: a save's name keeps its number and what names it, without what a file name cannot hold", () => {
-        fc.assert(
+    it("SAV-4: a save's name keeps its number and what names it, without what a file name cannot hold", async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: 5000 }), fc.array(fc.option(fc.string({ maxLength: 30 }), { nil: undefined }), { maxLength: 3 }), (number, parts) => {
                 const file = saveFileName(number, parts);
                 const [read] = readSaves([file]);
@@ -399,7 +399,7 @@ describe("the laws of the saves, on runs made at random", () => {
         const start = gameFiles(folder);
 
         await fc.assert(
-            fc.asyncProperty(fc.array(steps, { minLength: 1, maxLength: 8 }), async (run) => {
+            fc.property(fc.array(steps, { minLength: 1, maxLength: 8 }), async (run) => {
                 restore(folder, start);
                 rmSync(join(folder, ".saves"), { recursive: true, force: true });
                 const made: Record<string, string>[] = [];

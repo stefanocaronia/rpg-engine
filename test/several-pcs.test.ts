@@ -1,7 +1,7 @@
 // More than one player character from the same computer (D-450, D-480, VIEW-12): the party is every player character and the companions, the view knows what any
 // of them knows and says who, and one of them is in the foreground for the place, the map and the squares. A law on worlds made at random: the view knows a page
 // if and only if one of the player characters does.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
@@ -300,7 +300,7 @@ describe("what the player characters know together (VIEW-12, D-480 (1))", () => 
     it("law: on worlds made at random, the view knows a page if and only if one of the player characters does", async () => {
         const names = ["Ettore", "Bruna", "Lena", "Varro", "Locanda", "Torre", "Lettera"];
         const world = campaignWorld(folder, context);
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(fc.tuple(fc.constantFrom("Ettore", "Bruna"), fc.constantFrom(...names)), { maxLength: 8 }), fc.constantFrom("", "Ettore", "Bruna"), (known, dead) => {
                 const pages = world.pages.map((page) => {
                     const links = known.filter(([who]) => who === page.name).map(([, what]) => `[[${what}]]`);

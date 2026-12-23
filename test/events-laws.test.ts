@@ -1,5 +1,5 @@
 // The laws of planned events (MECCANICHE, EVT-1–EVT-4), checked on thousands of worlds made at random, against a model written another way (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { eventsToFire, isDue, plannedEvents, worldFacts } from "../src/commands/shared/time/events.ts";
 import type { Page, World } from "../src/pages/index.ts";
@@ -75,8 +75,8 @@ const changes = fc.oneof(
 const nows = fc.constantFrom<GameDate | undefined>(undefined, { day: 1, minute: 18 * 60 }, { day: 2, minute: 6 * 60 }, { day: 3 });
 
 describe("the laws of planned events, on worlds made at random", () => {
-    it("EVT-3: a condition holds as the model says, the party, containers and statuses gathered another way", () => {
-        fc.assert(
+    it("EVT-3: a condition holds as the model says, the party, containers and statuses gathered another way", async () => {
+        await fc.assert(
             fc.property(specs, (spec) => {
                 const facts = worldFacts(worldOf(spec));
 
@@ -89,8 +89,8 @@ describe("the laws of planned events, on worlds made at random", () => {
         );
     });
 
-    it("EVT-1: an event is due when its date has come; without a date it can read, or before the game has one, when its clock is full or a condition holds", () => {
-        fc.assert(
+    it("EVT-1: an event is due when its date has come; without a date it can read, or before the game has one, when its clock is full or a condition holds", async () => {
+        await fc.assert(
             fc.property(specs, nows, (spec, now) => {
                 const world = worldOf(spec);
                 const facts = worldFacts(world);
@@ -105,8 +105,8 @@ describe("the laws of planned events, on worlds made at random", () => {
         );
     });
 
-    it("EVT-4: an event fires once, when a change sets it off and it was neither set off nor due before; a date still to come given by the change waits", () => {
-        fc.assert(
+    it("EVT-4: an event fires once, when a change sets it off and it was neither set off nor due before; a date still to come given by the change waits", async () => {
+        await fc.assert(
             fc.property(specs, changes, nows, (spec, change, now) => {
                 const after = applied(spec, change);
                 const { fired, held } = eventsToFire(worldOf(spec), worldOf(after), now);
@@ -129,8 +129,8 @@ describe("the laws of planned events, on worlds made at random", () => {
         );
     });
 
-    it("EVT-4: nothing fires without a change", () => {
-        fc.assert(
+    it("EVT-4: nothing fires without a change", async () => {
+        await fc.assert(
             fc.property(specs, nows, (spec, now) => {
                 expect(eventsToFire(worldOf(spec), worldOf(spec), now)).toEqual({ fired: [], held: [] });
             }),
@@ -138,8 +138,8 @@ describe("the laws of planned events, on worlds made at random", () => {
         );
     });
 
-    it("EVT-1, EVT-4: with a game date, a run of changes fires an event at most once while it waits to be played, and once fired it stays due", () => {
-        fc.assert(
+    it("EVT-1, EVT-4: with a game date, a run of changes fires an event at most once while it waits to be played, and once fired it stays due", async () => {
+        await fc.assert(
             fc.property(specs, fc.array(changes, { maxLength: 6 }), nows.filter((now) => now !== undefined), (start, steps, now) => {
                 let spec = start;
                 const firedOnce = new Set<string>();

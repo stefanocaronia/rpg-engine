@@ -1,5 +1,5 @@
 // D-125 on writes made at random through the command line: a page never keeps a value it would read from its bases all the same (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,7 +17,7 @@ const write = fc.record({
 describe("writes made at random", () => {
     it("D-125: after every write, the page written holds no value it would read from its bases all the same", async () => {
         await fc.assert(
-            fc.asyncProperty(fc.array(write, { minLength: 1, maxLength: 4 }), async (writes) => {
+            fc.property(fc.array(write, { minLength: 1, maxLength: 4 }), async (writes) => {
                 const folder = makeTempFolder();
                 const context = testContext(folder);
 

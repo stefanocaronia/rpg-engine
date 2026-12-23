@@ -1,6 +1,6 @@
 // The state checks (D-467, D-473, CHK-1–CHK-4): what cannot be true together, said once in a chat while it lasts and again when it comes back; every one in
 // status and validate; never a change; silent after any run of legal commands.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -148,7 +148,7 @@ describe("the laws of the checks (CHK-1, CHK-4)", () => {
             fc.record({ kind: fc.constant("time") }),
         );
         await fc.assert(
-            fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
+            fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
                 for (const who of ["Ettore", "Lena"]) {
                     // Grit given back ends Down and what was marked, by the system's code.
                     await ok("change", who, "grit", "--to", "max");

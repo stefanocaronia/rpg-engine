@@ -1,5 +1,5 @@
 // The environment of places (MECCANICHE, ENV-1–ENV-6): the cases of the table through the commands, and a law on places made at random, against a model.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -237,8 +237,8 @@ const forests = fc.record({
 });
 
 describe("the law of the environment, on places made at random", () => {
-    it("ENV-2: what holds at a page is, entry by entry, the value of the nearest place that has it, as a model gathering them from the top down says", () => {
-        fc.assert(
+    it("ENV-2: what holds at a page is, entry by entry, the value of the nearest place that has it, as a model gathering them from the top down says", async () => {
+        await fc.assert(
             fc.property(forests, ({ parents, entries, where }) => {
                 const parentOf = (index: number): number | undefined => (index === 0 || parents[index] === undefined || (parents[index] ?? 0) >= index ? undefined : parents[index]);
                 const children = (index: number): string[] => placeNames.filter((_, other) => parentOf(other) === index).map((name) => `[[${name}]]`);

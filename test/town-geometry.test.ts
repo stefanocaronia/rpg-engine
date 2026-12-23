@@ -1,5 +1,5 @@
 // The geometry of a town (MECCANICHE, CIT-3, CIT-8): the cells of sister regions, and where the engine puts a place, from the data alone.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
     alongCandidates,
@@ -77,8 +77,8 @@ describe("the cells of sister regions (CIT-8)", () => {
     ) => ({ centre: { east, north }, radius }));
     const sample = fc.array(fc.tuple(fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: -1000, max: 1000 })), { minLength: 30, maxLength: 30 });
 
-    it("CIT-8: each cell lies in its circle and the town's, no corner twice; a point is in its owner's cell, and in no cell when no circle holds it", () => {
-        fc.assert(
+    it("CIT-8: each cell lies in its circle and the town's, no corner twice; a point is in its owner's cell, and in no cell when no circle holds it", async () => {
+        await fc.assert(
             fc.property(fc.array(sisterArbitrary, { minLength: 1, maxLength: 6 }), sample, (sisters, samples) => {
                 const cells = sisters.map((_, index) => cellOf(index, sisters, town));
 
@@ -105,8 +105,8 @@ describe("the cells of sister regions (CIT-8)", () => {
         );
     });
 
-    it("CIT-8: no quarter is left without ground: its centre is its own, unless a sister smaller, or alike and nearer, holds it", () => {
-        fc.assert(
+    it("CIT-8: no quarter is left without ground: its centre is its own, unless a sister smaller, or alike and nearer, holds it", async () => {
+        await fc.assert(
             fc.property(fc.array(sisterArbitrary, { minLength: 1, maxLength: 6 }), (sisters) => {
                 for (const [index, sister] of sisters.entries()) {
                     const owner = cellOwner(sister.centre, sisters);
@@ -118,8 +118,8 @@ describe("the cells of sister regions (CIT-8)", () => {
         );
     });
 
-    it("CIT-8: a new sister changes the owner of no point outside its circle, and leaves as they were the cells of those its circle does not touch", () => {
-        fc.assert(
+    it("CIT-8: a new sister changes the owner of no point outside its circle, and leaves as they were the cells of those its circle does not touch", async () => {
+        await fc.assert(
             fc.property(fc.array(sisterArbitrary, { minLength: 1, maxLength: 5 }), sisterArbitrary, sample, (sisters, added, samples) => {
                 const more = [...sisters, added];
 
@@ -212,8 +212,8 @@ describe("where the engine puts a place (CIT-3)", () => {
         })
     );
 
-    it("CIT-3: the spiral's first free point is free, in the circle, on the centre's bank, out of the lake and not across it, and the same each time", () => {
-        fc.assert(fc.property(worldArbitrary, (world) => {
+    it("CIT-3: the spiral's first free point is free, in the circle, on the centre's bank, out of the lake and not across it, and the same each time", async () => {
+        await fc.assert(fc.property(worldArbitrary, (world) => {
             const chosen = firstFree(spiralCandidates(world), world);
 
             if (chosen !== undefined) {
@@ -225,8 +225,8 @@ describe("where the engine puts a place (CIT-3)", () => {
         }));
     });
 
-    it("CIT-3: a place on a straight street stands 12 m from its line; on a river, its half width and 12 m", () => {
-        fc.assert(fc.property(worldArbitrary, fc.boolean(), (world, water) => {
+    it("CIT-3: a place on a straight street stands 12 m from its line; on a river, its half width and 12 m", async () => {
+        await fc.assert(fc.property(worldArbitrary, fc.boolean(), (world, water) => {
             const way = street([[-800, -200], [700, 400]], water ? 30 : 0);
             const on = { ...world, ways: [...world.ways, way] };
             const chosen = firstFree(alongCandidates(on, way, town.centre), on, [way]);

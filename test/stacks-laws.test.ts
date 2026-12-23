@@ -1,6 +1,6 @@
 // The laws of stacks (MECCANICHE, STK-3, STK-6–STK-9), on lists and worlds made at random, against a model: one stack of a kind in a list, pieces and money kept
 // by move and trade, nothing written by a refusal.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,8 +18,8 @@ const entries = fc.oneof(
 );
 
 describe("the laws of a list's stacks", () => {
-    it("STK-3: setting a kind's stack leaves one entry of it with that count, or none at 0, and every other entry as it was, in order", () => {
-        fc.assert(
+    it("STK-3: setting a kind's stack leaves one entry of it with that count, or none at 0, and every other entry as it was, in order", async () => {
+        await fc.assert(
             fc.property(fc.array(entries, { maxLength: 8 }), fc.constantFrom(...kinds), fc.integer({ min: 0, max: 40 }), (list, kind, count) => {
                 const after = withStackCount(list, kind, count);
                 const ofKind = after.filter((entry) => entryOfKind(entry, kind));
@@ -65,7 +65,7 @@ describe("the laws of move and trade, on campaigns played at random", () => {
         // How many of each command went through: the laws say nothing if every one is refused.
         const done = { move: 0, trade: 0 };
         await fc.assert(
-            fc.asyncProperty(
+            fc.property(
                 // How many of each kind each holder starts with, 0 for none.
                 fc.array(fc.array(fc.integer({ min: 0, max: 12 }), { minLength: kinds.length, maxLength: kinds.length }), { minLength: holders.length, maxLength: holders.length }),
                 doubles,

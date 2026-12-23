@@ -1,6 +1,6 @@
 // The laws of game time (MECCANICHE, TIM-1–TIM-7): dates and durations made at random against a model that counts minutes from the first midnight; runs of advance
 // on campaigns made at random, with planned events at random dates.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,14 +15,14 @@ const dates = fc.record({ day: fc.integer({ min: 1, max: 400 }), minute: fc.opti
     .map((date): GameDate => (date.minute === undefined ? { day: date.day } : date));
 
 describe("the laws of game dates and durations, made at random", () => {
-    it("TIM-1: a date the engine writes reads back the same, and text reads as a date just as the model says", () => {
-        fc.assert(
+    it("TIM-1: a date the engine writes reads back the same, and text reads as a date just as the model says", async () => {
+        await fc.assert(
             fc.property(dates, (date) => {
                 expect(readGameDate(formatGameDate(date))).toEqual(date);
             }),
             runs,
         );
-        fc.assert(
+        await fc.assert(
             fc.property(fc.stringMatching(/^(day|Day|DAY|giorno)?[ ,0-9:]{0,10}$/), (text) => {
                 expect(readGameDate(text), text).toEqual(gameDateByModel(text));
             }),
@@ -30,14 +30,14 @@ describe("the laws of game dates and durations, made at random", () => {
         );
     });
 
-    it("TIM-2: a duration the engine writes reads back the same; days, hours and minutes in this order add up; no time at all is no duration", () => {
-        fc.assert(
+    it("TIM-2: a duration the engine writes reads back the same; days, hours and minutes in this order add up; no time at all is no duration", async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 0, max: 100 * dayMinutes }), (minutes) => {
                 expect(readDuration(formatDuration(minutes))).toBe(minutes === 0 ? undefined : minutes);
             }),
             runs,
         );
-        fc.assert(
+        await fc.assert(
             fc.property(fc.option(fc.nat(30)), fc.option(fc.nat(50)), fc.option(fc.nat(200)), fc.constantFrom("", " "), (days, hours, minutes, space) => {
                 const parts = [[days, "d"], [hours, "h"], [minutes, "m"]].filter(([amount]) => amount !== null).map(([amount, unit]) => `${amount}${unit}`);
                 const total = (days ?? 0) * dayMinutes + (hours ?? 0) * 60 + (minutes ?? 0);
@@ -47,8 +47,8 @@ describe("the laws of game dates and durations, made at random", () => {
         );
     });
 
-    it("TIM-3: time added is the time between, and adding twice is adding once; a date keeps no time of day only when it had none and whole days passed", () => {
-        fc.assert(
+    it("TIM-3: time added is the time between, and adding twice is adding once; a date keeps no time of day only when it had none and whole days passed", async () => {
+        await fc.assert(
             fc.property(dates, fc.nat(10 * dayMinutes), fc.nat(10 * dayMinutes), (date, first, second) => {
                 const after = addDuration(date, first);
                 expect(minutesBetween(date, after)).toBe(first);
@@ -77,7 +77,7 @@ describe("the laws of advance, on campaigns made at random", () => {
     it("TIM-4–TIM-7: time goes forward as asked, never back, stops at the first planned event it reaches, and logs only what passed", async () => {
         const outcomes = new Set<string>();
         await fc.assert(
-            fc.asyncProperty(starts, events, fc.array(requests, { minLength: 1, maxLength: 5 }), async (start, planned, run) => {
+            fc.property(starts, events, fc.array(requests, { minLength: 1, maxLength: 5 }), async (start, planned, run) => {
                 const root = makeTempFolder();
 
                 try {

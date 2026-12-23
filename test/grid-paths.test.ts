@@ -1,6 +1,6 @@
 // The ways across a place's map (GRD-4): the shortest round walls and never across their corners, difficult ground, the squares within reach, who stands
 // next to whom; laws on maps made at random, against a search that relaxes every step until nothing changes.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { closedSquare, featureAt, type Grid, isNextTo, reachable, readGrid, readSquare, shortestWay, type Square, squareName, squaresApart, type StepCosts } from "../src/grid/index.ts";
 
@@ -53,16 +53,16 @@ const twoSquares = (grid: Grid): fc.Arbitrary<[Square, Square]> =>
 const scenario = randomMap.chain((grid) => fc.tuple(fc.constant(grid), twoSquares(grid), fc.constantFrom(1, 1.5)));
 
 describe("laws of the ways on maps made at random (GRD-4)", () => {
-    it("the cost is the least of every way, as a search that relaxes every step until nothing changes finds it", () => {
-        fc.assert(fc.property(scenario, ([grid, [from, to], diagonal]) => {
+    it("the cost is the least of every way, as a search that relaxes every step until nothing changes finds it", async () => {
+        await fc.assert(fc.property(scenario, ([grid, [from, to], diagonal]) => {
             const costs = { diagonal, difficult: 2 };
             const least = relaxed(grid, from, costs).get(squareName(to));
             expect(shortestWay(grid, from, to, costs)?.cost).toBe(least);
         }));
     });
 
-    it("the way steps from square to square around, never on a closed one nor across the corner of one, and its steps add up to its cost", () => {
-        fc.assert(fc.property(scenario, ([grid, [from, to], diagonal]) => {
+    it("the way steps from square to square around, never on a closed one nor across the corner of one, and its steps add up to its cost", async () => {
+        await fc.assert(fc.property(scenario, ([grid, [from, to], diagonal]) => {
             const costs = { diagonal, difficult: 2 };
             const way = shortestWay(grid, from, to, costs);
             const steps = way === undefined ? [] : [from, ...way.squares].slice(0, -1).map((square, index) => [square, way.squares[index]] as const);
@@ -71,8 +71,8 @@ describe("laws of the ways on maps made at random (GRD-4)", () => {
         }));
     });
 
-    it("with diagonals of one square, going and coming back differ only by the ground of the two ends: what one enters is paid", () => {
-        fc.assert(fc.property(scenario, ([grid, [from, to]]) => {
+    it("with diagonals of one square, going and coming back differ only by the ground of the two ends: what one enters is paid", async () => {
+        await fc.assert(fc.property(scenario, ([grid, [from, to]]) => {
             const enter = (square: Square): number => (featureAt(grid, square)?.difficult ? 2 : 1);
             const [going, coming] = [shortestWay(grid, from, to, fifth), shortestWay(grid, to, from, fifth)];
             // From a closed square one may step out, never in: the law is for two open ones.
@@ -85,8 +85,8 @@ describe("laws of the ways on maps made at random (GRD-4)", () => {
         }));
     });
 
-    it("the squares within reach are those the search reaches spending no more", () => {
-        fc.assert(fc.property(scenario, fc.integer({ min: 0, max: 8 }), ([grid, [from], diagonal], budget) => {
+    it("the squares within reach are those the search reaches spending no more", async () => {
+        await fc.assert(fc.property(scenario, fc.integer({ min: 0, max: 8 }), ([grid, [from], diagonal], budget) => {
             const costs = { diagonal, difficult: 2 };
             const expected = [...relaxed(grid, from, costs)].filter(([, cost]) => cost <= budget).map(([name]) => name).sort();
             expect(names(reachable(grid, from, budget, costs).map((one) => one.square)).sort()).toEqual(expected);

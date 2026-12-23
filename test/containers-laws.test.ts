@@ -1,5 +1,5 @@
 // The laws of containers and moves (MECCANICHE, CON-1–CON-4, CON-7, CON-12), on worlds made at random with rings, doubles and entries a container cannot hold, against a model.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -53,8 +53,8 @@ const equippedWorlds = fc.tuple(worlds, fc.tuple(...characters.map(() => fc.suba
 }));
 
 describe("the laws of containers and moves, on worlds made at random", () => {
-    it("CON-1, CON-3: a page is in the first container that lists it and can hold it, climbing up to a page already seen, as the model says", () => {
-        fc.assert(
+    it("CON-1, CON-3: a page is in the first container that lists it and can hold it, climbing up to a page already seen, as the model says", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 for (const page of world.pages) {
                     expect(locate(world, page).chain.map((holder) => holder.name), page.name).toEqual(chainByModel(world, page.name));
@@ -64,8 +64,8 @@ describe("the laws of containers and moves, on worlds made at random", () => {
         );
     });
 
-    it("CON-4: a move is refused just when the model refuses it; after one, each page moved is only in the destination, and the others keep their place", () => {
-        fc.assert(
+    it("CON-4: a move is refused just when the model refuses it; after one, each page moved is only in the destination, and the others keep their place", async () => {
+        await fc.assert(
             fc.property(worlds, moves, (world, { subjects, destination }) => {
                 const pages = subjects.map((name) => pageNamed(world, name));
                 const target = pageNamed(world, destination);
@@ -100,8 +100,8 @@ describe("the laws of containers and moves, on worlds made at random", () => {
         );
     });
 
-    it("CON-12: after a move, a character has equipped no more what moved away from it, or what was inside it, but keeps what moves with it; the others keep theirs", () => {
-        fc.assert(
+    it("CON-12: after a move, a character has equipped no more what moved away from it, or what was inside it, but keeps what moves with it; the others keep theirs", async () => {
+        await fc.assert(
             fc.property(equippedWorlds, moves, (world, { subjects, destination }) => {
                 let plan: ReturnType<typeof planMove>;
 
@@ -134,8 +134,8 @@ describe("the laws of containers and moves, on worlds made at random", () => {
         );
     });
 
-    it("CON-3: from a world without rings, no run of moves makes one", () => {
-        fc.assert(
+    it("CON-3: from a world without rings, no run of moves makes one", async () => {
+        await fc.assert(
             fc.property(worlds.filter((world) => !hasRing(world)), fc.array(moves, { maxLength: 5 }), (start, run) => {
                 let world = start;
 
@@ -159,7 +159,7 @@ describe("the laws of containers and moves, on worlds made at random", () => {
 
         try {
             await fc.assert(
-                fc.asyncProperty(pairs, async ([holder, thing]) => {
+                fc.property(pairs, async ([holder, thing]) => {
                     const [byWrite, byMove] = [await smallCampaign(folders), await smallCampaign(folders)];
                     // Zaino is in Ennio: write refuses it anywhere else, as move does not; the rest is the same rule.
                     const elsewhere = thing === "Zaino" && holder !== "Ennio";
@@ -191,7 +191,7 @@ describe("the laws of containers and moves, on worlds made at random", () => {
 
         try {
             await fc.assert(
-                fc.asyncProperty(steps, async (run) => {
+                fc.property(steps, async (run) => {
                     const folder = await smallCampaign(folders);
                     const context = testContext(folder);
 

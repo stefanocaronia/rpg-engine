@@ -1,5 +1,5 @@
 // The calendar over the game date (TIM-8, D-437): months with their days and seasons, when the story starts, and the campaign commands that show it.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -65,7 +65,7 @@ describe("TIM-8: the calendar", () => {
         expect(formatCalendarDay(calendarDay({ months: [{ name: "Ches", days: 30 }] }, { day: 30, month: 0 }, 2))).toBe("1 Ches");
     });
 
-    it("counts as a model that turns the calendar a day at a time", () => {
+    it("counts as a model that turns the calendar a day at a time", async () => {
         const calendars = fc.array(fc.record({ days: fc.integer({ min: 1, max: 40 }), season: fc.option(fc.constantFrom("dry", "wet"), { nil: undefined }) }), { minLength: 1, maxLength: 8 })
             .map((months): Calendar => ({ months: months.map((month, index) => ({ name: `Month ${String.fromCharCode(65 + index)}`, ...month })) }));
         const cases = calendars.chain((calendar) =>
@@ -78,7 +78,7 @@ describe("TIM-8: the calendar", () => {
             })
         );
 
-        fc.assert(
+        await fc.assert(
             fc.property(cases, ({ calendar, month, day, year, gameDay }) => {
                 const startDay = Math.min(day, calendar.months[month].days);
                 const start = startOf(`${startDay} ${calendar.months[month].name}${year === undefined ? "" : ` ${year}`}`, calendar);

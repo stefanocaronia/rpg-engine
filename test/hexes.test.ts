@@ -1,5 +1,5 @@
 // The hexes a region paints (MECCANICHE, POS-9, D-637): the grid and its lines through the map's API, then write, validate and view through the commands.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -62,9 +62,9 @@ describe("the grid and its lines (POS-9)", () => {
         expect(paintedHexes([km(1, 1), km(1.5, 1), km(1.2, 1.4)])).toEqual([]);
     });
 
-    it("POS-9, laws: a point is in the hex nearest it; a hex's centre is in that hex", () => {
+    it("POS-9, laws: a point is in the hex nearest it; a hex's centre is in that hex", async () => {
         const point = fc.record({ east: fc.double({ min: -500_000, max: 500_000, noNaN: true }), north: fc.double({ min: -500_000, max: 500_000, noNaN: true }) });
-        fc.assert(fc.property(point, (at) => {
+        await fc.assert(fc.property(point, (at) => {
             const found = hexOf(at);
             const nearest = gap(hexCentre(found), at);
 
@@ -76,14 +76,14 @@ describe("the grid and its lines (POS-9)", () => {
 
             expect(nearest).toBeLessThanOrEqual(6000 / Math.sqrt(3) + 1e-6);
         }));
-        fc.assert(fc.property(fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }), (column, row) => {
+        await fc.assert(fc.property(fc.integer({ min: -300, max: 300 }), fc.integer({ min: -300, max: 300 }), (column, row) => {
             expect(hexOf(hexCentre(hex(column, row)))).toEqual(hex(column, row));
         }));
     });
 
-    it("POS-9, laws: a row goes from the first point's hex to the last one's, a hex a step, each beside the one before", () => {
+    it("POS-9, laws: a row goes from the first point's hex to the last one's, a hex a step, each beside the one before", async () => {
         const point = fc.record({ east: fc.integer({ min: -200_000, max: 200_000 }), north: fc.integer({ min: -200_000, max: 200_000 }) });
-        fc.assert(fc.property(point, point, (from, to) => {
+        await fc.assert(fc.property(point, point, (from, to) => {
             const row = hexRow(from, to);
             expect(row[0]).toEqual(hexOf(from));
             expect(row.at(-1)).toEqual(hexOf(to));
@@ -92,7 +92,7 @@ describe("the grid and its lines (POS-9)", () => {
         }));
     });
 
-    it("POS-9, laws: an outline holds every hex whose centre is inside it and no other", () => {
+    it("POS-9, laws: an outline holds every hex whose centre is inside it and no other", async () => {
         // Rectangles, whose inside is plain to say: a centre on a side counts on the west and south ones, so that two outlines sharing a side share no hex.
         const rectangle = fc.record({
             west: fc.integer({ min: -60_000, max: 60_000 }),
@@ -100,7 +100,7 @@ describe("the grid and its lines (POS-9)", () => {
             width: fc.integer({ min: 1, max: 50_000 }),
             height: fc.integer({ min: 1, max: 50_000 }),
         });
-        fc.assert(fc.property(rectangle, ({ west, south, width, height }) => {
+        await fc.assert(fc.property(rectangle, ({ west, south, width, height }) => {
             const outline = [{ east: west, north: south }, { east: west + width, north: south }, { east: west + width, north: south + height }, { east: west, north: south + height }];
             const expected: Hex[] = [];
 

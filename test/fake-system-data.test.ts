@@ -1,6 +1,6 @@
 // The game system's data for the engine (MECCANICHE, DAT-1–DAT-7), through the commands on the fake system: its coins, the line and the sheet, thresholds,
 // recipes, conditions and rounds, and their laws on worlds at random; then systems of the test's own. The same on the 5e is in the 5e's repository.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -486,7 +486,7 @@ describe("laws on worlds at random", () => {
         );
         const runs = fc.record({ start: fc.nat(9), steps: fc.array(step, { minLength: 1, maxLength: 6 }) });
         await fc.assert(
-            fc.asyncProperty(runs, async ({ start, steps }) => {
+            fc.property(runs, async ({ start, steps }) => {
                 await ok("change", "Lena", "grit", "--to", `${start}`);
 
                 for (const given of steps) {
@@ -518,7 +518,7 @@ describe("laws on worlds at random", () => {
             recipe: fc.constantFrom("night's sleep", "breather"),
         });
         await fc.assert(
-            fc.asyncProperty(runs, async ({ grit, ward, rallies, lenaGrit, effects, recipe }) => {
+            fc.property(runs, async ({ grit, ward, rallies, lenaGrit, effects, recipe }) => {
                 removeFolder(folder);
                 await campaign();
                 await ok("change", "Ennio", "grit", "--to", `${grit}`);

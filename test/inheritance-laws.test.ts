@@ -1,5 +1,5 @@
 // The laws of inheritance (MECCANICHE, INH-n), checked on thousands of worlds generated at random (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { comparableText } from "../src/core/text.ts";
 import {
@@ -64,8 +64,8 @@ const worlds = fc.tuple(fc.uniqueArray(pageShape, { selector: (page) => page.nam
 });
 
 describe("the laws of inheritance, on worlds made at random", () => {
-    it("INH-2, INH-3: a chain holds only pages of the type its field names, each once, never the page, and follows the reference model", () => {
-        fc.assert(
+    it("INH-2, INH-3: a chain holds only pages of the type its field names, each once, never the page, and follows the reference model", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 for (const page of world.pages) {
                     const chain = baseChain(world, page);
@@ -79,8 +79,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-4–INH-8: a page reads each field from itself, else from the nearest base that holds it with a value, never a field of the closed list from a base", () => {
-        fc.assert(
+    it("INH-4–INH-8: a page reads each field from itself, else from the nearest base that holds it with a value, never a field of the closed list from a base", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 for (const page of world.pages) {
                     const read = inheritedFields(world, page);
@@ -101,8 +101,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-10: the followers of a base for a field are exactly the pages whose value changes when the base writes a new one", () => {
-        fc.assert(
+    it("INH-10: the followers of a base for a field are exactly the pages whose value changes when the base writes a new one", async () => {
+        await fc.assert(
             fc.property(worlds, fc.constantFrom("hp", "Fiuto", "attacchi", "tags", "Knows", "status"), (world, field) => {
                 for (const base of world.pages.filter((page) => page.type === "creature" || page.type === "item")) {
                     const followers = followersOf(world, base, field);
@@ -122,8 +122,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-13: a page shows each section or secret once by name, its own first, else from the nearest base that has it", () => {
-        fc.assert(
+    it("INH-13: a page shows each section or secret once by name, its own first, else from the nearest base that has it", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 for (const page of world.pages) {
                     const groups = inheritedByBase(world, page);
@@ -153,8 +153,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-13: the followers of a section are the pages that show it from that base", () => {
-        fc.assert(
+    it("INH-13: the followers of a section are the pages that show it from that base", async () => {
+        await fc.assert(
             fc.property(worlds, fc.constantFrom("Tattiche", "Debolezza", "Nuova"), (world, name) => {
                 for (const base of world.pages.filter((page) => page.type === "creature" || page.type === "item")) {
                     const rewritten = { ...base, body: `${base.body}\n\n> [!secret] ${name}\n> Scritto ora.`.trim() };
@@ -171,8 +171,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-2, INH-3: write takes no creature or item that would make a page derive from itself, even through a page written later", () => {
-        fc.assert(
+    it("INH-2, INH-3: write takes no creature or item that would make a page derive from itself, even through a page written later", async () => {
+        await fc.assert(
             fc.property(worlds, fc.constantFrom(...names, "Spettro"), fc.constantFrom<PageType>("creature", "character", "item"), creatureValue, (world, name, newType, link) => {
                 const named = world.pages.filter((page) => comparableText(page.name) === comparableText(name));
 
@@ -198,8 +198,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-15: validate reports a page that derives from itself exactly when its chain comes back to it", () => {
-        fc.assert(
+    it("INH-15: validate reports a page that derives from itself exactly when its chain comes back to it", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 const messages = checkWorld(world).map((problem) => problem.message);
 
@@ -211,8 +211,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-5: a value set on a page is what the page reads afterwards, in whatever case the field is given, and no field is written twice", () => {
-        fc.assert(
+    it("INH-5: a value set on a page is what the page reads afterwards, in whatever case the field is given, and no field is written twice", async () => {
+        await fc.assert(
             fc.property(worlds, fc.constantFrom("hp", "HP", "Fiuto", "attacchi", "Attacchi"), (world, field) => {
                 for (const page of world.pages) {
                     const after = { ...page, fields: changedFields(page.fields, ownFieldChange(world, page, { set: { [field]: "nuovo" } })) };
@@ -227,8 +227,8 @@ describe("the laws of inheritance, on worlds made at random", () => {
         );
     });
 
-    it("INH-5, INH-7: adding to a list starts from the list the page reads, and leaves the page reading it with the item", () => {
-        fc.assert(
+    it("INH-5, INH-7: adding to a list starts from the list the page reads, and leaves the page reading it with the item", async () => {
+        await fc.assert(
             fc.property(worlds, fc.constantFrom("attacchi", "Attacchi"), (world, field) => {
                 for (const page of world.pages) {
                     const before = Object.entries(inheritedFields(world, page)).find(([name]) => comparableText(name) === comparableText(field))?.[1];

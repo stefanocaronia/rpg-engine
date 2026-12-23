@@ -1,6 +1,6 @@
 // The player's view (MECCANICHE, VIEW-1–VIEW-6; D-249, D-250): what the player character knows, a page as it knows it, and the diary; a law on pages made at
 // random: no secret it did not discover ever shows, and every public part of a page it knows does.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -353,8 +353,8 @@ const parts = fc.uniqueArray(fc.record({ name: fc.constantFrom("Uno", "Due", "Tr
 });
 
 describe("the laws of the player's view, on pages made at random", () => {
-    it("VIEW-3: a known page shows its public parts, those of its base when the character knows the base, and every secret discovered, and no other secret", () => {
-        fc.assert(
+    it("VIEW-3: a known page shows its public parts, those of its base when the character knows the base, and every secret discovered, and no other secret", async () => {
+        await fc.assert(
             fc.property(parts, fc.array(fc.tuple(fc.constantFrom("Pagina", "Base"), fc.constantFrom("Uno", "Due", "Tre", "Quattro")), { maxLength: 4 }), fc.boolean(), (made, discovered, baseKnown) => {
                 const write = (holder: string): string =>
                     made.filter((part) => part.base === (holder === "Base") && (part.secret || part.name !== "")).map((part, index) => {
@@ -390,8 +390,8 @@ describe("the laws of the player's view, on pages made at random", () => {
         );
     });
 
-    it("VIEW-3, REV-1 (D-657): of someone not of the party a section shows as a secret does, only revealed, by the page that writes it", () => {
-        fc.assert(
+    it("VIEW-3, REV-1 (D-657): of someone not of the party a section shows as a secret does, only revealed, by the page that writes it", async () => {
+        await fc.assert(
             fc.property(parts, fc.array(fc.tuple(fc.constantFrom("Pagina", "Base"), fc.constantFrom("Uno", "Due", "Tre", "Quattro")), { maxLength: 6 }), fc.boolean(), (made, revealed, baseKnown) => {
                 const write = (holder: string): string =>
                     made.filter((part) => part.base === (holder === "Base") && (part.secret || part.name !== "")).map((part, index) => {

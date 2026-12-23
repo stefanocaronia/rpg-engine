@@ -1,6 +1,6 @@
 // The lists read in depth (SYS-15, D-661): a deep list of the system is read by the formulas through the containers of its items, each entry then what its page
 // holds, at any depth; the list as written stays as it is. On the fake system's grafts: an arm graft that holds a ring and a socket, the socket a chip and tallow.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -173,10 +173,10 @@ describe("SYS-15: the laws of a deep list, on lists made at random", () => {
     const entries = fc.tuple(fc.constantFrom(...names), fc.option(fc.integer({ min: 1, max: 5 }), { nil: undefined }), fc.boolean()).map(([name, count, linked]) => linked ? `[[${name}]]${count === undefined ? "" : ` ${count}`}` : name);
     const formulas = ["count(grafts)", "sum(grafts)", "has(grafts, Chip)", "item(grafts, Tallow)", "highest(grafts, toll)", "lowest(grafts, toll)", "count(grafts, category = chip)"];
 
-    it("reads a list not declared deep by its entries, as before: count the entries, item the number after the first, sum the numbers written (FOR-2)", () => {
+    it("reads a list not declared deep by its entries, as before: count the entries, item the number after the first, sum the numbers written (FOR-2)", async () => {
         const world = campaignWorld(folder, context);
         const shallow = { ...world, system: world.system === undefined ? undefined : { ...world.system, deepLists: [] } };
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(entries, { maxLength: 6 }), (list) => {
                 const read = list.map((entry) => ({ name: /^\[\[([^\]]+)\]\]/.exec(entry)?.[1] ?? entry, number: Number(/\]\] (\d+)$/.exec(entry)?.[1] ?? Number.NaN) }));
                 const tallow = read.find((entry) => entry.name === "Tallow");
@@ -188,12 +188,12 @@ describe("SYS-15: the laws of a deep list, on lists made at random", () => {
         );
     });
 
-    it("with no container and no stack among the entries, reads exactly as the same list not declared deep", () => {
+    it("with no container and no stack among the entries, reads exactly as the same list not declared deep", async () => {
         const world = campaignWorld(folder, context);
         const flatWorld = withPages(world, (page) => ({ ...page, fields: Object.fromEntries(Object.entries(page.fields).filter(([field]) => field !== "contains")) }));
         const shallow = { ...flatWorld, system: flatWorld.system === undefined ? undefined : { ...flatWorld.system, deepLists: [] } };
         const single = fc.tuple(fc.constantFrom(...names), fc.boolean()).map(([name, linked]) => (linked ? `[[${name}]]` : name));
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(single, { maxLength: 6 }), (list) => {
                 expect(deepListValue(flatWorld, "grafts", list)).toBe(list);
 
@@ -204,12 +204,12 @@ describe("SYS-15: the laws of a deep list, on lists made at random", () => {
         );
     });
 
-    it("gives the same numbers for the same pieces however they are written: stacks, entries, in the list or in a container", () => {
+    it("gives the same numbers for the same pieces however they are written: stacks, entries, in the list or in a container", async () => {
         const world = campaignWorld(folder, context);
         const kinds = ["Iron Ring", "Tallow"];
         // Each piece: its kind, whether it sits in the list or in the eye graft, and the stack it joins there.
         const pieces = fc.array(fc.tuple(fc.constantFrom(...kinds), fc.boolean(), fc.integer({ min: 0, max: 2 })), { maxLength: 8 });
-        fc.assert(
+        await fc.assert(
             fc.property(pieces, fc.boolean(), (written, bare) => {
                 const stacks = new Map<string, { kind: string; inList: boolean; count: number; }>();
                 written.forEach(([kind, inList, group]) => {
@@ -235,11 +235,11 @@ describe("SYS-15: the laws of a deep list, on lists made at random", () => {
         );
     });
 
-    it("never hangs on a chain written by hand that comes back: each container is opened once, each entry of it counted", () => {
+    it("never hangs on a chain written by hand that comes back: each container is opened once, each entry of it counted", async () => {
         const world = campaignWorld(folder, context);
         const pairs = fc.array(fc.tuple(fc.constantFrom(0, 1, 2), fc.constantFrom(0, 1, 2)), { maxLength: 6 });
         const grafts = ["Arm Graft", "Socket", "Chip"];
-        fc.assert(
+        await fc.assert(
             fc.property(pairs, fc.subarray(grafts, { minLength: 1 }), (links, written) => {
                 const holds = grafts.map((_, index) => links.filter(([from]) => from === index).map(([, to]) => `[[${grafts[to]}]]`));
                 const ringed = withPages(world, (page) => (grafts.includes(page.name) ? { ...page, fields: { ...page.fields, contains: holds[grafts.indexOf(page.name)] } } : page));

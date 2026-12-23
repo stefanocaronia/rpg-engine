@@ -1,6 +1,6 @@
 // The store of a session of the MCP server (D-137, D-193): what a call read stays for the next ones until a watcher names it; a full check when a watcher
 // fails or names nothing, and at instructions; a write starts from the disk's text. A warm session answers as a new process would.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -440,7 +440,7 @@ describe("the store of a session", () => {
             { minLength: 1, maxLength: 8 },
         );
         await fc.assert(
-            fc.asyncProperty(steps, async (run) => {
+            fc.property(steps, async (run) => {
                 await warm("status");
 
                 for (const [index, step] of run.entries()) {

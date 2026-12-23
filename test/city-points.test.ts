@@ -1,6 +1,6 @@
 // The point the engine chooses in a town (MECCANICHE, CIT-3, CIT-6, CIT-7, CIT-8): the cases of the table through the commands, and laws on towns made at
 // random: the point is free, in its quarter's circle and cell, on its centre's bank, the same each time, and moves no other place.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -404,7 +404,7 @@ describe("towns at random (CIT-3, CIT-5, CIT-8)", () => {
 
     it("CIT-3, CIT-8, POS-4: the point chosen is free, in its quarter's circle and cell, on its centre's bank, out of the lake, the one the same world gives again; a stop its roads place keeps that point; no place that had a point moves", async () => {
         await fc.assert(
-            fc.asyncProperty(towns, fc.boolean(), async (drawn, onStreet) => {
+            fc.property(towns, fc.boolean(), async (drawn, onStreet) => {
                 const root = makeTempFolder();
                 const play = testContext(root);
                 await runCommandLine(["init", "--name", "Valle", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], play);
@@ -481,7 +481,7 @@ describe("towns at random (CIT-3, CIT-5, CIT-8)", () => {
 
     it("CIT-3, CIT-5: a gate put on a road of the world that has the town as a stop stands on its edge, the radius from its centre, toward the stop outside", async () => {
         await fc.assert(
-            fc.asyncProperty(fc.integer({ min: 200, max: 3000 }), fc.integer({ min: 0, max: 359 }), fc.integer({ min: 500, max: 20000 }), async (radius, degrees, out) => {
+            fc.property(fc.integer({ min: 200, max: 3000 }), fc.integer({ min: 0, max: 359 }), fc.integer({ min: 500, max: 20000 }), async (radius, degrees, out) => {
                 const root = makeTempFolder();
                 const play = testContext(root);
                 await runCommandLine(["init", "--name", "Valle", "--language", "it", "--system", "fake", "--difficulty", "normal", "--lethality", "dice"], play);

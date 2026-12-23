@@ -1,7 +1,7 @@
 // What a game system works out, through the commands (MECCANICHE, FOR-3–FOR-9): the sheet of a Warden of the fake system, a creature's, and the laws of
 // the worked-out sheet against the fake's own counting. The sheet of a cleric of the 5e, counted as the SRD counts it,
 // is in the 5e's repository; Ironsworn's momentum in Ironsworn's.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -181,7 +181,7 @@ describe("laws of the worked-out sheet", () => {
 
     it("works every value out as the fake system counts it, and keeps the written maximum in pair, after any writes and effects (FOR-3–FOR-6)", async () => {
         await fc.assert(
-            fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 6 }), async (steps) => {
+            fc.property(fc.array(step, { minLength: 1, maxLength: 6 }), async (steps) => {
                 removeFolder(folder);
                 folder = makeTempFolder();
                 context = testContext(folder);
@@ -241,7 +241,7 @@ describe("laws of the worked-out sheet", () => {
     it("adds up the bonuses of effects in any order (FOR-5)", async () => {
         const effects = fc.uniqueArray(fc.record({ name: fc.constantFrom("Anello", "Mantello", "Pietra", "Benedizione"), bonus: fc.integer({ min: 1, max: 4 }) }), { selector: (effect) => effect.name, minLength: 1 });
         await fc.assert(
-            fc.asyncProperty(effects, async (given) => {
+            fc.property(effects, async (given) => {
                 for (const effect of ["Anello", "Mantello", "Pietra", "Benedizione"]) {
                     await runCommandLine(["effect", "end", "Ettore", effect], context);
                 }

@@ -1,6 +1,6 @@
 // The laws of links (MECCANICHE, LNK-1–LNK-5): texts made at random from the pieces of links, code and comments, read against a model that scans them character by
 // character; backlinks and the link checks of validate on worlds made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { backlinks, checkWorld, type Link, links, type Page, sectionTitles, type World } from "../src/pages/index.ts";
 
@@ -68,8 +68,8 @@ describe("the table of cases of links", () => {
 });
 
 describe("the laws of links, on texts made at random", () => {
-    it("LNK-1, LNK-2: a text links to what the model finds outside code and comments, comments and fenced blocks spanning lines too", () => {
-        fc.assert(
+    it("LNK-1, LNK-2: a text links to what the model finds outside code and comments, comments and fenced blocks spanning lines too", async () => {
+        await fc.assert(
             fc.property(texts, (text) => {
                 expect(links(text), JSON.stringify(text)).toEqual(linksByModel(text));
             }),
@@ -77,8 +77,8 @@ describe("the laws of links, on texts made at random", () => {
         );
     });
 
-    it("LNK-2: a title in code or in a comment is no section, as the model finds", () => {
-        fc.assert(
+    it("LNK-2: a title in code or in a comment is no section, as the model finds", async () => {
+        await fc.assert(
             fc.property(texts, (text) => {
                 expect(sectionTitles(text), JSON.stringify(text)).toEqual(titlesByModel(text));
             }),
@@ -106,8 +106,8 @@ const worlds = fc.tuple(...names.map(() => fc.record({ section: fc.constantFrom(
     }));
 
 describe("the laws of backlinks and broken links, on worlds made at random", () => {
-    it("LNK-4: a page's backlinks are the other pages that link to it, by name in any case, with the fields and the text that do", () => {
-        fc.assert(
+    it("LNK-4: a page's backlinks are the other pages that link to it, by name in any case, with the fields and the text that do", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 for (const page of world.pages) {
                     const model = world.pages.filter((other) => other !== page).flatMap((other) => {
@@ -122,8 +122,8 @@ describe("the laws of backlinks and broken links, on worlds made at random", () 
         );
     });
 
-    it("LNK-5: validate reports each link to a page that does not exist, or to a section the page does not have, and no other", () => {
-        fc.assert(
+    it("LNK-5: validate reports each link to a page that does not exist, or to a section the page does not have, and no other", async () => {
+        await fc.assert(
             fc.property(worlds, (world) => {
                 const reported = checkWorld(world).filter((problem) => / links to /.test(problem.message)).map((problem) => `${problem.path} ${/links to (\[\[.*?\]\])/.exec(problem.message)?.[1]}`);
                 const model = world.pages.flatMap((page) =>

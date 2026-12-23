@@ -1,6 +1,6 @@
 // What a character knows of a town (MECCANICHE, VIEW-2, CIT-7, REV-4): the ways beside where it has been, with no reveal, and on the map only the stretches
 // that pass beside those places; a found map of a place, what it shows and nothing else. The cases of the table, and laws on towns made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
@@ -232,7 +232,7 @@ describe("towns walked at random (VIEW-2, CIT-7, REV-4)", () => {
 
     it("VIEW-2, CIT-7: a way of the town is known after, and only after, the character has been at a place within 20 m of it", async () => {
         await fc.assert(
-            fc.asyncProperty(ends, fc.array(spot, { minLength: 1, maxLength: 4 }), async ([from, to], walk) => {
+            fc.property(ends, fc.array(spot, { minLength: 1, maxLength: 4 }), async ([from, to], walk) => {
                 removeFolder(folder);
                 folder = makeTempFolder();
                 context = testContext(folder);
@@ -266,7 +266,7 @@ describe("towns walked at random (VIEW-2, CIT-7, REV-4)", () => {
 
     it("REV-4: a found map never teaches a secret, nor a room of a place without a radius, nor a place outside", async () => {
         await fc.assert(
-            fc.asyncProperty(fc.array(fc.tuple(spot, fc.boolean()), { minLength: 1, maxLength: 5 }), async (places) => {
+            fc.property(fc.array(fc.tuple(spot, fc.boolean()), { minLength: 1, maxLength: 5 }), async (places) => {
                 removeFolder(folder);
                 folder = makeTempFolder();
                 context = testContext(folder);

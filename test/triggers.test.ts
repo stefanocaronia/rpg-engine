@@ -1,5 +1,5 @@
 // The conditions events listen to (MECCANICHE, EVT-3): the table of what reads, and laws checked on containers made at random (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatTrigger, readTrigger, readTriggers, type Subject, type Trigger, type TriggerFacts, triggerHolds } from "../src/triggers/index.ts";
 
@@ -106,8 +106,8 @@ const forests = fc.tuple(fc.array(fc.option(fc.nat({ max: names.length - 1 }), {
 const subjects = fc.oneof(fc.constant<Subject>(party), fc.constantFrom(...names, "Nessuno").map((name) => page(name)));
 
 describe("the laws of conditions, on containers made at random", () => {
-    it("EVT-3: a thing is inside what holds it, what holds that, and so on, and in the party when it is one of them or inside one of them", () => {
-        fc.assert(
+    it("EVT-3: a thing is inside what holds it, what holds that, and so on, and in the party when it is one of them or inside one of them", async () => {
+        await fc.assert(
             fc.property(forests, subjects, subjects, ({ holder, members }, what, where) => {
                 const facts = forestFacts(holder, members, {});
                 const read = readTrigger(formatTrigger({ kind: "in", what, where }));
@@ -124,8 +124,8 @@ describe("the laws of conditions, on containers made at random", () => {
         );
     });
 
-    it("EVT-3: being inside goes through containers: A in B and B in C gives A in C", () => {
-        fc.assert(
+    it("EVT-3: being inside goes through containers: A in B and B in C gives A in C", async () => {
+        await fc.assert(
             fc.property(forests, fc.constantFrom(...names), fc.constantFrom(...names), fc.constantFrom(...names), ({ holder, members }, first, second, third) => {
                 const facts = forestFacts(holder, members, {});
                 const inside = (what: string, where: string): boolean => what !== where && triggerHolds({ kind: "in", what: page(what), where: page(where) }, facts);
@@ -138,12 +138,12 @@ describe("the laws of conditions, on containers made at random", () => {
         );
     });
 
-    it("EVT-3: a condition read back from how it is written is the same condition", () => {
+    it("EVT-3: a condition read back from how it is written is the same condition", async () => {
         const triggers = fc.oneof(
             fc.tuple(subjects, subjects).filter(([what, where]) => ("party" in what ? !("party" in where) : !("page" in where) || where.page !== what.page)).map(([what, where]): Trigger => ({ kind: "in", what, where })),
             fc.tuple(fc.constantFrom(...names), fc.constantFrom("dead", "alive", "happened", "done")).map(([name, status]): Trigger => ({ kind: "status", page: name, status })),
         );
-        fc.assert(
+        await fc.assert(
             fc.property(triggers, (trigger) => {
                 expect(readTrigger(formatTrigger(trigger))).toEqual({ trigger });
             }),

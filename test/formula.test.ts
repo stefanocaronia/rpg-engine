@@ -1,5 +1,5 @@
 // The formulas of a game system (FOR-1–FOR-11): what they read, how they count, where they have no value, whose they are, and what refuses a system.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { FieldKind } from "../src/core/field-kind.ts";
 import { chosenDice, type ComputedData, contributingReads, everyonesFields, fieldsNeeded, fieldsRead, type FormulaScope, numberOf, parseFormula, parseRollFormula, readFormulas, tableOf, workOut } from "../src/core/formula.ts";
@@ -304,12 +304,12 @@ describe("the dice a roll takes (D-235)", () => {
         expect(dice("dice(martial-arts)", {})).toBeUndefined();
     });
 
-    it("is never smaller on average than any choice with a value, and has a value when one has", () => {
+    it("is never smaller on average than any choice with a value, and has a value when one has", async () => {
         const choice = fc.oneof(
             fc.tuple(fc.integer({ min: 1, max: 4 }), fc.constantFrom(4, 6, 8, 10, 12)).map(([count, faces]) => ({ text: `${count}d${faces}`, average: (count * (faces + 1)) / 2 })),
             fc.integer({ min: 0, max: 20 }).map((number) => ({ text: String(number), average: number })),
         );
-        fc.assert(fc.property(fc.array(choice, { minLength: 1, maxLength: 4 }), fc.option(choice, { nil: undefined }), (choices, held) => {
+        await fc.assert(fc.property(fc.array(choice, { minLength: 1, maxLength: 4 }), fc.option(choice, { nil: undefined }), (choices, held) => {
             const fields = held === undefined ? {} : { held: held.text };
             const chosen = dice(`dice(${[...choices.map((given) => given.text), "held"].join(", ")})`, fields);
             const valued = [...choices, ...(held === undefined ? [] : [held])];
@@ -338,15 +338,15 @@ describe("laws of formulas", () => {
         ),
     })).node as fc.Arbitrary<{ text: string; value: number; }>;
 
-    it("counts as JavaScript counts, however an expression is nested (FOR-2)", () => {
-        fc.assert(fc.property(expression, ({ text, value }) => {
+    it("counts as JavaScript counts, however an expression is nested (FOR-2)", async () => {
+        await fc.assert(fc.property(expression, ({ text, value }) => {
             expect(valueOf(text)).toBe(value === 0 ? 0 : value);
         }));
     });
 
-    it("finds in a list exactly the names it holds, in any case and as links (FOR-2)", () => {
+    it("finds in a list exactly the names it holds, in any case and as links (FOR-2)", async () => {
         const name = fc.constantFrom("Insight", "Stealth", "Animal Handling", "Sleight of Hand", "wis");
-        fc.assert(fc.property(fc.array(name), name, fc.boolean(), (items, wanted, linked) => {
+        await fc.assert(fc.property(fc.array(name), name, fc.boolean(), (items, wanted, linked) => {
             const list = items.map((item) => (linked ? `[[${item}]]` : item.toUpperCase()));
             expect(valueOf(`has(list, ${wanted})`, { list })).toBe(items.includes(wanted) ? 1 : 0);
             expect(valueOf("count(list)", { list })).toBe(items.length);

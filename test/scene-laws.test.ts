@@ -1,6 +1,6 @@
 // The laws of scenes (MECCANICHE, SCN-1–SCN-9): turns and copy names made at random against a model; runs of scene actions on a campaign, against a model of who is
 // in the scene, the copies and the order of turns.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,8 +13,8 @@ import { makeTempFolder, removeFolder, testContext } from "./support.ts";
 const runs = { numRuns: 2000 };
 
 describe("the laws of turns and copy names, made at random", () => {
-    it("SCN-6: next goes through the order one by one, and after the last starts a new round from the first", () => {
-        fc.assert(
+    it("SCN-6: next goes through the order one by one, and after the last starts a new round from the first", async () => {
+        await fc.assert(
             fc.property(fc.uniqueArray(fc.constantFrom("Kira", "Bran", "Lupo 1", "Lupo 2", "Varro"), { minLength: 1 }), fc.nat(10), fc.integer({ min: 1, max: 20 }), (order, start, round) => {
                 let turn: { turn: string; round: number; } = { turn: order[start % order.length], round };
 
@@ -28,8 +28,8 @@ describe("the laws of turns and copy names, made at random", () => {
         );
     });
 
-    it("SCN-3: new copies are numbered one after another, after the highest number their creature's name already takes, in any case", () => {
-        fc.assert(
+    it("SCN-3: new copies are numbered one after another, after the highest number their creature's name already takes, in any case", async () => {
+        await fc.assert(
             fc.property(fc.array(fc.tuple(fc.constantFrom("Lupo", "lupo", "Lupo grigio", "Ombra"), fc.integer({ min: 1, max: 12 }))), fc.integer({ min: 1, max: 5 }), (taken, count) => {
                 const names = taken.map(([name, number]) => `${name} ${number}`);
                 const highest = Math.max(0, ...taken.filter(([name]) => name.toLowerCase() === "lupo").map(([, number]) => number));
@@ -81,7 +81,7 @@ describe("the laws of scenes, on runs of actions made at random", () => {
     it("SCN-1–SCN-9: each action changes the scene as the model says, refuses what it refuses without writing anything, and logs only the opening, the close and its save publicly", async () => {
         const outcomes = new Set<string>();
         await fc.assert(
-            fc.asyncProperty(fc.array(actions, { minLength: 1, maxLength: 16 }), async (run) => {
+            fc.property(fc.array(actions, { minLength: 1, maxLength: 16 }), async (run) => {
                 const root = sceneCampaign();
                 let model: Model = { open: false, with: [], copies: [], left: [] };
 

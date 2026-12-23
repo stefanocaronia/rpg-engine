@@ -1,6 +1,6 @@
 // Money (MECCANICHE, MON-1–MON-8): examples, and laws checked on coin lists, purses and prices made at random (D-118).
 // The 5e values are the coin values of the SRD 5.2.1 (CC-BY-4.0); the other lists are invented, to keep the core generic.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addCoins, type Coin, coinList, coinsProblem, coinsText, formatAmount, formatTotal, isSafePurse, namesCoins, payCoins, type Purse, readAmount, readCoins, readSignedAmount, totalOf } from "../src/money/index.ts";
 
@@ -131,8 +131,8 @@ const cases = fc.oneof(lists, fc.constantFrom(fifth, fifthPlain, crowns, odd, fi
 const runs = { numRuns: 3000 };
 
 describe("the laws of money, on coin lists, purses and prices made at random", () => {
-    it("MON-5: a payment is refused exactly when the purse is worth less, and takes exactly the price, never leaving fewer than 0 coins", () => {
-        fc.assert(
+    it("MON-5: a payment is refused exactly when the purse is worth less, and takes exactly the price, never leaving fewer than 0 coins", async () => {
+        await fc.assert(
             fc.property(cases, ({ coins, purse, price }) => {
                 const payment = payCoins(purse, price, coins);
                 expect(payment === undefined).toBe(totalOf(purse, coins) < totalOf(price, coins));
@@ -146,8 +146,8 @@ describe("the laws of money, on coin lists, purses and prices made at random", (
         );
     });
 
-    it("MON-3, MON-5, D-128: a coin grows only as change, never a rare one, and with enough of each coin of the price nothing else moves", () => {
-        fc.assert(
+    it("MON-3, MON-5, D-128: a coin grows only as change, never a rare one, and with enough of each coin of the price nothing else moves", async () => {
+        await fc.assert(
             fc.property(cases, ({ coins, purse, price }) => {
                 const payment = payCoins(purse, price, coins);
 
@@ -164,8 +164,8 @@ describe("the laws of money, on coin lists, purses and prices made at random", (
         );
     });
 
-    it("MON-2, MON-3: an amount reads back as it is written, and coins added keep the total", () => {
-        fc.assert(
+    it("MON-2, MON-3: an amount reads back as it is written, and coins added keep the total", async () => {
+        await fc.assert(
             fc.property(cases, ({ coins, purse, price }) => {
                 expect(readAmount(formatAmount(purse, coins), coins) ?? {}).toEqual(purse);
                 expect(totalOf(addCoins(purse, price), coins)).toBe(totalOf(purse, coins) + totalOf(price, coins));

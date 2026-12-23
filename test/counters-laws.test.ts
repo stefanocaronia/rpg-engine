@@ -1,5 +1,5 @@
 // The laws of counters (MECCANICHE, CNT-1–CNT-10): the module on counters made at random, against a model that moves one unit at a time; change and write on pages made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,8 +16,8 @@ const counters = fc.record({ value: fc.integer({ min: -20, max: 40 }), max: fc.o
     .map((counter): Counter => Object.fromEntries(Object.entries(counter).filter(([, value]) => value !== undefined)) as unknown as Counter);
 
 describe("the laws of counters, on counters made at random", () => {
-    it("CNT-1: a counter the engine writes reads back the same, as a field and as text, and a field reads as the model of its text says", () => {
-        fc.assert(
+    it("CNT-1: a counter the engine writes reads back the same, as a field and as text, and a field reads as the model of its text says", async () => {
+        await fc.assert(
             fc.property(counters, (counter) => {
                 const written = { value: counter.value, ...(counter.max === undefined ? {} : { max: counter.max }) };
                 expect(readCounter(formatCounter(written))).toEqual(written);
@@ -26,7 +26,7 @@ describe("the laws of counters, on counters made at random", () => {
             }),
             runs,
         );
-        fc.assert(
+        await fc.assert(
             fc.property(fc.stringMatching(/^[ 0-9/+\-.a]{0,8}$/), (text) => {
                 expect(readCounter(text), text).toEqual(currentAndMaxByModel(text));
             }),
@@ -34,8 +34,8 @@ describe("the laws of counters, on counters made at random", () => {
         );
     });
 
-    it("CNT-3: by moves the value one unit at a time while it stays within its limits or comes nearer to them; what it cannot move is beyond", () => {
-        fc.assert(
+    it("CNT-3: by moves the value one unit at a time while it stays within its limits or comes nearer to them; what it cannot move is beyond", async () => {
+        await fc.assert(
             fc.property(counters, fc.integer({ min: -60, max: 60 }), (counter, by) => {
                 const { counter: after, beyond } = changeCounter(counter, { by });
                 const model = byModel(counter, by);
@@ -48,8 +48,8 @@ describe("the laws of counters, on counters made at random", () => {
         );
     });
 
-    it("CNT-4, CNT-5: spend takes exactly what is asked, when it is above 0 and there; to gives the value asked", () => {
-        fc.assert(
+    it("CNT-4, CNT-5: spend takes exactly what is asked, when it is above 0 and there; to gives the value asked", async () => {
+        await fc.assert(
             fc.property(counters, fc.integer({ min: -5, max: 45 }), counters, (counter, amount, target) => {
                 // Never below 0, nor below a minimum above it.
                 expect(canSpend(counter, amount)).toBe(amount > 0 && counter.value - amount >= Math.max(0, counter.min ?? 0));
@@ -64,8 +64,8 @@ describe("the laws of counters, on counters made at random", () => {
         );
     });
 
-    it("CNT-9: a counter is at 0, at its minimum, at its maximum, outside its limits or within them, as the model says", () => {
-        fc.assert(
+    it("CNT-9: a counter is at 0, at its minimum, at its maximum, outside its limits or within them, as the model says", async () => {
+        await fc.assert(
             fc.property(counters, (counter) => {
                 const lowest = counter.min ?? 0;
                 const model = distance(counter) > 0
@@ -117,8 +117,8 @@ const concernWorlds = fc.record({
 }));
 
 describe("the laws of whom a counter's change concerns, on worlds made at random", () => {
-    it("CNT-10: a page concerns the player when it is theirs or a companion's, an open quest, or inside one of them climbing the containers", () => {
-        fc.assert(
+    it("CNT-10: a page concerns the player when it is theirs or a companion's, an open quest, or inside one of them climbing the containers", async () => {
+        await fc.assert(
             fc.property(concernWorlds, (world) => {
                 for (const page of world.pages) {
                     const model = ["pc", "companion"].includes(String(page.fields.role)) || (page.type === "quest" && page.fields.status === "open")
@@ -167,7 +167,7 @@ describe("the laws of change and write on counters, on pages made at random", ()
     it("CNT-3–CNT-10: a run of changes and writes gives what the model gives, refuses what it refuses, and logs each change once, public just when it concerns the player", async () => {
         const outcomes = new Set<string>();
         await fc.assert(
-            fc.asyncProperty(holders, startingFields, fc.array(operations, { minLength: 1, maxLength: 6 }), async (holder, start, run) => {
+            fc.property(holders, startingFields, fc.array(operations, { minLength: 1, maxLength: 6 }), async (holder, start, run) => {
                 const root = makeTempFolder();
 
                 try {

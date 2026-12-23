@@ -1,6 +1,6 @@
 // The game master's avatars (D-662): avatar.yaml read and checked, each problem a line with its fix; a living drawing read by our own strict reader and held
 // to the allow-list, the first wall, against a table of attacks and property tests; what the page gets, a tree of allow-listed names and CSS written anew.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -442,9 +442,9 @@ describe("what the page gets of a drawing, the server's half of the second wall"
     const tree = treeOf(2);
     const written = (node: Made): string => `<${node.tag}${node.attributes.map(([name, value]) => ` ${name}="${escape(value)}"`).join("")}>${node.children.map(written).join("")}</${node.tag}>`;
 
-    it("holds only allow-listed names, and no value that starts a script or loads what is not the drawing's, for any drawing the reader passes", () => {
+    it("holds only allow-listed names, and no value that starts a script or loads what is not the drawing's, for any drawing the reader passes", async () => {
         let passed = 0;
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(tree, { maxLength: 4 }), (children) => {
                 const text = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:x="urn:x" viewBox="0 0 8 8"><g id="a"/>${children.map(written).join("")}</svg>`;
                 const reading = readDrawing(text, "a.svg", { moods: false, imageProblem: () => undefined });
@@ -476,7 +476,7 @@ describe("what the page gets of a drawing, the server's half of the second wall"
         expect(passed).toBeGreaterThan(20);
     });
 
-    it("writes CSS that reads back the same, and holds nothing that loads, for any CSS the reader passes", () => {
+    it("writes CSS that reads back the same, and holds nothing that loads, for any CSS the reader passes", async () => {
         const pieces = [
             "g",
             ".x",
@@ -514,7 +514,7 @@ describe("what the page gets of a drawing, the server's half of the second wall"
             "%",
         ];
         let passed = 0;
-        fc.assert(
+        await fc.assert(
             fc.property(fc.array(fc.constantFrom(...pieces), { maxLength: 24 }), (parts) => {
                 const reading = readSheet(parts.join(""));
 

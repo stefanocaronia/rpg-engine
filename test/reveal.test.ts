@@ -1,5 +1,5 @@
 // What characters learn (MECCANICHE, REV-1–REV-3): the cases of the table through the commands, and laws on runs of reveals made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -220,7 +220,7 @@ describe("the laws of reveal, on runs made at random", () => {
 
     it("REV-2: knows only grows, holds each link once, and a reveal done again changes nothing", async () => {
         await fc.assert(
-            fc.asyncProperty(reveals, async (run) => {
+            fc.property(reveals, async (run) => {
                 removeFolder(folder);
                 folder = await campaign();
 

@@ -1,5 +1,5 @@
 // The laws of rules as text (MECCANICHE, RUL-n), checked on rules texts generated at random (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { findRules, hasAllWords, isTitled, type RuleSection, ruleSections, shownRules } from "../src/rules/index.ts";
 
@@ -25,8 +25,8 @@ function sectionsOf(text: string): RuleSection[]
 }
 
 describe("the laws of rules as text", () => {
-    it("RUL-1: each section is the file's own text, holds its parts and not in its own text, and its path ends with its title below the path of the section that holds it", () => {
-        fc.assert(
+    it("RUL-1: each section is the file's own text, holds its parts and not in its own text, and its path ends with its title below the path of the section that holds it", async () => {
+        await fc.assert(
             fc.property(texts, (text) => {
                 const sections = sectionsOf(text);
 
@@ -54,8 +54,8 @@ describe("the laws of rules as text", () => {
         expect(sections.map((section) => [section.path.join(" › "), section.parts])).toEqual([["Cover", ["Hiding"]], ["Cover › Hiding", []], ["Cover", ["Hiding"]], ["Cover › Hiding", []]]);
     });
 
-    it("RUL-1: a title in a block of code is never a section, and a section never begins inside one", () => {
-        fc.assert(
+    it("RUL-1: a title in a block of code is never a section, and a section never begins inside one", async () => {
+        await fc.assert(
             fc.property(texts, (text) => {
                 const fenced = [...text.matchAll(/```\n# ([^\n]+)\n```/g)].length;
                 const headings = text.split("\n").filter((line) => /^#{1,6} /.test(line)).length - fenced;
@@ -66,8 +66,8 @@ describe("the laws of rules as text", () => {
         );
     });
 
-    it("RUL-3: a section named by its whole path is found among the first, after which come only sections that are not named", () => {
-        fc.assert(
+    it("RUL-3: a section named by its whole path is found among the first, after which come only sections that are not named", async () => {
+        await fc.assert(
             fc.property(texts, (text) => {
                 const sections = sectionsOf(text);
 
@@ -83,8 +83,8 @@ describe("the laws of rules as text", () => {
         );
     });
 
-    it("RUL-5: a search finds only sections with a form of its words, the better first", () => {
-        fc.assert(
+    it("RUL-5: a search finds only sections with a form of its words, the better first", async () => {
+        await fc.assert(
             fc.property(texts, searches, (text, search) => {
                 const found = findRules(sectionsOf(text), search).filter((finding) => !finding.titled);
                 expect(found.every((finding, index) => index === 0 || found[index - 1].score >= finding.score)).toBe(true);
@@ -96,8 +96,8 @@ describe("the laws of rules as text", () => {
         );
     });
 
-    it("RUL-6: an answer shows the first section found, never a text twice, and stays within its words unless one section alone is longer", () => {
-        fc.assert(
+    it("RUL-6: an answer shows the first section found, never a text twice, and stays within its words unless one section alone is longer", async () => {
+        await fc.assert(
             fc.property(texts, searches, fc.integer({ min: 0, max: 60 }), (text, search, budget) => {
                 const found = findRules(sectionsOf(text), search);
                 const { shown, others } = shownRules(found, budget);

@@ -1,5 +1,5 @@
 // The walk along a real city's ways (CIT-12): the graph of their lines, joined where the tiles cut and round them, and the shortest walk by it, with its turns.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Point, streetGraph, turnBetween, walkBetween, type WalkLine } from "../src/map/index.ts";
 
@@ -59,8 +59,8 @@ describe("the walk along a real city's ways (CIT-12)", () => {
         expect(turnBetween(straight?.legs[0] ?? corso, straight?.legs[1] ?? corso)).toBe("straight");
     });
 
-    it("CIT-12: a walk comes out the same whatever the order of the lines, and never longer than going round by every way", () => {
-        fc.assert(
+    it("CIT-12: a walk comes out the same whatever the order of the lines, and never longer than going round by every way", async () => {
+        await fc.assert(
             fc.property(fc.shuffledSubarray(town, { minLength: town.length, maxLength: town.length }), fc.integer({ min: -450, max: 450 }), fc.integer({ min: 50, max: 550 }), (lines, east, north) => {
                 const [first, second] = [walkBetween(streetGraph(town), at(east, 5), at(5, north)), walkBetween(streetGraph(lines), at(east, 5), at(5, north))];
                 expect(second?.metres).toBeCloseTo(first?.metres ?? 0, 6);

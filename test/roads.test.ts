@@ -1,5 +1,5 @@
 // Roads as a graph (MECCANICHE, ROA-1, ROA-4, TRV-4, D-262): lengths, the stops of a road, and the laws of the quickest way on roads made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatLength, formatStep, lengthsInUnits, readFirstLength, readLength, readSpeed } from "../src/core/length.ts";
 import { crossingAlong, directionName, directionTo, distanceBetween, meanPoint, pointAlong, pointFrom, quickestWay, readDirection, type Stretch, stretchesOf, type Way } from "../src/map/index.ts";
@@ -154,8 +154,8 @@ describe("positions to the metre (CIT-2, POS-1)", () => {
 
     const metres = fc.double({ min: -200000, max: 200000, noNaN: true });
 
-    it("CIT-2: written and read again, a position comes back to the metre, and writes the same again", () => {
-        fc.assert(fc.property(metres, metres, (east, north) => {
+    it("CIT-2: written and read again, a position comes back to the metre, and writes the same again", async () => {
+        await fc.assert(fc.property(metres, metres, (east, north) => {
             const written = formatPosition({ east, north });
             const read = readPosition(written);
             expect(read).toBeDefined();
@@ -165,9 +165,9 @@ describe("positions to the metre (CIT-2, POS-1)", () => {
         }));
     });
 
-    it("CIT-2: a position to the ten metres is written as it was before positions went to the metre", () => {
+    it("CIT-2: a position to the ten metres is written as it was before positions went to the metre", async () => {
         const tens = fc.integer({ min: -20000, max: 20000 }).map((count) => count * 10);
-        fc.assert(fc.property(tens, tens, (east, north) => {
+        await fc.assert(fc.property(tens, tens, (east, north) => {
             expect(formatPosition({ east, north })).toBe(tenMetres({ east, north }));
         }));
     });
@@ -177,8 +177,8 @@ describe("points of the map (POS-2, POS-4)", () => {
     const point = fc.record({ east: fc.integer({ min: -50000, max: 50000 }), north: fc.integer({ min: -50000, max: 50000 }) });
     const direction = fc.integer({ min: 0, max: 15 }).map((index) => index * 22.5);
 
-    it("POS-2: a point given by a relation is at the distance given from where it starts, in the direction given, which keeps its name", () => {
-        fc.assert(fc.property(point, direction, fc.integer({ min: 1, max: 100000 }), (from, degrees, metres) => {
+    it("POS-2: a point given by a relation is at the distance given from where it starts, in the direction given, which keeps its name", async () => {
+        await fc.assert(fc.property(point, direction, fc.integer({ min: 1, max: 100000 }), (from, degrees, metres) => {
             const to = pointFrom(from, degrees, metres);
             expect(distanceBetween(from, to)).toBeCloseTo(metres, 6);
             expect(directionName(directionTo(from, to))).toBe(directionName(degrees));
@@ -186,8 +186,8 @@ describe("points of the map (POS-2, POS-4)", () => {
         }));
     });
 
-    it("POS-2: the middle of relations that agree is the point of each", () => {
-        fc.assert(fc.property(point, direction, fc.integer({ min: 1, max: 100000 }), (target, degrees, metres) => {
+    it("POS-2: the middle of relations that agree is the point of each", async () => {
+        await fc.assert(fc.property(point, direction, fc.integer({ min: 1, max: 100000 }), (target, degrees, metres) => {
             const start = pointFrom(target, (degrees + 180) % 360, metres);
             const other = pointFrom(target, degrees, metres);
             const middle = meanPoint([pointFrom(start, degrees, metres), pointFrom(other, (degrees + 180) % 360, metres)]);
@@ -195,8 +195,8 @@ describe("points of the map (POS-2, POS-4)", () => {
         }));
     });
 
-    it("POS-4: a point a fraction of the way is on the line, at that fraction of the distance", () => {
-        fc.assert(fc.property(point, point, fc.double({ min: 0, max: 1, noNaN: true }), (from, to, fraction) => {
+    it("POS-4: a point a fraction of the way is on the line, at that fraction of the distance", async () => {
+        await fc.assert(fc.property(point, point, fc.double({ min: 0, max: 1, noNaN: true }), (from, to, fraction) => {
             const along = pointAlong(from, to, fraction);
             expect(distanceBetween(from, along) + distanceBetween(along, to)).toBeCloseTo(distanceBetween(from, to), 6);
             expect(distanceBetween(from, along)).toBeCloseTo(fraction * distanceBetween(from, to), 6);
@@ -218,8 +218,8 @@ describe("the quickest way (ROA-4, TRV-4)", () => {
         return value === undefined ? undefined : value * 10;
     };
 
-    it("TRV-4: no way is quicker, and among the quickest none is shorter; it exists exactly when a way does", () => {
-        fc.assert(fc.property(roads, speeds, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, list, from, to) => {
+    it("TRV-4: no way is quicker, and among the quickest none is shorter; it exists exactly when a way does", async () => {
+        await fc.assert(fc.property(roads, speeds, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, list, from, to) => {
             const speed = speedFrom(list);
             const way = quickestWay(stretches, { stop: from }, to, speed);
             const ways = allWays(stretches, from, to, speed);
@@ -233,8 +233,8 @@ describe("the quickest way (ROA-4, TRV-4)", () => {
         }));
     });
 
-    it("ROA-3, ROA-4: walked both ways at the same speed, a way back is as long as the way there, and every step follows a stretch that exists, from where the last ended", () => {
-        fc.assert(fc.property(roads, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, from, to) => {
+    it("ROA-3, ROA-4: walked both ways at the same speed, a way back is as long as the way there, and every step follows a stretch that exists, from where the last ended", async () => {
+        await fc.assert(fc.property(roads, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, from, to) => {
             const there = quickestWay(stretches, { stop: from }, to, () => 1);
             const back = quickestWay(stretches, { stop: to }, from, () => 1);
             expect(there?.length).toBe(back?.length);

@@ -1,6 +1,6 @@
 // A real city's map as data (MECCANICHE, CIT-9, CIT-10, CIT-11, CIT-12): the projection, the PMTiles archive and its vector tiles, the extract, its file, the
 // geocoder's address and answer, and the questions asked of the lines. Synthetic tiles only, around an anchor in the open sea, with invented names.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -74,8 +74,8 @@ function tileBorderEast(): number
 }
 
 describe("the projection (CIT-9)", () => {
-    it("CIT-9: metres and degrees go back and forth to a millimetre, anywhere a city may be", () => {
-        fc.assert(fc.property(
+    it("CIT-9: metres and degrees go back and forth to a millimetre, anywhere a city may be", async () => {
+        await fc.assert(fc.property(
             fc.double({ min: -70, max: 70, noNaN: true }),
             fc.double({ min: -179, max: 179, noNaN: true }),
             fc.double({ min: -20000, max: 20000, noNaN: true }),

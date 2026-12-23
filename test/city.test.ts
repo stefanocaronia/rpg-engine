@@ -1,6 +1,6 @@
 // A town on the world map (MECCANICHE, CIT-1–CIT-6, with ROA-1, ROA-2, ROA-5, ROA-7, POS-4, POS-5, TRV-15, VIEW-7): the cases of the table through the commands,
 // a town crossed by every command of the map, and laws on towns made at random.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -335,7 +335,7 @@ describe("towns at random (CIT-5, ROA-5, POS-4, CIT-2)", () => {
 
     it("ROA-5, CIT-5, TRV-7: after travel to a town the party stands at one of its gates, the quickest one", async () => {
         await fc.assert(
-            fc.asyncProperty(towns, async (drawn) => {
+            fc.property(towns, async (drawn) => {
                 const { places, lengths } = placesOf(drawn);
                 const best = lengths.indexOf(Math.min(...lengths));
                 fc.pre(lengths.filter((length) => length === lengths[best]).length === 1);
@@ -355,8 +355,8 @@ describe("towns at random (CIT-5, ROA-5, POS-4, CIT-2)", () => {
         );
     });
 
-    it("CIT-5, ROA-5, TRV-4: the way to a town with several gates goes by the quickest, and the way back by the same gate, as long", () => {
-        fc.assert(
+    it("CIT-5, ROA-5, TRV-4: the way to a town with several gates goes by the quickest, and the way back by the same gate, as long", async () => {
+        await fc.assert(
             fc.property(towns, (drawn) => {
                 const { world, lengths } = built(drawn);
                 const best = lengths.indexOf(Math.min(...lengths));
@@ -376,8 +376,8 @@ describe("towns at random (CIT-5, ROA-5, POS-4, CIT-2)", () => {
         );
     });
 
-    it("POS-4, CIT-5: a gate without a position is on the edge of its town, at the radius from the centre, toward its village; it is built (CIT-1)", () => {
-        fc.assert(
+    it("POS-4, CIT-5: a gate without a position is on the edge of its town, at the radius from the centre, toward its village; it is built (CIT-1)", async () => {
+        await fc.assert(
             fc.property(towns, (drawn) => {
                 const { world } = built(drawn);
 

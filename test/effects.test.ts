@@ -1,5 +1,5 @@
 // Effects as lines of text (MECCANICHE, EFF-1, EFF-2, EFF-9): the table of what reads, and laws checked at random (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { endedByDate } from "../src/commands/shared/scene/effects.ts";
 import { effectiveFields } from "../src/commands/shared/sheet/effect-layer.ts";
@@ -69,8 +69,8 @@ const effects: fc.Arbitrary<Effect> = fc.record({ name: words, by: keepers, valu
 });
 
 describe("the laws of effects, at random", () => {
-    it("EFF-1: an effect read back from its line is the same effect", () => {
-        fc.assert(
+    it("EFF-1: an effect read back from its line is the same effect", async () => {
+        await fc.assert(
             fc.property(effects, (effect) => {
                 expect(readEffect(formatEffect(effect))).toEqual({ effect });
             }),
@@ -78,9 +78,9 @@ describe("the laws of effects, at random", () => {
         );
     });
 
-    it("EFF-9: an effect counted in rounds ends at its turn in its round, at the start of its round without that turn in the order, and a round later anyway; never before its round", () => {
+    it("EFF-9: an effect counted in rounds ends at its turn in its round, at the start of its round without that turn in the order, and a round later anyway; never before its round", async () => {
         const names = ["Ennio", "Lena", "Annegato 1"];
-        fc.assert(
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: 9 }), fc.constantFrom(...names), fc.integer({ min: 1, max: 9 }), fc.constantFrom(...names), fc.subarray(names, { minLength: 1 }), (endRound, endTurn, round, turn, order) => {
                 const ends = endsAtTurn({ round: endRound, turn: endTurn }, round, turn, order);
                 const expected = round > endRound || (round === endRound && (turn === endTurn || !order.includes(endTurn)));
@@ -100,8 +100,8 @@ describe("the laws of the layer of values, at random", () => {
     )
         .map((effects) => effects.filter((effect, index) => effects.findIndex((other) => other.name === effect.name) === index) as Effect[]);
 
-    it("EFF-3: a field reads from the newest effect that gives it, then from the page, then from its base; never an effect of the base", () => {
-        fc.assert(
+    it("EFF-3: a field reads from the newest effect that gives it, then from the page, then from its base; never an effect of the base", async () => {
+        await fc.assert(
             fc.property(fieldsOf, fieldsOf, layers, layers, (own, inherited, effects, baseEffects) => {
                 const base: Page = { name: "Annegato", type: "creature", path: "world/creatures/Annegato.md", fields: { ...inherited, ...(baseEffects.length === 0 ? {} : { effects: baseEffects.map(formatEffect) }) }, body: "" };
                 const page: Page = { name: "Zanna", type: "character", path: "world/characters/Zanna.md", fields: { ...own, creature: "[[Annegato]]", ...(effects.length === 0 ? {} : { effects: effects.map(formatEffect) }) }, body: "" };
@@ -118,10 +118,10 @@ describe("the laws of the layer of values, at random", () => {
         );
     });
 
-    it("EFF-8: an effect ends in time when its end is a game date that has come, and only then", () => {
+    it("EFF-8: an effect ends in time when its end is a game date that has come, and only then", async () => {
         const dates = fc.constantFrom("day 1, 18:10", "day 2", "day 1", "domani", "day 1, 18:00");
         const nows = fc.constantFrom({ day: 1, minute: 18 * 60 }, { day: 1, minute: 18 * 60 + 10 }, { day: 2, minute: 0 }, { day: 3 });
-        fc.assert(
+        await fc.assert(
             fc.property(dates, nows, fc.boolean(), (date, now, inRounds) => {
                 const effect: Effect = { name: "Scudo", values: [], end: inRounds ? { round: 2, turn: "Ennio" } : { date } };
                 const end = readGameDate(date);
@@ -133,9 +133,9 @@ describe("the laws of the layer of values, at random", () => {
 });
 
 describe("the law of rounds, played out", () => {
-    it("EFF-9: an effect of N rounds, added on someone's turn, ends when the turns come back to them N rounds later, and never before", () => {
+    it("EFF-9: an effect of N rounds, added on someone's turn, ends when the turns come back to them N rounds later, and never before", async () => {
         const names = ["Ennio", "Lena", "Annegato 1", "Annegato 2"];
-        fc.assert(
+        await fc.assert(
             fc.property(fc.shuffledSubarray(names, { minLength: 1 }), fc.nat({ max: 3 }), fc.integer({ min: 1, max: 5 }), (order, start, rounds) => {
                 const owner = order[start % order.length];
                 const end = { round: 1 + rounds, turn: owner };

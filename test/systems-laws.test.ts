@@ -1,5 +1,5 @@
 // The laws of the pages of a game system (MECCANICHE, SYS-n), checked on worlds generated at random (D-118).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -96,8 +96,8 @@ function worlds(): fc.Arbitrary<World>
 }
 
 describe("the laws of the pages of a game system, on worlds made at random", () => {
-    it("SYS-3: a name finds the campaign's page, else the system's; two of the campaign stop the command, and none of the system stands in", () => {
-        fc.assert(
+    it("SYS-3: a name finds the campaign's page, else the system's; two of the campaign stop the command, and none of the system stands in", async () => {
+        await fc.assert(
             fc.property(worlds(), fc.constantFrom(...names, "Zanna", "Nessuno"), (world, name) => {
                 const own = world.pages.filter((page) => comparableText(page.name) === comparableText(name));
                 const system = world.system?.pages.find((page) => comparableText(page.name) === comparableText(name));
@@ -115,8 +115,8 @@ describe("the laws of the pages of a game system, on worlds made at random", () 
         );
     });
 
-    it("SYS-3: a name wins over an alias wherever it is, and the campaign's aliases over the system's", () => {
-        fc.assert(
+    it("SYS-3: a name wins over an alias wherever it is, and the campaign's aliases over the system's", async () => {
+        await fc.assert(
             fc.property(worlds(), fc.constantFrom(...names, "Lupone"), (world, name) => {
                 const named = (pages: Page[]): Page[] => pages.filter((page) => comparableText(page.name) === comparableText(name));
                 const aliased = (pages: Page[]): Page[] => pages.filter((page) => (page.fields.aliases as string[] | undefined)?.some((alias) => comparableText(alias) === comparableText(name)) === true);
@@ -133,8 +133,8 @@ describe("the laws of the pages of a game system, on worlds made at random", () 
         );
     });
 
-    it("SYS-7: a chain goes from the campaign into the system, by the nearest page of each name, and reads what the campaign does not hold from there", () => {
-        fc.assert(
+    it("SYS-7: a chain goes from the campaign into the system, by the nearest page of each name, and reads what the campaign does not hold from there", async () => {
+        await fc.assert(
             fc.property(worlds(), (world) => {
                 for (const page of world.pages) {
                     const chain = baseChain(world, page);
@@ -147,8 +147,8 @@ describe("the laws of the pages of a game system, on worlds made at random", () 
         );
     });
 
-    it("SYS-2, SYS-6: a page of the system is in no place, whoever lists it, and is never written nor moved, nor does anything go into it", () => {
-        fc.assert(
+    it("SYS-2, SYS-6: a page of the system is in no place, whoever lists it, and is never written nor moved, nor does anything go into it", async () => {
+        await fc.assert(
             fc.property(worlds(), (world) => {
                 for (const page of world.system?.pages ?? []) {
                     expect(locate(world, page)).toEqual({ chain: [], alsoIn: [] });
@@ -204,8 +204,8 @@ function layeredWorlds(): fc.Arbitrary<{ plain: World; layered: World; }>
 }
 
 describe("the laws of the campaign's layers over the pages of a game system, on worlds made at random (SYS-11)", () => {
-    it("SYS-11: without layers, every page of the system is the very one it was", () => {
-        fc.assert(
+    it("SYS-11: without layers, every page of the system is the very one it was", async () => {
+        await fc.assert(
             fc.property(worlds(), (world) => {
                 const pages = world.system?.pages ?? [];
                 const { pages: merged, stray } = layeredPages(pages, [], "layers/5e");
@@ -216,8 +216,8 @@ describe("the laws of the campaign's layers over the pages of a game system, on 
         );
     });
 
-    it("SYS-11, SYS-7: what derives from a layered page reads the layer's values, and the page stays the system's, in no place", () => {
-        fc.assert(
+    it("SYS-11, SYS-7: what derives from a layered page reads the layer's values, and the page stays the system's, in no place", async () => {
+        await fc.assert(
             fc.property(layeredWorlds(), ({ plain, layered }) => {
                 for (const page of layered.pages) {
                     const holder = [page, ...baseChain(layered, page)].find((candidate) => Object.hasOwn(candidate.fields, "hp"));
@@ -236,8 +236,8 @@ describe("the laws of the campaign's layers over the pages of a game system, on 
         );
     });
 
-    it("SYS-11, STK-1: a kind stays a kind, and a layer never gives it uses", () => {
-        fc.assert(
+    it("SYS-11, STK-1: a kind stays a kind, and a layer never gives it uses", async () => {
+        await fc.assert(
             fc.property(layeredWorlds(), ({ plain, layered }) => {
                 for (const page of plain.system?.pages ?? []) {
                     const merged = systemPageNamed(layered, page.name);
@@ -248,8 +248,8 @@ describe("the laws of the campaign's layers over the pages of a game system, on 
         );
     });
 
-    it("SYS-11: a layer on one section keeps the table of the page, and its text replaces that section alone", () => {
-        fc.assert(
+    it("SYS-11: a layer on one section keeps the table of the page, and its text replaces that section alone", async () => {
+        await fc.assert(
             fc.property(layeredWorlds(), ({ plain, layered }) => {
                 for (const page of plain.system?.pages ?? []) {
                     const merged = systemPageNamed(layered, page.name);
@@ -264,8 +264,8 @@ describe("the laws of the campaign's layers over the pages of a game system, on 
         );
     });
 
-    it("SYS-11: a layer written holds only what differs from the system, and read back over it gives what was written; the rest of the root is untouched", () => {
-        fc.assert(
+    it("SYS-11: a layer written holds only what differs from the system, and read back over it gives what was written; the rest of the root is untouched", async () => {
+        await fc.assert(
             fc.property(fc.constantFrom("12/12", "11/11", "7/7"), fc.constantFrom("11/11", "7/7"), (wanted, shipped) => {
                 const folder = makeTempFolder();
 
