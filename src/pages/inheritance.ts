@@ -4,7 +4,7 @@ import { introductionText, secretNames, sectionTitles, textParts } from "./markd
 import { isEmptyField, isStandardField, misspelledStandardField } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage } from "./system-pages.ts";
 import type { PageType } from "./types.ts";
-import { isPartyMember, linksIn, type Page, pagesWithName, systemPageNamed, type World } from "./world.ts";
+import { isPartyMember, linksIn, type Page, pagesWithName, systemPageNamed, type World } from "./world/index.ts";
 
 // The field in which a page of a type names what it derives from, named after the type of its base: for a character or a creature, the creature it is a kind of;
 // for an item, the item (INH-1, D-164). On other types a field with that name means something else, such as the wolf of a trophy, and passes nothing on.

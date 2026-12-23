@@ -5,7 +5,7 @@ import { countedText, readEntry, stackEntry } from "./stacks/entry.ts";
 import { canCount, goodsLinked, isKind, pageNamedQuietly } from "./stacks/kinds.ts";
 import { canHold, containerFieldOf } from "./standard-fields.ts";
 import type { PageType } from "./types.ts";
-import { type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, titlesOf, type World } from "./world.ts";
+import { type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, titlesOf, type World } from "./world/index.ts";
 
 /**
  * What an entry of text names: the one page, with the entry written as a link to it and, for a section several pages share, the holder's list that chose it

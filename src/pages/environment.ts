@@ -1,7 +1,7 @@
 // What holds inside a place, for everything it contains (D-119, D-153, ENV-1–ENV-4).
 import { comparableText } from "../core/text.ts";
 import { isEmptyField, isFieldName } from "./standard-fields.ts";
-import { locate, type Page, type World } from "./world.ts";
+import { locate, type Page, type World } from "./world/index.ts";
 
 /** One entry of a place's environment, as light: dark. */
 export interface EnvironmentEntry

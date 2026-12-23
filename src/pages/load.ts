@@ -4,7 +4,7 @@ import { inheritedFields } from "./inheritance.ts";
 import { readEntry } from "./stacks/entry.ts";
 import { entryKind, entryPage, stacksOf } from "./stacks/kinds.ts";
 import { containerFieldOf } from "./standard-fields.ts";
-import { type Page, textsIn, validHoldersOf, type World } from "./world.ts";
+import { type Page, textsIn, validHoldersOf, type World } from "./world/index.ts";
 
 /**
  * How a system weighs what one carries: the field of an item's weight, how many coins make one unit of weight, the field of an item whose contents weigh

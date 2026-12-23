@@ -7,7 +7,7 @@ import { isNeverInherited } from "./inheritance.ts";
 import { layerParts, layersFolderName, layerTakes, systemOriginal } from "./layers.ts";
 import { introductionText, partContent, readSection, repeatedNames, sectionTitles, writeText } from "./markdown.ts";
 import { systemLabel } from "./system-pages.ts";
-import type { Page, World } from "./world.ts";
+import type { Page, World } from "./world/index.ts";
 import type { PageChange } from "./write-page.ts";
 
 /** What a write did to a layer: its file, whether it changed or went, and the fields set, given back to the system's value, or removed. */

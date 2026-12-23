@@ -44,7 +44,7 @@ AGENTS.md, CLAUDE.md, .mcp.json, .claude/, .codex/, .agents/, opencode.json, .op
 
 ### Pages
 
-A page is a markdown file under `world/` ([pages/world.ts](../src/pages/world.ts)): its name is the file name, its type the first folder, its fields the YAML frontmatter. The format is Obsidian's: `[[links]]`, headings make sections, `> [!secret] Name` blocks. Standard fields ([pages/standard-fields.ts](../src/pages/standard-fields.ts)) have fixed meanings; others are free or declared by the system. Commands write with `writePage` ([pages/write-page.ts](../src/pages/write-page.ts)).
+A page is a markdown file under `world/` ([pages/world/](../src/pages/world/)): its name is the file name, its type the first folder, its fields the YAML frontmatter. The format is Obsidian's: `[[links]]`, headings make sections, `> [!secret] Name` blocks. Standard fields ([pages/standard-fields.ts](../src/pages/standard-fields.ts)) have fixed meanings; others are free or declared by the system. Commands write with `writePage` ([pages/write-page.ts](../src/pages/write-page.ts)).
 
 ### An adventure
 
@@ -76,7 +76,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 
 | Mechanism | What it does | Where |
 |---|---|---|
-| World | Campaign and system pages in a frozen `World`; system pages read-only, with version, translation and the campaign's layer merged over them; only `write` with `layer` writes a layer | [pages/world.ts](../src/pages/world.ts), [pages/layers.ts](../src/pages/layers.ts) |
+| World | Campaign and system pages in a frozen `World`; system pages read-only, with version, translation and the campaign's layer merged over them; only `write` with `layer` writes a layer | [pages/world/](../src/pages/world/), [pages/layers.ts](../src/pages/layers.ts) |
 | Inheritance | A character derives from its `creature`, an item from its `item`; a page keeps only its differences | [pages/inheritance.ts](../src/pages/inheritance.ts) |
 | Containers | A page never records where it is: its container lists it; `locate` climbs the chain; `inventory`, `contains` and `equipped` list only pages that exist | [pages/containers.ts](../src/pages/containers.ts), [pages/things.ts](../src/pages/things.ts) |
 | Stacks | Goods counted where they are held, `[[Torch]] 7` | [pages/stacks/](../src/pages/stacks/) |

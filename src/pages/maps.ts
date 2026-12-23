@@ -1,7 +1,7 @@
 // Maps (D-320, POS-8): the main one, and those places hold, each with coordinates of its own or aligned with another place's map, under it or as its mirror.
 // A page is on the map of the nearest place of its chain that holds one, as the engine works out where a thing is by climbing its containers.
 import type { Problem } from "../core/problem.ts";
-import { locate, type Page, pagesWithName, type World } from "./world.ts";
+import { locate, type Page, pagesWithName, type World } from "./world/index.ts";
 
 /** How a place holds its map: with coordinates of its own, or with those of another place's map, under it or as its mirror. */
 export type MapField = { how: "own"; } | { how: "under" | "mirror"; of: string; };

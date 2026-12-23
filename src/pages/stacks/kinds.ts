@@ -3,7 +3,7 @@ import { comparableText, withArticle } from "../../core/text.ts";
 import { baseChain, inheritedFields } from "../inheritance.ts";
 import { containerFieldOf } from "../standard-fields.ts";
 import { alwaysInList, isDeclaredUncounted } from "../system-pages.ts";
-import { heldNames, isCountedItem, type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
+import { heldNames, isCountedItem, type Page, pageNamed, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world/index.ts";
 import { countedText, readEntry } from "./entry.ts";
 
 // A counter with a maximum, as uses: 10/10: what a thing of its own spends, which a stack cannot keep (STK-1).

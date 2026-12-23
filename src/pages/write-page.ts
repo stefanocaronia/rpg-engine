@@ -12,7 +12,25 @@ import { canHold, checkStandardFields, containerFieldOf, containerFields, isFiel
 import { alwaysInList, alwaysInMessage, heldSystemPageMessage, hidingMessage, readOnlyMessage, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { strayThing, strayThingsMessage } from "./things.ts";
 import { type PageType, pageTypeNames, pageTypes, worldFolderName } from "./types.ts";
-import { checkPageName, findPage, heldNames, holdersOf, holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, pagesWithName, readPage, systemPagesTitled, textsIn, validHoldersOf, withPage, type World } from "./world.ts";
+import {
+    checkPageName,
+    findPage,
+    heldNames,
+    holdersOf,
+    holdingField,
+    holdingFields,
+    isCountedItem,
+    linksIn,
+    locate,
+    type Page,
+    pagesWithName,
+    readPage,
+    systemPagesTitled,
+    textsIn,
+    validHoldersOf,
+    withPage,
+    type World,
+} from "./world/index.ts";
 
 /** What to change on a page: its fields, and the text of its introduction, of one section or of one secret. */
 export interface PageChange extends FieldChange

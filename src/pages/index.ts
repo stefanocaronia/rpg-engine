@@ -110,6 +110,6 @@ export {
     versionTranslations,
     withPage,
     type World,
-} from "./world.ts";
+} from "./world/index.ts";
 export { type LayerWrite, removeLayer, writeLayer } from "./write-layer.ts";
 export { checkFieldChange, type PageChange, writePage } from "./write-page.ts";

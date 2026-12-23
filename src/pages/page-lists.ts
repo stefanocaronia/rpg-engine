@@ -6,7 +6,7 @@ import { links, sectionTitles } from "./markdown.ts";
 import { pageNamedQuietly } from "./stacks/kinds.ts";
 import { candidatesText, linkTo, type NamedEntry, namedEntry, pagesMeant, type StrayThing, strayThing, thingListsOf } from "./things.ts";
 import type { PageType } from "./types.ts";
-import { type Page, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, type World } from "./world.ts";
+import { type Page, pagesWithName, systemPageNamed, systemPagesTitled, textsIn, type World } from "./world/index.ts";
 
 /**
  * Who holds a list: its name and type; its text, where a bare name in a list of sections is one of its sections; and its fields, whose page lists say which of

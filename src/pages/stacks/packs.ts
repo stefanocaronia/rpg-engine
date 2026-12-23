@@ -4,7 +4,7 @@ import type { FieldChange } from "../file.ts";
 import { inheritedFields } from "../inheritance.ts";
 import { thingListsOf } from "../things.ts";
 import type { PageType } from "../types.ts";
-import { type Page, textsIn, type World } from "../world.ts";
+import { type Page, textsIn, type World } from "../world/index.ts";
 import { countOf, readEntry, stackEntry } from "./entry.ts";
 import { entryPage } from "./kinds.ts";
 

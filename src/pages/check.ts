@@ -14,7 +14,7 @@ import { missingKindMessage, strayStackProblems } from "./stacks/writes.ts";
 import { canHold, containerFieldOf, containerFields, heldTypesText, isEmptyField, isStandardField, misspelledStandardField, standardFieldProblem } from "./standard-fields.ts";
 import { alwaysInList, alwaysInMessage, declaredKind, systemKnowsReason, systemLabel, titleTakenMessage } from "./system-pages.ts";
 import { candidatesText } from "./things.ts";
-import { holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world.ts";
+import { holdingField, holdingFields, isCountedItem, linksIn, locate, type Page, systemFirstFix, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "./world/index.ts";
 
 /** A container listing a page: which container, in which field, with which entry as written. */
 interface Listing

@@ -6,7 +6,7 @@ import { containerFieldOf, containerFields, isCoreField, isStandardField } from 
 import { declaredKind } from "../system-pages.ts";
 import { newThingCall, strayThing, strayThingsMessage } from "../things.ts";
 import type { PageType } from "../types.ts";
-import { type Page, pageNamed, pagesWithName, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world.ts";
+import { type Page, pageNamed, pagesWithName, searchSystemPages, systemPageNamed, systemPagesTitled, textsIn, validHoldersOf, type World } from "../world/index.ts";
 import type { PageChange } from "../write-page.ts";
 import { countedText, countOf, entryOfKind, readEntry, stackEntry } from "./entry.ts";
 import { canCount, entryKind, entryPage, goodsLinked, goodsNamed, isKind, notKindReason, ownStack, type Stack, stacksOf } from "./kinds.ts";

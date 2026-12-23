@@ -6,7 +6,7 @@ import { comparableText, sameName } from "../core/text.ts";
 import { isNeverInherited } from "./inheritance.ts";
 import { introductionText, partContent, sectionAbove, textParts, writeText } from "./markdown.ts";
 import { kindIn } from "./system-pages.ts";
-import type { Page } from "./world.ts";
+import type { Page } from "./world/index.ts";
 
 /** The folder of a campaign that holds its layers, one folder for each game system. */
 export const layersFolderName = "layers";

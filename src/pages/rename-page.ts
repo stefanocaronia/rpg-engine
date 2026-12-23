@@ -5,7 +5,7 @@ import { files } from "../core/store.ts";
 import { comparableText, linkTargetName } from "../core/text.ts";
 import { changeFields, type FieldChange, joinPageFile, readFields, splitPageFile } from "./file.ts";
 import { inProse } from "./markdown.ts";
-import { checkPageName, otherPagesWithAlias, type Page, pagesWithName, systemPageNamed, textsIn, type World } from "./world.ts";
+import { checkPageName, otherPagesWithAlias, type Page, pagesWithName, systemPageNamed, textsIn, type World } from "./world/index.ts";
 
 /** A page renamed: its new file, and the pages whose links now name it so. */
 export interface Renamed

@@ -1,7 +1,7 @@
 // Levels (LVL-1, LVL-2, D-641): the floors of a building, the decks of a ship, the levels of a dungeon or a network, each a place its structure holds in
 // contains, with a number. A page is on the level of the nearest place of its chain that has one, as the engine works out where a thing is by climbing.
 import type { Problem } from "../core/problem.ts";
-import { locate, type Page, type World } from "./world.ts";
+import { locate, type Page, type World } from "./world/index.ts";
 
 /** A level and its place in a structure (LVL-1): the place, its number, higher above, and the structure that holds it. */
 export interface Level

@@ -3,7 +3,7 @@ import type { FieldKind } from "../core/field-kind.ts";
 import { rememberedByObject } from "../core/memo.ts";
 import { comparableText, languageName, withArticle } from "../core/text.ts";
 import type { PageType } from "./types.ts";
-import type { Page, World } from "./world.ts";
+import type { Page, World } from "./world/index.ts";
 
 /**
  * Why a page of the game system never goes in a knows: anyone may know its rules, and a creature's numbers are the master's, which the player's view never

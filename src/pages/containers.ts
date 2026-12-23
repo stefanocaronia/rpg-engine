@@ -9,7 +9,7 @@ import { notKindReason } from "./stacks/kinds.ts";
 import { canHold, containerFieldOf, isEmptyField } from "./standard-fields.ts";
 import { heldSystemPageMessage, systemLabel } from "./system-pages.ts";
 import type { PageType } from "./types.ts";
-import { holdingFields, linksIn, locate, type Page, readPage, withPage, type World } from "./world.ts";
+import { holdingFields, linksIn, locate, type Page, readPage, withPage, type World } from "./world/index.ts";
 
 /** A stack to set in a container's list (STK-3): the kind's name, its new count, 0 to take it away, and its label. */
 export interface StackCount
