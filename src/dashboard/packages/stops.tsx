@@ -3,12 +3,12 @@
 // written for the master, only for one fixed by hand, whose files they point into. Packages, Settings and Help stay open. Once none is left the game goes on by itself, at the next reading.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
-import { addSource, changePackage, type PackageOutcome, type PackageWork, readPackages } from "../api.ts";
 import type { ShownStop } from "../data.ts";
 import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { t } from "../text.ts";
+import { addSource, changePackage, type PackageOutcome, type PackageWork, readPackages } from "./api.ts";
 import { wishEngine } from "./engine.tsx";
 import { addedText, doneText, failure } from "./outcomes.tsx";
 import { PackageRow, type Said, SaidNote, WorkNote } from "./rows.tsx";

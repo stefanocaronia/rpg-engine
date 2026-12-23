@@ -4,7 +4,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { type Section, sectionLabel } from "../address.ts";
-import { readEngine } from "../api.ts";
+import { readEngine } from "../packages/api.ts";
 import { CardHeader } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { systemNameLabel, systemTitleLabel } from "../parts/labels.ts";

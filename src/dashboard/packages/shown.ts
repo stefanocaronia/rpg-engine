@@ -1,8 +1,8 @@
 // What the packages show on the page, read beside the game: their widgets (D-502) and their page modules, for their cards in the pages and their own pages
 // (D-511). They show as they come, so that a slow hook never holds the page back, and stay as they were when a reading of them fails.
 import { useRef, useState } from "preact/hooks";
-import { readModules, readWidgets } from "../api.ts";
 import type { ShownModule, ShownWidget } from "../data.ts";
+import { readModules, readWidgets } from "./api.ts";
 import { codeOfModule, preloadModules } from "./page-code.tsx";
 
 export interface PackagesShown

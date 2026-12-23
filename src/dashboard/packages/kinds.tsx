@@ -1,13 +1,13 @@
 // What is installed, by kind: the game system, the adventures, the extensions, the themes, the avatars and the languages, a card each (D-574).
 import type { ComponentChildren } from "preact";
 import { sectionAddress } from "../address.ts";
-import type { Catalog, CatalogEntry, PackagesView } from "../api.ts";
 import { CardHead } from "../parts/card.tsx";
 import { iconPath } from "../parts/icons.tsx";
 import { phraseLabel } from "../parts/labels.ts";
 import { chosenAvatar } from "../shell/avatars.ts";
 import { shownInstalledTheme } from "../shell/system-style.ts";
 import { t } from "../text.ts";
+import type { Catalog, CatalogEntry, PackagesView } from "./api.ts";
 import type { Asking } from "./asking.tsx";
 import { avatarEntryOf, entryOf, languageEntryOf, newerOf, newerVersion, themeEntryOf } from "./catalog.tsx";
 import { AdventureRow, AvatarRow, ExtensionRow, LanguageRow, languageTitle, MissingRow, SystemRow, ThemeRow } from "./installed.tsx";

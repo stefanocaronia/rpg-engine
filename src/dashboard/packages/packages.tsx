@@ -5,13 +5,13 @@
 // not ours with code, or a folder added to the library, waits for the player's yes in a window of their computer, said in every tab.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
-import type { Catalog, CatalogEntry, PackageKind } from "../api.ts";
 import type { ShownLayer } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { useAvatars } from "../shell/avatars.ts";
 import { PageHead } from "../shell/pages.tsx";
 import { PageTabs } from "../shell/tabs.tsx";
 import { t } from "../text.ts";
+import type { Catalog, CatalogEntry, PackageKind } from "./api.ts";
 import { AskFirst, type Asking } from "./asking.tsx";
 import { AddField, CatalogList, entryTitle, updateCount } from "./catalog.tsx";
 import { ChangedPages } from "./changes.tsx";

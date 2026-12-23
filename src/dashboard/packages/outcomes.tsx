@@ -1,8 +1,8 @@
 // What a change of the Packages page came to, in the player's words: what went wrong, what was added or done, what uninstalling does.
-import type { EngineOutcome, PackageAction, PackageKind, PackageOutcome, PackageWork } from "../api.ts";
 import { writing } from "../kind.ts";
 import { defaultThemeName } from "../shell/product.ts";
 import { t } from "../text.ts";
+import type { EngineOutcome, PackageAction, PackageKind, PackageOutcome, PackageWork } from "./api.ts";
 import type { Said } from "./rows.tsx";
 
 /** What went wrong, in the page's words, with the engine's under them: the no, a computer with no window for the yes, the work of another package. */

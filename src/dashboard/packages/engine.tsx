@@ -2,13 +2,13 @@
 // notice of a newer one (T-219).
 import { useEffect, useRef } from "preact/hooks";
 import { type Section, sectionAddress } from "../address.ts";
-import type { EngineView } from "../api.ts";
 import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import type { Notice } from "../shell/notices.tsx";
 import { useKeptText } from "../shell/prefs.ts";
 import { t } from "../text.ts";
+import type { EngineView } from "./api.ts";
 import { PackageRow, type RowState, SaidNote, UpdateButton, UpdateOffer, VersionMeta, WorkNote } from "./rows.tsx";
 
 /** RPG Engine installed from the page, and how the chat comes to use it; `now` when it was installed since this page was drawn. */

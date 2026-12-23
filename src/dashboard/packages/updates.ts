@@ -1,8 +1,8 @@
 // Whether something installed has an update, for the dot on Packages in the side bar and the phone's menu: RPG Engine and the campaign's packages, npm asked at
 // most once a day and the versions here read now, as the page opens and never waited for; the Packages page, which reads its catalog, says its own count once it has it.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type EngineView, readEngine, readPackageUpdates } from "../api.ts";
 import { t } from "../text.ts";
+import { type EngineView, readEngine, readPackageUpdates } from "./api.ts";
 import { keptUpdate } from "./engine.tsx";
 
 /** What the page knows of updates: RPG Engine as its card reads it, how many updates there are, and how the Packages page says its own count. */

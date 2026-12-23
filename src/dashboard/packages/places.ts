@@ -1,5 +1,5 @@
 // The places of the Packages page, by the key each row, card and field goes by: where a work shows and what came of it, and in which tab.
-import type { Catalog, PackageKind, PackagesView, PackageWork } from "../api.ts";
+import type { Catalog, PackageKind, PackagesView, PackageWork } from "./api.ts";
 
 /** The page's three tabs (D-488, D-491 (13)): what is here, first, what can be added, and the campaign's library. */
 export type PackagesTab = "installed" | "add" | "library";

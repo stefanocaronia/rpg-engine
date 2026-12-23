@@ -1,11 +1,11 @@
 // The Library tab: the folders of the player's books on this computer, which this campaign uses, and the field that adds one.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { LibraryEntry, LibraryView } from "../api.ts";
 import { writing } from "../kind.ts";
 import { CardHead } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { t } from "../text.ts";
+import type { LibraryEntry, LibraryView } from "./api.ts";
 import { PackageRow, type RowState, SaidNote, WorkNote } from "./rows.tsx";
 
 // How often the library is read again while its books are being read, for their counts.

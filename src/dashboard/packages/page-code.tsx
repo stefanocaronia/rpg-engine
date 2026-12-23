@@ -5,12 +5,13 @@
 // whoever fixes it. The shapes are rpg-engine/page's, which src/page.ts declares.
 import { Component, type ComponentChildren, type ComponentType, createContext, render, type VNode } from "preact";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { readView, readWidgetData, runCommand } from "../api.ts";
+import { readView, runCommand } from "../api.ts";
 import type { AskedTarget, FigureSize, Member, PackageCode, RestDice, SheetGroup, SheetRoll, SheetValue, ShownModule, ShownRoll, Tone, WidgetText, WidgetTrack, WidgetValue } from "../data.ts";
 import { fieldLabel, phraseLabel, rollLabel } from "../parts/labels.ts";
 import type { MapMaterial } from "../place/drawn.tsx";
 import { shownTheme } from "../shell/theme.ts";
 import { isolated, numberText, pageDirection, pageLocale } from "../text.ts";
+import { readWidgetData } from "./api.ts";
 import { PeopleContext } from "./people.ts";
 
 /** Where a figure is drawn: a chip in the top, a card beside the rolls, a card in a page, a roll's card, the panel on someone of the party (D-516), or a cell of an item's row on the sheet. */

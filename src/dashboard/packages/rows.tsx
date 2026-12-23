@@ -1,13 +1,13 @@
 // The pieces every row of the Packages page is made of: the row itself, whose a package is, its version, its buttons, the work under way and what happened.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-import type { PackageKind, PackageWork, ShownOrigin } from "../api.ts";
 import { writing } from "../kind.ts";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
-import { Command } from "../settings/settings.tsx";
+import { Command } from "../settings/command.tsx";
 import { productName } from "../shell/product.ts";
 import { isolated, pageLocale, t } from "../text.ts";
+import type { PackageKind, PackageWork, ShownOrigin } from "./api.ts";
 
 /** What happened to the player's last change, said where it was made: a row, a card, or the field. */
 export interface Said

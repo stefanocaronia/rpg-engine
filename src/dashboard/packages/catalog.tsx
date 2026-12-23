@@ -1,7 +1,6 @@
 // The Add tab: the catalog of what npm and GitHub offer, the field that adds from a link, a name, a folder or a file, and how the catalog sees what is here.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Catalog, CatalogEntry, PackageKind, PackagesView, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage } from "../api.ts";
 import { writing } from "../kind.ts";
 import { chooseAlong } from "../parts/arrows.ts";
 import { useMedia } from "../parts/card.tsx";
@@ -10,6 +9,7 @@ import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
 import { foldedText, isolated, t } from "../text.ts";
+import type { Catalog, CatalogEntry, PackageKind, PackagesView, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage } from "./api.ts";
 import { Origin, PackageRow, pageLanguage, type RowState, SaidNote, WorkNote } from "./rows.tsx";
 
 // The rows of the catalog shown before "Show more": fewer on a phone, where the installed come after it.

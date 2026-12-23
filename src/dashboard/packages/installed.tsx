@@ -1,6 +1,5 @@
 // The rows of what is installed: the game systems, the campaign's adventures, the extensions, those the campaign lacks, the themes, the languages.
 import type { ComponentChildren } from "preact";
-import type { ShownAdventure, ShownExtension, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage, ShownSystem } from "../api.ts";
 import { writing } from "../kind.ts";
 import { gameDateLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
@@ -11,6 +10,7 @@ import { AvatarView } from "../shell/avatar.tsx";
 import { avatarsRead } from "../shell/avatars.ts";
 import { gameStyle } from "../shell/system-style.ts";
 import { t } from "../text.ts";
+import type { ShownAdventure, ShownExtension, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage, ShownSystem } from "./api.ts";
 import { OwnPageLinks } from "./page.tsx";
 import { Origin, PackageRow, pageLanguage, ReportLink, type RowState, SaidNote, UninstallButton, UpdateButton, VersionMeta, WorkNote } from "./rows.tsx";
 

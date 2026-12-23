@@ -1,8 +1,8 @@
 // The work on the packages: one at a time, shown where it was asked while it lasts, then what came of it, and what is here read again.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { addFile, addSource, type CatalogEntry, changeLibrary, changePackage, type PackageAction, type PackageKind, type PackageOutcome, type PackageWork, updateEngine } from "../api.ts";
 import { writing } from "../kind.ts";
 import { t } from "../text.ts";
+import { addFile, addSource, type CatalogEntry, changeLibrary, changePackage, type PackageAction, type PackageKind, type PackageOutcome, type PackageWork, updateEngine } from "./api.ts";
 import type { Asking } from "./asking.tsx";
 import { keepUpdate } from "./engine.tsx";
 import { addedText, doneText, engineFailure, failure } from "./outcomes.tsx";
