@@ -2,7 +2,7 @@ import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, 
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdUnfenced, unfencedChatOpen } from "../src/campaign/codex.ts";
-import { codexChatFenced, codexChatStarts, codexFenceTrust, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files.ts";
+import { codexChatFenced, codexChatStarts, codexFenceTrust, codexHookHash, hasCharacterAgent, hostFileChanges, refreshHostFiles, refreshUserHostFiles } from "../src/campaign/host-files/index.ts";
 import { chosenMemory, releaseUnfenced } from "../src/campaign/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { shownPlayerSettings } from "../src/commands/config/dashboard.ts";

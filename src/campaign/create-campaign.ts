@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isObject } from "../core/objects.ts";
 import { files } from "../core/store.ts";
 import { campaignFileName, findCampaign, inboxFolderName, refuseCampaignLinks, sessionsFolderName } from "./find-campaign.ts";
-import { hostFileChanges, type HostInstructions, rpgServer, writeHostFile } from "./host-files.ts";
+import { hostFileChanges, type HostInstructions, rpgServer, writeHostFile } from "./host-files/index.ts";
 import { type CampaignSettings, settingsSchema } from "./settings/index.ts";
 
 /**

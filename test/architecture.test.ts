@@ -65,7 +65,11 @@ describe("architecture", () => {
             "themes/theme.ts",
             "campaign/create-campaign.ts",
             // OpenCode's plugin, read from the package, and whether Antigravity is installed (D-578).
-            "campaign/host-files.ts",
+            "campaign/host-files/opencode.ts",
+            "campaign/host-files/antigravity.ts",
+            // Whether a server's command is still on this computer, and Codex's own settings, where it trusts the fence (T-256).
+            "campaign/host-files/file.ts",
+            "campaign/host-files/codex/trust.ts",
             // Antigravity's own history and log, outside the campaign, which tell the doorbell the player wrote in the chat (D-578).
             "server/bell/antigravity.ts",
             // Antigravity's own record of its subagents, outside the campaign, which tells the approval hook a call is the character agent's (T-256).
@@ -208,7 +212,7 @@ describe("architecture", () => {
             "helpers/chosen.ts",
             "commands/config/dashboard.ts",
             // Each host's own folders and files, in a campaign and on the computer.
-            "campaign/host-files.ts",
+            "campaign/host-files/refresh.ts",
         ];
         const found = codeFiles().filter((path) => {
             const parts = path.replace(/\.tsx?$/, "").split("/");

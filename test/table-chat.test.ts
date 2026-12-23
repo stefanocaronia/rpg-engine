@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { codexFence, codexHookHash } from "../src/campaign/host-files.ts";
+import { codexFence, codexHookHash } from "../src/campaign/host-files/index.ts";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { view } from "../src/commands/view/view.ts";
 import type { Context } from "../src/core/context.ts";

@@ -38,7 +38,7 @@ exports/ sessions/ book/   exported adventures, chats, the story as a book (not 
 AGENTS.md, CLAUDE.md, .mcp.json, .claude/, .codex/, .agents/, opencode.json, .opencode/   host files
 ```
 
-- `init` creates it ([campaign/create-campaign.ts](../src/campaign/create-campaign.ts)); on an existing campaign it only refreshes the host files ([campaign/host-files.ts](../src/campaign/host-files.ts)), as the MCP server does as it starts.
+- `init` creates it ([campaign/create-campaign.ts](../src/campaign/create-campaign.ts)); on an existing campaign it only refreshes the host files ([campaign/host-files/](../src/campaign/host-files/)), as the MCP server does as it starts.
 - A campaign is the nearest folder upwards with a `campaign.yaml`.
 - **The router:** outside a campaign, `rpg mcp` is a router for Antigravity ([server/route/](../src/server/route/)): one child server per campaign, a call sent to a campaign's child only when `rpg --approve` noted its conversation there.
 
