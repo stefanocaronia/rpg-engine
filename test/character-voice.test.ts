@@ -70,7 +70,7 @@ describe("the character agent (D-490)", () => {
     it("knows a secret of its own page only once revealed: show tells the master which it does not, where the agent voices the characters (T-584)", async () => {
         inPlay(folder);
         await runCommandLine(["write", "Vedova", "--type", "character", "--set", "role=npc", "--text", "Una capitana.\n\n> [!secret] Cosa vuole\n> La tessera.\n\n> [!secret] Se perde\n> Si arrende."], context);
-        const shown = (claudeCode: boolean): Promise<string> => runCommandLine(["show", "Vedova"], { ...context, host: () => "claude-code", characterAgents: { claudeCode } }).then((result) => result.output);
+        const shown = (claudeCode: boolean): Promise<string> => runCommandLine(["show", "Vedova"], { ...context, host: () => "claude-code", characterAgents: { claudeCode }, told: new Set() }).then((result) => result.output);
         const note = "Secrets of their own page that the agent voicing them does not know: Vedova";
         expect(await shown(true)).toContain(`${note} (Cosa vuole, Se perde). Before you call it, reveal to them those that they know of themselves.`);
         expect(await shown(false)).not.toContain(note);

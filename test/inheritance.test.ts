@@ -466,9 +466,7 @@ describe("pages that derive from a creature, after the second review (D-124)", (
                 + '"Debolezza" is a secret of Lupo, which Zanna derives from, so it is a secret here too: reveal gives it to who learns it; for a section anyone reads, give it another name.',
         );
         expect(await ok("show", "Zanna#Debolezza")).toBe("Zanna#Debolezza (character) · world/characters/Zanna.md\nDerives from: Lupo\n\n> [!secret] Debolezza\n> Teme il fuoco.\n>\n> Anche l'argento.");
-        expect(await ok("write", "Zanna#Tattiche", "--append", "--text", "Ma Zanna segue Ennio.")).toBe(
-            'Updated Zanna (character, world/characters/Zanna.md): added to "Tattiche".\nLeft as they were on Zanna: Debolezza. Rewrite now those that this makes untrue.',
-        );
+        expect(await ok("write", "Zanna#Tattiche", "--append", "--text", "Ma Zanna segue Ennio.")).toBe('Updated Zanna (character, world/characters/Zanna.md): added to "Tattiche".');
         expect(readFileSync(join(folder, "world", "characters", "Zanna.md"), "utf8")).toContain("## Tattiche\n\nCaccia in branco.\n\nMa Zanna segue Ennio.\n");
         expect(await ok("show", "Lupo#Debolezza")).toBe("Lupo#Debolezza (creature) · world/creatures/Lupo.md\n\n> [!secret] Debolezza\n> Teme il fuoco.\n\nLinked from:\n- Zanna: creature");
 

@@ -47,7 +47,7 @@ export function followersOfWrite(now: World, before: Page | undefined, after: Pa
 }
 
 /** The names of the sections and secrets that a text has with another text, gained or no longer has; "" when its secrets without a name changed, which every derived page shows. */
-export function changedParts(before: string, after: string): string[]
+function changedParts(before: string, after: string): string[]
 {
     const texts = (body: string): Map<string, string> => new Map(textParts(body).filter((part) => part.name !== "").map((part) => [comparableText(part.name), part.text]));
     const unnamed = (body: string): string => textParts(body).filter((part) => part.name === "").map((part) => part.text).join("\n");

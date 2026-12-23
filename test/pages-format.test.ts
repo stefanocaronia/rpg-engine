@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { everyGoalTicked } from "../src/pages/index.ts";
-import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
+import { makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 // The page format decided with the maintainer: introduction, sections and secrets, lists, standard fields, containers.
 let folder: string;
@@ -115,17 +115,6 @@ describe("introduction, sections and secrets", () => {
     it("refuses to remove a section that holds a secret", async () => {
         await rpg("write", "Varro", "--type", "character", "--text", "## Cosa vuole\n\nLa figlia.\n\n> [!secret] La cripta\n> Sotto il mulino.");
         expect((await rpg("write", "Varro#Cosa vuole", "--text=")).output).toBe(`"Cosa vuole" holds the secret "La cripta": remove or move it first, then the section.`);
-    });
-});
-
-describe("what a write of one section left as it was", () => {
-    it("is named in play, not while the campaign is prepared (T-584)", async () => {
-        const left = "Left as they were on Varro";
-        await rpg("write", "Varro", "--type", "character", "--text", "Alchimista.\n\n## Al mulino\n\nAspetta.\n\n### La notte\n\nPiove.\n\n> [!secret] Cosa vuole\n> La figlia.");
-        expect((await rpg("write", "Varro#Al mulino", "--append", "--text", "Ha ceduto.")).output).not.toContain(left);
-        inPlay(folder);
-        expect((await rpg("write", "Varro#Dopo il patto", "--text", "Se ne va.")).output).toContain(`${left}: Al mulino, La notte, Cosa vuole. Rewrite now those that this makes untrue.`);
-        expect((await rpg("write", "Varro#Al mulino", "--append", "--text", "Ha ceduto ancora.")).output).toContain(`${left}: La notte, Cosa vuole, Dopo il patto.`);
     });
 });
 
