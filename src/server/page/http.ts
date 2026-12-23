@@ -17,7 +17,7 @@ export function listen(server: Server, port: number): Promise<number | undefined
     });
 }
 
-/** A request's body as bytes, up to `most`; undefined when it is more. */
+/** A request's body as bytes, up to `most`; undefined when it is more, read to its end all the same: left halfway, the connection may fall before the answer arrives. */
 export async function readBytes(request: IncomingMessage, most: number): Promise<Uint8Array | undefined>
 {
     const chunks: Buffer[] = [];
@@ -26,29 +26,32 @@ export async function readBytes(request: IncomingMessage, most: number): Promise
     for await (const chunk of request) {
         size += (chunk as Buffer).length;
 
-        if (size > most) {
-            return undefined;
+        if (size <= most) {
+            chunks.push(chunk as Buffer);
         }
-
-        chunks.push(chunk as Buffer);
     }
 
-    return Buffer.concat(chunks);
+    return size > most ? undefined : Buffer.concat(chunks);
 }
 
-/** A request's body as JSON, up to `most` characters; undefined when it is more, or no JSON. */
+/** A request's body as JSON, up to `most` characters; undefined when it is more, read to its end as readBytes does, or no JSON. */
 export async function readBody(request: IncomingMessage, most = 4096): Promise<unknown>
 {
     let text = "";
+    let size = 0;
     // Whole characters, never a letter cut in two between the pieces of a long body.
     request.setEncoding("utf8");
 
     for await (const chunk of request) {
-        text += String(chunk);
+        size += String(chunk).length;
 
-        if (text.length > most) {
-            return undefined;
+        if (size <= most) {
+            text += String(chunk);
         }
+    }
+
+    if (size > most) {
+        return undefined;
     }
 
     try {

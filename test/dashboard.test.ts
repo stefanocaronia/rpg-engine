@@ -1097,8 +1097,16 @@ describe("the dashboard's server (D-270, D-272)", () => {
         expect((await runCommandLine(["status"], { ...context, dashboard: "http://localhost:4747", chat: { calls: 0, atTable: true } })).output).not.toContain("localhost:4747");
     });
 
+    it("answers every body too long, many at once, and never drops the connection first (T-587)", { timeout: 60_000 }, async () => {
+        const send = (): Promise<number> => fetch(`http://127.0.0.1:${port}/api/answer`, { method: "POST", headers: { origin: `http://127.0.0.1:${port}` }, body: "x".repeat(200_000) }).then((response) => response.status);
+
+        for (let round = 0; round < 3; round++) {
+            expect(new Set(await Promise.all(Array.from({ length: 60 }, send)))).toEqual(new Set([400]));
+        }
+    });
+
     it("turns down every hostile body on every write, changing nothing and staying up (T-63)", { timeout: 60_000 }, async () => {
-        // A connection of its own each: one cut short by a body too long is never used again.
+        // A connection of its own each: none hides another's.
         const send = (path: string, body: string): Promise<{ status: number; body: string; }> =>
             new Promise((done, fail) => {
                 const headers = { origin: `http://127.0.0.1:${port}`, "content-type": "application/json" };
