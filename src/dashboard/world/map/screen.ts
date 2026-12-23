@@ -1,6 +1,21 @@
 // The map on the screen, in pixels: where the names go so that they leave the others free, the symbols set apart in a crowd, the lines as SVG paths.
 import type { MapPoint } from "../../data.ts";
 import { lengthOf } from "../town/polygons.ts";
+import { hexCorners } from "./geography.ts";
+import type { Area } from "./layout.ts";
+import type { MapView } from "./view.ts";
+
+/** The drawing at a view, on a map of this size in pixels: where a point in km falls, and a line of them, as points or as an SVG path. */
+export interface MapScreen
+{
+    view: MapView;
+    width: number;
+    height: number;
+    X(x: number): number;
+    Y(y: number): number;
+    points(line: MapPoint[]): MapPoint[];
+    line(points: MapPoint[]): string;
+}
 
 /** A rectangle on the screen, in pixels. */
 export interface Box
@@ -30,6 +45,28 @@ export interface PlacedLabel
     y: number;
     anchor: "start" | "middle" | "end";
     hidden: boolean;
+}
+
+/** The drawing of a map of this size at this view. */
+export function screenAt(view: MapView, { width, height }: { width: number; height: number; }): MapScreen
+{
+    const X = (x: number): number => width / 2 + (x - view.x) * view.s;
+    const Y = (y: number): number => height / 2 - (y - view.y) * view.s;
+    const points = (line: MapPoint[]): MapPoint[] => line.map((point) => ({ x: X(point.x), y: Y(point.y) }));
+    return { view, width, height, X, Y, points, line: (line) => pathOf(points(line)) };
+}
+
+/** Whether an area's circle comes onto the screen. */
+export function onScreen(area: Area, { view, width, height, X, Y }: MapScreen): boolean
+{
+    const r = area.radius * view.s;
+    return X(area.x) + r > 0 && X(area.x) - r < width && Y(area.y) + r > 0 && Y(area.y) - r < height;
+}
+
+/** A hex of a grid `across` km wide as the points of an SVG polygon. */
+export function hexPoints(hex: MapPoint, across: number, { X, Y }: MapScreen): string
+{
+    return hexCorners(hex, across).map((corner) => `${X(corner.x).toFixed(1)},${Y(corner.y).toFixed(1)}`).join(" ");
 }
 
 // How many square pixels of a town a place's symbol and name take, so that a big town far is not a wall of names.

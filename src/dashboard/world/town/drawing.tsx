@@ -2,7 +2,7 @@
 // fabric; around the places and the ways it knows the ground lit, and on it, nearer, the blocks in the same tone and hatching, edged in ink; the edge fading,
 // as a town with no walls in its data has none on the map. Drawing, never data: no names, no clicks, no houses.
 import type { MapPoint } from "../../data.ts";
-import type { MapView } from "../map/view.ts";
+import type { MapScreen } from "../map/screen.ts";
 import { type Block, blocksOf, fabricLook, fabrics, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "./blocks.ts";
 import { area, centroid, circle, distance } from "./polygons.ts";
 import { type RealCity, sightOf } from "./real/city.ts";
@@ -35,26 +35,13 @@ export function TownPatterns({ prefix = "map" }: { prefix?: string; })
     );
 }
 
-/** What a town's drawing weighed: the blocks and the cells it looked at, and how many it had to make anew. */
-export interface TownWeight
-{
-    blocks: number;
-    cells: number;
-    made: number;
-}
-
-/** A town open, at the level its zoom asks for. `weigh` is told what it drew. */
+/** A town open, at the level its zoom asks for. */
 export function TownDrawing(
-    { scene, index, view, size, line, X, Y, chosen, weigh, real, transform }: {
+    { scene, index, screen, chosen, real, transform }: {
         scene: TownScene;
         index: number;
-        view: MapView;
-        size: { width: number; height: number; };
-        line: (points: MapPoint[]) => string;
-        X: (x: number) => number;
-        Y: (y: number) => number;
+        screen: MapScreen;
         chosen?: string | undefined;
-        weigh?: ((weight: TownWeight) => void) | undefined;
         /** A real city (CIT-12): its ground in place of the blocks; "waiting" while its streets come, with no blocks meanwhile. */
         real?: RealCity | "waiting" | undefined;
         /** The transform of the real city's lines, from km to the screen. */
@@ -63,6 +50,7 @@ export function TownDrawing(
 )
 {
     const { town } = scene;
+    const { view, width, height, X, Y, line } = screen;
     const level = townLevel(view.s);
     const invented = real === undefined;
     const ring = `${line(circle(town, town.radius, 160))}Z`;
@@ -70,9 +58,8 @@ export function TownDrawing(
     const tiles = [...scene.quarters].sort((first, second) => second.radius - first.radius).map((quarter) => ({ quarter, d: `${line(quarter.cell ?? circle(quarter, quarter.radius, 72))}Z` }));
     const over = tiles.map(({ quarter }, at) => tiles.slice(at + 1).filter((other) => other.quarter.radius < quarter.radius && distance(other.quarter, quarter) < other.quarter.radius + quarter.radius));
     const under = (at: number): { mask?: string; } => over[at].length === 0 ? {} : { mask: `url(#map-quarter-${index}-${at})` };
-    const box = { left: view.x - size.width / 2 / view.s, right: view.x + size.width / 2 / view.s, low: view.y - size.height / 2 / view.s, high: view.y + size.height / 2 / view.s };
-    const made = level === "scheme" || !invented ? { blocks: [], cells: 0, made: 0 } : blocksOf(scene, box, view.s);
-    weigh?.({ blocks: made.blocks.length, cells: made.cells, made: made.made });
+    const box = { left: view.x - width / 2 / view.s, right: view.x + width / 2 / view.s, low: view.y - height / 2 / view.s, high: view.y + height / 2 / view.s };
+    const blocks = level === "scheme" || !invented ? [] : blocksOf(scene, box, view.s).blocks;
     // How far the ground is lit, on the screen: as the blocks are, never less than a few pixels.
     const reach = Math.max(8, placeReach * view.s);
     const [centre, edge] = [{ x: X(town.x), y: Y(town.y) }, town.radius * view.s];
@@ -89,7 +76,7 @@ export function TownDrawing(
                     <stop offset="0.8" stop-color="#fff" />
                     <stop offset="1" stop-color="#fff" stop-opacity="0" />
                 </radialGradient>
-                <mask id={`map-town-edge-${index}`} maskUnits="userSpaceOnUse" x={0} y={0} width={size.width} height={size.height}>
+                <mask id={`map-town-edge-${index}`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
                     <circle cx={centre.x} cy={centre.y} r={edge} fill={`url(#map-town-fade-${index})`} />
                 </mask>
                 <filter id={`map-town-soft-${index}`} x="-20%" y="-20%" width="140%" height="140%">
@@ -97,13 +84,13 @@ export function TownDrawing(
                 </filter>
                 {tiles.map(({ quarter }, at) =>
                     over[at].length === 0 ? null : (
-                        <mask key={quarter.name} id={`map-quarter-${index}-${at}`} maskUnits="userSpaceOnUse" x={0} y={0} width={size.width} height={size.height}>
-                            <rect width={size.width} height={size.height} fill="#fff" />
+                        <mask key={quarter.name} id={`map-quarter-${index}-${at}`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+                            <rect width={width} height={height} fill="#fff" />
                             {over[at].map((other) => <path key={other.quarter.name} d={other.d} fill="#000" />)}
                         </mask>
                     )
                 )}
-                <mask id={`map-town-lit-${index}`} maskUnits="userSpaceOnUse" x={0} y={0} width={size.width} height={size.height}>
+                <mask id={`map-town-lit-${index}`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
                     <g filter={`url(#map-town-soft-${index})`}>
                         {scene.places.map((place, at) => <circle key={at} cx={X(place.x)} cy={Y(place.y)} r={reach} fill="#fff" />)}
                         {scene.ways.map((way, at) => (
@@ -138,8 +125,8 @@ export function TownDrawing(
                         <path class="quarter-edge" d={d} filter="url(#map-ink)" />
                     </g>
                 ))}
-                {level !== "scheme" && invented && <TownBlocks blocks={made.blocks} s={view.s} polygonPath={polygonPath} />}
-                {real !== undefined && real !== "waiting" && <RealGround city={real} index={index} view={view} sight={sightOf(view, size)} transform={transform} />}
+                {level !== "scheme" && invented && <TownBlocks blocks={blocks} s={view.s} polygonPath={polygonPath} />}
+                {real !== undefined && real !== "waiting" && <RealGround city={real} index={index} view={view} sight={sightOf(view, { width, height })} transform={transform} />}
                 {tiles.filter(({ quarter }) => quarter.name === chosen).map(({ d }) => <path key="chosen" class="quarter-edge selected" d={d} />)}
             </g>
             {town.name === chosen && <path class="town-limit selected" d={ring} />}

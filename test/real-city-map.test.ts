@@ -3,6 +3,7 @@
 // invented around an anchor in the open sea (test/demo/real-city.ts): never a real place.
 import { describe, expect, it } from "vitest";
 import type { MapPoint, RealStreets } from "../src/dashboard/data.ts";
+import { screenAt } from "../src/dashboard/world/map/screen.ts";
 import { blocksFrom } from "../src/dashboard/world/town/blocks.ts";
 import { alleysFrom, boxesAlong, joinPieces, piecesIn, placeRealNames, realCity, realShown, sightOf } from "../src/dashboard/world/town/real/city.ts";
 import { demoRealLines } from "./demo/real-city.ts";
@@ -142,9 +143,9 @@ describe("a real city on the map (CIT-12)", () => {
 
     it("draws a real city's ground in place of the blocks, nothing while its streets come, the blocks for an invented town", () => {
         const view = { ...centre, s: 600 };
-        const { size, X, Y, line } = screenOf(view);
+        const { size } = screenOf(view);
         const scene = { town: { name: "Altamarea", within: [], ...centre, radius: 0.8, fabric: "dense" }, quarters: [], places: [centre], ways: [], waters: [] };
-        const classesOf = (real: unknown): string[] => nodesOf(TownDrawing({ scene, index: 0, view, size, line, X, Y, real, transform: "matrix(1 0 0 1 0 0)" })).map((node) => String(node.props.class ?? ""));
+        const classesOf = (real: unknown): string[] => nodesOf(TownDrawing({ scene, index: 0, screen: screenAt(view, size), real, transform: "matrix(1 0 0 1 0 0)" })).map((node) => String(node.props.class ?? ""));
         const real = classesOf(city);
         expect(real).toEqual(expect.arrayContaining(["real-ground", "real-water-edge", "real-water", "real-park", "rail-bed"]));
         // The engine's shores under the water's fill, so that where one runs inside other water the water covers it.
@@ -155,7 +156,7 @@ describe("a real city on the map (CIT-12)", () => {
         expect(classesOf("waiting")).not.toContain("real-ground");
         expect(classesOf(undefined)).toContain("block");
         // Two real cities open together: each its own park pattern, by the town's index.
-        const ids = [0, 1].map((index) => nodesOf(TownDrawing({ scene, index, view, size, line, X, Y, real: city, transform: "" })).filter((node) => node.type === "pattern").map((node) => node.props.id));
+        const ids = [0, 1].map((index) => nodesOf(TownDrawing({ scene, index, screen: screenAt(view, size), real: city, transform: "" })).filter((node) => node.type === "pattern").map((node) => node.props.id));
         expect(ids).toEqual([["map-real-park-0"], ["map-real-park-1"]]);
     });
 });

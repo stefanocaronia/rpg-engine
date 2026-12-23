@@ -2,6 +2,7 @@
 // near it; a cell made once is not made again as the map moves; nothing where the character knows nothing; fewer toward the edge, none in the water.
 import { describe, expect, it } from "vitest";
 import type { MapPoint } from "../src/dashboard/data.ts";
+import { screenAt } from "../src/dashboard/world/map/screen.ts";
 import { type Block, blocksFrom, blocksOf, cellKm, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "../src/dashboard/world/town/blocks.ts";
 import { centroid, circle, distance, toSegment } from "../src/dashboard/world/town/polygons.ts";
 
@@ -117,11 +118,8 @@ describe("a town's blocks (CIT-8, D-619)", () => {
         const centre = { x: -25, y: 60 };
         const scene = { ...sceneAt(centre), quarters: [{ name: "Orti", within: [], ...centre, radius: 0.15, fabric: "park", cell: [{ x: -25.3, y: 59.7 }, { x: -25.05, y: 59.7 }, { x: -25.05, y: 60.3 }, { x: -25.3, y: 60.3 }] }] };
         const view = { x: centre.x, y: centre.y, s: 2000 };
-        const size = { width: 800, height: 500 };
-        const X = (x: number): number => size.width / 2 + (x - view.x) * view.s;
-        const Y = (y: number): number => size.height / 2 - (y - view.y) * view.s;
-        const line = (points: MapPoint[]): string => points.map((point, index) => `${index === 0 ? "M" : "L"}${X(point.x)} ${Y(point.y)}`).join("");
-        const drawing = TownDrawing({ scene, index: 0, view, size, line, X, Y });
+        const screen = screenAt(view, { width: 800, height: 500 });
+        const drawing = TownDrawing({ scene, index: 0, screen, transform: "" });
         const nodes = nodesOf(drawing);
         const classes = nodes.map((node) => String(node.props.class ?? ""));
         expect(classes).toContain("block");
@@ -150,15 +148,12 @@ describe("a town's blocks (CIT-8, D-619)", () => {
         expect(new Set(fabricsAt(halfway, -0.3))).toEqual(new Set(["market"]));
         // On the map the larger first, and none of it under the smaller: its tile masked where the smaller lies.
         const view = { x: centre.x, y: centre.y, s: 60 };
-        const size = { width: 800, height: 500 };
-        const X = (x: number): number => size.width / 2 + (x - view.x) * view.s;
-        const Y = (y: number): number => size.height / 2 - (y - view.y) * view.s;
-        const line = (points: MapPoint[]): string => points.map((point, index) => `${index === 0 ? "M" : "L"}${X(point.x)} ${Y(point.y)}`).join("");
-        const nodes = nodesOf(TownDrawing({ scene: { ...sceneAt(centre), quarters: nested }, index: 0, view, size, line, X, Y }));
+        const screen = screenAt(view, { width: 800, height: 500 });
+        const nodes = nodesOf(TownDrawing({ scene: { ...sceneAt(centre), quarters: nested }, index: 0, screen, transform: "" }));
         const tiles = nodes.filter((node) => node.props.class === "quarter");
-        expect(tiles.map((node) => node.props.d)).toEqual([line(nested[1].cell) + "Z", line(nested[0].cell) + "Z"]);
+        expect(tiles.map((node) => node.props.d)).toEqual([screen.line(nested[1].cell) + "Z", screen.line(nested[0].cell) + "Z"]);
         const masks = nodes.filter((node) => node.type === "mask" && String(node.props.id).startsWith("map-quarter-"));
         expect(masks).toHaveLength(1);
-        expect(nodesOf(masks[0].props.children).some((node) => node.props.d === line(nested[0].cell) + "Z" && node.props.fill === "#000")).toBe(true);
+        expect(nodesOf(masks[0].props.children).some((node) => node.props.d === screen.line(nested[0].cell) + "Z" && node.props.fill === "#000")).toBe(true);
     });
 });

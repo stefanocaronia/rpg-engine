@@ -511,7 +511,8 @@ describe("the names on a crowded map (T-353)", () => {
         const guado = nodesOf(drawing).find((node) => node.type === "text" && node.props.children === "Guado");
         expect(guado?.props["text-anchor"]).toBeDefined();
         expect(guado?.props["text-anchor"]).not.toBe("start");
-        expect(nodesOf(drawing).some((node) => node.props.class === "party-mark")).toBe(true);
+        const party = nodesOf(drawing).find((node) => typeof node.type === "function" && node.type.name === "PartyMark");
+        expect(nodesOf((party?.type as (props: unknown) => unknown)(party?.props))[0].props.class).toBe("party-mark");
     });
 });
 
