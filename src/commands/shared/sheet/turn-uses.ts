@@ -1,6 +1,6 @@
 // What one does in a turn (D-453, TRN-1–TRN-4): the uses the system names, as an action, a bonus action, a reaction, the attacks of an action and what a
 // feature gives once a turn, each at most so many until it comes back.
-import { comparableText, sameWord, valueNamed } from "../../../core/text.ts";
+import { comparableText, sameName, sameWord, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import type { Page, World } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
@@ -33,7 +33,7 @@ export function useInTurn(
 ): UsedInTurn
 {
     const uses = system?.turnUses ?? {};
-    const use = Object.keys(uses).find((name) => comparableText(name) === comparableText(asked));
+    const use = sameName(Object.keys(uses), asked);
 
     if (system === undefined || use === undefined) {
         const named = Object.keys(uses);

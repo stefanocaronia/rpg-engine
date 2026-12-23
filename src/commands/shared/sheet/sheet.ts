@@ -17,6 +17,7 @@ import {
     inheritedFields,
     isEmptyField,
     isStandardField,
+    kindIn,
     linksIn,
     type Page,
     pageListType,
@@ -241,7 +242,7 @@ export function sheetData(world: World, system: GameSystem | undefined, page: Pa
         if (group.entries.some((entry) => comparableText(entry.field) === "inventory")) {
             const values = group.entries.filter((entry) => comparableText(entry.field) !== "inventory").flatMap((entry) => {
                 const value = valueNamed(fields, entry.field);
-                const most = Object.entries(system.bonds).find(([list]) => comparableText(list) === comparableText(entry.field))?.[1].most;
+                const most = valueNamed(system.bonds, entry.field)?.most;
                 return isEmptyField(value) ? [] : [{ ...sheetValue(world, fields, entry.field, value), ...(most === undefined ? {} : { most }) }];
             });
             const items = carriedRows(world, page, { equipped: equippedPages(world, page), bonds: bondedPages(world, system, page) });
@@ -315,7 +316,7 @@ export function tokenIcon(world: World, system: GameSystem | undefined, page: Pa
         return undefined;
     }
 
-    const iconOf = (name: string): string | undefined => Object.entries(rule.icons).find(([key]) => comparableText(key) === comparableText(name))?.[1];
+    const iconOf = (name: string): string | undefined => valueNamed(rule.icons, name);
     const item = (name: string): Page | undefined => world.pages.find((candidate) => comparableText(candidate.name) === comparableText(name));
     return listItemNames(value).flatMap((name) => {
         const own = item(name);
@@ -411,8 +412,8 @@ function joinedPieces(pieces: HeadlinePart[]): HeadlinePart[]
 /** The icon the system gives a value of a text field (D-643), by the value as the file writes it; none for another field or value. */
 export function valueIcon(system: GameSystem | undefined, field: string, value: unknown): string | undefined
 {
-    const icons = Object.entries(system?.valueIcons ?? {}).find(([named]) => comparableText(named) === comparableText(field))?.[1];
-    return icons === undefined || typeof value !== "string" ? undefined : Object.entries(icons).find(([named]) => comparableText(named) === comparableText(value))?.[1];
+    const icons = valueNamed(system?.valueIcons, field);
+    return icons === undefined || typeof value !== "string" ? undefined : valueNamed(icons, value);
 }
 
 /**
@@ -726,13 +727,13 @@ function isCommaText(value: unknown): boolean
 /** A field the system declares as a list, such as classes. */
 function isListField(system: GameSystem, field: string): boolean
 {
-    return Object.entries(system.fields).some(([name, kind]) => kind === "list" && comparableText(name) === comparableText(field));
+    return kindIn(system.fields, field) === "list";
 }
 
 /** A list the system declares without the names it takes, which are checked by name, as weapon-proficiencies (SYS-8). */
 function isOpenList(system: GameSystem, field: string): boolean
 {
-    return allowedValues(system, field, false) === undefined && Object.entries(system.fields).some(([name, kind]) => kind === "list" && comparableText(name) === comparableText(field));
+    return isListField(system, field) && allowedValues(system, field, false) === undefined;
 }
 
 /** How many marks each computed field earns (D-217, DAT-2): one for each list of the system's marks that it reads with its item, where that item changes it. */
@@ -951,7 +952,7 @@ function sheetValue(world: World, fields: Record<string, unknown>, field: string
 /** A column of an item's row with the figure the system draws its counter with, given the counter and the item's fields; as it was without one. */
 function withFigure(system: GameSystem, value: SheetValue, fields: Record<string, unknown>): SheetValue
 {
-    const name = Object.entries(system.counterFigures).find(([counter]) => comparableText(counter) === comparableText(value.field))?.[1];
+    const name = valueNamed(system.counterFigures, value.field);
 
     if (name === undefined || value.counter === undefined) {
         return value;
@@ -983,7 +984,7 @@ function sheetRoll(world: World, system: GameSystem, fields: Record<string, unkn
  */
 function rollWith(world: World, system: GameSystem, fields: Record<string, unknown>, field: string, number: number | undefined, row?: { list: string; item: string; }): SheetRoll | undefined
 {
-    const usual = Object.entries(system.sheetDice).find(([listed]) => comparableText(listed) === comparableText(field))?.[1];
+    const usual = valueNamed(system.sheetDice, field);
     const odds = usual === undefined ? undefined : oddsOf(world, system, fields, field, row);
     const better = (odds?.better.length ?? 0) > 0;
     const worse = (odds?.worse.length ?? 0) > 0;
@@ -1139,21 +1140,26 @@ function itemPages(world: World, page: Page, field: string, items: string[], pro
 function wrongValues(system: GameSystem | undefined, field: string, value: unknown, onSheet: boolean): string[]
 {
     const allowed = allowedValues(system, field, onSheet);
+
+    if (allowed === undefined) {
+        return [];
+    }
+
     // A text with closed names, as an alignment, is one name whole, commas and all.
     const names = isTextField(system, field) ? (isEmptyField(value) ? [] : [String(value).trim()]) : listItemNames(value);
-    return allowed === undefined ? [] : names.filter((name) => !allowed.some((item) => comparableText(item) === comparableText(name)));
+    return names.filter((name) => !allowed.some((item) => comparableText(item) === comparableText(name)));
 }
 
 /** A field the system declares as text, such as alignment. */
 function isTextField(system: GameSystem | undefined, field: string): boolean
 {
-    return Object.entries(system?.fields ?? {}).some(([name, kind]) => kind === "text" && comparableText(name) === comparableText(field));
+    return kindIn(system?.fields, field) === "text";
 }
 
 /** The names a list field takes in the game system (SYS-8), and on a page that keeps the sheet those it closes there (D-435); undefined for a field without values. */
 function allowedValues(system: GameSystem | undefined, field: string, onSheet: boolean): string[] | undefined
 {
-    const named = (values: Record<string, string[]>): string[] | undefined => Object.entries(values).find(([name]) => comparableText(name) === comparableText(field))?.[1];
+    const named = (values: Record<string, string[]>): string[] | undefined => valueNamed(values, field);
     return named(system?.values ?? {}) ?? (onSheet ? named(system?.sheetValues ?? {}) : undefined);
 }
 

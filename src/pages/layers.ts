@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import type { FieldKind } from "../core/field-kind.ts";
 import { frozen } from "../core/frozen.ts";
-import { comparableText } from "../core/text.ts";
+import { comparableText, sameName } from "../core/text.ts";
 import { isNeverInherited } from "./inheritance.ts";
 import { introductionText, partContent, sectionAbove, textParts, writeText } from "./markdown.ts";
 import { kindIn } from "./system-pages.ts";
@@ -69,7 +69,7 @@ export function layeredPage(page: Page, layer: { fields: Record<string, unknown>
 
     for (const [field, value] of given) {
         // Under the name the system gives the field, as INH-5 compares names.
-        const key = Object.keys(page.fields).find((own) => comparableText(own) === comparableText(field)) ?? field;
+        const key = sameName(Object.keys(page.fields), field) ?? field;
         fields[key] = value;
     }
 

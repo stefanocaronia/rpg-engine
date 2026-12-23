@@ -10,7 +10,7 @@ import { type CardPage, cardPages, type FigureSize } from "../../../core/package
 import { type ChipRow, type DeclaredWidget, type WidgetPlace, widgetPlaces } from "../../../core/packages/declarations.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { files } from "../../../core/store.ts";
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type CodePackage, type ExtensionWords, wordIn } from "../../../extensions/index.ts";
 import { findImage } from "../../../images/index.ts";
 import { isInParty } from "../../../pages/index.ts";
@@ -116,7 +116,7 @@ export async function campaignWidgets(root: string, context: Context): Promise<S
         for (const widget of extension.widgets) {
             const id = `${extension.name}.${widget.name}`;
             const own = ownSpot(widget);
-            const given = Object.entries(spots).find(([name]) => comparableText(name) === comparableText(id))?.[1];
+            const given = valueNamed(spots, id);
             const spot = given === undefined ? own : spotOf(given, own);
             const base: ShownWidget = {
                 id,
@@ -171,7 +171,7 @@ export function checkWidgetSpots(root: string, context: Context, entries: Record
     const known = Object.keys(spots);
 
     for (const [name, value] of Object.entries(entries)) {
-        const own = Object.entries(spots).find(([one]) => comparableText(one) === comparableText(name))?.[1];
+        const own = valueNamed(spots, name);
 
         if (own === undefined) {
             const names = known.length === 0 ? "the campaign's packages have none" : `the campaign's are ${known.join(", ")}`;

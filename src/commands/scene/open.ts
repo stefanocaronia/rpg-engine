@@ -1,7 +1,7 @@
 // scene open and scene add: where, who enters, the creatures' copies, what the character sees of them
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
-import { comparableText, sameName, withArticle } from "../../core/text.ts";
+import { comparableText, sameName, valueNamed, withArticle } from "../../core/text.ts";
 import { findPage, isInParty, isPartyMember, locate, nearestPlace, type Page, pageCalled, pageNamed, pageWithPath, parsePageReference, type World } from "../../pages/index.ts";
 import { copyNames, type Scene, type SceneCopy, sceneTypes } from "../../scene/index.ts";
 import { formatGameDate } from "../../time/index.ts";
@@ -298,7 +298,7 @@ function seenAsCreature(seen: Record<string, string>, copies: Record<string, Sce
 {
     for (const [name, copy] of Object.entries(copies)) {
         const creature = parsePageReference(copy.creature).name;
-        const words = Object.entries(seen).find(([key]) => comparableText(key) === comparableText(creature))?.[1];
+        const words = valueNamed(seen, creature);
 
         if (words !== undefined && !Object.keys(seen).some((key) => comparableText(key) === comparableText(name))) {
             const same = Object.entries(copies).filter(([other, one]) => parsePageReference(one.creature).name === creature && !Object.keys(seen).some((key) => comparableText(key) === comparableText(other))).map(([other]) => other);

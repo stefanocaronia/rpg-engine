@@ -1,6 +1,6 @@
 // Damage of a type (D-449, DMG-1–DMG-3): what the lists of who takes it ignore, halve or double, then a shield first, then the counter.
 import type { Context } from "../../core/context.ts";
-import { comparableText, valueNamed } from "../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";
 import type { Coin } from "../../money/index.ts";
 import { bonusPages, inheritedFields, type Page, textsIn, type World } from "../../pages/index.ts";
@@ -149,7 +149,7 @@ export function damageSteps(
     const page = holder.page.name;
     const withNote = (outcome: StepOutcome, notes: string[]): StepOutcome => ({ ...outcome, note: [...notes, outcome.note].filter((part) => part !== "").join("; ") });
     const shield = shieldOf(system, field);
-    const shieldField = shield === undefined ? undefined : Object.keys(fields).find((name) => comparableText(name) === comparableText(shield));
+    const shieldField = shield === undefined ? undefined : sameName(Object.keys(fields), shield);
     const absorbed = shieldField === undefined ? 0 : Math.min(Math.max(readCounter(fields[shieldField])?.value ?? 0, 0), damage.amount);
     const onCounter = (current: World, currentHolder: CounterHolder, amount: number): StepOutcome =>
         applyStep(root, context, current, currentHolder, field, counterStep({ by: -amount }, fields[field], page, field, coins, target.limits), why, system).outcome;

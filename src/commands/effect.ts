@@ -204,7 +204,7 @@ function checkPlaceValues(world: World, holder: EffectHolder, values: [string, s
 /** An effect never bears the name of a counter of the game system, such as exhaustion: the counter is kept on the page, with change (DAT-6). */
 function checkNotCounter(system: GameSystem | undefined, page: Page, name: string): void
 {
-    const field = Object.keys(system?.fields ?? {}).find((candidate) => comparableText(candidate) === comparableText(name));
+    const field = sameName(Object.keys(system?.fields ?? {}), name);
 
     if (system !== undefined && field !== undefined && system.fields[field] === "counter") {
         throw new Error(`${field} is a counter of the system ${system.name}, kept on the page: change it, such as page ${page.name}, field ${field}, by 1. Nothing changed.`);

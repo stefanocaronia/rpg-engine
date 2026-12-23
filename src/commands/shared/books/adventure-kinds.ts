@@ -6,7 +6,7 @@ import { campaignFileName, changeMapSetting, readCampaignData, readTextSetting }
 import type { Context } from "../../../core/context.ts";
 import { isObject } from "../../../core/objects.ts";
 import { Refusal } from "../../../core/refusal.ts";
-import { comparableText } from "../../../core/text.ts";
+import { sameName } from "../../../core/text.ts";
 import { mostSquareKinds } from "../../../map/index.ts";
 import { rulesetSetting } from "../../../systems/index.ts";
 import { findPlayedSystem, systemLayers } from "../campaign/world.ts";
@@ -74,7 +74,7 @@ export function planKinds(root: string, context: Context, manifest: AdventureMan
     const campaign = isObject(held) ? held : {};
 
     for (const [name, entry] of Object.entries(own)) {
-        const there = Object.keys(campaign).find((one) => comparableText(one) === comparableText(name));
+        const there = sameName(Object.keys(campaign), name);
 
         if (there === undefined) {
             plan.set[name] = entry;

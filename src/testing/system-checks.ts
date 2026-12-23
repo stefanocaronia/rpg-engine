@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import { closedSettings } from "../campaign/index.ts";
 import { parseRollFormula } from "../core/formula.ts";
 import { FileStore, withFiles } from "../core/store.ts";
-import { comparableText } from "../core/text.ts";
+import { comparableText, valueNamed } from "../core/text.ts";
 import { diceProblem } from "../dice/index.ts";
 import { findImage, imageFileName, imagesFolderName } from "../images/index.ts";
 import { squareKindsIssues } from "../map/index.ts";
@@ -148,7 +148,7 @@ function engineSettingProblems(system: GameSystem): string[]
     ];
     return offerings.flatMap(({ from, offers }) =>
         Object.entries(offers).flatMap(([name, values]) => {
-            const known = Object.entries(closedSettings).find(([setting]) => comparableText(setting) === comparableText(name))?.[1];
+            const known = valueNamed(closedSettings, name);
 
             if (known === undefined) {
                 return [`${from}: ${name} is no setting of the engine with values to offer`];

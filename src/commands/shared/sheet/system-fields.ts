@@ -1,5 +1,6 @@
 // What the system says of a page's fields: their key, counters, uses, item lists, who keeps the sheet
-import { comparableText, sameName, standsFor } from "../../../core/text.ts";
+import { rememberedByObject } from "../../../core/memo.ts";
+import { comparableText, sameName, standsFor, valueNamed } from "../../../core/text.ts";
 import { declaredKind, inheritedFields, isEmptyField, type Page, type World } from "../../../pages/index.ts";
 
 /** The name under which the fields hold a field, in any case. */
@@ -11,14 +12,23 @@ export function keyOf(fields: Record<string, unknown>, field: string): string | 
 /** Whether the system gives the limits of a counter by this name (FOR-1). */
 export function isSystemCounter(world: World, field: string): boolean
 {
-    return Object.keys(world.system?.formulas?.counters ?? {}).some((name) => comparableText(name) === comparableText(field));
+    const counters = world.system?.formulas?.counters;
+    return counters !== undefined && namesIn(counters).has(comparableText(field));
 }
 
 /** The list whose items' pages give a field as a formula, as classes for spell-save-dc (PRO-5); undefined when none does. */
 export function itemList(world: World, field: string): string | undefined
 {
-    return Object.entries(world.system?.itemFormulas ?? {}).find(([, names]) => names.some((name) => comparableText(name) === comparableText(field.trim())))?.[0];
+    const formulas = world.system?.itemFormulas;
+    return formulas === undefined ? undefined : listsByField(formulas).get(comparableText(field.trim()));
 }
+
+// A formula asks both of every name it reads: each system's names are compared once (D-194).
+const namesIn = rememberedByObject((named: object): Set<string> => new Set(Object.keys(named).map(comparableText)));
+const listsByField = rememberedByObject((formulas: Record<string, string[]>): Map<string, string> =>
+    // The first list that gives a field, as the system writes them: set last.
+    new Map(Object.entries(formulas).reverse().flatMap(([list, fields]) => fields.map((field): [string, string] => [comparableText(field), list])))
+);
 
 /** Whether a counter of the system comes back with a rest (DAT-9): who keeps the sheet has it full until it spends it. */
 export function isUse(world: World, field: string): boolean
@@ -32,8 +42,8 @@ export function isUse(world: World, field: string): boolean
  */
 export function startingAtZero(world: World, field: string): string | undefined
 {
-    const declared = Object.keys(world.system?.fields ?? {}).find((name) => comparableText(name) === comparableText(field.trim()));
-    const limits = Object.entries(world.system?.formulas?.counters ?? {}).find(([counter]) => comparableText(counter) === comparableText(field.trim()))?.[1];
+    const declared = sameName(Object.keys(world.system?.fields ?? {}), field);
+    const limits = valueNamed(world.system?.formulas?.counters, field);
     return declared !== undefined && declaredKind(world, declared) === "counter" && limits?.max === undefined && limits?.refill === undefined ? declared : undefined;
 }
 

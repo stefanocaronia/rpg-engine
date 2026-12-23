@@ -32,7 +32,7 @@ export function experienceOf(world: World, fields: Record<string, unknown>): Exp
 {
     const progression = world.system?.progression;
     const rule = progression?.experience;
-    const table = rule === undefined ? undefined : Object.entries(world.system?.formulas?.tables ?? {}).find(([name]) => comparableText(name) === comparableText(rule.table))?.[1];
+    const table = rule === undefined ? undefined : valueNamed(world.system?.formulas?.tables, rule.table);
     const points = rule === undefined ? undefined : numberOf(valueNamed(fields, rule.field));
     const level = progression === undefined ? 0 : listItems(valueNamed(fields, progression.list)).reduce((total, item) => total + (item.number ?? 0), 0);
 

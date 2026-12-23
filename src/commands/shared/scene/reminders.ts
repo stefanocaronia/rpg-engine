@@ -16,7 +16,7 @@ export function keepingLossNote(world: World, scene: Scene | undefined, system: 
     const keeping = system?.keeping;
 
     // Damage a shield takes first, as temporary hit points, is damage still.
-    const shielded = Object.entries(system?.shields ?? {}).find(([shield]) => comparableText(shield) === comparableText(field))?.[1] ?? field;
+    const shielded = valueNamed(system?.shields, field) ?? field;
 
     if (keeping === undefined || comparableText(shielded) !== comparableText(keeping.counter) || !(lost > 0)) {
         return "";

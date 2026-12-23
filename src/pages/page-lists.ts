@@ -1,6 +1,6 @@
 // The system's lists of pages (SYS-14, D-614): page-lists gives each the type of its pages, or section for the sections of a page. An entry names one that exists,
 // as in a list of things (CON-13), with a number or a value after it when the list has one; a bare name in a list of sections is a section of who holds it.
-import { comparableText } from "../core/text.ts";
+import { comparableText, valueNamed } from "../core/text.ts";
 import { baseChain, inheritedFields } from "./inheritance.ts";
 import { links, sectionTitles } from "./markdown.ts";
 import { pageNamedQuietly } from "./stacks/kinds.ts";
@@ -23,7 +23,7 @@ export interface ListHolder
 /** The type of the pages a list of the system holds, or section, as page-lists declares it (SYS-14); undefined for any other list. */
 export function pageListType(world: World, field: string): string | undefined
 {
-    return Object.entries(world.system?.pageLists ?? {}).find(([list]) => comparableText(list) === comparableText(field))?.[1];
+    return valueNamed(world.system?.pageLists, field);
 }
 
 /** The lists of a page whose entries name pages that exist: its lists of things (CON-13), and those of the system's page-lists it writes (SYS-14). */

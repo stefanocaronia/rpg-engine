@@ -10,7 +10,7 @@ import { isObject } from "../core/objects.ts";
 import { declaredWidgets, packagePartsIssues } from "../core/packages/declarations.ts";
 import { pageTypeNames } from "../core/page-types.ts";
 import type { ProgressionRule } from "../core/progression-rule.ts";
-import { comparableText, sameName } from "../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../core/text.ts";
 import { readYamlValues } from "../core/yaml-file.ts";
 import { type SystemLayer, withCampaignData } from "./campaign-data.ts";
 import { systemApiProblem, systemHasCode } from "./code.ts";
@@ -260,7 +260,7 @@ export function readSystem(folder: string, name: string, layers: SystemLayer[] =
 
     // The values' icons are for text fields; where the field's names are closed, for those names alone (D-643).
     const iconProblem = Object.entries(data["value-icons"] ?? {}).flatMap(([field, icons]) => {
-        const closed = Object.entries(values).find(([named]) => comparableText(named) === comparableText(field))?.[1];
+        const closed = valueNamed(values, field);
         const stray = closed === undefined ? undefined : Object.keys(icons).find((value) => !closed.some((name) => comparableText(name) === comparableText(value)));
         return kindOf(field) !== "text"
             ? [`value-icons.${field}: declare ${field} as a text in fields, or give no icons to it.`]

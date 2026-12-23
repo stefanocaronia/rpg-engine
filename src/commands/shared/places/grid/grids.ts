@@ -3,7 +3,7 @@
 import { formatStep } from "../../../../core/length.ts";
 import { rememberedByText } from "../../../../core/memo.ts";
 import type { Problem } from "../../../../core/problem.ts";
-import { comparableText } from "../../../../core/text.ts";
+import { comparableText, sameName } from "../../../../core/text.ts";
 import { builtIn, closedSquare, type Feature, firstOpenSquare, type Grid, mapBlock, readGrid, readSquare, type Square, squareName } from "../../../../grid/index.ts";
 import { type DeclaredKind, playedKinds, squareKindIssues, squareKinds } from "../../../../map/index.ts";
 import { environmentAt, findPage, levelsOf, links, locate, type MovePlan, nearestPlace, type Page, pagesWithName, parsePageReference, type World, writePage } from "../../../../pages/index.ts";
@@ -108,7 +108,7 @@ export function standing(world: World, place: Page, scene: Scene | undefined): S
         const who = (match?.[1] ?? entry).trim();
         const square = match === null ? undefined : readSquare(match[2]);
         const linked = links(who)[0]?.page;
-        const copy = linked === undefined ? Object.keys(scene?.copies ?? {}).find((name) => comparableText(name) === comparableText(who)) : undefined;
+        const copy = linked === undefined ? sameName(Object.keys(scene?.copies ?? {}), who) : undefined;
         const page = copy === undefined ? pagesWithName(world, parsePageReference(linked ?? who).name)[0] : undefined;
         return { entry, name: copy ?? page?.name ?? linked ?? who, ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }), ...(square === undefined ? {} : { square }) };
     });
@@ -221,7 +221,7 @@ export function standingIn(world: World, scene: Scene | undefined, who: { page?:
  */
 export function mapPlaceOf(world: World, scene: Scene | undefined, name: string): { place: Page; into?: true; held?: true; } | undefined
 {
-    const copy = Object.keys(scene?.copies ?? {}).find((one) => comparableText(one) === comparableText(name));
+    const copy = sameName(Object.keys(scene?.copies ?? {}), name);
     const page = copy === undefined ? findPage(world, name) : undefined;
     const holder = standingIn(world, scene, { ...(page === undefined ? {} : { page }), ...(copy === undefined ? {} : { copy }) });
 

@@ -75,7 +75,7 @@ export function sideOf(world: World, rules: GridRules, scene: Scene | undefined,
 {
     const page = standingPage(scene, one);
     const size = page === undefined || rules.size === undefined ? undefined : valueNamed(effectiveFields(world, page), rules.size);
-    return (typeof size === "string" ? Object.entries(rules.footprints).find(([name]) => comparableText(name) === comparableText(size))?.[1] : undefined) ?? 1;
+    return (typeof size === "string" ? valueNamed(rules.footprints, size) : undefined) ?? 1;
 }
 
 /** Whether it is one's turn in the open scene, which has turns (GRD-5). */

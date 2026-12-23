@@ -779,7 +779,7 @@ function rollerNote(world: World, system: GameSystem | undefined, page: Page, wo
 /** Whether a counter is a pool spent and filled again, as armor points or temporary hit points: one with a maximum, a refill or a counter it shields. */
 function isPool(system: GameSystem | undefined, field: string): boolean
 {
-    const limits = Object.entries(system?.formulas.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field))?.[1];
+    const limits = valueNamed(system?.formulas.counters, field);
     const shields = Object.keys(system?.shields ?? {}).some((name) => comparableText(name) === comparableText(field));
     return shields || limits?.max !== undefined || limits?.refill !== undefined;
 }

@@ -2,9 +2,9 @@
 import { readSettings } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { lengthsInUnits } from "../../core/length.ts";
-import { comparableText } from "../../core/text.ts";
+import { comparableText, valueNamed } from "../../core/text.ts";
 import { type Coin, readAmount } from "../../money/index.ts";
-import { declaredKind, entryPage, isPlayerCharacter, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, systemPagesTitled, textsIn, type World } from "../../pages/index.ts";
+import { declaredKind, entryPage, isPlayerCharacter, kindIn, locate, type Page, pagesWithName, pagesWithNameOrAlias, parsePageReference, systemPageNamed, systemPagesTitled, textsIn, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { shownImage } from "../shared/campaign/images.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
@@ -165,7 +165,7 @@ function speedInUnits(groups: SheetGroupData[], system: GameSystem | undefined, 
     const pound = system?.pound;
     const kilograms = (text: string): string => text.replace(/[\d.]+/g, (number) => String(Math.round(Number(number) * (pound ?? 1) * 10) / 10)).replace(/\s*\p{L}[\p{L}.]*\s*$/u, " kg");
     // The speeds the system works out are lengths too (SPD-1).
-    const declared = (name: string, wanted: string): boolean => Object.entries(system?.fields ?? {}).some(([key, kind]) => kind === wanted && comparableText(key) === comparableText(name));
+    const declared = (name: string, wanted: string): boolean => kindIn(system?.fields, name) === wanted;
     const inUnits = (text: string): string => lengthsInUnits(text, measures.units, measures.imperial);
 
     // What is beside a length is told in the same units, as the speed written beside the one worked out, and left out when it says the same.
@@ -233,7 +233,7 @@ export function fightMarks(world: World, system: GameSystem | undefined, page: P
 {
     const track = system?.combat?.track;
     // A counter the system says is counted, or measured, whatever its size: the dashboard draws it so, on the line and on the sheet.
-    const look = Object.entries(system?.counterLooks ?? {}).find(([counter]) => comparableText(counter) === comparableText(shown.field))?.[1];
+    const look = valueNamed(system?.counterLooks, shown.field);
     const value = look === undefined || shown.counter === undefined ? shown : { ...shown, look };
 
     if (system === undefined || track === undefined || comparableText(track) !== comparableText(value.field) || value.counter === undefined) {

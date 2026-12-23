@@ -1,5 +1,5 @@
 // The packs (STK-14, D-615): an item page of the game system with opens lists what it holds, as stacks; written into a list of things it is its contents, never itself.
-import { comparableText, valueNamed } from "../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../core/text.ts";
 import type { FieldChange } from "../file.ts";
 import { inheritedFields } from "../inheritance.ts";
 import { thingListsOf } from "../things.ts";
@@ -120,7 +120,7 @@ function packNote(packs: OpenedPack[], field: string, merged: { written: string[
 /** The name a change gives a field, in any case; undefined when it does not give it. */
 function fieldIn(fields: Record<string, unknown> | undefined, field: string): string | undefined
 {
-    return Object.keys(fields ?? {}).find((name) => comparableText(name) === comparableText(field));
+    return sameName(Object.keys(fields ?? {}), field);
 }
 
 function withoutField<T>(fields: Record<string, T> | undefined, field: string): Record<string, T>

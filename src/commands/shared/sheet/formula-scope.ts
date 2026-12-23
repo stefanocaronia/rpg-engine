@@ -16,7 +16,7 @@ import {
     workOut,
 } from "../../../core/formula.ts";
 import { rememberedByObject } from "../../../core/memo.ts";
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { readEffects } from "../../../effects/index.ts";
 import { declaredKind, deepListValue, isDeepList, isEmptyField, pagesWithName, systemPageNamed, type World } from "../../../pages/index.ts";
@@ -211,7 +211,7 @@ function missingValue(world: World, fields: Record<string, unknown>, name: strin
  */
 function withAlwaysIn(world: World, fields: Record<string, unknown>, list: string, value: unknown): unknown
 {
-    const added = Object.entries(world.system?.alwaysIn ?? {}).find(([name]) => comparableText(name) === comparableText(list))?.[1];
+    const added = valueNamed(world.system?.alwaysIn, list);
 
     if (added === undefined || !keepsSheet(world, fields)) {
         return value;
@@ -231,9 +231,11 @@ export const formulaIndex = rememberedByObject((formulas: SystemFormulas): { com
 /** The English name the system's words give a name written in the campaign's language, Grappled for Afferrato (D-403); the name itself when they give none. */
 function systemName(words: Record<string, string> | undefined, name: string): string
 {
-    const written = comparableText(name.trim());
-    return Object.entries(words ?? {}).find(([, word]) => comparableText(word) === written)?.[0] ?? name;
+    return words === undefined ? name : namesByWord(words).get(comparableText(name.trim())) ?? name;
 }
+
+// The first name a word stands for, as the words are written: set last.
+const namesByWord = rememberedByObject((words: Record<string, string>): Map<string, string> => new Map(Object.entries(words).reverse().map(([name, word]) => [comparableText(word), name])));
 
 /** A formula of the system worked out on these fields, as a recipe's regain is; undefined when it has no value (FOR-4). */
 export function formulaValue(world: World, fields: Record<string, unknown>, formula: Formula): number | undefined

@@ -1,5 +1,5 @@
 // Who the party knows in a scene and by what name: a page by its own name, a copy or a stranger by what they saw of it.
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { type Page, pagesWithName, parsePageReference, type World } from "../../../pages/index.ts";
 import type { Scene } from "../../../scene/index.ts";
 import { knowsPage } from "../../shared/characters/knowledge.ts";
@@ -16,7 +16,7 @@ export function seenInScene(world: World, party: Page[], scene: Pick<Scene, "wit
     }
 
     const copies = { ...scene.gone, ...scene.copies };
-    const copy = Object.keys(copies).find((copyName) => comparableText(copyName) === comparableText(name));
+    const copy = sameName(Object.keys(copies), name);
 
     // A copy that entered with words of its own is given by them, whatever is seen of its creature (D-416).
     if (copy !== undefined && seenOf(scene, copy) !== undefined) {
@@ -110,5 +110,5 @@ export function seenName(scene: Pick<Scene, "seen"> | undefined, name: string): 
 /** What the master said the character sees of a character or a kind of creature, by its name. */
 export function seenOf(scene: Pick<Scene, "seen">, name: string): string | undefined
 {
-    return Object.entries(scene.seen ?? {}).find(([key]) => comparableText(key) === comparableText(parsePageReference(name).name))?.[1];
+    return valueNamed(scene.seen, parsePageReference(name).name);
 }

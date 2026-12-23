@@ -1,9 +1,9 @@
 // Finds the field a change names, or says why it can't and how to add it
 import { fieldsRead } from "../../core/formula.ts";
-import { comparableText, valueNamed, withArticle } from "../../core/text.ts";
+import { comparableText, sameName, valueNamed, withArticle } from "../../core/text.ts";
 import { formatCounter, readCounter, readCounterText } from "../../counters/index.ts";
 import { type Coin, formatAmount, readAmount, readSignedAmount } from "../../money/index.ts";
-import { baseChain, baseFieldOf, declaredKind, followersOf, goodsNamed, isCounterField, isDeclaredUncounted, isStandardField, type Page, stackName, stacksOf, systemPageNamed, type World } from "../../pages/index.ts";
+import { baseChain, baseFieldOf, declaredKind, followersOf, goodsNamed, isCounterField, isDeclaredUncounted, isStandardField, kindIn, type Page, stackName, stacksOf, systemPageNamed, type World } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
 import { missingSystemHint } from "../shared/campaign/world.ts";
 import { hasSheet, startingAtZero } from "../shared/sheet/system-fields.ts";
@@ -48,7 +48,7 @@ export function fieldName(world: World, holder: CounterHolder, fields: Record<st
     const hasMoney = coins !== undefined && keys.some((key) => declaredKind(world, key) === undefined && readAmount(fields[key], coins) !== undefined);
     const listed = held.length > 0 ? `Its counters${hasMoney ? " and money" : ""}: ${held.join(", ")}.` : "It has no counters.";
     // A counter the system gives who has what it comes from is not added by hand, as a warlock's spell-slots to a wizard (DAT-9).
-    const given = Object.keys(world.system?.formulas?.counters ?? {}).find((counter) => comparableText(counter) === comparableText(name.trim()));
+    const given = sameName(Object.keys(world.system?.formulas?.counters ?? {}), name);
     // A maximum that reads nothing, as a track of 5, is everyone's: it is written by hand as any other counter.
     const max = given === undefined ? undefined : world.system?.formulas?.counters[given]?.max;
     const everyones = max !== undefined && fieldsRead(max).length === 0;
@@ -201,9 +201,7 @@ export function exampleValue(input: { by?: number | string; spend?: number | str
 /** Whether the game system declares a field a counter and works out no maximum for it, as xp: it counts up from 0. */
 export function withoutMaximum(system: GameSystem | undefined, field: string): boolean
 {
-    const counted = Object.entries(system?.fields ?? {}).some(([name, kind]) => kind === "counter" && comparableText(name) === comparableText(field));
-    const limits = Object.entries(system?.formulas.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field))?.[1];
-    return counted && limits?.max === undefined;
+    return kindIn(system?.fields, field) === "counter" && valueNamed(system?.formulas.counters, field)?.max === undefined;
 }
 
 /** Whether the game system's status line shows a field only when it is not at zero, as it does exhaustion: it is usually at zero (DAT-2). */

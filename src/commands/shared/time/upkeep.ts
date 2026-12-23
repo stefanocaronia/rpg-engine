@@ -3,7 +3,7 @@
 import type { Context } from "../../../core/context.ts";
 import { parseFormula } from "../../../core/formula.ts";
 import { appendLogEntry } from "../../../core/log.ts";
-import { comparableText, valueNamed, withArticle } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed, withArticle } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { formatAmount, payCoins, readAmount, totalOf } from "../../../money/index.ts";
 import { baseChain, heldStacksOfKind, kindNamed, locate, type Page, type World, writePage } from "../../../pages/index.ts";
@@ -266,7 +266,7 @@ function expensePaid(root: string, context: Context, world: World, member: Page,
 {
     const chosen = valueNamed(effectiveFields(world, member), expense.field);
     const written = typeof chosen === "string" ? chosen.trim() : "";
-    const named = Object.keys(expense.costs).find((name) => comparableText(name) === comparableText(written));
+    const named = sameName(Object.keys(expense.costs), written);
     const read = expense.rules === undefined ? "" : ` Read ${expense.rules}.`;
     const choices = Object.keys(expense.costs).join(", ");
     const { coins } = campaignCoins(root, context);

@@ -64,7 +64,8 @@ export function languageName(code: string): string
 /** The name in `names` that `name` writes, ignoring case, how accents are written and the spaces around it; undefined when none does. */
 export function sameName(names: string[], name: string): string | undefined
 {
-    return names.find((candidate) => comparableText(candidate) === comparableText(name.trim()));
+    const wanted = comparableText(name.trim());
+    return names.find((candidate) => comparableText(candidate) === wanted);
 }
 
 /** Items by each of their names, as names are compared, each name's in the order given. */
@@ -109,10 +110,10 @@ export function sameWord(one: string, other: string, words?: Record<string, stri
 }
 
 /** The value a record holds under a name, as names are compared (INH-5); undefined when it holds none. */
-export function valueNamed(record: Record<string, unknown>, name: string): unknown
+export function valueNamed<Value>(record: Record<string, Value> | undefined, name: string): Value | undefined
 {
-    const key = sameName(Object.keys(record), name);
-    return key === undefined ? undefined : record[key];
+    const key = sameName(Object.keys(record ?? {}), name);
+    return key === undefined ? undefined : record?.[key];
 }
 
 /** A field's value as the outputs show it in a line: a list as its items, anything else as written. */

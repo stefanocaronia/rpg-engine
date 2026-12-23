@@ -5,7 +5,7 @@ import { readChoices, requireCampaign, writeChoices } from "../campaign/index.ts
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { files } from "../core/store.ts";
-import { comparableText } from "../core/text.ts";
+import { comparableText, sameName } from "../core/text.ts";
 import { applyRename, type Page, pageNamed, pageWithPath, planRename, renamedLinks, type World } from "../pages/index.ts";
 import { campaignWorld } from "./shared/campaign/world.ts";
 import { moveRegionFile } from "./shared/places/index.ts";
@@ -53,7 +53,7 @@ export const rename = defineCommand({
         }
 
         const { scene } = readOpenScene(root);
-        const copy = Object.keys(scene?.copies ?? {}).find((name) => comparableText(name) === comparableText(to));
+        const copy = sameName(Object.keys(scene?.copies ?? {}), to);
 
         if (copy !== undefined) {
             throw new Error(`${copy} is a copy in the open scene: give ${page.name} another name, or close the scene first. Nothing changed.`);

@@ -2,7 +2,7 @@
 import { campaignKind, type CampaignSettings, customLevel, customLevels, customSettings, lastChoices, type LeveledSetting, listSettingNames, memorySizes, readOneSetting, readSettings, setupSettingNames } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
 import { type HostId, hostOfClient, hosts } from "../../core/hosts.ts";
-import { comparableText } from "../../core/text.ts";
+import { comparableText, sameName } from "../../core/text.ts";
 import { antigravitySays, claudeSays, codexSays, elevenLabsSays, toolAtTableSays } from "../../helpers/index.ts";
 import { isInParty } from "../../pages/index.ts";
 import { readBetweenSessions } from "../../time/index.ts";
@@ -87,7 +87,7 @@ export function setupQuestions(root: string, context: Context, writtenWorld: boo
 /** A setting only the setup lets the dashboard change (D-370): how the character and the companions come, the preparation, the length, the name; undefined for any other. */
 export function setupSettingNamed(root: string, name: string): PlayerSetting | undefined
 {
-    const key = Object.keys(setupWords).find((one) => comparableText(one) === comparableText(name));
+    const key = sameName(Object.keys(setupWords), name);
 
     if (key === undefined) {
         return undefined;

@@ -1,7 +1,7 @@
 // What holds a counter (a page or a copy in the scene) and how a step is written on it: log, followers, events, thresholds
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry, type LogEntry } from "../../core/log.ts";
-import { comparableText } from "../../core/text.ts";
+import { comparableText, valueNamed } from "../../core/text.ts";
 import { formatCounter, readCounter, readCounterText } from "../../counters/index.ts";
 import { baseValue, concernsPlayer, followersOf, inheritedFields, isCounterField, isPartyMember, isPlayerCharacter, keepersOf, ownField, type Page, withPage, type World, writePage } from "../../pages/index.ts";
 import type { GameSystem } from "../../systems/index.ts";
@@ -232,7 +232,7 @@ function logFollowers(root: string, world: World, context: Context, followers: P
 /** The value a page reads for a field, written in any case. */
 function counterOf(world: World, page: Page, field: string): unknown
 {
-    return Object.entries(inheritedFields(world, page)).find(([name]) => comparableText(name) === comparableText(field))?.[1];
+    return valueNamed(inheritedFields(world, page), field);
 }
 
 /** What else a step says: the thresholds it touches, the events it sets off, the pages that changed with it, and those that keep their own. */

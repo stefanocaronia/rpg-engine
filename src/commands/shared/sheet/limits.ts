@@ -2,7 +2,7 @@
 // the spells prepared; what an item or an effect raises is no part of it.
 import { numberOf } from "../../../core/formula.ts";
 import type { Problem } from "../../../core/problem.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { type FieldChange, type Page, textsIn, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { effectiveFields } from "./effect-layer.ts";
@@ -69,7 +69,7 @@ function overMost(fields: Record<string, unknown>, field: string, most: number):
 export function fieldsAfter(fields: Record<string, unknown>, change: FieldChange): Record<string, unknown>
 {
     const after: Record<string, unknown> = { ...fields, ...change.set };
-    const keyOf = (field: string): string => Object.keys(after).find((key) => comparableText(key) === comparableText(field)) ?? field;
+    const keyOf = (field: string): string => sameName(Object.keys(after), field) ?? field;
 
     for (const [field, values] of Object.entries(change.add ?? {})) {
         const key = keyOf(field);

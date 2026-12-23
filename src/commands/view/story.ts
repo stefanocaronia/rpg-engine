@@ -1,6 +1,6 @@
 // Public log lines as the player sees them: diary facts and rolls
 import type { LogEntry } from "../../core/log.ts";
-import { comparableText } from "../../core/text.ts";
+import { comparableText, valueNamed } from "../../core/text.ts";
 import { type CoinSide, coinSides, notationParts, type ThrownDie } from "../../dice/index.ts";
 import { readEffect } from "../../effects/index.ts";
 import { pagesWithName, parsePageReference, systemPageNamed, textsIn, type World } from "../../pages/index.ts";
@@ -259,7 +259,7 @@ export function seenByRoll(log: LogEntry[], open: Record<string, string> | undef
 function strangerOfRoll(world: World, who: unknown, named: (name: unknown) => string | undefined, seen: Record<string, string> | undefined): string
 {
     const name = String(who).trim();
-    const said = (key: string): string | undefined => Object.entries(seen ?? {}).find(([seenName]) => comparableText(seenName) === comparableText(key))?.[1];
+    const said = (key: string): string | undefined => valueNamed(seen, key);
 
     if (!isCopyName(world, name)) {
         return said(name) ?? "someone";

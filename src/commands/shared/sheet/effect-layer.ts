@@ -1,6 +1,6 @@
 // The values effects give for a while, as a layer over a page (D-123, EFF-3): read by every command that shows or changes a page's fields.
 import { fieldsNeeded, fieldsRead } from "../../../core/formula.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
+import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { type Effect, formatEffect, readEffects } from "../../../effects/index.ts";
 import { declaredKind, type Page, type World } from "../../../pages/index.ts";
@@ -65,7 +65,7 @@ function withForm(world: World, page: Page, given: Record<string, unknown>): Rec
 
     for (const [field] of form?.values ?? []) {
         if (!["bonus", "factor"].includes(declaredKind(world, field) ?? "")) {
-            const key = Object.keys(worked).find((name) => comparableText(name) === comparableText(field)) ?? field;
+            const key = sameName(Object.keys(worked), field) ?? field;
             worked[key] = valueNamed(given, field);
         }
     }

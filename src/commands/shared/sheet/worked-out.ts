@@ -1,6 +1,6 @@
 // What the game system works out from the fields of a page (D-199, FOR-3–FOR-8): its computed fields, each with the values it came from, and the limits of// its counters. The formulas are the system's data; this is where they meet the pages and the counters.
 import { contributingReads, diceFields, fieldsRead, type Formula, type FormulaRead, type FormulaScope, listItems, numberOf, type WorkedOut, workOut } from "../../../core/formula.ts";
-import { comparableText } from "../../../core/text.ts";
+import { comparableText, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { declaredKind, pagesWithName, type World } from "../../../pages/index.ts";
 import { formulaIndex, formulaScope, itemFormula, itemValues } from "./formula-scope.ts";
@@ -84,7 +84,7 @@ export function missingUses(world: World, fields: Record<string, unknown>): { fi
  */
 export function refillAmount(world: World, fields: Record<string, unknown>, field: string, occasions: string[], max: number): number | undefined
 {
-    const refill = Object.entries(world.system?.formulas?.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field))?.[1].refill;
+    const refill = valueNamed(world.system?.formulas?.counters, field)?.refill;
     const named = Object.entries(refill ?? {}).filter(([occasion]) => occasions.some((other) => comparableText(other) === comparableText(occasion)));
 
     if (named.length === 0) {
@@ -106,7 +106,7 @@ export function itemLines(world: World, fields: Record<string, unknown>, list: s
     const scope = formulaScope(world, fields);
     const items = listItems(scope.field(list)).map((item) => item.name);
     const byField = names.map((field) => ({ field, values: itemValues(world, scope, field, explained) }));
-    const columns = Object.entries(world.system?.itemColumns ?? {}).find(([name]) => comparableText(name) === comparableText(list))?.[1] ?? [];
+    const columns = valueNamed(world.system?.itemColumns, list) ?? [];
     return items.flatMap((item) => {
         const values = byField.flatMap(({ field, values }) => values.filter((value) => value.name === item).map((value) => ({ field, value: value.value, reads: value.reads })));
         const page = scope.page(item);
@@ -132,7 +132,7 @@ export interface ItemColumn
  */
 export function entryLines(world: World, fields: Record<string, unknown>, list: string, explained = false): { item: string; number?: number; worked: WorkedField; }[]
 {
-    const formula = Object.entries(world.system?.entryFormulas ?? {}).find(([name]) => comparableText(name) === comparableText(list))?.[1];
+    const formula = valueNamed(world.system?.entryFormulas, list);
 
     if (formula === undefined) {
         return [];
@@ -157,7 +157,7 @@ export function entryLines(world: World, fields: Record<string, unknown>, list: 
 /** The minimum and maximum the game system works out for a counter with these fields, where they have a whole value (FOR-6). */
 export function counterLimits(world: World, fields: Record<string, unknown>, field: string): { min?: number; max?: number; }
 {
-    const limits = Object.entries(world.system?.formulas?.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field.trim()))?.[1];
+    const limits = valueNamed(world.system?.formulas?.counters, field);
 
     if (limits === undefined) {
         return {};
@@ -190,7 +190,7 @@ export function computedField(world: World, field: string, fields: Record<string
 /** The written fields the maximum of a counter comes from with these fields, as hp-base, level and con for hp (FOR-6); none when the system works out no maximum. */
 export function maximumSources(world: World, field: string, fields: Record<string, unknown>): string[]
 {
-    const max = Object.entries(world.system?.formulas?.counters ?? {}).find(([name]) => comparableText(name) === comparableText(field.trim()))?.[1].max;
+    const max = valueNamed(world.system?.formulas?.counters, field)?.max;
     return max === undefined ? [] : writtenSources(world, max, formulaScope(world, fields));
 }
 

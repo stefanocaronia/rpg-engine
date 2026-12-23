@@ -152,7 +152,7 @@ export function everyonesFields(formulas: SystemFormulas, kindOf: (field: string
             const limit = loadLimit !== undefined && comparableText(name) === "load-limit" ? workOut(loadLimit, scope).value : undefined;
             return (entry === undefined ? undefined : valueOf(entry)) ?? limit ?? absentValue(name, kindOf(name), "rules");
         },
-        table: (name) => Object.entries(formulas.tables).find(([candidate]) => comparableText(candidate) === comparableText(name))?.[1],
+        table: (name) => valueNamed(formulas.tables, name),
     };
     return formulas.computed.filter((entry) => valueOf(entry) !== undefined).map(([name]) => name);
 }

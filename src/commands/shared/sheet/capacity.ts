@@ -49,9 +49,11 @@ export function capacityProblems(world: World): Problem[]
 {
     return world.pages.filter((page) => page.system === undefined).flatMap((page) =>
         thingListsOf(page.type).flatMap((field): Problem[] => {
-            const room = roomOf(world, field, effectiveFields(world, page));
+            const rule = capacityOf(world, field);
             const entries = textsIn(valueNamed(page.fields, field));
-            const total = room === undefined ? 0 : taken(world, entries, room.each);
+            const total = rule === undefined ? 0 : taken(world, entries, rule.each);
+            // Most lists take nothing, as a place's: the sheet is worked out only for those that do.
+            const room = total === 0 ? undefined : roomOf(world, field, effectiveFields(world, page));
 
             if (room === undefined || total <= room.most) {
                 return [];
@@ -113,10 +115,16 @@ function takers(world: World, entries: string[], each: string): string[]
     });
 }
 
+/** What the system says a list of things holds, and the field each takes; undefined for a list that holds all. */
+function capacityOf(world: World, field: string): NonNullable<NonNullable<World["system"]>["capacity"]>[string] | undefined
+{
+    return valueNamed(world.system?.capacity, field);
+}
+
 /** The most a container holds by the system's formula on its fields, read through what it derives from, and the field each thing takes; undefined without one. */
 function roomOf(world: World, field: string, fields: Record<string, unknown>): { most: number; each: string; } | undefined
 {
-    const rule = Object.entries(world.system?.capacity ?? {}).find(([list]) => comparableText(list) === field)?.[1];
+    const rule = capacityOf(world, field);
     const most = rule === undefined ? undefined : formulaValue(world, fields, rule.most);
     return rule === undefined || most === undefined ? undefined : { most, each: rule.each };
 }
