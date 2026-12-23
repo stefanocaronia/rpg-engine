@@ -8,7 +8,7 @@ import { declaredKind, deepListValue, inheritedFields, listFieldNames, type Page
 import type { GameSystem } from "../../../systems/index.ts";
 import { formulaScope } from "./formula-scope.ts";
 import { progressionProblems } from "./progression.ts";
-import { sheetFieldNames } from "./sheet.ts";
+import { sheetFieldNames } from "./shown/index.ts";
 import { hasSheet, isUse, keyOf } from "./system-fields.ts";
 import { counterLimits, givenFields, progressedField } from "./worked-out.ts";
 import { signedText } from "./worked-text.ts";

@@ -6,7 +6,7 @@ import { discoveredSecrets, knownIntroduction, knowsPage, scenesLivedBy } from "
 import { quotedOrders, standingOrders } from "../shared/characters/orders.ts";
 import { keepsDiary, thoughtsIn, thoughtsRule, thoughtsShown } from "../shared/characters/thoughts.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
-import { sheetText } from "../shared/sheet/sheet.ts";
+import { sheetText } from "../shared/sheet/shown/index.ts";
 import { readPresent } from "../shared/time/time.ts";
 import { shownName, shownPage } from "./page.ts";
 import { type PlaceSight, sceneLine } from "./place/index.ts";

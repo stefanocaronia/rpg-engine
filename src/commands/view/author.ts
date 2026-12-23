@@ -13,7 +13,7 @@ import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
 import { authorKnowledge, knownPart } from "../shared/characters/knowledge.ts";
 import { masterMood } from "../shared/characters/moods.ts";
 import { measuresOf } from "../shared/places/index.ts";
-import { authorBlock, sheetGroup } from "../shared/sheet/sheet.ts";
+import { authorBlock, sheetGroup } from "../shared/sheet/shown/index.ts";
 import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { adventureDocument } from "./adventure.ts";
 import { authorQuests } from "./journal.ts";

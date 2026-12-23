@@ -6,7 +6,7 @@ import type { Context } from "../../core/context.ts";
 import { firstSentence } from "../../core/text.ts";
 import { introductionText, isPlayerCharacter, withLinksAsWords } from "../../pages/index.ts";
 import { campaignSystem, campaignWorld } from "../shared/campaign/world.ts";
-import { sheetHeadline } from "../shared/sheet/sheet.ts";
+import { sheetHeadline } from "../shared/sheet/shown/index.ts";
 
 /** The player characters of the copy, each with the line under their name and the first sentence of their page's open part; a line saying none yet without them. */
 export function partyLine(copy: string, context: Context): string

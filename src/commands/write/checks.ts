@@ -39,7 +39,7 @@ import { checkBonds } from "../shared/sheet/bonds.ts";
 import { checkCapacity } from "../shared/sheet/capacity.ts";
 import { effectiveFields, effectsField } from "../shared/sheet/effect-layer.ts";
 import { checkLimits } from "../shared/sheet/limits.ts";
-import { checkListValues } from "../shared/sheet/sheet.ts";
+import { checkListValues } from "../shared/sheet/list-values.ts";
 import { hasSheet, isUse, startingAtZero } from "../shared/sheet/system-fields.ts";
 import { counterLimits, maximumHint, maximumSources } from "../shared/sheet/worked-out.ts";
 import { eventFieldsProblem, plannedEventDateProblem } from "../shared/time/events.ts";

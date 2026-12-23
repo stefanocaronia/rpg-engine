@@ -16,7 +16,7 @@ import { readOpenScene } from "../../shared/scene/scene.ts";
 import { pageCounters } from "../../shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "../../shared/sheet/effect-layer.ts";
 import { formulaValue } from "../../shared/sheet/formula-scope.ts";
-import { tokenIcon } from "../../shared/sheet/sheet.ts";
+import { tokenIcon } from "../../shared/sheet/shown/index.ts";
 import { seenOf, shownTurn } from "./names.ts";
 import type { DownMark, PlaceSight, ShownPerson } from "./shown.ts";
 

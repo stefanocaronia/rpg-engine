@@ -35,7 +35,7 @@ import { type ClosedScene, closedScenes, copyCounters, copyPage, partyAwayText, 
 import { countersText, pageCounters, partyCounters } from "./shared/sheet/counters.ts";
 import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";
 import { experienceOf, levelDueNote, levelWay } from "./shared/sheet/experience.ts";
-import { missingSheetFields, overLoad, type SheetSummary, sheetSummary } from "./shared/sheet/sheet.ts";
+import { missingSheetFields, overLoad, type SheetSummary, sheetSummary } from "./shared/sheet/shown/index.ts";
 import { clocksToMove, dueAdvice, dueText, isDated, isDue, plannedEvents, plannedText, worldFacts } from "./shared/time/events.ts";
 import { datedText, problemText, readPresent, sessionGoesOn, timeBetweenSessions } from "./shared/time/time.ts";
 import { translationOffer } from "./translate.ts";

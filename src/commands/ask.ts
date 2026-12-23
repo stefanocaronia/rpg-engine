@@ -20,7 +20,7 @@ import { ownTurnNote } from "./shared/scene/reminders.ts";
 import { readOpenScene } from "./shared/scene/scene.ts";
 import { refuseSeenNamed } from "./shared/scene/seen.ts";
 import { effectiveFields } from "./shared/sheet/effect-layer.ts";
-import { knowledgeNote } from "./shared/sheet/sheet.ts";
+import { knowledgeNote } from "./shared/sheet/shown/index.ts";
 import { type RestDice, restDice, spendDice } from "./shared/time/dice-pool.ts";
 import { recipeNamed } from "./shared/time/recipes.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";

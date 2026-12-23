@@ -14,7 +14,7 @@ import { imageFile, ownImage } from "./shared/campaign/images.ts";
 import { campaignSystem, campaignWorld } from "./shared/campaign/world.ts";
 import { authorKnowledge, knowsPage, playerKnowledge } from "./shared/characters/knowledge.ts";
 import { readOpenScene } from "./shared/scene/scene.ts";
-import { sheetHeadline } from "./shared/sheet/sheet.ts";
+import { sheetHeadline } from "./shared/sheet/shown/index.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 interface ImageResult

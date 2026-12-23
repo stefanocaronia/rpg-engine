@@ -8,7 +8,7 @@ import { mapBlock } from "../../../grid/index.ts";
 import { goalsIn, links, linksIn, mapOf, missingLinks, type Page, pagesWithName, readMapField, secretNames, textsIn, withoutSecretBlocks, type World } from "../../../pages/index.ts";
 import type { GameSystem } from "../../../systems/index.ts";
 import { positionOf } from "../places/index.ts";
-import { authorBlock } from "../sheet/sheet.ts";
+import { authorBlock } from "../sheet/shown/index.ts";
 import { campaignSystem } from "./world.ts";
 
 /** The chapters of an adventure's document, in its order (D-630); other holds every page none of the others does. */

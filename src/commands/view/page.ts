@@ -13,7 +13,7 @@ import { type Knowledge, knownSecretsApart, knownText, knowsPage, pageKnownBy, p
 import { type Measures, measuresOf } from "../shared/places/index.ts";
 import { lineExperience } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
-import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadlineParts, type SheetValue, statBlock, thingBlock, valueIcon } from "../shared/sheet/sheet.ts";
+import { counterOf, experienceNeed, experienceProgress, sheetData, type SheetGroupData, sheetHeadlineParts, type SheetValue, statBlock, thingBlock, valueIcon } from "../shared/sheet/shown/index.ts";
 import { hasSheet } from "../shared/sheet/system-fields.ts";
 import { thresholdValue } from "../shared/sheet/thresholds.ts";
 import { isLayered } from "./layers.ts";

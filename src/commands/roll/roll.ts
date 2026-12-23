@@ -36,7 +36,7 @@ import { behindTheScreen, namesNoOne, ofTheParty, screenNote, screenUp, sealHidd
 import { ownTurnNote } from "../shared/scene/reminders.ts";
 import { copyPage, readOpenScene } from "../shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "../shared/sheet/effect-layer.ts";
-import { knowledgeNote } from "../shared/sheet/sheet.ts";
+import { knowledgeNote } from "../shared/sheet/shown/index.ts";
 import { itemList } from "../shared/sheet/system-fields.ts";
 import { workedFields } from "../shared/sheet/worked-out.ts";
 import { signedText } from "../shared/sheet/worked-text.ts";

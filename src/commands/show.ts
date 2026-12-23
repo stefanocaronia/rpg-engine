@@ -43,7 +43,7 @@ import { holdsItems, isFallen, lootAdvice } from "./shared/scene/loot.ts";
 import { closedScenes, copyLink, copyPage, copyPlace, lastClosedCopies, openSceneLog, readOpenScene } from "./shared/scene/scene.ts";
 import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";
 import { featureSource, progressionOf } from "./shared/sheet/progression.ts";
-import { sheetFieldNames, sheetGroup, sheetGroupNames, sheetLines } from "./shared/sheet/sheet.ts";
+import { sheetFieldNames, sheetGroup, sheetGroupNames, sheetLines } from "./shared/sheet/shown/index.ts";
 import { workedFields } from "./shared/sheet/worked-out.ts";
 import { signedText, type WorkedField, workedLine, workedParts } from "./shared/sheet/worked-text.ts";
 

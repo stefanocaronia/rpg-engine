@@ -27,7 +27,7 @@ import { measuresOf, readJourney } from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";
 import { effectsOf } from "../shared/sheet/effect-layer.ts";
-import { sheetGroup, sheetHeadline, sheetText, tokenIcon } from "../shared/sheet/sheet.ts";
+import { sheetGroup, sheetHeadline, sheetText, tokenIcon } from "../shared/sheet/shown/index.ts";
 import { calendarDayOf, readPresent } from "../shared/time/time.ts";
 import { fuelLeft } from "../shared/time/upkeep.ts";
 import { adventureText } from "./adventure.ts";

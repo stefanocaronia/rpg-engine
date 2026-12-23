@@ -10,7 +10,7 @@ import type { Mode } from "../shared/campaign/mode.ts";
 import type { ResetPoint, SaveMode } from "../shared/campaign/saves.ts";
 import type { MoodMoment } from "../shared/characters/moods.ts";
 import type { SeenEffect } from "../shared/scene/effects.ts";
-import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/sheet.ts";
+import type { HeadlinePart, SheetGroupData, SheetValue } from "../shared/sheet/shown/index.ts";
 import type { AdventureDocument } from "./adventure.ts";
 import type { ShownChapter, ShownDiarist, ShownQuest, ShownThought } from "./journal.ts";
 import type { PersonKnown, PlaceKnown, Stranger, ThingKnown } from "./known/index.ts";

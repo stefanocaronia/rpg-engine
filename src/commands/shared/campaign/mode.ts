@@ -28,7 +28,7 @@ import { comparableText } from "../../../core/text.ts";
 import { isInParty, playerCharacters, type World } from "../../../pages/index.ts";
 import { findSystem, type GameSystem } from "../../../systems/index.ts";
 import { missingSettingsNote } from "../notes.ts";
-import { missingSheetFields } from "../sheet/sheet.ts";
+import { missingSheetFields } from "../sheet/shown/index.ts";
 import { missingWithSystems, offeredLabel, offeredValues } from "./offers.ts";
 import { partText } from "./parts.ts";
 import { campaignSystem, campaignWorld } from "./world.ts";

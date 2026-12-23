@@ -19,7 +19,7 @@ import { bondNotes } from "../shared/sheet/bonds.ts";
 import { unseenNumberNotes } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
-import { joiningNotes } from "../shared/sheet/sheet.ts";
+import { joiningNotes } from "../shared/sheet/shown/index.ts";
 import { changedFieldNames } from "./checks.ts";
 import { paintedNotes } from "./hexes.ts";
 import { bareItemNote, baseNotesOrWeight, baseSecretNotes, droppedFromBaseNotes, keepersNotes, ownValuesNote } from "./inheritance.ts";

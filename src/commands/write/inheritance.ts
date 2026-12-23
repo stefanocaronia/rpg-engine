@@ -27,7 +27,7 @@ import type { GameSystem } from "../../systems/index.ts";
 import { systemBaseHint } from "../shared/campaign/world.ts";
 import { keepersNote } from "../shared/notes.ts";
 import { changedNames, isBaseType } from "../shared/sheet/followers.ts";
-import { weightlessNote } from "../shared/sheet/sheet.ts";
+import { weightlessNote } from "../shared/sheet/shown/index.ts";
 import { guarded } from "./checks.ts";
 
 /**

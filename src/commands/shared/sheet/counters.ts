@@ -6,7 +6,7 @@ import type { GameSystem } from "../../../systems/index.ts";
 import { coinExamples } from "../examples.ts";
 import { effectiveFields, effectsOf } from "./effect-layer.ts";
 import { experienceOf, experienceText } from "./experience.ts";
-import { counterOf } from "./sheet.ts";
+import { counterOf } from "./shown/index.ts";
 import { signedText } from "./worked-text.ts";
 
 /**

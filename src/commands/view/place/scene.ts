@@ -5,7 +5,7 @@ import { nextTurn, type Scene } from "../../../scene/index.ts";
 import { campaignSystem } from "../../shared/campaign/world.ts";
 import { keptEffectHolders } from "../../shared/scene/effects.ts";
 import { copyPage, inFight, readOpenScene } from "../../shared/scene/scene.ts";
-import { tokenIcon } from "../../shared/sheet/sheet.ts";
+import { tokenIcon } from "../../shared/sheet/shown/index.ts";
 import { turnMarks } from "../../shared/sheet/turn-uses.ts";
 import { knownCopy, knownInScene, knownPage, seenName, seenOf, shownTurn, strangerName } from "./names.ts";
 import { downMarkOf, healthOf, hostileMark, isDown, keepsFromActing, partyRole, person, picture, shownEffects, stateOf, strangerPicture, strangerState } from "./people.ts";

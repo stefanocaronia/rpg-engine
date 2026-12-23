@@ -15,7 +15,7 @@ import { capacityProblems } from "../sheet/capacity.ts";
 import { experienceProblems } from "../sheet/experience.ts";
 import { unwrittenCounterProblems, workedOutProblems } from "../sheet/formula-problems.ts";
 import { limitProblems } from "../sheet/limits.ts";
-import { listValueProblems } from "../sheet/sheet.ts";
+import { listValueProblems } from "../sheet/list-values.ts";
 import { eventProblems } from "../time/events.ts";
 import { readPresent, timeProblems } from "../time/time.ts";
 import { imageProblems } from "./images.ts";

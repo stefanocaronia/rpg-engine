@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { strayThingsOf } from "../src/commands/shared/books/adventures.ts";
 import { campaignSystem, campaignWorld } from "../src/commands/shared/campaign/world.ts";
-import { sheetData } from "../src/commands/shared/sheet/sheet.ts";
+import { sheetData } from "../src/commands/shared/sheet/shown/index.ts";
 import type { Context } from "../src/core/context.ts";
 import { listItems } from "../src/core/formula/index.ts";
 import type { Page } from "../src/pages/index.ts";
