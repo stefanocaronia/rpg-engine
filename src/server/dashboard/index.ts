@@ -28,7 +28,7 @@ import { closeDoor, homeAddresses, openKeptPhone, type PhoneDoor, type PhoneKeep
 import { type Asked, checkLeftCard, type LeftCard, pagePlayer } from "./player.ts";
 import { campaignPorts, type DashboardAt, dashboardAt } from "./ports.ts";
 import { admittedBy, answer } from "./routes.ts";
-import type { PackageAction, PackagePhase } from "./writes.ts";
+import type { PackageAction, PackagePhase } from "./writes/index.ts";
 
 export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight } from "./master.ts";
 export { showPage } from "./opener.ts";

@@ -28,7 +28,7 @@ import { givePicture } from "./pictures.ts";
 import { answerAsked, closeCard, listenForChanges, pageSeen, pointsShown, rollNamesOf, spendShown } from "./player.ts";
 import { changePref, sendPrefsScript, sharedPrefs } from "./prefs.ts";
 import { changeTrial, trialNow } from "./trial.ts";
-import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes.ts";
+import { addPackage, catalogNow, changeLibrary, changePackage, changeSaves, changeSetting, engineNow, exportCampaign, exportedFile, libraryNow, packagesNow, packageUpdatesNow, runForPlayer, takeLayerOff } from "./writes/index.ts";
 
 /** Answers a request to the dashboard: refused unless it comes from its own page at its own address; then by the page's API, else by the page's files. */
 export async function answer(request: IncomingMessage, response: ServerResponse, served: Served): Promise<void>
