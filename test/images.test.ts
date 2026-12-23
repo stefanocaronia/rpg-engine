@@ -11,7 +11,7 @@ import { FileStore, withFiles } from "../src/core/store.ts";
 import type { PlayerSetting } from "../src/dashboard/data.ts";
 import { hostPictures, paintedBrief } from "../src/helpers/index.ts";
 import { imageFileName, readImage } from "../src/images/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);

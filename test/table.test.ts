@@ -16,7 +16,7 @@ import { type MasterChat, type MasterDriver, masterDriver, type MasterEvent, ope
 import { type ChatSide, importEnvironment } from "../src/server/context.ts";
 import { type Served, startDashboard } from "../src/server/dashboard/index.ts";
 import { dashboardOpener } from "../src/server/dashboard/opener.ts";
-import { handChatStop } from "../src/server/mcp.ts";
+import { handChatStop } from "../src/server/mcp/by-hand.ts";
 import { subagentRefusal } from "../src/server/subagent.ts";
 import { chatEnvironmentNames } from "../src/server/table/hello.ts";
 import { openTable, pipeHere, pipeToTable, readPlace, readRefusal, runTable, runTableStop, stopTable, type Table, tableBusy, tableEnded, tableLogFile, type TableOptions, type TablePlace } from "../src/server/table/index.ts";
@@ -1454,7 +1454,7 @@ describe("rpg mcp at its campaign's table", () => {
         await open({ home: data, version: getVersion(), log: (line) => said.push(line) });
         const cli = fileURLToPath(new URL("../src/cli/cli.ts", import.meta.url));
         // Says on stderr whether the MCP server's module was loaded.
-        const hook = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){const r=n(s,c);if(r.url.endsWith('/server/mcp.ts'))process.stderr.write('loaded the server\\n');return r;}});";
+        const hook = "data:text/javascript,import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){const r=n(s,c);if(r.url.endsWith('/server/mcp/server.ts'))process.stderr.write('loaded the server\\n');return r;}});";
 
         const rpgMcp = async (): Promise<{ code: number | null; out: string; err: string; }> => {
             const child = spawn(process.execPath, ["--no-warnings", "--import", hook, cli, "mcp"], { cwd: folder, env: { ...process.env, ...dataFolderEnvironment(base), ...tableChat, CLAUDE_CODE_ENTRYPOINT: "" } });

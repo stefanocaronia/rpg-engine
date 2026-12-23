@@ -43,7 +43,7 @@ import { unpackFiles } from "../src/saves/index.ts";
 import type { ShownChoices as ServerChoices } from "../src/server/dashboard/choices.ts";
 import { campaignPorts, type Dashboard, dashboardPorts, startDashboard } from "../src/server/dashboard/index.ts";
 import { dashboardOpener } from "../src/server/dashboard/opener.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { answers } from "../src/server/page/index.ts";
 import { pageFolder } from "./i18n/phrases.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext, testSystemFolders } from "./support.ts";

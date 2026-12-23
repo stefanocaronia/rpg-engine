@@ -13,7 +13,7 @@ import type { AppAccount, Context, TrialRunner } from "../src/core/context.ts";
 import { hosts } from "../src/core/hosts.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import type { MasterChat, MasterDriver, MasterEvent } from "../src/master/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { trialRunner } from "../src/server/trial/index.ts";
 import { runTrial } from "../src/server/trial/run.ts";
 import { lastTrial, readTrial, type TrialState } from "../src/trial/index.ts";

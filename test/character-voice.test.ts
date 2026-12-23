@@ -10,7 +10,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { hostInstructions } from "../src/instructions/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { inPlay, makeTempFolder, removeFolder, tableChat, testContext } from "./support.ts";
 
 let folder: string;

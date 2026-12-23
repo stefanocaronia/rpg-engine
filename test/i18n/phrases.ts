@@ -10,7 +10,7 @@ import { playerSettingNames } from "../../src/commands/config/words.ts";
 import { pictureAsk } from "../../src/commands/image.ts";
 import type { PlayerSetting } from "../../src/dashboard/data.ts";
 import { doorPhrases } from "../../src/server/dashboard/phone/index.ts";
-import { masterScreenLine } from "../../src/server/mcp.ts";
+import { masterScreenLine } from "../../src/server/mcp/call.ts";
 import { makeTempFolder, testContext } from "../support.ts";
 
 /** The page's folder, where its code and its translations (i18n/) are. */

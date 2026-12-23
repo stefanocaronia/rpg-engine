@@ -10,7 +10,7 @@ import { PassThrough } from "node:stream";
 import { findCampaign, releaseUnfenced } from "../../campaign/index.ts";
 import { type ChatFolders, type Context, forgetChat } from "../../core/context.ts";
 import type { Dashboard } from "../dashboard/index.ts";
-import { createMcpServer, serveOver } from "../mcp.ts";
+import { createMcpServer, serveOver } from "../mcp/server.ts";
 import { subagentRefusal } from "../subagent.ts";
 
 /** The chat at the table now, one at a time. */

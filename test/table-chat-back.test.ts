@@ -14,7 +14,7 @@ import { SessionStore } from "../src/core/session-store.ts";
 import { withFiles } from "../src/core/store.ts";
 import type { MasterChat, MasterDriver, MasterEvent, MasterOptions } from "../src/master/index.ts";
 import { type Dashboard, showPage, startDashboard } from "../src/server/dashboard/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { type TableChat, tableChat, type TableChatOptions } from "../src/server/table/chat/index.ts";
 import { writeLastChat } from "../src/server/table/last-chat.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";

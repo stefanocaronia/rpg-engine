@@ -13,7 +13,8 @@ import { commands } from "../src/commands/index.ts";
 import type { Context, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { startDashboard } from "../src/server/dashboard/index.ts";
-import { createMcpServer, toolDescriptions } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
+import { toolDescriptions } from "../src/server/mcp/tools.ts";
 import { makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // The commands that play the game, which a campaign for writing has none of.

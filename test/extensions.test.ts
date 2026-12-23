@@ -21,7 +21,7 @@ import { SessionStore } from "../src/core/session-store.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
 import { findExtension, installedExtensions, packageFingerprint, readExtension } from "../src/extensions/index.ts";
 import { type Dashboard, startDashboard } from "../src/server/dashboard/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { type GameSystem, loadSystemCode, systemPageModule } from "../src/systems/index.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext, testExtensionFolders, testSystemFolders } from "./support.ts";
 

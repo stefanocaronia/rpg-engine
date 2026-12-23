@@ -9,7 +9,7 @@ import { runCommandLine } from "../src/cli/command-line.ts";
 import { inboxFiles, inboxFolderFiles, keepInInbox } from "../src/commands/shared/campaign/inbox.ts";
 import type { Context } from "../src/core/context.ts";
 import { FileStore, withFiles } from "../src/core/store.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { tinyPdf } from "./pdf-fixture.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 

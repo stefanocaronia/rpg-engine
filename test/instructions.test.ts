@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
 import { corePart, layeredPart } from "../src/instructions/index.ts";
-import { createMcpServer } from "../src/server/mcp.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { explorationGuidance, fightGuidance, inPlay, madeSystem, makeTempFolder, removeFolder, tableChat, testContext, travelGuidance } from "./support.ts";
 
 let folder: string;

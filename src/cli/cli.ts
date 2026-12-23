@@ -26,7 +26,7 @@ if (args.length === 1 && args[0] === "mcp" && process.env.RPG_HELPER === "1") {
     } else if (input !== undefined) {
         // The server and its SDK load only here: every other command, and a chat's pipe to its table, start faster without them (D-194). A chat the table
         // sent away as another plays there only looks, so that one engine writes the campaign (D-588 (2)).
-        const { startMcpServer } = await import("../server/mcp.ts");
+        const { startMcpServer } = await import("../server/mcp/server.ts");
         await startMcpServer(input, piped === "busy" ? tableBusy : undefined);
     }
 } else if (args.length === 2 && args[0] === "table" && args[1] === "--stop") {

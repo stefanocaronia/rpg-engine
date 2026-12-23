@@ -8,7 +8,7 @@ Comments and tests cite rule codes such as `INH-4`: `grep -r "INH-4" src test` f
 
 A command is defined once with `defineCommand` ([core/registry.ts](../src/core/registry.ts)): `name`, a `description` written for an AI, a zod `input`, flags (`readOnly`, `alwaysLoad`, `needsPlayer`, `slow`, `positionals`), `run(input, context)` and `format(result)`.
 
-- **One list:** [commands/index.ts](../src/commands/index.ts); the CLI ([cli/command-line.ts](../src/cli/command-line.ts)) and the MCP server ([server/mcp.ts](../src/server/mcp.ts)) are generated from it, and the dashboard calls `view` through `/api/view`.
+- **One list:** [commands/index.ts](../src/commands/index.ts); the CLI ([cli/command-line.ts](../src/cli/command-line.ts)) and the MCP server ([server/mcp/](../src/server/mcp/)) are generated from it, and the dashboard calls `view` through `/api/view`.
 - **Placeholders:** a description names a game's thing as `{{counter}}` ([core/examples.ts](../src/core/examples.ts)); the MCP server fills in the system's names ([commands/shared/examples.ts](../src/commands/shared/examples.ts)), the CLI neutral ones.
 - **Context** ([core/context.ts](../src/core/context.ts)): everything from outside, injected: folder, randomness, time, ids, system folders. Tests use `testContext()` from [test/support.ts](../test/support.ts).
 - **Store** ([core/store.ts](../src/core/store.ts)): a call reads each file once, keeps it deep-frozen, writes through it. The MCP server keeps a `SessionStore` ([core/session-store.ts](../src/core/session-store.ts)) across calls and tells the master what changed outside ([commands/shared/campaign/outside.ts](../src/commands/shared/campaign/outside.ts)).

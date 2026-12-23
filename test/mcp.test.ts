@@ -16,7 +16,8 @@ import { FileStore } from "../src/core/store.ts";
 import { hostPictures } from "../src/helpers/index.ts";
 import { hostInstructions, startInstructions } from "../src/instructions/index.ts";
 import { unpackFiles } from "../src/saves/index.ts";
-import { createMcpServer, handChatStop } from "../src/server/mcp.ts";
+import { handChatStop } from "../src/server/mcp/by-hand.ts";
+import { createMcpServer } from "../src/server/mcp/server.ts";
 import { inPlay, makeTempFolder, readLogFile, removeFolder, tableChat, testContext } from "./support.ts";
 
 // What init tells the player who made the campaign in a terminal.
