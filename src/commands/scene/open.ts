@@ -181,20 +181,36 @@ function isCompanion(page: Page): boolean
 }
 
 /**
- * Brings into the scene's place whoever of the party in the scene is elsewhere, as move does, with what that sets off (CON-6); a travel scene moves no one, and
- * one on another level of the structure that holds the place stays there, as the fight is one over the whole ship (D-649). Done before the scene is written,
- * so that a move refused leaves no scene behind.
+ * Brings into the scene's place whoever of the party in the scene is elsewhere, as move does, with what that sets off (CON-6), and names the others who still
+ * stand elsewhere; a travel scene moves no one, and one on another level of the structure that holds the place stays there, as the fight is one over the whole
+ * ship (D-649). Done before the scene is written, so that a move refused leaves no scene behind.
  */
 function bringParty(root: string, context: Context, world: World, characters: Page[], place: Page | undefined, type: string): Brought & { world: World; }
 {
-    const away = place === undefined || type === "travel" ? [] : characters.filter((page) => isInParty(page) && !inReachOf(world, place, page));
-
-    if (place === undefined || away.length === 0) {
+    if (place === undefined || type === "travel") {
         return { moved: [], notes: [], world };
     }
 
+    const elsewhere = characters.filter((page) => !inReachOf(world, place, page));
+    const [away, others] = [elsewhere.filter(isInParty), elsewhere.filter((page) => !isInParty(page))];
+    const notes = elsewhereNote(world, place, others);
+
+    if (away.length === 0) {
+        return { moved: [], notes, world };
+    }
+
     const done = movePages(root, context, world, away, place);
-    return { moved: done.moved.map((page) => page.name), notes: done.notes, world: done.world };
+    return { moved: done.moved.map((page) => page.name), notes: [...done.notes, ...notes], world: done.world };
+}
+
+/** Who in the scene, not of the party, the pages still put in another place, whose map a square would be of; none for one in no place, who comes in with the map. */
+function elsewhereNote(world: World, place: Page, others: Page[]): string[]
+{
+    const still = others.flatMap((page) => {
+        const where = locate(world, page).chain.find((holder) => holder.type === "place");
+        return where === undefined ? [] : [`${page.name} in ${where.name}`];
+    });
+    return still.length === 0 ? [] : [`Still elsewhere by their pages: ${still.join(", ")}. If they are here in the story, bring them in with move, to ${place.name}.`];
 }
 
 /**

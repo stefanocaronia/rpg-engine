@@ -48,14 +48,16 @@ function stateFile(): string
 }
 
 describe("rpg scene, a challenge", () => {
-    it("asks for its clocks where none is on the table, and is silent once an event to come has one named for the player (T-426)", async () => {
+    it("asks for its clocks where none is on the table, and names those there, which may be another matter's (T-426)", async () => {
         const wanted = "No clock is on the table: before the first round write this challenge's goal and its pressure";
         await ok("write", "La piena", "--type", "event", "--set", "clock=0/4");
         await ok("write", "Il crollo", "--type", "event", "--set", "clock=4/4", "--set", "clock-name=Il soffitto cede", "--set", "status=happened");
         expect(await ok("scene", "open", "--title", "Fuga", "--type", "challenge")).toContain(wanted);
         await ok("scene", "close", "--summary", "Fuori.");
         await ok("write", "La piena", "--set", "clock-name=L'acqua sale");
-        expect(await ok("scene", "open", "--title", "Fuga", "--type", "challenge")).not.toContain(wanted);
+        const opened = await ok("scene", "open", "--title", "Fuga", "--type", "challenge");
+        expect(opened).not.toContain("No clock is on the table");
+        expect(opened).toContain("On the table already: La piena. Unless they are this challenge's own, before the first round write this challenge's goal and its pressure");
         await ok("scene", "close", "--summary", "Fuori.");
         await ok("write", "La piena", "--set", "status=cancelled");
         expect(await ok("scene", "open", "--title", "Ossario", "--type", "exploration")).not.toContain(wanted);
@@ -184,7 +186,7 @@ describe("rpg scene", () => {
         expect(await ok("status")).toContain("Scene: Ossario (combat) at Ossario, with Ennio, Lena; round 2, Lena's turn; copies: Annegato 1: grit 13/22 · uses 1/1; Annegato 2: grit 0/22 · uses 1/1");
 
         expect(await ok("scene", "close", "--summary", "Gli annegati cadono; Lena è ferita.")).toBe(
-            "Scene closed after 2 rounds: Ossario. Copies gone: Annegato 1: grit 13/22 · uses 1/1; Annegato 2: grit 0/22 · uses 1/1. Advance any time it took that you have not advanced yet; write on their pages what it changed for good, such as a fire put out or a door broken."
+            "Scene closed after 2 rounds: Ossario. Copies gone: Annegato 1: grit 13/22 · uses 1/1; Annegato 2: grit 0/22 · uses 1/1. Advance any time it took that you have not advanced yet; write on their pages what it changed for good, such as a fire put out or a door broken, and put right there what is no longer true of who was in it."
                 // Closed on Lena's turn, the foe after her still to act, never the fallen one (T-564).
                 + "\nAnnegato 1 had not acted yet in round 2: tell what they do, rolled first where it can fail, or why they do not act."
                 // Who fell, by their creature, and that what they carried is there for the player to take (D-530).
@@ -678,7 +680,9 @@ describe("the foes still to act in a round (SCN-5, SCN-6, T-564)", () => {
         await ok("scene", "order", "--order", "Ennio", "--order", "Lupo 1", "--order", "Lena", "--order", "Lupo 2");
         await ok("scene", "next");
         expect(await ok("scene", "close", "--summary", "Scappano dal molo.")).toContain(
-            `any time it took that you have not advanced yet; write on their pages what it changed for good, such as a fire put out or a door broken.\n${unacted("Lupo 1, Lupo 2")}`,
+            `any time it took that you have not advanced yet; write on their pages what it changed for good, such as a fire put out or a door broken, and put right there what is no longer true of who was in it.\n${
+                unacted("Lupo 1, Lupo 2")
+            }`,
         );
         // The round over: the foe acted, the player's character has the turn.
         await ok("scene", "open", "--title", "Banchina", "--type", "combat", "--creatures", "Lupo=1");
@@ -832,6 +836,22 @@ describe("the party where the scene is (D-152, CON-6)", () => {
         expect(await ok("scene", "add", "--with", "Ennio")).toBe("Added to All'ossario: Ennio: grit 12/12.\nMoved into Ossario: Ennio.");
         expect(await ok("show", "Ennio")).toContain("Is in: Ossario › Cripta");
         expect(await ok("show", "Lena")).toContain("Is in: Mulino");
+    });
+
+    it("CON-6: names who is not of the party and still stands elsewhere by their page, on open and on add, and moves them nowhere (T-584)", async () => {
+        await ok("write", "Mulino", "--type", "place");
+        await ok("write", "Bosco", "--type", "place");
+        await ok("write", "Mugnaio", "--type", "character");
+        await ok("write", "Guardia", "--type", "character");
+        await ok("move", "Mugnaio", "--to", "Bosco");
+        await ok("move", "Guardia", "--to", "Bosco");
+        const opened = await ok("scene", "open", "--title", "Il mulino", "--type", "social", "--place", "Mulino", "--with", "Ennio", "--with", "Mugnaio");
+        expect(opened).toContain("Moved into Mulino: Ennio.\nStill elsewhere by their pages: Mugnaio in Bosco. If they are here in the story, bring them in with move, to Mulino.");
+        expect(await ok("show", "Mugnaio")).toContain("Is in: Bosco");
+        expect(await ok("scene", "add", "--with", "Guardia")).toContain("Still elsewhere by their pages: Guardia in Bosco.");
+        await ok("scene", "close", "--summary", "Niente.");
+        await ok("move", "Mugnaio", "--to", "Mulino");
+        expect(await ok("scene", "open", "--title", "Ancora", "--type", "social", "--place", "Mulino", "--with", "Mugnaio")).not.toContain("Still elsewhere");
     });
 
     it("moves no one in a travel scene, and status gives the calls when a change by hand put the party elsewhere", async () => {

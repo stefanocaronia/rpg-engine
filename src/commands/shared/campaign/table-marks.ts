@@ -53,13 +53,12 @@ export function clockLastMoved(root: string, page: string): string | undefined
     return passed > 0 ? `Its step before this one was at ${formatGameDate(moved)}, ${formatDuration(passed)} ago.` : undefined;
 }
 
-/** What a challenge opened with no clock on the table still wants (T-426), as its instructions say; nothing once an event to come has one. */
-export function challengeClocksNote(world: World): string | undefined
+/** What a challenge opened still wants (T-426), as its instructions say: its goal and its pressure on the table, with the clocks already there named, as they may be another matter's. */
+export function challengeClocksNote(world: World): string
 {
-    const shown = world.pages.some((page) => ["planned", undefined].includes(page.fields.status as string | undefined) && clockOnTable(page) !== undefined);
-    return shown
-        ? undefined
-        : "No clock is on the table: before the first round write this challenge's goal and its pressure, each a planned event with a clock and a clock-name, the pressure one that every round can move.";
+    const shown = world.pages.filter((page) => ["planned", undefined].includes(page.fields.status as string | undefined) && clockOnTable(page) !== undefined).map((page) => page.name);
+    const wanted = "before the first round write this challenge's goal and its pressure, each a planned event with a clock and a clock-name, the pressure one that every round can move.";
+    return shown.length === 0 ? `No clock is on the table: ${wanted}` : `On the table already: ${shown.join(", ")}. Unless they are this challenge's own, ${wanted}`;
 }
 
 /** At the table, how the turns show: the page writes whose turn it was above each told (SCN-12), so the master never writes it, nor the order. */
