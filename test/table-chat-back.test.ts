@@ -2,7 +2,9 @@
 // the last turn of a renewed chat, confirmed by the table and begun from the save; the master is told so, never to ask the player for a new chat.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { readdirSync, utimesSync } from "node:fs";
 import { request } from "node:http";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { newChatBegun, wentBackTo } from "../src/commands/shared/campaign/saves.ts";
@@ -238,6 +240,26 @@ describe("the table's chat after the game went back (T-512)", () => {
         expect(logged.at(-1)).toMatch(/^The table could not read whether the game went back: unreadable/);
     });
 
+    it("says since when the session goes on in a chat that took another's place, gone back or renewed; none in a chat that began by itself", () => {
+        let time = 1_000;
+        const chat = chatWith({ now: () => time });
+        expect(chat.goesOnSince?.()).toBeUndefined();
+        expect(chat.open(choice)).toBeUndefined();
+        expect(chat.goesOnSince?.()).toBeUndefined();
+        time = 5_000;
+        expect(chat.wentBack?.("1 - Uno")).toBe(true);
+        expect(chat.goesOnSince?.()).toBe(1_000);
+        masters[1].emit({ type: "turnEnd", reason: "done" });
+        time = 9_000;
+        expect(chat.renew()).toBeUndefined();
+        masters[1].emit({ type: "turnEnd", reason: "done" });
+        expect(masters).toHaveLength(3);
+        expect(chat.goesOnSince?.()).toBe(1_000);
+        chat.close();
+        expect(chat.open(choice)).toBeUndefined();
+        expect(chat.goesOnSince?.()).toBeUndefined();
+    });
+
     it("leaves a chat opened by hand to the player: the table sees to nothing", () => {
         const chat = chatWith();
         elsewhere = true;
@@ -296,6 +318,31 @@ describe("going back at the dashboard's chat, by the master's call and from the 
             await host.close();
             session.close();
         }
+    });
+
+    it("goes on with the session under way in the chat that took another's place, no session opened twice, unless the save is from before it or an hour went by", async () => {
+        const start = context.now().getTime();
+        const minutes = (count: number): number => start + count * 60_000;
+        const save = join(folder, ".saves", readdirSync(join(folder, ".saves")).find((file) => file.startsWith("001")) ?? "");
+        const chatStatus = (since: number | undefined, at: number): Promise<string> => ok({ ...context, now: () => new Date(at), told: new Set(), page: { choose: () => Promise.resolve("absent"), goesOnSince: () => since } }, "status");
+        const opens = "Before this session opens";
+        const goesOn = "The session under way goes on in this chat";
+
+        // A chat that began by itself opens a session; one renewed, minutes after the last move, goes on with it.
+        expect(await chatStatus(undefined, minutes(5))).toContain(opens);
+        const renewed = await chatStatus(minutes(-30), minutes(5));
+        expect(renewed).toContain(goesOn);
+        expect(renewed).not.toContain(opens);
+        expect(renewed).not.toContain("No threat is in motion yet");
+        expect(await chatStatus(minutes(-30), minutes(61))).toContain(opens);
+
+        // Gone back to a save made in the session, it goes on; to one from before it, its opening is undone and comes again.
+        utimesSync(save, new Date(minutes(-10)), new Date(minutes(-10)));
+        await ok(context, "save", "load", "1");
+        expect(await chatStatus(minutes(-30), minutes(5))).toContain(goesOn);
+        const before = await chatStatus(minutes(-5), minutes(5));
+        expect(before).toContain(opens);
+        expect(before).not.toContain(goesOn);
     });
 
     it("gives way at once as the player goes back on the page between two turns, and the master hears of it in the new chat, asked for nothing", async () => {

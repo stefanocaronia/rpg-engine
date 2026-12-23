@@ -539,6 +539,8 @@ export interface Player
     askTold?(told: string): void;
     /** The game went back to `save`: whether the surface opens the new chat itself, as the table's chat does (T-512); the master then asks the player nothing. */
     wentBack?(save: string): boolean;
+    /** When the session began that this chat goes on with, in milliseconds, where the surface opened it in the place of another, as the table's chat does; else none. */
+    goesOnSince?(): number | undefined;
 }
 
 export function defaultContext(folder = process.cwd()): Context

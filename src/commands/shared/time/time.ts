@@ -27,6 +27,8 @@ import { campaignExtensions, extensionSources } from "../packages/extensions.ts"
 
 // The setting of the game time between sessions (D-133).
 const betweenSessionsSetting = "between-sessions";
+// The real time without a move after which another session may begin.
+const sessionGap = 60 * 60_000;
 
 /** The campaign's calendar and the day of it that is day 1, if the story starts on one (TIM-8); what does not read is a problem, never a stop. */
 export interface CampaignCalendar
@@ -100,7 +102,7 @@ export function timeBetweenSessions(root: string, context: Context, now: GameDat
     const last = readLog(root).findLast((entry) => entry.by !== "outside" && entry.by !== "player");
     const realMinutes = last === undefined ? 0 : Math.floor((context.now().getTime() - Date.parse(last.at)) / 60_000);
 
-    if (rate === undefined || rate === "stops" || !(realMinutes >= 60)) {
+    if (rate === undefined || rate === "stops" || !(realMinutes * 60_000 >= sessionGap)) {
         return undefined;
     }
 
@@ -109,6 +111,24 @@ export function timeBetweenSessions(root: string, context: Context, now: GameDat
     return gameMinutes < 1 ? undefined : `${formatDuration(realMinutes)} of real time since the last move, and between sessions the game time runs `
         + `${formatDuration(rate.game)} per ${formatDuration(rate.real)}: if this is a new session, call advance by ${formatDuration(gameMinutes)} before you open it, `
         + "and let the opening tell what the world did meanwhile.";
+}
+
+/**
+ * Whether a chat just begun goes on with the session under way (SAV-5): it took the place of another, as the surface says, less than an hour after the last
+ * thing that happened; and, where the game went back to a save meanwhile, to one made since that session began, whose opening still holds.
+ */
+export function sessionGoesOn(root: string, context: Context): boolean
+{
+    const since = context.page?.goesOnSince?.();
+    const log = since === undefined ? [] : readLog(root);
+    const last = log.at(-1);
+
+    if (since === undefined || last === undefined || !(context.now().getTime() - Date.parse(last.at) < sessionGap)) {
+        return false;
+    }
+
+    const loaded = log.findLast((entry) => entry.type === "save-loaded" && Date.parse(entry.at) >= since);
+    return loaded === undefined || Date.parse(String((loaded.data as { made?: unknown; }).made)) >= since;
 }
 
 /** The campaign's calendar (TIM-8): campaign.yaml's, else an extension's, else the core's real months; and its start. Read once until campaign.yaml changes. */

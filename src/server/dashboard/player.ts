@@ -176,6 +176,7 @@ export function pagePlayer(served: Served): Player
         turnTold: (told) => served.master?.turnTold?.(told),
         askTold: (told) => served.master?.askTold?.(told),
         wentBack: (save) => served.master?.wentBack?.(save) === true,
+        goesOnSince: () => served.master?.goesOnSince?.(),
     };
 }
 

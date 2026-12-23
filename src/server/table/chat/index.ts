@@ -46,5 +46,6 @@ export function tableChat(options: TableChatOptions): TableChat
         turnTold: (told) => turnTold(state, told),
         askTold: (told) => askTold(state, told),
         wentBack: (save) => wentBack(state, save),
+        goesOnSince: () => (state.chat?.goesOn === true ? state.chat.since : undefined),
     };
 }

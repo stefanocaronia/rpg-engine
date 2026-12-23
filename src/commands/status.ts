@@ -37,11 +37,14 @@ import { effectiveFields, effectsOf } from "./shared/sheet/effect-layer.ts";
 import { experienceOf, levelDueNote, levelWay } from "./shared/sheet/experience.ts";
 import { missingSheetFields, overLoad, type SheetSummary, sheetSummary } from "./shared/sheet/sheet.ts";
 import { clocksToMove, dueAdvice, dueText, isDated, isDue, plannedEvents, plannedText, worldFacts } from "./shared/time/events.ts";
-import { datedText, problemText, readPresent, timeBetweenSessions } from "./shared/time/time.ts";
+import { datedText, problemText, readPresent, sessionGoesOn, timeBetweenSessions } from "./shared/time/time.ts";
 import { translationOffer } from "./translate.ts";
 
 // Lists in the status show this many names, then say how many more there are and how to find them.
 const shownNames = 3;
+// What a chat that took another's place reads where a session's opening would come (SAV-5).
+const goesOnText = "The session under way goes on in this chat; no new one opens, so nothing the rules give back as a session opens comes back now. Take the story up "
+    + "from where the files leave it in a line or two, then something happens, and stop at the first choice it asks.";
 
 /** A member of the player's party as the status shows them. */
 interface Member
@@ -153,10 +156,10 @@ export const status = defineCommand({
         // The opening's line last, after the session's parts, where the master reads it just before writing (T-64).
         const opening = result.opening ? "Write nothing to the player until your message is ready: your first words are the opening itself." : "";
         // At a session's opening with no planned event on a clock, the threats to set in motion, read before the opening's line (T-168).
-        const threats = result.sessionParts.length > 0 && result.clocks.length === 0
+        const threats = result.sessionParts.length > 0 && !result.goesOn && result.clocks.length === 0
             ? "No threat is in motion yet: before you open, write two or three, each a planned event with a clock and who makes it happen (by), the adventure's foe among them."
             : "";
-        return [state.filter((line) => line !== "").join("\n"), ...result.sessionParts, threats, opening].filter((block) => block !== "").join("\n\n");
+        return [state.filter((line) => line !== "").join("\n"), result.goesOn ? goesOnText : "", ...result.sessionParts, threats, opening].filter((block) => block !== "").join("\n\n");
     },
 });
 
@@ -224,6 +227,8 @@ async function campaignStatus(root: string, context: Context)
     const systems = settings.system === undefined ? await installableSystemsLine(context) : undefined;
     // The opening of an evening, once in a chat: notes said while the master read the game reached the player (playtests 15, 16).
     const opening = firstInChat(context, "opening");
+    // A chat in the place of another goes on with its session: what comes back as one opens never comes back twice (SAV-5).
+    const goesOn = opening && mode === "play" && sessionGoesOn(root, context);
     // At the start of a session, the campaign's packages npm has newer (D-569): once in a chat, at every status on the command line.
     const updates = opening || context.told === undefined ? await packageUpdates(root, context) : undefined;
     return {
@@ -305,8 +310,9 @@ async function campaignStatus(root: string, context: Context)
         // Every contradiction of the state, always, told for the turns that follow (CHK-3).
         contradictions: toldContradictions(context, allStateChecks(root, context)),
         opening,
-        // In play, how the session opens, and the adventure to build or to prepare (D-530 (8)).
-        sessionParts: opening && mode === "play" ? sessionParts(context, system, world, settings.preparation) : [],
+        goesOn,
+        // In play, how the session opens, and the adventure to build or to prepare (D-530 (8)); none where the one under way goes on.
+        sessionParts: opening && mode === "play" && !goesOn ? sessionParts(context, system, world, settings.preparation) : [],
         // A load that stopped halfway leaves the campaign between two times (SAV-5).
         halfLoaded: interruptedLoad(root)?.number,
         sheet: system === undefined ? undefined : sheetSummary(system),

@@ -73,6 +73,8 @@ export interface PageMaster
     inTurn?(): boolean;
     /** The game went back to `save` (T-512): whether the table opens the new chat itself, as the turn ends or at once between turns. */
     wentBack?(save: string): boolean;
+    /** When the first of the chats began that the open one goes on from, renewed or gone back to a save, in milliseconds; none where it took no chat's place. */
+    goesOnSince?(): number | undefined;
 }
 
 /** A question of the master's as the page's bar shows it: its text and title, and its buttons. */

@@ -25,9 +25,9 @@ const chatByHand = refusalWords("A chat opened by hand plays this campaign: clos
 
 /**
  * Opens a chat with a host, as `TableChat.open` says. Once the game went back to a save, `back`, never confirmed since, the chat is a new one, taken up
- * from nothing, and begins from that save (T-512).
+ * from nothing, and begins from that save (T-512). `before`, the chat whose place it takes: the session goes on in it (T-586).
  */
-export function openChat(state: ChatState, choice: ChatChoice, back = goneBack(state)): RefusalBody | undefined
+export function openChat(state: ChatState, choice: ChatChoice, back = goneBack(state), before?: OpenChat): RefusalBody | undefined
 {
     const ready = startable(state, choice);
 
@@ -76,6 +76,8 @@ export function openChat(state: ChatState, choice: ChatChoice, back = goneBack(s
         ...(window === undefined ? {} : { window }),
         sessionTold: false,
         said: false,
+        since: before?.since ?? state.now(),
+        ...(before === undefined ? {} : { goesOn: true }),
     };
     state.chat = opened;
     master.onEvent((event) => heard(state, opened, event));

@@ -90,7 +90,7 @@ export function reopen(state: ChatState, opened: OpenChat, back?: string): void
         closeChat(state, false);
     }
 
-    const refused = openChat(state, choice, back);
+    const refused = openChat(state, choice, back, opened);
 
     // The old chat is never taken up again, as one the player closed, and the page reads why no new one opened.
     if (refused !== undefined) {

@@ -209,6 +209,9 @@ export interface OpenChat
     renewLine?: Line;
     /** The save the game went back to in the turn that runs: the chat gives way to a new one as it ends (T-512). */
     back?: string;
+    /** When it was opened, in milliseconds; where it took the place of another, renewed or gone back to a save, `goesOn`, when the first of them was. */
+    since: number;
+    goesOn?: true;
 }
 
 /** A line of the table in the chat: its words, and beside them what it says for a page that says it in its own language. */
