@@ -77,7 +77,7 @@ export function shownScene(sight: PlaceSight): ShownScene | undefined
  * someone; a copy by its name when it knows its creature, else by what it sees of its kind and its number, else creature 1. Without the one left out, as whose view
  * a character agent's is (VIEW-10).
  */
-export function sceneNames(sight: PlaceSight, leftOut?: Page): string[]
+function sceneNames(sight: PlaceSight, leftOut?: Page): string[]
 {
     const { scene } = readOpenScene(sight.root);
     const characters = scene === undefined ? [] : scene.with.map((link) => parsePageReference(link).name).filter((name) => leftOut === undefined || pagesWithName(sight.world, name)[0] !== leftOut);

@@ -33,7 +33,7 @@ export function antigravityChats(folders: string[], root: string, platform: stri
 }
 
 /** The player's and the master's messages of the Antigravity chat whose steps are in the file at `path`, in order. */
-export function antigravityMessages(path: string): ChatMessage[]
+function antigravityMessages(path: string): ChatMessage[]
 {
     return joinedMessages(jsonLines(path).flatMap(message));
 }

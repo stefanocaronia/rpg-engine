@@ -38,7 +38,7 @@ export function npmProgram(packageName: string, bin: string, environment: NodeJS
 }
 
 /** Whether a path is a file. */
-export function isFile(path: string): boolean
+function isFile(path: string): boolean
 {
     try {
         return statSync(path).isFile();

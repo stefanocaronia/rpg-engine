@@ -3,7 +3,7 @@
 import { basename, join } from "node:path";
 import { parse } from "yaml";
 import { manifestFileName } from "../../adventures/index.ts";
-import { avatarFileName, avatarFilesNamed, avatarFilesServed, type AvatarForm, avatarId, avatarTemplate, type InstalledAvatar, readAvatar, robotId } from "../../avatars/index.ts";
+import { avatarFileName, avatarFilesNamed, type AvatarForm, avatarId, avatarTemplate, type InstalledAvatar, readAvatar, robotId } from "../../avatars/index.ts";
 import { topFile } from "../../core/archive.ts";
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
@@ -163,12 +163,6 @@ export function avatarInstalledText(result: Extract<PackageResult, { kind: "avat
             result.made === "drawing" ? "a living drawing, avatar.svg" : "a picture for each mood, in moods/"
         }, from the robot, and linked it: choose it in Settings, in the dashboard of any campaign on this computer. Draw over it there: the dashboard shows each change by itself.`;
     return `${said}${was}${refused}`;
-}
-
-/** The files of the folder an avatar's address serves, by their names: none for one that fails its checks. */
-export function servedFiles(found: InstalledAvatar): string[]
-{
-    return found.avatar === undefined ? [] : avatarFilesServed(found.avatar);
 }
 
 /** The id of an avatar by its name, refused when it would take the engine's own robot's. */

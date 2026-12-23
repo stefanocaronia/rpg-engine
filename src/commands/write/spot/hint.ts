@@ -339,7 +339,7 @@ export function nearPoint(world: World, region: Region, name: string, placed: st
     // A sea painted in hexes of 6 km has no point to be near (POS-9): its shore beside the town has.
     if (point === undefined && paintedOf(page) !== undefined && mapKey(world, page) === mapKey(world, region.page)) {
         const town = builtRegionOf(world, region.page) ?? region;
-        throw new Error(`${page.name} is painted in hexes of 6 km, with no point beside ${town.page.name}: near takes a place with one. ${shoreHint(world, town, page, placed)} Nothing changed.`);
+        throw new Error(`${page.name} is painted in hexes of 6 km, with no point beside ${town.page.name}: near takes a place with one. ${shoreHint(town, page, placed)} Nothing changed.`);
     }
 
     if (point === undefined) {

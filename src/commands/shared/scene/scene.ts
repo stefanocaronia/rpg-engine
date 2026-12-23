@@ -79,7 +79,7 @@ export function inReachOf(world: World, at: Page, page: Page): boolean
 }
 
 /** The place the scene's `within` names for a copy, as written; none when it names none, or no place. */
-export function withinPlace(world: World, scene: Scene | undefined, copy: string): Page | undefined
+function withinPlace(world: World, scene: Scene | undefined, copy: string): Page | undefined
 {
     const link = Object.entries(scene?.within ?? {}).find(([name]) => sameName([name], copy) !== undefined)?.[1];
     const page = link === undefined ? undefined : pagesWithName(world, parsePageReference(link).name)[0];

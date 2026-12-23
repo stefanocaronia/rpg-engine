@@ -135,7 +135,7 @@ function hostFiles(root: string, instructions: HostInstructions, platform: strin
  * Whether a host's rpg server, as a file of the campaign gives it, cannot start: its command or an argument names by a path a file that is not there, as the
  * folder of an engine moved or removed (D-596). The engine's own, rpg by name, never does.
  */
-export function brokenServer(root: string, server: unknown): boolean
+function brokenServer(root: string, server: unknown): boolean
 {
     if (!isObject(server)) {
         return false;

@@ -63,7 +63,7 @@ export function sourcesOf(root: string): RealSources
 }
 
 /** The User-Agent of the engine's requests for a real city: its name, its version and the repository's link. */
-export function userAgent(): string
+function userAgent(): string
 {
     return `rpg-engine/${getVersion()} (+https://github.com/stefanocaronia/rpg-engine)`;
 }

@@ -2,7 +2,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { formatLength, formatStep, lengthsInUnits, readFirstLength, readLength, readSpeed } from "../src/core/length.ts";
-import { crossingAlong, directionName, directionTo, distanceBetween, meanPoint, pointAlong, pointFrom, quickestWay, readDirection, type Stretch, stretchesOf, type Way } from "../src/map/index.ts";
+import { crossingAlong, directionName, directionTo, distanceBetween, meanPoint, pointAlong, pointFrom, quickestAmong, readDirection, type Stretch, stretchesOf, type Way } from "../src/map/index.ts";
 import { formatPosition, type Position, readPosition, readStops } from "../src/pages/index.ts";
 
 describe("lengths and speeds (ROA-1, TRV-1, D-262)", () => {
@@ -221,7 +221,7 @@ describe("the quickest way (ROA-4, TRV-4)", () => {
     it("TRV-4: no way is quicker, and among the quickest none is shorter; it exists exactly when a way does", async () => {
         await fc.assert(fc.property(roads, speeds, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, list, from, to) => {
             const speed = speedFrom(list);
-            const way = quickestWay(stretches, { stop: from }, to, speed);
+            const way = quickestAmong(stretches, [{ stop: from }], [to], speed);
             const ways = allWays(stretches, from, to, speed);
             expect(way === undefined).toBe(ways.length === 0);
 
@@ -235,8 +235,8 @@ describe("the quickest way (ROA-4, TRV-4)", () => {
 
     it("ROA-3, ROA-4: walked both ways at the same speed, a way back is as long as the way there, and every step follows a stretch that exists, from where the last ended", async () => {
         await fc.assert(fc.property(roads, fc.constantFrom(...stopNames), fc.constantFrom(...stopNames), (stretches, from, to) => {
-            const there = quickestWay(stretches, { stop: from }, to, () => 1);
-            const back = quickestWay(stretches, { stop: to }, from, () => 1);
+            const there = quickestAmong(stretches, [{ stop: from }], [to], () => 1);
+            const back = quickestAmong(stretches, [{ stop: to }], [from], () => 1);
             expect(there?.length).toBe(back?.length);
             let at = from;
 
@@ -252,14 +252,14 @@ describe("the quickest way (ROA-4, TRV-4)", () => {
 
     it("TRV-9: from halfway along a stretch, the way goes on forward or back, whichever is quicker", () => {
         const stretches = stretchesOf("Strada", ["A", "B", "C"], [10000, 10000]);
-        expect(quickestWay(stretches, { stretch: stretches[0], done: 4000 }, "C", () => 100)).toMatchObject({ length: 16000, steps: [{ forward: true, length: 6000 }, { forward: true, length: 10000 }] });
-        expect(quickestWay(stretches, { stretch: stretches[0], done: 4000 }, "A", () => 100)).toMatchObject({ length: 4000, steps: [{ forward: false, length: 4000 }] });
-        expect(quickestWay(stretches, { stretch: stretches[0], done: 0 }, "A", () => 100)).toMatchObject({ length: 0, steps: [] });
+        expect(quickestAmong(stretches, [{ stretch: stretches[0], done: 4000 }], ["C"], () => 100)).toMatchObject({ length: 16000, steps: [{ forward: true, length: 6000 }, { forward: true, length: 10000 }] });
+        expect(quickestAmong(stretches, [{ stretch: stretches[0], done: 4000 }], ["A"], () => 100)).toMatchObject({ length: 4000, steps: [{ forward: false, length: 4000 }] });
+        expect(quickestAmong(stretches, [{ stretch: stretches[0], done: 0 }], ["A"], () => 100)).toMatchObject({ length: 0, steps: [] });
     });
 
     it("TRV-4: as quick and as long, the first by the order of the stretches", () => {
         const stretches = [...stretchesOf("Nord", ["A", "B", "C"], [5000, 5000]), ...stretchesOf("Sud", ["A", "D", "C"], [5000, 5000])];
-        expect(quickestWay(stretches, { stop: "A" }, "C", () => 50)?.steps.map((step) => step.stretch.road)).toEqual(["Nord", "Nord"]);
-        expect(quickestWay(stretches.toReversed(), { stop: "A" }, "C", () => 50)?.steps.map((step) => step.stretch.road)).toEqual(["Sud", "Sud"]);
+        expect(quickestAmong(stretches, [{ stop: "A" }], ["C"], () => 50)?.steps.map((step) => step.stretch.road)).toEqual(["Nord", "Nord"]);
+        expect(quickestAmong(stretches.toReversed(), [{ stop: "A" }], ["C"], () => 50)?.steps.map((step) => step.stretch.road)).toEqual(["Sud", "Sud"]);
     });
 });

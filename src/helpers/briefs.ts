@@ -50,7 +50,7 @@ export function paintedBrief(subject: PictureSubject): string
  * The brief of a place's picture (D-308): only what the party sees arriving, wide, without people, creatures or writing, the style the same for the campaign;
  * never what the table's lines and veils keep out of sight.
  */
-export function placeBrief(name: string, seen: string, unseen: string[] = []): string
+function placeBrief(name: string, seen: string, unseen: string[] = []): string
 {
     return [
         imageAsk,
@@ -69,7 +69,7 @@ export function placeBrief(name: string, seen: string, unseen: string[] = []): s
  * The brief of a quest's picture (D-388): the quest as the character knows it, as the banner of its card, wide and low, its subject in the middle third; people
  * and creatures only as small figures, no writing; never what the table's lines and veils keep out of sight.
  */
-export function questBrief(name: string, known: string, unseen: string[] = []): string
+function questBrief(name: string, known: string, unseen: string[] = []): string
 {
     return [
         imageAsk,
@@ -88,7 +88,7 @@ export function questBrief(name: string, known: string, unseen: string[] = []): 
  * The brief of a portrait of one of the party (D-408): the face, close, for the round token of the dashboard, exactly what the game says they are, their
  * people above all, with the look described, alone on a plain background, without writing; never what the table's lines and veils keep out of sight.
  */
-export function portraitBrief(name: string, seen: string, unseen: string[] = [], who?: string): string
+function portraitBrief(name: string, seen: string, unseen: string[] = [], who?: string): string
 {
     return [
         imageAsk,
@@ -107,7 +107,7 @@ export function portraitBrief(name: string, seen: string, unseen: string[] = [],
  * The brief of a kind of creature's token (D-420): its head, close, for the round token of all its copies, as the character sees it, alone on a plain background,
  * without writing; never what the table's lines and veils keep out of sight.
  */
-export function creatureBrief(name: string, seen: string, unseen: string[] = [], who?: string): string
+function creatureBrief(name: string, seen: string, unseen: string[] = [], who?: string): string
 {
     return [
         imageAsk,
@@ -123,7 +123,7 @@ export function creatureBrief(name: string, seen: string, unseen: string[] = [],
 }
 
 /** The brief of an item's token (D-634 (4)): the thing alone, whole and close, on a plain background, without writing; never what the lines and veils keep out. */
-export function itemBrief(name: string, seen: string, unseen: string[] = []): string
+function itemBrief(name: string, seen: string, unseen: string[] = []): string
 {
     return [
         imageAsk,

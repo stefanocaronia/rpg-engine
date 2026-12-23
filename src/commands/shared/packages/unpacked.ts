@@ -11,7 +11,7 @@ import { installedLanguages, type LanguagePack } from "../../../languages/index.
 import { type InstalledTheme, installedThemes } from "../../../themes/index.ts";
 
 /** The most the files a theme, an avatar or a language keeps may weigh, all together: faces and pictures, or phrases and a Guide. */
-export const largestUnpacked = 20 * 1024 * 1024;
+const largestUnpacked = 20 * 1024 * 1024;
 
 /** The most the .zip of a theme, an avatar or a language may unpack to, before what it keeps is chosen. */
 export const largestDataZip = 50 * 1024 * 1024;
@@ -54,7 +54,7 @@ export function themesHere(context: Context): InstalledTheme[]
 }
 
 /** An installed theme by its id or its name; undefined when there is none. */
-export function findTheme(context: Context, name: string): InstalledTheme | undefined
+function findTheme(context: Context, name: string): InstalledTheme | undefined
 {
     return themesHere(context).find((one) => one.id === name.trim() || (one.theme !== undefined && comparableText(one.theme.name) === comparableText(name)));
 }
@@ -67,7 +67,7 @@ export function avatarsHere(context: Context): InstalledAvatar[]
 }
 
 /** An installed avatar by its id or its name; undefined when there is none. */
-export function findAvatar(context: Context, name: string): InstalledAvatar | undefined
+function findAvatar(context: Context, name: string): InstalledAvatar | undefined
 {
     return avatarsHere(context).find((one) => one.id === name.trim() || (one.avatar !== undefined && comparableText(one.avatar.name) === comparableText(name)));
 }
@@ -128,7 +128,7 @@ export function isDataLanguage(context: Context, pack: LanguagePack): boolean
 }
 
 /** A language of data alone by its code, its name or its package's name; undefined when there is none. */
-export function findDataLanguage(context: Context, name: string): LanguagePack | undefined
+function findDataLanguage(context: Context, name: string): LanguagePack | undefined
 {
     const wanted = comparableText(name);
     return installedLanguages(languageFolders(context)).find((pack) => isDataLanguage(context, pack) && [pack.code, pack.name, pack.package].some((one) => comparableText(one) === wanted));

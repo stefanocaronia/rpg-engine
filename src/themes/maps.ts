@@ -3,7 +3,7 @@
 import { contrast, isLight, mix, reading } from "./contrast.ts";
 
 /** The colours a mode names for its maps: the paper and the ink, required, and those that default to something made of them. */
-export const mapColourNames = ["paper", "ink", "floor", "things", "water", "land", "roads"] as const;
+const mapColourNames = ["paper", "ink", "floor", "things", "water", "land", "roads"] as const;
 
 /** A mode's maps as theme.yaml writes them. */
 export type MapColours = { paper: string; ink: string; } & Partial<Record<(typeof mapColourNames)[number], string>>;

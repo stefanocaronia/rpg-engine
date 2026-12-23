@@ -30,7 +30,7 @@ export type RunState = { going: true; wait?: number; } | { done: true; address?:
  * The models the engine makes pictures with, the first ElevenLabs offers: recraft-v4.1-flash, a painted illustration of a place in about 10 seconds for
  * about a cent (tried on 9 December 2026), then two dearer ones, for a server that dropped it.
  */
-export const pictureModels = ["recraft-v4.1-flash", "krea-3", "bytedance-seedream-4"];
+const pictureModels = ["recraft-v4.1-flash", "krea-3", "bytedance-seedream-4"];
 
 /** The arguments of one picture from the brief, with the first of the engine's models the tool offers; what is missing where it offers none. */
 export function imageArguments(tool: ToolShape, brief: string): { args: Record<string, unknown>; } | { missing: string; }

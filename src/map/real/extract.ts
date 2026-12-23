@@ -72,7 +72,7 @@ export const osmCredit = { credit: "© OpenStreetMap contributors", license: "OD
 const layers = ["roads", "water", "landuse"];
 
 /** How far past its circle an extract keeps its lines, in metres: what a place by the edge needs to keep clear of. */
-export const extractMargin = 50;
+const extractMargin = 50;
 
 /** The ground an extract covers: its circle and the margin, as a polygon in metres from the anchor. */
 export function extractCover(extract: { around: Point; radius: number; }): Point[]

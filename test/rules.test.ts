@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { commands } from "../src/commands/index.ts";
 import type { Context } from "../src/core/context.ts";
-import { bookTitles, findRules, hasAllWords, isTitled, readRuleBook, ruleFiles, ruleSections, shownRules } from "../src/rules/index.ts";
+import { bookTitles, findRules, hasAllWords, isTitled, readRuleBook, ruleSections, shownRules } from "../src/rules/index.ts";
 import { makeTempFolder, removeFolder, testContext } from "./support.ts";
 
 function sectionsOf(text: string)
@@ -85,9 +85,9 @@ describe("the sections of a rules text (RUL-1)", () => {
         writeFileSync(join(folder, "d.md.bak"), "# D\n");
         mkdirSync(join(folder, "x", "y"), { recursive: true });
         writeFileSync(join(folder, "x", "y", "Z.md"), "No heading.\n");
-        expect(ruleFiles(folder)).toEqual(["A", "b", "x/y/Z"]);
+        expect(readRuleBook(folder, "test").map((section) => section.file)).toEqual(["A", "b", "x/y/Z"]);
         expect(bookTitles(readRuleBook(folder, "test"))).toEqual(["A", "B", "Z"]);
-        expect(ruleFiles(join(folder, "missing"))).toEqual([]);
+        expect(readRuleBook(join(folder, "missing"), "test")).toEqual([]);
         removeFolder(folder);
     });
 

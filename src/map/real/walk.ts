@@ -90,7 +90,7 @@ interface Edge
 const joinMetres = 2;
 
 // How far a point may be from the nearest way for a walk to start or end there, in metres.
-export const walkReach = 150;
+const walkReach = 150;
 
 // The side of a cell of the grid of stretches, in metres.
 const gridMetres = 50;

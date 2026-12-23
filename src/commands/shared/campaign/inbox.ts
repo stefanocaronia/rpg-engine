@@ -20,7 +20,7 @@ export interface InboxFile
 export type InboxKind = "picture" | "document" | "other";
 
 /** The pictures the inbox takes and shows, by their extension, as image keeps them. */
-export const pictureKinds = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
+const pictureKinds = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
 
 /** The largest file the page sends to the inbox: a whole book in a PDF, far less than the memory holds. */
 export const largestAttached = 100 * 1024 * 1024;

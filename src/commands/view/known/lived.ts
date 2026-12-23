@@ -201,7 +201,7 @@ export function deathIn(lived: Lived, page: Page, scenes: LoggedScene[], told = 
 }
 
 /** The status a learned line of a player character gave of a page (REV-2); undefined for any other line. */
-export function learnedStatus(lived: Lived, entry: LogEntry, page: Page): unknown
+function learnedStatus(lived: Lived, entry: LogEntry, page: Page): unknown
 {
     const learner = entry.type === "learned" ? lived.pageOf(entry.data.page) : undefined;
     return learner !== undefined && lived.players.has(learner) ? Object.entries(fieldsOf(entry.data.status)).find(([name]) => lived.pageOf(name) === page)?.[1] : undefined;

@@ -4,7 +4,7 @@ import { openOutside } from "../desktop/index.ts";
 import { osKeychain, signIn, signOut } from "../helpers/index.ts";
 
 /** The services a player signs in to from the terminal. */
-export const signInServices = ["elevenlabs"];
+const signInServices = ["elevenlabs"];
 
 /** Signs in to, or out of, a service: the words of how it went, and the exit code. */
 export async function runSignIn(act: "sign-in" | "sign-out", service: string | undefined): Promise<{ output: string; exitCode: number; }>

@@ -12,7 +12,7 @@ import { files, FileStore, withFiles } from "../../core/store.ts";
 import { type TablePlace, tablePlaces } from "../table/index.ts";
 
 /** The name of the folder in the player's home where new campaigns go, made when the first needs it. */
-export const campaignsFolderName = "RPG Engine";
+const campaignsFolderName = "RPG Engine";
 
 /** The address the launcher serves the portraits of its campaigns at, each by a name, made from its file's path, that tells nothing of it. */
 export const portraitsAddress = "/portraits/";

@@ -115,18 +115,8 @@ export function strayThing(world: World, holder: { name: string; type?: PageType
     return withExample(world, { entry: entry.trim(), words, ...(counted === undefined ? {} : { count: counted.count }), ...candidatesFor(world, holder, field, entry) }, counts);
 }
 
-/**
- * The pages a list of things may hold that an entry may mean (CON-13): those whose name, an alias or its name in the campaign's language is whole inside the words, as
- * whole words where the script has spaces, the longest first; when none is, those whose name is a word of the entry but for its ending, as torce and Torcia. At most
- * five.
- */
-export function thingCandidates(world: World, holder: { name: string; type?: PageType; }, field: string, words: string): Page[]
-{
-    return candidatesFor(world, holder, field, words).candidates;
-}
-
 /** A candidate as find writes it: Chain Mail «Cotta di maglia» (item). */
-export function candidateText(page: Page): string
+function candidateText(page: Page): string
 {
     const title = page.title === undefined || comparableText(page.title) === comparableText(page.name) ? "" : ` «${page.title}»`;
     return `${page.name}${title} (${page.type ?? "page"})`;
@@ -165,7 +155,7 @@ export function newThingCall(holder: { name: string; path: string; }, type = "ty
     return holder.path === "" ? `write ${holder.name} without it first, then write "<name>", ${type}, in ${holder.name}` : `write "<name>", ${type}, in ${holder.name}`;
 }
 
-/** The candidates of thingCandidates, and whether they only have a word alike, of which none is sure (CON-13). */
+/** The pages a list of things may hold that an entry may mean, and whether they only have a word alike, of which none is sure (CON-13). */
 function candidatesFor(world: World, holder: { name: string; type?: PageType; }, field: string, words: string): { candidates: Page[]; alike?: boolean; }
 {
     const holds = comparableText(field) === "equipped" ? "character" : holder.type;

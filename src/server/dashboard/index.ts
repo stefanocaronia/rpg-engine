@@ -32,7 +32,7 @@ import type { PackageAction, PackagePhase } from "./writes.ts";
 
 export type { ChatQuestion, HostWish, LineMark, MarkedClock, MarkedTurns, ModelMark, PageChat, PageMaster, PageMessage, StoryMarks, TurnSight } from "./master.ts";
 export { showPage } from "./opener.ts";
-export { campaignPorts, dashboardAt, dashboardPorts } from "./ports.ts";
+export { campaignPorts, dashboardPorts } from "./ports.ts";
 export { pageRoutes } from "./routes.ts";
 
 /** A dashboard that is running: its link, and how to stop it. */

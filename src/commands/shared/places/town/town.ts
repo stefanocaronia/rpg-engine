@@ -362,7 +362,7 @@ export function waterNotes(before: World, existing: Page | undefined, after: Wor
 
     // The sea painted round the town is a hex of 6 km, never its shore (POS-9): what is missing is the shore.
     if (painted !== undefined) {
-        return [`${town.page.name} has no shore on its map, so ${page.name} stands among its houses: ${painted.name} is painted around it, in hexes of 6 km. ${shoreHint(after, town, painted, page.name)}`];
+        return [`${town.page.name} has no shore on its map, so ${page.name} stands among its houses: ${painted.name} is painted around it, in hexes of 6 km. ${shoreHint(town, painted, page.name)}`];
     }
 
     const example = `write "<the sea>", type place, set position="${lengthText(town.radius + 300, measures)} W of [[${town.page.name}]]", radius=500 m, add environment="biome: water"`;
@@ -403,7 +403,7 @@ export function wayPoint(root: string, world: World, page: Page): { point: Point
  * How to give a town the shore of a water painted round it (CIT-3, POS-9): a circle of that water beside the town, toward its nearest painted hex, or a region
  * of its own; then a place near it stands on its bank.
  */
-export function shoreHint(world: World, town: Region, water: Page, placed: string): string
+export function shoreHint(town: Region, water: Page, placed: string): string
 {
     // A real city has its shore in its file (CIT-11): a place by the water goes at an address or on a street of the waterfront.
     if (realOf(town.page) !== undefined) {

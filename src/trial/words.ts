@@ -1,7 +1,7 @@
 // What a trial says: to the master of the copy as it opens, to the simulated player at each turn, and to the co-author once it ended (Giulia's texts, T-437).
 
 /** The simulated player's brief (Giulia): {language}, {characters} and {table} filled by playerBrief. */
-export const playerText =
+const playerText =
     `You are a player at a tabletop role-playing game run by a game master in a chat. You play in {language}. You see only what the master writes, and you know nothing of the adventure: its places, people and secrets are for you to find.
 
 Your characters: {characters}. You play them all, as one player plays a whole party. {table}

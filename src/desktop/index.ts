@@ -23,7 +23,6 @@ export {
     type WindowPlace,
     windowPlace,
     type WindowSize,
-    windowSizes,
     type WindowTitles,
     windowTitles,
 } from "./window/index.ts";

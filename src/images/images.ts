@@ -9,7 +9,7 @@ export const imagesFolderName = "images";
 export const largestImage = 5 * 1024 * 1024;
 
 /** The formats a picture can have, by the extension its file gets. */
-export const imageExtensions = ["png", "jpg", "webp", "svg"] as const;
+const imageExtensions = ["png", "jpg", "webp", "svg"] as const;
 
 export type ImageExtension = (typeof imageExtensions)[number];
 

@@ -11,7 +11,7 @@ import { isNewerVersion } from "../core/version.ts";
 import { isTarball, tarballText, unpackTarball } from "./tarball.ts";
 
 /** The keyword of the packages for rpg-engine on npm, by which they are found (D-439). */
-export const packageKeyword = "rpg-engine-package";
+const packageKeyword = "rpg-engine-package";
 
 /** The npm scope of the packages we publish, the verified ones (D-428, D-441). */
 export const verifiedScope = ourScope;

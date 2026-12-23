@@ -19,7 +19,7 @@ const longestReading = 30 * 60 * 1000;
 const deleteWait = 30_000;
 
 /** A permission rule of an OpenCode agent: the last that matches decides. */
-export interface OpenCodeRule
+interface OpenCodeRule
 {
     action: string;
     resource: string;
@@ -113,7 +113,7 @@ function ownRepository(folder: string): void
 }
 
 /** The importer's fence (D-489 (1)), as Elena's probe proved it: everything denied, then reading in the folder and editing in the folders given, never outside it. */
-export function readerRules(writable: string[]): OpenCodeRule[]
+function readerRules(writable: string[]): OpenCodeRule[]
 {
     return [
         { action: "*", resource: "*", effect: "deny" },

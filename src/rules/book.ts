@@ -34,12 +34,6 @@ export function readRuleBook(folder: string, source: string): RuleSection[]
     return frozen(markdownFiles(folder).flatMap(sectionsOf));
 }
 
-/** The files of rules in a folder and its folders, without .md, in order of path: the chapters of a game system, or the campaign's house rules. */
-export function ruleFiles(folder: string): string[]
-{
-    return markdownFiles(folder).map((path) => relative(folder, path).replace(/\\/g, "/").replace(/\.md$/i, ""));
-}
-
 /** The title each file of a book opens with, in order: the house rules as status names them (D-178). */
 export function bookTitles(sections: RuleSection[]): string[]
 {

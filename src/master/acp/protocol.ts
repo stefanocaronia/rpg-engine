@@ -4,7 +4,7 @@ import { isHostName } from "../chat.ts";
 import { isObject, type Message } from "../lines.ts";
 
 /** The version of the protocol the table speaks. */
-export const protocolVersion = 1;
+const protocolVersion = 1;
 
 /** The table's first request: it reads no file and runs no terminal for the agent. */
 export function initializeParams(): Message

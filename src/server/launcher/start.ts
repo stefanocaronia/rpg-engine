@@ -146,19 +146,19 @@ export async function probeLauncher(place: LauncherPlace): Promise<LauncherProbe
 }
 
 /** Asks the launcher at a place to quit, with its token, as its own page would. */
-export async function askToQuit(place: LauncherPlace): Promise<void>
+async function askToQuit(place: LauncherPlace): Promise<void>
 {
     await askPage(place.url, "POST", "/api/launcher", { quit: { token: place.token } });
 }
 
 /** Asks the launcher at a place to close its pages, with its token, as another window of it takes their place. */
-export async function askToClose(place: LauncherPlace): Promise<void>
+async function askToClose(place: LauncherPlace): Promise<void>
 {
     await askPage(place.url, "POST", "/api/launcher", { close: { token: place.token } });
 }
 
 /** Starts `rpg launcher` apart from this process, in the player's home, by the engine's own command line. */
-export function startLauncher(): void
+function startLauncher(): void
 {
     startApart(process.execPath, engineArguments("launcher"), { cwd: homedir() });
 }

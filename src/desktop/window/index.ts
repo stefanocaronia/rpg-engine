@@ -2,7 +2,7 @@
 import type { WindowKind } from "./sizes.ts";
 import type { WindowTitles } from "./windows.ts";
 
-export { type ScreenRoom, type WindowKind, type WindowPlace, windowPlace, type WindowSize, windowSizes } from "./sizes.ts";
+export { type ScreenRoom, type WindowKind, type WindowPlace, windowPlace, type WindowSize } from "./sizes.ts";
 export { readStuck, stuckCommand, type StuckProfile } from "./stuck.ts";
 export { type HeldWindow, type PlaceCommand, placeCommand, readPlaced, type WindowTitles } from "./windows.ts";
 

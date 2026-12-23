@@ -9,7 +9,7 @@ import { comparableText } from "../core/text.ts";
 import { type AdventureManifest, manifestFileName, readManifest, writeManifest } from "./manifest.ts";
 
 /** The folders an adventure has, as a campaign has them (D-372). */
-export const adventureFolders = ["world", "images", "rules"] as const;
+const adventureFolders = ["world", "images", "rules"] as const;
 
 // The folder of its layers over the pages of the game system it needs, as a campaign has it (ADV-8).
 const layersFolder = "layers";

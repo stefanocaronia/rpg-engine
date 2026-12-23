@@ -73,15 +73,6 @@ export function insidePolygon(point: Point, polygon: Point[]): boolean
     });
 }
 
-/** The area of a polygon, in square metres. */
-export function polygonArea(polygon: Point[]): number
-{
-    return Math.abs(polygon.reduce((sum, corner, index) => {
-        const next = polygon[(index + 1) % polygon.length];
-        return sum + corner.east * next.north - next.east * corner.north;
-    }, 0)) / 2;
-}
-
 /** Whether a sister that holds a point comes before another for it (CIT-8): the smaller; of two alike, the one whose centre is nearer. */
 function comesFirst(point: Point, sister: Circle, other: Circle): boolean
 {

@@ -132,7 +132,7 @@ export function homeAddresses(): string[]
 }
 
 /** Closes the door, if open. */
-export async function shutPhone(served: Served): Promise<void>
+async function shutPhone(served: Served): Promise<void>
 {
     const door = served.phone;
     served.phone = undefined;

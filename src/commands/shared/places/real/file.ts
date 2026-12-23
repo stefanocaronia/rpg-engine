@@ -8,7 +8,7 @@ import { readRealFile, type RealFile, realFileText } from "../../../../map/index
 import type { Page } from "../../../../pages/index.ts";
 
 /** The path of a region's file. */
-export function realFilePath(root: string, page: Page): string
+function realFilePath(root: string, page: Page): string
 {
     return join(root, osmFolderName, `${basename(page.path, ".md")}.json`);
 }

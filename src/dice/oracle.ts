@@ -4,7 +4,7 @@ import { DiceError } from "./notation.ts";
 import { type DiceRoll, type FaceSource, rollDice } from "./roll-dice.ts";
 
 /** The odds an oracle is asked with, and the chance of a yes in a hundred. */
-export const oracleOdds: Record<string, number> = { "almost certain": 90, likely: 75, "50/50": 50, unlikely: 25, "small chance": 10 };
+const oracleOdds: Record<string, number> = { "almost certain": 90, likely: 75, "50/50": 50, unlikely: 25, "small chance": 10 };
 
 /** An oracle's answer: the odds, the d100 rolled, yes or no and whether a double made it extreme, as `Likely (75%): [d100 = 41] Yes.` */
 export interface OracleAnswer

@@ -84,7 +84,6 @@ export {
     gridNotes,
     gridProblems,
     howToDrawMap,
-    knownKinds,
     mapPlaceOf,
     moveOnMapNote,
     noMapNote,

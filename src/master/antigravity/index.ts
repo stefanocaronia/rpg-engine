@@ -17,7 +17,7 @@ const dropped = /^(RPG_.*|PWD|OLDPWD|INIT_CWD)$/i;
 const hookRefusal = "tool call denied by pre-tool hook";
 
 /** Antigravity as the protocol's client reads it: a tool by its own name where the table knows it, else by the protocol's kind; a command of rpg by its name. */
-export const antigravityAcp: AcpHost = {
+const antigravityAcp: AcpHost = {
     name: hosts.antigravity.name,
     args: ["acp"],
     toolOf: (call, session) => toolOf(call, session),

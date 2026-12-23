@@ -42,7 +42,7 @@ export function openNew(root: string, world: World, input: SceneInput, context: 
     const brought = bringParty(root, context, world, characters, place, input.type);
     const opened = readPresent(root).date;
     // A scene without copies leaves the key out: an empty {} would be written on one line.
-    const seen = seenOf(world, input.seen, characters, copies);
+    const seen = seenOf(input.seen, characters, copies);
     const created: Scene = {
         title: input.title.trim(),
         type: input.type,
@@ -137,7 +137,7 @@ export function addTo(root: string, world: World, input: SceneInput, context: Co
     const changes: [string[], unknown][] = [[["with"], [...current.with, ...characters.map((page) => `[[${page.name}]]`)]], ...Object.entries(copies).map(([name, copy]): [string[], unknown] => [["copies", name], copy])];
     const there = current.with.flatMap((link) => findPage(world, parsePageReference(link).name) ?? []);
     const inScene = [...there, ...characters];
-    const given = seenOf(world, input.seen, inScene, { ...current.copies, ...copies });
+    const given = seenOf(input.seen, inScene, { ...current.copies, ...copies });
     const seen = given === undefined ? undefined : enteringSeen(given, current, copies);
 
     if (seen !== undefined) {
@@ -247,7 +247,7 @@ function copyCreatures(world: World, copies: Record<string, SceneCopy>): Page[]
  * What the character sees of someone, known by name or not (D-416, D-568), by the name of a character in the scene or of a creature with copies in it: Bandito=brigante
  * incappucciato on the command line, {"Varro": "il mugnaio"} through MCP; none when not given.
  */
-function seenOf(world: World, seen: SceneInput["seen"], characters: Page[], copies: Record<string, SceneCopy>): Record<string, string> | undefined
+function seenOf(seen: SceneInput["seen"], characters: Page[], copies: Record<string, SceneCopy>): Record<string, string> | undefined
 {
     const pairs: [string, string][] = Array.isArray(seen)
         ? seen.map((entry) => {

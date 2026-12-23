@@ -13,7 +13,7 @@ export function claudeCodeChats(projects: string, root: string): ChatSource[]
 }
 
 /** Claude Code names a project's folder after its path, each character but a letter or a digit made a hyphen. */
-export function projectName(root: string): string
+function projectName(root: string): string
 {
     return resolve(root).replace(/[^a-zA-Z0-9]/g, "-");
 }

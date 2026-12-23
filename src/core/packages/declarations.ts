@@ -49,7 +49,7 @@ export function readsApi(api: number | undefined, kind: ApiKind): boolean
 }
 
 /** What a package made for a newer API asks of the player, said where it is refused: the Packages page says what then, at the dashboard's chat or in one opened by hand. */
-export const updateEngine = "rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it";
+const updateEngine = "rpg-engine must be updated first: ask the player to update it on the Packages page of their dashboard, which then says how to play on with it";
 
 /** What a package made for an API this rpg-engine does not read asks: the engine updated, for a newer API; the package, for an older one or none. */
 export function apiRemedy(api: number | undefined): "update-engine" | "update-package"
@@ -93,7 +93,7 @@ export const widgetPlaces = ["top", "side", "page", "person", "card"] as const;
 export type WidgetPlace = (typeof widgetPlaces)[number];
 
 /** Where a chip stands (D-502): in the row of the game's world under the sections, as by default, or in the top beside the campaign's name, for the table's own. */
-export const chipRows = ["row", "top"] as const;
+const chipRows = ["row", "top"] as const;
 
 export type ChipRow = (typeof chipRows)[number];
 

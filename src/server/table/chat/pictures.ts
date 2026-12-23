@@ -5,7 +5,7 @@ import { tableLine } from "./record.ts";
 import type { ChatState } from "./state.ts";
 
 /** How long the table waits for a picture asked: a maker that never answers is forgotten. */
-export const pictureWait = 3 * 60_000;
+const pictureWait = 3 * 60_000;
 
 /** A picture of `page` was asked from the page: remembered with the one it shows now. */
 export function pictureAsked(state: ChatState, page: string): void

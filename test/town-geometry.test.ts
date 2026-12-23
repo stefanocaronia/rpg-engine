@@ -16,11 +16,18 @@ import {
     isFree,
     nearCandidates,
     type Point,
-    polygonArea,
     spacingOf,
     spiralCandidates,
     type TownWay,
 } from "../src/map/index.ts";
+
+// The area of a polygon, in square metres.
+const polygonArea = (polygon: Point[]): number => {
+    return Math.abs(polygon.reduce((sum, corner, index) => {
+        const next = polygon[(index + 1) % polygon.length];
+        return sum + corner.east * next.north - next.east * corner.north;
+    }, 0)) / 2;
+};
 
 const town: Circle = { centre: { east: 0, north: 0 }, radius: 1000 };
 const ground = (more: Partial<Ground> = {}): Ground => ({ area: town, held: [], points: [], ways: [], waters: [], spacing: spacingOf(town.radius), ...more });

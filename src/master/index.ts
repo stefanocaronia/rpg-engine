@@ -129,15 +129,9 @@ export function askModels(
 }
 
 /**
- * Why an effort cannot go with a model of a host, in words that name the efforts it may take; undefined where it can. A model the host listed takes its own
+ * Why an effort cannot go with a model of a host, in words that name the efforts it may take, with their code and values; undefined where it can. A model the host listed takes its own
  * efforts; any other, one the host added since or the player typed, those of the driver.
  */
-export function effortRefused(host: HostId, driver: MasterDriver, known: MasterModel[], model: string, effort: string | undefined): string | undefined
-{
-    return effortFailure(host, driver, known, model, effort)?.why;
-}
-
-/** Why an effort cannot go with a model of a host, as effortRefused says it, with the code and values of the words beside them. */
 export function effortFailure(host: HostId, driver: MasterDriver, known: MasterModel[], model: string, effort: string | undefined): Failure | undefined
 {
     const listed = known.find((one) => one.id === model);

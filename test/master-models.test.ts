@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HostId } from "../src/core/hosts.ts";
 import { claudeModels } from "../src/master/claude-code/models.ts";
-import { effortFailure, effortRefused, hostsOffered, type MasterDriver, masterDriver, type MasterModel, modelKeeper } from "../src/master/index.ts";
+import { effortFailure, hostsOffered, type MasterDriver, masterDriver, type MasterModel, modelKeeper } from "../src/master/index.ts";
 import { fakeHost, type FlowEntry, manualClock } from "./master/fake-host.ts";
 
 // The models a host offers: Claude Code's, asked of a fake host; kept by the keeper; and every host of the registry as the page offers it.
@@ -440,7 +440,7 @@ describe("an effort a model of a host cannot take", () => {
     });
 
     it("says the words alone to who asks only for them", () => {
-        expect(effortRefused("claudeCode", driver, known, "opus", "high")).toBe("Opus 5.5 takes no effort high in Claude Code: choose one of low, max.");
-        expect(effortRefused("claudeCode", driver, known, "opus", "max")).toBeUndefined();
+        expect(effortFailure("claudeCode", driver, known, "opus", "high")?.why).toBe("Opus 5.5 takes no effort high in Claude Code: choose one of low, max.");
+        expect(effortFailure("claudeCode", driver, known, "opus", "max")).toBeUndefined();
     });
 });

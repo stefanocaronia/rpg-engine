@@ -121,7 +121,7 @@ async function placedWindow(system: BrowserSystem, command: PlaceCommand): Promi
  * from the command line it started with, so a browser of its own for each kind opens every window of it at its place at once, never one moved after. None
  * where Windows gives no local data folder: the window is then placed once it is there.
  */
-export function windowProfile(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv, held = false): string[]
+function windowProfile(browser: string, kind: WindowKind, env: NodeJS.ProcessEnv, held = false): string[]
 {
     const profile = profileFolder(browser, kind, env);
     // The page speaks the player's language already: the browser never offers to translate it. One held out of the screens draws its page all the same, which

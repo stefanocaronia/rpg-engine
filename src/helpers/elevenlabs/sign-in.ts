@@ -21,10 +21,10 @@ export interface SignInPlaces
 }
 
 /** Why a sign-in failed, by a code the page words in its language: the client's document out of reach, no answer in time, ElevenLabs' no, or the port busy. */
-export type SignInCode = "document-unreachable" | "timed-out" | "refused" | "port-busy";
+type SignInCode = "document-unreachable" | "timed-out" | "refused" | "port-busy";
 
 /** A sign-in that failed, with its code and the words of why. */
-export class SignInFailure extends Error
+class SignInFailure extends Error
 {
     readonly code: SignInCode;
 
@@ -36,7 +36,7 @@ export class SignInFailure extends Error
 }
 
 /** How long the engine waits for the browser to come back from ElevenLabs. */
-export const signInWait = 3 * 60_000;
+const signInWait = 3 * 60_000;
 
 /** An OAuth client of ElevenLabs' that never opens a browser: it refreshes the access token, and says when the player must sign in again. */
 export interface ElevenLabsAuth

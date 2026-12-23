@@ -57,7 +57,7 @@ export function spacingOf(radius: number): number
 }
 
 /** How far from the line of a way a place on it stands (CIT-3): 12 m, from the bank on water. */
-export function roadsideOf(way: TownWay): number
+function roadsideOf(way: TownWay): number
 {
     return way.water / 2 + roadside;
 }

@@ -1,8 +1,8 @@
-// What is asked of a real city's lines (CIT-11, CIT-12): those with a name, as a street of many pieces is one street; those near a point; those cut to a
+// What is asked of a real city's lines (CIT-11, CIT-12): those with a name, as a street of many pieces is one street; those cut to a
 // polygon, as the cells the character knows; pieces joined where they meet; whether a point is inside an area; a grid that finds the lines near a point fast.
 import { comparableText } from "../../core/text.ts";
 import type { Point } from "../geometry.ts";
-import { distanceToLine, lineLength } from "../lines.ts";
+import { lineLength } from "../lines.ts";
 import type { RealLine } from "./extract.ts";
 
 /** The lines with a name, by comparable text: a real street is often many lines of one name, and they count together. */
@@ -10,12 +10,6 @@ export function linesNamed(lines: RealLine[], name: string): RealLine[]
 {
     const wanted = comparableText(name);
     return wanted === "" ? [] : lines.filter((line) => line.name !== undefined && comparableText(line.name) === wanted);
-}
-
-/** The lines within `reach` metres of a point, the nearest first, each with its distance. */
-export function linesNear(lines: RealLine[], point: Point, reach: number): { line: RealLine; distance: number; }[]
-{
-    return lines.map((line) => ({ line, distance: distanceToLine(point, line.points) })).filter((found) => found.distance <= reach).sort((first, second) => first.distance - second.distance);
 }
 
 /**

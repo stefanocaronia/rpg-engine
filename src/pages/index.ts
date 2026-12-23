@@ -52,16 +52,16 @@ export {
     withoutSecretBlocks,
     withoutUnreadSecrets,
 } from "./markdown.ts";
-export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry, strayListedMessage } from "./page-lists.ts";
+export { entryNamed, entryReference, type ListHolder, namingListsOf, pageListType, sectionInLanguage, strayEntry } from "./page-lists.ts";
 export { formatHexLine, formatPosition, hexLinePoints, hexLinesHelp, type Position, readHexLine, readPosition, widestHexLine } from "./positions.ts";
 export { applyRename, planRename, type Renamed, renamedLinks, type RenamePlan } from "./rename-page.ts";
 export { readStops, type Stops } from "./roads.ts";
 export { countedText, entryOfKind, type EntryReading, readEntry, withStackCount } from "./stacks/entry.ts";
 export { carriesKind, carriesNamed, entryKind, entryPage, goodsNamed, type HeldStack, heldStacks, heldStacksOfKind, isKind, kindNamed, ownStack, pageNamedQuietly, type Stack, stackName, stacksOf } from "./stacks/kinds.ts";
-export { type OpenedPack, openPacks, packOf } from "./stacks/packs.ts";
+export { type OpenedPack, openPacks } from "./stacks/packs.ts";
 export { canHold, containerFieldOf, isCoreField, isCounterField, isEmptyField, isStandardField, listFieldNames, misspelledFieldProblem, misspelledStandardField, newPageFields, standardValues } from "./standard-fields.ts";
 export { alwaysInList, declaredKind, hidingMessage, isDeclaredUncounted, kindMessage, readOnlyMessage, systemKnowsReason, systemLabel } from "./system-pages.ts";
-export { candidatesText, candidateText, isThingList, type NamedEntry, namedEntry, type StrayThing, strayThing, thingCandidates, thingListsOf } from "./things.ts";
+export { candidatesText, isThingList, type NamedEntry, namedEntry, type StrayThing, strayThing, thingListsOf } from "./things.ts";
 export { type PageType, pageTypeNames, worldFolderName } from "./types.ts";
 export {
     type Backlink,
@@ -73,7 +73,6 @@ export {
     deepListValue,
     findPage,
     heldNames,
-    holdingField,
     holdingFields,
     isCountedItem,
     isDeepList,

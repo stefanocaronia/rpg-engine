@@ -6,7 +6,7 @@ import { type Mood, moods } from "../../core/mood.ts";
 export type DrawingMark = `mood-${Mood}` | "blink" | "breathe";
 
 /** Every mark, the moods' first. */
-export const drawingMarks: DrawingMark[] = [...moods.map((mood): DrawingMark => `mood-${mood}`), "blink", "breathe"];
+const drawingMarks: DrawingMark[] = [...moods.map((mood): DrawingMark => `mood-${mood}`), "blink", "breathe"];
 
 /** The marks an element carries by its id and its classes, each once, in the order of the list. */
 export function marksOf(id: string | undefined, classes: string | undefined): DrawingMark[]

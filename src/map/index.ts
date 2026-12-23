@@ -1,10 +1,10 @@
 // The world map for any game: roads as stretches between stops, the quickest way across them, points with their directions and distances, the hexes of its
 // grid that a region paints; a real city's lines from OpenStreetMap (real/). Depends on nothing else in rpg-engine.
-export { cellOf, cellOwner, type Circle, circlePolygon, insidePolygon, isAlike, polygonArea } from "./cells.ts";
+export { cellOf, cellOwner, type Circle, circlePolygon, insidePolygon, isAlike } from "./cells.ts";
 export { crossingAlong, directionHelp, directionName, directionTo, distanceBetween, meanPoint, type Point, pointAlong, pointFrom, readDirection } from "./geometry.ts";
 export { type Hex, hexCentre, hexOf, hexRow, hexSteps, hexWidth, paintedHexes } from "./hexes.ts";
-export { crossesLine, crossingOfLines, crossingsAlong, distanceToLine, lineLength, nearestOnLine, type OnLine, pointAtLength } from "./lines.ts";
-export { biomes, drawMaterials, fabrics, groundKinds, levelPassageKinds, placeKinds, squareKinds, streetKinds, thingKinds, thingSizes, townKinds } from "./looks.ts";
+export { crossesLine, crossingOfLines, crossingsAlong, distanceToLine, lineLength, nearestOnLine, type OnLine } from "./lines.ts";
+export { biomes, drawMaterials, fabrics, groundKinds, levelPassageKinds, placeKinds, squareKinds, streetKinds, thingKinds, townKinds } from "./looks.ts";
 export { pathReads } from "./path.ts";
 export {
     acrossCandidates,
@@ -20,7 +20,6 @@ export {
     quarterPoint,
     quarterRings,
     type RealGround,
-    roadsideOf,
     spacingOf,
     spiralCandidates,
     type TownWay,
@@ -34,8 +33,6 @@ export {
     boundsAround,
     type Build,
     centreOf,
-    cleanName,
-    clipArea,
     clipLines,
     clipOpen,
     cutOpen,
@@ -43,7 +40,6 @@ export {
     detailZooms,
     type Extract,
     extractCover,
-    extractMargin,
     type Found,
     insideArea,
     isInhabited,
@@ -57,7 +53,6 @@ export {
     levelText,
     lineGrid,
     linesNamed,
-    linesNear,
     openArchive,
     osmCredit,
     type RangeReader,
@@ -82,7 +77,6 @@ export {
     type TileAt,
     type TileFeature,
     tileId,
-    tilePointToLatLon,
     tilesCovering,
     tileSeams,
     toLatLon,
@@ -92,7 +86,6 @@ export {
     walkBetween,
     type WalkLeg,
     type WalkLine,
-    walkReach,
 } from "./real/index.ts";
 export { type DeclaredKind, type KindLook, kindLook, mostSquareKinds, playedKinds, squareKindIssues, squareKindsIssues } from "./square-kinds.ts";
-export { quickestAmong, quickestWay, type Speed, type Start, type Step, type Stretch, stretchesOf, type Way } from "./ways.ts";
+export { quickestAmong, type Speed, type Start, type Step, type Stretch, stretchesOf, type Way } from "./ways.ts";

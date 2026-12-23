@@ -179,7 +179,7 @@ const antigravityPictures: PictureMaker = {
 };
 
 /** A chat that draws its pictures itself as SVG code (D-572), as OpenCode: from the SVG brief image gives it, handed back with image, svg; the engine starts nothing. */
-export function chatDrawing(name: string): PictureMaker
+function chatDrawing(name: string): PictureMaker
 {
     return {
         ready: () => ({ ready: true, maker: name, draws: true }),

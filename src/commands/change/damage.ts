@@ -24,7 +24,7 @@ export interface DamageTaken
  * its doubling list does. An item that names the type with a condition, as "slashing from nonmagical attacks", waits for the master to say whether it holds
  * for this damage (DMG-3): "slashing (applies)" or "slashing (does not apply)".
  */
-export function damageTaken(system: GameSystem, rule: DamageRule, fields: Record<string, unknown>, amount: number, written: string, page: string): DamageTaken
+function damageTaken(system: GameSystem, rule: DamageRule, fields: Record<string, unknown>, amount: number, written: string, page: string): DamageTaken
 {
     const { type, applies } = readDamageType(written);
     const named = typeNames(system, rule);

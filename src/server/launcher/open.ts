@@ -109,7 +109,7 @@ export async function openCampaign(root: string, starter: TableStarter): Promise
 }
 
 /** Starts `rpg table` in a campaign's folder, apart from this process, by the engine's own command line. */
-export function startTable(root: string): void
+function startTable(root: string): void
 {
     startApart(process.execPath, engineArguments("table"), { cwd: root });
 }

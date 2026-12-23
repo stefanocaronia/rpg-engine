@@ -145,7 +145,7 @@ export function confirmedNotes(root: string, context: Context, world: World, sys
  * The player's answers to a set they confirmed, for the master to write: "Bruna's choices for Livello 3, confirmed on the dashboard: Q: A; Q: A, B."; in a game
  * without levels, with how to take them away once written.
  */
-export function confirmedNote(set: ChoiceSet, levels: boolean): string
+function confirmedNote(set: ChoiceSet, levels: boolean): string
 {
     const answers = set.items.map((item) => `${item.question}: ${(item.answer ?? []).length === 0 ? "none" : (item.answer ?? []).join(", ")}${item.rolled === undefined ? "" : ` (${item.rolled})`}`)
         .join("; ");

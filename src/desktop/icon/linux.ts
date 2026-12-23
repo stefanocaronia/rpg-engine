@@ -31,7 +31,7 @@ export function linuxIcons(command: IconCommand, image: string, places: IconPlac
  * The desktop entry: RPG Engine's name and icon, and the command it runs with no terminal. It starts with env always, with the PATH where the terminal had
  * one: GLib looks for the first word of Exec as it is written, before it reads its %%, so Node's path, which may hold a %, never comes first.
  */
-export function desktopEntry(command: IconCommand, image: string): string
+function desktopEntry(command: IconCommand, image: string): string
 {
     const before = command.path === "" ? ["env"] : withPath(command);
     return `[Desktop Entry]

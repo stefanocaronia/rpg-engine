@@ -18,7 +18,7 @@ export function parsedLine(line: string): Message | undefined
     }
 }
 
-export function request(id: number, method: string, params: Message): Message
+function request(id: number, method: string, params: Message): Message
 {
     return { jsonrpc: "2.0", id, method, params };
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { files } from "../core/store.ts";
 
 /** The folder of what is the player's alone in a campaign. */
-export const playerFolderName = ".player";
+const playerFolderName = ".player";
 
 const notesFileName = "notes.json";
 

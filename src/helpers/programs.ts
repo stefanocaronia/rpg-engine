@@ -160,7 +160,7 @@ export function cancelLogin(name: HelperName): void
 }
 
 /** Where the engine keeps the programs it installs: the player's local data, as they weigh hundreds of megabytes (D-425). */
-export function toolsFolder(): string
+function toolsFolder(): string
 {
     const home = homedir();
 

@@ -20,7 +20,6 @@ import {
     type LatLon,
     levelText,
     linesNamed,
-    linesNear,
     openArchive,
     type RangeReader,
     readDirectory,
@@ -480,7 +479,6 @@ describe("the questions asked of the lines (CIT-11, CIT-12)", () => {
         const long = [{ east: 0, north: 1000 }, { east: 1000, north: 1000 }];
         const short = [0, 1, 2, 3, 4].map((east) => ({ east: east * 10, north: 2000 }));
         expect(joinLines([short, long])[0]).toEqual(long);
-        expect(linesNear(lines, { east: 50, north: 40 }, 20).map((found) => found.line.name)).toEqual(["Vicolo"]);
         expect(insideArea({ east: 350, north: 50 }, lines[3].points)).toBe(true);
         expect(insideArea({ east: 250, north: 50 }, lines[3].points)).toBe(false);
     });

@@ -72,7 +72,7 @@ interface GithubFound
 }
 
 /** A game system one may install for a campaign (D-513 (1)): its name, as package install takes it, what it is, and whether it is ours. */
-export interface InstallableSystem
+interface InstallableSystem
 {
     name: string;
     title: string;
@@ -83,7 +83,7 @@ export interface InstallableSystem
 const systemsWait = 5000;
 
 /** The game systems npm has that this computer has not, ours first, with ours from the engine's list beside them, npm answering in time or not (D-513 (1)). */
-export async function installableSystems(context: Context): Promise<InstallableSystem[]>
+async function installableSystems(context: Context): Promise<InstallableSystem[]>
 {
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<{ failed: string; }>((done) => (timer = setTimeout(() => done({ failed: "npm took too long" }), systemsWait)));

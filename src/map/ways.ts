@@ -39,18 +39,8 @@ export function stretchesOf(road: string, stops: string[], lengths: number[]): S
 }
 
 /**
- * The quickest way from a start to a stop (TRV-4): the least time, then the least length, then the first by the order of the stretches; a way from the goal
- * itself has no steps. Undefined when no way leads there.
- */
-export function quickestWay(stretches: Stretch[], start: Start, goal: string, speed: Speed): Way | undefined
-{
-    const found = quickestAmong(stretches, [start], [goal], speed);
-    return found === undefined ? undefined : { steps: found.steps, minutes: found.minutes, length: found.length };
-}
-
-/**
  * The quickest way from any of several starts to any of several stops (TRV-4, ROA-5), in one search that ends at the first stop reached: the least time, then
- * the least length, then the first by the order of the stretches; with the index of its start and the stop it reaches. Undefined when no way leads to any.
+ * the least length, then the first by the order of the stretches; with the index of its start and the stop it reaches; a way from a goal itself has no steps. Undefined when no way leads to any.
  */
 export function quickestAmong(stretches: Stretch[], starts: Start[], goals: string[], speed: Speed): (Way & { start: number; goal: string; }) | undefined
 {

@@ -68,7 +68,7 @@ export function folderCommands(platform: string, env: Record<string, string | un
 }
 
 /** What a folder window said, from how its program ended: the folder, undefined for a cancel, or a refusal where no window was shown. */
-export function folderAnswer(command: DialogCommand, ran: { code: number | null; out: string; err?: string; }): ChosenFolder
+function folderAnswer(command: DialogCommand, ran: { code: number | null; out: string; err?: string; }): ChosenFolder
 {
     const folder = ran.out.replace(/[\r\n]+$/, "");
 

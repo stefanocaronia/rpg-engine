@@ -16,7 +16,7 @@ const aboutWords = 40;
 const partWords = 400;
 
 /** What an extension may add to the campaign's game system in extension.yaml, written as campaign.yaml writes it (CAM-2, D-505). */
-export const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons", "square-kinds"] as const;
+const systemAdditionNames = ["fields", "tables", "computed", "counters", "recipes", "values", "condition-icons", "square-kinds"] as const;
 
 /** What an extension adds to the game system, by key, as extension.yaml writes it: the system checks it when it is read with it (CAM-3). */
 export type SystemAdditions = Partial<Record<(typeof systemAdditionNames)[number], Record<string, unknown>>>;

@@ -184,7 +184,7 @@ export function modelChanged(state: ChatState, model: string, efforts?: string[]
 }
 
 /** The process is gone: the turn in course fails, and the chat ends, with what the host said last on its stderr. */
-export function processEnded(state: ChatState, reason: string): void
+function processEnded(state: ChatState, reason: string): void
 {
     if (state.closed || state.ended) {
         return;

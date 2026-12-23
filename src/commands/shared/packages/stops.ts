@@ -83,7 +83,7 @@ export function gated<Schema extends z.ZodObject, Result>(command: Command<Schem
 }
 
 /** Throws the refusal of D-613 when the campaign in the context's folder has packages that stop the game; a campaign that does not read is the command's to say. */
-export function refuseWhileStopped(context: Context): void
+function refuseWhileStopped(context: Context): void
 {
     let stops: PackageStop[] = [];
 

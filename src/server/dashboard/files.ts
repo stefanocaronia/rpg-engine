@@ -132,7 +132,7 @@ function sheetAddress(theme: Theme, address: string): string | undefined
 }
 
 /** Where the page finds the pictures of its own look, Lantern, in each mode, as the themes' previews are (D-640): files of the page's own. */
-export const lanternPreview = { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" };
+const lanternPreview = { light: "/assets/lantern-preview-light.png", dark: "/assets/lantern-preview-dark.png" };
 
 /**
  * The themes installed on this computer that pass their checks (D-574, D-639), for any system: each with its CSS at its own address, its icons, its own sheet,

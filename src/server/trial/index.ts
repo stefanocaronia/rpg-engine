@@ -11,7 +11,7 @@ import { files, FileStore, withFiles } from "../../core/store.ts";
 import { hostCommand, hostHelper, lookAtHelper, playerWriter } from "../../helpers/index.ts";
 
 /** The argument of the command line that plays a trial, as cli.ts takes it: not a command, only what trial start starts. */
-export const trialArgument = "--trial";
+const trialArgument = "--trial";
 
 // How long the apps the table started have to end by themselves once the trial ended, before this process's exit stops them.
 const programsWait = 30_000;

@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** Antigravity's own folder, where its command line keeps its history and its log. */
-export function antigravityFolder(userHome = homedir()): string
+function antigravityFolder(userHome = homedir()): string
 {
     return join(userHome, ".gemini", "antigravity-cli");
 }

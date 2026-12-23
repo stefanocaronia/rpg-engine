@@ -79,7 +79,7 @@ export function gridNotes(before: Page | undefined, after: Page, world: World, s
 }
 
 /** The kinds a map's legend may name (GRD-2, GRD-7): the game's own things first, then the engine's list. */
-export function knownKinds(system: GameSystem | undefined): string[]
+function knownKinds(system: GameSystem | undefined): string[]
 {
     const own = Object.keys(gameKinds(system)).filter((kind) => !(squareKinds as readonly string[]).includes(kind));
     return [...own, ...squareKinds];

@@ -5,7 +5,7 @@ import { Refusal } from "../../core/refusal.ts";
 import { isTarball } from "../../packages/index.ts";
 
 /** The player's yes to a package not ours, not given (D-478): they said no or closed the question, or no window could be shown here. */
-export class YesRefused extends Refusal
+class YesRefused extends Refusal
 {
     constructor(message: string, code: "declined" | "no-window", values: Record<string, string> = {})
     {

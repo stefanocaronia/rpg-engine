@@ -92,7 +92,7 @@ export async function readDataSpec(spec: string, context: Context): Promise<Data
 }
 
 /** Whether a GitHub link names one commit, by its hash, after /tree/. */
-export function namesCommit(link: string): boolean
+function namesCommit(link: string): boolean
 {
     return /\/tree\/[0-9a-f]{7,40}\/?(?:[#?].*)?$/i.test(link.trim());
 }

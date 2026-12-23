@@ -86,7 +86,7 @@ export async function searchInTown(root: string, context: Context, real: RealTow
 }
 
 /** A city's file with a search added. */
-export function saveSearch(root: string, town: Page, file: RealFile | undefined, text: string, found: Found[]): void
+function saveSearch(root: string, town: Page, file: RealFile | undefined, text: string, found: Found[]): void
 {
     // Read again: another write in this city may have saved its own search, or the streets, while this one waited on the web.
     const now = readRegionFile(root, town) ?? file;

@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { quickestAmong, quickestWay, stretchesOf } from "../src/map/index.ts";
+import { quickestAmong, stretchesOf } from "../src/map/index.ts";
 import { loadWorld } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, removeFolder, testContext } from "./support.ts";
 
@@ -174,7 +174,7 @@ describe("the quickest way on a large world (TRV-4, ROA-5)", () => {
         const found = quickestAmong(stretches, [{ stop: "w0" }, { stop: "w5" }], goals, () => 75);
         expect(performance.now() - started).toBeLessThan(200);
         expect(found).toMatchObject({ goal: "w300", start: 1, length: 295 * 5000 });
-        const one = quickestWay(stretches, { stop: "w5" }, "w300", () => 75);
+        const one = quickestAmong(stretches, [{ stop: "w5" }], ["w300"], () => 75);
         expect(found?.minutes).toBeCloseTo(one?.minutes ?? 0, 9);
     });
 

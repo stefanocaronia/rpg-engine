@@ -107,7 +107,7 @@ export function approvalAnswer(method: string, tool: CodexTool, allowed: boolean
 }
 
 /** A tool of an MCP server: a command of the rpg server by its own name and the action it is called with; any other server's by its name and the tool's. */
-export function mcpTool(server: unknown, tool: unknown, input?: unknown): CodexTool
+function mcpTool(server: unknown, tool: unknown, input?: unknown): CodexTool
 {
     const named = typeof tool === "string" && tool !== "" ? tool : undefined;
 

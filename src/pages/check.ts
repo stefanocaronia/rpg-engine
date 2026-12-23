@@ -384,7 +384,7 @@ function containerProblems(world: World, pagesByName: Map<string, Page[]>, listi
 
     // A kind counted in stacks is in no place, however many count it (STK-3).
     if (holders.length > 1 && !isCountedItem(world, page)) {
-        problems.push(twoPlacesProblem(world, page, holders));
+        problems.push(twoPlacesProblem(page, holders));
     }
 
     if (self !== undefined) {
@@ -408,7 +408,7 @@ function containerProblems(world: World, pagesByName: Map<string, Page[]>, listi
  * A thing listed by more than one container (CON-3): where, and the fix. Where a deep list holds it (SYS-15), the field is named and the fix takes it out of
  * the others, the first keeping it; otherwise a move puts it where it stays.
  */
-function twoPlacesProblem(world: World, page: Page, holders: Listing[]): Problem
+function twoPlacesProblem(page: Page, holders: Listing[]): Problem
 {
     const deep = holders.some((listing) => listing.field !== containerFieldOf(listing.holder.type));
     const where = holders.map((listing) => (deep ? `${listing.holder.name} (${listing.field})` : listing.holder.name)).join(" and in ");

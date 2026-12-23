@@ -40,7 +40,7 @@ export const builtIn: readonly Feature[] = [
 ];
 
 /** The flags a symbol of the legend may have, after its kind. */
-export const flags = ["blocks", "difficult", "hidden"] as const;
+const flags = ["blocks", "difficult", "hidden"] as const;
 
 // What stands in the grid for a written character that makes no square, as an emoji or a tab: no legend names it, and no one stands on it.
 const unreadableSymbol = "\uFFFD";

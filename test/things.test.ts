@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import type { Context } from "../src/core/context.ts";
-import { type Page, thingCandidates, type World } from "../src/pages/index.ts";
+import { type Page, strayThing, type World } from "../src/pages/index.ts";
 import { inPlay, makeTempFolder, testContext, testSystemFolders } from "./support.ts";
 
 let folder: string;
@@ -126,7 +126,7 @@ describe("CON-13: write refuses what names no page", () => {
     it("finds a name as a run of characters in a script without spaces, and as a whole word in one with them", () => {
         const page = (name: string, title: string): Page => ({ name, title, type: "item", path: `world/items/${name}.md`, fields: {}, body: "", system: "fake" });
         const world: World = { root: "", pages: [], problems: [], system: { name: "fake", title: "fake", language: "en", fields: {}, pages: [page("Chain Mail", "鎖帷子"), page("Bow", "Arco")] } };
-        const named = (words: string): string[] => thingCandidates(world, { name: "Lena", type: "character" }, "inventory", words).map((one) => one.name);
+        const named = (words: string): string[] => strayThing(world, { name: "Lena", type: "character" }, "inventory", words)?.candidates.map((one) => one.name) ?? [];
         expect(named("古い鎖帷子")).toEqual(["Chain Mail"]);
         expect(named("un arco corto")).toEqual(["Bow"]);
         expect(named("un arcobaleno")).toEqual([]);

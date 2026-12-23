@@ -7,7 +7,7 @@ import { transcriptFile, type Trial, trialLogFile } from "./state.ts";
 import { reportText } from "./words.ts";
 
 /** The most characters of one answer of trial report. */
-export const reportCap = 24_000;
+const reportCap = 24_000;
 
 // The most lines of what the engine did, each cut at its width, and the most characters they take, so that the first answer holds some dialogue too.
 const mostLines = 150;

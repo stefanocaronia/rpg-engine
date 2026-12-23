@@ -192,7 +192,7 @@ export function sealedSettings(folder: string, model: string | undefined, roots 
  * The importer's settings: its working folder trusted, the player's model, reading in the import's `folder` and writing in its `writable` subfolders, by their
  * full paths; commands, MCP tools and URLs denied. No drive is denied, as a deny wins over an allow beneath it.
  */
-export function readerSettings(folder: string, work: string, writable: string[], model: string | undefined): AgySettings
+function readerSettings(folder: string, work: string, writable: string[], model: string | undefined): AgySettings
 {
     return {
         trustedWorkspaces: [work],
@@ -220,7 +220,7 @@ export function playerModel(home: string): string | undefined
  * Takes away what runs stopped from outside left, as by an import's cancel: each run's folder whose engine process is gone, its agy stopped first if it still
  * runs, and a folder that names no process once it is an hour old. Never throws.
  */
-export async function sweep(): Promise<void>
+async function sweep(): Promise<void>
 {
     try {
         const names = readdirSync(tmpdir()).filter((name) => name.startsWith(runPrefix));

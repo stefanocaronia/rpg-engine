@@ -116,7 +116,7 @@ export function pagePlayer(served: Served): Player
             }
 
             cardKey = key ?? cardKey;
-            readCard(served, more.rows?.card, (card) => {
+            readCard(more.rows?.card, (card) => {
                 if (served.asked === asked) {
                     asked.card = card;
                     served.notify();
@@ -138,7 +138,7 @@ export function pagePlayer(served: Served): Player
             }
 
             const at = questions;
-            readCard(served, card, (read) => {
+            readCard(card, (read) => {
                 // Only while no other question came meanwhile, answered or not.
                 if (served.asked === undefined && questions === at) {
                     served.card = { shown: { ...read, ...(cardQuestion === undefined ? {} : { question: cardQuestion }), ended: true }, widget: card };
@@ -322,7 +322,7 @@ function answerWords(choice: number | Said | Picked | undefined | "absent", labe
 }
 
 /** Reads what a package's card shows, never in the way of its question: given once it answers, with nothing to show when it fails or is late (D-507). */
-function readCard(served: Served, card: CardAsked | undefined, read: (card: ShownCard) => void): void
+function readCard(card: CardAsked | undefined, read: (card: ShownCard) => void): void
 {
     if (card === undefined) {
         return;

@@ -14,7 +14,7 @@ export interface Stops
 }
 
 /** How a road's stops are written, for messages. */
-export const stopsHelp = "its stops in order, with the length of each stretch between them, such as [[Guadoscuro]], 8 km, [[Bivio]], 4 km, [[Rocca]]";
+const stopsHelp = "its stops in order, with the length of each stretch between them, such as [[Guadoscuro]], 8 km, [[Bivio]], 4 km, [[Rocca]]";
 
 /**
  * A road's stops and the lengths between them (ROA-1), or why the field cannot be read: a link first and last, at least two, a length or none between two of

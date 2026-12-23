@@ -36,7 +36,7 @@ export interface RealPlacing
 }
 
 // Up to this radius a city takes every way; past it, its main ways, and each quarter its own (CIT-10).
-export const allDetailRadius = 3000;
+const allDetailRadius = 3000;
 
 // The largest circle that takes streets, in m (CIT-10): a city's main ways, up to some 360 tiles; a quarter's every way, up to some 230.
 const largestTown = 25_000;
@@ -46,7 +46,7 @@ const largestQuarter = 5000;
 const ownMap = "The player can give a map of their own in campaign.yaml's street-maps, the https address of a .pmtiles file or one of this computer by its full path: it takes the place of the default ones, which are no longer tried.";
 
 /** The text a place is searched by in a real city (CIT-11): an address `at` gives, or a new place's name when it has no position; undefined for any other. */
-export function searchedText(placing: RealPlacing): string | undefined
+function searchedText(placing: RealPlacing): string | undefined
 {
     const at = typeof placing.position === "string" ? /^\s*at\s+(.+?)\s*$/i.exec(placing.position) : null;
 
