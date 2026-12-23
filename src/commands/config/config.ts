@@ -183,117 +183,12 @@ function configure(input: ConfigInput, context: Context): ConfigResult
         return systemSettingResult(root, context, own, input);
     }
 
-    if (input.setting?.trim() === "kind" && (input.value !== undefined || listChange)) {
-        throw new Error("kind says what the folder is for, a game to play or an adventure to write: it is chosen when it is made, with init, and never changes. Nothing changed.");
-    }
-
-    if (input.setting !== undefined && !(settingNames as string[]).includes(input.setting.trim())) {
-        const added = (campaignSystem(root, context)?.settings ?? []).map((setting) => setting.name);
-        throw new Error(`There is no setting "${input.setting}". The settings are: ${[...settingNames, ...added].join(", ")}.`);
-    }
-
-    if (input.add !== undefined && input.setting !== undefined && entrySettingNames.includes(checkSettingName(input.setting))) {
-        throw new Error(`"${input.setting}" takes entries by name as the value, such as setting counters, value '${counterShape}'; remove takes their names.`);
-    }
-
-    if (listChange && (input.setting === undefined || (input.value !== undefined && !entrySettingNames.includes(checkSettingName(input.setting))))) {
-        throw new Error('Give add or remove with a list setting and no value, such as setting lines, add "spiders".');
-    }
-
-    // How much the master keeps in mind is the player's too: it is their plan that pays for it (D-646).
-    if (input.setting?.trim() === "memory" && input.value !== undefined && context.terminal !== true && context.actor !== "player") {
-        throw new Error("memory is the player's to choose, never yours: tell them they can set it on the dashboard's Settings. Nothing changed.");
-    }
+    checkChange(root, context, input);
 
     // The system played before, whose lines the chat may already have read.
     const systemBefore = readTextSetting(root, "system");
-
-    if (input.setting?.trim() === "system" && input.value !== undefined) {
-        checkSystemOpen(root, context, input.value);
-    }
-
-    // An engine's setting the game offers only some values of (DAT-16).
-    const refused = input.setting === undefined || input.value === undefined ? undefined : offerRefusal(root, context, input.setting.trim(), input.value);
-
-    if (refused !== undefined) {
-        throw new Error(refused);
-    }
-
     const shown = input.setting === undefined ? settingNames : [checkSettingName(input.setting)];
-    const mapped = input.setting !== undefined && mapSettingNames.includes(checkSettingName(input.setting));
-    let replaced: string[] = [];
-
-    // A custom difficulty or rigor starts from the preset played until then, each item not yet written at its level (T-132).
-    const leveledName = input.setting === "difficulty" || input.setting === "rigor" ? input.setting : undefined;
-    const startsCustom = leveledName !== undefined && input.value?.trim().toLowerCase() === customLevel;
-    const preset = leveledName === undefined ? undefined : (readSettings(root) as Record<string, unknown>)[leveledName];
-    const custom = customOf(input.setting ?? "");
-
-    // The items of a custom difficulty or rigor, each at a level it takes (T-132).
-    if (custom !== undefined && (input.value !== undefined || input.remove !== undefined)) {
-        const name = customSettings[custom];
-
-        if (changeMapSetting(root, name, { set: input.value === undefined ? undefined : customEntries(custom, input.value), remove: input.remove })) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: name, value: input.value, remove: input.remove }));
-        }
-
-        // Kept for when it is chosen, but played only then.
-        if (playedEngineSetting(root, context, custom) !== customLevel) {
-            replaced = [...replaced, `${name} plays only while ${custom} is custom.`];
-        }
-    } else if (input.setting?.trim() === "widgets" && (input.value !== undefined || input.remove !== undefined)) {
-        const set = input.value === undefined ? undefined : entriesOf("widgets", input.value);
-        checkWidgetSpots(root, context, set ?? {});
-
-        if (changeMapSetting(root, "widgets", { set, remove: input.remove })) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: "widgets", value: input.value, remove: input.remove }));
-        }
-    } else if (input.setting === "adventure" && (input.value !== undefined || input.remove !== undefined)) {
-        // What whoever runs the adventure needs, checked by the manifest's rules before it is written (D-627).
-        const set = input.value === undefined ? undefined : adventureEntries(input.value);
-        checkAdventureData(set ?? {});
-
-        if (changeMapSetting(root, "adventure", { set, remove: input.remove })) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: "adventure", value: input.value, remove: input.remove }));
-        }
-    } else if (mapped && input.setting !== undefined && (input.value !== undefined || input.remove !== undefined)) {
-        // What the campaign adds to its game system, checked with the system before it is written (CAM-1, CAM-3).
-        const change = { set: input.value === undefined ? undefined : entriesOf(input.setting, input.value), remove: input.remove };
-        checkAdditions(root, context, input.setting, change);
-        replaced = replacedEntries(root, context, input.setting, Object.keys(change.set ?? {}));
-
-        if (changeMapSetting(root, input.setting, change)) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: input.setting, value: input.value, remove: input.remove }));
-        }
-    } else if (input.setting !== undefined && listChange && changeListSetting(root, input.setting, { add: input.add, remove: input.remove })) {
-        appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: input.setting, add: input.add, remove: input.remove }));
-    } else if (input.setting !== undefined && input.value?.trim().toLowerCase() === "none" && listSettingNames.includes(checkSettingName(input.setting))) {
-        // A list answered with none still answers the setup (MOD-3).
-        if (changeListSettingToNone(root, input.setting)) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: input.setting, value: "none" }));
-        }
-    } else if (input.setting !== undefined && input.value?.trim().toLowerCase() === "none" && freeSettingNames.includes(checkSettingName(input.setting))) {
-        if (clearSetting(root, input.setting)) {
-            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: input.setting, value: "none" }));
-        }
-    } else if (input.setting !== undefined && input.value !== undefined && changeSetting(root, input.setting, settingValue(root, input.setting, input.value, context))) {
-        appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", { setting: input.setting, value: input.value }));
-        // What the next campaign's setup suggests; a custom difficulty or rigor is this campaign's own (T-134).
-        const chosen = (readSettings(root) as Record<string, unknown>)[input.setting];
-
-        if (chosen !== customLevel) {
-            rememberChoice(context.home, root, input.setting, chosen);
-        }
-    }
-
-    if (startsCustom && leveledName !== undefined && readSettings(root)[leveledName] === customLevel) {
-        const written = readSettings(root)[customSettings[leveledName]] ?? {};
-        const unwritten = Object.entries(startingLevels(leveledName, preset)).filter(([item]) => !Object.hasOwn(written, item));
-
-        if (unwritten.length > 0) {
-            changeMapSetting(root, customSettings[leveledName], { set: Object.fromEntries(unwritten) });
-        }
-    }
+    let replaced = writeChange(root, context, input);
 
     // The character agent written or taken away at once, not when the server starts again (D-490).
     if (input.setting?.trim() === "voices" && input.value !== undefined) {
@@ -327,6 +222,152 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     const hidden = (name: SettingName): boolean => (writing ? !writingSettingNames.includes(name) : unsetHidden(name));
     const listed = input.setting === undefined ? shown.filter((name) => !hidden(name) || settings[name] !== undefined) : shown;
     const system = input.setting === undefined ? heldSystemSettings(root, context).filter((setting) => !writing || readOneSetting(root, setting.name) !== undefined) : [];
+    return {
+        settings: {
+            ...Object.fromEntries(listed.map((name) => [name, offeredShown(root, context, name, shownValue(root, context, settings, name))])),
+            ...Object.fromEntries(system.map((setting) => [setting.name, systemShownValue(root, context, setting)])),
+        },
+        note: campaignNote(root, context, true),
+        replaced,
+        part: partAfter(root, context, input, settings, systemBefore),
+    };
+}
+
+/** Refuses a change the campaign cannot take, before anything is written. */
+function checkChange(root: string, context: Context, input: ConfigInput): void
+{
+    const listChange = input.add !== undefined || input.remove !== undefined;
+
+    if (input.setting?.trim() === "kind" && (input.value !== undefined || listChange)) {
+        throw new Error("kind says what the folder is for, a game to play or an adventure to write: it is chosen when it is made, with init, and never changes. Nothing changed.");
+    }
+
+    if (input.setting !== undefined && !(settingNames as string[]).includes(input.setting.trim())) {
+        const added = (campaignSystem(root, context)?.settings ?? []).map((setting) => setting.name);
+        throw new Error(`There is no setting "${input.setting}". The settings are: ${[...settingNames, ...added].join(", ")}.`);
+    }
+
+    if (input.add !== undefined && input.setting !== undefined && entrySettingNames.includes(checkSettingName(input.setting))) {
+        throw new Error(`"${input.setting}" takes entries by name as the value, such as setting counters, value '${counterShape}'; remove takes their names.`);
+    }
+
+    if (listChange && (input.setting === undefined || (input.value !== undefined && !entrySettingNames.includes(checkSettingName(input.setting))))) {
+        throw new Error('Give add or remove with a list setting and no value, such as setting lines, add "spiders".');
+    }
+
+    // How much the master keeps in mind is the player's too: it is their plan that pays for it (D-646).
+    if (input.setting?.trim() === "memory" && input.value !== undefined && context.terminal !== true && context.actor !== "player") {
+        throw new Error("memory is the player's to choose, never yours: tell them they can set it on the dashboard's Settings. Nothing changed.");
+    }
+
+    if (input.setting?.trim() === "system" && input.value !== undefined) {
+        checkSystemOpen(root, context, input.value);
+    }
+
+    // An engine's setting the game offers only some values of (DAT-16).
+    const refused = input.setting === undefined || input.value === undefined ? undefined : offerRefusal(root, context, input.setting.trim(), input.value);
+
+    if (refused !== undefined) {
+        throw new Error(refused);
+    }
+}
+
+/** Writes the change of a setting, with its line of the log when it changed something; what to say of it. */
+function writeChange(root: string, context: Context, input: ConfigInput): string[]
+{
+    const { value, add, remove } = input;
+
+    if (input.setting === undefined || [value, add, remove].every((given) => given === undefined)) {
+        return [];
+    }
+
+    const setting = checkSettingName(input.setting);
+    const none = value?.trim().toLowerCase() === "none";
+
+    const logged = (changed: boolean, data: { setting: string; value?: string; add?: string[]; remove?: string[]; }): void => {
+        if (changed) {
+            appendLogEntry(root, newDatedLogEntry(root, context, "config-changed", "public", data));
+        }
+    };
+
+    // The items of a custom difficulty or rigor, each at a level it takes (T-132).
+    const custom = customOf(setting);
+
+    if (custom !== undefined) {
+        const name = customSettings[custom];
+        logged(changeMapSetting(root, name, { set: value === undefined ? undefined : customEntries(custom, value), remove }), { setting: name, value, remove });
+        // Kept for when it is chosen, but played only then.
+        return playedEngineSetting(root, context, custom) === customLevel ? [] : [`${name} plays only while ${custom} is custom.`];
+    }
+
+    if (setting === "widgets") {
+        const set = value === undefined ? undefined : entriesOf(setting, value);
+        checkWidgetSpots(root, context, set ?? {});
+        logged(changeMapSetting(root, setting, { set, remove }), { setting, value, remove });
+        return [];
+    }
+
+    // What whoever runs the adventure needs, checked by the manifest's rules before it is written (D-627).
+    if (setting === "adventure") {
+        const set = value === undefined ? undefined : adventureEntries(value);
+        checkAdventureData(set ?? {});
+        logged(changeMapSetting(root, setting, { set, remove }), { setting, value, remove });
+        return [];
+    }
+
+    // What the campaign adds to its game system, checked with the system before it is written (CAM-1, CAM-3).
+    if (mapSettingNames.includes(setting)) {
+        const change = { set: value === undefined ? undefined : entriesOf(setting, value), remove };
+        checkAdditions(root, context, setting, change);
+        const replaced = replacedEntries(root, context, setting, Object.keys(change.set ?? {}));
+        logged(changeMapSetting(root, setting, change), { setting, value, remove });
+        return replaced;
+    }
+
+    if (value === undefined) {
+        logged(changeListSetting(root, setting, { add, remove }), { setting, add, remove });
+    } else if (none && listSettingNames.includes(setting)) {
+        // A list answered with none still answers the setup (MOD-3).
+        logged(changeListSettingToNone(root, setting), { setting, value: "none" });
+    } else if (none && freeSettingNames.includes(setting)) {
+        logged(clearSetting(root, setting), { setting, value: "none" });
+    } else {
+        writeValue(root, context, setting, value, logged);
+    }
+
+    return [];
+}
+
+/** Writes a setting of one value: a difficulty or a rigor made custom starts from the preset played until then, each item not yet written at its level (T-132). */
+function writeValue(root: string, context: Context, setting: SettingName, value: string, logged: (changed: boolean, data: { setting: string; value: string; }) => void): void
+{
+    // Settings that do not read yet are mended one at a time: only a level reads the others first.
+    const levelled = setting === "difficulty" || setting === "rigor" ? setting : undefined;
+    const before = levelled === undefined ? undefined : readSettings(root)[levelled];
+
+    if (changeSetting(root, setting, settingValue(root, setting, value, context))) {
+        logged(true, { setting, value });
+        // What the next campaign's setup suggests; a custom difficulty or rigor is this campaign's own (T-134).
+        const chosen = (readSettings(root) as Record<string, unknown>)[setting];
+
+        if (chosen !== customLevel) {
+            rememberChoice(context.home, root, setting, chosen);
+        }
+    }
+
+    if (levelled !== undefined && readSettings(root)[levelled] === customLevel) {
+        const written = readSettings(root)[customSettings[levelled]] ?? {};
+        const unwritten = Object.entries(startingLevels(levelled, before)).filter(([item]) => !Object.hasOwn(written, item));
+
+        if (unwritten.length > 0) {
+            changeMapSetting(root, customSettings[levelled], { set: Object.fromEntries(unwritten) });
+        }
+    }
+}
+
+/** What the change brings to the chat that made it: the part of the instructions it gives anew, once. */
+function partAfter(root: string, context: Context, input: ConfigInput, settings: ReturnType<typeof readSettings>, systemBefore: string | undefined): string
+{
     // The master's own change of the mentor brings its part, once in the chat; the player's comes with the news of the dashboard (D-347).
     const changed = input.value !== undefined && context.actor !== "player" ? input.setting?.trim() : undefined;
     // And of how the master writes, the parts as they are now (D-395).
@@ -338,18 +379,9 @@ function configure(input: ConfigInput, context: Context): ConfigResult
     const cleared = changed !== undefined && input.value?.trim().toLowerCase() === "none" ? wordsOf(changed)?.cleared : undefined;
     // And of a new system, its own lines of the parts the chat read without them.
     const newSystem = changed === "system" && comparableText(settings.system ?? "") !== comparableText(systemBefore ?? "") ? newSystemLines(root, context) : "";
-    const part = changed === "mentor"
+    return changed === "mentor"
         ? mentorPart(root, context, settings.mentor)
         : [cleared === undefined ? "" : `${cleared.charAt(0).toUpperCase()}${cleared.slice(1)}.`, style, length, newSystem].filter((text) => text !== "").join("\n\n");
-    return {
-        settings: {
-            ...Object.fromEntries(listed.map((name) => [name, offeredShown(root, context, name, shownValue(root, context, settings, name))])),
-            ...Object.fromEntries(system.map((setting) => [setting.name, systemShownValue(root, context, setting)])),
-        },
-        note: campaignNote(root, context, true),
-        replaced,
-        part,
-    };
 }
 
 const ordersKept = "Kept until the player lifts it; the lines and veils still come first. An order for this scene only stays in the scene; when unsure, ask in one [OOC: …].";

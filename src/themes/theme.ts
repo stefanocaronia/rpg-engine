@@ -145,6 +145,8 @@ export interface ThemeMode
     robot?: Partial<Record<(typeof robotColours)[number], string>>;
 }
 
+type ModePictures = Pick<ThemeMode, "pageTexture" | "barTexture" | "headPicture">;
+
 /** The shapes of a button or a tab: the page's rounded corners, square, a pill, or cut. */
 type Shape = "rounded" | "square" | "pill" | "cut";
 
@@ -218,30 +220,7 @@ export function readTheme(folder: string): ThemeReading
         return name;
     };
 
-    const icons: Record<string, string> = {};
-
-    for (const [name, drawing] of Object.entries(given.icons ?? {})) {
-        if (!(themeIconNames as readonly string[]).includes(name)) {
-            problems.push(`icons.${name}: the page has no icon of that name; a theme draws ${themeIconNames.join(", ")}`);
-            continue;
-        }
-
-        if (fileProblem(folder, drawing, [".svg"]) !== undefined) {
-            problems.push(`icons.${name}: ${fileProblem(folder, drawing, [".svg"])}`);
-            continue;
-        }
-
-        const svg = readFileSync(join(folder, drawing), "utf8");
-        const lines = iconLines(svg);
-        const others = otherElements(svg);
-
-        if (lines === undefined) {
-            problems.push(`icons.${name}: ${drawing} must draw with paths alone, each a d of letters and numbers on a grid of 24, as M4 12h16${others.length === 0 ? "" : `; it has ${others.map((element) => `<${element}>`).join(", ")}`}`);
-        } else {
-            icons[name] = lines;
-        }
-    }
-
+    const icons = iconsOf(folder, given.icons ?? {}, problems);
     const ornament = given.cards?.ornament === undefined ? undefined : file("cards.ornament", given.cards.ornament, [".svg"]);
     const cardTexture = given.cards?.texture === undefined ? undefined : { picture: file("cards.texture.picture", given.cards.texture.picture, [".svg"]), fit: given.cards.texture.fit ?? "tile" };
 
@@ -256,22 +235,11 @@ export function readTheme(folder: string): ThemeReading
     }
 
     const preview = previewOf(given.preview);
-
-    // One picture for both modes is checked once, under its own key.
-    const previewKeys: [string, string | undefined][] = typeof given.preview === "string" ? [["preview", preview?.light]] : themeModes.map((mode) => [`preview.${mode}`, preview?.[mode]]);
-
-    for (const [key, picture] of previewKeys) {
-        const wrong = picture === undefined ? undefined : fileProblem(folder, picture, previewFiles) ?? pictureKindProblem(folder, picture);
-
-        if (wrong !== undefined) {
-            problems.push(`${key}: ${wrong}; give a picture of the dashboard in this theme, PNG, JPEG or WebP, up to 1 MB, 1280×800 best, or take it away`);
-        }
-    }
-
+    problems.push(...previewProblems(folder, given.preview, preview));
     const hooks: Hooks = { tabs: given.tabs?.shape ?? "underline", grain: cardTexture !== undefined, frame: (given.portraits?.frame ?? "none") !== "none", action: false, dice: false };
     const modes = {} as Record<ThemeModeName, ThemeMode>;
     // Each mode's pictures, which its variants keep as they are.
-    const pictures = {} as Record<ThemeModeName, Pick<ThemeMode, "pageTexture" | "barTexture" | "headPicture">>;
+    const pictures = {} as Record<ThemeModeName, ModePictures>;
 
     for (const mode of themeModes) {
         const asked = given[mode];
@@ -287,46 +255,7 @@ export function readTheme(folder: string): ThemeReading
 
     problems.push(...paperProblems(given.papers ?? {}));
 
-    // Each variant is the theme with its colours over each mode's, checked as the modes are: one that does not read is left out, and said.
-    const variants: ThemeVariant[] = [];
-    const variantProblems: string[] = [];
-
-    for (const variant of given.variants ?? []) {
-        const id = nameId(variant.name, "variant");
-        const same = (given.variants ?? []).find((other) => nameId(other.name, "variant") === id);
-
-        if (same !== variant) {
-            problems.push(`variants: "${variant.name}" reads as the same name as "${same?.name ?? ""}"; give each variant a name of its own`);
-            continue;
-        }
-
-        const own = {} as Record<ThemeModeName, ThemeMode>;
-        const unread: string[] = [];
-
-        // The maps' colours a variant gives go over the mode's, one by one; where the mode gives none, the variant's must hold the paper and the ink.
-        const mapless = themeModes.find((mode) => variant[mode]?.maps !== undefined && given[mode].maps === undefined && (variant[mode]?.maps?.paper === undefined || variant[mode]?.maps?.ink === undefined));
-
-        if (mapless !== undefined) {
-            problems.push(`variants.${given.variants?.indexOf(variant) ?? 0}.${mapless}.maps: give paper and ink, which everything else on a map is made of: ${mapless} gives its maps none to change`);
-            continue;
-        }
-
-        problems.push(...themeModes.flatMap((mode) => inkProblems(`variants.${given.variants?.indexOf(variant) ?? 0}.${mode}`, variant[mode] ?? {}, pictures[mode])));
-
-        for (const mode of themeModes) {
-            const maps = given[mode].maps === undefined && variant[mode]?.maps === undefined ? undefined : { ...given[mode].maps, ...variant[mode]?.maps } as MapColours;
-            const asked: ModeColours = { ...given[mode], ...variant[mode], maps };
-            own[mode] = { ...modeColours(asked), ...pictures[mode] };
-            unread.push(...legibilityProblems(mode, own[mode], hooksOf(hooks, asked)));
-        }
-
-        if (unread.length === 0) {
-            variants.push({ id, name: variant.name, modes: own });
-        } else {
-            variantProblems.push(...unread.map((problem) => `variants.${variant.name}: ${problem}`));
-        }
-    }
-
+    const { variants, variantProblems } = variantsOf(given, pictures, hooks, problems);
     const theme: Theme = {
         name: given.name,
         ...optional("version", given.version),
@@ -361,11 +290,98 @@ export function readTheme(folder: string): ThemeReading
     return problems.length === 0 ? { theme, problems, variantProblems } : { problems, variantProblems: [] };
 }
 
+/** The lines of the icons the theme draws, by name; what keeps one from being drawn goes to `problems`. */
+function iconsOf(folder: string, drawings: Record<string, string>, problems: string[]): Record<string, string>
+{
+    const icons: Record<string, string> = {};
+
+    for (const [name, drawing] of Object.entries(drawings)) {
+        if (!(themeIconNames as readonly string[]).includes(name)) {
+            problems.push(`icons.${name}: the page has no icon of that name; a theme draws ${themeIconNames.join(", ")}`);
+            continue;
+        }
+
+        if (fileProblem(folder, drawing, [".svg"]) !== undefined) {
+            problems.push(`icons.${name}: ${fileProblem(folder, drawing, [".svg"])}`);
+            continue;
+        }
+
+        const svg = readFileSync(join(folder, drawing), "utf8");
+        const lines = iconLines(svg);
+        const others = otherElements(svg);
+
+        if (lines === undefined) {
+            problems.push(`icons.${name}: ${drawing} must draw with paths alone, each a d of letters and numbers on a grid of 24, as M4 12h16${others.length === 0 ? "" : `; it has ${others.map((element) => `<${element}>`).join(", ")}`}`);
+        } else {
+            icons[name] = lines;
+        }
+    }
+
+    return icons;
+}
+
+/** What keeps the pictures of the page dressed by the theme from being shown. */
+function previewProblems(folder: string, given: ThemeData["preview"], preview: ThemePreview | undefined): string[]
+{
+    // One picture for both modes is checked once, under its own key.
+    const previewKeys: [string, string | undefined][] = typeof given === "string" ? [["preview", preview?.light]] : themeModes.map((mode) => [`preview.${mode}`, preview?.[mode]]);
+
+    return previewKeys.flatMap(([key, picture]) => {
+        const wrong = picture === undefined ? undefined : fileProblem(folder, picture, previewFiles) ?? pictureKindProblem(folder, picture);
+        return wrong === undefined ? [] : [`${key}: ${wrong}; give a picture of the dashboard in this theme, PNG, JPEG or WebP, up to 1 MB, 1280×800 best, or take it away`];
+    });
+}
+
+/** Each variant is the theme with its colours over each mode's, checked as the modes are: one that does not read is left out, and said. A fault of the file goes to `problems`. */
+function variantsOf(given: ThemeData, pictures: Record<ThemeModeName, ModePictures>, hooks: Hooks, problems: string[]): { variants: ThemeVariant[]; variantProblems: string[]; }
+{
+    const variants: ThemeVariant[] = [];
+    const variantProblems: string[] = [];
+
+    for (const [index, variant] of (given.variants ?? []).entries()) {
+        const id = nameId(variant.name, "variant");
+        const same = (given.variants ?? []).find((other) => nameId(other.name, "variant") === id);
+
+        if (same !== variant) {
+            problems.push(`variants: "${variant.name}" reads as the same name as "${same?.name ?? ""}"; give each variant a name of its own`);
+            continue;
+        }
+
+        const own = {} as Record<ThemeModeName, ThemeMode>;
+        const unread: string[] = [];
+
+        // The maps' colours a variant gives go over the mode's, one by one; where the mode gives none, the variant's must hold the paper and the ink.
+        const mapless = themeModes.find((mode) => variant[mode]?.maps !== undefined && given[mode].maps === undefined && (variant[mode]?.maps?.paper === undefined || variant[mode]?.maps?.ink === undefined));
+
+        if (mapless !== undefined) {
+            problems.push(`variants.${index}.${mapless}.maps: give paper and ink, which everything else on a map is made of: ${mapless} gives its maps none to change`);
+            continue;
+        }
+
+        problems.push(...themeModes.flatMap((mode) => inkProblems(`variants.${index}.${mode}`, variant[mode] ?? {}, pictures[mode])));
+
+        for (const mode of themeModes) {
+            const maps = given[mode].maps === undefined && variant[mode]?.maps === undefined ? undefined : { ...given[mode].maps, ...variant[mode]?.maps } as MapColours;
+            const asked: ModeColours = { ...given[mode], ...variant[mode], maps };
+            own[mode] = { ...modeColours(asked), ...pictures[mode] };
+            unread.push(...legibilityProblems(mode, own[mode], hooksOf(hooks, asked)));
+        }
+
+        if (unread.length === 0) {
+            variants.push({ id, name: variant.name, modes: own });
+        } else {
+            variantProblems.push(...unread.map((problem) => `variants.${variant.name}: ${problem}`));
+        }
+    }
+
+    return { variants, variantProblems };
+}
+
 // The inks of a mode's pictures, each with the picture it draws.
 const pictureInks = [["page-ink", "pageTexture", "page-texture"], ["bar-ink", "barTexture", "bar-texture"], ["head-ink", "headPicture", "head-picture"], ["head-ink-2", "headPicture", "head-picture"]] as const;
 
 /** What keeps an ink from its picture, said at `place`, a mode or a variant's: no such picture in the mode, or one that is no SVG, which alone takes an ink. */
-function inkProblems(place: string, asked: Partial<Record<(typeof pictureInks)[number][0], string>>, pictures: Pick<ThemeMode, "pageTexture" | "barTexture" | "headPicture">): string[]
+function inkProblems(place: string, asked: Partial<Record<(typeof pictureInks)[number][0], string>>, pictures: ModePictures): string[]
 {
     return pictureInks.flatMap(([ink, held, key]) => {
         const picture = pictures[held]?.picture;
@@ -614,6 +630,8 @@ const variantModeSchema = z.object({
 }).strict();
 
 /** The colours of a mode as written: its own, or a variant's over them. */
+type ThemeData = z.infer<typeof themeSchema>;
+
 type ModeColours = Omit<z.infer<typeof modeSchema>, "page-texture" | "bar-texture" | "head-picture">;
 
 const shapes = ["rounded", "square", "pill", "cut"] as const;

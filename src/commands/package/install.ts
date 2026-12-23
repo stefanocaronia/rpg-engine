@@ -1,6 +1,6 @@
 // Installs a package, an extension, a game system or a language, and checks what npm put there; and the system a campaign plays when this computer lacks it
 import { changeExtensions, findCampaign, readTextSetting } from "../../campaign/index.ts";
-import type { Context, PackageInfo } from "../../core/context.ts";
+import type { Context, PackageInfo, PackageManager } from "../../core/context.ts";
 import { type Examples, neutralExamples } from "../../core/examples.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { apiProblem, ourSystems, packageApi } from "../../core/packages/declarations.ts";
@@ -78,24 +78,7 @@ export async function installed(root: string, context: Context, name: string): P
         throw new Error("Packages are installed only by the game's server or the command line, which reach npm.");
     }
 
-    // A name alone is one of ours: weather is @rpgengine/weather, never a stranger's of that name, which is given as npm:weather; or our game system's, as 5e
-    // is @rpgengine/system-5e (D-513).
-    const [first, second] = name.startsWith("npm:") ? [name.slice(4)] : isLocalSpec(name) || name.startsWith("@") ? [name] : ourNames(name);
-    const tried = await packages.describe(first);
-    const other = second !== undefined && "failed" in tried && tried.missing === true ? await packages.describe(second) : undefined;
-    const [asked, described] = second !== undefined && other !== undefined && !("failed" in other && other.missing === true) ? [second, other] : [first, tried];
-
-    if ("failed" in described) {
-        const message = `${described.failed}. Nothing changed${asked === name ? "" : `: ${name} alone means ${asked}, one of RPG Engine's; another's is named with its scope, or as npm:${name} without one`}.`;
-        throw isLocalSpec(asked)
-            ? new Refusal(message, "not-on-computer", { name })
-            : described.missing === true
-            ? new Refusal(message, "not-found", { name })
-            : new Refusal(message, "npm-failed", { name, why: described.failed });
-    }
-
-    // npm is given the version described, which the player's yes was for: by its name alone, npm would keep the exact version it saved before.
-    const spec = isLocalSpec(asked) ? asked : `${described.name}@${described.version}`;
+    const { described, spec } = await asked(packages, name);
 
     if (described.kind === "system") {
         return await systemInstalled(root, context, spec, name, described);
@@ -106,15 +89,7 @@ export async function installed(root: string, context: Context, name: string): P
     }
 
     if (described.kind !== "extension") {
-        throw described.kind === undefined
-            ? new Refusal(
-                `${described.name} is not a package for RPG Engine: its package.json does not say "rpg-engine": {"kind": "extension"}, or {"kind": "system"} for a game system. Nothing changed.`,
-                "not-ours",
-                { name: described.name },
-            )
-            : new Refusal(`${described.name} is a package of kind ${described.kind}: for now extensions, game systems and adventures are installed this way. Nothing changed.`, "other-kind", {
-                name: described.name,
-            });
+        throw otherKind(described);
     }
 
     const unread = apiProblem(described.api, "extension");
@@ -136,7 +111,85 @@ export async function installed(root: string, context: Context, name: string): P
     // A copy from a file or a folder never stands for the one npm has: asked by its name, npm's comes back.
     // Another's whose code may not run is installed again before its yes is kept: the yes goes to npm's files, never to files changed since (D-478, D-510).
     const reinstall = before === undefined || before.version !== described.version || local || before.linked || (!isVerified(described.name, local) && !runsCode(before));
+    const extension = await extensionHere(context, packages, spec, described, reinstall);
 
+    // The player's yes holds for this version and these files, on this computer: its code runs on the server and in the page (D-478, D-510).
+    if (!isVerified(described.name, local) && !extension.linked) {
+        recordConsent(extension.folder, extension.package, extension.version);
+    }
+
+    refuseInCampaign(root, extension);
+
+    // Its code is checked before the campaign lists it: a package that would not work is never added.
+    const commands = runsCode(extension)
+        ? await packageCommandNames(extension, context).catch((error: unknown) => {
+            const why = error instanceof Error ? error.message : String(error);
+            throw new Refusal(`The code of ${extension.package} cannot be used: ${why}. Nothing changed in the campaign.`, "code-broken", { name: extension.package, why });
+        })
+        : [];
+    const listedBefore = listedExtensions(root);
+    const already = listedBefore[extension.package] === extension.version && !reinstall;
+    const verified = isVerified(extension.package, extension.linked);
+
+    if (listedBefore[extension.package] !== extension.version) {
+        changeExtensions(root, { ...listedBefore, [extension.package]: extension.version });
+        appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: extension.package, version: extension.version, verified }));
+    }
+
+    // The campaign's code anew, the new one's included: their hooks are called at the next change, never skipped (D-514).
+    await loadCampaignCode(context);
+
+    return {
+        kind: "installed",
+        extension,
+        verified,
+        commands,
+        codeLeftOut: (extension.code !== undefined || extension.page !== undefined) && !runsCode(extension),
+        already,
+        ...modePart(root, context, extension),
+        tools: toolsNote(context),
+    };
+}
+
+/** The package a name asks for, as npm or its folder describes it, and what npm is given to install it; one not found is refused. */
+async function asked(packages: PackageManager, name: string): Promise<{ described: PackageInfo; spec: string; }>
+{
+    // A name alone is one of ours: weather is @rpgengine/weather, never a stranger's of that name, which is given as npm:weather; or our game system's, as 5e
+    // is @rpgengine/system-5e (D-513).
+    const [first, second] = name.startsWith("npm:") ? [name.slice(4)] : isLocalSpec(name) || name.startsWith("@") ? [name] : ourNames(name);
+    const tried = await packages.describe(first);
+    const other = second !== undefined && "failed" in tried && tried.missing === true ? await packages.describe(second) : undefined;
+    const [chosen, described] = second !== undefined && other !== undefined && !("failed" in other && other.missing === true) ? [second, other] : [first, tried];
+
+    if ("failed" in described) {
+        const message = `${described.failed}. Nothing changed${chosen === name ? "" : `: ${name} alone means ${chosen}, one of RPG Engine's; another's is named with its scope, or as npm:${name} without one`}.`;
+        throw isLocalSpec(chosen)
+            ? new Refusal(message, "not-on-computer", { name })
+            : described.missing === true
+            ? new Refusal(message, "not-found", { name })
+            : new Refusal(message, "npm-failed", { name, why: described.failed });
+    }
+
+    // npm is given the version described, which the player's yes was for: by its name alone, npm would keep the exact version it saved before.
+    return { described, spec: isLocalSpec(chosen) ? chosen : `${described.name}@${described.version}` };
+}
+
+function otherKind(described: PackageInfo): Refusal
+{
+    return described.kind === undefined
+        ? new Refusal(
+            `${described.name} is not a package for RPG Engine: its package.json does not say "rpg-engine": {"kind": "extension"}, or {"kind": "system"} for a game system. Nothing changed.`,
+            "not-ours",
+            { name: described.name },
+        )
+        : new Refusal(`${described.name} is a package of kind ${described.kind}: for now extensions, game systems and adventures are installed this way. Nothing changed.`, "other-kind", {
+            name: described.name,
+        });
+}
+
+/** The extension as this computer has it, installed first when it must be; what npm put there and is not what the player said yes to goes off again. */
+async function extensionHere(context: Context, packages: PackageManager, spec: string, described: PackageInfo, reinstall: boolean): Promise<Extension>
+{
     if (reinstall) {
         const why = await packages.install(spec);
 
@@ -168,11 +221,12 @@ export async function installed(root: string, context: Context, name: string): P
         });
     }
 
-    // The player's yes holds for this version and these files, on this computer: its code runs on the server and in the page (D-478, D-510).
-    if (!isVerified(described.name, local) && !extension.linked) {
-        recordConsent(extension.folder, extension.package, extension.version);
-    }
+    return extension;
+}
 
+/** Refuses an extension the campaign cannot use, though this computer has it: made for another game system, or with a name already taken. */
+function refuseInCampaign(root: string, extension: Extension): void
+{
     const system = readTextSetting(root, "system");
 
     if (extension.needs.system !== undefined && comparableText(extension.needs.system) !== comparableText(system ?? "")) {
@@ -200,36 +254,6 @@ export async function installed(root: string, context: Context, name: string): P
             other: others[0],
         });
     }
-
-    // Its code is checked before the campaign lists it: a package that would not work is never added.
-    const commands = runsCode(extension)
-        ? await packageCommandNames(extension, context).catch((error: unknown) => {
-            const why = error instanceof Error ? error.message : String(error);
-            throw new Refusal(`The code of ${extension.package} cannot be used: ${why}. Nothing changed in the campaign.`, "code-broken", { name: extension.package, why });
-        })
-        : [];
-    const listedBefore = listedExtensions(root);
-    const already = listedBefore[extension.package] === extension.version && !reinstall;
-    const verified = isVerified(extension.package, extension.linked);
-
-    if (listedBefore[extension.package] !== extension.version) {
-        changeExtensions(root, { ...listedBefore, [extension.package]: extension.version });
-        appendLogEntry(root, newDatedLogEntry(root, context, "package-installed", "public", { package: extension.package, version: extension.version, verified }));
-    }
-
-    // The campaign's code anew, the new one's included: their hooks are called at the next change, never skipped (D-514).
-    await loadCampaignCode(context);
-
-    return {
-        kind: "installed",
-        extension,
-        verified,
-        commands,
-        codeLeftOut: (extension.code !== undefined || extension.page !== undefined) && !runsCode(extension),
-        already,
-        ...modePart(root, context, extension),
-        tools: toolsNote(context),
-    };
 }
 
 /** The npm names of ours a name alone may be, with its version if given: an extension's, then a game system's; a system of the engine's list first (D-513). */
