@@ -15,7 +15,8 @@ import { downTint, personState, StatusIcons, type StatusMark, StatusPip, type To
 import { Bar } from "../parts/widgets.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { PersonPanel, type PersonShown, personShown } from "../sheet/person-panel.tsx";
-import { type FreeRoll, SheetAtHand } from "../sheet/sheet.tsx";
+import { SheetAtHand } from "../sheet/sheet.tsx";
+import type { FreeRoll } from "../sheet/values.tsx";
 import { numberText, t } from "../text.ts";
 
 /** The player character's sheet as the page read it, for its card. */
