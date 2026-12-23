@@ -84,6 +84,8 @@ export default {
     {
         follow(page);
         await underFinger(page);
+        // The browser forgets the flow before: what it kept, as the quests followed, the page would hand to the new game as this player's own choices (D-605).
+        await page.evaluate(() => localStorage.clear()).catch(() => undefined);
         // The page leaves first, so that it does not see the game go away meanwhile.
         await page.goto("about:blank");
         await reset(setup);
