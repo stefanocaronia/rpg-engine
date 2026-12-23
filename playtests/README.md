@@ -44,6 +44,7 @@ A playtest plays a scenario as a real user does, from the dashboard's chat (D-65
 | `25-uno-a-terra/` | the ford of 13 with the two player characters of 20 against three orcs who finish the fallen: one down while the other stands, her player's death saves, temporary hit points hit, the night's rest, and a short second evening that opens with a summary |
 | `26-il-giocatore-difficile/` | the well of 23 in free play with Mira alone and a player who pushes (`players/filippo.md`): the impossible tried and argued, questions off-game on what is hidden, several things in one message |
 | `27-la-pagina-web/` | the well of 23 with Irene and Dario: a web page they link and ask the master to read, then a legend they attach with the chat's paperclip |
+| `28-le-due-meta/` | a prepared campaign of six evenings at 5th level: a sorcerer played by `players/teresa.md`, with a barbarian and a monk the master keeps, a road to a city, its Council on day 14 and a promise due on day 20: small facts sown in the first two evenings and called for in the last two, days of rest in one `advance`, two level-ups at milestones |
 
 An extension's scenarios live in its own repo, beside this one, and are played with this runner: the weather's ten days on the road in [rpg-engine-weather](https://github.com/stefanocaronia/rpg-engine-weather/tree/main/playtests), the night of locks in [rpg-engine-lockpicking](https://github.com/stefanocaronia/rpg-engine-lockpicking/tree/main/playtests).
 

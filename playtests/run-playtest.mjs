@@ -37,6 +37,13 @@ const codexHost = options["master-host"] === "codex";
 const codexExec = codexHost && options["master-oss"] !== undefined;
 const antigravityHost = options["master-host"] === "antigravity";
 const hostName = antigravityHost ? "Antigravity" : codexHost ? "Codex" : "Claude Code";
+// A model of Claude asked whole, as claude-opus-5-6: the page lists only its alias, opus, which an older Claude Code takes for the model before it.
+const wholeModel = antigravityHost || codexHost ? null : /^claude-([a-z]+)-\d/.exec(options["master-model"]);
+
+if (wholeModel !== null) {
+    environment[`ANTHROPIC_DEFAULT_${wholeModel[1].toUpperCase()}_MODEL`] = options["master-model"];
+}
+
 // The character agent, which a campaign with voices: master lacks (D-490), and the files of the host's own folder, as rpg init writes them.
 const characterAgent = antigravityHost
     ? join(".agents", "agents", "rpg-character.md")

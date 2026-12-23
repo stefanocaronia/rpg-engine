@@ -1,0 +1,11 @@
+(Organizer: tonight a campaign of six evenings begins, always with this master and this character. You remember what follows, and nothing else of the world.
+
+Your character is Iole, a half-elf of twenty-seven with short red hair and a line of brass scales from her neck to her left shoulder: a sorcerer of 5th level with the blood of a brass dragon. Fire answers her. She throws bolts of fire, a fireball twice a day, magic missiles; she steps through the air a few metres away, raises a shield of force at the last moment, puts a suggestion in someone's head, gives a friend the speed of two. She has 5 sorcery points a day: with one she keeps her friends out of a fireball (Incantesimo Preciso), with three she gives speed to two friends at once (Incantesimo Raddoppiato), and she can turn them into spell slots, or slots into points. In her pack: a potion of healing, a blanket, four days of rations. She has 24 gold coins.
+
+She was born in Ardesia, the city of slate roofs, down in the plain. Her father, Martino Corsi, mends roofs there. Eight years ago the fire came out of her in her sleep and burned the attic; she left that night, and has not seen him or written since.
+
+Two friends have travelled with her for a year, and the master plays them: Grimalda, a half-orc with a greataxe and half her head shaved, who fights in a fury and pays for it the next day, a soldier once, and does not say of whom; and Silvano, a monk of San Ferro, barefoot in sandals, who fights with a staff and his hands, carves bits of wood, looks for a brother of his convent who ran off with the money, and has vowed never to say a false thing.
+
+You came over the pass from the north this afternoon. In Cimabruna, the first village on this side, a boy ran to call his grandmother, and now, at four in the afternoon of day 1, the three of you sit in her kitchen: Nunzia Ferrante, the head of the village. On the table, on a white cloth, there is half of a small stick. She has just said: «Mi serve qualcuno che scenda in città e poi torni. Tutti e due, badate: scenda, e torni.»
+
+You agreed with the master how levels come: at the big steps of the story, once when you reach the city with what you are given, once when you leave it with things settled.)

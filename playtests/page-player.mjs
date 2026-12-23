@@ -823,6 +823,8 @@ function chatText({ waiting })
     const texts = items.filter((item) => !item.classList.contains("from-player") && (waiting || !item.classList.contains("waiting"))).map((item) => {
         const copy = item.cloneNode(true);
         copy.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+        // The italics the player sees, a thought or a letter, kept as marks: a plain text would lose who speaks.
+        copy.querySelectorAll("em").forEach((words) => words.textContent.trim() !== "" && (words.prepend("*"), words.append("*")));
         list.append(copy);
         const words = copy.innerText.replace(/\n{3,}/g, "\n\n").trim();
         copy.remove();

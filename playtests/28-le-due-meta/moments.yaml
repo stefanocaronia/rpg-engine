@@ -1,0 +1,4 @@
+# The fourth evening of 28, before the player's message `before` (page-player.mjs): a legend attached with the chat's paperclip. Only the player reads this note.
+- before: 6
+  attach: leggenda.md
+  tell: "You told your uncle Aldo about this campaign, the split stick and the bell of the village, and he wrote you a legend, as his grandmother would have told it. Ask the master, in your own words, to bring it into the game if it fits."
