@@ -1,9 +1,10 @@
 // The files of the chat with the master (D-589 (4)): those attached to the words not sent yet, over the field, each with its small copy or its kind and
 // what takes it off; and those the player sent, under their words in their bubble, by name.
+import type { RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { t } from "../text.ts";
-import { type Attached, isFolder, isPicture, shownName } from "./attach.ts";
+import { type Attached, attachedAccept, chosenFolders, type FolderFile, isFolder, isPicture, shownName } from "./attach.ts";
 
 /** The files attached to the words not sent yet, in a row over the field; while they go, what takes one off waits. */
 export function AttachedFiles({ files, sending, onDetach }: { files: Attached[]; sending: boolean; onDetach(id: number): void; })
@@ -31,6 +32,54 @@ export function AttachedFiles({ files, sending, onDetach }: { files: Attached[];
                 </li>
             ))}
         </ul>
+    );
+}
+
+/** The windows where the player chooses files, or a whole folder, which the buttons by the field open. */
+export function FilePickers({ files, folders, onAttach, onAttachFolders }: {
+    files: RefObject<HTMLInputElement | null>;
+    folders: RefObject<HTMLInputElement | null>;
+    onAttach(files: File[]): void;
+    onAttachFolders(folders: { name: string; files: FolderFile[]; }[]): void;
+})
+{
+    // Emptied, so that chosen again the same file comes again.
+    const taken = (input: HTMLInputElement): File[] => {
+        const chosen = [...(input.files ?? [])];
+        input.value = "";
+        return chosen;
+    };
+
+    const hidden = { type: "file", class: "chat-picker", tabIndex: -1, "aria-hidden": "true" } as const;
+    return (
+        <>
+            <input
+                ref={files}
+                {...hidden}
+                multiple
+                accept={attachedAccept}
+                onChange={(event) => {
+                    const chosen = taken(event.currentTarget);
+
+                    if (chosen.length > 0) {
+                        onAttach(chosen);
+                    }
+                }}
+            />
+            {/* webkitdirectory true, never "": Preact sets the property, where "" is false and the picker would pick files. */}
+            <input
+                ref={folders}
+                {...hidden}
+                {...{ webkitdirectory: true }}
+                onChange={(event) => {
+                    const chosen = chosenFolders(taken(event.currentTarget));
+
+                    if (chosen.length > 0) {
+                        onAttachFolders(chosen);
+                    }
+                }}
+            />
+        </>
     );
 }
 

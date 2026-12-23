@@ -7,7 +7,7 @@ import { writing } from "../kind.ts";
 import { fightTurnsPref, useChoice } from "../shell/prefs.ts";
 import { t } from "../text.ts";
 import { attachable, attachableFolder, type Attached, type AttachedFile, type FolderFile, mostAttached } from "./attach.ts";
-import { hostState } from "./chat.ts";
+import { hostState } from "./choice.ts";
 import { type Draft, makeDraft } from "./draft.ts";
 import { allTurns, asksHeld, heldTurns, letThrough, pacedWait, rollsIn, sightOf, turnInSight } from "./fight-turns.ts";
 import type { PickedSpeaker } from "./speakers.ts";

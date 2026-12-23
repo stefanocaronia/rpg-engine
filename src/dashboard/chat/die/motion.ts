@@ -1,5 +1,5 @@
 // The master's die in the chat: a d20 seen in 3D, its faces lit, turned by a motion for each thing the master does (T-403). Pure: the page draws it.
-import type { TurnMotion } from "../chat.ts";
+import type { TurnMotion } from "../turn.ts";
 
 /** A 3×3 rotation, rows first. */
 export type Turn = number[][];

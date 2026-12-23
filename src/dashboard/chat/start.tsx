@@ -6,7 +6,7 @@ import type { HostWish } from "../api.ts";
 import type { ChatChoice, MasterShown } from "../data.ts";
 import { writing } from "../kind.ts";
 import { t } from "../text.ts";
-import { chatBefore, choiceOf, firstChoice, hostReady, hostState, resumes } from "./chat.ts";
+import { chatBefore, choiceOf, firstChoice, hostReady, hostState, resumes } from "./choice.ts";
 import { ChoiceFields } from "./fields.tsx";
 import { useShades } from "./shades.ts";
 

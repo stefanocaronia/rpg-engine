@@ -1,8 +1,8 @@
 // The master's die in the chat (T-403): its motion by what the master does, each standing its time, the roll settling before the next; the waiting die's
 // hops, three then one now and then, on the ground between them; a d20 that shows its front faces and turns without changing its shape.
 import { describe, expect, it } from "vitest";
-import { turnMotion } from "../src/dashboard/chat/chat.ts";
 import { facesInSight, grounded, hopAt, landingTime, motionHold, multiply, nextMotion, restingTurn, turnBy } from "../src/dashboard/chat/die/motion.ts";
+import { turnMotion } from "../src/dashboard/chat/turn.ts";
 import type { MasterShown } from "../src/dashboard/data.ts";
 
 const inTurn = (more: Partial<NonNullable<MasterShown["chat"]>> = {}): MasterShown["chat"] => ({ host: "claudeCode", model: "sonnet", state: "turn", ...more });

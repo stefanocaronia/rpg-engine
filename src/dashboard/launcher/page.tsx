@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { HostWish } from "../api.ts";
 import { HostRows, Independent } from "../chat/apps.tsx";
-import { anyHostReady } from "../chat/chat.ts";
+import { anyHostReady } from "../chat/choice.ts";
 import { useLookAgain } from "../chat/start.tsx";
 import { Confirm } from "../parts/confirm.tsx";
 import { LogFile } from "../parts/log-file.tsx";

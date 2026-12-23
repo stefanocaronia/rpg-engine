@@ -8,7 +8,7 @@ import type { ChatHost, ChatModel } from "../data.ts";
 import { Icon } from "../parts/icons.tsx";
 import { Segmented } from "../parts/segmented.tsx";
 import { t } from "../text.ts";
-import { effortsOf, modelOf, modelSearchAt, modelSections } from "./chat.ts";
+import { effortsOf, modelOf, modelSearchAt, modelSections } from "./choice.ts";
 import { useShades } from "./shades.ts";
 
 // How far from its button the list stands, and from the window's edges; the least width it takes; under this width it is a sheet from the window's foot.

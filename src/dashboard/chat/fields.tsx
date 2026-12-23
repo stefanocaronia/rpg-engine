@@ -10,7 +10,7 @@ import { Segmented } from "../parts/segmented.tsx";
 import { listText, t } from "../text.ts";
 import { AppChoice } from "./app-choice.tsx";
 import { ChatNeed, HostRows, Independent } from "./apps.tsx";
-import { choiceOf, effortsOf, hostFacts, type HostState, hostState, modelOf, settledChoice, withModel } from "./chat.ts";
+import { choiceOf, effortsOf, hostFacts, type HostState, hostState, modelOf, settledChoice, withModel } from "./choice.ts";
 import { ModelPicker } from "./models.tsx";
 
 // How long a model's name may be, as the table takes it.

@@ -16,16 +16,22 @@ export const chatSheetNote = "chat-sheet-note";
 /** The label over what the master plays with: the model's button is named by it, then by the model. */
 export const chatSheetLabel = "chat-sheet-label";
 
-export function ChatSheet({ host, plays, app, model, memory, turn, onAttach, onClose, onEnd }: {
+/** What the open chat plays with, as its foot and its sheet say it. */
+export interface PlayedWith
+{
     /** The name of the app the chat plays in. */
     host: string;
     /** The app, model and effort the chat plays with, in a line. */
     plays: string;
-    /** Where the model can change: the app's name, and the model's button. */
-    app?: string | undefined;
-    model?: ComponentChildren;
+    /** Where the model can change: the app's name, and the model's button after it. */
+    app: string | undefined;
+    model: ComponentChildren;
     /** How much of the chat the master keeps in mind, where the table says. */
-    memory?: MemoryShown | undefined;
+    memory: MemoryShown | undefined;
+}
+
+export function ChatSheet({ played: { host, plays, app, model, memory }, turn, onAttach, onClose, onEnd }: {
+    played: PlayedWith;
     /** The master answers: the model changes once they have. */
     turn: boolean;
     /** Opens the file picker: the sheet closes, the files chosen stand over the words. */

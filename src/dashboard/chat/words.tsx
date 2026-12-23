@@ -14,24 +14,24 @@
 // A slash and a letter at the start are one of the chat's commands, which the page does and never sends (T-421): as they are typed, the commands that
 // match stand over the box, arrows choose one, Enter or Tab takes it, Escape puts them away. /ooc and /me are words to the master, sent from here.
 // Where more than one player character plays, the dashed bubble is the last of who speaks: each character's token before it, the words theirs (T-273).
-import type { ComponentChildren, TargetedInputEvent } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { t, tParts } from "../text.ts";
-import { type Attached, attachedAccept, chosenFolders, droppedFiles, type FolderFile } from "./attach.ts";
-import { offGameWords, sendsWords, takesSignBack, typedSign, typesKey, wordsToSend } from "./chat.ts";
-import type { TypedSign } from "./chat.ts";
-import { type ChatCommand, commandsMatching, type TypedCommand, typedCommand } from "./commands/list.ts";
+import { type Attached, droppedFiles, type FolderFile } from "./attach.ts";
+import { useCommandChoice } from "./commands/choosing.ts";
+import { type ChatCommand, type TypedCommand, typedCommand } from "./commands/list.ts";
 import { CommandMenu, commandMenuId, commandOptionId } from "./commands/menu.tsx";
 import { type Draft, useDraft } from "./draft.ts";
-import { AttachedFiles } from "./files.tsx";
-import { MemoryRing, type MemoryShown } from "./memory.tsx";
+import { AttachedFiles, FilePickers } from "./files.tsx";
+import { MemoryRing } from "./memory.tsx";
 import { playerRuns } from "./ooc.ts";
 import { useShades } from "./shades.ts";
-import { ChatSheet } from "./sheet.tsx";
+import { ChatSheet, type PlayedWith } from "./sheet.tsx";
 import { SpeakerChoice } from "./speaker-choice.tsx";
 import type { Speakers } from "./speakers.ts";
+import { useTypedSigns } from "./typed-signs.ts";
+import { offGameWords, sendsWords, wordsToSend } from "./typing.ts";
 
 // How many characters the player's words may have, as the table takes them.
 const mostWords = 20_000;
@@ -39,7 +39,7 @@ const mostWords = 20_000;
 /** A phone in the hand, as the style sheet has it: the page's phone width, and a finger for a pointer, which writes on a keyboard on the screen. */
 export const touchPhone = "(pointer: coarse) and (max-width: 600px)";
 
-export function ChatWords({ draft, state, answers, sending, holds = false, host, plays, app, model, memory, sheet, attached, speakers, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
+export function ChatWords({ draft, state, answers, sending, holds = false, played, sheet, attached, speakers, onSheet, onText, onAttach, onAttachFolders, onDetach, onSend, onCommand, onStop, onClose }: {
     draft: Draft;
     state: "idle" | "turn" | "ended";
     /** The master waits for an answer the player's own words may give. */
@@ -47,15 +47,8 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
     sending: boolean;
     /** The chat holds back turns of a fight: the words wait until they show. */
     holds?: boolean;
-    /** The name of the app the chat plays in. */
-    host: string;
-    /** The app, model and effort the chat plays with, in a line. */
-    plays: string;
-    /** Where the model can change: the app's name, and the model's button after it. */
-    app?: string | undefined;
-    model?: ComponentChildren;
-    /** How much of the chat the master keeps in mind, where the table says. */
-    memory?: MemoryShown | undefined;
+    /** What the chat plays with, and how much of it the master keeps in mind: under the box, or in the chat's sheet. */
+    played: PlayedWith;
     /** On a phone's width, where what stands under the box is in the chat's sheet, which a button of the box opens: whether the sheet is open. */
     sheet?: boolean | undefined;
     /** The files attached to the words, which go with them. */
@@ -77,7 +70,7 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
 })
 {
     const text = useDraft(draft, (written) => written);
-    const words = sending || holds ? undefined : wordsToSend(text, state, answers, attached.length);
+    const readyToGo = (said: string): string | undefined => (sending || holds ? undefined : wordsToSend(said, state, answers, attached.length));
     // The file picker, which the button before the words opens.
     const picker = useRef<HTMLInputElement>(null);
     const folderPicker = useRef<HTMLInputElement>(null);
@@ -88,54 +81,19 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
     const phone = sheet !== undefined;
     // The words to send go out of the game.
     const [offGame, setOffGame] = useState(false);
-    // What the field is, said where it is empty: the player's words, out of the game or not, or the answer in words to what the master asks.
-    // Where more than one character plays, who speaks is named.
-    const speaker = offGame ? undefined : speakers?.speaking;
-    const what = writing()
-        ? t("Write to the co-author…")
-        : offGame
-        ? t("Out of the game, to the master…")
-        : speaker !== undefined
-        ? t("Write what {name} says or does…", { name: speaker })
-        : answers
-        ? t("Or write what you do…")
-        : t("Write what you want to say or do…");
     // Words out of the game are the player's own, never a character's.
     const saidBy = (said: string, outOfGame: boolean): string | undefined => (outOfGame || playerRuns(said).whole ? undefined : speakers?.speaking);
-    // The sign that last took the place of two keys typed, while Backspace still gives them back.
-    const sign = useRef<TypedSign | undefined>(undefined);
-    // The commands that match the words, unless Escape put them away at these words; the one lit, which Enter or Tab takes.
-    const [shut, setShut] = useState<string>();
-    const [lit, setLit] = useState(0);
-    const matching = shut === text ? undefined : commandsMatching(text, writing());
-    const menu = matching === undefined || matching.length === 0 ? undefined : matching;
-    const litCommand = menu?.[Math.min(lit, menu.length - 1)];
+    const signs = useTypedSigns((written) => {
+        commands.restart();
+        onText(written);
+    });
 
-    // The second key of a sign's two leaves the sign in their place. Putting it is an input of its own, which comes here first and forgets the sign: it is
-    // kept after.
-    const write = (event: TargetedInputEvent<HTMLTextAreaElement>): void => {
-        const box = event.currentTarget;
-        const typed = typesKey(event) ? typedSign(box.value, box.selectionStart) : undefined;
+    // Sends words as the player's own when they may go: in the game, or out of it.
+    const say = (said: string, outOfGame: boolean): void => {
+        const ready = readyToGo(said);
 
-        if (typed !== undefined) {
-            putWords(box, typed.start, typed.start + typed.keys.length, typed.sign);
-        }
-
-        sign.current = typed;
-        setLit(0);
-        onText(box.value);
-    };
-
-    // Backspace right after a sign gives its two keys back in place of erasing it.
-    const erase = (event: TargetedInputEvent<HTMLTextAreaElement>): void => {
-        const box = event.currentTarget;
-        const typed = sign.current;
-
-        if (event.inputType === "deleteContentBackward" && box.selectionStart === box.selectionEnd && takesSignBack(typed, box.value, box.selectionStart)) {
-            event.preventDefault();
-            putWords(box, typed.start, typed.start + typed.sign.length, typed.keys);
-            sign.current = undefined;
-            onText(box.value);
+        if (ready !== undefined) {
+            void onSend(outOfGame ? offGameWords(ready) : ready, saidBy(ready, outOfGame)).then((went) => went && setOffGame(false));
         }
     };
 
@@ -143,19 +101,10 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
         event.preventDefault();
         const typed = typedCommand(text, writing());
 
-        if (typed !== undefined) {
+        if (typed === undefined) {
+            say(text, offGame);
+        } else {
             command(typed);
-        } else if (words !== undefined) {
-            void onSend(offGame ? offGameWords(words) : words, saidBy(words, offGame)).then((went) => went && setOffGame(false));
-        }
-    };
-
-    // Words to the master that a command gives, sent as the player's own when they may be: in the game, or out of it.
-    const say = (said: string, outOfGame: boolean): void => {
-        const ready = sending || holds ? undefined : wordsToSend(said, state, answers, attached.length);
-
-        if (ready !== undefined) {
-            void onSend(outOfGame ? offGameWords(ready) : ready, saidBy(ready, outOfGame)).then((went) => went && setOffGame(false));
         }
     };
 
@@ -184,32 +133,15 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
         }
     };
 
-    // While the menu stands, the arrows choose among its commands, Enter or Tab takes one, Escape puts it away; whether the key was the menu's.
-    const menuKey = (event: KeyboardEvent): boolean => {
-        if (menu === undefined || litCommand === undefined) {
-            return false;
+    const commands = useCommandChoice(text, pick);
+
+    // Whoever speaks chosen with a click, the caret stays in the field, to write at once.
+    const speakAs = (outOfGame: boolean, byKey = false): void => {
+        setOffGame(outOfGame);
+
+        if (!byKey) {
+            field.current?.focus();
         }
-
-        const index = menu.indexOf(litCommand);
-
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            setLit((index + (event.key === "ArrowDown" ? 1 : menu.length - 1)) % menu.length);
-        } else if ((event.key === "Tab" && !event.shiftKey) || sendsWords(event)) {
-            pick(litCommand);
-        } else if (event.key === "Escape") {
-            setShut(text);
-        } else {
-            return false;
-        }
-
-        event.preventDefault();
-        return true;
-    };
-
-    // Pressed, OOC leaves the caret in the field, to write at once.
-    const toggleOffGame = (): void => {
-        setOffGame(!offGame);
-        field.current?.focus();
     };
 
     // On a phone a touch on what sends or stops leaves the focus in the field: the keyboard stays, and nothing moves under the finger before its click.
@@ -223,19 +155,19 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
         <form class="chat-words" onSubmit={send}>
             <label for="chat-words" class="visually-hidden">{writing() ? t("Your words to the co-author") : t("Your words to the master")}</label>
             <AttachedFiles files={attached} sending={sending} onDetach={onDetach} />
-            {menu !== undefined && <CommandMenu commands={menu} lit={litCommand === undefined ? 0 : menu.indexOf(litCommand)} onPick={pick} />}
+            {commands.menu !== undefined && <CommandMenu commands={commands.menu} lit={commands.lit === undefined ? 0 : commands.menu.indexOf(commands.lit)} onPick={pick} />}
             <div class={`chat-field-box retone ${shades}${offGame ? " off-game" : ""}`} style={speakers === undefined ? undefined : { "--speakers": String(speakers.list.length + 1) }}>
                 {phone && (
                     <button
                         type="button"
                         class="icon-button chat-tune"
-                        aria-label={memory?.full === true ? t("The chat: model, memory almost full, close") : t("The chat: model, close")}
+                        aria-label={played.memory?.full === true ? t("The chat: model, memory almost full, close") : t("The chat: model, close")}
                         aria-haspopup="dialog"
                         aria-expanded={sheet}
                         onClick={() => onSheet?.(true)}
                     >
                         <Icon name="tune" />
-                        {memory?.full === true && <span class="chat-tune-due" />}
+                        {played.memory?.full === true && <span class="chat-tune-due" />}
                     </button>
                 )}
                 {!phone && (
@@ -257,20 +189,10 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
                         offGame={offGame}
                         onMouseDown={keepKeyboard}
                         onSpeaker={(name, byKey) => {
-                            setOffGame(false);
                             speakers.onPick(name);
-
-                            if (!byKey) {
-                                field.current?.focus();
-                            }
+                            speakAs(false, byKey);
                         }}
-                        onOffGame={(byKey) => {
-                            setOffGame(true);
-
-                            if (!byKey) {
-                                field.current?.focus();
-                            }
-                        }}
+                        onOffGame={(byKey) => speakAs(true, byKey)}
                     />
                 )}
                 {/* Where nothing is played every word is out of a game: no switch for it (AUT-6). */}
@@ -282,46 +204,12 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
                         aria-pressed={offGame}
                         data-tip={t("Out of the game")}
                         onMouseDown={keepKeyboard}
-                        onClick={toggleOffGame}
+                        onClick={() => speakAs(!offGame)}
                     >
                         <Icon name="offGame" />
                     </button>
                 )}
-                <input
-                    ref={picker}
-                    type="file"
-                    class="chat-picker"
-                    multiple
-                    accept={attachedAccept}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    onChange={(event) => {
-                        const chosen = [...(event.currentTarget.files ?? [])];
-                        // Chosen again, the same file comes again.
-                        event.currentTarget.value = "";
-
-                        if (chosen.length > 0) {
-                            onAttach(chosen);
-                        }
-                    }}
-                />
-                {/* webkitdirectory true, never "": Preact sets the property, where "" is false and the picker would pick files. */}
-                <input
-                    ref={folderPicker}
-                    type="file"
-                    class="chat-picker"
-                    {...{ webkitdirectory: true }}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    onChange={(event) => {
-                        const chosen = chosenFolders([...(event.currentTarget.files ?? [])]);
-                        event.currentTarget.value = "";
-
-                        if (chosen.length > 0) {
-                            onAttachFolders(chosen);
-                        }
-                    }}
-                />
+                <FilePickers files={picker} folders={folderPicker} onAttach={onAttach} onAttachFolders={onAttachFolders} />
                 <textarea
                     ref={field}
                     id="chat-words"
@@ -329,10 +217,9 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
                     dir="auto"
                     rows={1}
                     maxLength={mostWords}
-                    placeholder={what}
+                    placeholder={fieldWords(offGame, speakers?.speaking, answers)}
                     value={text}
-                    onInput={write}
-                    onBeforeInput={erase}
+                    {...signs}
                     onPaste={(event) => {
                         const pasted = droppedFiles(event.clipboardData);
 
@@ -343,10 +230,10 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
                         }
                     }}
                     aria-autocomplete="list"
-                    aria-controls={menu === undefined ? undefined : commandMenuId}
-                    aria-activedescendant={litCommand === undefined ? undefined : commandOptionId(litCommand)}
+                    aria-controls={commands.menu === undefined ? undefined : commandMenuId}
+                    aria-activedescendant={commands.lit === undefined ? undefined : commandOptionId(commands.lit)}
                     onKeyDown={(event) => {
-                        if (!menuKey(event) && sendsWords(event, matchMedia(touchPhone).matches)) {
+                        if (!commands.takesKey(event) && sendsWords(event, matchMedia(touchPhone).matches)) {
                             send(event);
                         }
                     }}
@@ -359,52 +246,53 @@ export function ChatWords({ draft, state, answers, sending, holds = false, host,
                         </button>
                     )}
                     {(!turn || answers) && (
-                        <button type="submit" class="icon-button chat-send tip-left" aria-label={t("Send")} data-tip={t("Send")} aria-disabled={words === undefined} onMouseDown={keepKeyboard}>
+                        <button type="submit" class="icon-button chat-send tip-left" aria-label={t("Send")} data-tip={t("Send")} aria-disabled={readyToGo(text) === undefined} onMouseDown={keepKeyboard}>
                             <Icon name="send" />
                         </button>
                     )}
                 </div>
             </div>
-            {!phone && (
-                <div class="chat-foot">
-                    {model === undefined ? <span class="chat-plays" dir="ltr" title={plays}>{plays}</span> : (
-                        <span class="chat-plays changes" dir="ltr">
-                            <span class="chat-plays-app">{app}</span>
-                            <span aria-hidden="true">·</span>
-                            {model}
-                        </span>
-                    )}
-                    {memory !== undefined && <MemoryRing memory={memory} />}
-                    {/* Where the foot is short for the memory's ring, the app's name, already at its start, leaves the button; never its spoken name. */}
-                    <button type="button" class="chat-close" aria-label={t("Disconnect {host}", { host })} onClick={onClose}>
-                        {tParts("Disconnect {host}", { host: <span class="chat-close-host">{host}</span> })}
-                    </button>
-                </div>
-            )}
-            {sheet === true && (
-                <ChatSheet
-                    host={host}
-                    plays={plays}
-                    app={app}
-                    model={model}
-                    memory={memory}
-                    turn={turn}
-                    onAttach={() => picker.current?.click()}
-                    onClose={() => onSheet?.(false)}
-                    onEnd={onClose}
-                />
-            )}
+            {!phone && <ChatFoot played={played} onClose={onClose} />}
+            {sheet === true && <ChatSheet played={played} turn={turn} onAttach={() => picker.current?.click()} onClose={() => onSheet?.(false)} onEnd={onClose} />}
         </form>
     );
 }
 
-// Puts words in a field in place of those from `start` to `end`, the caret after them, as if typed: so the field's own undo takes them back, and keeps
-// what was written before. Where a browser will not, they are set, and the undo starts again from there.
-function putWords(box: HTMLTextAreaElement, start: number, end: number, words: string): void
+/** What the field is, said where it is empty: the words of whoever speaks, out of the game or not, or the answer in words to what the master asks. */
+function fieldWords(offGame: boolean, speaker: string | undefined, answers: boolean): string
 {
-    box.setSelectionRange(start, end);
-
-    if (!document.execCommand("insertText", false, words)) {
-        box.setRangeText(words, start, end, "end");
+    if (writing()) {
+        return t("Write to the co-author…");
     }
+
+    if (offGame) {
+        return t("Out of the game, to the master…");
+    }
+
+    if (speaker !== undefined) {
+        return t("Write what {name} says or does…", { name: speaker });
+    }
+
+    return answers ? t("Or write what you do…") : t("Write what you want to say or do…");
+}
+
+/** What stands under the box on a wide screen: what the chat plays with, the master's memory, and what disconnects its app. */
+function ChatFoot({ played: { host, plays, app, model, memory }, onClose }: { played: PlayedWith; onClose(): void; })
+{
+    return (
+        <div class="chat-foot">
+            {model === undefined ? <span class="chat-plays" dir="ltr" title={plays}>{plays}</span> : (
+                <span class="chat-plays changes" dir="ltr">
+                    <span class="chat-plays-app">{app}</span>
+                    <span aria-hidden="true">·</span>
+                    {model}
+                </span>
+            )}
+            {memory !== undefined && <MemoryRing memory={memory} />}
+            {/* Where the foot is short for the memory's ring, the app's name, already at its start, leaves the button; never its spoken name. */}
+            <button type="button" class="chat-close" aria-label={t("Disconnect {host}", { host })} onClick={onClose}>
+                {tParts("Disconnect {host}", { host: <span class="chat-close-host">{host}</span> })}
+            </button>
+        </div>
+    );
 }

@@ -5,7 +5,7 @@ import type { ChatHost } from "../data.ts";
 import { nextOn } from "../parts/choosing.ts";
 import { arrowStep } from "../text.ts";
 import { StateWords, TrialMark } from "./apps.tsx";
-import { type HostState, hostState } from "./chat.ts";
+import { type HostState, hostState } from "./choice.ts";
 
 /** The rows. `value` is the app chosen; named, and described, by the ids given. */
 export function AppChoice({ hosts, value, label, described, onPick }: {

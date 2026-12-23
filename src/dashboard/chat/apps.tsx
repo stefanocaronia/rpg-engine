@@ -8,7 +8,7 @@ import { Icon } from "../parts/icons.tsx";
 import { OutLink } from "../parts/out-link.tsx";
 import { installWhy, signInWhy } from "../parts/refusals.ts";
 import { t, tParts } from "../text.ts";
-import { hostFacts, type HostState, hostState, hostStateWords, installSiteWords } from "./chat.ts";
+import { hostFacts, type HostState, hostState, hostStateWords, installSiteWords } from "./choice.ts";
 
 /**
  * What an app needs, and the controls that do it, by how it stands: `row` in a list of apps, where its name and what it needs stand before, and only the

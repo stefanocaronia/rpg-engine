@@ -1,7 +1,7 @@
 // The master's die in the line of what they do (T-403): it moves by what the master does, passing from one motion to the next from where it is; still for who
 // asks for less motion. Waiting for the player it hops, and stops while they write.
 import { useEffect, useRef } from "preact/hooks";
-import type { TurnMotion } from "../chat.ts";
+import type { TurnMotion } from "../turn.ts";
 import { facesInSight, grounded, hopAt, multiply, nextMotion, restingTurn, turnBy } from "./motion.ts";
 import type { DieMotion, Turn } from "./motion.ts";
 
