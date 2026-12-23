@@ -16,18 +16,13 @@ import {
     changedFields,
     checkFieldChange,
     concernsPlayer,
-    equippedNotes,
     type FieldChange,
     findPage,
-    goodsFieldProblems,
-    hidesSections,
     hidingMessage,
     inheritedFields,
     isDeclaredUncounted,
     isEmptyField,
     isNeverInherited,
-    isPartyMember,
-    isPlayerCharacter,
     isStandardField,
     locate,
     misspelledStandardField,
@@ -39,7 +34,6 @@ import {
     type PageType,
     pageTypeNames,
     parsePageReference,
-    partContent,
     readOnlyMessage,
     sameAsBase,
     type TextMode,
@@ -48,51 +42,24 @@ import {
     writePage,
 } from "../../pages/index.ts";
 import type { Scene } from "../../scene/index.ts";
-import { questPictureNote } from "../shared/campaign/images.ts";
 import { campaignCoins } from "../shared/campaign/money.ts";
-import { adventurePart, nextAdventureLead, partyPart, situationPart } from "../shared/campaign/parts.ts";
-import { adventureUnderWay, logQuestChange, newQuestNotes, tickedQuestNotes } from "../shared/campaign/quests.ts";
-import { deathNotes, isPlayerDead, partyDeathNotes } from "../shared/campaign/saves.ts";
-import { clockMarkNote, clockOnTable, isClockField } from "../shared/campaign/table-marks.ts";
-import { campaignSystem, campaignWorld, leftOutNote, missingSystemHint, systemProblems, systemSearchHint } from "../shared/campaign/world.ts";
-import { knowsPage, playerKnowledge } from "../shared/characters/knowledge.ts";
-import { diaryDueLine } from "../shared/characters/thoughts.ts";
+import { campaignSystem, campaignWorld, missingSystemHint, systemProblems, systemSearchHint } from "../shared/campaign/world.ts";
 import { fieldValues } from "../shared/inputs.ts";
 import { followersNote, skippedPagesNote } from "../shared/notes.ts";
-import {
-    arrivalTown,
-    builtRegionOf,
-    checkLeftOutLengths,
-    gridNotes,
-    levelMapNotes,
-    mapLookNotes,
-    measuresOf,
-    networkSignal,
-    placeArrivals,
-    realCitiesOf,
-    realOf,
-    realTownOf,
-    regionsOf,
-    shortRoadNotes,
-    waterNotes,
-} from "../shared/places/index.ts";
+import { arrivalTown, builtRegionOf, checkLeftOutLengths, measuresOf, networkSignal, placeArrivals, realCitiesOf, realOf, realTownOf, regionsOf } from "../shared/places/index.ts";
 import { copyChanges, copyLink, copyName, copyPage, readOpenScene, updateScene } from "../shared/scene/scene.ts";
-import { bondNotes } from "../shared/sheet/bonds.ts";
-import { unseenNumberNotes } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
-import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
-import { joiningNotes } from "../shared/sheet/sheet.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
+import { changeNotes } from "./change-notes.ts";
 import { changedFieldNames, checkClearedCounters, checkCounters, checkFieldWrite, checkLists, checkNoEffects, checkValues } from "./checks.ts";
 import { cityPosition } from "./city-position.ts";
 import { holderOf, placeIn } from "./held.ts";
 import { hereFields, hereOf, placeHere, positionToWrite, writeOrigin } from "./here.ts";
-import { hexesToWrite, paintedNotes } from "./hexes.ts";
-import { bareItemNote, baseNotesOrWeight, baseSecretNotes, changedNames, droppedFromBaseNotes, followersOfWrite, keepersNotes, logCounterChanges, ownValuesNote, writtenNames } from "./inheritance.ts";
+import { hexesToWrite } from "./hexes.ts";
+import { changedNames, followersOfWrite, logCounterChanges, writtenNames } from "./inheritance.ts";
 import { asAmounts, linkedThings, listsWithoutComputed, moneyNotesOf, oneItemLists, readFields, readListItems, withoutComputed } from "./input.ts";
 import { checkReset, writeCampaignLayer } from "./layer.ts";
-import { countedTextNotes, linkNotes, questEndNotes, questEnds, storyNotes, writtenThresholdNotes } from "./notes.ts";
-import { featureSectionNotes, firstItemNotes, givenListNotes, progressionNotes, workedLimitsChange } from "./progression.ts";
+import { workedLimitsChange } from "./progression.ts";
 import { downloadAfterWrite, saveCentre, searchBeforeWrite } from "./real.ts";
 import { cameInto, placeHeld, spotToWrite } from "./spot/index.ts";
 
@@ -363,20 +330,7 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     checkNoEffects(fields, existing);
 
     if (existing === undefined && input.type === undefined) {
-        const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
-        const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read, so a copy in it cannot be written: validate shows how to fix it.";
-        const aliased = pageCalled(world, reference.name);
-        // An alias of a page of the system, or its name in the campaign's language (SYS-13), leads to a page that is read-only (SYS-6).
-        const readOnly = aliased?.system === undefined ? "" : ` ${readOnlyMessage(aliased, [], undefined, true).replace(/ Nothing changed\.$/, "")}`;
-        const how = pageNamed(world, reference.name) === undefined ? "the name in the campaign's language" : "an alias";
-        const alias = aliased === undefined
-            ? ""
-            : readOnly !== ""
-            ? ` ${reference.name} is ${how} of ${aliased.name}.${readOnly}`
-            : ` ${reference.name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
-        throw new Error(
-            `There is no page named ${reference.name}${copies}.${alias}${bracketsHint(reference.name)} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`,
-        );
+        throw new Error(noPageMessage(world, open, reference.name));
     }
 
     const type = input.type ?? existing?.type;
@@ -441,145 +395,42 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
         logCounterChanges(root, context, world, now, [...self, ...followers.pages.map((follower): [Page, Page] => [follower, follower])], coins);
     }
 
-    const notes = !changed
-        ? []
-        : existing === undefined
-        ? [...baseNotesOrWeight(system, now, page), ...bareItemNote(now, page, holder)]
-        : [...keepersNotes(now, existing, page), ...ownValuesNote(now, existing, page, coins)];
-    const dropped = changed ? [...droppedFromBaseNotes(now, page, fields.set), ...bondNotes(now, system, existing, page)] : [];
-    const story = changed && changedFieldNames(fields).length > 0 ? storyNotes(root, context, world, now, existing, page) : [];
     const was = retyped === undefined ? undefined : `${retyped.type ?? "free page"} (${retyped.path})`;
     const result = { page: page.name, type: page.type, path: page.path, created, changed, ...writtenNames(world, existing, fields, page), section, mode, was };
-    // Said when the character joins the party, here or by being created in it; then status says it until the sheet is whole (DAT-2).
-    const joined = changed && (created || existing?.fields.role !== page.fields.role);
-    const sheet = joined ? joiningNotes(system, now, page, context) : [];
-    const gained = changed && existing !== undefined ? progressionNotes(context, system, world, now, existing, page, Object.keys(fields.set ?? {})) : [];
-    const thresholds = changed && isPartyMember(page) ? writtenThresholdNotes(root, system, world, now, existing, page, fields.set ?? {}) : [];
-    // Points that reach a level the classes have not, or fall short of the level's (PRO-6); a field the settings leave out (DAT-10).
-    const [before, after] = [existing === undefined ? undefined : experienceOf(world, effectiveFields(world, existing)), experienceOf(now, effectiveFields(now, page))];
-    const companion = page.fields.role === "companion";
-    const levelUp = (): string => situationPart("level-up", context, system);
-
-    if (changed && isPartyMember(page)) {
-        settleChoices(root, page.name, before, after);
-    }
-
-    const levels = changed && isPartyMember(page) ? [...newLevelNotes(page.name, before, after, companion, levelUp, levelWay(root, context, page.name)), ...leastNotes(page.name, before, after)] : [];
-    const leftOut = changed ? changedFieldNames(fields).flatMap((field) => leftOutNote(root, context, field) ?? []) : [];
-    const opened = newQuestNotes(existing, page);
-    const picture = opened.length === 0 ? undefined : questPictureNote(root, context, now, page);
-    // A quest that ends is a time to write a diary (DIA-2).
-    const diary = changed && questEnds(existing, page) ? diaryDueLine(root, context, now) : "";
-    // The last quest ended: the next adventure is to build (D-530 (8)).
-    const next = changed && questEnds(existing, page) && !adventureUnderWay(now) ? adventurePart(nextAdventureLead(root), context, system) : "";
-    const quest = changed
-        ? [...questEndNotes(context, system, existing, page), ...(diary === "" ? [] : [diary]), ...(next === "" ? [] : [next]), ...tickedQuestNotes(existing, page), ...opened, ...(picture === undefined ? [] : [picture])]
-        : [];
-
-    // The story tells a quest taken, done or failed (D-369).
-    if (changed) {
-        logQuestChange(root, context, existing, page);
-    }
-
-    const twice = changed && page.type === "character" ? givenListNotes(now, page, changedFieldNames(fields)) : [];
-    const shadows = changed && section !== undefined ? [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, input.secret)] : [];
-    // A section of someone not of the party is the master's until revealed (VIEW-3); nothing is revealed while an adventure is written.
-    const kept = changed && !setsCounts && section !== undefined && hidesSections(now, page) && partContent(page.body, section)?.secret === false ? [keptSectionNote(page.name, section)] : [];
-    const links = changed ? linkNotes(now, fields) : [];
-    // What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5).
-    const carried = changed && page.type === "character" && changedFieldNames(fields).some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];
-    const firsts = changed && page.type === "character" ? firstItemNotes(world, now, existing, page) : [];
-    // A count inside a text, or a field named as goods, as torches: 7: what a stack counts (STK-10, STK-13).
-    const counts = changed ? [...countedTextNotes(existing, page), ...goodsFieldProblems(now, page, changedFieldNames(fields)).map((problem) => `${problem.message} Fix: ${problem.fix}.`)] : [];
-    // A number of the party's the player would not see, as a debt written with no coin (DAT-2).
-    const unseen = changed && isPartyMember(page) && counts.length === 0 ? unseenNumberNotes(now, existing, page, changedFieldNames(fields), coins, system) : [];
-    const map = changed
-        ? [
+    // A thing linked by its name is said only when the write changed the page: one already listed is no news.
+    const notes = changed
+        ? changeNotes({ root, context, world, now, existing, page, created, fields, coins, system, scene: open.scene, section, secret: input.secret, holder }, [
             ...positioned.placed.notes,
             ...(hereDone?.notes ?? []),
             ...(heldDone?.notes ?? []),
             ...spot.notes,
             ...(pointed?.notes ?? []),
-            ...(["stops", "position"].some((field) => changedFieldNames(fields).includes(field)) ? shortRoadNotes(now, page) : []),
-            ...mapLookNotes(world, existing, now, page),
-            ...(page.type === "place" ? [...paintedNotes(existing, page), ...levelMapNotes(world, now, page)] : []),
-            ...waterNotes(world, existing, now, page, measures),
-            ...(page.type === "place" ? gridNotes(existing, page, now, open.scene, system) : []),
-        ]
-        : [];
-    // The death of the last living player character: what the saves allow, said at once (SAV-7).
-    const died = changed && existing !== undefined && isPlayerCharacter(page) && page.fields.status === "dead" && existing.fields.status !== "dead";
-    const death = changed && isPlayerDead(now) && !isPlayerDead(world) ? deathNotes(root, page.name) : died ? partyDeathNotes(root, page.name) : [];
-    // Someone the player characters know, dead where none of them saw it: the player does not know it until reveal with status (REV-2).
-    const unseenDeath = changed && existing !== undefined && existing.fields.status !== "dead" && page.fields.status === "dead" && !isPartyMember(page) ? unseenDeathNotes(root, now, page, open.scene) : [];
-    // A second living player character: how to run the table for them, once in a chat (D-480).
-    // Or one back from the dead (Elena, 24 October).
-    const risen = changed && existing?.fields.status === "dead" && page.fields.status !== "dead";
-    const partyInstructions = (joined || risen) && isPlayerCharacter(page) ? partyPart(context, system, now) : "";
-    // At the table, a clock put on the table, or named anew there: its mark, shown at its value (D-586).
-    const clockMark = context.chat?.atTable === true && changed && changedFieldNames(fields).some(isClockField) && clockOnTable(page) !== undefined ? clockMarkNote(page.name) : "";
+        ], { limits: limits.notes, real, money: moneyNotes })
+        : [...real, ...moneyNotes.filter((note) => !things.notes.includes(note))];
     return {
         ...result,
         followers: followers.pages.map((follower) => follower.name),
         followersWhy: followers.why,
-        notes: [
-            ...story,
-            ...notes,
-            ...dropped,
-            ...limits.notes,
-            ...gained,
-            ...thresholds,
-            ...levels,
-            ...leftOut,
-            ...quest,
-            ...twice,
-            ...shadows,
-            ...kept,
-            ...links,
-            ...carried,
-            ...firsts,
-            ...counts,
-            ...unseen,
-            ...map,
-            ...real,
-            ...sheet,
-            ...death,
-            ...unseenDeath,
-            // A thing linked by its name is said only when the write changed the page: one already listed is no news.
-            ...moneyNotes.filter((note) => changed || !things.notes.includes(note)),
-            ...(partyInstructions === "" ? [] : [partyInstructions]),
-            ...(clockMark === "" ? [] : [clockMark]),
-        ],
+        notes,
         problems: world.problems,
     };
 }
 
-/**
- * What write says of a character or a creature the player characters know, written dead out of a scene where it is with one of them: the player does not know
- * it, and how the character learns it (REV-2).
- */
-function unseenDeathNotes(root: string, world: World, page: Page, scene: Scene | undefined): string[]
+/** Why there is no page to write of this name, and how to make it. */
+function noPageMessage(world: World, open: ReturnType<typeof readOpenScene>, name: string): string
 {
-    const knowledge = page.type === "character" || page.type === "creature" ? playerKnowledge(root, world) : undefined;
-
-    if (knowledge === undefined || !knowsPage(knowledge, page)) {
-        return [];
-    }
-
-    const players = (knowledge.each ?? [knowledge]).map((one) => one.pc);
-    const there = [...(scene?.with ?? []), ...(scene?.left ?? [])].map((name) => findPage(world, parsePageReference(name).name));
-
-    if (there.includes(page) && there.some((one) => one !== undefined && players.includes(one))) {
-        return [];
-    }
-
-    return [`${page.name} died where ${players.map((one) => one.name).join(" and ")} did not see it: the player does not know it. When the character learns it, reveal ${page.name}, status.`];
-}
-
-/** What write says of a section of someone not of the party: the player does not read it until it is revealed, and how (VIEW-3, REV-2). */
-function keptSectionNote(page: string, section: string): string
-{
-    return `"${section.trim()}" stays behind your screen: of ${page}, not of the party, the player reads only the introduction until your story tells it and you reveal ${page}#${section.trim()}.`;
+    const copies = open.scene === undefined ? "" : ", nor a copy of that name in the open scene";
+    const unreadable = open.problem === undefined ? "" : " The open scene in state.yaml cannot be read, so a copy in it cannot be written: validate shows how to fix it.";
+    const aliased = pageCalled(world, name);
+    // An alias of a page of the system, or its name in the campaign's language (SYS-13), leads to a page that is read-only (SYS-6).
+    const readOnly = aliased?.system === undefined ? "" : ` ${readOnlyMessage(aliased, [], undefined, true).replace(/ Nothing changed\.$/, "")}`;
+    const how = pageNamed(world, name) === undefined ? "the name in the campaign's language" : "an alias";
+    const alias = aliased === undefined
+        ? ""
+        : readOnly !== ""
+        ? ` ${name} is ${how} of ${aliased.name}.${readOnly}`
+        : ` ${name} is an alias of ${aliased.name}: to change that page, write ${aliased.name}.`;
+    return `There is no page named ${name}${copies}.${alias}${bracketsHint(name)} To create it, give its type: ${pageTypeNames.join(", ")}.${unreadable}${missingSystemHint(world) || systemSearchHint(world)}`;
 }
 
 function formatWrite(result: WriteResult): string

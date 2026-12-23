@@ -108,19 +108,7 @@ export const view = defineCommand({
                 return authorSetup(root);
             }
 
-            const world = campaignWorld(root, context);
-            const mode = campaignMode(root, world);
-            const next = modes[modes.indexOf(mode) + 1];
-            const blocked = next === undefined ? undefined : blockingMode(next, root, context, world);
-            const name = readSettings(root).name;
-            return {
-                kind: "setup",
-                mode,
-                name,
-                folderName: comparableText(name) === comparableText(basename(root)),
-                missing: blocked?.missing ?? [],
-                questions: setupQuestions(root, context, world.pages.length > 0),
-            };
+            return setupView(root, context);
         }
 
         if (input.saves === true) {
@@ -164,7 +152,7 @@ export const view = defineCommand({
 
         const pc = knowledge.pc;
         // Who of the party the view gives: the player characters, the living first, or the one whose view it is for a character agent, and the companions (VIEW-12).
-        const players = input.as === undefined ? playerCharacters(world).toSorted((one, other) => Number(one.fields.status === "dead") - Number(other.fields.status === "dead")) : [pc];
+        const players = input.as === undefined ? livingFirst(world) : [pc];
 
         // What the character knows and the calendar (VIEW-11).
         if (input.world === true) {
@@ -172,17 +160,7 @@ export const view = defineCommand({
                 throw new Error("Give world alone: it is what the character knows and the calendar, apart from the page, the diary, the rolls, the map and the journal.");
             }
 
-            const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
-            const journal = shownJournal(root, world, knowledge, readPresent(root).date, () => undefined, known, () => ({}));
-            // Whom they know only by sight, the player's alone (VIEW-15).
-            const strangers = input.as === undefined ? strangersKnown(root, context, world, knowledge) : [];
-            return {
-                kind: "world",
-                known: knownEntries(root, context, world, knowledge),
-                documents: knownDocuments(root, context, world, knowledge),
-                calendar: shownCalendar(root, context, journal),
-                ...(strangers.length === 0 ? {} : { strangers }),
-            };
+            return worldView(root, context, world, knowledge, input.as === undefined);
         }
 
         // The journal (D-367, VIEW-8, VIEW-9).
@@ -191,31 +169,7 @@ export const view = defineCommand({
                 throw new Error("Give journal alone: it is the quests and the story, apart from the page, the diary, the rolls and the map.");
             }
 
-            const present = readPresent(root).date;
-            const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
-            const log = readLog(root);
-            const lineNamed = namedInLines(root, log, world, [...players, ...companionsOf(world)], known);
-            // The diaries the player reads: never a hidden line, as another character's (DIA-4).
-            const thoughts = thoughtsIn(root, world).filter((one) => !one.hidden);
-            const book = campaignBook(root);
-            // Where each line and each scene's opening stand in the log, the line by its words and date, to tell which scene it came after.
-            const places = new Map(log.map((entry, index) => [entry.id, index]));
-            const scenes = storyScenes(root).map((scene) => ({ ...scene, at: places.get(scene.scene) }));
-            const writtenAt = new Map(log.flatMap((entry, index) => (entry.type === thoughtsType ? [[`${entry.date ?? ""}\n${String(entry.data.text)}`, index] as const] : [])));
-            return {
-                kind: "journal",
-                ...(present === undefined ? {} : { now: formatGameDate(present) }),
-                ...shownJournal(root, world, knowledge, present, (entry) => storyFact(world, entry, lineNamed(entry)), known, (name) => placeLook(root, context, world, knowledge, name)),
-                // The last line first, each with the scene of its day and the book's chapter that tells it (T-491).
-                thoughts: thoughts.toReversed().map((one) => {
-                    const story = thoughtStory(one.date, writtenAt.get(`${one.date ?? ""}\n${one.text}`), scenes, book);
-                    return { who: known(one.page.name) ?? "someone", ...(one.date === undefined ? {} : { date: one.date }), text: one.text, ...(story === undefined ? {} : { story }) };
-                }),
-                // Who keeps them, with their picture and mood, for the head of each one's notebook (T-491).
-                diarists: [...new Set(thoughts.map((one) => one.page))].map((page) => diarist(root, context, world, knowledge, page, known(page.name) ?? "someone")),
-                // The story told as a book, the chapters of the scenes the story holds as it stands (T-227).
-                book,
-            };
+            return journalView(root, context, world, knowledge, players);
         }
 
         if ((input.map === true || input.streets !== undefined) && [input.page, input.diary, input.rolls].some((given) => given !== undefined)) {
@@ -231,49 +185,10 @@ export const view = defineCommand({
                 throw new Error("Give page or diary, not both: diary goes with the whole view.");
             }
 
-            const reference = parsePageReference(input.page);
-            // The player reads the pages their choices waiting offer, to choose (VIEW-2); never a character agent.
-            const readable = input.as === undefined ? withPagesKnown(knowledge, offeredPages(root, world)) : knowledge;
-            const page = knownPage(world, readable, reference.name);
-            const system = campaignSystem(root, context);
-
-            if (page === undefined) {
-                // Pages of the system that share a name in the campaign's language are named, never picked (SYS-13).
-                const titled = systemPagesTitled(world, reference.name);
-                const which = titled.length > 1 ? ` ${titledMessage(reference.name, titled)}` : "";
-                return { kind: "unknown", text: `${knowerText(readable)} ${reference.name}.${which}` };
-            }
-
-            // The sheet of the one whose view it is, and of the party when they are of it (VIEW-3, VIEW-10).
-            const party = page === pc || (isPartyMember(pc) && isPartyMember(page));
-
-            if (reference.section !== undefined && reference.section !== "") {
-                const part = knownPart(world, readable, page, reference.section);
-                // A group of the sheet of the character or a companion, as show gives it (DAT-2).
-                const group = part === undefined && party ? sheetGroup(world, system, page, reference.section) : undefined;
-
-                if (part === undefined && group === undefined) {
-                    return { kind: "unknown", text: `${readable.each === undefined ? `${pc.name} knows nothing` : "No player character knows anything"} of ${page.name} called ${reference.section}.` };
-                }
-
-                // Who knows the secret, or the page, when not all the player characters do (VIEW-12).
-                const secret = secretNames(page.body).find((name) => comparableText(name) === comparableText(reference.section ?? ""));
-                const knownBy = part === undefined ? undefined : secret === undefined ? sectionKnownBy(world, readable, page, reference.section) : secretKnownBy(readable, page, secret);
-                return { kind: "section", title: `${page.name}#${group?.name ?? reference.section}`, lines: group?.lines ?? [], text: part ?? "", ...(knownBy === undefined ? {} : { knownBy }) };
-            }
-
-            // The system's pages it shows, in the campaign's language where the system has no translation (D-539).
-            wantTexts(root, context, world, [page]);
-            const shown = shownPage(root, context, world, readable, page, party);
-            // Of a person, a place or a thing, what the player characters know and lived of it (VIEW-14): the dashboard's alone, never the chat's text.
-            return input.as === undefined ? { ...shown, ...pageKnown(root, context, world, readable, page) } : shown;
+            return pageView(root, context, world, knowledge, input.page, input.as === undefined);
         }
 
-        const { coins } = campaignCoins(root, context);
         const system = campaignSystem(root, context);
-
-        const open = readJourney(root)?.at !== undefined;
-        const companions = companionsOf(world);
         const memberWords = systemWordsHere(root, context);
         const sight = standing(playerSight(root, context, world, knowledge, players, memberWords), input.as === undefined ? focused : undefined, input.as === undefined);
 
@@ -308,65 +223,7 @@ export const view = defineCommand({
             return { kind: "streets", ...streets };
         }
 
-        const member = partyMember(sight, system, coins, memberWords, open);
-        const now = readPresent(root).date;
-        const named = (name: unknown): string | undefined => shownName(world, knowledge, name);
-
-        const log = readLog(root);
-        const lineNamed = namedInLines(root, log, world, sight.party, named);
-
-        // The picture of someone the log names, as the player character knows them; of a stranger, as the scene shows them, a copy by its creature (D-420, D-421).
-        const picture = (name: unknown, known = named): ShownRoll["image"] => {
-            const page = known(name) === undefined ? undefined : knownNamedPage(world, knowledge, name);
-            const who = String(name ?? "").trim();
-            return page !== undefined
-                ? shownImage(root, context, world, page, (base) => knowsPage(knowledge, base))
-                : strangerImage(root, context, world, isCopyName(world, who) ? who.replace(/ \d+$/, "") : who);
-        };
-
-        const seenAt = seenByRoll(log, readOpenScene(root).scene?.seen);
-        const shownLines = log.filter((entry) => entry.visibility === "public");
-        const moment = lastMoment(shownLines);
-        const diary = shownLines.flatMap((entry) => diaryLine(world, entry, lineNamed(entry)));
-        const shown = input.diary?.trim().toLowerCase() === "all" ? diary.length : diaryCount(input.diary);
-        const shownRolls = shownLines.filter((entry) => entry.type === "roll");
-        const place = shownPlace(sight);
-        const openScene = shownScene(sight);
-        const split = partyPlaces(sight);
-        const settings = readSettings(root);
-        const today = now === undefined ? undefined : calendarDayOf(root, context, now.day);
-        const titled = shownWords(root, context, world, settings.language);
-        // The system's pages of the party's sheets, in the campaign's language where the system has no translation (D-539).
-        wantTexts(root, context, world, [...players, ...companions]);
-        const textsTranslating = translatingTexts(context, world);
-        const layers = shownLayers(world, knowledge, system, measuresOf(root, system));
-        return {
-            kind: "overview",
-            campaign: settings.name,
-            ...(settings.language === undefined ? {} : { language: settings.language }),
-            ...(titled === undefined ? {} : { words: titled }),
-            ...(system === undefined || Object.keys(system.sheetVerbs).length === 0 ? {} : { verbs: system.sheetVerbs }),
-            ...(system === undefined ? {} : { system: { name: system.name, title: system.title, ...(system.attribution === undefined ? {} : { attribution: system.attribution }) } }),
-            ...(now === undefined ? {} : { now: formatGameDate(now) }),
-            ...(today === undefined ? {} : { calendar: today }),
-            master: { mood: masterMood(root), ...(moment === undefined ? {} : { moment }) },
-            party: [...players, ...companions].map(member),
-            // The page speaks of them by name while more than one lives; with one living, as of one (VIEW-12).
-            ...(players.filter((page) => page.fields.status !== "dead").length > 1 ? { foreground: pc.name } : {}),
-            ...(place === undefined ? {} : { place }),
-            ...(split === undefined ? {} : { split }),
-            ...(openScene === undefined ? {} : { openScene }),
-            quests: world.pages.filter((page) => page.type === "quest" && page.fields.status === "open").map((page) => page.name),
-            scene: sceneLine(sight, named),
-            diary: diary.slice(Math.max(0, diary.length - shown)),
-            total: diary.length,
-            rolls: shownRolls.slice(-rollCount(input.rolls)).map((entry) => shownRoll(world, entry, lineNamed(entry), (name) => picture(name, lineNamed(entry)), seenAt.get(entry.id))),
-            rollsTotal: shownRolls.length,
-            problems: campaignProblems(root, world, context).length,
-            ...(importing === undefined ? {} : { importing }),
-            ...(textsTranslating === undefined ? {} : { textsTranslating }),
-            ...(layers.length === 0 ? {} : { layers }),
-        };
+        return overview(sight, { system, words: memberWords, importing, diary: input.diary, rolls: input.rolls });
     },
 
     format(result)
@@ -462,7 +319,7 @@ export function playerSightNow(root: string, context: Context): SightNow | undef
         return undefined;
     }
 
-    const players = playerCharacters(world).toSorted((one, other) => Number(one.fields.status === "dead") - Number(other.fields.status === "dead"));
+    const players = livingFirst(world);
     const words = systemWordsHere(root, context);
     const sight = standing(playerSight(root, context, world, knowledge, players, words), undefined, true);
     const member = partyMember(sight, campaignSystem(root, context), campaignCoins(root, context).coins, words, readJourney(root)?.at !== undefined);
@@ -480,6 +337,184 @@ export function playerSightNow(root: string, context: Context): SightNow | undef
 
 /** The parts of the player's view a turn of a fight changes. */
 export type SightNow = Pick<Extract<ViewResult, { kind: "overview"; }>, "master" | "party" | "foreground" | "place" | "openScene">;
+
+/** The campaign's setup: its mode, what the next one still lacks, and the questions (D-370). */
+function setupView(root: string, context: Context): ViewResult
+{
+    const world = campaignWorld(root, context);
+    const mode = campaignMode(root, world);
+    const next = modes[modes.indexOf(mode) + 1];
+    const blocked = next === undefined ? undefined : blockingMode(next, root, context, world);
+    const name = readSettings(root).name;
+    return {
+        kind: "setup",
+        mode,
+        name,
+        folderName: comparableText(name) === comparableText(basename(root)),
+        missing: blocked?.missing ?? [],
+        questions: setupQuestions(root, context, world.pages.length > 0),
+    };
+}
+
+/** The player characters, the living first. */
+function livingFirst(world: World): Page[]
+{
+    return playerCharacters(world).toSorted((one, other) => Number(one.fields.status === "dead") - Number(other.fields.status === "dead"));
+}
+
+/** What the character knows, and the calendar (VIEW-11); `player` when it is the player's own view. */
+function worldView(root: string, context: Context, world: World, knowledge: Knowledge, player: boolean): ViewResult
+{
+    const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
+    const journal = shownJournal(root, world, knowledge, readPresent(root).date, () => undefined, known, () => ({}));
+    // Whom they know only by sight, the player's alone (VIEW-15).
+    const strangers = player ? strangersKnown(root, context, world, knowledge) : [];
+    return {
+        kind: "world",
+        known: knownEntries(root, context, world, knowledge),
+        documents: knownDocuments(root, context, world, knowledge),
+        calendar: shownCalendar(root, context, journal),
+        ...(strangers.length === 0 ? {} : { strangers }),
+    };
+}
+
+/** The quests and the story the character knows (D-367, VIEW-8, VIEW-9). */
+function journalView(root: string, context: Context, world: World, knowledge: Knowledge, players: Page[]): ViewResult
+{
+    const present = readPresent(root).date;
+    const known = (name: unknown): string | undefined => shownName(world, knowledge, name);
+    const log = readLog(root);
+    const lineNamed = namedInLines(root, log, world, [...players, ...companionsOf(world)], known);
+    // The diaries the player reads: never a hidden line, as another character's (DIA-4).
+    const thoughts = thoughtsIn(root, world).filter((one) => !one.hidden);
+    const book = campaignBook(root);
+    // Where each line and each scene's opening stand in the log, the line by its words and date, to tell which scene it came after.
+    const places = new Map(log.map((entry, index) => [entry.id, index]));
+    const scenes = storyScenes(root).map((scene) => ({ ...scene, at: places.get(scene.scene) }));
+    const writtenAt = new Map(log.flatMap((entry, index) => (entry.type === thoughtsType ? [[`${entry.date ?? ""}\n${String(entry.data.text)}`, index] as const] : [])));
+    return {
+        kind: "journal",
+        ...(present === undefined ? {} : { now: formatGameDate(present) }),
+        ...shownJournal(root, world, knowledge, present, (entry) => storyFact(world, entry, lineNamed(entry)), known, (name) => placeLook(root, context, world, knowledge, name)),
+        // The last line first, each with the scene of its day and the book's chapter that tells it (T-491).
+        thoughts: thoughts.toReversed().map((one) => {
+            const story = thoughtStory(one.date, writtenAt.get(`${one.date ?? ""}\n${one.text}`), scenes, book);
+            return { who: known(one.page.name) ?? "someone", ...(one.date === undefined ? {} : { date: one.date }), text: one.text, ...(story === undefined ? {} : { story }) };
+        }),
+        // Who keeps them, with their picture and mood, for the head of each one's notebook (T-491).
+        diarists: [...new Set(thoughts.map((one) => one.page))].map((page) => diarist(root, context, world, knowledge, page, known(page.name) ?? "someone")),
+        // The story told as a book, the chapters of the scenes the story holds as it stands (T-227).
+        book,
+    };
+}
+
+/** A page, a section of it or a secret, as the character knows it; `player` when it is the player's own view. */
+function pageView(root: string, context: Context, world: World, knowledge: Knowledge, asked: string, player: boolean): ViewResult
+{
+    const { pc } = knowledge;
+    const reference = parsePageReference(asked);
+    // The player reads the pages their choices waiting offer, to choose (VIEW-2); never a character agent.
+    const readable = player ? withPagesKnown(knowledge, offeredPages(root, world)) : knowledge;
+    const page = knownPage(world, readable, reference.name);
+    const system = campaignSystem(root, context);
+
+    if (page === undefined) {
+        // Pages of the system that share a name in the campaign's language are named, never picked (SYS-13).
+        const titled = systemPagesTitled(world, reference.name);
+        const which = titled.length > 1 ? ` ${titledMessage(reference.name, titled)}` : "";
+        return { kind: "unknown", text: `${knowerText(readable)} ${reference.name}.${which}` };
+    }
+
+    // The sheet of the one whose view it is, and of the party when they are of it (VIEW-3, VIEW-10).
+    const party = page === pc || (isPartyMember(pc) && isPartyMember(page));
+
+    if (reference.section !== undefined && reference.section !== "") {
+        const part = knownPart(world, readable, page, reference.section);
+        // A group of the sheet of the character or a companion, as show gives it (DAT-2).
+        const group = part === undefined && party ? sheetGroup(world, system, page, reference.section) : undefined;
+
+        if (part === undefined && group === undefined) {
+            return { kind: "unknown", text: `${readable.each === undefined ? `${pc.name} knows nothing` : "No player character knows anything"} of ${page.name} called ${reference.section}.` };
+        }
+
+        // Who knows the secret, or the page, when not all the player characters do (VIEW-12).
+        const secret = secretNames(page.body).find((name) => comparableText(name) === comparableText(reference.section ?? ""));
+        const knownBy = part === undefined ? undefined : secret === undefined ? sectionKnownBy(world, readable, page, reference.section) : secretKnownBy(readable, page, secret);
+        return { kind: "section", title: `${page.name}#${group?.name ?? reference.section}`, lines: group?.lines ?? [], text: part ?? "", ...(knownBy === undefined ? {} : { knownBy }) };
+    }
+
+    // The system's pages it shows, in the campaign's language where the system has no translation (D-539).
+    wantTexts(root, context, world, [page]);
+    const shown = shownPage(root, context, world, readable, page, party);
+    // Of a person, a place or a thing, what the player characters know and lived of it (VIEW-14): the dashboard's alone, never the chat's text.
+    return player ? { ...shown, ...pageKnown(root, context, world, readable, page) } : shown;
+}
+
+/** The whole view: the party, where it is, the open scene, the quests, the diary and the rolls. */
+function overview(sight: PlaceSight, shown: { system?: GameSystem; words?: SystemWords; importing: ReturnType<typeof importShown>; diary?: string; rolls?: string; }): ViewResult
+{
+    const { root, context, world, knowledge, party } = sight;
+    const { system, words, importing } = shown;
+    const member = partyMember(sight, system, campaignCoins(root, context).coins, words, readJourney(root)?.at !== undefined);
+    const now = readPresent(root).date;
+    const named = (name: unknown): string | undefined => shownName(world, knowledge, name);
+
+    const log = readLog(root);
+    const lineNamed = namedInLines(root, log, world, party, named);
+
+    // The picture of someone the log names, as the player character knows them; of a stranger, as the scene shows them, a copy by its creature (D-420, D-421).
+    const picture = (name: unknown, known = named): ShownRoll["image"] => {
+        const page = known(name) === undefined ? undefined : knownNamedPage(world, knowledge, name);
+        const who = String(name ?? "").trim();
+        return page !== undefined
+            ? shownImage(root, context, world, page, (base) => knowsPage(knowledge, base))
+            : strangerImage(root, context, world, isCopyName(world, who) ? who.replace(/ \d+$/, "") : who);
+    };
+
+    const seenAt = seenByRoll(log, readOpenScene(root).scene?.seen);
+    const shownLines = log.filter((entry) => entry.visibility === "public");
+    const moment = lastMoment(shownLines);
+    const diary = shownLines.flatMap((entry) => diaryLine(world, entry, lineNamed(entry)));
+    const lines = shown.diary?.trim().toLowerCase() === "all" ? diary.length : diaryCount(shown.diary);
+    const shownRolls = shownLines.filter((entry) => entry.type === "roll");
+    const place = shownPlace(sight);
+    const openScene = shownScene(sight);
+    const split = partyPlaces(sight);
+    const settings = readSettings(root);
+    const today = now === undefined ? undefined : calendarDayOf(root, context, now.day);
+    const titled = shownWords(root, context, world, settings.language);
+    // The system's pages of the party's sheets, in the campaign's language where the system has no translation (D-539).
+    wantTexts(root, context, world, party);
+    const textsTranslating = translatingTexts(context, world);
+    const layers = shownLayers(world, knowledge, system, measuresOf(root, system));
+    return {
+        kind: "overview",
+        campaign: settings.name,
+        ...(settings.language === undefined ? {} : { language: settings.language }),
+        ...(titled === undefined ? {} : { words: titled }),
+        ...(system === undefined || Object.keys(system.sheetVerbs).length === 0 ? {} : { verbs: system.sheetVerbs }),
+        ...(system === undefined ? {} : { system: { name: system.name, title: system.title, ...(system.attribution === undefined ? {} : { attribution: system.attribution }) } }),
+        ...(now === undefined ? {} : { now: formatGameDate(now) }),
+        ...(today === undefined ? {} : { calendar: today }),
+        master: { mood: masterMood(root), ...(moment === undefined ? {} : { moment }) },
+        party: party.map(member),
+        // The page speaks of them by name while more than one lives; with one living, as of one (VIEW-12).
+        ...(party.filter((page) => isPlayerCharacter(page) && page.fields.status !== "dead").length > 1 ? { foreground: knowledge.pc.name } : {}),
+        ...(place === undefined ? {} : { place }),
+        ...(split === undefined ? {} : { split }),
+        ...(openScene === undefined ? {} : { openScene }),
+        quests: world.pages.filter((page) => page.type === "quest" && page.fields.status === "open").map((page) => page.name),
+        scene: sceneLine(sight, named),
+        diary: diary.slice(Math.max(0, diary.length - lines)),
+        total: diary.length,
+        rolls: shownRolls.slice(-rollCount(shown.rolls)).map((entry) => shownRoll(world, entry, lineNamed(entry), (name) => picture(name, lineNamed(entry)), seenAt.get(entry.id))),
+        rollsTotal: shownRolls.length,
+        problems: campaignProblems(root, world, context).length,
+        ...(importing === undefined ? {} : { importing }),
+        ...(textsTranslating === undefined ? {} : { textsTranslating }),
+        ...(layers.length === 0 ? {} : { layers }),
+    };
+}
 
 /** The sight standing with the one asked of the party, or, for the player's view, with the one acting while the scene goes by turns (D-651). */
 function standing(sight: PlaceSight, asked: Page | undefined, player: boolean): PlaceSight
