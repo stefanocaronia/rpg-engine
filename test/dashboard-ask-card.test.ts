@@ -185,7 +185,7 @@ describe("the kit of rpg-engine/page (D-510)", () => {
         const declared = list("src/core/packages/api.ts", /export const cardPages = \[([^\]]*)\]/);
         expect(declared).toEqual(["journal", "scene", "sheet", "world"]);
         expect(list("src/dashboard/packages/page-code.tsx", /export const cardPages = \[([^\]]*)\]/)).toEqual(declared);
-        expect(list("src/dashboard/settings/settings.tsx", /const widgetPages: WidgetPage\[\] = \[([^\]]*)\]/)).toEqual(declared);
+        expect(list("src/dashboard/settings/page-settings.tsx", /const widgetPages: WidgetPage\[\] = \[([^\]]*)\]/)).toEqual(declared);
         const union = /export type WidgetPage = ([^;]+);/.exec(readFileSync("src/dashboard/data.ts", "utf8"))?.[1] ?? "";
         expect(union.split("|").map((page) => page.trim().replace(/"/g, "")).sort()).toEqual(declared);
     });
