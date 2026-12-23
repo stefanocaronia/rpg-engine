@@ -2,8 +2,9 @@
 // in the layer guarantees, the colours its focus ring and tooltip draw with.
 import { pathInAddress } from "../core/paths.ts";
 import { mix } from "./contrast.ts";
-import { pageMixes } from "./theme.ts";
-import type { Theme, ThemeMode, ThemeModeName, ThemeTexture } from "./theme.ts";
+import { pageMixes } from "./legibility.ts";
+import type { ThemeModeName } from "./schema.ts";
+import type { Theme, ThemeMode, ThemeTexture } from "./types.ts";
 
 // What follows a theme's face, always: a Latin face has no Arabic or Japanese letters, and the page's own faces have.
 const textFaces = `system-ui, -apple-system, "Segoe UI", sans-serif`;

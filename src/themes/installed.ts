@@ -2,7 +2,8 @@
 // linked one read from its author's folder.
 import { isNameId, nameId } from "../core/packages/id.ts";
 import { installedIds, installedPlace } from "../core/packages/linked.ts";
-import { readTheme, type Theme } from "./theme.ts";
+import { readTheme } from "./theme.ts";
+import type { Theme } from "./types.ts";
 
 /**
  * A theme installed on this computer: its id, which names its folder among the installed ones, `entry`, and its address; the folder its files are read from,

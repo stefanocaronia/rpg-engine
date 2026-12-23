@@ -63,6 +63,10 @@ describe("architecture", () => {
             "systems/words.ts",
             // A theme of the dashboard, read in its folder among those installed or linked (D-528, D-639).
             "themes/theme.ts",
+            "themes/files.ts",
+            "themes/drawings.ts",
+            "themes/preview.ts",
+            "themes/style.ts",
             "campaign/create-campaign.ts",
             // OpenCode's plugin, read from the package, and whether Antigravity is installed (D-578).
             "campaign/host-files/opencode.ts",
