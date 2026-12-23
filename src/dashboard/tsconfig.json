@@ -14,7 +14,8 @@
     "noUnusedLocals": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "newLine": "lf"
+    "newLine": "lf",
+    "removeComments": true
   },
   "include": ["."]
 }
