@@ -7,7 +7,7 @@ import { pageLocale, t } from "../text.ts";
 import { waitingQuestion } from "./chat.ts";
 
 /** How full the memory is, from 0 to 1, where it is almost full. */
-export const memoryAlmostFull = 0.8;
+const memoryAlmostFull = 0.8;
 
 /** The master's memory as the page shows it: how full, in a whole percent, and whether almost full; none without numbers. */
 export interface MemoryShown

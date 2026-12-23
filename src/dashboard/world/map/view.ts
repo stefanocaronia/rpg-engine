@@ -32,12 +32,6 @@ export function townView(town: Area, width: number, height: number): MapView
     return { x: town.x + toolsWidth / 2 / s, y: town.y, s };
 }
 
-/** A length in km of the world's drawing at a zoom: as it is up to worldNearest, nearer the same on the screen as there. */
-export function nearReach(km: number, s: number): number
-{
-    return s <= worldNearest ? km : km * worldNearest / s;
-}
-
 /** How strong the hexes' lines are at a zoom: whole up to worldNearest, gone by four times nearer, where a town's streets are drawn. */
 export function hexStrength(s: number): number
 {

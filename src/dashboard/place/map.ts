@@ -91,7 +91,7 @@ export const drawnKinds = [
 export const groundKinds = ["shallow-water", "deep-water", "rubble", "mud", "brush", "ground", "road", "sidewalk", "asphalt", "crossing"];
 
 /** The kinds drawn one a square, as a row of trees is trees and not a blob (D-325); the others as one thing over the squares that touch. */
-export const squareDrawnKinds = ["tree", "rocks", "pillar", "seat", "barrel", "crate", "hazard", "ladder", "trapdoor", "lamp", "post", "grate"];
+const squareDrawnKinds = ["tree", "rocks", "pillar", "seat", "barrel", "crate", "hazard", "ladder", "trapdoor", "lamp", "post", "grate"];
 
 /** The kinds one cannot see past nor stand on, which the floor's outline goes round. */
 const solidKinds = ["wall", "rock", "outside", "window"];

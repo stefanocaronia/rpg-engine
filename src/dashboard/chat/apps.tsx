@@ -14,7 +14,7 @@ import { hostFacts, type HostState, hostState, hostStateWords, installSiteWords 
  * What an app needs, and the controls that do it, by how it stands: `row` in a list of apps, where its name and what it needs stand before, and only the
  * controls and the lines under them are drawn here.
  */
-export function HostNeed({ host, onWish, row = false }: { host: ChatHost; onWish(wish: HostWish): void; row?: boolean; })
+function HostNeed({ host, onWish, row = false }: { host: ChatHost; onWish(wish: HostWish): void; row?: boolean; })
 {
     const state = hostState(host);
     const name = host.name;
@@ -104,7 +104,7 @@ export function HostRows({ hosts, onWish }: { hosts: ChatHost[]; onWish(wish: Ho
 const lookingFor = 1500;
 
 /** A quiet button that has the apps looked at again now, past the minute of coming back to the window; for a moment, it says it is looking. */
-export function LookAgain({ onWish }: { onWish(wish: HostWish): void; })
+function LookAgain({ onWish }: { onWish(wish: HostWish): void; })
 {
     const [looking, setLooking] = useState(false);
 
@@ -136,7 +136,7 @@ export function LookAgain({ onWish }: { onWish(wish: HostWish): void; })
 }
 
 /** What an app needs, written to stay true, and the link to its maker's plans and prices; nothing for an app the page does not know. */
-export function HostNeeds({ id }: { id: string; })
+function HostNeeds({ id }: { id: string; })
 {
     const facts = hostFacts(id);
     return facts === undefined ? null : (

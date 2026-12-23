@@ -4,7 +4,7 @@
 // that opens a window places it from outside, with the same sizes (src/desktop/window/index.ts: change both together), and marks nothing.
 
 /** The mark on the address of a page whose window is to be sized: what `rpg open` puts on the launcher's, and each page on the address it sends the window to. */
-export const openedMark = "opened";
+const openedMark = "opened";
 
 /** What a window shows: the campaigns to choose from, or a campaign being played. */
 export type WindowKind = "launcher" | "campaign";

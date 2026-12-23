@@ -237,7 +237,7 @@ export function ModelPicker({ host, model, effort, efforts: told, id, labelledBy
 }
 
 /** Paid apart for each answer: quiet words after a model's name, never the accent, which is the gold of what is chosen. */
-export function ModelTags({ model }: { model: ChatModel; })
+function ModelTags({ model }: { model: ChatModel; })
 {
     return model.metered === true ? <span class="model-tag">{t("Pay per use")}</span> : null;
 }

@@ -114,7 +114,7 @@ export function hexNeighbours(hex: GridHex): GridHex[]
 }
 
 /** How much land a region covers, in square km: its hexes' when it paints them, else its circle's. */
-export function regionSize(region: Region): number
+function regionSize(region: Region): number
 {
     return region.painted === undefined ? Math.PI * region.radius ** 2 : region.painted.keys.size * hexArea;
 }

@@ -49,7 +49,7 @@ export function withFree(campaign: string | undefined, rolls: PageRoll[], roll: 
     return kept;
 }
 
-export function writeFree(campaign: string | undefined, rolls: PageRoll[]): void
+function writeFree(campaign: string | undefined, rolls: PageRoll[]): void
 {
     try {
         if (rolls.length === 0) {

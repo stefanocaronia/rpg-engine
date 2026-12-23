@@ -448,7 +448,6 @@
     }
 
     .quest-badge,
-    .quest-status,
     .chapter-now,
     .chapter-type {
         padding: 1px 8px;
@@ -471,16 +470,6 @@
         color: var(--on-veil);
         box-shadow: var(--line-inside) color-mix(in srgb, var(--on-veil) 55%, transparent);
         backdrop-filter: blur(4px);
-    }
-
-    .quest-status.done {
-        background: color-mix(in srgb, var(--ally) 16%, var(--panel));
-        color: var(--ally);
-    }
-
-    .quest-status.failed {
-        background: color-mix(in srgb, var(--low) 14%, var(--panel));
-        color: var(--low);
     }
 
     .followed-star {

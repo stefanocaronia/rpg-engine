@@ -9,7 +9,7 @@ import { hexAcross, hexAt, hexesOf, liftedOf, marksOf, nameShares, regionEdges }
 import { hexCentre } from "../src/dashboard/world/map/geography.ts";
 import { isBuilt, mapKey, mapLayout, mapNameOf, mapPart, mapShown, mapTitle, partyDrawnAt, placesKnown, shownSpots, townAt, townOfName, townOpen, townOpens, waysOf, wayTown } from "../src/dashboard/world/map/layout.ts";
 import { coveredMarks, fading, freeWayNames, namedInTowns, nameRun, placeAreaLabels, placedBox, placeLabels, riverOutline, spreadMarks, visiblePart } from "../src/dashboard/world/map/screen.ts";
-import { clampScale, farthest, heldView, hexStrength, lengthText, nearest, nearReach, pinchedView, scaleBar, townView, waterAsCircles, worldNearest, zoomedView } from "../src/dashboard/world/map/view.ts";
+import { clampScale, farthest, heldView, hexStrength, lengthText, nearest, pinchedView, scaleBar, townView, waterAsCircles, worldNearest, zoomedView } from "../src/dashboard/world/map/view.ts";
 import { fabricLook, fabrics as pageFabrics, wayWidths } from "../src/dashboard/world/town/blocks.ts";
 import { biomes, fabrics, placeKinds, streetKinds, waterWidths } from "../src/map/index.ts";
 
@@ -331,10 +331,7 @@ describe("a town on the map (CIT-7)", () => {
         expect(scaleBar(400, { name: "mi", km: 1.609344, foot: 0.3048 })).toMatchObject({ value: 1000, small: true });
     });
 
-    it("keeps the world's fog, hexes and tails as they were up to the old nearest zoom, and the same on the screen nearer", () => {
-        expect(nearReach(9, 10)).toBe(9);
-        expect(nearReach(9, worldNearest)).toBe(9);
-        expect(nearReach(9, worldNearest * 10) * worldNearest * 10).toBeCloseTo(9 * worldNearest);
+    it("keeps the world's hexes as they were up to the old nearest zoom, fading nearer", () => {
         expect(hexStrength(worldNearest)).toBe(1);
         expect(hexStrength(worldNearest * 2)).toBeCloseTo(0.5);
         expect(hexStrength(worldNearest * 4)).toBe(0);

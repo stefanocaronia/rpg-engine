@@ -27,7 +27,6 @@ import {
     firstChoice,
     heldLine,
     hostFacts,
-    hostsFound,
     hostState,
     hostStateWords,
     installSiteWords,
@@ -104,7 +103,6 @@ describe("the chat with the master on the page (D-582)", () => {
         // The last app gone from this computer: the first one found, with its own model, never the other's.
         const gone = shown({ hosts: [{ ...claude, found: false }, codex], last: { host: "claudeCode", model: "claude-sonnet-5", effort: "max", resumable: true } });
         expect(firstChoice(gone)).toEqual({ host: "codex", model: "gpt", effort: "low" });
-        expect(hostsFound(gone)).toEqual({ found: [codex], missing: [{ ...claude, found: false }], later: [] });
         expect(firstChoice(shown({ hosts: [{ ...claude, found: false }] }))).toBeUndefined();
         expect(firstChoice(shown({ hosts: [] }))).toBeUndefined();
     });
@@ -118,11 +116,9 @@ describe("the chat with the master on the page (D-582)", () => {
         expect(resumes(shown({ last: { host: "claudeCode", model: "opus", resumable: false } }), "claudeCode")).toBe(false);
     });
 
-    it("opens only in an app the page can drive that is on this computer: one that is not there is missing, one the page cannot drive yet comes later, wherever it is", () => {
+    it("starts only in an app the page can drive that is on this computer", () => {
         const later = { ...codex, ready: false };
         const absent = { ...codex, id: "openCode", name: "OpenCode", ready: false, found: false };
-        const all = shown({ hosts: [claude, later, { ...listing, id: "other", found: false }, absent] });
-        expect(hostsFound(all)).toEqual({ found: [claude], missing: [{ ...listing, id: "other", found: false }], later: [later, absent] });
         // The campaign's last app, which the page can no longer drive: the first it can.
         expect(firstChoice({ hosts: [later, claude], last: { host: "codex", model: "gpt", resumable: true } })).toEqual({ host: "claudeCode", model: "sonnet", effort: "medium" });
         expect(firstChoice({ hosts: [later, absent] })).toBeUndefined();

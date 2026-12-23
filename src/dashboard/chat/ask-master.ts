@@ -115,7 +115,7 @@ export function drawingTurn(shown: Pick<MasterShown, "chat" | "messages"> | unde
 }
 
 /** The pictures being drawn, until each shows, the master says it will not, or `longestDrawing` passes; `shown`, the chat as the page reads it. */
-export function useDrawings(shown: Pick<MasterShown, "chat" | "messages"> | undefined, now: () => number = Date.now): Drawings
+function useDrawings(shown: Pick<MasterShown, "chat" | "messages"> | undefined, now: () => number = Date.now): Drawings
 {
     const [drawings, setDrawings] = useState<ReadonlyMap<string, Drawing>>(new Map());
     const latest = useRef(shown);

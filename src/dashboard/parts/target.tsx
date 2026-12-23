@@ -45,7 +45,7 @@ export function outcomeWords(target: RollTarget): string
 }
 
 /** Before the roll, what it must reach, in a line: "Target: at least 15 · a natural 20 succeeds", or that the master keeps it hidden. */
-export function askedTargetWords(target: AskedTarget): string
+function askedTargetWords(target: AskedTarget): string
 {
     const seen = seenTarget(target);
 

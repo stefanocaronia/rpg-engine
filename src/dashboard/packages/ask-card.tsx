@@ -326,7 +326,7 @@ function restAskedOf(asked: Asked, rest: RestDice): CardAsked
 }
 
 /** The buttons of a question as a card shows them: each its name, its note and its dice when it rolls; the question a die asks, and the rule. */
-export function cardAskedOf(asked: Asked, prompt?: string): CardAsked
+function cardAskedOf(asked: Asked, prompt?: string): CardAsked
 {
     const buttons = asked.labels.map((label, index) => {
         const roll = checkOf(label, asked.title);

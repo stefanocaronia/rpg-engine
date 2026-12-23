@@ -8,7 +8,7 @@ import { t } from "../../text.ts";
 import { type CommandName, mostRolled, rollOf, type TypedCommand } from "./list.ts";
 
 /** The guide's part on the chat's commands, by its English heading, which /help opens. */
-export const commandsHeading = "3.8 Commands in the chat";
+const commandsHeading = "3.8 Commands in the chat";
 
 /** What the page lends the commands: a roll thrown for fun, where it has dice; a new chat, which it asks the player first. */
 export interface CommandHands

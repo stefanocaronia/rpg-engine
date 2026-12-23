@@ -80,7 +80,7 @@ export function materialClass(name: string, tone: number): string
 }
 
 /** The engine's drawing of what a thing stands as, its like for a game's own; a box with its symbol where that fails too. */
-export function EngineThing({ feature, x, y, w, h, cells, tone = 0 }: { feature: Feature; } & DrawnAt)
+function EngineThing({ feature, x, y, w, h, cells, tone = 0 }: { feature: Feature; } & DrawnAt)
 {
     const kind = standsAs(feature);
     return (

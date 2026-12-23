@@ -14,13 +14,13 @@ export const menuPages = ["saves", "help", "settings", "packages", "about"] as c
 export const packagePages = "pkg" as const;
 
 /** The choices the master prepared for one of the party, as #/choices/Bruna, with an option's page open, as #/choices/Bruna/Sonno (D-556): the Party's own. */
-export const choicesPage = "choices" as const;
+const choicesPage = "choices" as const;
 
 /** The chat with the master, as #/chat: a section after the others, there only where the campaign's table keeps the chat (D-582). */
 export const chatPage = "chat" as const;
 
 /** The table on a phone, as #/table: the turns, the quests followed, the rolls and the dice, which a wider window keeps beside the page. */
-export const tablePage = "table" as const;
+const tablePage = "table" as const;
 
 /** The adventure's document, as #/adventure/people (D-630): a campaign for writing's own section, by its chapters. */
 export const adventurePage = "adventure" as const;

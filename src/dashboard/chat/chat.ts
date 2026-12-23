@@ -23,7 +23,7 @@ const leastTyping = 120;
 const footRoom = 16;
 
 /** How far from its end, in pixels, a list still counts as showing it: a line or so. */
-export const endSlack = 32;
+const endSlack = 32;
 
 /** What the chat's place shows now. A chat that ended leaves its place to start another, unless one opened by hand plays meanwhile. */
 export function chatView(shown: MasterShown): ChatView
@@ -37,16 +37,6 @@ export function chatView(shown: MasterShown): ChatView
     }
 
     return shown.chat === undefined ? "start" : "ended";
-}
-
-/**
- * The apps of a chat: those it can open in, which the page drives and are on this computer; those the page drives that are not on this computer; and those
- * the page cannot drive yet, wherever they are.
- */
-export function hostsFound(shown: Pick<MasterShown, "hosts">): { found: ChatHost[]; missing: ChatHost[]; later: ChatHost[]; }
-{
-    const ready = shown.hosts.filter((host) => host.ready);
-    return { found: ready.filter((host) => host.found), missing: ready.filter((host) => !host.found), later: shown.hosts.filter((host) => !host.ready) };
 }
 
 /**
@@ -813,7 +803,7 @@ export function endedLog(shown: Pick<MasterShown, "chat" | "log">): string | und
 }
 
 /** That an app's sign-in ran out, and what to do. */
-export function expiredWords(name: string): string
+function expiredWords(name: string): string
 {
     return t("Your access to {name} has expired: sign in again to continue.", { name });
 }

@@ -36,7 +36,7 @@ export interface FolderFile
 /** The most files the player attaches to one message, as the table takes them: a folder counts as one. */
 export const mostAttached = 10;
 /** The most files a folder brings, past which the rest stays out. */
-export const mostInFolder = 200;
+const mostInFolder = 200;
 
 /** The kinds of file the player attaches, by their extension, and what the file picker offers: pictures and the documents the engine reads. */
 export const attachedKinds = [".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf", ".docx", ".odt", ".epub", ".html", ".htm", ".xhtml", ".rtf", ".txt", ".md"];

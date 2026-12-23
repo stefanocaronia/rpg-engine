@@ -74,7 +74,7 @@ function realDayLabel(date: CalendarDay, month: number): string
 // A date within a phrase is put in it by its day and hour, which each language bends as the phrase needs: до дня 3, jusqu'au jour 3.
 
 /** Until a game date, in the page's language: until day 3, 06:00. */
-export function untilDateLabel(date: string): string
+function untilDateLabel(date: string): string
 {
     const read = readDate(date);
     return read === undefined ? t("until {date}", { date }) : read.time === undefined ? t("until day {day}", read) : t("until day {day}, {time}", read);
@@ -137,7 +137,7 @@ export function fromLabel(from: { km: number; direction?: string; }, length: (km
 }
 
 /** A point of the compass in the page's language: north-east. */
-export function directionLabel(direction: string): string
+function directionLabel(direction: string): string
 {
     const labels: Record<string, string> = {
         "north": t("north"),
@@ -190,7 +190,7 @@ export function terrainLabel(terrain: string): string
 }
 
 /** A name of the story as the character knows it, in the page's language: someone, a creature, somewhere for those it does not know. */
-export function nameLabel(name: string): string
+function nameLabel(name: string): string
 {
     const labels: Record<string, string> = { someone: t("someone"), creature: t("a creature"), somewhere: t("somewhere") };
     return labels[name] ?? name;

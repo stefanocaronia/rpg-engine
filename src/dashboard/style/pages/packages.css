@@ -355,11 +355,6 @@
         height: 16px;
     }
 
-    .package-quiet {
-        color: var(--muted);
-        font-size: var(--text-small);
-    }
-
     .package-list {
         display: grid;
         margin: 0;

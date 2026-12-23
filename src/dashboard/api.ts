@@ -678,7 +678,7 @@ async function handRequest(sent: Promise<Response>): Promise<HandOutcome>
 }
 
 /** The largest picture the page sends, as the engine takes it: 5 MB. */
-export const largestPicture = 5 * 1024 * 1024;
+const largestPicture = 5 * 1024 * 1024;
 
 /** Gives a page the player's own picture (D-572 (3)): undefined when it is the page's now, else why not, in the page's words. */
 export async function givePicture(page: string, file: File): Promise<string | undefined>

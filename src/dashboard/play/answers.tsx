@@ -231,7 +231,7 @@ export function HandSwitch({ byHand, onChange }: { byHand: boolean; onChange(on:
  * A check's button (D-297): its dice as pictures, one of two faded when only one counts, its name, the number added and what kind of roll it is in words, as
  * "with advantage" (D-399); the notation is in the tooltip.
  */
-export function CheckLabel({ check, dice, name }: { check: string; dice: string; name: string | undefined; })
+function CheckLabel({ check, dice, name }: { check: string; dice: string; name: string | undefined; })
 {
     const modifier = notationModifier(dice);
     return (

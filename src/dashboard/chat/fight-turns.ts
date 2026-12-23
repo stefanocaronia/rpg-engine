@@ -5,9 +5,6 @@
 // as that turn passed, which the table keeps with the first message of the next, and a roll of the master's flies only once its turn shows.
 import type { ChatMessage, MasterShown, Member, Moment, Mood, ShownPlace, ShownRoll, ShownScene, TurnSight } from "../data.ts";
 
-/** How the chat shows the turns of the others: all at once, one after the other at a pace to read them, or one at each Next of the player's. */
-export type FightTurnsPace = "all" | "paced" | "button";
-
 /** The messages the chat shows, and those it holds from the first turn not let through: none when `through`, the last turn's first message let through, is the latest. */
 export function heldTurns(messages: ChatMessage[], through: number): { shown: ChatMessage[]; held: ChatMessage[]; }
 {

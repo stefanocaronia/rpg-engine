@@ -116,38 +116,11 @@
         }
     }
 
-    .lm.lm-full {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        display: grid;
-        grid-template-rows: auto auto minmax(0, 1fr) auto;
-        margin: 0;
-        border-radius: 0;
-    }
-
-    .lm-full .lm-ask {
-        margin: 0;
-        border-width: 0 0 1px;
-        border-radius: 0;
-        box-shadow: inset 4px 0 0 var(--gold);
-    }
-
-    .lm-full .lm-frame {
-        overflow: auto;
-    }
-
-    .lm-full .lm-key,
-    .lm-full .lm-where {
-        display: none;
-    }
-
     .lm-paper {
         fill: var(--l-paper);
     }
 
-    .lm-floor-fill,
-    .lm-floor-swatch {
+    .lm-floor-fill {
         fill: var(--l-floor);
     }
 
@@ -177,11 +150,6 @@
         stroke-linecap: round;
     }
 
-    .lm-difficult {
-        fill: url(#lm-stipple);
-        pointer-events: none;
-    }
-
     .lm-corner {
         fill: var(--l-ink);
         fill-opacity: 0.55;
@@ -192,12 +160,6 @@
     .lm-dot {
         fill: var(--l-ink);
         opacity: 0.55;
-    }
-
-    .lm-diagonal-line {
-        stroke: var(--l-ink);
-        stroke-width: 1.2;
-        opacity: 0.28;
     }
 
     .lm-door rect,
@@ -219,22 +181,12 @@
         stroke-dasharray: 2 3;
     }
 
-    .lm-secret-s {
-        fill: var(--l-ink);
-        font-size: 14px;
-        font-style: italic;
-        font-weight: 700;
-    }
-
     .lm-thing rect,
     .lm-thing circle,
     .lm-thing path,
     .lm-swatch rect,
     .lm-swatch circle,
-    .lm-swatch path,
-    .lm-sheet-svg rect,
-    .lm-sheet-svg circle,
-    .lm-sheet-svg path {
+    .lm-swatch path {
         stroke: var(--l-ink);
         stroke-width: 1.4;
         stroke-linejoin: round;
@@ -319,12 +271,6 @@
 
     .lm-detail.strong {
         stroke-width: 2 !important;
-    }
-
-    .lm-arrow {
-        fill: none;
-        stroke: var(--l-ink) !important;
-        stroke-width: 1.4 !important;
     }
 
     .lm-flame {
@@ -590,17 +536,6 @@
 
     .lm-stranger {
         fill: var(--on-disc-soft);
-    }
-
-    .lm-badge {
-        fill: var(--l-foe);
-        stroke: var(--l-floor);
-        stroke-width: 1.5;
-    }
-
-    .lm-badge-number {
-        fill: var(--map-on-foe);
-        font: 700 10px system-ui, sans-serif;
     }
 
     /* Where the player's character goes, when the master asks (D-332): the map over the whole page, a square touched ringed in gold, the bar to send it. */

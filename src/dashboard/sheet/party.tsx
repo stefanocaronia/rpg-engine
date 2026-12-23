@@ -151,7 +151,7 @@ function opticalShift(number: string): number
 }
 
 /** A token's pip (D-414): a small disc in the side's colour with a symbol, their class's or the side's; none while the player keeps them off. */
-export function TokenPip({ side, icon }: { side: Side; icon?: string | undefined; })
+function TokenPip({ side, icon }: { side: Side; icon?: string | undefined; })
 {
     const [shown] = usePref(tokenSymbolsPref);
     return shown

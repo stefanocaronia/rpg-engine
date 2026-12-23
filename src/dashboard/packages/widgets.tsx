@@ -188,7 +188,7 @@ function ModuleCard({ module, name, card, page, who, view }: { module: ShownModu
 }
 
 /** A widget's title as a chip names it: with what it says whole, Weather: scattered rain, 10–15 °C. */
-export function widgetSaid(widget: ShownWidget): string
+function widgetSaid(widget: ShownWidget): string
 {
     const says = widget.shows?.says;
     return says === undefined ? widget.title : t("{title}: {says}", { title: widget.title, says: textOf(says) });
