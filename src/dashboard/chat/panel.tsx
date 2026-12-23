@@ -2,6 +2,7 @@
 // bar beside it (D-654); with the chat in it as it is in its section; its inner edge is dragged, or moved with the arrows, to make it wider or narrower.
 // Three small buttons in the chat's head say where the chat stands: in its tab, on the left, on the right; who wants it out of the way puts it back in its tab.
 import { useEffect, useRef, useState } from "preact/hooks";
+import { sectionAddress } from "../address.ts";
 import type { TrialView } from "../adventure/trial-line.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { chatSidePref, chatTallPref, chatWidthKey, useChoice, useKeptText, usePref } from "../shell/prefs.ts";
@@ -42,6 +43,18 @@ export function useChatDock(available: boolean): ChatDock
         setSide: setChosen,
         setWidth: (next) => setKept(String(next)),
     };
+}
+
+/** The chat goes to the place the player picks: back in its tab, the page shows its section; the focus stays on the button picked, wherever the chat went. */
+export function placeChat(dock: ChatDock, side: ChatSide): void
+{
+    dock.setSide(side);
+
+    if (side === "tab") {
+        window.location.assign(sectionAddress("chat"));
+    }
+
+    window.setTimeout(() => document.querySelector<HTMLElement>(`.chat-places button[data-side="${side}"]`)?.focus(), 80);
 }
 
 /** The three small buttons of the chat's head: where the chat stands, one among them, the chosen one in gold; one stop of Tab, the arrows moving among them as they stand. */

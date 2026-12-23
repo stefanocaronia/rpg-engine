@@ -2,9 +2,13 @@
 // and the pictures they are making, asked so, which the page shows being drawn until the new one comes.
 import { createContext } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { sectionAddress } from "../address.ts";
+import type { AskCoauthor } from "../adventure/gaps.ts";
 import type { SayNote } from "../api.ts";
 import type { MasterShown } from "../data.ts";
+import { t } from "../text.ts";
 import { worded } from "./chat.ts";
+import { chatStanding, type MasterChat } from "./sending.ts";
 
 /** How the page asks the master, where it has a chat of its own: `send` the sentence, never shown in the chat; `waits`, why not now, as the chat is closed. */
 export interface AskMaster extends Drawings
@@ -29,8 +33,48 @@ export interface Drawings
     answering: boolean;
 }
 
+/** The page's ways to the master, none on a page with no chat of its own. */
+export interface WaysToMaster
+{
+    askMaster: AskMaster | undefined;
+    /** What the author asks the co-author for, from a line of what the adventure lacks (D-630): the chat shows their answer, in the panel beside the page or in its section. */
+    askCoauthor: AskCoauthor | undefined;
+    /** While a picture is being drawn, whether the turn that answers it still runs. */
+    drawing: { answering: boolean; } | undefined;
+}
+
 /** The page's way to the master: none on a page with no chat of its own, and its controls that ask are not there. */
 export const AskMasterContext = createContext<AskMaster | undefined>(undefined);
+
+/**
+ * What the page's own controls ask the master: sent to them alone, as Begin's sentence, the player's words in the field kept and the player left where they
+ * are, the page saying in the chat what was asked. `author` while an adventure is written; `beside`, whether the chat stands beside the page.
+ */
+export function useWaysToMaster(master: MasterChat, author: boolean, beside: boolean): WaysToMaster
+{
+    const drawings = useDrawings(master.shown);
+    const drawing = drawings.drawing.size === 0 ? undefined : { answering: drawings.answering };
+
+    if (master.table !== true) {
+        return { askMaster: undefined, askCoauthor: undefined, drawing };
+    }
+
+    const waits = waitsFor(chatStanding(master), author);
+    return {
+        askMaster: { waits, send: (prompt, note) => master.say(prompt, true, note), asker: author ? "author" : "player", ...drawings },
+        askCoauthor: {
+            waits,
+            send: (prompt, note) => {
+                void master.say(prompt, true, note);
+
+                if (!beside) {
+                    window.location.assign(sectionAddress("chat"));
+                }
+            },
+        },
+        drawing,
+    };
+}
 
 /** How long a picture shows being drawn at most: a maker that never answers never leaves it so. */
 export const longestDrawing = 3 * 60_000;
@@ -115,6 +159,16 @@ export function useDrawings(shown: Pick<MasterShown, "chat" | "messages"> | unde
 
     const drawing = useMemo(() => new Map([...drawings].map(([page, one]) => [page, one.pictures])), [drawings]);
     return { drawing, draw, drawn, answering: [...drawings.values()].some((one) => !one.silent) };
+}
+
+/** Why the master cannot be asked now, in words; none when they can. */
+function waitsFor(standing: ReturnType<typeof chatStanding>, author: boolean): string | undefined
+{
+    if (standing === "closed") {
+        return author ? t("The chat with the co-author is closed: open it to ask them.") : t("The chat with the master is closed: open it to ask them.");
+    }
+
+    return standing === "free" ? undefined : author ? t("The co-author is answering…") : t("The master is answering…");
 }
 
 interface Drawing

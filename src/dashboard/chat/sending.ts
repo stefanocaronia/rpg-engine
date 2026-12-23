@@ -73,6 +73,13 @@ export interface HeldTurns
     all(): void;
 }
 
+/** Whether the master can be asked something now: not while the chat is closed, nor while they answer. */
+export function chatStanding(master: MasterChat): "closed" | "busy" | "free"
+{
+    const chat = master.shown?.chat;
+    return chat === undefined || chat.state === "ended" ? "closed" : chat.state === "turn" || master.sending ? "busy" : "free";
+}
+
 export function useMasterChat(): MasterChat
 {
     const [now, setNow] = useState<MasterNow>();

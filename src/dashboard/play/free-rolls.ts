@@ -1,4 +1,5 @@
 // The player's free rolls (D-330 (4)): kept in this browser alone, by campaign, never written in the campaign nor seen by the master; Clear forgets them.
+import { useEffect, useState } from "preact/hooks";
 import type { ShownRoll, ThrownDie } from "../data.ts";
 
 /** A roll the page decided, free (D-278 (2)), as the rolls show it beside the logged ones. */
@@ -7,6 +8,28 @@ export type PageRoll = ShownRoll & { free: true; };
 // Where the browser keeps them, and how many at most.
 const freeKey = "rpg-engine.free-rolls.1";
 const mostFree = 30;
+
+/** A campaign's free rolls as this browser kept them. */
+export interface FreeRolls
+{
+    kept: PageRoll[];
+    add(roll: PageRoll): void;
+    clear(): void;
+}
+
+export function useFreeRolls(campaign: string | undefined): FreeRolls
+{
+    const [kept, setKept] = useState<PageRoll[]>([]);
+    useEffect(() => setKept(readFree(campaign)), [campaign]);
+    return {
+        kept,
+        add: (roll) => setKept((before) => withFree(campaign, before, roll)),
+        clear: () => {
+            setKept([]);
+            writeFree(campaign, []);
+        },
+    };
+}
 
 export function readFree(campaign: string | undefined): PageRoll[]
 {

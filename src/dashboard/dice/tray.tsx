@@ -6,7 +6,7 @@
 // them as free dice (D-524 (1)).
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Member, NotationPart, RollTarget, SheetRoll, ShownRoll, ThrownDie, Tone } from "../data.ts";
+import type { Member, NotationPart, RollTarget, ShownRoll, ThrownDie, Tone } from "../data.ts";
 import { CoinFace, CoinFaces, type CoinSide, DiceFaces, tossWords } from "../parts/faces.tsx";
 import { DieIcon, Icon } from "../parts/icons.tsx";
 import { rollModifier, rollText, shownText, signed } from "../parts/labels.ts";
@@ -20,6 +20,7 @@ import { coinsToThrow, diceToThrow, type RareFace, rareFace } from "./models.ts"
 import { diceText, dieName, doubled, type Keep, keptOf, keptTotal, mostCoins, notation, sheetDice, trayCoin, trayDice, withAdded, withDropped } from "./pool.ts";
 import type { Roller } from "./roller.ts";
 import { coinDesignPref, coinOf, coinPref, diceEdgesPref, type DiceLook, diceSetPref, mastersDice } from "./sets.ts";
+import type { SheetThrow } from "./sheet-throw.ts";
 import { wakeSound } from "./sounds.ts";
 
 // After a throw, how long the dice stay before they fade: a roll the master asked stays longer, to be read, then flies into its line of the rolls.
@@ -33,15 +34,6 @@ const mostDice = 20;
 
 // The choices of what counts, as the tray says them.
 const keepModes = ["sum", "highest", "lowest"] as const;
-
-/** A number of the sheet rolled for fun from its explanation (D-280): the roll, the number's label, whose sheet it is, and which throw it is. */
-export interface SheetThrow
-{
-    number: number;
-    roll: SheetRoll;
-    label: string;
-    who?: string;
-}
 
 /** What the plate under the dice says: the check or the dice of a free throw, the notation, the dice one by one, the total, and its dice as the chat writes them. */
 interface Plate

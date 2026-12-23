@@ -1,6 +1,7 @@
 // The page's own messages, not the master's (D-298): over the page, under its top, each in its kind's colour and with its icon: a problem, the game away, a
 // word to know. The master's questions keep the robot.
 import type { ShownImport } from "../data.ts";
+import type { Shown } from "../game/shown.ts";
 import { writing } from "../kind.ts";
 import { Icon } from "../parts/icons.tsx";
 import { languageName } from "../settings/languages.ts";
@@ -51,6 +52,26 @@ export function Notices({ notices }: { notices: Notice[]; })
             })}
         </div>
     );
+}
+
+/** What the page says over everything: what went wrong, the game away and the way to have it back, and that no character is there yet, out of the setup. */
+export function pageNotices(shown: Shown, live: boolean, reopen: string | undefined, inSetup: boolean): Notice[]
+{
+    const author = shown.writing === true;
+    const time = shown.readAt?.toLocaleTimeString(pageLocale(), { hour: "2-digit", minute: "2-digit" });
+    return [
+        ...(shown.problem === undefined ? [] : [{ kind: "problem" as const, text: shown.problem }]),
+        ...(live || time === undefined ? [] : [{
+            kind: "away" as const,
+            key: "away",
+            text: author
+                ? t("Not connected: the adventure as of {time}. It comes back when RPG Engine answers again.", { time })
+                : t("Not connected: the sheet as of {time}. It comes back when the game does.", { time }),
+            // A table that ended does not come back by itself: the launcher opens the campaign again.
+            ...(reopen === undefined ? {} : { link: { href: reopen, text: author ? t("Reopen the adventure") : t("Reopen the campaign") } }),
+        }]),
+        ...(shown.noCharacter === true && !inSetup ? [{ kind: "info" as const, text: t("There is no player character yet: the sheet comes when the master writes one.") }] : []),
+    ];
 }
 
 /** What the page says of an import under way (D-491 (11)): what it is doing, and how far; nothing without one. */

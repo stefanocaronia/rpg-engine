@@ -1,5 +1,5 @@
-// What the page shows as last read, held back while a card's dice fly, and whose sheet it reads when the address names no one.
-import type { Asked, CalendarDay, ChoicesNow, HeadlinePart, Member, Moment, Mood, PartyPlace, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop } from "../data.ts";
+// What the page shows as last read, held back while a card's dice fly; who is who in it, and whose sheet it reads when the address names no one.
+import type { Asked, CalendarDay, ChoicesNow, HeadlinePart, Member, Moment, Mood, PartyPlace, SheetCards, SheetGroup, ShownImport, ShownLayer, ShownPlace, ShownRoll, ShownScene, ShownStop, View } from "../data.ts";
 import type { PackCard } from "../packages/card.ts";
 import { hasTurns } from "../play/turns.tsx";
 
@@ -63,6 +63,108 @@ export interface Shown
     stops?: ShownStop[] | undefined;
     /** The campaign is for writing an adventure (D-627): its author's page, with nothing of play (D-625). */
     writing?: boolean;
+}
+
+/** What one reading of the game brought: the view, the page of whose sheet shows, what the master asks, a package's card and the choices prepared. */
+export interface Reading
+{
+    view: View;
+    member: Member | undefined;
+    page: View | undefined;
+    asked: Asked | undefined;
+    pack: PackCard | undefined;
+    choices: ChoicesNow | undefined;
+}
+
+/** Who is who in what the page shows. */
+export interface Cast
+{
+    /** Whose sheet was read. */
+    member: Member | undefined;
+    players: Member[];
+    /** With more than one living player character the page names each one, never "you" (D-480 (7)); the view gives the foreground then alone. */
+    several: boolean;
+    /** What a dead one carried, knew or may be gone back from stays theirs: those pages name each player character, the dead too (D-480 (1), (2)). */
+    many: boolean;
+    /** The one in the foreground, whose place the page shows; and whose card is at hand in a fight, the one whose sheet was read. */
+    lead: Member | undefined;
+    actor: Member | undefined;
+    /** The open scene goes by turns, as a fight, and whose turn it is when it is a player character's (D-314, D-315, D-444); by name, when there are more. */
+    fight: boolean;
+    turnOf: Member | undefined;
+    turnName: string | undefined;
+    /** The player character the master's question is for, named on it when there are more (D-480 (7)). */
+    asker: Member | undefined;
+}
+
+/** The page before the game is read. */
+export const nothingRead: Shown = { party: [], sheet: [], text: "", rolls: [], rollsTotal: 0, version: 0 };
+
+/** What the page shows after a reading; `before`, what it showed, whose choices stay where this reading had none. */
+export function shownOf({ view, member, page, asked, pack, choices }: Reading, before: Shown): Shown
+{
+    const played = view.kind === "overview" ? view : undefined;
+    const told = view.kind === "overview" || view.kind === "none" ? view : undefined;
+    const sheet = page?.kind === "page" ? page : undefined;
+    return {
+        campaign: played?.campaign,
+        system: played?.system,
+        now: played?.now,
+        calendar: played?.calendar,
+        party: played?.party ?? [],
+        foreground: played?.foreground,
+        chosen: member?.name,
+        headline: sheet?.headline,
+        headlineParts: sheet?.headlineParts,
+        layered: sheet?.layered,
+        sheet: sheet?.sheet ?? [],
+        cards: sheet?.cards,
+        text: sheet?.text ?? "",
+        knownBy: sheet?.knownBy,
+        story: sheet?.story,
+        rolls: played?.rolls ?? [],
+        rollsTotal: played?.rollsTotal ?? played?.rolls.length ?? 0,
+        masterMood: played?.master?.mood,
+        masterMoment: played?.master?.moment,
+        place: played?.place,
+        split: played?.split,
+        openScene: played?.openScene,
+        asked,
+        pack,
+        version: before.version + 1,
+        readAt: new Date(),
+        noCharacter: view.kind === "none",
+        problems: played?.problems,
+        importing: told?.importing,
+        textsTranslating: played?.textsTranslating,
+        layers: played?.layers,
+        stops: told?.stops,
+        choices: choices ?? before.choices,
+        writing: played?.writing === true,
+    };
+}
+
+/** Who is who in what the page shows now. */
+export function castOf(shown: Shown): Cast
+{
+    const member = shown.party.find((candidate) => candidate.name === shown.chosen);
+    const players = shown.party.filter((candidate) => candidate.role === "pc");
+    const several = shown.foreground !== undefined;
+    const lead = playerNamed(shown.party, shown.foreground) ?? players[0];
+    const fight = hasTurns(shown.openScene);
+    const turnOf = fight ? playerNamed(shown.party, shown.openScene?.turn) : undefined;
+    return {
+        member,
+        players,
+        several,
+        many: players.length > 1,
+        lead,
+        actor: member?.role === "pc" ? member : lead,
+        fight,
+        turnOf,
+        turnName: several ? turnOf?.name : undefined,
+        asker: several ? playerNamed(shown.party, shown.asked?.who) : undefined,
+    };
 }
 
 /** The page as read now; while a card's dice fly, with the sheet and the fight as they were, what the roll changed kept until they land (D-461). */

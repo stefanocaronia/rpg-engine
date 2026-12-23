@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../parts/icons.tsx";
 import { pageDirection, t } from "../text.ts";
 import { columnAfterKey, columnAtPointer } from "./frame.ts";
+import type { Layout } from "./layout.ts";
 import { PageHead } from "./pages.tsx";
 
 // How many rolls the list shows before it scrolls inside. Where the browser remembers that the player hid the table, as when it went under the page.
@@ -19,8 +20,64 @@ let stopFolding: (() => void) | undefined;
 /** Where the table is a section of its own, its tab in the bar at the window's foot: a phone's width, as in the style sheet; the dice's button stays in it. */
 export const tableSection = "(max-width: 600px)";
 
+/** The column with its handle, which hides it or shows it again; the handle stays at the window's edge while it is hidden. */
+export function TableColumn({ column, children }: { column: NonNullable<Layout["column"]>; children: ComponentChildren; })
+{
+    // Whether the player has just put the table beside the page, which slides it in; at the first reading it is simply there.
+    const [entering, setEntering] = useState(false);
+    // The column closing: its handle says it hidden at once, and pressed again opens it back.
+    const [closing, setClosing] = useState(false);
+
+    const show = (shown: boolean): void => {
+        setEntering(shown);
+        setClosing(!shown);
+
+        if (shown) {
+            unfoldTable();
+            column.setHidden(false);
+        } else {
+            foldTable(() => {
+                setClosing(false);
+                column.setHidden(true);
+            });
+        }
+    };
+
+    return (
+        <div class="column-frame">
+            <ColumnHandle shown={!column.hidden && !closing} onShow={show} />
+            {!column.hidden && <PlayTable entering={entering}>{children}</PlayTable>}
+            {!column.hidden && !closing && <ColumnEdge width={column.width} limits={column.limits} onWidth={column.setWidth} />}
+        </div>
+    );
+}
+
+/** The table as a section of its own, on a phone: its head, then its cards one under the other, the dice's button over their foot. */
+export function TableSection({ children }: { children: ComponentChildren; })
+{
+    return (
+        <section class="page-stack table-section" aria-labelledby="table-title">
+            <PageHead section="table" id="table-title" />
+            {children}
+        </section>
+    );
+}
+
+/** Whether the player hid the column by its handle, as this browser remembers it, and how to change it. */
+export function useColumnHidden(): [boolean, (hidden: boolean) => void]
+{
+    const [hidden, setHidden] = useState(readHidden);
+    return [
+        hidden,
+        (now) => {
+            setHidden(now);
+            writeHidden(now);
+        },
+    ];
+}
+
 /** The table; `entering` when the player opened it, which opens from its edge (frame.css). */
-export function PlayTable({ children, entering = false }: { children: ComponentChildren; entering?: boolean; })
+function PlayTable({ children, entering = false }: { children: ComponentChildren; entering?: boolean; })
 {
     const [track, setTrack] = useState<HTMLElement | null>(null);
     useListRoom(track);
@@ -35,7 +92,7 @@ export function PlayTable({ children, entering = false }: { children: ComponentC
  * The column's handle (D-654): on its inner edge, over the room the section keeps at its side, so that it takes none; at the section's edge while the column
  * is hidden. Pressed while it is shown.
  */
-export function ColumnHandle({ shown, onShow }: { shown: boolean; onShow(show: boolean): void; })
+function ColumnHandle({ shown, onShow }: { shown: boolean; onShow(show: boolean): void; })
 {
     const name = t("Turns, quests and rolls");
     return (
@@ -49,7 +106,7 @@ export function ColumnHandle({ shown, onShow }: { shown: boolean; onShow(show: b
  * The column's inner edge, as the chat's panel's (chat/panel.tsx): dragged, or moved by the arrows, Home and End, it makes the column wider or narrower within
  * its limits, the page drawing only the column's width until the pointer lets go; under the handle, which keeps its own clicks.
  */
-export function ColumnEdge({ width, limits, onWidth }: { width: number; limits: { least: number; most: number; }; onWidth(width: number): void; })
+function ColumnEdge({ width, limits, onWidth }: { width: number; limits: { least: number; most: number; }; onWidth(width: number): void; })
 {
     const edge = useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = useState(false);
@@ -105,19 +162,8 @@ export function ColumnEdge({ width, limits, onWidth }: { width: number; limits: 
     );
 }
 
-/** The table as a section of its own, on a phone: its head, then its cards one under the other, the dice's button over their foot. */
-export function TableSection({ children }: { children: ComponentChildren; })
-{
-    return (
-        <section class="page-stack table-section" aria-labelledby="table-title">
-            <PageHead section="table" id="table-title" />
-            {children}
-        </section>
-    );
-}
-
 /** The table closes toward its edge, its handle with it, then `folded` takes it away; at once where it is not there, or with reduced motion. */
-export function foldTable(folded: () => void): void
+function foldTable(folded: () => void): void
 {
     const track = document.querySelector<HTMLElement>("#play-table");
 
@@ -152,22 +198,9 @@ export function foldTable(folded: () => void): void
 }
 
 /** The table opened again while it closes: it goes back to its width from where it is. */
-export function unfoldTable(): void
+function unfoldTable(): void
 {
     stopFolding?.();
-}
-
-/** Whether the player hid the column by its handle, as this browser remembers it, and how to change it. */
-export function useColumnHidden(): [boolean, (hidden: boolean) => void]
-{
-    const [hidden, setHidden] = useState(readHidden);
-    return [
-        hidden,
-        (now) => {
-            setHidden(now);
-            writeHidden(now);
-        },
-    ];
 }
 
 /**
