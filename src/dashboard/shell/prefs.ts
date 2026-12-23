@@ -57,29 +57,13 @@ const changed = "rpg-engine:pref";
 /** A preference's value, and what changes it, on every part of the page that uses it. */
 export function usePref(pref: Pref): [boolean, (on: boolean) => void]
 {
-    const [value, setValue] = useState(() => readPref(pref));
-
-    useEffect(() => {
-        const follow = (): void => setValue(readPref(pref));
-        window.addEventListener(changed, follow);
-        return () => window.removeEventListener(changed, follow);
-    }, [pref.key]);
-
-    return [value, (on) => writePref(pref, on)];
+    return [useKept(pref.key, () => readPref(pref)), (on) => writePref(pref, on)];
 }
 
 /** A choice's value, and what changes it, on every part of the page that uses it. */
 export function useChoice(choice: Choice): [string, (value: string) => void]
 {
-    const [value, setValue] = useState(() => readChoice(choice));
-
-    useEffect(() => {
-        const follow = (): void => setValue(readChoice(choice));
-        window.addEventListener(changed, follow);
-        return () => window.removeEventListener(changed, follow);
-    }, [choice.key]);
-
-    return [value, (picked) => writeChoice(choice, picked)];
+    return [useKept(choice.key, () => readChoice(choice)), (picked) => writeChoice(choice, picked)];
 }
 
 /** A choice's value now, for what reads it once, as the dice when they are thrown. */
@@ -107,18 +91,22 @@ export function prefCampaign(): string | undefined
  */
 export function useKeptText(key: string): [string | undefined, (value: string) => void]
 {
-    const read = (): string | undefined => readKept(key);
+    return [useKept(key, () => readKept(key)), (text) => writeKept(key, text)];
+}
 
+/** What a preference reads now, by its key, and again each time one changes. */
+function useKept<Value>(key: string, read: () => Value): Value
+{
     const [value, setValue] = useState(read);
 
     useEffect(() => {
-        setValue(read());
-        const follow = (): void => setValue(read());
+        const follow = (): void => setValue(read);
+        follow();
         window.addEventListener(changed, follow);
         return () => window.removeEventListener(changed, follow);
     }, [key]);
 
-    return [value, (text) => writeKept(key, text)];
+    return value;
 }
 
 /** Tells every part of the page that a preference changed, as the theme does. */

@@ -2,13 +2,10 @@
 // or closed as the player left it, in this browser.
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../text.ts";
+import { Chevron } from "./chevron.tsx";
 
 // Up to this width the cards start closed.
 const narrow = "(max-width: 600px)";
-
-// The chevron: down while the card is closed, turned up once it is open.
-const chevronPath = "M6 9.5l6 6 6-6";
 
 /**
  * Whether a card is open, and what opens and closes it: only the player's click, which the browser remembers by the card's name; the page setting it is not.
@@ -58,13 +55,7 @@ export function CardHeader(
             {title}
             {!open && preview !== undefined && <span class="preview" dir="auto" aria-hidden="true">{preview}</span>}
             {note !== undefined && <span class="card-head-note">{note}</span>}
-            {!fixed && (
-                <span class="chevron-tip tip-left" aria-hidden="true" data-tip={open ? t("Close") : t("Open")}>
-                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d={chevronPath} />
-                    </svg>
-                </span>
-            )}
+            {!fixed && <Chevron open={open} />}
         </summary>
     );
 }

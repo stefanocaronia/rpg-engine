@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef } from "preact/hooks";
 import { SomeoneName } from "../acts/names.tsx";
 import type { Fighter, Member, SheetCards, SheetGroup, ShownScene, ShownWidget } from "../data.ts";
 import { WidgetsContext } from "../packages/widgets.tsx";
+import { chooseAlong } from "../parts/arrows.ts";
 import { CardHead, CardHeader, useOpen } from "../parts/card.tsx";
 import { Icon, iconPath } from "../parts/icons.tsx";
 import { fieldLabel, itemLabel, phraseLabel, shownText, strangerLabel } from "../parts/labels.ts";
@@ -15,7 +16,7 @@ import { Bar } from "../parts/widgets.tsx";
 import { sideOf, Token } from "../sheet/party.tsx";
 import { PersonPanel, type PersonShown, personShown } from "../sheet/person-panel.tsx";
 import { type FreeRoll, SheetAtHand } from "../sheet/sheet.tsx";
-import { arrowStep, numberText, t } from "../text.ts";
+import { numberText, t } from "../text.ts";
 
 /** The player character's sheet as the page read it, for its card. */
 export interface OwnSheet
@@ -199,18 +200,7 @@ function CardSwitch({ players, shown, onShow }: { players: Member[]; shown: stri
 {
     const row = useRef<HTMLDivElement>(null);
 
-    const move = (event: KeyboardEvent): void => {
-        const buttons = [...row.current?.querySelectorAll("button") ?? []];
-        const at = buttons.indexOf(event.target as HTMLButtonElement);
-        const step = arrowStep(event.key, true);
-        const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : step === 0 ? -1 : (at + step + buttons.length) % buttons.length;
-
-        if (to >= 0) {
-            event.preventDefault();
-            buttons[to]?.focus();
-            buttons[to]?.click();
-        }
-    };
+    const move = (event: KeyboardEvent): void => chooseAlong(row.current, event);
 
     return (
         <div class="at-hand-switch" role="group" aria-label={t("Whose card")} ref={row} onKeyDown={move}>

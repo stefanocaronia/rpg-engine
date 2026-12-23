@@ -6,6 +6,7 @@ import { SomeoneName } from "../acts/names.tsx";
 import { sectionAddress } from "../address.ts";
 import type { Member, PartyPlace, ShownPerson, ShownPlace, ShownScene } from "../data.ts";
 import { WidgetCards, WidgetsContext } from "../packages/widgets.tsx";
+import { Chevron } from "../parts/chevron.tsx";
 import { effectLabel, sinceDateLabel } from "../parts/game-words.ts";
 import { cardIcons, Icon } from "../parts/icons.tsx";
 import { sceneTypeLabel, strangerLabel } from "../parts/labels.ts";
@@ -157,11 +158,7 @@ function PlaceLine({ place }: { place: ShownPlace; })
                     <Icon name="scene" />
                 </span>
                 <h2 id="place-name">{place.name}</h2>
-                {place.around.length > 0 && (
-                    <ul class="place-env" aria-label={t("Around")}>
-                        {place.around.map((item) => <Surrounding key={`${"effect" in item ? item.effect : item.name} ${item.place ?? ""}`} item={item} name={place.name} link={link} />)}
-                    </ul>
-                )}
+                <Surroundings place={place} link={link} />
                 {text !== "" && <DescriptionToggle open={open} controls="place-line-text" onToggle={() => setOpen(!open)} />}
             </div>
             {open && (
@@ -179,11 +176,7 @@ function DescriptionToggle({ open, controls, onToggle }: { open: boolean; contro
     return (
         <button type="button" class="place-line-toggle" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
             {t("Description")}
-            <span class="chevron-tip tip-left" aria-hidden="true" data-tip={open ? t("Close") : t("Open")}>
-                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 9.5l6 6 6-6" />
-                </svg>
-            </span>
+            <Chevron open={open} />
         </button>
     );
 }
@@ -240,11 +233,7 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
                 </ol>
             )}
             <h2 id="place-name">{place.name}</h2>
-            {place.around.length > 0 && (
-                <ul class="place-env" aria-label={t("Around")}>
-                    {place.around.map((item) => <Surrounding key={`${"effect" in item ? item.effect : item.name} ${item.place ?? ""}`} item={item} name={place.name} link={link} />)}
-                </ul>
-            )}
+            <Surroundings place={place} link={link} />
             {fold && text !== "" && <DescriptionToggle open={fold.open} controls="place-band-text" onToggle={fold.onToggle} />}
         </div>
     );
@@ -283,6 +272,16 @@ function PlaceBand({ place, fold }: { place: ShownPlace; fold?: { open: boolean;
                 )}
             </header>
         );
+}
+
+/** What holds in the place; nothing where nothing does. */
+function Surroundings({ place, link }: { place: ShownPlace; link: LinkTo; })
+{
+    return place.around.length === 0 ? null : (
+        <ul class="place-env" aria-label={t("Around")}>
+            {place.around.map((item) => <Surrounding key={`${"effect" in item ? item.effect : item.name} ${item.place ?? ""}`} item={item} name={place.name} link={link} />)}
+        </ul>
+    );
 }
 
 /**

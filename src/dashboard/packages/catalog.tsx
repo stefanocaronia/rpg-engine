@@ -3,12 +3,13 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Catalog, CatalogEntry, PackageKind, PackagesView, ShownInstalledAvatar, ShownInstalledTheme, ShownLanguage } from "../api.ts";
 import { writing } from "../kind.ts";
+import { chooseAlong } from "../parts/arrows.ts";
 import { useMedia } from "../parts/card.tsx";
 import { Icon, type IconName } from "../parts/icons.tsx";
 import { phraseLabel, systemNameLabel } from "../parts/labels.ts";
 import { ThemePicture } from "../parts/theme-picture.tsx";
 import { languageName } from "../settings/languages.ts";
-import { arrowStep, foldedText, isolated, t } from "../text.ts";
+import { foldedText, isolated, t } from "../text.ts";
 import { Origin, PackageRow, pageLanguage, type RowState, SaidNote, WorkNote } from "./rows.tsx";
 
 // The rows of the catalog shown before "Show more": fewer on a phone, where the installed come after it.
@@ -148,18 +149,7 @@ export function CatalogList(
     };
 
     // The chips are one stop of Tab; the arrows go along them, as the page reads.
-    const chipKey = (event: KeyboardEvent): void => {
-        const buttons = [...chips.current?.querySelectorAll("button") ?? []];
-        const at = buttons.indexOf(event.target as HTMLButtonElement);
-        const step = arrowStep(event.key, true);
-        const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : step === 0 ? -1 : (at + step + buttons.length) % buttons.length;
-
-        if (to >= 0) {
-            event.preventDefault();
-            buttons[to]?.focus();
-            buttons[to]?.click();
-        }
-    };
+    const chipKey = (event: KeyboardEvent): void => chooseAlong(chips.current, event);
 
     const chip = (one: PackageKind | "all", count: number) => (
         <button type="button" key={one} aria-pressed={chosen === one} tabIndex={chosen === one ? 0 : -1} onClick={() => setKind(one)}>

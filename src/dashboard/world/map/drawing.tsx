@@ -7,7 +7,7 @@ import { biomes, placeKinds } from "../../parts/map-symbols.ts";
 import { numberText, t } from "../../text.ts";
 import type { TownScene } from "../town/blocks.ts";
 import { TownDrawing, TownPatterns, type TownWeight } from "../town/drawing.tsx";
-import { circle, distance, inside } from "../town/polygons.ts";
+import { circle, distance, inside, lengthOf, middleOf } from "../town/polygons.ts";
 import { boxesAlong, placeRealNames, type RealCity, sightOf } from "../town/real/city.ts";
 import { realTransform, realWayParts } from "../town/real/drawing.tsx";
 import { seeded, streetKinds, type WayShape } from "./courses.ts";
@@ -17,7 +17,7 @@ import { type Area, type MapLayout, partyTown, shownSpots, type Spot, townOpen, 
 import { type Box, coveredMarks, freeWayNames, namedInTowns, nameRun, pathOf, placeAreaLabels, placedBox, placeLabels, spreadMarks, visiblePart } from "./screen.ts";
 import { biomeLook, kindOf, PlaceSymbol, radiusOf, weightOf } from "./symbols.tsx";
 import { hexStrength, type MapView, scaleBar, waterAsCircles, worldNearest } from "./view.ts";
-import { lengthOfRun, riverWidth, WayDrawing, wayLook, wayRank, WaysJoined } from "./ways.tsx";
+import { riverWidth, WayDrawing, wayLook, wayRank, WaysJoined } from "./ways.tsx";
 
 // How far off the screen a place is still drawn, for its name, and how far a crowded symbol may be set from its place, in pixels.
 const markMargin = 60;
@@ -198,7 +198,7 @@ export function Drawing(
         const whole = nameRun(screen(way.course), way.nameStops, minimum);
         // Near a town, a street runs off the screen: its name goes on the part in sight.
         const seen = whole === undefined || view.s <= worldNearest ? whole : visiblePart(whole, width, height);
-        const run = seen === undefined || seen.length < 2 || lengthOfRun(seen) < minimum ? undefined : seen;
+        const run = seen === undefined || seen.length < 2 || lengthOf(seen) < minimum ? undefined : seen;
         // The bends of a river or a path would scatter its name: it goes along their way instead, beside them.
         return run === undefined || ["road", ...streetKinds].includes(wayLook(way.kind)) ? run : [run[0], run.at(-1) as MapPoint];
     });
@@ -533,12 +533,6 @@ function paintedNameSpots(region: Region, hexes: Hex[]): Hex[]
     const own = hexes.filter((hex) => hex.lit && hex.region === region.name);
     const middle = own.length === 0 ? region : middleOf(own);
     return own.sort((first, second) => Math.hypot(first.x - middle.x, first.y - middle.y) - Math.hypot(second.x - middle.x, second.y - middle.y)).slice(0, 12);
-}
-
-/** The middle of a cell's corners, or of a point. */
-function middleOf(points: MapPoint[]): MapPoint
-{
-    return { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
 }
 
 /**

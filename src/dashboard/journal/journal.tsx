@@ -430,17 +430,7 @@ function QuestCard({ quest, followed, onFollow }: { quest: ShownQuest; followed:
                 </div>
             )}
             {quest.goals.length > 0 && <Goals quest={quest} />}
-            {(quest.counters.length > 0 || quest.clock !== undefined) && (
-                <div class="quest-measures">
-                    {quest.counters.map((counter) => <QuestBar key={counter.field} counter={counter} />)}
-                    {quest.clock !== undefined && (
-                        <span class="quest-clock">
-                            <ClockFace clock={quest.clock} hidden />
-                            <span>{quest.clock.name ?? t("Clock")} {quest.clock.value}/{quest.clock.max}</span>
-                        </span>
-                    )}
-                </div>
-            )}
+            <QuestMeasures quest={quest} />
         </article>
     );
 }
@@ -469,8 +459,24 @@ function QuestFace({ quest, small = false }: { quest: ShownQuest; small?: boolea
     );
 }
 
+/** How far a quest is: its counters as bars and its clock; nothing when it has neither. */
+export function QuestMeasures({ quest }: { quest: Pick<ShownQuest, "counters" | "clock">; })
+{
+    return quest.counters.length === 0 && quest.clock === undefined ? null : (
+        <div class="quest-measures">
+            {quest.counters.map((counter) => <QuestBar key={counter.field} counter={counter} />)}
+            {quest.clock !== undefined && (
+                <span class="quest-clock">
+                    <ClockFace clock={quest.clock} hidden />
+                    <span>{quest.clock.name ?? t("Clock")} {quest.clock.value}/{quest.clock.max}</span>
+                </span>
+            )}
+        </div>
+    );
+}
+
 /** A counter of a quest as a bar: clues 3/5. */
-export function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
+function QuestBar({ counter }: { counter: ShownQuest["counters"][number]; })
 {
     return <MeasureBar label={phraseLabel(fieldLabel(counter.field))} value={counter.value} max={counter.max} />;
 }

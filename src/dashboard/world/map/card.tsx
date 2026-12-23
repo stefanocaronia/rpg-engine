@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../../parts/icons.tsx";
 import { OutLink } from "../../parts/out-link.tsx";
 import { pageDirection, t } from "../../text.ts";
 import { PlaceCard } from "../place-card.tsx";
+import { middleOf } from "../town/polygons.ts";
 import { useRealCities } from "../town/real/streets.ts";
 import { trailCourse, waterOf, wayShapes } from "./courses.ts";
 import { Drawing } from "./drawing.tsx";
@@ -438,11 +439,6 @@ function shownPoint(map: WorldMap, layout: MapLayout, lifted: Lifted, name: stri
 function hasCard(layout: MapLayout, name: string): boolean
 {
     return layout.spots.some((one) => one.name === name);
-}
-
-function middleOf(points: { x: number; y: number; }[]): { x: number; y: number; }
-{
-    return { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
 }
 
 function spreadOf(points: { x: number; y: number; }[]): number

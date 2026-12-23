@@ -143,18 +143,6 @@ export function toSegment(point: MapPoint, from: MapPoint, to: MapPoint): number
     return Math.hypot(point.x - from.x - share * dx, point.y - from.y - share * dy);
 }
 
-/** How far a point is from a line. */
-export function toLine(point: MapPoint, line: MapPoint[]): number
-{
-    let best = Infinity;
-
-    for (let index = 1; index < line.length; index++) {
-        best = Math.min(best, toSegment(point, line[index - 1], line[index]));
-    }
-
-    return best;
-}
-
 /** A circle as a polygon of `steps` corners, counter-clockwise. */
 export function circle(centre: MapPoint, radius: number, steps: number): MapPoint[]
 {
@@ -164,4 +152,16 @@ export function circle(centre: MapPoint, radius: number, steps: number): MapPoin
 export function distance(first: MapPoint, second: MapPoint): number
 {
     return Math.hypot(first.x - second.x, first.y - second.y);
+}
+
+/** How long a line is, along its points. */
+export function lengthOf(line: MapPoint[]): number
+{
+    return line.reduce((sum, point, index) => (index === 0 ? 0 : sum + distance(point, line[index - 1])), 0);
+}
+
+/** The middle of some points: the mean of them. */
+export function middleOf(points: MapPoint[]): MapPoint
+{
+    return { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
 }

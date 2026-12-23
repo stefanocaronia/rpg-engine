@@ -3,12 +3,18 @@
 import { describe, expect, it } from "vitest";
 import type { MapPoint } from "../src/dashboard/data.ts";
 import { type Block, blocksFrom, blocksOf, cellKm, placeReach, townLevel, type TownScene, wayReach, wayWidths } from "../src/dashboard/world/town/blocks.ts";
-import { centroid, circle, distance, toLine } from "../src/dashboard/world/town/polygons.ts";
+import { centroid, circle, distance, toSegment } from "../src/dashboard/world/town/polygons.ts";
 
 type Node = { type: unknown; props: Record<string, unknown> & { children?: unknown; }; };
 
 // The page's .tsx modules are typed by the page's own tsconfig, which has JSX, not by the tests': loaded by their address, with their functions' types.
 const { TownDrawing } = await import(new URL("../src/dashboard/world/town/drawing.tsx", import.meta.url).href) as { TownDrawing: (props: Record<string, unknown>) => Node; };
+
+/** How far a point is from a line. */
+function toLine(point: MapPoint, line: MapPoint[]): number
+{
+    return Math.min(...line.slice(1).map((end, index) => toSegment(point, line[index], end)));
+}
 
 /** Every element of a drawing, the parts it holds drawn too. */
 function nodesOf(node: unknown): Node[]

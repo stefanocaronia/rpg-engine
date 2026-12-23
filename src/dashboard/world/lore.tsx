@@ -8,6 +8,7 @@ import { pictureAddress, readView, type WorldView } from "../api.ts";
 import type { KnownEntry, Member, PersonKnown, PlaceKnown, SheetGroup, ShownDocument, ThingKnown } from "../data.ts";
 import { writing } from "../kind.ts";
 import { PackageCards } from "../packages/widgets.tsx";
+import { chooseAlong } from "../parts/arrows.ts";
 import { useMedia } from "../parts/card.tsx";
 import { ChangedLine } from "../parts/changed.tsx";
 import { Icon } from "../parts/icons.tsx";
@@ -16,7 +17,7 @@ import { knowersOf, type LinkTo, Markdown, plainLine } from "../parts/markdown.t
 import { PictureButton, PicturePlace, PictureSpot, useDrawn } from "../parts/picture.tsx";
 import { Token } from "../sheet/party.tsx";
 import { SheetToRead } from "../sheet/sheet.tsx";
-import { arrowStep, capitalized, foldedText, t } from "../text.ts";
+import { capitalized, foldedText, t } from "../text.ts";
 import { documentLook, foundLore, groupedLore, knownTo, type LoreEntry, type LoreGroup, loreGroupOf, strangerEntries } from "./known.ts";
 import { PersonPage } from "./reader/person.tsx";
 import { PlacePage } from "./reader/place.tsx";
@@ -531,18 +532,7 @@ function FilterChips<Key extends string>(
 {
     const row = useRef<HTMLDivElement>(null);
 
-    const move = (event: KeyboardEvent): void => {
-        const buttons = [...row.current?.querySelectorAll("button") ?? []];
-        const at = buttons.indexOf(event.target as HTMLButtonElement);
-        const step = arrowStep(event.key, true);
-        const to = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : step === 0 ? -1 : (at + step + buttons.length) % buttons.length;
-
-        if (to >= 0) {
-            event.preventDefault();
-            buttons[to]?.focus();
-            buttons[to]?.click();
-        }
-    };
+    const move = (event: KeyboardEvent): void => chooseAlong(row.current, event);
 
     const chip = (key: Key | undefined, name: string, count: number, member?: Member) => (
         <button

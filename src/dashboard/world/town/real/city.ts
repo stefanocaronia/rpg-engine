@@ -3,8 +3,9 @@
 // so that near only the squares in sight are drawn; its areas one path a kind; each named way's pieces joined into runs, so that its name is written once.
 // Pure, so the tests read it.
 import type { MapPoint, RealStreets } from "../../../data.ts";
-import { type Box, visiblePart } from "../../map/screen.ts";
+import { type Box, overlaps, visiblePart } from "../../map/screen.ts";
 import { blocksFrom } from "../blocks.ts";
+import { lengthOf } from "../polygons.ts";
 
 /** A real city made ready to draw. */
 export interface RealCity
@@ -376,11 +377,6 @@ function meets(one: KmBox, other: KmBox): boolean
     return one.left <= other.right && other.left <= one.right && one.low <= other.high && other.low <= one.high;
 }
 
-function lengthOf(points: MapPoint[]): number
-{
-    return points.reduce((sum, point, index) => (index === 0 ? 0 : sum + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y)), 0);
-}
-
 /** Boxes on the screen in square cells, so that a name looks only at those near it, however many there are. */
 class BoxGrid
 {
@@ -404,7 +400,7 @@ class BoxGrid
 
     free(boxes: Box[]): boolean
     {
-        return boxes.every((box) => this.keysOf(box).every((key) => !(this.cells.get(key) ?? []).some((other) => overlap(box, other))));
+        return boxes.every((box) => this.keysOf(box).every((key) => !(this.cells.get(key) ?? []).some((other) => overlaps(box, other))));
     }
 
     private keysOf(box: Box): string[]
@@ -419,9 +415,4 @@ class BoxGrid
 
         return keys;
     }
-}
-
-function overlap(one: Box, other: Box): boolean
-{
-    return one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
 }

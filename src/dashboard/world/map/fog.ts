@@ -1,6 +1,7 @@
 // What the fog lifts and the hexes drawn: around the places, over the regions, along the ways and the trail; the hexes of the drawing, which grow as the
 // map goes farther, the regions' edges and the marks of their biomes. Hexes are only the drawing, never a measure.
 import type { MapPoint, WorldMap } from "../../data.ts";
+import { toSegment } from "../town/polygons.ts";
 import { seeded, type WayShape } from "./courses.ts";
 import { geographyOf, hexCentre, hexCorners, hexKey, hexKm, hexOfPoint, ownCircle, type Region } from "./geography.ts";
 import type { Area, MapLayout } from "./layout.ts";
@@ -260,11 +261,4 @@ function nearSegment(grid: Map<string, [MapPoint, MapPoint][]>, point: MapPoint,
     }
 
     return false;
-}
-
-export function toSegment(point: MapPoint, from: MapPoint, to: MapPoint): number
-{
-    const [dx, dy] = [to.x - from.x, to.y - from.y];
-    const share = Math.max(0, Math.min(1, ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(point.x - from.x - share * dx, point.y - from.y - share * dy);
 }

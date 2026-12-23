@@ -2,8 +2,8 @@
 // folds it, its chevron saying which way; folded or not as the player left it, in this browser. A group with nothing to fold has its heading alone.
 import type { ComponentChildren, RefObject } from "preact";
 import { useEffect } from "preact/hooks";
+import { Chevron } from "../parts/chevron.tsx";
 import { useKeptText } from "../shell/prefs.ts";
-import { t } from "../text.ts";
 
 export function LauncherGroup({ id, title, sign, count, reveal, focus, children }: {
     /** The heading's id; its body's is this with `-body`, and where the browser keeps whether it is folded. */
@@ -46,11 +46,7 @@ export function LauncherGroup({ id, title, sign, count, reveal, focus, children 
                             <span class="launcher-sign">{sign}</span>
                             {title}
                             <span class="launcher-count num">{count}</span>
-                            <span class="chevron-tip tip-left" aria-hidden="true" data-tip={open ? t("Close") : t("Open")}>
-                                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M6 9.5l6 6 6-6" />
-                                </svg>
-                            </span>
+                            <Chevron open={open} />
                         </button>
                     </h2>
                 )

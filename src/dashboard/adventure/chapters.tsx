@@ -8,8 +8,7 @@ import { useEffect, useId, useRef } from "preact/hooks";
 import { sectionAddress } from "../address.ts";
 import { pictureAddress } from "../api.ts";
 import type { AdventureChapter, AdventureDocument, PageEntry, PlaceEntry, RoadEntry, ShownQuest } from "../data.ts";
-import { Goals, MeasureBar, QuestBar } from "../journal/journal.tsx";
-import { ClockFace } from "../parts/clock.tsx";
+import { Goals, MeasureBar, QuestMeasures } from "../journal/journal.tsx";
 import { byDateLabel } from "../parts/game-words.ts";
 import { Icon } from "../parts/icons.tsx";
 import { placeKindLabel } from "../parts/map-symbols.ts";
@@ -325,17 +324,7 @@ function Quest({ quest, lacks, links, ask }: { quest: ShownQuest; lacks: Lack[];
             {parts.length > 0 && <p class="adventure-facts">{parts.map((part, index) => <span key={index}>{index > 0 && " · "}{part}</span>)}</p>}
             {quest.text !== "" && <Markdown text={quest.text} link={links} />}
             {quest.goals.length > 0 && <Goals quest={quest} />}
-            {(quest.counters.length > 0 || quest.clock !== undefined) && (
-                <div class="quest-measures">
-                    {quest.counters.map((counter) => <QuestBar key={counter.field} counter={counter} />)}
-                    {quest.clock !== undefined && (
-                        <span class="quest-clock">
-                            <ClockFace clock={quest.clock} hidden />
-                            <span>{quest.clock.name ?? t("Clock")} {quest.clock.value}/{quest.clock.max}</span>
-                        </span>
-                    )}
-                </div>
-            )}
+            <QuestMeasures quest={quest} />
         </Entry>
     );
 }

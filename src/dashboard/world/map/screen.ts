@@ -1,5 +1,6 @@
 // The map on the screen, in pixels: where the names go so that they leave the others free, the symbols set apart in a crowd, the lines as SVG paths.
 import type { MapPoint } from "../../data.ts";
+import { lengthOf } from "../town/polygons.ts";
 
 /** A rectangle on the screen, in pixels. */
 export interface Box
@@ -32,7 +33,7 @@ export interface PlacedLabel
 }
 
 // How many square pixels of a town a place's symbol and name take, so that a big town far is not a wall of names.
-export const labelRoom = 14000;
+const labelRoom = 14000;
 
 /**
  * The labels where they fit, heaviest first: right of the mark, left, above, below, then at its corners; a label that finds no room on the screen, or that
@@ -361,9 +362,4 @@ function clipSegment(from: MapPoint, to: MapPoint, left: number, top: number, ri
     }
 
     return enter > leave ? undefined : [{ x: from.x + dx * enter, y: from.y + dy * enter }, { x: from.x + dx * leave, y: from.y + dy * leave }];
-}
-
-function lengthOf(points: MapPoint[]): number
-{
-    return points.reduce((sum, point, index) => (index === 0 ? 0 : sum + Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y)), 0);
 }

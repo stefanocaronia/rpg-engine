@@ -3,6 +3,7 @@
 import type { VNode } from "preact";
 import type { MapPoint } from "../../data.ts";
 import { blocksFrom, streetLeast, streetWeights, wayWidths } from "../town/blocks.ts";
+import { lengthOf } from "../town/polygons.ts";
 import type { RealWayParts } from "../town/real/drawing.tsx";
 import { cutLine, waterWidths, type WayShape } from "./courses.ts";
 import { fading, pathOf, riverOutline } from "./screen.ts";
@@ -85,7 +86,7 @@ function wayParts(way: WayShape, look: string, screen: (points: MapPoint[]) => M
     const street = ["avenue", "street", "alley", "stairs"].includes(look);
     const wide = Math.max(streetLeast[look] ?? 0, (wayWidths[look] ?? 0.01) * s);
     const tails = way.tails.flatMap((tail) =>
-        fading(screen(s <= worldNearest ? tail.course : cutLine(tail.course, lengthOfRun(tail.course) * worldNearest / s))).map((piece, index) => (
+        fading(screen(s <= worldNearest ? tail.course : cutLine(tail.course, lengthOf(tail.course) * worldNearest / s))).map((piece, index) => (
             <path
                 key={`${tail.from} ${index}`}
                 class={`tail ${look}`}
@@ -119,10 +120,4 @@ export function riverWidth(s: number, weight: number): { from: number; to: numbe
 {
     const metres = waterWidths.river / 1000 * s;
     return { from: Math.max(1.6 * weight, metres), to: Math.max(4.6 * weight, metres) };
-}
-
-/** How long a line is, in the units of its points. */
-export function lengthOfRun(points: MapPoint[]): number
-{
-    return points.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
 }
