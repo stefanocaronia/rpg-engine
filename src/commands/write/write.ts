@@ -261,8 +261,9 @@ function writtenPage(input: WriteInput, context: Context, real: string[], realLa
     const root = requireCampaign(context.folder);
     const reference = parsePageReference(input.page);
 
-    if (input.section !== undefined && reference.section !== undefined) {
-        throw new Error("Give the section either in the page name (Page#Section) or as section, not both.");
+    // The same section said twice is no doubt.
+    if (input.section !== undefined && reference.section !== undefined && comparableText(input.section) !== comparableText(reference.section)) {
+        throw new Error("Give the section either in the page name (Page#Section) or as section: these are two different ones.");
     }
 
     const section = input.section ?? reference.section;

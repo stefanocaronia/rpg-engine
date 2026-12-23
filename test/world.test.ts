@@ -101,7 +101,7 @@ describe("rpg write", () => {
             [["write", "Varro", "--set", "role"], `Write a field as field=value, not "role". To remove a field, use unset.`],
             [["write", "Varro", "--set", "1st=x"], `"1st" cannot be a field name`],
             [["write", "Varro", "--section", "I piani"], "Give the text to write."],
-            [["write", "Varro#I piani", "--section", "I piani", "--text", "x"], "Give the section either in the page name (Page#Section) or as section, not both."],
+            [["write", "Varro#I piani", "--section", "I dubbi", "--text", "x"], "Give the section either in the page name (Page#Section) or as section: these are two different ones."],
             [["show", "Nessuno"], "There is no page named Nessuno. Look for it with the find command."],
         ];
 

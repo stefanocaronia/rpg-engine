@@ -95,6 +95,12 @@ describe("introduction, sections and secrets", () => {
         expect((await rpg("write", "Varro", "--secret", "--text", "Altro.")).output).toBe("Give the secret's name, as Page#Name, to write a secret.");
     });
 
+    it("takes the same section said twice, in the page's name and as section (T-584)", async () => {
+        await rpg("write", "Varro", "--type", "character", "--text", "Alchimista.");
+        expect((await rpg("write", "Varro#Il piano", "--section", "il piano", "--text", "Fuggire.")).output).toContain('wrote "il piano"');
+        expect(pageFile("world/characters/Varro.md")).toContain("Fuggire.");
+    });
+
     it("removes a section or a secret with empty text", async () => {
         await rpg("write", "Varro", "--type", "character", "--text", "Alchimista.\n\n## Cosa vuole\n\nLa figlia.\n\n> [!secret] La cripta\n> Sotto il mulino.\n\n## Il passato\n\nUn maestro.\n\n### Gli studi\n\nA Corvara.");
         expect((await rpg("write", "Varro#La cripta", "--text=")).output).toBe(`Updated Varro (character, world/characters/Varro.md): removed "La cripta".`);
