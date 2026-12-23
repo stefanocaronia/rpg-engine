@@ -1,6 +1,6 @@
 // The most a sheet holds (D-449, LIM-1, LIM-2): a number written no higher than the system's formula, as an ability score of 20, and a list no longer, as
 // the spells prepared; what an item or an effect raises is no part of it.
-import { numberOf } from "../../../core/formula.ts";
+import { numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { type FieldChange, type Page, textsIn, type World } from "../../../pages/index.ts";

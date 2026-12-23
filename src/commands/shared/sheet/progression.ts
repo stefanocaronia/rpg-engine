@@ -1,6 +1,6 @@
 // What the classes of a character give (D-201, D-219, PRO-1–PRO-4): the row of each class's table at its level, and the features gained so far, with those its
 // subclasses add. The tables are the pages' own; this is where the system's progression meets the pages of a world.
-import { listItems } from "../../../core/formula.ts";
+import { listItems } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { type Page, pagesWithName, sectionTitles, systemPageNamed, type World } from "../../../pages/index.ts";

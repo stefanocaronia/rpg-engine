@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { conditionMark } from "../src/commands/shared/scene/effects.ts";
-import { parseFormula } from "../src/core/formula.ts";
+import { parseFormula } from "../src/core/formula/index.ts";
 import { findSystem, installedSystems, rollName } from "../src/systems/index.ts";
 import { makeTempFolder, removeFolder } from "./support.ts";
 

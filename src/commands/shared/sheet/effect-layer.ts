@@ -1,5 +1,5 @@
 // The values effects give for a while, as a layer over a page (D-123, EFF-3): read by every command that shows or changes a page's fields.
-import { fieldsNeeded, fieldsRead } from "../../../core/formula.ts";
+import { fieldsNeeded, fieldsRead } from "../../../core/formula/index.ts";
 import { comparableText, sameName, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import { type Effect, formatEffect, readEffects } from "../../../effects/index.ts";

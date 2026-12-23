@@ -1,6 +1,6 @@
 // What the classes give after a write: features, values, items given or read first, and the counters' maxima worked out again
 import type { Context } from "../../core/context.ts";
-import { fieldsRead, listItemNames } from "../../core/formula.ts";
+import { fieldsRead, listItemNames } from "../../core/formula/index.ts";
 import { comparableText, sameName, valueNamed } from "../../core/text.ts";
 import { formatCounter, readCounter } from "../../counters/index.ts";
 import { declaredKind, inheritedFields, type Page, type World } from "../../pages/index.ts";

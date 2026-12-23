@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { requireCampaign } from "../campaign/index.ts";
-import { factorOf, numberOf } from "../core/formula.ts";
+import { factorOf, numberOf } from "../core/formula/index.ts";
 import { appendLogEntry } from "../core/log.ts";
 import { defineCommand } from "../core/registry.ts";
 import { comparableText, sameName, sameWord, valueNamed } from "../core/text.ts";

@@ -1,7 +1,7 @@
 // What does not hold together in a system.yaml the schema takes: its keys name each other, and each name must be there.
 import type { z } from "zod";
 import type { FieldKind } from "../core/field-kind.ts";
-import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, formulaOf, listsOpened, type SystemFormulas } from "../core/formula.ts";
+import { absentValue, everyonesFields, fieldsNeeded, fieldsRead, type Formula, formulaOf, listsOpened, type SystemFormulas } from "../core/formula/index.ts";
 import { pageTypeNames } from "../core/page-types.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
 import { checkAtom, checkAtomProblem } from "./check-atom.ts";

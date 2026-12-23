@@ -2,7 +2,7 @@
 // classes have not.
 import { readChoices, writeChoices } from "../../../campaign/index.ts";
 import type { Context } from "../../../core/context.ts";
-import { listItems, numberOf } from "../../../core/formula.ts";
+import { listItems, numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";

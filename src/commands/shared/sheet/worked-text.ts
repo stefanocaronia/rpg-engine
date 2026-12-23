@@ -1,5 +1,5 @@
 // How worked-out values read in outputs: signed, with their parts (FOR-8)
-import type { FormulaRead } from "../../../core/formula.ts";
+import type { FormulaRead } from "../../../core/formula/index.ts";
 import { declaredKind, weightUnit, type World } from "../../../pages/index.ts";
 import { formatDuration } from "../../../time/index.ts";
 

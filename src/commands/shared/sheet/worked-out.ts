@@ -1,5 +1,5 @@
 // What the game system works out from the fields of a page (D-199, FOR-3–FOR-8): its computed fields, each with the values it came from, and the limits of// its counters. The formulas are the system's data; this is where they meet the pages and the counters.
-import { contributingReads, diceFields, fieldsRead, type Formula, type FormulaRead, type FormulaScope, listItems, numberOf, type WorkedOut, workOut } from "../../../core/formula.ts";
+import { contributingReads, diceFields, fieldsRead, type Formula, type FormulaRead, type FormulaScope, listItems, numberOf, type WorkedOut, workOut } from "../../../core/formula/index.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";
 import { declaredKind, pagesWithName, type World } from "../../../pages/index.ts";

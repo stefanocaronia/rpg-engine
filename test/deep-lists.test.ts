@@ -10,7 +10,7 @@ import { withEffectValues } from "../src/commands/shared/sheet/effect-values.ts"
 import { formulaScope } from "../src/commands/shared/sheet/formula-scope.ts";
 import { workedFields } from "../src/commands/shared/sheet/worked-out.ts";
 import type { Context } from "../src/core/context.ts";
-import { type FormulaRead, parseFormula, workOut } from "../src/core/formula.ts";
+import { type FormulaRead, parseFormula, workOut } from "../src/core/formula/index.ts";
 import { bonusPages, deepListValue, locate, type Page, type World } from "../src/pages/index.ts";
 import { installedSystems } from "../src/systems/index.ts";
 import { inPlay, makeTempFolder, testContext } from "./support.ts";

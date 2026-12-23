@@ -84,7 +84,7 @@ A folder with `system.yaml`, `world/`, `rules/`, `images/`, `LICENSE.md` and `ve
 | Secrets | Only characters know, in `knows`; `reveal` adds | [commands/reveal.ts](../src/commands/reveal.ts) |
 | Counters and money | `current/max` within limits; coins with change | [counters/](../src/counters/), [money/](../src/money/) |
 | Effects | Lines in `effects` over a page's fields, ending at a date, turn, scene or rest | [effects/](../src/effects/) |
-| Formulas and sheet | Computed fields and limits; the character sheet as data, the same in chat and dashboard | [core/formula.ts](../src/core/formula.ts), [commands/shared/sheet/](../src/commands/shared/sheet/) |
+| Formulas and sheet | Computed fields and limits; the character sheet as data, the same in chat and dashboard | [core/formula/](../src/core/formula/), [commands/shared/sheet/](../src/commands/shared/sheet/) |
 | Progression | Levels, features, uses a rest refills, experience | [progression/](../src/progression/) |
 | Rolls and asking | Dice, hidden rolls with proofs, tables, the oracle; questions with buttons | [dice/](../src/dice/), [commands/roll/](../src/commands/roll/), [commands/ask.ts](../src/commands/ask.ts) |
 | Scenes | The open scene in `state.yaml`: who, turns, hostility | [scene/](../src/scene/) |

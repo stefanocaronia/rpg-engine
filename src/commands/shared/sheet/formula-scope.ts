@@ -14,7 +14,7 @@ import {
     type Table,
     type WorkedOut,
     workOut,
-} from "../../../core/formula.ts";
+} from "../../../core/formula/index.ts";
 import { rememberedByObject } from "../../../core/memo.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";

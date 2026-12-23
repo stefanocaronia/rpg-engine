@@ -1,5 +1,5 @@
 // Reads what set, add and remove give: assignments, lists, money, and leaves out fields the system works out
-import { numberOf } from "../../core/formula.ts";
+import { numberOf } from "../../core/formula/index.ts";
 import type { Problem } from "../../core/problem.ts";
 import { comparableText } from "../../core/text.ts";
 import { type Coin, formatAmount, namesCoins, readAmount } from "../../money/index.ts";

@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { closedSettings } from "../campaign/index.ts";
-import { parseRollFormula } from "../core/formula.ts";
+import { parseRollFormula } from "../core/formula/index.ts";
 import { FileStore, withFiles } from "../core/store.ts";
 import { comparableText, valueNamed } from "../core/text.ts";
 import { diceProblem } from "../dice/index.ts";

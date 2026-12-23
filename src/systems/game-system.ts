@@ -1,6 +1,6 @@
 // What an installed system is: its shape and the engine's names for it
 import type { FieldKind } from "../core/field-kind.ts";
-import type { Formula, SystemFormulas } from "../core/formula.ts";
+import type { Formula, SystemFormulas } from "../core/formula/index.ts";
 import type { InstructionPart } from "../core/instruction-parts.ts";
 import { codeAndBase } from "../core/language.ts";
 import type { ImperialUnits } from "../core/length.ts";

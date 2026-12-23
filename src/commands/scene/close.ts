@@ -1,6 +1,6 @@
 // Closing a scene: effects ended, rewards, the fallen, the save, its text
 import type { Context } from "../../core/context.ts";
-import { numberOf } from "../../core/formula.ts";
+import { numberOf } from "../../core/formula/index.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { valueNamed } from "../../core/text.ts";
 import { readCounter } from "../../counters/index.ts";

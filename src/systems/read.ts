@@ -1,7 +1,7 @@
 // Reads and checks a system.yaml, with its version and layers, into a frozen GameSystem
 import { join } from "node:path";
 import type { z } from "zod";
-import { type Formula, formulaOf, readFormulas } from "../core/formula.ts";
+import { type Formula, formulaOf, readFormulas } from "../core/formula/index.ts";
 import { frozen } from "../core/frozen.ts";
 import { readParts } from "../core/instruction-parts.ts";
 import { readLength, readSpeed } from "../core/length.ts";

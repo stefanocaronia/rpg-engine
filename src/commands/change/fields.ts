@@ -1,5 +1,5 @@
 // Finds the field a change names, or says why it can't and how to add it
-import { fieldsRead } from "../../core/formula.ts";
+import { fieldsRead } from "../../core/formula/index.ts";
 import { comparableText, sameName, valueNamed, withArticle } from "../../core/text.ts";
 import { formatCounter, readCounter, readCounterText } from "../../counters/index.ts";
 import { type Coin, formatAmount, readAmount, readSignedAmount } from "../../money/index.ts";

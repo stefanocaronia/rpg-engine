@@ -2,7 +2,7 @@ import { basename, join, relative, resolve, sep } from "node:path";
 import { isReservedName } from "../core/archive-paths.ts";
 import type { FieldKind } from "../core/field-kind.ts";
 import { translationFolder } from "../core/files.ts";
-import type { Formula, SystemFormulas } from "../core/formula.ts";
+import type { Formula, SystemFormulas } from "../core/formula/index.ts";
 import { frozen } from "../core/frozen.ts";
 import { rememberedByObject } from "../core/memo.ts";
 import type { ProgressionRule } from "../core/progression-rule.ts";

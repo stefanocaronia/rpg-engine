@@ -1,5 +1,5 @@
 // What validate says of pages about what the system works out (FOR-7, PRO-5)
-import { diceFields, fieldsRead, type Formula, listItems, parseRollFormula, type RollFormula, tablesRead } from "../../../core/formula.ts";
+import { diceFields, fieldsRead, type Formula, listItems, parseRollFormula, type RollFormula, tablesRead } from "../../../core/formula/index.ts";
 import { rememberedByObject } from "../../../core/memo.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText } from "../../../core/text.ts";

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { campaignFileName, campaignKind, findCampaign, readTextSetting, requireCampaign } from "../../../campaign/index.ts";
 import type { CardAsked, Context } from "../../../core/context.ts";
 import { installedFromFolder, realPath } from "../../../core/files.ts";
-import { type Formula, parseFormula } from "../../../core/formula.ts";
+import { type Formula, parseFormula } from "../../../core/formula/index.ts";
 import { appendLogEntry } from "../../../core/log.ts";
 import type { Asked, Asking, ButtonWords, Game, GameMoment, GamePage, GameView, PackageCode, PackageCommand, PackageEntry, Rolled, RollFor, WidgetText, WidgetValue } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";

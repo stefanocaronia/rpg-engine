@@ -8,7 +8,7 @@ import { strayThingsOf } from "../src/commands/shared/books/adventures.ts";
 import { campaignSystem, campaignWorld } from "../src/commands/shared/campaign/world.ts";
 import { sheetData } from "../src/commands/shared/sheet/sheet.ts";
 import type { Context } from "../src/core/context.ts";
-import { listItems } from "../src/core/formula.ts";
+import { listItems } from "../src/core/formula/index.ts";
 import type { Page } from "../src/pages/index.ts";
 import { installedSystems } from "../src/systems/index.ts";
 import { inPlay, makeTempFolder, testContext, testSystemFolders } from "./support.ts";

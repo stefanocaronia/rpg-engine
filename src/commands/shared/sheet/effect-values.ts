@@ -1,5 +1,5 @@
 // A page's fields with what its effects and bonus pages give, and what it carries (EFF-3, FOR-5, LOAD-1)
-import { factorOf, numberOf } from "../../../core/formula.ts";
+import { factorOf, numberOf } from "../../../core/formula/index.ts";
 import { comparableText } from "../../../core/text.ts";
 import { readEffects } from "../../../effects/index.ts";
 import { bonusPages, carriedWeight, declaredKind, inheritedFields, type Page, readFieldValue, textsIn, type World } from "../../../pages/index.ts";

@@ -1,6 +1,6 @@
 // The character sheet of the game system (D-204, D-207, DAT-2): its groups as show gives them, the fields a character still lacks, and the names a list takes (SYS-8).
 import type { Context } from "../../../core/context.ts";
-import { type Formula, listItemNames, listItems, numberOf } from "../../../core/formula.ts";
+import { type Formula, listItemNames, listItems, numberOf } from "../../../core/formula/index.ts";
 import type { CounterFigureData } from "../../../core/packages/api.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, standsFor, valueNamed } from "../../../core/text.ts";

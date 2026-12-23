@@ -1,5 +1,5 @@
 // The two sides of a state check, as system.yaml writes them (CHK-2)
-import { formulaOf } from "../core/formula.ts";
+import { formulaOf } from "../core/formula/index.ts";
 import type { CheckAtom, CheckOperator } from "./game-system.ts";
 
 const checkForm = "write a formula, one of < <= = != >= >, and another, such as hp <= 0, spent > combat-awareness or has(roles, Solo) = 1; or an effect's name, such as Stable";

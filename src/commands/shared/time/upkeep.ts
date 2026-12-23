@@ -1,7 +1,7 @@
 // What the party uses up each day under the rigor «rules» (D-435, UPK-1–UPK-3): a ration each outside a settlement, the days without food and what they bring,
 // and a word on water.
 import type { Context } from "../../../core/context.ts";
-import { parseFormula } from "../../../core/formula.ts";
+import { parseFormula } from "../../../core/formula/index.ts";
 import { appendLogEntry } from "../../../core/log.ts";
 import { comparableText, sameName, valueNamed, withArticle } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";

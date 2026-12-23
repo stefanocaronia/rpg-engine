@@ -1,5 +1,5 @@
 // What a write says of the pages its page derives from and of those deriving from it: keepers, own values, bases
-import { listItemNames } from "../../core/formula.ts";
+import { listItemNames } from "../../core/formula/index.ts";
 import { comparableText, valueNamed, valueText, withArticle } from "../../core/text.ts";
 import type { Coin } from "../../money/index.ts";
 import {

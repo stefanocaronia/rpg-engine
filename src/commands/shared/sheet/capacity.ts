@@ -1,7 +1,7 @@
 // What a list of things holds (D-661, LIM-3, LIM-4): the most the system's formula works out on who holds, and what each thing takes, once for each piece of a
 // stack; a container's contents, and what a character has equipped, as the hands. A thing that writes nothing takes nothing, as a file in a cyberdeck or a
 // worn armor; a list whose most has no value, as a cart's, holds all.
-import { numberOf } from "../../../core/formula.ts";
+import { numberOf } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, valueNamed } from "../../../core/text.ts";
 import { containerFieldOf, entriesWeight, type FieldChange, inheritedFields, type Page, pagesWithName, type PageType, readEntry, systemPageNamed, textsIn, thingListsOf, weightUnit, type World } from "../../../pages/index.ts";

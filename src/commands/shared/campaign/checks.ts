@@ -1,7 +1,7 @@
 // The state checks (D-467, D-473, CHK-1–CHK-4): what the party and the open scene hold that cannot be true together, said to the master with how to fix it;
 // never a change. The core's rules read the system's own data; a system adds its own with checks.
 import type { Context } from "../../../core/context.ts";
-import { type FormulaScope, workOut } from "../../../core/formula.ts";
+import { type FormulaScope, workOut } from "../../../core/formula/index.ts";
 import type { Problem } from "../../../core/problem.ts";
 import { comparableText, sameWord, valueNamed } from "../../../core/text.ts";
 import { formatCounter, readCounter } from "../../../counters/index.ts";

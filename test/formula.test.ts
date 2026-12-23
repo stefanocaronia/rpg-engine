@@ -2,7 +2,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { FieldKind } from "../src/core/field-kind.ts";
-import { chosenDice, type ComputedData, contributingReads, everyonesFields, fieldsNeeded, fieldsRead, type FormulaScope, numberOf, parseFormula, parseRollFormula, readFormulas, tableOf, workOut } from "../src/core/formula.ts";
+import { chosenDice, type ComputedData, contributingReads, everyonesFields, fieldsNeeded, fieldsRead, type FormulaScope, numberOf, parseFormula, parseRollFormula, readFormulas, tableOf, workOut } from "../src/core/formula/index.ts";
 
 /** A scope over plain fields and the tables given. */
 function scope(fields: Record<string, unknown>, tables: Record<string, Record<string, number>> = {}): FormulaScope

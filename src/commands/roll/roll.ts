@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { readTextSetting, requireCampaign } from "../../campaign/index.ts";
 import type { Context } from "../../core/context.ts";
-import { fieldsRead, numberOf } from "../../core/formula.ts";
+import { fieldsRead, numberOf } from "../../core/formula/index.ts";
 import { appendLogEntry, readLog } from "../../core/log.ts";
 import { defineCommand } from "../../core/registry.ts";
 import { comparableText, sameName, valueNamed } from "../../core/text.ts";
