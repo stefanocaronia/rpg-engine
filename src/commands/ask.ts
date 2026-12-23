@@ -11,8 +11,10 @@ import { findPage, livingPlayers, loadWorld, locate, type Page, playerCharacters
 import { rollName } from "../systems/index.ts";
 import { change } from "./change/change.ts";
 import { placeOnMap } from "./move.ts";
-import { diceKey, hasNames, type LoggedTarget, loggedTarget, namesAsZero, rollerOf, sheetDiceOf, stakeNote, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf, withSheetValues } from "./roll/roll.ts";
 import { campaignSystem, campaignSystemWords, campaignWorld, systemWordsOf } from "./shared/campaign/world.ts";
+import { stakeNote } from "./shared/dice/notes.ts";
+import { diceKey, hasNames, namesAsZero, rollerOf, sheetDiceOf, withSheetValues } from "./shared/dice/sheet-numbers.ts";
+import { type LoggedTarget, loggedTarget, targetBeforeRoll, targetDescription, targetLine, targetNames, targetOf } from "./shared/dice/target.ts";
 import { textList } from "./shared/inputs.ts";
 import { allSaid, type Asker, packagesAsking, packagesRolled } from "./shared/packages/hooks.ts";
 import { placeGrid } from "./shared/places/index.ts";

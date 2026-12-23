@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { commands } from "../src/commands/index.ts";
-import { rollMarkNote } from "../src/commands/roll/roll.ts";
+import { rollMarkNote } from "../src/commands/shared/dice/notes.ts";
 import type { Context, PictureMaker, Player } from "../src/core/context.ts";
 import { SessionStore } from "../src/core/session-store.ts";
 import { FileStore } from "../src/core/store.ts";

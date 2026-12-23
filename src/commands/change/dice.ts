@@ -3,7 +3,7 @@ import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { diceProblem, rollDice } from "../../dice/index.ts";
 import { isPartyMember, type World } from "../../pages/index.ts";
-import { rollMarkNote } from "../roll/roll.ts";
+import { rollMarkNote } from "../shared/dice/notes.ts";
 import { screenNote, screenUp, sealHiddenRoll } from "../shared/scene/master-rolls.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { holderNamed } from "./holder.ts";
