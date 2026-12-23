@@ -1,7 +1,8 @@
 // A living avatar's drawing as the page builds it (D-662): the tree the server sends held again to the allow-lists before a single element is made, and the
 // page's own style sheet of what every living avatar does: one mood at a time, the blink, the breath, a moment's pop, and no motion when the player asked
 // for less. Pure, so that a test reads what the page would build; shell/avatar.tsx builds it.
-import { avatarAttributes, type AvatarNode, avatarTags, type Mood, moods } from "../data.ts";
+import { type AvatarNode, type Mood, moods } from "../data.ts";
+import { avatarAttributes, avatarTags } from "./avatar-names.ts";
 
 /** An element as the page builds it: its name and attributes, all on the lists; the moods it is the group of, whether it blinks or breathes; what it holds. */
 export interface PlannedElement

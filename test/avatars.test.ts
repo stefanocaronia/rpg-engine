@@ -11,7 +11,8 @@ import { avatarFilesNamed, avatarTemplate, drawingAttributes, drawingSent, drawi
 import type { DrawingChild, DrawingNode } from "../src/avatars/index.ts";
 import { pictureSize } from "../src/avatars/pictures.ts";
 import { moods } from "../src/core/mood.ts";
-import { avatarAttributes, avatarTags, moods as pageMoods } from "../src/dashboard/data.ts";
+import { moods as pageMoods } from "../src/dashboard/data.ts";
+import { avatarAttributes, avatarTags } from "../src/dashboard/shell/avatar-names.ts";
 import { makeTempFolder } from "./support.ts";
 
 const robot = readFileSync(join(robotFolder, "avatar.svg"), "utf8");
