@@ -1466,6 +1466,14 @@
         }
     }
 
+    /* Too short for its words, as with larger text: the model, the memory's ring, named in its tooltip, and Disconnect alone. */
+    @container chat-foot (width < 18rem) {
+        .chat-plays.changes > :is(.chat-plays-app, .chat-plays-app + span),
+        .chat-foot :is(.chat-memory-word, .chat-close-host) {
+            display: none;
+        }
+    }
+
     .chat-close {
         flex: none;
         min-height: 28px;
@@ -2051,6 +2059,11 @@
         .chat-words .chat-field-box::before,
         .chat-words .chat-field-box::after {
             inset-inline: 100px 56px;
+        }
+
+        /* What went wrong with the words, clear of the bar under it. */
+        .chat-problem {
+            padding-block-end: 8px;
         }
 
         /* The files attached, over the bar, clear of its edges; their names shorter, for two to stand side by side. */

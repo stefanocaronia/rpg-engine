@@ -1283,6 +1283,10 @@
         margin: 0 0 6px;
     }
 
+    .key-group {
+        container: key-group / inline-size;
+    }
+
     .key-group ul {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -1291,6 +1295,13 @@
         padding: 0;
         font-size: var(--text-secondary);
         list-style: none;
+    }
+
+    /* A group too short for two of its words side by side, as with larger text: one under the other. */
+    @container key-group (width < 11.5rem) {
+        .key-group ul {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     .key-group li {

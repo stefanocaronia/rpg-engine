@@ -163,9 +163,10 @@
         font-size: var(--text-secondary);
     }
 
-    /* A line breaks only between the place and the date, never inside either. */
+    /* A line breaks between the place and the date, inside either only when it is longer than the line. */
     .save-place > span {
-        white-space: nowrap;
+        display: inline-block;
+        max-width: 100%;
     }
 
     .save-at {

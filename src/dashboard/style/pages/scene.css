@@ -259,7 +259,7 @@
     }
 
     .place-view .place-band.low .place-image {
-        height: 112px;
+        height: max(112px, 7rem);
     }
 
     .place-band.over.low .place-caption {
@@ -285,7 +285,7 @@
 
     /* With a scene open, the picture shrinks to a strip. */
     .place-view.with-scene .place-image {
-        height: 220px;
+        height: max(220px, 13.75rem);
         aspect-ratio: auto;
     }
 
@@ -730,7 +730,8 @@
 
     .turn-band {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        /* Who acts keeps room for their name: who comes next goes on two lines first. */
+        grid-template-columns: auto minmax(min-content, 1fr) auto;
         grid-template-areas: "round now next" "line line line";
         align-items: center;
         gap: 10px 18px;
@@ -759,6 +760,14 @@
         background: var(--gold);
         box-shadow: var(--lift), var(--turn-glow);
         color: var(--on-gold);
+    }
+
+    /* A pane too short for its words, as with larger text: who comes next under who acts, as on a phone. */
+    @container pane (width < 26rem) {
+        .turn-band {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "now now" "next round" "line line";
+        }
     }
 
     .round {
@@ -870,6 +879,14 @@
         margin: 0;
         padding-inline-start: 18px;
         border-inline-start: 1px solid var(--rule);
+    }
+
+    @container pane (width < 26rem) {
+        .turn-next {
+            padding: 8px 0 0;
+            border-top: 1px solid var(--rule);
+            border-inline-start: 0;
+        }
     }
 
     .next-who {
@@ -1139,6 +1156,17 @@
         margin: 0 -16px;
     }
 
+    /* What the character is gives way before the name, on more lines. */
+    .at-hand > .card-head > .card-head-note {
+        flex: 0 1 auto;
+        text-align: end;
+    }
+
+    .at-hand > .card-head > h3 {
+        flex: none;
+        max-width: 70%;
+    }
+
     /* With more than one player character in the fight, their tokens in its header, the one whose card shows ringed in the accent (D-480 (7)). */
     .at-hand-switch {
         display: flex;
@@ -1194,6 +1222,7 @@
         }
 
         .at-hand > .card-head > h3 {
+            max-width: none;
             white-space: normal;
             overflow-wrap: anywhere;
         }
@@ -1201,6 +1230,7 @@
         .at-hand > .card-head > .card-head-note {
             grid-area: 2 / 2;
             margin: 0;
+            text-align: start;
         }
 
         .at-hand > .card-head > .icon-button {
@@ -1366,6 +1396,13 @@
 
         .turn-notice:not(.asked-notice) .turn-notice-go {
             font-size: var(--text-secondary);
+        }
+    }
+
+    /* A window short for its words, as a phone's with larger text: whose turn it is whole, on two lines. */
+    @media (width < 20rem) {
+        .turn-notice:not(.asked-notice) > span:not(.turn-notice-go) {
+            white-space: normal;
         }
     }
 

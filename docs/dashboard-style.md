@@ -2,7 +2,7 @@
 
 How the player's dashboard looks, moves and speaks: the tokens and parts of [src/dashboard/style/](../src/dashboard/style/index.css). A new part gets its line.
 
-The dashboard is the table beside the chat where the game is played. It reads like a video game's interface, not an office app: clear first, then good to look at, then a little delight. It never names a game's concepts: a game system brings them as data.
+The dashboard is the table beside the chat. It reads like a video game's interface, not an office app: clear first, then good to look at, then a little delight. It never names a game's concepts: a game system brings them as data.
 
 ## 1. Tokens
 
@@ -15,7 +15,7 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 | Token | Use |
 |---|---|
 | `--paper` | The page's ground |
-| `--panel`, `--panel-2` | A card; a tone above it (nested, or raised parts in the dark theme) |
+| `--panel`, `--panel-2` | A card; a tone above it, nested or raised |
 | `--float` | Controls standing on a card: buttons, fields, segmented controls |
 | `--cell` | The label's cell in a card's lines |
 | `--rule` | Borders and dividing lines |
@@ -74,12 +74,13 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 - **Tabs** (`PageTabs`): muted words, the chosen one in the accent with a bar; never wrap or widen the page: they scroll. The tab and an opened item are in the address. One Tab stop, arrows, Home, End. A `.tab-mark` carries a count or a lack, with tip and name.
 - **Card**: `<details class="group">` with `CardHeader`, keeping the player's open state; on a phone all but the first start closed. Always open: `<section class="card">` with `CardHead`. Never a card inside a card. A theme changes all kinds by `cards` and `--card-*`, never a class.
 - **Buttons**: `.button`; `.gold` for the one main action of a view, `.quiet` secondary, `.danger` for loss. `.icon-button` always with `aria-label` and the same words in `data-tip`; `.tonal` when it floats. What goes somewhere is a link, what does something a button.
-- **Links**: in the accent, thinly underlined; `.md-link` to a game page; `OutLink` out to the web, with the outward arrow after its last word, announced to a screen reader. An address to type elsewhere is text to copy, not a link.
+- **Links**: in the accent, thinly underlined; `.md-link` to a game page; `OutLink` out to the web, with the outward arrow after its last word, announced to a screen reader. An address to type elsewhere is text, not a link.
 - **Chips**: a listed thing (`.chips`), an effect (`.effect`), filters (`.filter-chips`, `aria-pressed`); a search field (`.search`); two to five values as `.segmented`; pictures as its `.tiles`. A setting that counts for nothing now is `.setting.off` with a line saying why, never opacity.
 - **Rows**: a list to open is a column of full-width buttons: name bold, meta muted, number at the end in `.num`. Sentences are lines, not chips.
 - **Changed mark**: a page the campaign changed has a small six-armed asterisk after its name (`ChangedMark`), muted, never inside a control.
 - **List and reader**: a list with a reader beside it from 900 px, in its place below; the open row is a `.list-row` with `aria-current`, the bar at its start; focus goes to the reader's title, Back returns it.
 - **Widgets and package drawings**: draw only with the page's parts and the kit `rpg-engine/page`, in a shadow root that takes this sheet. Good marks are circles in `--ally`, bad ones squares in `--low`.
+- **Backdrop card**: a package's card filled by its lead's figure (`backdrop`), the words over it on the veil. For a state a picture tells at a glance, as the weather, with a few words and values; lists, tables and choices keep the plain card.
 - **Notices** (`.notice`): the page's own messages, `.problem` in `--low`, away in `--warn`, info in the accent, each with its icon. The master's words never go in a notice.
 - **The master's question**: stays in sight over the page, in the serif; only a card that belongs to it uses its frame.
 - **The chat**: never a card; its own ground, no shadow. The master's story in the serif, without bubbles, their work between calls small and muted; the player's at the end side. Out-of-game words differ by shape, never colour. The page draws the engine's marks from its data. An AI app is its name in text, never a logo.
@@ -123,16 +124,15 @@ Two seeds, the robot's navy and gold. A token that changes with the theme is `li
 
 Rules for a package's page code, unchecked:
 
-1. Colours, corners, durations and curves only from the tokens; no font of its own.
+1. Colours, corners and motion as in section 1, only from the tokens; no font of its own.
 2. No words inside a figure, which is `aria-hidden`: words and numbers are the kit's parts (`Text`, `Value`).
-3. Motion only with reduced motion off and with the tokens' lengths.
-4. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>`, pictures from its own folder.
-5. Its buttons are the kit's, reachable by keyboard and named.
-6. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px.
+3. It draws only inside its place: no `document`, no globals, no `style=""` or `<style>`, pictures from its own folder.
+4. Its buttons are the kit's, reachable by keyboard and named.
+5. Seen in both themes, right to left, with reduced motion, at 360 and 1280 px.
 
 ## 6. The style sheet's files
 
-Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and imports the files; the build joins them into one `style.css` for the page and the packages' shadow roots.
+Plain CSS in cascade layers. `index.css` names the layers and imports the files; the build joins them into one `style.css` for the page and the packages' shadow roots.
 
 | Layer | What | Where |
 |---|---|---|
@@ -142,11 +142,11 @@ Plain CSS in cascade layers, no preprocessor. `index.css` names the layers and i
 | `base` | Elements before any part | `base.css` |
 | `parts` | The parts of section 2, a file each | `parts/` |
 | `pages` | What belongs to one page | `pages/` |
-| `theme-style` | A theme's own style sheet, everywhere but Settings | the theme's folder |
+| `theme-style` | A theme's own style sheet | the theme's folder |
 
 - An unlayered sheet, as a package's, wins over all but the guarantees; a rule kept out of its file's layer says why in a comment.
-- A new rule goes in its part's or page's file, inside its `@layer` block; motion inside the reduced-motion query, not in a layer of its own.
-- An `outline` or anything of a tooltip goes in `guarantees.css`, `!important`, with the `--guard-*` colours, never a token.
+- A new rule goes in its part's or page's file, inside its `@layer` block.
+- What goes in `guarantees.css` takes the `--guard-*` colours, never a token.
 - Look for an existing class before adding one. Selectors stay flat.
 - What the page's code measures and sets is `--live-*`; a part's input from its caller, as `--fill`, keeps its name.
 

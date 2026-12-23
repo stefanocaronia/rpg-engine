@@ -22,7 +22,7 @@
         --state-press: 0.14;
         --target: 44px;
         /* A field's height on a computer; the width of the bar at the start of a list's open row. */
-        --field-height: 38px;
+        --field-height: max(38px, 1.75rem);
         --chosen-bar-width: 4px;
         /* The sizes of the words, by their use; the body's own, 15px, is base.css's, and what says nothing inherits it. Past the greatest a size is one moment's
            own, as a roll's total; the story's sizes follow --story-scale where they are read; a drawing's words are in its own units. */

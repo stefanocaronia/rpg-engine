@@ -280,8 +280,8 @@
         text-decoration: none;
     }
 
-    /* A short bar, as beside the chat as tall as the window: the game's day goes first. */
-    @container top-bar (width < 760px) {
+    /* A short bar for its words, as beside the chat as tall as the window or with larger text: the game's day goes first. */
+    @container top-bar (width < 47.5rem) {
         .top-day {
             display: none;
         }
@@ -672,7 +672,8 @@
             gap: 3px;
             min-width: 0;
             color: var(--muted);
-            font-size: var(--text-eyebrow);
+            /* Larger text grows them only as far as their share of the bar: past it their names were cut. */
+            font-size: clamp(10px, var(--text-eyebrow), 13px);
             font-weight: 600;
             text-decoration: none;
         }
