@@ -55,6 +55,8 @@ export function Token(
                 </>
             )}
             {choice !== undefined && <circle class="lm-choice" cx={x} cy={y} r={r + 4} />}
+            {/* Raised, its shadow by itself under it, low and high: they take turns as it breathes, with no need to draw the map again. */}
+            {acting && ["low", "high"].map((height) => <circle key={height} class={`lm-disc lm-cast ${height}`} cx={x} cy={y} r={r} />)}
             {/* A token under glass, its shadow on the paper. */}
             <g filter="url(#lm-drop)">
                 <circle class="lm-disc" cx={x} cy={y} r={r} />

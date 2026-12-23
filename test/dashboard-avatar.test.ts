@@ -2,7 +2,7 @@
 // what the server sent: nothing outside the lists of tags and attributes, no handler, no address that leads out of the avatar's own files.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AvatarNode, ShownAvatar, ShownAvatars } from "../src/dashboard/data.ts";
-import { planDrawing, type PlannedElement } from "../src/dashboard/shell/avatar-tree.ts";
+import { breathesBy, planDrawing, type PlannedElement } from "../src/dashboard/shell/avatar-tree.ts";
 import { avatarValue, campaignAvatarPref, chosenAvatar, takeAvatars } from "../src/dashboard/shell/avatars.ts";
 import { takeSharedPrefs } from "../src/dashboard/shell/prefs.ts";
 
@@ -67,6 +67,15 @@ describe("what of a living drawing the page builds (D-662)", () => {
         expect(face).toMatchObject({ tag: "g", moods: ["happy"], blink: true, breathe: false });
         expect(head).toMatchObject({ tag: "g", moods: [], blink: false, breathe: true });
         expect(words).toMatchObject({ tag: "text", children: [{ text: "hi" }] });
+    });
+
+    it("breathes by transform, but by translate where the drawing has a transform of its own", () => {
+        const headOf = (...head: Parameters<typeof node>): PlannedElement => planDrawing(svg({ ...node(...head), marks: ["breathe"] })).root?.children[0] as PlannedElement;
+        const robot = ".head { transform-box: view-box; transform-origin: 1px 1px; } [data-mood=curious] .head { rotate: -7deg; }";
+        expect(breathesBy(headOf("g", { class: "head" }), robot)).toBe("transform");
+        expect(breathesBy(headOf("g", { transform: "scale(2)" }), robot)).toBe("translate");
+        expect(breathesBy(headOf("g", {}, [node("animateTransform", { attributeName: "transform", type: "rotate" })]), robot)).toBe("translate");
+        expect(breathesBy(headOf("g", {}), "[data-mood=sad] .head{transform:scale(.9)}")).toBe("translate");
     });
 
     it("leaves out a tag outside its list, and an element whose attribute is outside it or runs code, with all it holds", () => {

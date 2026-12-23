@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { AvatarDrawing, Mood, PicturesShownAvatar, ShownAvatar } from "../data.ts";
 import { useMedia } from "../parts/card.tsx";
-import { avatarHooks, avatarMarks, avatarPageCss, planDrawing, type PlannedDrawing, type PlannedElement } from "./avatar-tree.ts";
+import { avatarHooks, avatarMarks, avatarPageCss, breathesBy, planDrawing, type PlannedDrawing, type PlannedElement } from "./avatar-tree.ts";
 
 // A blink lasts this long, every few seconds: the eyes close and open again, each in the style sheet's --quick.
 const blinkLength = 200;
@@ -299,14 +299,14 @@ function builtDrawing(id: string, drawing: AvatarDrawing): SVGSVGElement | undef
         return undefined;
     }
 
-    const svg = built(plan.root) as SVGSVGElement;
+    const svg = built(plan.root, drawing.css) as SVGSVGElement;
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     return svg;
 }
 
-/** An element and all it holds, one by one, by their names on the lists: never markup. */
-function built(plan: PlannedElement): Element
+/** An element and all it holds, one by one, by their names on the lists: never markup; `css`, the drawing's. */
+function built(plan: PlannedElement, css: string): Element
 {
     const element = document.createElementNS(svgNamespace, plan.tag);
     plan.attributes.forEach(([name, value]) => element.setAttribute(name, value));
@@ -315,9 +315,12 @@ function built(plan: PlannedElement): Element
         element.setAttribute(avatarMarks.moods, plan.moods.join(" "));
     }
 
+    if (plan.breathe) {
+        element.setAttribute(avatarMarks.breathe, breathesBy(plan, css));
+    }
+
     element.toggleAttribute(avatarMarks.blink, plan.blink);
-    element.toggleAttribute(avatarMarks.breathe, plan.breathe);
-    element.append(...plan.children.map((child) => ("text" in child ? document.createTextNode(child.text) : built(child))));
+    element.append(...plan.children.map((child) => ("text" in child ? document.createTextNode(child.text) : built(child, css))));
     return element;
 }
 

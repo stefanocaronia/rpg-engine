@@ -1286,8 +1286,26 @@
         color: var(--warn);
     }
 
+    .section-lit {
+        display: none;
+    }
+
+    /* The gold name and picture come and go over the quiet ones: their opacity costs the page nothing, where a colour has it drawn at every frame. */
     @media (prefers-reduced-motion: no-preference) {
         .sections a.your-turn {
+            color: var(--muted);
+        }
+
+        .section-lit {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: inherit;
+            align-items: inherit;
+            justify-content: inherit;
+            gap: inherit;
+            padding: inherit;
+            color: var(--warn);
             animation: turn-pulse 1.6s ease-in-out infinite;
         }
     }
@@ -1295,11 +1313,11 @@
     @keyframes turn-pulse {
         0%,
         100% {
-            color: var(--muted);
+            opacity: 0;
         }
 
         50% {
-            color: var(--warn);
+            opacity: 1;
         }
     }
 

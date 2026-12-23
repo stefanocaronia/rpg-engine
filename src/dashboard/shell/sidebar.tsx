@@ -95,6 +95,7 @@ export function Sidebar(side: SidebarOf)
                             section={tab}
                             current={side.current}
                             kinds={kinds}
+                            pulsing={tab === "scene" && turns && turn}
                             label={named}
                             tip={narrow ? named ?? sectionLabel(tab) : undefined}
                         >
@@ -141,23 +142,33 @@ function PageLink({ page, current, tip, narrow, updates }: { page: (typeof menuP
     );
 }
 
-/** A section's link: its icon, its marks, its name; lit while it is shown; its name in a tooltip where the bar shows the icons alone. */
-function SectionLink({ section, current, kinds, label, tip, children }: {
+/** A section's link: its icon, its marks, its name; lit while it is shown, or `pulsing`; its name in a tooltip where the bar shows the icons alone. */
+function SectionLink({ section, current, kinds, pulsing = false, label, tip, children }: {
     section: SectionTab | (typeof menuPages)[number];
     current: Section;
     kinds?: string | undefined;
+    pulsing?: boolean;
     label?: string | undefined;
     tip?: string | undefined;
     children?: ComponentChildren;
 })
 {
+    const name = <span class="section-name" dir="auto">{sectionLabel(section)}</span>;
     return (
         <a href={sectionAddress(section)} class={kinds === "" ? undefined : kinds} aria-label={label} data-tip={tip} aria-current={section === current ? "page" : undefined}>
             <span class="section-mark">
                 <Icon name={section} />
                 {children}
             </span>
-            <span class="section-name" dir="auto">{sectionLabel(section)}</span>
+            {name}
+            {pulsing && (
+                <span class="section-lit" aria-hidden="true">
+                    <span class="section-mark">
+                        <Icon name={section} />
+                    </span>
+                    {name}
+                </span>
+            )}
         </a>
     );
 }

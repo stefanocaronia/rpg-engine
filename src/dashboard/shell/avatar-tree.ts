@@ -51,6 +51,16 @@ export function planDrawing(root: unknown): PlannedDrawing
 }
 
 /**
+ * What a part breathes by: `transform`, which the browser moves without drawing the page again at every frame, as it does for an SVG's `translate`; but
+ * `translate` where the drawing has a `transform` of its own, which the breath would take the place of.
+ */
+export function breathesBy(part: PlannedElement, css: string): "transform" | "translate"
+{
+    const own = part.attributes.some(([name]) => name === "transform") || part.children.some((child) => "tag" in child && child.tag === "animateTransform") || /(^|[\s;{])transform\s*:/i.test(css);
+    return own ? "translate" : "transform";
+}
+
+/**
  * The page's own sheet of every living avatar, adopted in its shadow root before the drawing's: in the layer avatar-page, which the drawing's layer, drawing,
  * comes after, so that the drawing's rules win over these defaults while the page's !important win over all of the drawing's. The host clips whatever the
  * drawing does, and keeps the box the page gives it.
@@ -106,6 +116,10 @@ export const avatarPageCss = `@layer avatar-page, drawing;
             animation: avatar-breathe 4.8s ease-in-out infinite;
         }
 
+        [${avatarMarks.breathe}="transform"] {
+            animation-name: avatar-breathe-transform;
+        }
+
         svg[${avatarHooks.asleep}] [${avatarMarks.breathe}] {
             animation-duration: 8s;
         }
@@ -130,6 +144,12 @@ export const avatarPageCss = `@layer avatar-page, drawing;
     @keyframes avatar-breathe {
         50% {
             translate: 0 var(--avatar-breathe, 2.25%);
+        }
+    }
+
+    @keyframes avatar-breathe-transform {
+        50% {
+            transform: translateY(var(--avatar-breathe, 2.25%));
         }
     }
 

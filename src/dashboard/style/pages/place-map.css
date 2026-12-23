@@ -493,7 +493,15 @@
     }
 
     .lm-token.acting > g[filter] {
+        filter: none;
+    }
+
+    .lm-cast {
         filter: var(--held);
+    }
+
+    .lm-cast.high {
+        display: none;
     }
 
     /* It breathes in place while it acts, slowly, as if held over the board; still where motion is reduced. */
@@ -502,8 +510,15 @@
             animation: lm-breathe 2.6s var(--ease) infinite;
         }
 
-        .lm-token.acting > g[filter] {
-            animation: lm-breathe-shadow 2.6s var(--ease) infinite;
+        .lm-cast.low {
+            filter: var(--held-low);
+            animation: lm-breathe-low 2.6s var(--ease) infinite;
+        }
+
+        .lm-cast.high {
+            display: inline;
+            filter: var(--held-high);
+            animation: lm-breathe-high 2.6s var(--ease) infinite;
         }
     }
 
@@ -518,14 +533,20 @@
         }
     }
 
-    @keyframes lm-breathe-shadow {
+    @keyframes lm-breathe-low {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes lm-breathe-high {
         0%,
         100% {
-            filter: var(--held-low);
+            opacity: 0;
         }
 
         50% {
-            filter: var(--held-high);
+            opacity: 1;
         }
     }
 
