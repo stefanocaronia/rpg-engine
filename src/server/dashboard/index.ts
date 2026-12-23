@@ -3,9 +3,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { findCampaign, savedPort, savePort } from "../../campaign/index.ts";
 import type { PlayerSetting } from "../../commands/config/dashboard.ts";
-import { importShown } from "../../commands/import/import.ts";
 import { systemTexts } from "../../commands/shared/books/system-texts.ts";
 import { type PageTranslator, pageTranslator } from "../../commands/shared/books/words.ts";
+import { importShown } from "../../commands/shared/imports/progress.ts";
 import type { Catalog, GithubRead } from "../../commands/shared/packages/catalog.ts";
 import { loadCampaignCode } from "../../commands/shared/packages/code/index.ts";
 import { avatarsFolder, themesFolder } from "../../commands/shared/packages/unpacked.ts";

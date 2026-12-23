@@ -7,7 +7,6 @@ import { type Scene, sceneTypes } from "../scene/index.ts";
 import { type GameSystem, rulesetSetting } from "../systems/index.ts";
 import type { GameDate } from "../time/index.ts";
 import { choicesNotes } from "./choices.ts";
-import { importLine } from "./import/import.ts";
 import { houseRulesLine } from "./shared/books/rules.ts";
 import { bookBehind } from "./shared/campaign/book.ts";
 import { allStateChecks, type Contradiction, markStateChecksTold } from "./shared/campaign/checks.ts";
@@ -24,6 +23,7 @@ import { campaignSystem, campaignWorld, countedByGame, playedSettingValue, syste
 import { writingStatus } from "./shared/campaign/writing.ts";
 import { livingMood, masterMood } from "./shared/characters/moods.ts";
 import { quotedOrders } from "./shared/characters/orders.ts";
+import { importLine } from "./shared/imports/progress.ts";
 import { installableSystemsLine } from "./shared/packages/catalog.ts";
 import { loadCampaignCode, packageCodeProblems } from "./shared/packages/code/index.ts";
 import { extensionsLine } from "./shared/packages/extensions.ts";

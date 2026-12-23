@@ -1,12 +1,12 @@
 // The importer's work (D-483 (10), D-484, D-489): the helper outside the chat reads the document piece after piece, then sets the world at the starting point
 // the player chose; the engine keeps the mark, so that a run that stops goes on from there.
 import { join } from "node:path";
-import { readAdventureFolder } from "../../adventures/index.ts";
-import type { DocumentReader } from "../../core/context.ts";
-import { claimImport, dropDocumentText, finishAdventure, importedPages, importStarts, type ImportState, pieceName, readImportState, releaseImport, writeImportState, writtenMark } from "../../importer/index.ts";
-import { coreSection } from "../../instructions/index.ts";
-import type { GameSystem } from "../../systems/index.ts";
-import { partText } from "../shared/campaign/parts.ts";
+import { readAdventureFolder } from "../../../adventures/index.ts";
+import type { DocumentReader } from "../../../core/context.ts";
+import { claimImport, dropDocumentText, finishAdventure, importedPages, importStarts, type ImportState, pieceName, readImportState, releaseImport, writeImportState, writtenMark } from "../../../importer/index.ts";
+import { coreSection } from "../../../instructions/index.ts";
+import type { GameSystem } from "../../../systems/index.ts";
+import { partText } from "../campaign/parts.ts";
 
 // The imports running in this process, by their folder, each with what stops it: a second call never starts a second reader on the same files.
 const running = new Map<string, { work: Promise<void>; stop: AbortController; }>();

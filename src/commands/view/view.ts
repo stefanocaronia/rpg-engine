@@ -12,7 +12,6 @@ import type { GameSystem, SystemWords } from "../../systems/index.ts";
 import { formatGameDate } from "../../time/index.ts";
 import { offeredPages } from "../choices.ts";
 import { type PlayerSetting, setupQuestions, shownPlayerSettings } from "../config/dashboard.ts";
-import { importShown } from "../import/import.ts";
 import { translatingTexts, wantTexts } from "../shared/books/system-texts.ts";
 import { campaignBook, storyScenes } from "../shared/campaign/book.ts";
 import { shownImage } from "../shared/campaign/images.ts";
@@ -23,6 +22,7 @@ import { campaignSystem, campaignWorld, systemWordsOf } from "../shared/campaign
 import { type Knowledge, knowledgeOf, knownPart, knowsPage, playerKnowledge, secretKnownBy, sectionKnownBy, withPagesKnown } from "../shared/characters/knowledge.ts";
 import { lastMoment, livingMood, masterMood } from "../shared/characters/moods.ts";
 import { thoughtsIn, thoughtsType } from "../shared/characters/thoughts.ts";
+import { importShown } from "../shared/imports/progress.ts";
 import { measuresOf, readJourney } from "../shared/places/index.ts";
 import { readOpenScene } from "../shared/scene/scene.ts";
 import { countersText, lineCounters } from "../shared/sheet/counters.ts";

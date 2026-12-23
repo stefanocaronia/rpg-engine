@@ -51,7 +51,7 @@ A page is a markdown file under `world/` ([pages/world/](../src/pages/world/)): 
 A folder or `.zip` with `adventure.yaml` and only `world/`, `images/`, `rules/` and `layers/<system>/world/` ([adventures/](../src/adventures/)).
 
 - `package install` copies it all or nothing, logged, so a save undoes it; `package export` writes the starting world ([commands/shared/books/adventures.ts](../src/commands/shared/books/adventures.ts)).
-- `import` makes a document an adventure, with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/import/run.ts](../src/commands/import/run.ts)).
+- `import` makes a document an adventure, with the player's yes: the engine reads it ([documents/](../src/documents/)), keeps pieces in `.imports/` ([importer/](../src/importer/)), and a fenced helper outside the chat sets the world ([commands/shared/imports/run.ts](../src/commands/shared/imports/run.ts)).
 - `init --kind writing` makes a campaign that only writes one, with a co-author, its document (`view --adventure`) and gaps ([commands/shared/campaign/writing.ts](../src/commands/shared/campaign/writing.ts), [gaps.ts](../src/commands/shared/campaign/gaps.ts)).
 - Its author edits pages by hand ([by-hand.ts](../src/commands/write/by-hand.ts)).
 - `trial` plays a part against a simulated player, in a copy with the adventure installed ([commands/trial/](../src/commands/trial/), [server/trial/](../src/server/trial/)).
