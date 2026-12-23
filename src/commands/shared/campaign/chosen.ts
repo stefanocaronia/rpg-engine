@@ -5,7 +5,7 @@ import type { Context } from "../../../core/context.ts";
 import { realPath } from "../../../core/files.ts";
 import { samePath } from "../../../core/paths.ts";
 import { isInside } from "../../../core/store.ts";
-import { windowYes } from "../../package/consent.ts";
+import { windowYes } from "../packages/consent.ts";
 
 /** What the window asks the player, and what the master hears where none can be shown: how the player gives it instead. */
 export interface OutsideRead

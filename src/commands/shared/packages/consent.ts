@@ -1,8 +1,8 @@
 // The player's own yes to a package not ours (D-441, D-478)
-import { plainText } from "../../confirm/index.ts";
-import type { Context } from "../../core/context.ts";
-import { Refusal } from "../../core/refusal.ts";
-import { isTarball } from "../../packages/index.ts";
+import { plainText } from "../../../confirm/index.ts";
+import type { Context } from "../../../core/context.ts";
+import { Refusal } from "../../../core/refusal.ts";
+import { isTarball } from "../../../packages/index.ts";
 
 /** The player's yes to a package not ours, not given (D-478): they said no or closed the question, or no window could be shown here. */
 class YesRefused extends Refusal

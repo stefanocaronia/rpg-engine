@@ -9,7 +9,7 @@ import { documentAt, documentKinds } from "../../../documents/index.ts";
 import { dropUnlisted, foldersIn, isWithin, type LibraryBook, libraryFolders, libraryReader, type LibraryScope, type LibraryState, libraryState, mostBooks, samePath, saveLibraryFolders } from "../../../library/index.ts";
 import { bookHeadings, findPages, hasAllWords, pageExcerpt, type PageFinding, pageTitle, type SearchedBook } from "../../../rules/index.ts";
 import { layeredSystemWords, systemContentFolders } from "../../../systems/index.ts";
-import { windowYes } from "../../package/consent.ts";
+import { windowYes } from "../packages/consent.ts";
 
 /** What rules shows of the player's books (LIB-7). */
 export interface LibraryAnswer

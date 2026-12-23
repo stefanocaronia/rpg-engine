@@ -3,7 +3,7 @@
 import { type Circle, insidePolygon } from "./cells.ts";
 import { directionTo, distanceBetween, type Point, pointFrom } from "./geometry.ts";
 import { crossesLine, crossingOfLines, distanceToLine, lineLength, nearestOnLine, pointAtLength } from "./lines.ts";
-import { insideArea } from "./real/queries.ts";
+import { insideArea } from "./real/index.ts";
 
 /** The widths of the kinds of way that are water, in metres (CIT-3): a place stays on their bank. A route by sea is no bank. */
 export const waterWidths: Record<string, number> = { river: 30, canal: 14 };
