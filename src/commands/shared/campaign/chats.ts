@@ -33,7 +33,7 @@ export function copyChats(root: string, context: Context): void
 /** Copies the campaign's chats from the hosts' `folders` into its sessions folder, a game's or an adventure's being written alike; how many it wrote. */
 export function copyChatsFrom(root: string, folders: ChatFolders, platform: string): number
 {
-    return keepChats(root, join(root, sessionsFolderName), folders, platform, undoneStretches(root));
+    return keepChats(root, join(root, sessionsFolderName), folders, platform, undoneStretches(root), readLog(root).find((entry) => entry.type === "campaign-created")?.at);
 }
 
 /** The campaign's chats as it keeps them, as of the last turn that ended, the chat going on being the master's own. */

@@ -18,7 +18,7 @@
     /* The plate (D-284): whose roll and which, the dice one by one, the total large on the right; a rare face's words in a band below. */
     .dice-result {
         /* A drawer of the table (D-366): it slides out of the window's foot, cut where it comes from, as from under a table's edge. Where it stands across,
-           which its beat and shudder move, and how much of it is still in the drawer. It is centred in the page's room, never over the chat's panel beside
+           which its beat moves, and how much of it is still in the drawer. It is centred in the page's room, never over the chat's panel beside
            it, whose last lines the player reads as the roll lands (T-499); in the frame, off the side bar too. */
         --plate-x: 0px;
         --plate-in: 0%;
@@ -433,14 +433,10 @@
         color: var(--low);
     }
 
-    /* The plate beats once for the highest face and shudders for the lowest (D-363). */
+    /* The plate beats once for the highest face (D-363); for the lowest only the die changes (D-666). */
     @media (prefers-reduced-motion: no-preference) {
         .dice-result.shown.highest {
             animation: plate-beat var(--flight) var(--ease-out) var(--quick);
-        }
-
-        .dice-result.shown.lowest {
-            animation: plate-shudder var(--flight) var(--ease) var(--quick);
         }
     }
 
@@ -456,29 +452,6 @@
 
         65% {
             transform: translate(var(--plate-x), 0) scale(0.99);
-        }
-    }
-
-    @keyframes plate-shudder {
-        0%,
-        100% {
-            transform: translate(var(--plate-x), 0);
-        }
-
-        20% {
-            transform: translate(calc(var(--plate-x) - 6px), 0);
-        }
-
-        40% {
-            transform: translate(calc(var(--plate-x) + 5px), 0);
-        }
-
-        60% {
-            transform: translate(calc(var(--plate-x) - 3px), 0);
-        }
-
-        80% {
-            transform: translate(calc(var(--plate-x) + 2px), 0);
         }
     }
 

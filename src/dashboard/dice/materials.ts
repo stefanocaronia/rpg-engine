@@ -120,7 +120,7 @@ function engrave(material: THREE.MeshStandardMaterial): void
 {
     material.transparent = true;
     material.userData.engraved = true;
-    // Its shaders known apart from a plain ink's, even with a crack or a burn wrapped around this.
+    // Its shaders known apart from a plain ink's, even with a burn or a going out wrapped around this.
     material.customProgramCacheKey = (): string => `engraved ${material.onBeforeCompile.toString()}`;
 
     material.onBeforeCompile = (shader) => {

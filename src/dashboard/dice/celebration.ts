@@ -1,10 +1,7 @@
-// The celebration of a rare face (D-281, D-282), all on the floor, since the camera far above sees no rise: for the highest face a gold halo close around the
-// die that grows and breathes once, sparks that fly out from it and twinkle out, and its numbers lit gold a moment (D-363); for the lowest the floor cracked
-// around the die, as the die is (D-410). With reduced motion, or a throw cut short, the halo or the cracks alone in their last form. Everything moves for about
-// a second, then stays until the dice go.
+// The celebration of the highest face (D-281, D-282), all on the floor, since the camera far above sees no rise: a gold halo close around the die that grows and
+// breathes once, sparks that fly out from it and twinkle out, and its numbers lit gold a moment (D-363). With reduced motion, or a throw cut short, the halo
+// alone in its last form. Everything moves for about a second, then stays until the dice go. The lowest face's die goes out instead (going-out.ts).
 import * as THREE from "three";
-import { type CrackColours, floorCracks } from "./floor-cracks.ts";
-import type { RareFace } from "./models.ts";
 
 /** Something drawn over a while: what it shows at a moment, and whether it still moves; and what it lets go, once the dice go. */
 export interface Effect
@@ -13,12 +10,13 @@ export interface Effect
     dispose(): void;
 }
 
-/** The colours of the celebrations, as the theme has them; and whether they light the page, as on a dark one, or are laid over it, as on a light one. */
+/** The colours of the celebration, as the theme has them; and whether they light the page, as on a dark one, or are laid over it, as on a light one. */
 export interface Glow
 {
     lights: boolean;
-    highest: { halo: string; resting: number; sparks: [string, string]; };
-    lowest: CrackColours;
+    halo: string;
+    resting: number;
+    sparks: [string, string];
 }
 
 /** The pictures the celebrations are drawn with: a soft halo, a four-pointed star. */
@@ -42,18 +40,14 @@ const growth = 0.25;
 const breathEnd = 1.2;
 const appear = 0.15;
 
-/** Celebrates a rare face of the die lying at this place. */
-export function celebrate(scene: THREE.Scene, at: THREE.Vector3, rare: RareFace, glow: Glow, pictures: Pictures, showing: Showing): Effect
+/** Celebrates the highest face of the die lying at this place. */
+export function celebrate(scene: THREE.Scene, at: THREE.Vector3, glow: Glow, pictures: Pictures, showing: Showing): Effect
 {
-    if (rare === "lowest") {
-        return floorCracks(scene, at, glow.lowest, glow.lights, showing.instant);
-    }
-
     const blending = glow.lights ? THREE.AdditiveBlending : THREE.NormalBlending;
-    const resting = glow.highest.resting;
+    const resting = glow.resting;
     const halo = new THREE.Mesh(
         new THREE.PlaneGeometry(haloRadius * 2, haloRadius * 2),
-        new THREE.MeshBasicMaterial({ map: pictures.halo, color: glow.highest.halo, transparent: true, depthWrite: false, blending, opacity: 0 }),
+        new THREE.MeshBasicMaterial({ map: pictures.halo, color: glow.halo, transparent: true, depthWrite: false, blending, opacity: 0 }),
     );
     halo.rotation.x = -Math.PI / 2;
     halo.position.set(at.x, 0.03, at.z);
@@ -61,7 +55,7 @@ export function celebrate(scene: THREE.Scene, at: THREE.Vector3, rare: RareFace,
 
     const particles = showing.instant
         ? []
-        : flyOut(scene, at, Math.min(40, showing.particles), pictures.star, glow.highest.sparks, blending, { speed: [3.5, 6], friction: 3, life: [0.7, 1], size: [0.18, 0.32], growTo: 1, opacity: 1 });
+        : flyOut(scene, at, Math.min(40, showing.particles), pictures.star, glow.sparks, blending, { speed: [3.5, 6], friction: 3, life: [0.7, 1], size: [0.18, 0.32], growTo: 1, opacity: 1 });
 
     let started: number | undefined;
     let before: number | undefined;

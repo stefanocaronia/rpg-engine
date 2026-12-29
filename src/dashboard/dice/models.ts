@@ -25,6 +25,13 @@ export interface DieValue
     top?: Vector;
 }
 
+/** Where a value's number is on its die: the direction that looks up when it shows, and how far that way its ink lies, farther than any other number's. */
+export interface NumberPlace
+{
+    up: Vector;
+    above: number;
+}
+
 /** A die: its shape and its values. */
 export interface DieModel
 {
@@ -57,6 +64,10 @@ export type RareFace = "highest" | "lowest";
 /** The coin's kind among the dice's (D-524 (1)): a d2 whose 1 is heads and 2 tails, thrown only for a toss (COIN-3). */
 export const coinKind = "coin";
 
+// How deep below a face its number's ink reaches, engraved; and how far below the corner of a d4 its number does, on the three faces around it.
+const inkDepth = 0.045;
+const cornerInkDepth = 0.75;
+
 // The direction that is up on the screen, on the floor: away from the camera, which looks from the near side.
 const screenUp: Vector = [0, 0, -1];
 
@@ -76,7 +87,8 @@ export function diceToThrow(dice: ThrownDie[], kinds: ReadonlySet<string>, targe
         // The face before a reroll, then the faces it showed after, more than one when it exploded or imploded.
         const values = [...(die.rerolledFrom === undefined ? [] : [die.rerolledFrom]), ...(die.faces ?? [die.value])];
         const dropped = die.dropped === true;
-        // A d% is celebrated on its tens; a die that explodes or implodes on its rare face, as that face lands, before the die thrown more.
+        // A d% is celebrated on its tens, and goes out whole, its units with them; a die that explodes or implodes on its rare face, as that face lands, before
+        // the die thrown more.
         const rare = rareFace(die, target);
         const before = (die.faces?.length ?? 1) > 1 ? { rareAt: die.rerolledFrom === undefined ? 0 : 1 } : {};
         const subtracts = die.imploded === true ? { subtracts: true as const } : {};
@@ -85,7 +97,7 @@ export function diceToThrow(dice: ThrownDie[], kinds: ReadonlySet<string>, targe
         if (die.sides === 100) {
             return [
                 { kind: "d100", values: values.map((value) => Math.floor((value % 100) / 10) * 10), dropped, ...marked },
-                { kind: "d10", values: values.map((value) => value % 10), dropped, ...subtracts },
+                { kind: "d10", values: values.map((value) => value % 10), dropped, ...(rare === "lowest" ? marked : subtracts) },
             ];
         }
 
@@ -149,6 +161,14 @@ export function symmetries(shape: Shape): Turn[]
     }
 
     return turns;
+}
+
+/** Where the number of a value is on its die, for the page to light it alone. */
+export function numberPlace(model: DieModel, value: number): NumberPlace
+{
+    const shown = model.values.find((one) => one.value === value) ?? model.values[0];
+    const reach = Math.max(...model.shape.vertices.map((corner) => dot(corner, shown.up)));
+    return { up: shown.up, above: reach - (shown.top === undefined ? cornerInkDepth : inkDepth) };
 }
 
 /** The value a die shows, turned so: the one whose up direction points highest. */

@@ -3,11 +3,12 @@
 // of the same materials, or of the metal chosen (D-526 (1)).
 import * as THREE from "three";
 import { shownTheme } from "../shell/theme.ts";
-import { burnAway, crack } from "./burn.ts";
+import { burnAway } from "./burn.ts";
 import { celebrate, type Effect, embers, type Glow, lightInk, type Showing } from "./celebration.ts";
 import { makeFraming } from "./framing.ts";
+import { type GoingOut, goOut } from "./going-out.ts";
 import { makeMaterials } from "./materials.ts";
-import { coinKind, type RareFace, type Turn, type Vector } from "./models.ts";
+import { coinKind, type NumberPlace, type Turn, type Vector } from "./models.ts";
 import { makePrimer } from "./priming.ts";
 import { coinOf, type DiceLook, diceLook } from "./sets.ts";
 import type { Tray } from "./throw.ts";
@@ -30,7 +31,10 @@ export interface Pose
     quaternion: Turn;
 }
 
-/** The dice on the page: put them, show them in their poses, dim one that does not count, celebrate one that shows a rare face; a tray the size of the window. */
+/**
+ * The dice on the page: put them, show them in their poses, dim one that does not count, celebrate one that shows its highest face, put out one that shows its
+ * lowest; a tray the size of the window.
+ */
 export interface Stage
 {
     tray: Tray;
@@ -44,8 +48,15 @@ export interface Stage
     show(poses: (Pose | undefined)[]): void;
     /** Sets a die that does not count aside: gone out a moment, darker, then burnt away, or faded at once when shown instant (D-358). */
     dim(die: number, instant: boolean): void;
-    celebrate(die: number, rare: RareFace, showing: Showing): void;
-    /** Marks a die whose last throw is taken away, as one that implodes: its numbers turned red and lit, and kept so until the dice go. */
+    celebrate(die: number, showing: Showing): void;
+    /** Puts out a die that shows its lowest face, ash until the dice go, but for the number it shows (T-335). */
+    putOut(die: number, number: NumberPlace, instant: boolean): void;
+    /** Lights the number a die put out shows now, as it lands again. */
+    relight(die: number, number: NumberPlace): void;
+    /**
+     * Marks a die whose last throw is taken away, as one that implodes: its numbers turned red and lit, and kept so until the dice go; one put out has the
+     * number it shows lit red already.
+     */
     subtract(die: number, instant: boolean): void;
     hide(): void;
     resize(): void;
@@ -88,7 +99,7 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
     scene.add(table);
     const materials = makeMaterials(renderer, () => renderer.render(scene, camera));
     const primer = makePrimer(renderer, scene, camera, materials);
-    let dice: { object: THREE.Object3D; materials: THREE.MeshStandardMaterial[]; }[] = [];
+    let dice: { object: THREE.Object3D; materials: THREE.MeshStandardMaterial[]; out?: GoingOut; }[] = [];
     const chosenTexture = diceLook().finish.texture;
 
     if (chosenTexture !== undefined) {
@@ -168,7 +179,7 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
                 table.add(object);
                 return { object, materials: made };
             });
-            // A coin is no die of the set: it never cracks nor burns.
+            // A coin is no die of the set: it never goes out nor burns.
             const first = dice.find((_, index) => kinds[index] !== coinKind);
 
             if (first !== undefined) {
@@ -214,28 +225,37 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
 
             renderer.render(scene, camera);
         },
-        celebrate(die, rare, showing)
+        celebrate(die, showing)
         {
             const shown = dice[die];
 
             if (shown !== undefined) {
                 const [pictures, glow] = [primer.pictures(), themeGlow()];
                 const middle = shown.object.getWorldPosition(new THREE.Vector3());
-                const around = celebrate(scene, seenUnder(middle, camera.position), rare, glow, pictures, showing);
-
-                // The highest face's numbers lit with fire, a few embers flying off them as from a brand (D-363, D-410); the lowest's die cracked.
-                if (rare === "highest") {
-                    play(around, lightInk(shown.materials.filter((material) => material.name === "ink"), branding, showing.instant), embers(scene, middle, pictures, showing));
-                } else {
-                    play(around, crack(shown.materials, showing.instant));
-                }
+                const around = celebrate(scene, seenUnder(middle, camera.position), glow, pictures, showing);
+                // Its numbers lit with fire, a few embers flying off them as from a brand (D-363, D-410).
+                play(around, lightInk(shown.materials.filter((material) => material.name === "ink"), branding, showing.instant), embers(scene, middle, pictures, showing));
             }
+        },
+        putOut(die, number, instant)
+        {
+            const shown = dice[die];
+
+            if (shown !== undefined) {
+                shown.out = goOut(shown.materials, number, instant);
+                play(shown.out);
+            }
+        },
+        relight(die, number)
+        {
+            dice[die]?.out?.light(number);
+            renderer.render(scene, camera);
         },
         subtract(die, instant)
         {
             const shown = dice[die];
 
-            if (shown !== undefined) {
+            if (shown !== undefined && shown.out === undefined) {
                 const inks = shown.materials.filter((material) => material.name === "ink");
                 inks.forEach((ink) => ink.color.set(taking));
                 play(lightInk(inks, taking, instant, true));
@@ -264,10 +284,10 @@ function goneOut(colour: THREE.Color, share: number): THREE.Color
     return new THREE.Color(light * share, light * share, light * share);
 }
 
-/** By the theme (D-279, D-282): the glow of the rare faces. */
+/** By the theme (D-279, D-282): the glow of the highest face. */
 function themeGlow(): Glow
 {
     return shownTheme() === "dark"
-        ? { lights: true, highest: { halo: "#f5c63e", resting: 0.6, sparks: ["#f5c63e", "#ffefcf"] }, lowest: { crack: "#c2503f", hot: "#ffd2c6", ring: "#ff7a66" } }
-        : { lights: false, highest: { halo: "#d1a61b", resting: 0.85, sparks: ["#c29803", "#254b83"] }, lowest: { crack: "#5e1f17", hot: "#e0442c", ring: "#a73929" } };
+        ? { lights: true, halo: "#f5c63e", resting: 0.6, sparks: ["#f5c63e", "#ffefcf"] }
+        : { lights: false, halo: "#d1a61b", resting: 0.85, sparks: ["#c29803", "#254b83"] };
 }

@@ -1,9 +1,9 @@
-// The shaders of the celebrations made ahead: the crack of a natural 1 and the burn of a die set aside change the dice's, and a rare face's halo and sparks have
-// their own; made at the chosen set's first throw, while the dice fly, they cost no pause when a die cracks, burns or shines.
+// The shaders of the celebrations made ahead: a natural 1's die going out and the burn of a die set aside change the dice's, and the highest face's halo and
+// sparks have their own; made at the chosen set's first throw, while the dice fly, they cost no pause when a die goes out, burns or shines.
 import * as THREE from "three";
-import { burnAway, crack } from "./burn.ts";
+import { burnAway } from "./burn.ts";
 import { makePictures, type Pictures } from "./celebration.ts";
-import { floorCrackMaterial } from "./floor-cracks.ts";
+import { goOut } from "./going-out.ts";
 import type { Materials } from "./materials.ts";
 import type { Finish } from "./sets.ts";
 
@@ -44,19 +44,17 @@ export function makePrimer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
             return copied;
         };
 
-        const cracked = copyDie();
-        crack(cracked, true);
+        const out = copyDie();
+        goOut(out, { up: [0, 1, 0], above: 0 }, true);
         const burnt = copyDie();
         burnAway(new THREE.Group(), burnt, false, () => undefined);
-        primed = { finish: key, materials: [...cracked, ...burnt] };
+        primed = { finish: key, materials: [...out, ...burnt] };
 
         if (pictures === undefined) {
             pictures = makePictures();
             Object.values(pictures).forEach((texture: THREE.Texture) => renderer.initTexture(texture));
             copies.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ map: pictures.halo, transparent: true, depthWrite: false })));
             copies.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: pictures.star, transparent: true, depthWrite: false })));
-            copies.add(new THREE.Mesh(new THREE.PlaneGeometry(), floorCrackMaterial()));
-            copies.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })));
         }
 
         void renderer.compileAsync(copies, camera, scene);

@@ -9,6 +9,7 @@ import { chatFolders, codexThreadBirth, codexThreadFolder, keepChats } from "../
 import { runCommandLine } from "../src/cli/command-line.ts";
 import { copyChats, copyChatsFrom } from "../src/commands/shared/campaign/chats.ts";
 import type { ChatFolders, Context } from "../src/core/context.ts";
+import { readLog } from "../src/core/log.ts";
 import { chatKeeper, copyAfterTurn } from "../src/server/chats.ts";
 import { rememberCampaign } from "../src/server/launcher/campaigns.ts";
 import { copyListedChats } from "../src/server/launcher/chats.ts";
@@ -135,6 +136,27 @@ describe("the chats copied into the campaign (T-225)", () => {
         expect(keepChats(root, target, folders, process.platform, [])).toBe(1);
         expect(readdirSync(target)).toEqual(["2026-11-19 claude-code 7dfe1e5a.md"]);
         expect(readFileSync(join(target, "2026-11-19 claude-code 7dfe1e5a.md"), "utf8")).toContain("Il giorno dopo.");
+    });
+
+    it("leaves out the chats of a campaign that was in the same folder before, and keeps the one that created this one (T-557)", async () => {
+        const { root, folders, target } = world();
+        const projects = join(folders.claudeCode, root.replace(/[^a-zA-Z0-9]/g, "-"));
+        const before = join(projects, "11111111-1111-1111-1111-111111111111.jsonl");
+        const creating = join(projects, "6c8687ce-e1e1-43fe-98ba-42527dfe1e5a.jsonl");
+        const context = { ...testContext(root), chatFolders: folders };
+        await runCommandLine(["init", "--name", "Sentiero", "--language", "it"], context);
+        const created = readLog(root).find((entry) => entry.type === "campaign-created")?.at ?? "";
+        // The chat that created it says its last words before the campaign is there, and its file goes on with the command's result.
+        const word = new Date(Date.parse(created) - 60_000).toISOString();
+
+        for (const [path, minutes] of [[before, -30], [creating, 1]] as const) {
+            chatFile(path, [claudeLine("user", word, "Creiamo una campagna.")]);
+            const changed = new Date(Date.parse(created) + minutes * 60_000);
+            utimesSync(path, changed, changed);
+        }
+
+        expect(copyChatsFrom(root, folders, process.platform)).toBe(1);
+        expect(readdirSync(target)).toEqual([`${word.slice(0, 10)} claude-code 7dfe1e5a.md`]);
     });
 
     it("copies them as the server starts, then once the calls pause, or at a call long after the last copy; apart from the call, never without the hosts' folders", async () => {

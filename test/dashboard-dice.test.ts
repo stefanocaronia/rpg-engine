@@ -2,7 +2,7 @@
 // number decided before the throw brought up by turning the die by one of its symmetries. The coin of coin.json, by make-coin.py, as one more (D-524 (1)).
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { coinsToThrow, combine, diceToThrow, type DieModel, landedValue, landingTurn, rareFace, rotate, symmetries, type Vector } from "../src/dashboard/dice/models.ts";
+import { coinsToThrow, combine, diceToThrow, type DieModel, landedValue, landingTurn, numberPlace, rareFace, rotate, symmetries, type Vector } from "../src/dashboard/dice/models.ts";
 import { loadPhysics, throwDice } from "../src/dashboard/dice/throw.ts";
 
 const models = JSON.parse(readFileSync(new URL("../src/dashboard/assets/dice/dice.json", import.meta.url), "utf8")) as Record<string, DieModel>;
@@ -171,14 +171,34 @@ describe("the dice of the dashboard (D-278)", () => {
             { kind: "d100", values: [0], dropped: false, rare: "highest" },
             { kind: "d10", values: [0], dropped: false },
         ]);
+        // The lowest puts out both its dice, the 1 being on the units (T-335).
+        expect(diceToThrow([{ sides: 100, value: 1 }], new Set(Object.keys(models)))).toEqual([
+            { kind: "d100", values: [0], dropped: false, rare: "lowest" },
+            { kind: "d10", values: [1], dropped: false, rare: "lowest" },
+        ]);
+    });
+
+    it("tells a value's number from the others on its die: its face alone lies so far up, or on a d4 its corner, for the page to leave it lit (T-335)", () => {
+        const dot = (first: Vector, second: Vector): number => first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
+
+        for (const [kind, model] of Object.entries(models)) {
+            for (const { value } of model.values) {
+                const { up, above } = numberPlace(model, value);
+                // Every other face, or corner of a d4, looks elsewhere: its middle stays lower than where the number begins.
+                const reach = Math.max(...model.shape.vertices.map((corner) => dot(corner, up)));
+                const others = model.values.filter((other) => other.value !== value).map((other) => dot(other.up, up) * reach);
+                expect(reach, `${kind} ${value}`).toBeGreaterThan(above);
+                expect(Math.max(...others), `${kind} ${value}`).toBeLessThan(above);
+            }
+        }
     });
 
     it("with a target, celebrates the outcome, not the face: the face that decides alone on any die, else a rare face only when it agrees (T-339)", () => {
         const succeeds = { met: true, natural: 6, screened: true as const };
         const fails = { met: false, natural: 1, screened: true as const };
-        // A d6's 6 that decides alone is the celebration, a d10's 1 that fails alone the cracks; the same faces without a deciding role are nothing.
+        // A d6's 6 that decides alone is the celebration, a d10's 1 that fails alone goes out; the same faces without a deciding role are nothing.
         expect([rareFace({ sides: 6, value: 6 }, succeeds), rareFace({ sides: 10, value: 1 }, fails), rareFace({ sides: 20, value: 20 }, succeeds)]).toEqual(["highest", "lowest", undefined]);
-        // Without a deciding face, a natural 20 that still fails is no celebration, and a 1 on a success no cracks.
+        // Without a deciding face, a natural 20 that still fails is no celebration, and a 1 on a success does not go out.
         const met = { met: true, screened: true as const };
         const missed = { met: false, screened: true as const };
         expect([rareFace({ sides: 20, value: 20 }, missed), rareFace({ sides: 20, value: 1 }, met), rareFace({ sides: 20, value: 20 }, met)]).toEqual([undefined, undefined, "highest"]);

@@ -3,7 +3,7 @@
 // Rapier, at its first throw.
 import { readChoice } from "../shell/prefs.ts";
 import { loadDice } from "./load.ts";
-import { coinKind, combine, type DieModel, type DieThrow, landingTurn, symmetries } from "./models.ts";
+import { coinKind, combine, type DieModel, type DieThrow, landingTurn, type NumberPlace, numberPlace, symmetries } from "./models.ts";
 import { coinOf, diceEdgesPref, type DiceLook } from "./sets.ts";
 import { knock } from "./sounds.ts";
 import { makeStage, type Pose } from "./stage.ts";
@@ -58,8 +58,8 @@ export async function makeRoller(canvas: HTMLCanvasElement): Promise<Roller>
             const poses: (Pose | undefined)[] = dice.map(() => undefined);
             const lying: (Frame | undefined)[] = dice.map(() => undefined);
             const throws = Math.max(0, ...dice.map((die) => die.values.length));
-            // At most 80 sparks or puffs in all for the rare faces, fewer on a phone.
-            const rares = dice.filter((die) => die.rare !== undefined).length;
+            // At most 80 sparks in all for the highest faces, fewer on a phone.
+            const rares = dice.filter((die) => die.rare === "highest").length;
             const particles = Math.min(matchMedia("(max-width: 600px)").matches ? 24 : 40, Math.floor(80 / Math.max(1, rares)));
 
             for (let round = 0; round < throws; round++) {
@@ -87,14 +87,23 @@ export async function makeRoller(canvas: HTMLCanvasElement): Promise<Roller>
                     lying[index] = last[at];
                 });
 
-                // A rare face is celebrated as it lands, still when the throw was shown at once or cut short: a 10 that explodes before its die is thrown
-                // again, a 1 that implodes cracks it before (D-281).
-                const celebrated = rolling.filter((index) => dice[index].rare !== undefined && (dice[index].rareAt ?? dice[index].values.length - 1) === round);
-                celebrated.forEach((index) => stage.celebrate(index, dice[index].rare ?? "highest", { instant: showing.instant || showing.skipping(), particles }));
+                // A rare face is celebrated, or its die goes out, as it lands, still when the throw was shown at once or cut short: a 10 that explodes before its die
+                // is thrown again, a 1 that implodes put out before (D-281, T-335); a die put out and thrown again has its new number lit.
+                const rare = rolling.filter((index) => dice[index].rare !== undefined && (dice[index].rareAt ?? dice[index].values.length - 1) === round);
+                const instant = showing.instant || showing.skipping();
+                const shown = (index: number): NumberPlace => numberPlace(model(dice[index]), dice[index].values[round]);
+                rolling.filter((index) => dice[index].rare === "lowest").forEach((index) => stage.relight(index, shown(index)));
+                rare.forEach((index) => {
+                    if (dice[index].rare === "highest") {
+                        stage.celebrate(index, { instant, particles });
+                    } else {
+                        stage.putOut(index, shown(index), instant);
+                    }
+                });
 
                 // The face before a reroll stays in sight a moment.
                 if (round + 1 < throws && !showing.instant && !showing.skipping()) {
-                    await new Promise((done) => setTimeout(done, celebrated.length > 0 ? afterRare : beforeReroll));
+                    await new Promise((done) => setTimeout(done, rare.length > 0 ? afterRare : beforeReroll));
                 }
             }
 

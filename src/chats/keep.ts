@@ -10,12 +10,14 @@ import { openCodeChats } from "./opencode.ts";
 /**
  * Copies into `target` each chat of the campaign in `root` that the hosts keep in `folders`, as text, when it is new, changed since it was copied, or copied
  * before the last of the loads that undid a stretch of it; a chat that does not read now is tried again the next time. Each is a file named by the day it
- * began, its host and its id. How many it wrote.
+ * began, its host and its id. A chat that last changed before `since`, when the campaign was created, is of another campaign once in the same folder, and
+ * stays out: by its last change and not its last message, as the chat that created the campaign may say nothing after it. How many it wrote.
  */
-export function keepChats(root: string, target: string, folders: ChatFolders, platform: string, undone: UndoneStretch[]): number
+export function keepChats(root: string, target: string, folders: ChatFolders, platform: string, undone: UndoneStretch[], since?: string): number
 {
     const written = keptNames(target);
     const lastLoad = Math.max(0, ...undone.map((stretch) => Date.parse(stretch.to)));
+    const created = since === undefined ? 0 : Date.parse(since);
     let count = 0;
 
     const sources = [
@@ -27,6 +29,10 @@ export function keepChats(root: string, target: string, folders: ChatFolders, pl
 
     for (const source of sources) {
         try {
+            if (source.modified() < created) {
+                continue;
+            }
+
             const suffix = ` ${source.host} ${shortId(source.id)}.md`;
             const before = written.find((name) => name.endsWith(suffix));
 
