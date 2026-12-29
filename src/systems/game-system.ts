@@ -45,6 +45,8 @@ export interface Recipe
     set: Record<string, "max" | number>;
     /** By field, or by fields that begin so, how many come back in all, such as half the hit dice (DAT-4). */
     regain: Record<string, Formula>;
+    /** By field of the items carried, how many come back on each, a formula on the item's own page, as armor that heals with its wearer (DAT-4). */
+    carried: Record<string, Formula>;
     /** By field, how much a counter goes down, a formula on the page, never below 0, as exhaustion after a long rest when one has eaten (D-449). */
     lower: Record<string, Formula>;
     /** A counter that must be above 0 when the rest begins, or it gives that page nothing, as hit points for a long rest (D-449). */

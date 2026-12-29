@@ -103,7 +103,7 @@ function recipeWith(own: unknown, added: unknown, name: string): Record<string, 
         return items.length === 0 ? undefined : items.filter((item, index) => items.findIndex((other) => comparableText(String(other)) === comparableText(String(item))) === index);
     };
 
-    const merged = { ...base, ...added, set: map("set"), regain: map("regain"), lower: map("lower"), ends: list("ends"), rules: list("rules") };
+    const merged = { ...base, ...added, set: map("set"), regain: map("regain"), carried: map("carried"), lower: map("lower"), ends: list("ends"), rules: list("rules") };
     return Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== undefined));
 }
 

@@ -300,7 +300,7 @@ describe("recipes (DAT-4, DAT-5)", () => {
         expect(await ok("change", "Ennio", "--recipe", "breather")).toContain(
             'Breather (a recipe of the system fake):\nEnnio: nothing changed. Ask the player how many of stamina-d6 1/1 they spend, then change with spend and recipe "breather". Not brought back: grit 5/9.',
         );
-        expect(await refused("change", "Ennio", "--recipe", "riposo")).toBe('The system fake has no recipe "riposo". Its recipes: night\'s sleep, breather. Nothing changed.');
+        expect(await refused("change", "Ennio", "--recipe", "riposo")).toBe('The system fake has no recipe "riposo". Its recipes: night\'s sleep, breather, dousing. Nothing changed.');
 
         for (const [parameter, value] of [["--by", "1"], ["--spend", "1"], ["--to", "3"]]) {
             expect(await refused("change", "Ennio", "--recipe", "night's sleep", parameter, value)).toContain("A recipe changes by itself the fields it names");
@@ -457,6 +457,24 @@ describe("other game systems", () => {
         await ok("scene", "order", "--order", "Bea");
         expect(await ok("effect", "add", "Bea", "Lento", "--for", "1m")).toBe("Bea: Lento until round 2, Bea. 1m is 1 round of 60 seconds.");
         removeFolder(systems);
+    });
+
+    it("give a field two names of a recipe bring back once, by its own name before one ending in *, in either order (DAT-4)", async () => {
+        for (const amounts of ["{ glow-*: 1, glow-bright: 2 }", "{ glow-bright: 2, glow-*: 1 }"]) {
+            const systems = madeSystem("lumen", {
+                "system.yaml": `title: a test system of lights\nlanguage: en\nfields: { glow-bright: counter, glow-dim: counter }\nrecipes:\n  rest: { regain: ${amounts}, carried: ${amounts} }\n`,
+            });
+            removeFolder(folder);
+            folder = makeTempFolder();
+            context = { ...testContext(folder), systemFolders: [systems] };
+            await ok("init", "--name", "Lumen", "--system", "lumen");
+            inPlay(folder);
+            await ok("advance", "--to", "day 1, 18:00");
+            await ok("write", "Glow Lamp", "--type", "item", "--set", "glow-bright=1/6", "--set", "glow-dim=1/6");
+            await ok("write", "Bea", "--type", "character", "--set", "role=pc", "--set", "glow-bright=1/6", "--set", "glow-dim=1/6", "--add", "inventory=[[Glow Lamp]]");
+            const rested = await ok("change", "Bea", "--recipe", "rest");
+            expect(rested.split("\n")[1].replace(/^Bea: |\.$/g, "").split("; ").sort()).toEqual(["Glow Lamp glow-bright 1/6 → 3/6", "Glow Lamp glow-dim 1/6 → 2/6", "glow-bright 1/6 → 3/6", "glow-dim 1/6 → 2/6"]);
+        }
     });
 
     it("leave a system without a sheet, recipes or round as it was, and say what it lacks", async () => {

@@ -31,6 +31,7 @@ function phraseWith(names: string[])
 const recipeSchema = z.object({
     set: z.record(z.string(), z.union([z.literal("max"), z.number().int()])).optional(),
     regain: z.record(z.string(), z.union([z.number(), z.string().min(1)])).optional(),
+    carried: z.record(z.string(), z.union([z.number(), z.string().min(1)])).optional(),
     lower: z.record(z.string(), z.union([z.number().int().positive(), z.string().min(1)])).optional(),
     needs: z.string().min(1).optional(),
     "once-per": z.string().regex(/^(\d+d)?\s*(\d+h)?\s*(\d+m)?$/, "write it as a duration, such as 24h").optional(),

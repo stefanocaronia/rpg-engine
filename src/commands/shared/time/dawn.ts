@@ -7,7 +7,7 @@ import { isInParty, type Page, type World } from "../../../pages/index.ts";
 import type { GameSystem, Recipe } from "../../../systems/index.ts";
 import { formatGameDate, type GameDate, minutesBetween, readDuration, readGameDate } from "../../../time/index.ts";
 import { effectiveFields } from "../sheet/effect-layer.ts";
-import { carriedCounters, recipeTargets } from "./recipes.ts";
+import { carriedCounters, carriedTargets, recipeTargets } from "./recipes.ts";
 
 /** The type of the log's line that says a recipe gave a page something (RST-1). */
 export const recipeAppliedType = "recipe-applied";
@@ -23,8 +23,10 @@ export function dawnLines(root: string, world: World, system: GameSystem | undef
 
     // Dawn comes for the whole living party, wherever each one is.
     const members = world.pages.filter(isInParty);
-    const carried = members.flatMap((member) => carriedCounters(world, member).map((counter) => `${counter} (${member.name})`));
-    const unrested = system.recipes.filter((recipe) => recipe.oncePer !== undefined && recipe.lasts !== undefined).flatMap((recipe) => unrestedLine(root, world, recipe, members, to));
+    // The rests it names below: what they bring back is theirs to give, what any other recipe does is still said here.
+    const nightly = system.recipes.filter((recipe) => recipe.oncePer !== undefined && recipe.lasts !== undefined);
+    const carried = members.flatMap((member) => carriedCounters(world, nightly, member).map((counter) => `${counter} (${member.name})`));
+    const unrested = nightly.flatMap((recipe) => unrestedLine(root, world, recipe, members, to));
     const counters = carried.length === 0 ? "" : ` Below their maximum, what the party carries: ${carried.join(" · ")}; what comes back at dawn, its text says: give it with change.`;
     return counters === "" && unrested.length === 0 ? [] : [`Dawn came at ${formatGameDate(dawn)}.${counters}`, ...unrested];
 }
@@ -55,12 +57,12 @@ function unrestedLine(root: string, world: World, recipe: Recipe, members: Page[
     return missing.length === 0 ? [] : [`No ${recipe.name} in the last ${recipe.oncePer}: ${missing.join(", ")}. If they slept, give it with change and the recipe ${recipe.name}.`];
 }
 
-/** Whether a recipe would change something on a page now: a counter it brings back that is not there yet. */
+/** Whether a recipe would change something on a page now, or on what it carries: a counter it brings back that is not there yet. */
 function gainsFrom(world: World, recipe: Recipe, page: Page): boolean
 {
     const fields = effectiveFields(world, page);
     return recipeTargets(world, recipe, page).some(({ field, target }) => {
         const counter = readCounter(valueNamed(fields, field));
         return counter !== undefined && counter.value !== (target === "max" ? counter.max : target);
-    });
+    }) || carriedTargets(world, recipe, page, 1).length > 0;
 }

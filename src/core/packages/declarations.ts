@@ -24,9 +24,10 @@ export type { CardPage, FigureSize };
  * through the containers (deep-lists), what a container holds (capacity) and what a page holds (holds), 28 a card of the sheet that links to one of the
  * system's own pages (sheet-cards pages), whom a package's own page is asked for, by its address (who, choose), its widget's hook asked for them too, and
  * which members of the party keep the sheet (party's sheet); a group's drawing gets its things, their verbs and whose gender it is (items, act, gender),
- * 29 a counter whose points the player adds to a roll asked, before the dice (counters' boosts).
+ * 29 a counter whose points the player adds to a roll asked, before the dice (counters' boosts), 30 what a rest
+ * brings back on the items carried (recipes' carried).
  */
-export const packageApi = 29;
+export const packageApi = 30;
 
 /**
  * Our game systems (D-513): the name a campaign gives each, which package install takes alone, its package, and what it is; the setup offers them even when

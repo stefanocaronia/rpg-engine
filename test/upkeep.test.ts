@@ -164,6 +164,88 @@ describe("one night's sleep in 20 hours (D-449, RST-1)", () => {
     });
 });
 
+describe("what a rest brings back on the items carried (DAT-4)", () => {
+    beforeEach(async () => {
+        await ok("write", "Bark", "--type", "item", "--set", "bark-body=7/7", "--set", "bark-head=7/7", "--set", "mends=1");
+        await ok("write", "Ettore's Bark", "--type", "item", "--set", "item=[[Bark]]", "--set", "bark-body=4/7");
+        await ok("write", "Board", "--type", "item", "--set", "bark-body=2/5");
+        await ok("write", "Satchel", "--type", "item", "--add", "contains=[[Ettore's Bark]]");
+        await ok("write", "Ettore", "--set", "grit=3/12", "--add", "inventory=[[Satchel]]", "--add", "inventory=[[Board]]");
+    });
+
+    const rest = (): Promise<string> => ok("change", "Ettore", "--recipe", "night's sleep");
+
+    it("gives each what its own page says, inside another too, and leaves to the master only what no recipe brings back", async () => {
+        await ok("advance", "--by", "7h");
+        const rested = await rest();
+        expect(rested).toContain("Ettore: grit 3/12 → 12/12; Ettore's Bark bark-body 4/7 → 5/7.");
+        // The board says no amount: its text does, and the master gives it.
+        expect(rested).toContain("Ettore carries Board bark-body 2/5: its page says what comes back and when; give it with change.");
+        expect(page("items/Ettore's Bark.md")).toContain("bark-body: 5/7");
+        expect(page("items/Bark.md")).toContain("bark-body: 7/7");
+        expect(page("items/Board.md")).toContain("bark-body: 2/5");
+        const written = readFileSync(join(folder, "log.jsonl"), "utf8").split("\n").filter((line) => line.includes("bark-body") && line.includes("counter-changed"));
+        expect(written).toHaveLength(1);
+        expect(written[0]).toContain('"before":"4/7","after":"5/7"');
+    });
+
+    it("gives nothing from a rest that gives its wearer nothing, and as many as the rests passed at once, never past the most (RST-1)", async () => {
+        await ok("advance", "--by", "7h");
+        await rest();
+        expect(await rest()).not.toContain("Ettore's Bark");
+        expect(page("items/Ettore's Bark.md")).toContain("bark-body: 5/7");
+        await ok("advance", "--by", "5d");
+        const long = await rest();
+        expect(long).toContain("Ettore's Bark bark-body 5/7 → 7/7");
+        // Back at its base's value, the page reads it from there again (INH-9).
+        expect(page("items/Ettore's Bark.md")).not.toContain("bark-body");
+    });
+
+    it("leaves the choice to the player when fewer come back than are spent, in two places", async () => {
+        await ok("change", "Ettore's Bark", "bark-head", "--to", "6");
+        await ok("advance", "--by", "7h");
+        const rested = await rest();
+        expect(rested).toContain("Ask the player: on Ettore's Bark, which bark come back, up to 1 of bark-body 4/7, bark-head 6/7");
+        expect(rested).not.toContain("→ 5/7");
+    });
+
+    it("is said at dawn as a rest not had, never as something to give by hand (RST-2)", async () => {
+        await ok("change", "Ettore", "grit", "--to", "12");
+        const dawn = await ok("advance", "--to", "day 2, 06:00");
+        expect(dawn).toContain("what the party carries: Board bark-body 2/5 (Ettore)");
+        expect(dawn).not.toContain("Ettore's Bark");
+        expect(dawn).toContain("No night's sleep in the last 20h: Ettore (none yet).");
+    });
+
+    it("is still said at dawn when only a recipe the dawn does not name brings it back (RST-2)", async () => {
+        await ok("write", "Glow Lamp", "--type", "item", "--set", "glow=1/5");
+        await ok("write", "Ettore", "--add", "inventory=[[Glow Lamp]]");
+        expect(await ok("advance", "--to", "day 2, 06:00")).toContain("Glow Lamp glow 1/5 (Ettore)");
+        expect(await ok("change", "Ettore", "--recipe", "dousing")).toContain("Glow Lamp glow 1/5 → 3/5");
+    });
+
+    it("comes back once to a thing both carried and worn, and to one two of the party hold, or that reads it from the other's", async () => {
+        await ok("write", "Old Bark", "--type", "item", "--set", "bark-body=3/7", "--set", "mends=1");
+        await ok("write", "Copy", "--type", "item", "--set", "item=[[Old Bark]]");
+        await ok("write", "Ettore", "--add", "inventory=[[Old Bark]]", "--add", "equipped=[[Old Bark]]");
+        await ok("write", "Lena", "--type", "character", "--set", "role=companion", "--set", "grit=5/9", "--add", "inventory=[[Copy]]");
+        await ok("move", "Lena", "--to", "Bosco");
+        await ok("move", "Ettore", "--to", "Bosco");
+        // In both their hands, as only a file written by hand can say.
+        const lena = join(folder, "world", "characters", "Lena.md");
+        writeFileSync(lena, readFileSync(lena, "utf8").replace('"[[Copy]]"', '"[[Copy]]"\n  - "[[Old Bark]]"'));
+        expect(readFileSync(lena, "utf8")).toContain("[[Old Bark]]");
+        await ok("advance", "--by", "7h");
+        const rested = await ok("change", "--recipe", "night's sleep");
+        expect(rested).toContain("Lena: grit 5/9 → 9/9");
+        expect(rested.split("Old Bark bark-body 3/7 → 4/7")).toHaveLength(2);
+        expect(rested).not.toMatch(/bark-body (\S+) → \1/);
+        expect(rested).not.toContain("→ 5/7 (");
+        expect(await ok("show", "Copy")).toContain("bark-body: 4/7");
+        expect(page("items/Old Bark.md")).toContain("bark-body: 4/7");
+    });
+});
+
 describe("several rests passed in one advance (RST-1)", () => {
     beforeEach(async () => {
         await ok("config", "rigor", "smooth");

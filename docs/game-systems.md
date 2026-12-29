@@ -146,10 +146,10 @@ status-line: [level, hp, temp-hp?]
 | Key | Does |
 |---|---|
 | `rewards` | `{xp: {from, overcome}}`: what overcome creatures give, proposed at `scene close` |
-| `thresholds` | `{hp 0: Rule}`: the rule a counter touches at a value or formula |
-| `recipes` | rests: `set`, `regain`, `lower`, `spend`, `needs`, `once-per`, `lasts`, `ends`, `rules` |
-| `upkeep` | `{daily, short, grace, worsens, water, lifestyle, rules}`: food and lodging under rigor `rules` or `simulation` |
-| `expenses` | `{name: {costs, every, rules}}`: costs paid each day or month |
+| `thresholds` | `{hp 0: Rule}`: a counter's rule at a value or formula |
+| `recipes` | rests: `set`, `regain`, `carried` (items, by their page), `lower`, `spend`, `needs`, `once-per`, `lasts`, `ends`, `rules` |
+| `upkeep` | `{daily, short, grace, worsens, water, lifestyle, rules}`: food, lodging, under rigor `rules`/`simulation` |
+| `expenses` | `{name: {costs, every, rules}}`: paid each day or month |
 | `burning` | `{Torch: {lasts, spends}}`: what an effect burns |
 | `bonds` | `{attuned: {most, needs, while, rules}}`: lists a character binds items in |
 | `at-most` | the most a sheet field holds, number or formula |

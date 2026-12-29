@@ -162,6 +162,8 @@ recipes:
   night's sleep:
     set: {grit: max, ward: 0}
     regain: {stamina-*: "max(1, floor(level / 2))"}
+    # What grows again on the things one carries, as much as each says.
+    carried: {bark-*: mends}
     lower: {resolve-loss: "1 - min(1, best(days-hungry, 0))"}
     needs: grit
     once-per: 20h
@@ -173,6 +175,9 @@ recipes:
     spend: {stamina-*: {gives: grit, adds: might-bonus}}
     ends: [breather]
     rules: [Rest]
+  # Given at a well, whenever one is there: no night, and no dawn names it.
+  dousing:
+    carried: {glow: "2"}
 rewards:
   renown: {from: renown-value, overcome: grit 0}
 conditions: [Dazed, Pinned, Asleep, Down]
@@ -245,6 +250,11 @@ fields:
   # A counter without a maximum, as the points one gains are.
   renown: counter
   renown-value: number
+  # A living armor's, on its own page, and how much of it a night brings back.
+  bark-head: counter
+  bark-body: counter
+  mends: number
+  glow: counter
   # Raised to what a bound charm gives, kept when higher.
   might: at-least
   grace: number

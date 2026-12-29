@@ -217,7 +217,8 @@ function recipeOf(recipe: string, value: NonNullable<SystemData["recipes"]>[stri
     return {
         name: recipe,
         set: value.set ?? {},
-        regain: regainOf(value.regain ?? {}, recipe),
+        regain: amountsOf(value.regain ?? {}, `recipes.${recipe}.regain`),
+        carried: amountsOf(value.carried ?? {}, `recipes.${recipe}.carried`),
         lower: Object.fromEntries(Object.entries(value.lower ?? {}).map(([field, amount]) => [field, formulaAt(String(amount), `recipes.${recipe}.lower.${field}`)])),
         ...(value.needs === undefined ? {} : { needs: value.needs }),
         ...(value["once-per"] === undefined ? {} : { oncePer: value["once-per"] }),
@@ -397,10 +398,10 @@ function usesOf(data: SystemData): string[]
     return names.filter((name, index) => names.findIndex((other) => comparableText(other) === comparableText(name)) === index);
 }
 
-/** The formulas of a recipe's regain, each read at its place (FOR-9). */
-function regainOf(regain: Record<string, number | string>, recipe: string): Record<string, Formula>
+/** The formulas of what a recipe brings back, by field, each read at its place (FOR-9). */
+function amountsOf(amounts: Record<string, number | string>, place: string): Record<string, Formula>
 {
-    return Object.fromEntries(Object.entries(regain).map(([field, amount]) => [field, formulaAt(amount, `recipes.${recipe}.regain.${field}`)]));
+    return Object.fromEntries(Object.entries(amounts).map(([field, amount]) => [field, formulaAt(amount, `${place}.${field}`)]));
 }
 
 /** A formula of a system's file, refused with the key it stands at (FOR-9). */

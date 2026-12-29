@@ -1,4 +1,5 @@
 // The recipes of a game system (D-185, DAT-4): which pages a rest goes to, the effects it ends, the fields it brings back, and what it leaves to the master.
+import type { Formula } from "../../../core/formula/index.ts";
 import { comparableText, standsFor } from "../../../core/text.ts";
 import { readCounter } from "../../../counters/index.ts";
 import type { Effect } from "../../../effects/index.ts";
@@ -68,7 +69,7 @@ export function recipeTargets(world: World, recipe: Recipe, page: Page, regained
         const counter = amount === 0 || isDeclaredUncounted(world, field) ? undefined : readCounter(value);
         return counter === undefined || counter.value <= 0 ? [] : [{ field, target: Math.max(0, counter.value - amount) }];
     });
-    return [...named, ...refilled, ...lowered, ...regainsOf(world, recipe, fields, regained).flatMap((pool) => pool.targets)];
+    return [...named, ...refilled, ...lowered, ...regainsOf(world, recipe.regain, fields, regained).flatMap((pool) => pool.targets)];
 }
 
 /**
@@ -77,7 +78,7 @@ export function recipeTargets(world: World, recipe: Recipe, page: Page, regained
  */
 export function recipeChoices(world: World, recipe: Recipe, page: Page, regained = 1): string[]
 {
-    return regainsOf(world, recipe, effectiveFields(world, page), regained).flatMap((pool) => (pool.choice === undefined ? [] : [pool.choice]));
+    return regainsOf(world, recipe.regain, effectiveFields(world, page), regained).flatMap((pool) => (pool.choice === undefined ? [] : [pool.choice]));
 }
 
 /**
@@ -92,7 +93,7 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
 
     return Object.entries(fields).flatMap(([field, value]) => {
         // What the recipe sets or lowers, or leaves to the player among what it regains, is not left to the master.
-        const handled = targetOf(recipe, field) !== undefined || regainOf(recipe, field) !== undefined || Object.keys(recipe.lower).some((name) => standsFor(name, field));
+        const handled = targetOf(recipe, field) !== undefined || nameOf(recipe.regain, field) !== undefined || Object.keys(recipe.lower).some((name) => standsFor(name, field));
         const counter = isDeclaredUncounted(world, field) || handled ? undefined : readCounter(value);
 
         if (counter?.max === undefined || counter.value === (atZero(field) ? 0 : counter.max)) {
@@ -106,17 +107,42 @@ export function notBroughtBack(world: World, system: GameSystem, recipe: Recipe,
 }
 
 /**
- * The counters below their maximum of the items a page carries, also inside others, as in "Wand charges 3/7": what comes back to them, and when, only
- * their text says, which a rest never applies by itself.
+ * What a recipe brings back on the items a page carries, also inside others (DAT-4): for each, the counters with the value each goes to, as the armor under the
+ * skin with its wearer's rest, and what it leaves to the player when fewer come back than are spent, in more than one.
  */
-export function carriedCounters(world: World, page: Page): string[]
+export function carriedTargets(world: World, recipe: Recipe, page: Page, regained: number): { item: Page; targets: { field: string; target: number; }[]; choices: string[]; }[]
 {
-    return carriedItems(world, page, new Set([page])).flatMap((item) =>
-        Object.entries(effectiveFields(world, item)).flatMap(([field, value]) => {
-            const counter = isDeclaredUncounted(world, field) ? undefined : readCounter(value);
+    // A page of the game system is never written: it stands at its maximum.
+    return carriedItems(world, page, new Set([page])).filter((item) => item.system === undefined).flatMap((item) => {
+        const pools = regainsOf(world, recipe.carried, effectiveFields(world, item), regained);
+        const choices = pools.flatMap((pool) => (pool.choice === undefined ? [] : [`on ${item.name}, ${pool.choice}`]));
+        return pools.length === 0 ? [] : [{ item, targets: pools.flatMap((pool) => pool.targets), choices }];
+    });
+}
+
+/**
+ * The counters below their maximum of the items a page carries, also inside others, as in "Wand charges 3/7": what comes back to them, and when, only
+ * their text says, which a rest never applies by itself. Those one of these recipes brings back are not among them (DAT-4).
+ */
+export function carriedCounters(world: World, recipes: Recipe[], page: Page): string[]
+{
+    return carriedItems(world, page, new Set([page])).flatMap((item) => {
+        const fields = effectiveFields(world, item);
+
+        return Object.entries(fields).flatMap(([field, value]) => {
+            const counter = isDeclaredUncounted(world, field) || comesWithRecipe(world, recipes, fields, field) ? undefined : readCounter(value);
             return counter?.max === undefined || counter.value >= counter.max ? [] : [`${item.name} ${field} ${counter.value}/${counter.max}`];
-        })
-    );
+        });
+    });
+}
+
+/** Whether one of these recipes brings back this counter of an item carried, by an amount above 0 on its page (DAT-4). */
+function comesWithRecipe(world: World, recipes: Recipe[], fields: Record<string, unknown>, field: string): boolean
+{
+    return recipes.some((recipe) => {
+        const name = nameOf(recipe.carried, field);
+        return name !== undefined && (formulaValue(world, fields, recipe.carried[name]) ?? 0) >= 1;
+    });
 }
 
 /** The items a holder carries, and those inside them, each once: in its deep lists too, as the implants fitted in a character (SYS-15). */
@@ -132,14 +158,14 @@ function carriedItems(world: World, holder: Page, seen: Set<Page>): Page[]
 }
 
 /**
- * The regains of a recipe on these fields (DAT-4): for each, the counters it names that are spent and how many come back in all. When all that is spent comes
- * back, or only one counter is spent, they are targets; otherwise the player chooses.
+ * What a recipe brings back on these fields, by the names of its regain or of its carried (DAT-4): for each, the counters it names that are spent and how many
+ * come back in all. When all that is spent comes back, or only one counter is spent, they are targets; otherwise the player chooses.
  */
-function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>, times: number): { targets: { field: string; target: number; }[]; choice?: string; }[]
+function regainsOf(world: World, amounts: Record<string, Formula>, fields: Record<string, unknown>, times: number): { targets: { field: string; target: number; }[]; choice?: string; }[]
 {
-    return Object.entries(recipe.regain).flatMap(([name, formula]) => {
+    return Object.entries(amounts).flatMap(([name, formula]) => {
         const spent = Object.entries(fields).flatMap(([field, value]) => {
-            const counter = isDeclaredUncounted(world, field) || !standsFor(name, field) ? undefined : readCounter(value);
+            const counter = isDeclaredUncounted(world, field) || nameOf(amounts, field) !== name ? undefined : readCounter(value);
             return counter?.max === undefined || counter.value >= counter.max ? [] : [{ field, value: counter.value, max: counter.max }];
         });
         const budget = times * Math.max(0, Math.floor(formulaValue(world, fields, formula) ?? 0));
@@ -158,10 +184,11 @@ function regainsOf(world: World, recipe: Recipe, fields: Record<string, unknown>
     });
 }
 
-/** The regain of a recipe that names a field, by its name or by a name ending in *. */
-function regainOf(recipe: Recipe, field: string): string | undefined
+/** The one name of a recipe's amounts that brings a field back: its own, before one ending in *, so that two names never give it twice. */
+function nameOf(amounts: Record<string, Formula>, field: string): string | undefined
 {
-    return Object.keys(recipe.regain).find((name) => standsFor(name, field));
+    const names = Object.keys(amounts).filter((name) => standsFor(name, field));
+    return names.find((name) => !name.endsWith("*")) ?? names[0];
 }
 
 /** What a recipe asks of a field: "max", a value, or nothing; a name ending in * stands for every field that begins so, such as slots-*. */

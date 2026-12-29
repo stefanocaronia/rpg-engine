@@ -104,7 +104,7 @@ function openedLists(system: GameSystem): { list: string; where: string; }[]
         ...(system.sheetOdds?.when ?? []).flatMap((when): [string, Formula | undefined][] => [["sheet-odds.when", when.better], ["sheet-odds.when", when.worse]]),
         ...system.thresholds.map((threshold): [string, Formula | undefined] => [`thresholds.${threshold.field}`, threshold.at?.formula]),
         ...system.recipes.flatMap((recipe) =>
-            [...Object.entries(recipe.regain), ...Object.entries(recipe.lower), ...Object.entries(recipe.spend).map(([field, rule]): [string, Formula] => [field, rule.adds])].map((
+            [...Object.entries(recipe.regain), ...Object.entries(recipe.carried), ...Object.entries(recipe.lower), ...Object.entries(recipe.spend).map(([field, rule]): [string, Formula] => [field, rule.adds])].map((
                 [field, formula],
             ): [string, Formula] => [`recipes.${recipe.name}.${field}`, formula])
         ),

@@ -13,7 +13,7 @@ import { restingEffectsNote } from "../shared/scene/reminders.ts";
 import { keptRolls } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
 import { spendableDice, spendDice } from "../shared/time/dice-pool.ts";
-import { carriedCounters, effectsAtRecipe, notBroughtBack, partyPages, recipeChoices, recipeNamed, recipeTargets } from "../shared/time/recipes.ts";
+import { carriedCounters, carriedTargets, effectsAtRecipe, notBroughtBack, partyPages, recipeChoices, recipeNamed, recipeTargets } from "../shared/time/recipes.ts";
 import { newDatedLogEntry } from "../shared/time/time.ts";
 import { counterStep } from "./amounts.ts";
 import { applyStep, holderNamed, pageHolder, stepNotes, type StepOutcome } from "./holder.ts";
@@ -87,8 +87,9 @@ export function recipeResult(
 
     const why = input.why === undefined || input.why.trim() === "" ? recipe.name : input.why;
     let current = world;
+    const shared = { world, given: new Set<string>() };
     const outcomes = pages.map((candidate) => {
-        const applied = recipeOn(root, context, current, system, recipe, candidate.name, why);
+        const applied = recipeOn(root, context, current, system, recipe, candidate.name, why, shared);
         current = applied.world;
         return applied.outcome;
     });
@@ -101,9 +102,19 @@ export function recipeResult(
 
 /**
  * A recipe applied to one page (DAT-4): the effects that last until one of its occasions end first (DAT-5), then each field it names goes to its maximum or to
- * its value, as change sets it.
+ * its value, as change sets it; last, what it brings back on the items the page carries. `shared` is the world as the rest began,
+ * by which they come back, and the items already given theirs: one that two of the party hold, or reads its counter from another's, comes back once.
  */
-function recipeOn(root: string, context: Context, world: World, system: GameSystem, recipe: Recipe, name: string, why: string): { outcome: RecipeOutcome; world: World; }
+function recipeOn(
+    root: string,
+    context: Context,
+    world: World,
+    system: GameSystem,
+    recipe: Recipe,
+    name: string,
+    why: string,
+    shared: { world: World; given: Set<string>; },
+): { outcome: RecipeOutcome; world: World; }
 {
     let current = world;
     const start = pageHolder(current, pageCalled(current, name));
@@ -149,7 +160,25 @@ function recipeOn(root: string, context: Context, world: World, system: GameSyst
         }
     }
 
-    const choices = recipeChoices(current, recipe, pageCalled(current, name), Math.max(1, rests));
+    // What it brings back on the items the page carries, for all the rests together.
+    const carried = barred ? [] : carriedTargets(shared.world, recipe, pageCalled(shared.world, name), rests).filter(({ item }) => !shared.given.has(item.name));
+
+    for (const { item, targets } of carried) {
+        shared.given.add(item.name);
+
+        for (const { field, target } of targets) {
+            const holder = pageHolder(current, pageCalled(current, item.name));
+            const step = counterStep({ to: target }, effectiveFields(current, holder.page)[field], item.name, field, undefined);
+
+            if (String(step.after) !== String(step.before)) {
+                const applied = applyStep(root, context, current, holder, field, step, why, system);
+                steps.push(applied.outcome);
+                current = applied.world;
+            }
+        }
+    }
+
+    const choices = [...recipeChoices(current, recipe, pageCalled(current, name), Math.max(1, rests)), ...carried.flatMap((item) => item.choices)];
     const counted = steps.length === 0 && choices.length === 0 ? "" : restsNote(root, recipe, name, rests);
 
     const outcome = {
@@ -160,7 +189,7 @@ function recipeOn(root: string, context: Context, world: World, system: GameSyst
         choices,
         spendable: barred ? [] : spendableDice(current, recipe, pageCalled(current, name)),
         notBroughtBack: notBroughtBack(current, system, recipe, pageCalled(current, name)),
-        carried: carriedCounters(current, pageCalled(current, name)),
+        carried: carriedCounters(current, system.recipes, pageCalled(current, name)),
         kept: keptRolls(current, pageCalled(current, name)).map(([field, values]) => `${field} ${values.join(", ")}`),
         barred,
         rests,
@@ -231,7 +260,7 @@ export function recipeText(result: { recipe: string; system: string; outcomes: R
 {
     const notes = result.outcomes.flatMap((outcome) => outcome.steps.flatMap(stepNotes));
     const lines = result.outcomes.flatMap((outcome) => {
-        const done = [...outcome.ended.map((effect) => `${effect} ended`), ...outcome.steps.map(stepText)];
+        const done = [...outcome.ended.map((effect) => `${effect} ended`), ...outcome.steps.map((step) => stepText(step, outcome.page))];
         const left = outcome.notBroughtBack.length === 0 ? "" : ` Not brought back: ${outcome.notBroughtBack.join(", ")}.`;
         const carried = outcome.carried.length === 0 ? "" : ` ${outcome.page} carries ${outcome.carried.join(", ")}: ${outcome.carried.length === 1 ? "its page says" : "their pages say"} what comes back and when; give it with change.`;
         // The player chooses and rolls for the player character, the master for a companion (D-206, D-213).
@@ -276,10 +305,10 @@ function spendText(outcome: RecipeOutcome, result: { recipe: string; buttons?: b
     return result.buttons === true ? ` The player spends ${dice} on the page, one die at a time: ask with recipe "${result.recipe}", even when they already said how many.` : ` Ask the player how many of ${dice} they spend, then ${spend}.`;
 }
 
-/** "hp 20/34 → 34/34 (in Forma d'orso)": a step of a recipe, with the effect it changed on or the base the page reads again. */
-function stepText(step: StepOutcome): string
+/** "hp 20/34 → 34/34 (in Forma d'orso)": a step of a recipe, with the effect it changed on or the base the page reads again; the item's name first on one carried. */
+function stepText(step: StepOutcome, page: string): string
 {
     // A value an effect gives never goes back to a base: one of the two at most.
     const where = step.effect !== undefined ? ` (in ${step.effect})` : step.again !== undefined ? ` (again as ${step.again})` : "";
-    return `${step.field} ${step.before} → ${step.after}${where}`;
+    return `${step.page === page ? "" : `${step.page} `}${step.field} ${step.before} → ${step.after}${where}`;
 }
