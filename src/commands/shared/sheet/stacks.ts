@@ -1,32 +1,10 @@
 // Stacks in play (D-429, STK-4–STK-12), as change, move and trade use them: the stack a holder means, the stacks a command writes, their lines in the log and the kinds
 // that leave equipped when no longer carried.
 import type { Context } from "../../../core/context.ts";
-import { fieldsOpened } from "../../../core/formula/index.ts";
 import { appendLogEntry } from "../../../core/log.ts";
-import { comparableText, valueNamed } from "../../../core/text.ts";
-import {
-    applyMove,
-    carriesKind,
-    concernsPlayer,
-    containerFieldOf,
-    entryPage,
-    type HeldStack,
-    heldStacks,
-    inheritedFields,
-    isEmptyField,
-    links,
-    linksIn,
-    locate,
-    type MovePlan,
-    MoveStopped,
-    ownStack,
-    type Page,
-    type Stack,
-    stackName,
-    type World,
-} from "../../../pages/index.ts";
+import { comparableText } from "../../../core/text.ts";
+import { applyMove, carriesKind, concernsPlayer, containerFieldOf, entryPage, type HeldStack, heldStacks, links, locate, type MovePlan, MoveStopped, ownStack, type Page, type Stack, stackName, type World } from "../../../pages/index.ts";
 import { newDatedLogEntry } from "../time/time.ts";
-import { hasSheet, keyOf } from "./system-fields.ts";
 
 /** A stack that changes: in which container, of which kind, from how many to how many, written with which label (STK-12). */
 export interface StackStep
@@ -144,7 +122,7 @@ export function writeStacks(root: string, context: Context, world: World, steps:
     const written = applyLogged(root, context, world, { edits: stackEdits(changed), moving: [] }, changed, why, asked);
     const gone = changed.filter((step) => step.after === 0).map((step) => step.kind);
     const unequipped = gone.length === 0 ? { world: written, notes: [] } : unequipKinds(written, gone);
-    return { world: unequipped.world, notes: [changed.map(stackStepText).join("; ") + ".", ...unequipped.notes, ...stacksNotEquippedNotes(unequipped.world, changed)] };
+    return { world: unequipped.world, notes: [changed.map(stackStepText).join("; ") + ".", ...unequipped.notes] };
 }
 
 /** One line in the log for each stack that changed (STK-12): public when its container concerns the player, as a counter's (CNT-10); `asked` is how, as spend 1. */
@@ -186,46 +164,6 @@ export function unequipKinds(world: World, kinds: Page[]): { world: World; notes
 export function unequippedNotes(edits: MovePlan["edits"]): string[]
 {
     return edits.filter((edit) => edit.field === "equipped").map((edit) => `${edit.holder.name} has ${edit.remove.map((entry) => links(entry)[0]?.page ?? entry).join(", ")} equipped no more.`);
-}
-
-/**
- * "Gara carries Spada, not in Gara's equipped: …": what came to who keeps the sheet and gives it something only once equipped (CON-12, STK-11, PRO-5), as a
- * weapon its attack; in a playtest a rifle taken back from its rack stayed out of the attacks for a whole fight.
- */
-export function notEquippedNotes(world: World, moved: Page[], holder: Page | undefined): string[]
-{
-    if (holder === undefined || !hasSheet(world, holder)) {
-        return [];
-    }
-
-    const equipped = linksIn(holder.fields.equipped).map(comparableText);
-    const given = equippedFields(world);
-    const names = moved
-        .filter((page) => page.type === "item" && !equipped.includes(comparableText(page.name)))
-        .filter((page) => {
-            const fields = inheritedFields(world, page);
-            return given.some((field) => !isEmptyField(fields[keyOf(fields, field) ?? field]));
-        })
-        .map((page) => page.name);
-    return names.length === 0 ? [] : [
-        `${holder.name} carries ${names.join(", ")}, not in ${holder.name}'s equipped: until then the sheet has nothing of what ${names.length === 1 ? "it gives" : "they give"}. `
-        + `Worn or in hand, write ${holder.name}, add equipped=${names.map((name) => `[[${name}]]`).join(", ")}.`,
-    ];
-}
-
-/** The same for the kinds a holder had none of and now has (STK-11): more of what it already carried is no news. */
-export function stacksNotEquippedNotes(world: World, steps: StackStep[]): string[]
-{
-    const arrived = steps.filter((step) => step.before === 0 && step.after > 0);
-    const holders = [...new Set(arrived.map((step) => step.container.path))];
-    return holders.flatMap((path) => notEquippedNotes(world, arrived.filter((step) => step.container.path === path).map((step) => step.kind), world.pages.find((page) => page.path === path && page.system === undefined)));
-}
-
-/** The fields an item gives who has it equipped: those of item-formulas, and those the system's formulas read on the pages of equipped. */
-function equippedFields(world: World): string[]
-{
-    const computed = world.system?.formulas?.computed ?? [];
-    return [...(valueNamed(world.system?.itemFormulas, "equipped") ?? []), ...computed.flatMap(([, formula]) => fieldsOpened(formula, "equipped"))];
 }
 
 /** "Ettore: Torch 7 → 6": a stack step as the outputs tell it (STK-12), with where it went when it is gone. */

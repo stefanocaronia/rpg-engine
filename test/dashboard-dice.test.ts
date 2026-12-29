@@ -1,7 +1,9 @@
 // The dashboard's dice (D-278): the seven dice of dice.json, which make-dice.py writes with Blender, their symmetries, a throw simulated and recorded, and the
 // number decided before the throw brought up by turning the die by one of its symmetries. The coin of coin.json, by make-coin.py, as one more (D-524 (1)).
 import { readFileSync } from "node:fs";
+import { Color } from "three";
 import { beforeAll, describe, expect, it } from "vitest";
+import { burning, fire, groundLight, luminance } from "../src/dashboard/dice/brand.ts";
 import { coinsToThrow, combine, diceToThrow, type DieModel, landedValue, landingTurn, numberPlace, rareFace, rotate, symmetries, type Vector } from "../src/dashboard/dice/models.ts";
 import { loadPhysics, throwDice } from "../src/dashboard/dice/throw.ts";
 
@@ -191,6 +193,22 @@ describe("the dice of the dashboard (D-278)", () => {
                 expect(Math.max(...others), `${kind} ${value}`).toBeLessThan(above);
             }
         }
+    });
+
+    it("lights the highest face's number so that it is read on any body: three times as light as the ground around it, at its lowest and whatever the set (T-593)", () => {
+        // The gold laid on a black ink, the darkest: any other ink is lighter. A channel over 1 is shown as 1.
+        const lit = [burning.full, burning.still].map((shine) => {
+            const { r, g, b } = fire.clone().multiplyScalar(shine);
+            return luminance(new Color(Math.min(1, r), Math.min(1, g), Math.min(1, b)));
+        });
+
+        // From a black body to a mirror brighter than white.
+        for (let light = 0; light <= 3; light += 0.01) {
+            lit.forEach((number) => expect((number + 0.05) / (groundLight(light) + 0.05), `on a body of light ${light.toFixed(2)}`).toBeGreaterThan(3));
+        }
+
+        // A body dark enough is left as it is: no scorch on a die whose numbers are read already.
+        [0, 0.05, 0.1].forEach((light) => expect(groundLight(light)).toBe(light));
     });
 
     it("with a target, celebrates the outcome, not the face: the face that decides alone on any die, else a rare face only when it agrees (T-339)", () => {

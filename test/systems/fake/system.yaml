@@ -198,8 +198,8 @@ upkeep:
 burning:
   Rushlight: {lasts: 2h}
   Lantern: {lasts: 5h, spends: Tallow}
-# What the charms one has bound give, added up as effects are.
-bonus-lists: [bound, grafts]
+# What the charms one has bound give, and what one wears or wields, added up as effects are.
+bonus-lists: [bound, grafts, equipped]
 # What a graft holds: as many slots as its option-slots, each thing taking its slots (LIM-3).
 capacity:
   contains: {most: option-slots, each: slots}

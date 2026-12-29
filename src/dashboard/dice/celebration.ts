@@ -2,6 +2,7 @@
 // breathes once, sparks that fly out from it and twinkle out, and its numbers lit gold a moment (D-363). With reduced motion, or a throw cut short, the halo
 // alone in its last form. Everything moves for about a second, then stays until the dice go. The lowest face's die goes out instead (going-out.ts).
 import * as THREE from "three";
+import { burning, fire } from "./brand.ts";
 
 /** Something drawn over a while: what it shows at a moment, and whether it still moves; and what it lets go, once the dice go. */
 export interface Effect
@@ -91,26 +92,33 @@ export function celebrate(scene: THREE.Scene, at: THREE.Vector3, glow: Glow, pic
     };
 }
 
-// How long the numbers of a highest face take to light, stay lit and go out, in milliseconds; and how bright they shine.
+// How long the numbers of a highest face take to light, stay lit and go out, in milliseconds.
 const inkRise = 150;
 const inkHold = 450;
 const inkFall = 700;
-const inkShine = 2.2;
+// How bright the numbers of a die taken away stay lit.
+const takenShine = 0.73;
 // The embers off a branded face: how many at most, and their colours, from glowing orange to white-hot.
 const emberCount = 16;
 const emberColours = ["#ff7a1a", "#ffa236", "#ffd27a"];
 
 /**
- * Lights a die's numbers in this colour a moment, as its highest face lands: they flare, hold and go out; lit low and still with reduced motion. `stays`, they
- * rise to a glow and keep it until the dice go, as a die taken away keeps its numbers red.
+ * Lights a die's numbers with fire a moment, as its highest face lands: they flare, hold and go out; lit low and still with reduced motion. `scorch` darkens the
+ * ground under them meanwhile: whole as soon as they are lit, and until they are nearly out, as gold on a ground half dark would not be read.
  */
-export function lightInk(inks: THREE.MeshStandardMaterial[], colour: string, instant: boolean, stays = false): Effect
+export function lightNumbers(inks: THREE.MeshStandardMaterial[], scorch: (amount: number) => void, instant: boolean): Effect
 {
     const started = performance.now();
-    inks.forEach((ink) => {
-        ink.emissive.set(colour);
-        ink.emissiveIntensity = instant ? inkShine / 3 : 0;
-    });
+
+    const light = (shine: number): void => {
+        inks.forEach((ink) => {
+            ink.emissiveIntensity = shine;
+        });
+        scorch(Math.min(1, (4 * shine) / burning.full));
+    };
+
+    inks.forEach((ink) => ink.emissive.copy(fire));
+    light(instant ? burning.still : 0);
 
     return {
         update(now)
@@ -120,24 +128,35 @@ export function lightInk(inks: THREE.MeshStandardMaterial[], colour: string, ins
             }
 
             const elapsed = now - started;
-
-            if (stays) {
-                inks.forEach((ink) => {
-                    ink.emissiveIntensity = (inkShine / 3) * Math.min(1, elapsed / inkRise);
-                });
-                return elapsed < inkRise;
-            }
-
-            const shine = elapsed < inkRise ? elapsed / inkRise : elapsed < inkRise + inkHold ? 1 : Math.max(0, 1 - (elapsed - inkRise - inkHold) / inkFall);
-            inks.forEach((ink) => {
-                ink.emissiveIntensity = inkShine * shine;
-            });
-            return shine > 0;
+            // Out slowly, then at a stroke: the moment when the gold turns back to a dark ink and its ground to the body's colour, neither read, is a blink.
+            const falling = Math.min(1, Math.max(0, (elapsed - inkRise - inkHold) / inkFall));
+            const share = Math.min(1, elapsed / inkRise) - falling ** 3;
+            light(burning.full * share);
+            return share > 0;
         },
-        dispose()
+        dispose: withDie,
+    };
+}
+
+/** Lights the numbers of a die taken away in this colour: they rise to a glow and keep it until the dice go; at once with reduced motion. */
+export function keepLit(inks: THREE.MeshStandardMaterial[], colour: string, instant: boolean): Effect
+{
+    const started = performance.now();
+    inks.forEach((ink) => {
+        ink.emissive.set(colour);
+        ink.emissiveIntensity = instant ? takenShine : 0;
+    });
+
+    return {
+        update(now)
         {
-            // The numbers go with their die.
+            const share = instant ? 1 : Math.min(1, (now - started) / inkRise);
+            inks.forEach((ink) => {
+                ink.emissiveIntensity = takenShine * share;
+            });
+            return share < 1;
         },
+        dispose: withDie,
     };
 }
 
@@ -207,6 +226,10 @@ export function makePictures(): Pictures
         }),
     };
 }
+
+/** The numbers go with their die: nothing of their own to let go. */
+function withDie(): void
+{}
 
 /** Particles that fly out from the die along the floor, slowing, growing or twinkling, and fading over the second half of their life. */
 function flyOut(

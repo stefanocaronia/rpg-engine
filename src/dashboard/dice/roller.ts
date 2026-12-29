@@ -95,7 +95,7 @@ export async function makeRoller(canvas: HTMLCanvasElement): Promise<Roller>
                 rolling.filter((index) => dice[index].rare === "lowest").forEach((index) => stage.relight(index, shown(index)));
                 rare.forEach((index) => {
                     if (dice[index].rare === "highest") {
-                        stage.celebrate(index, { instant, particles });
+                        stage.celebrate(index, shown(index), { instant, particles });
                     } else {
                         stage.putOut(index, shown(index), instant);
                     }

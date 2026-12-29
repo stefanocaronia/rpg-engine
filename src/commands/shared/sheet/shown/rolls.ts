@@ -79,4 +79,10 @@ function oddsOf(world: World, system: GameSystem, fields: Record<string, unknown
     return { better: when.filter((entry) => above(entry.better)), worse: when.filter((entry) => above(entry.worse)) };
 }
 
+/** Whether each entry of the system's odds holds on these fields, better and worse, whatever the field (D-445): to compare two sheets. */
+export function rollOdds(world: World, system: GameSystem | undefined, fields: Record<string, unknown>): boolean[]
+{
+    return (system?.sheetOdds?.when ?? []).flatMap((entry) => [entry.better, entry.worse].map((formula) => formula !== undefined && (formulaValue(world, fields, formula) ?? 0) > 0));
+}
+
 type OddsEntry = NonNullable<GameSystem["sheetOdds"]>["when"][number];

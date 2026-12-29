@@ -34,7 +34,7 @@ import { textList, textsOf } from "./shared/inputs.ts";
 import { afterMoves, pagesPlan } from "./shared/moves.ts";
 import { skippedPagesNote } from "./shared/notes.ts";
 import { copyName, readOpenScene } from "./shared/scene/scene.ts";
-import { heldStack, logStackSteps, stackEdits, type StackMove, stackMoveSteps, stacksNotEquippedNotes, type StackStep, stackStepText, unequipKinds } from "./shared/sheet/stacks.ts";
+import { heldStack, logStackSteps, stackEdits, type StackMove, stackMoveSteps, type StackStep, stackStepText, unequipKinds } from "./shared/sheet/stacks.ts";
 import { newDatedLogEntry } from "./shared/time/time.ts";
 
 /** What one side of a trade hands over: money, pieces of stacks, and items with a story of their own (STK-7). */
@@ -105,7 +105,7 @@ export const trade = defineCommand({
         const purses = payment.map((step) => ({ holder: step.side, field: step.field, remove: [], add: [], set: { [ownField(step.side, step.field) ?? step.field]: formatAmount(step.after, coins ?? []) } }));
         const plan: MovePlan = { edits: [...parts.flatMap((part) => part.plan.edits), ...stackEdits(steps), ...purses], moving: parts.flatMap((part) => part.plan.moving), once: true };
         const written = applyTrade(root, context, world, plan, { steps, payment, coins, why });
-        const done = afterMoves(root, context, world, written, parts.filter((part) => part.plan.edits.length > 0));
+        const done = afterMoves(root, context, world, written, parts.filter((part) => part.plan.edits.length > 0), steps);
         const gone = steps.filter((step) => step.after === 0).map((step) => step.kind);
         const unequipped = gone.length === 0 ? [] : unequipKinds(done.world, gone).notes;
         return {
@@ -115,7 +115,7 @@ export const trade = defineCommand({
             got: entriesOf(gets, coins),
             stacks: steps.length === 0 ? [] : [`${steps.map(stackStepText).join("; ")}.`],
             purses: payment.map((step) => purseText(step, coins)),
-            moved: [...done.notes, ...unequipped, ...stacksNotEquippedNotes(done.world, steps)],
+            moved: [...done.notes, ...unequipped],
             problems: world.problems,
         };
     },

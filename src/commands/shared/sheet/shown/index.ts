@@ -5,6 +5,7 @@ export { sheetData, tokenIcon } from "./data.ts";
 export { sheetFieldNames, sheetGroupNames } from "./fields.ts";
 export { type HeadlinePart, sheetHeadline, sheetHeadlineParts, valueIcon } from "./headline.ts";
 export { joiningNotes, knowledgeNote, missingSheetFields, type SheetSummary, sheetSummary } from "./reminders.ts";
+export { rollOdds } from "./rolls.ts";
 export { sheetGroup, sheetLines, sheetText } from "./text.ts";
 export type { Progress, SheetGroupData, SheetItem, SheetRoll, SheetValue } from "./types.ts";
 export { counterOf, experienceNeed, experienceProgress } from "./values.ts";

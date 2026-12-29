@@ -3,8 +3,9 @@
 // of the same materials, or of the metal chosen (D-526 (1)).
 import * as THREE from "three";
 import { shownTheme } from "../shell/theme.ts";
+import { makeBrand } from "./brand.ts";
 import { burnAway } from "./burn.ts";
-import { celebrate, type Effect, embers, type Glow, lightInk, type Showing } from "./celebration.ts";
+import { celebrate, type Effect, embers, type Glow, keepLit, lightNumbers, type Showing } from "./celebration.ts";
 import { makeFraming } from "./framing.ts";
 import { type GoingOut, goOut } from "./going-out.ts";
 import { makeMaterials } from "./materials.ts";
@@ -17,8 +18,6 @@ import type { Tray } from "./throw.ts";
 // light, its ink to some half, still read; never lighter, which on a dark die would look picked (D-348, D-538).
 const dimmedBody = 0.35;
 const dimmedInk = 0.55;
-// The fire the highest face's numbers light with, on every set and theme: a gold ink lights brighter, a dark one turns gold.
-const branding = "#ffbf45";
 // The red the numbers of a die taken away turn, on every set and theme: on a light die and on a dark one.
 const taking = "#e8402c";
 // What draws a surface's depth alone, unseen: behind it nothing of the same thing is drawn.
@@ -48,7 +47,8 @@ export interface Stage
     show(poses: (Pose | undefined)[]): void;
     /** Sets a die that does not count aside: gone out a moment, darker, then burnt away, or faded at once when shown instant (D-358). */
     dim(die: number, instant: boolean): void;
-    celebrate(die: number, showing: Showing): void;
+    /** Celebrates a die that shows its highest face: a halo and sparks around it, and that number lit as a brand (D-363, T-593). */
+    celebrate(die: number, number: NumberPlace, showing: Showing): void;
     /** Puts out a die that shows its lowest face, ash until the dice go, but for the number it shows (T-335). */
     putOut(die: number, number: NumberPlace, instant: boolean): void;
     /** Lights the number a die put out shows now, as it lands again. */
@@ -225,7 +225,7 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
 
             renderer.render(scene, camera);
         },
-        celebrate(die, showing)
+        celebrate(die, number, showing)
         {
             const shown = dice[die];
 
@@ -234,7 +234,8 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
                 const middle = shown.object.getWorldPosition(new THREE.Vector3());
                 const around = celebrate(scene, seenUnder(middle, camera.position), glow, pictures, showing);
                 // Its numbers lit with fire, a few embers flying off them as from a brand (D-363, D-410).
-                play(around, lightInk(shown.materials.filter((material) => material.name === "ink"), branding, showing.instant), embers(scene, middle, pictures, showing));
+                const lit = lightNumbers(shown.materials.filter((material) => material.name === "ink"), makeBrand(shown.materials, number), showing.instant);
+                play(around, lit, embers(scene, middle, pictures, showing));
             }
         },
         putOut(die, number, instant)
@@ -258,7 +259,7 @@ export function makeStage(canvas: HTMLCanvasElement): Stage
             if (shown !== undefined && shown.out === undefined) {
                 const inks = shown.materials.filter((material) => material.name === "ink");
                 inks.forEach((ink) => ink.color.set(taking));
-                play(lightInk(inks, taking, instant, true));
+                play(keepLit(inks, taking, instant));
             }
         },
         hide()

@@ -18,6 +18,7 @@ import { gridNotes, levelMapNotes, mapLookNotes, measuresOf, shortRoadNotes, wat
 import { bondNotes } from "../shared/sheet/bonds.ts";
 import { unseenNumberNotes } from "../shared/sheet/counters.ts";
 import { effectiveFields } from "../shared/sheet/effect-layer.ts";
+import { notEquippedNotes, writtenArrivals } from "../shared/sheet/equipped.ts";
 import { experienceOf, leastNotes, levelWay, newLevelNotes, settleChoices } from "../shared/sheet/experience.ts";
 import { joiningNotes } from "../shared/sheet/shown/index.ts";
 import { changedFieldNames } from "./checks.ts";
@@ -139,10 +140,15 @@ function sectionNotes({ root, now, existing, page, section, secret }: PageWrite)
     return [...featureSectionNotes(now, page, section), ...baseSecretNotes(now, existing, page, section, secret), ...(kept ? [keptSectionNote(page.name, section)] : [])];
 }
 
-/** What a character has equipped and does not carry, as after its armor left its inventory (CON-12); what a formula reads of two items (PRO-5). */
-function carriedNotes({ world, now, existing, page }: PageWrite, names: string[]): string[]
+/**
+ * What a character has equipped and does not carry, as after its armor left its inventory, and what came into it and waits to be equipped (CON-12); what a
+ * formula reads of two items (PRO-5).
+ */
+function carriedNotes({ world, now, existing, page, system }: PageWrite, names: string[]): string[]
 {
-    const equipped = names.some((field) => ["inventory", "equipped"].includes(comparableText(field))) ? equippedNotes(now, page) : [];
+    const equipped = names.some((field) => ["inventory", "equipped"].includes(comparableText(field)))
+        ? [...equippedNotes(now, page), ...notEquippedNotes(now, system, writtenArrivals(world, now, system, existing, page))]
+        : [];
     return [...equipped, ...firstItemNotes(world, now, existing, page)];
 }
 

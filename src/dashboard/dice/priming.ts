@@ -1,6 +1,7 @@
-// The shaders of the celebrations made ahead: a natural 1's die going out and the burn of a die set aside change the dice's, and the highest face's halo and
-// sparks have their own; made at the chosen set's first throw, while the dice fly, they cost no pause when a die goes out, burns or shines.
+// The shaders of the celebrations made ahead: a natural 1's die going out, a natural 20's number lit and the burn of a die set aside change the dice's, and the
+// highest face's halo and sparks have their own; made at the chosen set's first throw, while the dice fly, they cost no pause when a die goes out, burns or shines.
 import * as THREE from "three";
+import { makeBrand } from "./brand.ts";
 import { burnAway } from "./burn.ts";
 import { makePictures, type Pictures } from "./celebration.ts";
 import { goOut } from "./going-out.ts";
@@ -46,9 +47,11 @@ export function makePrimer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
 
         const out = copyDie();
         goOut(out, { up: [0, 1, 0], above: 0 }, true);
+        const lit = copyDie();
+        makeBrand(lit, { up: [0, 1, 0], above: 0 });
         const burnt = copyDie();
         burnAway(new THREE.Group(), burnt, false, () => undefined);
-        primed = { finish: key, materials: [...out, ...burnt] };
+        primed = { finish: key, materials: [...out, ...lit, ...burnt] };
 
         if (pictures === undefined) {
             pictures = makePictures();

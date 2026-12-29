@@ -2,8 +2,10 @@
 import type { Context } from "../../core/context.ts";
 import { appendLogEntry } from "../../core/log.ts";
 import { applyMove, concernsPlayer, isInParty, locate, type MovePlan, type Page, planLeave, planMove, type World } from "../../pages/index.ts";
+import { campaignSystem } from "./campaign/world.ts";
 import { withSquares } from "./places/index.ts";
-import { notEquippedNotes, unequippedNotes } from "./sheet/stacks.ts";
+import { notEquippedNotes, stackArrivals } from "./sheet/equipped.ts";
+import { type StackStep, unequippedNotes } from "./sheet/stacks.ts";
 import { fireEvents, heldNote, linkedStoryNotes, nowDueNote } from "./time/events.ts";
 import { newDatedLogEntry, readPresent } from "./time/time.ts";
 
@@ -18,17 +20,18 @@ export interface MoveDone
 
 /**
  * Moves pages into a container (CON-4), or out of every one, and does what follows: a line in the log for the pages that concern the player, public, and one for the others, hidden (CON-9);
- * the events it sets off, judged once on the world before and after it; what links to the pages that moved, but the living members of the party (CON-5).
+ * the events it sets off, judged once on the world before and after it; what links to the pages that moved, but the living members of the party (CON-5). `steps` are the stacks
+ * the same call moves, told with the pages among what waits to be equipped (CON-12).
  */
-export function movePages(root: string, context: Context, world: World, pages: Page[], destination: Page | undefined): MoveDone
+export function movePages(root: string, context: Context, world: World, pages: Page[], destination: Page | undefined, steps: StackStep[] = []): MoveDone
 {
     const plan = pagesPlan(world, pages, destination);
 
     if (plan.edits.length === 0) {
-        return { moved: [], world, due: [], notes: [] };
+        return { moved: [], world, due: [], notes: notEquippedNotes(world, campaignSystem(root, context), stackArrivals(steps)) };
     }
 
-    return afterMoves(root, context, world, applyMove(world, plan), [{ plan, destination }]);
+    return afterMoves(root, context, world, applyMove(world, plan), [{ plan, destination }], steps);
 }
 
 /**
@@ -45,7 +48,7 @@ export function pagesPlan(world: World, pages: Page[], destination: Page | undef
  * What follows moves of pages once written, each part with its destination: their lines in the log (CON-9), the events judged once on the world before and after them all, and
  * what links to the pages that moved (CON-5).
  */
-export function afterMoves(root: string, context: Context, world: World, after: World, parts: { plan: MovePlan; destination: Page | undefined; }[]): MoveDone
+export function afterMoves(root: string, context: Context, world: World, after: World, parts: { plan: MovePlan; destination: Page | undefined; }[], steps: StackStep[] = []): MoveDone
 {
     for (const { plan, destination } of parts) {
         logMoves(root, context, world, after, plan.moving, destination);
@@ -56,8 +59,14 @@ export function afterMoves(root: string, context: Context, world: World, after: 
     const fired = fireEvents(root, context, world, after, present);
     const now = (page: Page): Page => fired.world.pages.find((other) => other.path === page.path) ?? page;
     const linked = linkedStoryNotes(fired.world, moving.filter((page) => !isInParty(page)).map(now), fired.due.map((event) => event.name), present);
-    const equipment = parts.flatMap((part) => [...unequippedNotes(part.plan.edits), ...notEquippedNotes(fired.world, part.plan.moving.map(now), part.destination === undefined ? undefined : now(part.destination))]);
-    return { moved: moving.map(now), world: fired.world, due: fired.due.map((event) => event.name), notes: [...equipment, nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== "") };
+    const equipment = parts.flatMap((part) => unequippedNotes(part.plan.edits));
+    const came = parts.flatMap(({ plan, destination }) => (destination === undefined ? [] : plan.moving.map((page) => ({ page: now(page), holder: destination }))));
+    return {
+        moved: moving.map(now),
+        world: fired.world,
+        due: fired.due.map((event) => event.name),
+        notes: [...equipment, ...notEquippedNotes(fired.world, campaignSystem(root, context), [...came, ...stackArrivals(steps)]), nowDueNote(fired.due), heldNote(fired.held), ...linked].filter((note) => note !== ""),
+    };
 }
 
 /**

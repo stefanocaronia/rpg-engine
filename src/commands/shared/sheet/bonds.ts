@@ -45,9 +45,8 @@ export function checkBonds(world: World, system: GameSystem | undefined, page: P
 export function bondNotes(world: World, system: GameSystem | undefined, before: Page | undefined, after: Page): string[]
 {
     return Object.entries(system?.bonds ?? {}).flatMap(([field, bond]) => {
-        const was = bondedNames(world, before, field);
         const now = bondedNames(world, after, field);
-        return now.filter((item) => !was.some((other) => comparableText(other) === comparableText(item))).map((added) => {
+        return newlyBound(world, field, before, after).map((added) => {
             const item = findPage(world, added);
             const asked = item === undefined ? undefined : askedBond(world, item, bond.needs);
             const what = asked === undefined || asked === true ? "" : `; it asks: ${asked}, which you check`;
@@ -58,6 +57,13 @@ export function bondNotes(world: World, system: GameSystem | undefined, before: 
             return `${after.name}: ${field} ${added}, ${now.length} of ${bond.most}${what}. Read ${bond.rules}.${worn}`;
         });
     });
+}
+
+/** The items a write bound in a list of bonds, by name. */
+export function newlyBound(world: World, field: string, before: Page | undefined, after: Page): string[]
+{
+    const was = bondedNames(world, before, field);
+    return bondedNames(world, after, field).filter((item) => !was.some((other) => comparableText(other) === comparableText(item)));
 }
 
 /** Characters with more items in a bond list than the system allows, written by hand (BND-1). */

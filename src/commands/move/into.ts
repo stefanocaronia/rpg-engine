@@ -7,6 +7,7 @@ import { campaignSystem } from "../shared/campaign/world.ts";
 import { movePages } from "../shared/moves.ts";
 import { measuresOf, placeGrid, standing, type Surrounding, surroundings, surroundingsChange } from "../shared/places/index.ts";
 import { checkMoveRoom } from "../shared/sheet/capacity.ts";
+import { notEquippedNotes, stackArrivals } from "../shared/sheet/equipped.ts";
 import { heldStack, type StackMove, stackMoveSteps, writeStacks } from "../shared/sheet/stacks.ts";
 import { pageOf, placeTo } from "./destination.ts";
 import { journeyNote } from "./journey.ts";
@@ -46,8 +47,9 @@ export function moveInto(
     const before = new Map(riders.map((page) => [page.path, surroundings(world, page)]));
     const system = campaignSystem(root, context);
     const journey = journeyNote(root, world, scene, system, riders, destination, measuresOf(root, system));
-    const moved = movePages(root, context, world, pages, destination);
-    const counted = stacks.length === 0 ? undefined : writeStacks(root, context, moved.world, stackMoveSteps(world, stacks));
+    const steps = stackMoveSteps(world, stacks);
+    const moved = movePages(root, context, world, pages, destination, steps);
+    const counted = steps.length === 0 ? undefined : writeStacks(root, context, moved.world, steps);
     const done = counted === undefined ? moved : { ...moved, world: counted.world, notes: [...moved.notes, ...counted.notes] };
     const after = done.world;
     const now = (page: Page): Page => after.pages.find((other) => other.path === page.path) ?? page;
@@ -130,7 +132,8 @@ function planStacks(world: World, kinds: Page[], pages: Page[], source: Page | u
 /** What a move of stacks alone did (STK-6), as move tells it. */
 function stacksMoved(root: string, context: Context, world: World, moves: StackMove[], destination: Page, kinds: Page[]): MoveResult
 {
-    const written = writeStacks(root, context, world, stackMoveSteps(world, moves));
+    const steps = stackMoveSteps(world, moves);
+    const written = writeStacks(root, context, world, steps);
     const target = written.world.pages.find((page) => page.path === destination.path) ?? destination;
     return {
         moved: moves.map(movedPieces),
@@ -140,7 +143,7 @@ function stacksMoved(root: string, context: Context, world: World, moves: StackM
         there: [],
         here: [],
         noLonger: [],
-        notes: written.notes,
+        notes: [...written.notes, ...notEquippedNotes(written.world, campaignSystem(root, context), stackArrivals(steps))],
         problems: world.problems,
     };
 }
